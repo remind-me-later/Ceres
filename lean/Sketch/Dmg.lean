@@ -305,7 +305,8 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     difference, the guard failing on the pair (`hK`, `hKs`: the line's
     takes mode 3's). The netlist's scan, ended, steps beside the pipeline
     (`netlist_scan_ended`), as long as mode 3 does not reach the line's
-    last dot (`hCut`, `dmg-lines-not-cut`, open).
+    last dot (`hCut`, `dmg-lines-not-cut`, Kani's while the lead-in
+    restarts at most seven times, `lead-in-restarts-few`, measured).
   - `mode3` into `hblank`: Kani's (`mode3-end-background`); in
     `dmg_agrees_mode3`, `hEnd`: the ended pair (with the dot it came from,
     `Stops`) is in HBlank's relation.

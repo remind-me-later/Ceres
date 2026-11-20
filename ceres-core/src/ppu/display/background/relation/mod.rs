@@ -443,3 +443,6 @@ pub(crate) const fn objects_fit(l: &Mode3Loop) -> bool {
 
 /// The pipeline outside mode 3, from its end to the next line's start.
 pub(crate) mod rest;
+
+/// The line's length through mode 3, against the abort's.
+pub(crate) mod length;

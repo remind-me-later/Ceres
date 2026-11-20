@@ -131,10 +131,11 @@ const NONE: Locks = Locks {
     oam_write: false,
 };
 
-/// The most dots a DMG line counts by the end of mode 3: 89 to the loop,
-/// 160 pixels, SCX's 7, the window's 6 and ten objects' 11 each.
+/// The most dots a DMG line counts by the end of mode 3 with its lead-in
+/// restarted at most seven times (`background::relation::length`).
 #[cfg(kani)]
-const LONGEST_LINE: i32 = 89 + 160 + 7 + 6 + 110;
+const LONGEST_LINE: i32 =
+    super::background::relation::length::LONGEST + 7 * super::background::relation::length::RESTART;
 
 /// A DMG with the LCD on and `line` visible, its locks open.
 fn dmg_on_line(line: u8, lcdc: u8) -> Ppu {

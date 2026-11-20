@@ -1415,3 +1415,101 @@ fn netlist_window_unmatched() {
         any_inputs()
     ));
 }
+
+/// A dot of ceres's loop from a related pair keeps the line's length
+/// within its budget (`relation::length::dot_keeps_budget`), whatever the
+/// lead-in's restarts so far.
+fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
+    let restarts: u8 = kani::any();
+    let within =
+        related_but_pipeline(&l, net, g) & super::relation::length::within_budget(&l, restarts);
+    kani::cover!(within, "a related pair within the budget");
+    kani::cover!(
+        within & (restarts == 0) & (l.pace.objs.count < l.pace.objs.found),
+        "an object left behind, the lead-in not restarted"
+    );
+    assert!(super::relation::length::dot_keeps_budget(
+        l,
+        net,
+        g,
+        kani::any(),
+        restarts
+    ));
+}
+
+/// The line's length through a dot of `dot_from`'s pairs from `from` to
+/// `to`.
+fn length_dot(from: usize, to: usize) {
+    let i: usize = kani::any();
+    kani::assume((from <= i) & (i < to));
+    let (state, since_push, window) = DOT_PAIRS[i];
+    let (l, net, g) = dot_pair(state, since_push, window);
+    length_from(l, &net, g);
+}
+
+/// The line's length through a dot of `dot_from`'s pairs with the window
+/// off.
+// @assumes lead-in-restarts-few
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_off() {
+    length_dot(0, 9);
+}
+
+/// The line's length through a dot of `dot_from`'s pairs with the window
+/// armed.
+// @assumes lead-in-restarts-few
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_armed() {
+    length_dot(9, 17);
+}
+
+/// The line's length through a dot of `dot_from`'s pairs inside the
+/// window.
+// @assumes lead-in-restarts-few
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_inside() {
+    length_dot(17, DOT_PAIRS.len());
+}
+
+/// The line's length through a dot of `window_dot`'s pairs, the window's
+/// start.
+// @assumes lead-in-restarts-few
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_window() {
+    let i: usize = kani::any();
+    kani::assume(i < WINDOW_PAIRS.len());
+    let (window, object) = WINDOW_PAIRS[i];
+    let (l, net, g, _) = window_pair(window, object);
+    length_from(l, &net, g);
+}
+
+/// The line's length through the loop's first dot.
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_start() {
+    let l = any_loop();
+    let net = any_pipeline();
+    kani::cover!(
+        super::relation::start_before(&l, &net) & (l.pace.cfl == super::relation::length::START),
+        "a start"
+    );
+    assert!(super::relation::length::start_keeps_budget(
+        l,
+        &net,
+        kani::any()
+    ));
+}

@@ -1201,8 +1201,10 @@ with symbolic registers passed 9 GB, and a symbolic line length alone, or a
 symbolic sprite match (the store's insertion), cost 6 GB in a few units. A
 sprite's match reaches only the object store, by the types
 (`scan-match-only-in-the-store`). The proofs take no line cut off at 456
-dots (`dmg-lines-not-cut`, open): ceres's abort skips `mode3_done` and the
-next line's scan, so its locks would stay on.
+dots (`dmg-lines-not-cut`, proved for the lines mode 3's relation covers
+with the lead-in restarted at most seven times, `lead-in-restarts-few`,
+measured): ceres's abort skips `mode3_done` and the next line's scan, so
+its locks would stay on.
 
 The test found lines no gate ROM has: 256 whose timing unit sees mode 3
 end early, at a mode 0 pulse (a sprite at X 167, the WX 166 glitch:

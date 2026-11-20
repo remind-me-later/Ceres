@@ -27,8 +27,9 @@ blocks (`Mode3InLine`):
   end as `start_before` has it; `Related`) and the scan's (`ScanIdle`, at
   `163` for the first dot) with the rest of the line's (`F`), which a mode
   3 dot leaves alone (`hFrame`).
-- `hCut`: mode 3's states are short of the line's last dot (`903`), the
-  open `dmg-lines-not-cut`.
+- `hCut`: mode 3's states are short of the line's last dot (`903`),
+  `dmg-lines-not-cut` (Kani's, the lead-in restarted at most seven
+  times: `lead-in-restarts-few`, measured).
 - `hEnd`: once ceres has drawn the line and the netlist's mode 3 stopped
   (`Ended`), the line is in HBlank, as `RL hblank` has it (Kani's
   `mode3-end-background` for the pipeline; HBlank's relation is

@@ -337,9 +337,15 @@ how = "Ceres's mode 3 loop ends mode 3 for the timing unit early there (wx_166_i
 facts = ["sprite-at-167-mode-0-pulse"]
 
 [dmg-lines-not-cut]
-title = "No DMG line is cut off by the 456-dot abort (Mode3Abort), which skips mode3_done and the next line's scan, so that the CPU's locks would stay on"
-evidence = "open"
-how = "A visible line's mode 3 starts 89 dots in (cycles_for_line at MODE2_LENGTH + 4 and two sleeps), and on the DMG ends within 160 dots, SCX's 7, the window's 6 and ten sprites' 11 each: 372 dots, short of 456. The bound is the mode 3 proofs' for what they cover (mode3-end-background), not yet for objects at X 0 to 7 or the window with objects."
+title = "No DMG line is cut off by the 456-dot abort (Mode3Abort), which skips mode3_done and the next line's scan, so that the CPU's locks would stay on: on the lines mode 3's relation with the netlist covers, ceres's loop ends mode 3 within 387 dots and 8 more for each restart of the lead-in, short of 450 while the lead-in restarts at most seven times (lead-in-restarts-few)"
+evidence = "proved"
+how = "background::relation::length: from 89 dots at the loop's start (between_lines), each dot of ceres's loop from a related pair keeps the line's length, with the dots it has yet to sleep without a pixel (the FIFO's refill, the rest of an object's fetch), within a dot per position from the lead-in's start, 6 for the first tile, 6 for the window's start, 11 for each object fetched and 8 for each restart of the lead-in (at -9, no position having matched SCX's low bits): 89 + 176 + 6 + 6 + 110 = 387 once drawn. Kani, over the pairs of the mode 3 dot harnesses (which take every related pair, netlist_mode3_dot_split) and the loop's first dot. Every state ceres's loop reaches on a line is related as far as the mode 3 harnesses carry the relation (mode3-end-background, mode3-window-armed, mode3-window-start, with what they leave out). The proofs between lines take the longest line, LONGEST_LINE (443, seven restarts)."
+
+[lead-in-restarts-few]
+title = "No program restarts a DMG line's lead-in more than seven times: a write to SCX in the lead-in that leaves no position from -16 to -9 matching its low bits sends the position back to -16 (the netlist's fine scroll, ceres's Popped::Restarted), and the line is 8 dots longer for each"
+evidence = "measured"
+how = "Ceres over ceres-test-runner's suite (481 tests, a temporary trace counting the restarts at each line's end): two DMG lines restart the lead-in, in Gambatte's DMG ROMs, once each (on the CGB, two lines once and two nine times). The relation bounds the count by nothing: a program that keeps moving SCX's low bits ahead of the lead-in's position delays mode 3's end, a restart at a time."
+rests_on = ["readable-model-is-dmg-sim"]
 
 [cpu-does-not-address-oam]
 title = "The CPU does not address OAM (FExx) during the OAM scan"
