@@ -320,3 +320,27 @@ pub(crate) fn scan_keeps_xs(p: NetPipeline, h: i32, free: Free, xs: [u8; SLOTS])
         & ((p == before_start(&p)) == (saved == before_start(&saved)))
         & ((h <= -8) | (h == 162) | (after.xs == kept))
 }
+
+/// Ceres's window as mode 3 leaves it: from a pair related where ceres has
+/// drawn the line, `mode3_done`'s part in it (`Window::line_done`, which
+/// `ceres_dot` leaves out) leaves the line's flags at rest and the frame's
+/// WY match as the phase has it (none with the window off, matched with it
+/// on), as the state machine between lines takes them
+/// (`proofs::window_rests` at `HBlankStart`).
+pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+    if !(related(l, net, g) & drawn(&l.pace)) {
+        return true;
+    }
+    let mut w = l.pace.window.clone();
+    w.line_done(false, l.wx);
+    !w.wx_triggered
+        & !w.being_fetched
+        & !w.started_after_line
+        & !w.wx_166_interrupt_glitch
+        & !w.enable_pending
+        & !w.wy_just_checked
+        & !w.wx_just_changed
+        & !w.cgb_wx_glitch
+        & !w.wx_166_carry
+        & (w.wy_triggered == l.window_enabled)
+}

@@ -60,6 +60,13 @@ impl Window {
     /// `line` before the first window line: it wraps to 0 when the window
     /// starts.
     pub(super) const NO_LINE: u8 = 0xFF;
+
+    /// Mode 3's end (`mode3_done`): the window no longer started; on the
+    /// DMG, WX 166 after WY matched carries the start to the next line.
+    pub(super) const fn line_done(&mut self, cgb: bool, wx: u8) {
+        self.wx_triggered = false;
+        self.wx_166_carry = !cgb && self.wy_triggered && wx == 166;
+    }
 }
 
 impl Default for Window {

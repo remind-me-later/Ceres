@@ -342,6 +342,58 @@ fn rests(ppu: &Ppu) -> bool {
         )
 }
 
+/// Ceres's window between lines, the frame's WY match standing at `f`
+/// (`wy_triggered`, which takes WY and LCDC's bit 5 as no CPU write changes
+/// them between lines): the line's flags at rest (`ceres_window_waits`'s, and
+/// no WX 166 carry, no WY check scheduled or pending for line 0, its
+/// grid's count in range); in HBlank
+/// and to the next line's scan, the match at `f`, which takes the line's
+/// (`f` already holds a match of the line ending, so the next line's first
+/// check, against it, changes nothing); from the scan's start, `f` or the new
+/// line's match. Line 0 starts from line 153, not from a line before.
+#[cfg(any(test, kani))]
+fn window_rests(ppu: &Ppu, f: bool) -> bool {
+    let w = &ppu.pace.window;
+    let en = ppu.lcdc & crate::ppu::LCDC_WIN_EN_B != 0;
+    let line = ppu.d.current_line;
+    let compared = ppu.d.ly_for_comparison;
+    let at_rest = !w.wx_triggered
+        & !w.being_fetched
+        & !w.started_after_line
+        & !w.wx_166_interrupt_glitch
+        & !w.enable_pending
+        & !w.wy_just_checked
+        & !w.wx_just_changed
+        & !w.cgb_wx_glitch
+        & !w.wx_166_carry
+        & !w.wy_check_scheduled
+        & (w.line0_wy_countdown == 0)
+        // The grid of the WY check counts in 8 units.
+        & (w.wy_units < 8);
+    let frame = match ppu.pace.state {
+        State::HBlankStart
+        | State::HBlankHdma
+        | State::HBlankPalettesUnlock
+        | State::LineEnd
+        | State::NextLine => {
+            (w.wy_triggered == f) & (!en | (ppu.wy != line) | f) & (compared == i32::from(line))
+        }
+        State::LineOamWriteLock | State::LineLy => {
+            let before = line.wrapping_sub(1);
+            (line != 0)
+                & (w.wy_triggered == f)
+                & (!en | (ppu.wy != before) | f)
+                & (compared == i32::from(before))
+        }
+        State::OamScanStart => (line != 0) & (w.wy_triggered == f) & (compared == -1),
+        State::OamScanObject | State::Mode3PalettesLock | State::Mode3Start => {
+            (w.wy_triggered == (f | en & (ppu.wy == line))) & (compared == i32::from(line))
+        }
+        _ => false,
+    };
+    at_rest & frame
+}
+
 /// What a unit between lines must not reach (`background_rests_between_lines`'s
 /// stubs): mode 3's loop and its end, VBlank, line 153 and the first line;
 /// reaching one fails the harness. Their code drops out of the program, which
@@ -420,6 +472,48 @@ fn background_rests_between_lines() {
     assert!(rests(&ppu) | loop_starts(&ppu));
 }
 
+/// The window between lines (`window_rests`): from any state between lines
+/// (`rests`), with any WY, LCDC and frame's match `f`, a unit keeps the
+/// window's flags at rest and the match where `window_rests` has it: `f` to
+/// the scan's start, then `f` or the new line's match, as mode 3's first dot
+/// takes it (`ceres_window_waits`).
+// @assumes scan-match-only-in-the-store
+// @discharges ceres-window-between-lines
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(11)]
+#[kani::stub(super::mode3::mode3, no_loop)]
+#[kani::stub(Ppu::mode3_done, no_mode3_end)]
+#[kani::stub(Ppu::vblank, no_vblank)]
+#[kani::stub(Ppu::line_153, no_other_line)]
+#[kani::stub(Ppu::first_line, no_other_line)]
+#[kani::stub(Ppu::add_object_from_index, store_only)]
+fn window_rests_between_lines() {
+    let line: u8 = kani::any();
+    let mut ppu = dmg_on_line(line, kani::any());
+    ppu.pace.bg = kani::any();
+    ppu.pace.state = kani::any();
+    ppu.pace.wait = kani::any();
+    ppu.pace.cfl = kani::any();
+    ppu.pace.objs.index = kani::any();
+    ppu.pace.object_fetch_aborted = kani::any();
+    ppu.pace.window = kani::any();
+    ppu.wy = kani::any();
+    ppu.d.ly_for_comparison = kani::any();
+    ppu.d.half_dot = kani::any();
+    let f: bool = kani::any();
+    kani::assume(rests(&ppu) & !loop_starts(&ppu) & window_rests(&ppu, f));
+    kani::cover!(
+        matches!(ppu.pace.state, State::NextLine) & (ppu.pace.wait == 1),
+        "the next line starts"
+    );
+    let arms = !f & (ppu.lcdc & crate::ppu::LCDC_WIN_EN_B != 0) & (ppu.wy == line);
+    let mut ints = Interrupts::default();
+    ppu.run_display(&mut ints);
+    kani::cover!(arms & ppu.pace.window.wy_triggered, "WY matches the line");
+    assert!(window_rests(&ppu, f));
+}
+
 #[cfg(test)]
 mod tests {
     use {
@@ -481,6 +575,8 @@ mod tests {
                         ppu.pace.sleep(State::FrameEnd, 1);
                     } else {
                         ppu.d.current_line = line - 1;
+                        // As the line before's scan left it.
+                        ppu.d.ly_for_comparison = i32::from(line - 1);
                         ppu.pace.sleep(State::NextLine, 1);
                     }
                     let mut ints = Interrupts::default();
@@ -488,6 +584,9 @@ mod tests {
                     let mut changes = Vec::new();
                     let (mut loop_start, mut end, mut first_end) = (None, None, None);
                     let mut locks = Locks::of(&ppu);
+                    // The frame's WY match as the line before left it, then as
+                    // mode 3 ends.
+                    let mut frame = ppu.pace.window.wy_triggered;
                     let mut next_line = None;
                     for unit in 0..1000_u32 {
                         if loop_starts(&ppu) && loop_start.is_none() {
@@ -511,6 +610,15 @@ mod tests {
                         assert!(
                             !between || rests(&ppu),
                             "line {line}, LCDC {lcdc:02X}, OAM {seed}: unit {unit} does not rest"
+                        );
+                        if matches!(state, State::HBlankStart) && end.is_none() {
+                            frame = ppu.pace.window.wy_triggered;
+                        }
+                        // The window at rest (`window_rests`), but WX 166's carry
+                        // (`window-wx-166`), which the proofs leave out.
+                        assert!(
+                            !between || ppu.wx == 166 || window_rests(&ppu, frame),
+                            "line {line}, LCDC {lcdc:02X}, OAM {seed}: unit {unit}: the window does not rest"
                         );
                         ppu.run_display(&mut ints);
                         // Mode 3's end: the unit in which HBlankStart runs

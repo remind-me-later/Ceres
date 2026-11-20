@@ -363,9 +363,8 @@ impl Ppu {
         if self.d.current_line == LINES - 1 {
             self.pace.window.line = Window::NO_LINE;
         }
-        self.pace.window.wx_triggered = false;
-        self.pace.window.wx_166_carry =
-            !self.is_cgb_hardware() && self.pace.window.wy_triggered && self.wx == 166;
+        let cgb = self.is_cgb_hardware();
+        self.pace.window.line_done(cgb, self.wx);
 
         if !self.double_speed() {
             self.stat &= !STAT_MODE_B;
