@@ -94,6 +94,11 @@ ppu::display::objects::bisim::netlist_scan_selection	6db43db36985da4e	ppu::displ
 ppu::display::objects::bisim::netlist_scan_selection	6db43db36985da4e	ppu::display::objects::bisim::netlist_scan_selection	three sprites on the line	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the first save	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the scan	SATISFIED
+ppu::display::proofs::background_rests_between_lines	ec56dfb6591be92e	ppu::display::proofs::background_rests_between_lines	mode 3 ended	SATISFIED
+ppu::display::proofs::background_rests_between_lines	ec56dfb6591be92e	ppu::display::proofs::background_rests_between_lines	the loop starts next	SATISFIED
+ppu::display::proofs::background_rests_between_lines	ec56dfb6591be92e	ppu::display::proofs::background_rests_between_lines	the next line	SATISFIED
+ppu::display::proofs::background_rests_between_lines	ec56dfb6591be92e	ppu::display::proofs::background_rests_between_lines	the scan	SATISFIED
+ppu::display::proofs::background_rests_between_lines	ec56dfb6591be92e	ppu::display::proofs::background_rests_between_lines	the scan's end	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	a0bf696ed65c5da7	ppu::display::timing::relation::step_agrees	LY reads 0 in line 153	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	a0bf696ed65c5da7	ppu::display::timing::relation::step_agrees	a STAT read sees LY = LYC	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	a0bf696ed65c5da7	ppu::display::timing::relation::step_agrees	a STAT write raises the line with the LCD off	SATISFIED
