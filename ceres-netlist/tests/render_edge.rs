@@ -16,7 +16,10 @@
 //! CPU's writes to SCX reach the latch (ceres-core's
 //! `background::relation::writes`): the write strobe on SCX's address rises
 //! with the clock at `h = 1 (mod 8)`, after an edge that carries SCX's
-//! address and 0xFF, and stays up three edges.
+//! address and 0xFF, and stays up three edges. And the line timing's LY
+//! and hclk (ceres-core's `background::relation::rest::hclk_at`, the
+//! window's WY match between lines): LY steps at `h = 904` (in line 153 to
+//! 0 at `h = 4`), hclk is high at `h = 4` to `7` (mod 8).
 //!
 //! `TEST_ROOT=<a checkout with external/> cargo test -p ceres-netlist
 //! --release --test render_edge -- --ignored --nocapture`, with the ROMs of
@@ -71,6 +74,21 @@ const fn window_armed(r: &NetRender) -> bool {
 /// The line timing's half dot at which vclk rises (after its edge).
 const LINE_END_H: u32 = 904;
 const LINE_H: u32 = 912;
+/// hclk at the line timing's half dot `h`: high in an M-cycle's second
+/// half (`h = 4` to `7`, mod 8), so rising at H (ceres-core's
+/// `background::relation::rest::hclk_at`).
+const fn hclk_at(h: u32) -> bool {
+    h % 8 >= 4
+}
+
+/// LY steps at `h` from `before` to `now`: at the line's end, where vclk
+/// rises, to the next line; in line 153 to 0, at `h = 4` (ceres-core's
+/// `background::relation::rest` takes LY as the line's from `h = 904` to
+/// the next line's end).
+const fn ly_steps_at(h: u32, before: u8, now: u8) -> bool {
+    (h == LINE_END_H) && now == before.wrapping_add(1) || h == 4 && before == 153 && now == 0
+}
+
 /// Where render's mode 3 rises, and the end of the dot before ceres's loop.
 const MODE3_RISE_H: u32 = 154;
 const BEFORE_START_H: u32 = 162;
@@ -166,6 +184,10 @@ struct Found {
     saves: u64,
     /// The scan's edges where OAM's latches were stepped.
     latch_edges: u64,
+    /// The edges on the line timing (once vclk rose), and the first whose LY
+    /// or hclk is not as `ly_steps_at` and `hclk_at` have it.
+    timed: u64,
+    first_timing: Option<String>,
 }
 
 fn roms(root: &Path) -> Vec<String> {
@@ -199,6 +221,8 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
         windows: 0,
         saves: 0,
         latch_edges: 0,
+        timed: 0,
+        first_timing: None,
     };
     // The line timing's half dot (once vclk has risen), and where mode 3
     // rose in this line, if the window was idle.
@@ -223,6 +247,17 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
             h = None;
         }
         let (b, i) = (&before.inputs, &after.inputs);
+        if let Some(h) = h {
+            found.timed += 1;
+            if (i.hclk != hclk_at(h) || (i.ly != b.ly) != ly_steps_at(h, b.ly, i.ly))
+                && found.first_timing.is_none()
+            {
+                found.first_timing = Some(format!(
+                    "edge {} h {h}: LY {} to {}, hclk {}",
+                    run.edge, b.ly, i.ly, i.hclk
+                ));
+            }
+        }
         let strobed = i.cpu_wr_sync && i.addr == SCX;
         strobe = match (strobe, strobed, h) {
             (None, true, Some(h)) => {
@@ -468,9 +503,10 @@ fn pipeline_follows_render() {
     let mut differ = 0;
     for (_, found) in &results {
         eprintln!(
-            "{}: {} edges compared, {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed), {} SCX writes{}{}{}",
+            "{}: {} edges compared ({} timed), {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed), {} SCX writes{}{}{}{}",
             found.rom,
             found.compared,
+            found.timed,
             found.in_mode3,
             found.windows,
             found.sprites,
@@ -493,6 +529,11 @@ fn pipeline_follows_render() {
                 ", WRITE DIFFERS"
             } else {
                 ""
+            },
+            if found.first_timing.is_some() {
+                ", TIMING DIFFERS"
+            } else {
+                ""
             }
         );
         if let Some(first) = &found.first {
@@ -504,6 +545,10 @@ fn pipeline_follows_render() {
             eprintln!("  {first}");
         }
         if let Some(first) = &found.first_strobe {
+            differ += 1;
+            eprintln!("  {first}");
+        }
+        if let Some(first) = &found.first_timing {
             differ += 1;
             eprintln!("  {first}");
         }
