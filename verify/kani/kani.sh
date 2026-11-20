@@ -101,6 +101,11 @@ else
     REACH=--no-assertion-reach-checks
     CHECKS=no-reach-checks
 fi
+# Kani's stubbing (`#[kani::stub]`), for the harnesses that replace what
+# they must not reach with stubs that fail if reached
+# (ppu::display::proofs::background_rests_between_lines); a harness without
+# stubs compiles to the same program.
+STUBS="-Z stubbing"
 LOGS=$WT/target/kani-logs
 # What the worktree takes of this one, and what a verdict's hash covers.
 SOURCES="ceres-core ceres-netlist Cargo.toml Cargo.lock"
@@ -272,8 +277,8 @@ kani() {
     # shellcheck disable=SC2016
     set -- xargs -P "$at_once" -I '{}' sh -c \
         'cargo kani -p ceres-core --harness "$1" --exact -j 1 --output-format terse \
-            -Z unstable-options --output-into-files --solver "$2" $4 >"$3/$1.log" 2>&1' \
-        sh '{}' "$SOLVER" "$one" "$REACH"
+            -Z unstable-options --output-into-files --solver "$2" $4 $5 >"$3/$1.log" 2>&1' \
+        sh '{}' "$SOLVER" "$one" "$REACH" "$STUBS"
     if [ -n "${KANI_CORES:-}" ]; then
         set -- taskset -c "$KANI_CORES" "$@"
     fi
@@ -307,7 +312,7 @@ program_hashes() {
     bin=*) version="$version $("${SOLVER#bin=}" --version 2>/dev/null | head -n 1)" ;;
     esac
     gi=${KANI_GOTO_INSTRUMENT:-$HOME/.kani/kani-$kani_version/bin/goto-instrument}
-    set -- cargo kani -p ceres-core --only-codegen $REACH
+    set -- cargo kani -p ceres-core --only-codegen $REACH $STUBS
     if command -v systemd-run >/dev/null; then
         set -- systemd-run --user --scope -q -p "MemoryMax=$MEMORY" -p MemorySwapMax=0 "$@"
     fi

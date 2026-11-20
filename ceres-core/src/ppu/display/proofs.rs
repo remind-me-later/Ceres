@@ -299,23 +299,24 @@ fn cpu_locks_at_mode3_end() {
 /// Where the state machine is between mode 3's end (`HBlankStart`, after
 /// `mode3_done`) and the next line's loop, with the line's length so far
 /// (`cycles_for_line`) short of the abort's (`dmg-lines-not-cut`): HBlank
-/// counts to at most 454 before `HBlankPalettesUnlock` resets it, the scan
-/// to at most 89. The line after is visible.
-#[cfg(test)]
+/// counts to at most 454 before `HBlankPalettesUnlock` resets it; the scan
+/// counts nothing until its last sprite, then `MODE2_LENGTH + 4` and the
+/// sleeps to mode 3 (87 at `Mode3PalettesLock`, 89 at `Mode3Start`). The
+/// line after is visible.
+#[cfg(any(test, kani))]
 const fn between_lines(state: State, wait: i32, cfl: i32, line: u8, index: u8) -> bool {
     let hblank = (line < super::LINES - 1) & (wait >= 0) & (wait <= super::LINE_LENGTH);
-    let scan = (line < super::LINES) & (cfl >= 0) & (cfl <= 100) & (wait >= 0) & (wait <= 3);
+    let scan = (line < super::LINES) & (wait >= 0) & (wait <= 3);
+    let last = super::MODE2_LENGTH + 4;
     match state {
         State::HBlankStart => hblank & (cfl >= 0) & (cfl <= 450),
         State::HBlankHdma => hblank & (cfl >= 0) & (cfl <= 452),
         State::HBlankPalettesUnlock => hblank & (cfl >= 0) & (cfl <= 454),
         State::LineEnd | State::NextLine => hblank & (cfl == 0),
-        State::LineOamWriteLock
-        | State::LineLy
-        | State::OamScanStart
-        | State::Mode3PalettesLock => scan,
-        State::OamScanObject => scan & (index < 40),
-        State::Mode3Start => scan & (wait >= 1),
+        State::LineOamWriteLock | State::LineLy | State::OamScanStart => scan & (cfl == 0),
+        State::OamScanObject => scan & (cfl == 0) & (index < 40),
+        State::Mode3PalettesLock => scan & (cfl == last + 3),
+        State::Mode3Start => scan & (cfl == last + 5) & (wait >= 1),
         _ => false,
     }
 }
@@ -324,7 +325,7 @@ const fn between_lines(state: State, wait: i32, cfl: i32, line: u8, index: u8) -
 /// (`background::relation::start_before`): at the lead-in's start, no
 /// blank pixel inserted, the FIFO sound, no object fetch aborted; and the
 /// state machine on its way there.
-#[cfg(test)]
+#[cfg(any(test, kani))]
 fn rests(ppu: &Ppu) -> bool {
     let pace = &ppu.pace;
     let bg = &pace.bg;
@@ -339,6 +340,84 @@ fn rests(ppu: &Ppu) -> bool {
             ppu.d.current_line,
             pace.objs.index,
         )
+}
+
+/// What a unit between lines must not reach (`background_rests_between_lines`'s
+/// stubs): mode 3's loop and its end, VBlank, line 153 and the first line;
+/// reaching one fails the harness. Their code drops out of the program, which
+/// is what lets Kani take a unit from any state between lines: with the sleep
+/// and the line's length symbolic, its symbolic execution cannot rule them out
+/// on its own and unrolls them.
+#[cfg(kani)]
+fn no_loop<P: super::mode3::Mode3Ppu>(
+    _p: &mut P,
+    _pace: &mut super::Pace,
+    _resume: State,
+) -> super::mode3::Mode3Flow {
+    panic!("mode 3's loop runs between lines")
+}
+
+#[cfg(kani)]
+fn no_mode3_end(_p: &mut Ppu) {
+    panic!("mode 3 ends between lines")
+}
+
+#[cfg(kani)]
+fn no_vblank(_p: &mut Ppu, _ints: &mut Interrupts, _state: State) -> Option<State> {
+    panic!("VBlank between visible lines")
+}
+
+#[cfg(kani)]
+fn no_other_line(_p: &mut Ppu, _state: State) -> Option<State> {
+    panic!("line 153 or the first line between visible lines")
+}
+
+/// The scan's look at a sprite, which reaches only the object store and
+/// OAM's latches (scan-match-only-in-the-store), neither of which `rests`
+/// reads nor the state machine between lines.
+#[cfg(kani)]
+const fn store_only(_p: &mut Ppu, _index: u8) {}
+
+/// A unit between lines (`rests`): from any state between mode 3's end and
+/// the next line's loop, with any sleep, line length, sprite index and
+/// background that `rests` lets through, on any visible line and LCDC, the
+/// unit keeps the background at rest and the state machine on its way, or
+/// leaves the loop to start in the next (`loop_starts`, which
+/// `background::relation::start_before` takes). It runs no abort: the line's
+/// length stays short of it.
+// @assumes scan-match-only-in-the-store
+// @discharges ceres-rests-between-lines
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(11)]
+#[kani::stub(super::mode3::mode3, no_loop)]
+#[kani::stub(Ppu::mode3_done, no_mode3_end)]
+#[kani::stub(Ppu::vblank, no_vblank)]
+#[kani::stub(Ppu::line_153, no_other_line)]
+#[kani::stub(Ppu::first_line, no_other_line)]
+#[kani::stub(Ppu::add_object_from_index, store_only)]
+fn background_rests_between_lines() {
+    let line: u8 = kani::any();
+    let mut ppu = dmg_on_line(line, kani::any());
+    ppu.pace.bg = kani::any();
+    ppu.pace.state = kani::any();
+    ppu.pace.wait = kani::any();
+    ppu.pace.cfl = kani::any();
+    ppu.pace.objs.index = kani::any();
+    ppu.pace.object_fetch_aborted = kani::any();
+    ppu.d.half_dot = kani::any();
+    kani::assume(rests(&ppu) & !loop_starts(&ppu));
+    kani::cover!(matches!(ppu.pace.state, State::HBlankStart), "mode 3 ended");
+    kani::cover!(matches!(ppu.pace.state, State::NextLine), "the next line");
+    kani::cover!(matches!(ppu.pace.state, State::OamScanObject), "the scan");
+    kani::cover!(
+        matches!(ppu.pace.state, State::Mode3Start),
+        "the scan's end"
+    );
+    let mut ints = Interrupts::default();
+    ppu.run_display(&mut ints);
+    kani::cover!(loop_starts(&ppu), "the loop starts next");
+    assert!(rests(&ppu) | loop_starts(&ppu));
 }
 
 #[cfg(test)]
