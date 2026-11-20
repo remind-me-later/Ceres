@@ -92,6 +92,13 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   pipeline nothing (`netlist_scan_ended`: `scan_block_dot`,
   `line_idle_dot`). `StepsInto.beside` (`Feedback.lean`) puts such a
   netlist-only block beside mode 3's.
+- `Ceres/Bisim/Store.lean`: the sprite store's X in the scan: as the scan
+  saves a sprite, the store latches the X OAM's odd latches hold (they
+  follow the even ones, the Y's); Kani proves the store edge by edge
+  (`netlist_store_edge`, `store_at`: each slot holds the X OAM gave for
+  its sprite; `netlist_store_start`) and that the pipeline keeps its shapes
+  and the X in the scan (`netlist_rest_scan_xs`), so that the netlist's dot
+  with the store (`lineStore`) carries the three on (`line_store_dot`).
 - `Ceres/Bisim/Iterate.lean`: `Steps.iterate`, a block that steps one input
   at a time steps over a list of them (the scan over a line's windows; in
   the outline, mode 3's pipeline over an M-cycle's dots).

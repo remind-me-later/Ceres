@@ -11,7 +11,7 @@
 //! its fetched slots, and the fetch's steps), and the window (WY and WX, its
 //! matches, its counters, and its start). `tests/render_edge.rs` checks it
 //! against `NetRender`, edge by edge, on `NetChip`'s runs of the test ROMs,
-//! wherever the scan saves no sprite.
+//! with the scan's saves into the store's X (`save_x`) after the edge.
 //!
 //! An edge is a few nanoseconds of changes, and so is this. At 0 ns the
 //! clock changes, and the clocks made from it (`dot`, `segu`, `clkpipe`,
@@ -840,4 +840,24 @@ const fn merge(high: Changes, mut c: Changes) -> Changes {
     c.px_high = high.px_high;
     c.win_y = high.win_y;
     c
+}
+
+/// The OAM scan's save after an edge (`crate::oam_scan::NetScan::save`):
+/// the slot (below `SLOTS`, as the scan gives it) latches the X that OAM's
+/// second odd latches hold.
+// @hw die: the drlatch_ee of the X (sprite_store.vhd)
+pub const fn save_x(xs: &mut [u8; SLOTS], slot: Option<u8>, x: u8) {
+    if let Some(slot) = slot {
+        xs[slot as usize] = x;
+    }
+}
+
+impl NetPipeline {
+    /// The scan's save into the store (`save_x`). The pipeline's edge
+    /// (`Self::edge`) leaves the X latches to the scan but at a line's start
+    /// and a fetch, which empty them; `tests/render_edge.rs` checks the two
+    /// together against render's store.
+    pub const fn save(&mut self, slot: Option<u8>, x: u8) {
+        save_x(&mut self.xs, slot, x);
+    }
 }

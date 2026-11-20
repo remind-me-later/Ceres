@@ -1242,3 +1242,20 @@ fn ceres_drawn_rests_window() {
     );
     assert!(super::relation::rest::drawn_agrees(&l, &net, g));
 }
+
+use super::relation::rest::scan_keeps_xs;
+
+/// The pipeline beside the store's saves (`relation::rest::scan_keeps_xs`):
+/// whatever X the scan saves, the pipeline keeps `pipe_at`'s shapes and
+/// `before_start`, and its edges keep the X but at the line's start.
+// @assumes transcription-render-edge
+// @discharges store-saves-x
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_rest_scan_xs() {
+    let p = any_pipeline();
+    let h: i32 = kani::any();
+    kani::cover!(pipe_at(&p, h) & (h == -6), "the line starts");
+    kani::cover!(pipe_at(&p, h) & (h == 162), "before_start");
+    assert!(scan_keeps_xs(p, h, kani::any(), kani::any()));
+}

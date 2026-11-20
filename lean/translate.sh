@@ -53,6 +53,9 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::tail_outputs \
 	--start-from crate::ppu::display::objects::relation::ended_agrees \
 	--start-from crate::ppu::display::objects::relation::flags_agrees \
+	--start-from crate::ppu::display::objects::relation::store_starts \
+	--start-from crate::ppu::display::objects::relation::store_agrees \
+	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
 	--include ceres_netlist \
 	--dest-file "$work/ceres.llbc" -- -p ceres-core --features verify >"$work/charon.log" 2>&1 || {
 	tail -n 30 "$work/charon.log" >&2

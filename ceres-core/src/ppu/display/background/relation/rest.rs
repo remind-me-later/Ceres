@@ -296,3 +296,27 @@ pub(crate) fn drawn_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     _ = bg.end_line();
     (bg.position == pos(-16)) & !bg.insert_blank & bg.fifo.sound() & !l.pace.object_fetch_aborted
 }
+
+/// The store's X through the scan: from the pipeline at `h` (`-8` to
+/// `162`) with its slots' X any (`xs`, as the scan's saves leave them,
+/// `objects::relation::store_edge`), the pipeline is still as `pipe_at` has
+/// it, and as `before_start` has it iff it was before the X changed; its
+/// edge `h + 1` (`-6` to `162`; before, HBlank's fetched slots empty) empties
+/// the slots at the line's start (`-6` and `-5`, and `-4`, whose edge starts with
+/// it high) and keeps them otherwise.
+pub(crate) fn scan_keeps_xs(p: NetPipeline, h: i32, free: Free, xs: [u8; SLOTS]) -> bool {
+    if !((h >= -8) & (h <= 162) & pipe_at(&p, h)) {
+        return true;
+    }
+    let saved = NetPipeline { xs, ..p };
+    let mut after = saved;
+    after.edge(scan_inputs(h + 1, free));
+    let kept = if (h >= -7) & (h <= -5) {
+        [NO_X; SLOTS]
+    } else {
+        xs
+    };
+    pipe_at(&saved, h)
+        & ((p == before_start(&p)) == (saved == before_start(&saved)))
+        & ((h <= -8) | (h == 162) | (after.xs == kept))
+}

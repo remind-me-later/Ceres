@@ -580,3 +580,63 @@ fn netlist_scan_flags() {
         kani::any()
     ));
 }
+
+use super::relation::{store_agrees, store_starts};
+
+/// OAM's odd latches, any.
+fn any_odd() -> NetOamLatches {
+    NetOamLatches {
+        first: kani::any(),
+        second: kani::any(),
+    }
+}
+
+/// The store at the scan's start (`relation::store_starts`): from the line's
+/// end, its slots empty, whatever X they and OAM's odd latches hold.
+// @assumes transcription-scan
+// @discharges store-saves-x
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_store_start() {
+    assert!(store_starts(
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        any_odd(),
+        kani::any(),
+        kani::any()
+    ));
+}
+
+/// The store edge by edge (`relation::store_agrees`): from `relation::
+/// store_at` at `h`, the scan's edge and the store's leave it at `h + 1`,
+/// each slot holding the X OAM gave for its sprite.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes transcription-render-edge
+// @assumes mapping-half-dot
+// @discharges store-saves-x
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_store_edge() {
+    let net = any_net_side();
+    let h: i32 = kani::any();
+    kani::cover!(
+        super::relation::flags_at(&net.scan, h) & (h == -1),
+        "the first save"
+    );
+    kani::cover!(
+        super::relation::flags_at(&net.scan, h) & (h == 100),
+        "the scan"
+    );
+    assert!(store_agrees(
+        net,
+        any_odd(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        h,
+        any_line(),
+        kani::any()
+    ));
+}

@@ -139,7 +139,8 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
 discharged: the other phases' claims (`hOther`: VBlank, the LCD off, line
 0) and how the line holds the blocks give it all. -/
 theorem phases_with_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
-    (kTail : KaniScanTail) (kRest : KaniRestScan) (kF : KaniScanFlags) (kE : KaniScanEnded)
+    (kTail : KaniScanTail) (kRest : KaniRestScan) (kF : KaniScanFlags)
+    (kX : KaniScanKeepsXs) (kS : KaniStoreEdge) (kE : KaniScanEnded)
     (kEnd : KaniRestEnd) (kH : KaniRestHBlank)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
@@ -148,7 +149,7 @@ theorem phases_with_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
       StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k) (fun n c => ∃ k', RL k' n c)) :
     ∀ k, StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k)
       (fun n c => ∃ k', RL k' n c) :=
-  phases_with_scan kStep kLead kTail kRest kF kE kani kStart ms m fun k h1 h2 h3 => by
+  phases_with_scan kStep kLead kTail kRest kF kX kS kE kani kStart ms m fun k h1 h2 h3 => by
     cases k with
     | hblank => exact hblank_phase kE kEnd kH mh
     | scan => exact absurd rfl h1
@@ -161,7 +162,8 @@ theorem phases_with_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
 /-- `dmg_agrees` with the line's scan, mode 3 and HBlank phases taken from
 Kani's harnesses (`phases_with_hblank`). -/
 theorem dmg_agrees_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
-    (kTail : KaniScanTail) (kRest : KaniRestScan) (kF : KaniScanFlags) (kE : KaniScanEnded)
+    (kTail : KaniScanTail) (kRest : KaniRestScan) (kF : KaniScanFlags)
+    (kX : KaniScanKeepsXs) (kS : KaniStoreEdge) (kE : KaniScanEnded)
     (kEnd : KaniRestEnd) (kH : KaniRestHBlank)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
@@ -191,7 +193,7 @@ theorem dmg_agrees_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC dotC dotsC memC ended perC busC joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
-  dmg_agrees (phases_with_hblank kStep kLead kTail kRest kF kE kEnd kH kani kStart ms m mh hOther)
+  dmg_agrees (phases_with_hblank kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart ms m mh hOther)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

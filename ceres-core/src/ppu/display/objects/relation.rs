@@ -29,6 +29,11 @@
 //! line, in index order, which `ObjectSearch::consider` keeps
 //! (`search-keeps-first-ten`).
 //!
+//! The store's X, edge by edge (`store_at`, `store_agrees`): OAM's odd
+//! latches take the X beside the Y under the same strobes, and a save latches
+//! the second's X into the slot (`store_edge`), so each slot the scan fills
+//! holds the X OAM gave for its sprite (`store-saves-x`).
+//!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
 #![cfg_attr(
@@ -594,6 +599,159 @@ pub(crate) const fn flags_agrees(net: NetSide, h: i32, line: Line, y: u8) -> boo
     outputs_at(&net.scan, h + 1) & flags_at(&net.scan, h + 1)
 }
 
+use ceres_netlist::render_edge::{NO_X, save_x};
+
+/// What OAM's latches take in after the scan's edge `h` (`net_edge`'s).
+const fn scan_oam_inputs(net: &NetSide, h: i32) -> OamInputs {
+    OamInputs {
+        scanning: net.scan.scanning,
+        run: false,
+        dma_phi: false,
+        wuvu: wuvu(h),
+        wosu: wosu(h),
+        fetch_read: false,
+        fetch_hold: false,
+    }
+}
+
+/// The sprite store's edge `h`, after the scan's (`net` as `net_edge` left
+/// it) and the pipeline's: OAM's odd latches, the X's path, settle as the
+/// even ones do, OAM giving `x`; a save latches the second's X into the
+/// slot (`save_x`, the pipeline's `xs`).
+pub(crate) const fn store_edge(
+    xs: &mut [u8; 10],
+    odd: &mut NetOamLatches,
+    net: &NetSide,
+    h: i32,
+    line: Line,
+    x: u8,
+) {
+    odd.settle(scan_oam_inputs(net, h), x);
+    save_x(
+        xs,
+        net.scan
+            .save(wosu(h), net.latches.second, line.ly, line.tall),
+        odd.second,
+    );
+}
+
+/// The X OAM gives for sprite `k`: `oam_x`'s (0 past the last).
+const fn x_of(oam_x: &[u8; 40], k: u8) -> u8 {
+    if k < 40 { oam_x[k as usize] } else { 0 }
+}
+
+/// A slot of the store, and its X: a sprite's, the X OAM gave for it; an
+/// empty one, `NO_X`.
+const fn slot_holds(slot: Option<u8>, x: u8, oam_x: &[u8; 40]) -> bool {
+    match slot {
+        Some(k) => (k < 40) & (x == x_of(oam_x, k)),
+        None => x == NO_X,
+    }
+}
+
+/// The store after the edge `h` of a visible line's scan (`-8` to `162`),
+/// OAM giving sprite `k`'s X as `oam_x[k]`: no sprite saved before `-1`,
+/// where the saves start (the X the line before's until the line's start
+/// empties them, at `-6`); from the line's start, each slot's X its
+/// sprite's (`slot_holds`). The store has latched sprite 39 (the line
+/// before's last) up to `-3` and from `154`, and in between the one before
+/// the scan's index. OAM's first odd latches hold the X of the sprite at
+/// the index from `-5` (of the one latched at a window's first edge), the
+/// second that of the sprite latched from `-2`: the even latches' Y, the X
+/// beside it.
+pub(crate) const fn store_at(
+    net: &NetSide,
+    odd: NetOamLatches,
+    xs: &[u8; 10],
+    oam_x: &[u8; 40],
+    h: i32,
+) -> bool {
+    let mut ok = true;
+    let mut i = 0;
+    while i < 10 {
+        ok &= ((h > -2) | same_slot(net.slots[i], None))
+            & ((h <= -7) | slot_holds(net.slots[i], xs[i], oam_x));
+        i += 1;
+    }
+    // (In range first: `h + 2` must not overflow.)
+    let in_range = (h >= -8) & (h <= 162);
+    let first = if !in_range {
+        net.scan.index
+    } else if (h + 2) % 4 == 0 {
+        net.scanned
+    } else {
+        net.scan.index
+    };
+    let scanned = if !in_range | (h <= -3) | (h >= 154) {
+        39
+    } else {
+        index_at(h) - 1
+    };
+    ok & (net.scanned == scanned)
+        & ((h <= -6) | (odd.first == x_of(oam_x, first)))
+        & ((h <= -3) | (odd.second == x_of(oam_x, net.scanned)))
+}
+
+/// The scan's start (`net_at_line_end`), whatever the store and OAM's odd
+/// latches hold: as `store_at` has it at `-8`.
+pub(crate) const fn store_starts(
+    count: u8,
+    not_saving: bool,
+    held: u8,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    oam_x: [u8; 40],
+) -> bool {
+    store_at(
+        &net_at_line_end(count, not_saving, held),
+        odd,
+        &xs,
+        &oam_x,
+        -8,
+    )
+}
+
+/// An edge of the scan with the store, `h + 1` (`-7` to `162`): from the
+/// store as `store_at` has it at `h`, the scan's flip-flops as `flags_at`
+/// has them, OAM giving any Y and the X of the sprite at the scan's index
+/// after the edge, and the slots' X as the pipeline's edge leaves them
+/// (`edge_xs`: empty at the line's start, `-6` to `-4`, the same after,
+/// `background::relation::rest::scan_keeps_xs`; any before), the store's
+/// edge (`store_edge`) leaves it as `store_at` has it at `h + 1`.
+#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
+#[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
+pub(crate) fn store_agrees(
+    net: NetSide,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    edge_xs: [u8; 10],
+    oam_x: [u8; 40],
+    h: i32,
+    line: Line,
+    y: u8,
+) -> bool {
+    if !((h >= -8) & (h <= 161)) {
+        return true;
+    }
+    let kept = if (h >= -7) & (h <= -5) {
+        [NO_X; 10]
+    } else {
+        xs
+    };
+    if !((line.ly < 144)
+        & flags_at(&net.scan, h)
+        & store_at(&net, odd, &xs, &oam_x, h)
+        & ((h <= -8) | (edge_xs == kept)))
+    {
+        return true;
+    }
+    let (mut net, mut odd, mut saved) = (net, odd, edge_xs);
+    net_edge(&mut net, h + 1, line, y);
+    let x = x_of(&oam_x, net.scan.index);
+    store_edge(&mut saved, &mut odd, &net, h + 1, line, x);
+    store_at(&net, odd, &saved, &oam_x, h + 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -693,6 +851,84 @@ mod tests {
                 }
             }
             assert_eq!((ceres.first, ceres.found), (first, found), "run {run}");
+        }
+    }
+
+    /// Whole scans with random Ys and Xs, OAM giving at each edge the Y and
+    /// X of the sprite at the scan's index after it, as `scan` gives the Ys:
+    /// the store follows `store_at` edge by edge, and ends with each of
+    /// ceres's first ten sprites' X in its slot.
+    #[test]
+    fn store_follows_the_scan() {
+        let mut x = 13_u32;
+        for run in 0..5_000_u32 {
+            let ly = next(&mut x) % 144;
+            let line = Line {
+                ly,
+                tall: next(&mut x) & 1 != 0,
+            };
+            let mut ys = [0_u8; 40];
+            let mut oam_x = [0_u8; 40];
+            for (y, ox) in ys.iter_mut().zip(&mut oam_x) {
+                *y = if next(&mut x) & 1 != 0 {
+                    ly.wrapping_add(16).wrapping_sub(next(&mut x) % 16)
+                } else {
+                    next(&mut x)
+                };
+                *ox = next(&mut x);
+            }
+            let (count, not_saving, held) =
+                (next(&mut x) % 11, next(&mut x) & 1 != 0, next(&mut x));
+            let mut net = net_at_line_end(count, not_saving, held);
+            let mut odd = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            // The pipeline's X, as the line before left them.
+            let mut xs = [0_u8; 10];
+            for slot in &mut xs {
+                *slot = next(&mut x);
+            }
+            assert!(store_starts(count, not_saving, held, odd, xs, oam_x));
+            for h in -8..162 {
+                // The Y as `scan` gives it: sprite 39's at the line's end and in
+                // the tail, the index's after the edge in between.
+                let mut after = net;
+                net_edge(&mut after, h + 1, line, 0);
+                let k = if (h <= -8) | (h >= 153) {
+                    39
+                } else {
+                    after.scan.index
+                };
+                let y = ys[usize::from(k)];
+                // The pipeline's edge empties the slots at the line's start.
+                let edge_xs = if (-7..=-5).contains(&h) {
+                    [NO_X; 10]
+                } else {
+                    xs
+                };
+                assert!(
+                    store_agrees(net, odd, xs, edge_xs, oam_x, h, line, y),
+                    "run {run}: h {h}"
+                );
+                net_edge(&mut net, h + 1, line, y);
+                xs = edge_xs;
+                store_edge(
+                    &mut xs,
+                    &mut odd,
+                    &net,
+                    h + 1,
+                    line,
+                    x_of(&oam_x, net.scan.index),
+                );
+            }
+            assert!(store_at(&net, odd, &xs, &oam_x, 162));
+            let (whole_net, ceres) = scan(count, not_saving, held, line, ys);
+            assert!(whole_net.slots == net.slots, "run {run}: the scan");
+            for (i, slot) in ceres.first.iter().enumerate() {
+                let want = slot.map_or(NO_X, |k| oam_x[usize::from(k)]);
+                assert_eq!(xs[i], want, "run {run}: slot {i}");
+            }
         }
     }
 }

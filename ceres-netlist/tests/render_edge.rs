@@ -1,7 +1,11 @@
 //! `NetPipeline` (`ceres_netlist::render_edge`) against `NetRender`, edge
-//! by edge, on `NetChip`'s runs of the test ROMs: at each edge where the
-//! OAM scan saves no sprite, the pipeline steps from render's state before
-//! it and must reach render's after it.
+//! by edge, on `NetChip`'s runs of the test ROMs: at each edge the pipeline
+//! steps from render's state before it, then takes the OAM scan's save
+//! (`NetPipeline::save`, the X of OAM's second odd latches), and must reach
+//! render's after it. In the scan, outside OAM DMA and the CPU's accesses
+//! to OAM, OAM's two stages of latches, even and odd, step from render's
+//! as the scan's proofs step them (`NetOamLatches`, the data lines carrying
+//! the Y and X of the sprite at the scan's index) and must reach render's.
 //!
 //! It also measures where mode 3 starts (ceres-core's
 //! `background::relation::before_start`): on a visible line with the window
@@ -21,6 +25,7 @@
 
 use {
     ceres_netlist::{
+        oam::{NetOamLatches, OamInputs},
         render::NetRender,
         render_edge::{EdgeInputs, NetFetcher, NetPipeline, NetSpriteFetch},
         run::{HALF_PERIOD_PS, Run},
@@ -157,6 +162,10 @@ struct Found {
     first_strobe: Option<String>,
     sprites: u64,
     windows: u64,
+    /// The edges after which the scan saves a sprite.
+    saves: u64,
+    /// The scan's edges where OAM's latches were stepped.
+    latch_edges: u64,
 }
 
 fn roms(root: &Path) -> Vec<String> {
@@ -188,6 +197,8 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
         first_strobe: None,
         sprites: 0,
         windows: 0,
+        saves: 0,
+        latch_edges: 0,
     };
     // The line timing's half dot (once vclk has risen), and where mode 3
     // rose in this line, if the window was idle.
@@ -199,6 +210,8 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
     while run.edge < edges {
         let before = run.chip.render;
         let vclk = run.chip.lcd.vclk;
+        let scanning_before = run.chip.scan.scanning;
+        let dma_before = run.chip.dma.run;
         run.step();
         let after = &run.chip.render;
         h = if !vclk & run.chip.lcd.vclk {
@@ -263,15 +276,75 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
                 }
             }
         }
-        let saves = before.inputs.save != 0 || after.inputs.save != 0;
-        if saves {
-            continue;
-        }
         found.windows += u64::from(!window_idle(&before));
         found.sprites +=
             u64::from(after.store.fetched != before.store.fetched && after.store.fetched != 0);
         let mut pipeline = NetPipeline::of(&before);
         pipeline.edge(EdgeInputs::of(&after.inputs));
+        // OAM's latches in the scan, as the scan's proofs take them
+        // (ceres-core's `objects::relation::net_edge` and `store_edge`):
+        // from render's before the edge, with what OAM takes in after it,
+        // the data lines carrying the Y and X of the sprite at the scan's
+        // index; no DMA, the CPU not on OAM.
+        let cpu_on_oam =
+            |inputs: &ceres_netlist::render::RenderInputs| (0xFE00..=0xFEFF).contains(&inputs.addr);
+        if (run.chip.scan.scanning || scanning_before)
+            && !run.chip.dma.run
+            && !dma_before
+            && !cpu_on_oam(b)
+            && !cpu_on_oam(i)
+        {
+            let oam_in = OamInputs {
+                scanning: run.chip.scan.scanning,
+                run: false,
+                dma_phi: false,
+                wuvu: run.chip.lcd.wuvu,
+                wosu: run.chip.lcd.wosu,
+                fetch_read: after.fetch_read(),
+                fetch_hold: after.fetch_hold(),
+            };
+            let word = 2 * usize::from(run.chip.scan.index);
+            let was = &before.oam;
+            let mut even = NetOamLatches {
+                first: was.first_even,
+                second: was.second_even,
+            };
+            let mut odd = NetOamLatches {
+                first: was.first_odd,
+                second: was.second_odd,
+            };
+            even.settle(oam_in, after.oam.ram_even[word]);
+            odd.settle(oam_in, after.oam.ram_odd[word]);
+            found.latch_edges += 1;
+            let now = &after.oam;
+            if (even.first, even.second, odd.first, odd.second)
+                != (
+                    now.first_even,
+                    now.second_even,
+                    now.first_odd,
+                    now.second_odd,
+                )
+                && found.first.is_none()
+            {
+                found.first = Some(format!(
+                    "edge {} ly {}: OAM's latches {even:?} {odd:?}, render's {:02x} {:02x} {:02x} {:02x}",
+                    run.edge,
+                    run.chip.lcd.ly,
+                    now.first_even,
+                    now.second_even,
+                    now.first_odd,
+                    now.second_odd
+                ));
+            }
+        }
+        // The scan's save after the edge, from OAM's second odd latches.
+        let save = after.inputs.save;
+        found.saves += u64::from(save != 0);
+        let slot = (save != 0).then(|| u8::try_from(save.trailing_zeros()).unwrap_or(u8::MAX));
+        if save.count_ones() > 1 && found.first.is_none() {
+            found.first = Some(format!("edge {}: saves {save:03x}", run.edge));
+        }
+        pipeline.save(slot, after.oam.second_odd);
         found.compared += 1;
         found.in_mode3 += u64::from(before.mode3 | after.mode3);
         if !pipeline.same_as(after) && found.first.is_none() {
@@ -395,12 +468,14 @@ fn pipeline_follows_render() {
     let mut differ = 0;
     for (_, found) in &results {
         eprintln!(
-            "{}: {} edges compared, {} in mode 3, {} with the window, {} sprites fetched, {} starts ({} armed), {} SCX writes{}{}{}",
+            "{}: {} edges compared, {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed), {} SCX writes{}{}{}",
             found.rom,
             found.compared,
             found.in_mode3,
             found.windows,
             found.sprites,
+            found.saves,
+            found.latch_edges,
             found.starts,
             found.armed_starts,
             found.strobes,

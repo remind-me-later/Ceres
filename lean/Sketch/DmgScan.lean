@@ -1,6 +1,7 @@
 import Sketch.DmgMode3
 import Ceres.Bisim.ScanDots
 import Ceres.Bisim.LineRest
+import Ceres.Bisim.Store
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -12,9 +13,11 @@ claims, a dot at a time: `Ceres/Bisim/ScanDots.lean`), leaving how the line
 holds the scan's blocks (`ScanInLine`):
 
 - `hN`, `hC`: in the scan, the line's dot is the scan's (the netlist's two
-  edges, ceres's read at the dots that have one), and the netlist's pixel
-  pipeline's, each edge after the scan's and fed its outputs (`lineScan`,
-  `pp`, `setP`; LCDC, LY, hclk, VBlank and the CPU's bus free, `freeN`),
+  edges, ceres's read at the dots that have one), the netlist's pixel
+  pipeline's, each edge after the scan's and fed its outputs (`pp`,
+  `setP`; LCDC, LY, hclk, VBlank and the CPU's bus free, `freeN`), and
+  the sprite store's after both, OAM's odd latches taking the X of the
+  sprite at the scan's index (`lineStore`, `po`, `setO`; OAM's X, `oamX`),
   for the line being scanned (`lineN`, `lineC`: LY and LCDC bit 2, the
   same on both sides, `hLine`), on the line's state taken apart (`pn`,
   `pc`) and put back (`setN`, `setC`: `hGetN`, `hGetC`, which keep the
@@ -25,17 +28,20 @@ holds the scan's blocks (`ScanInLine`):
   flip-flops as `flags_at` has them, `FlagsAt`, which make its outputs
   `scan_inputs`'s: Kani's `netlist_scan_flags`; a visible line) and the
   pipeline's (`PipeAt`, Kani's `pipe_at` a half dot behind the scan's next
-  edge) with the rest of the line's (`F`).
+  edge) and the store's (`StoreAt`, Kani's `store_at`: each slot holds
+  the X OAM gave for its sprite) with the rest of the line's (`F`).
 - `hEnd`: once the scan's last edge has run (`ScanEnd`: the netlist's slots
   hold ceres's first ten sprites, `scan_end_saves`, and the pipeline is as
-  `before_start` has it, `pipe_scan_dot`, and the scan ended), the line is
-  at mode 3's start, as `RL start` has it: the store's mapping onto mode
-  3's pipeline and loop (`scan_into_mode3`'s `hStart`).
+  `before_start` has it, and the scan ended, and the store's slots hold
+  the X of the sprites in them: `line_store_dot`), the line is at mode 3's
+  start, as `RL start` has it: the store's mapping onto mode 3's loop,
+  ceres's objects (`scan_into_mode3`'s `hStart`).
 - `hK`: the line's known difference takes the scan's (`ScanDotK`: OAM gives
   a dot a Y that is not its window's).
 
-Where the scan starts, the line's end (`scan_starts`), is HBlank's or
-VBlank's phase to reach (`DmgHBlank.lean`'s `hEnd`).
+Where the scan starts, the line's end (`scan_starts`; the store as
+`store_at` has it there, `netlist_store_start`), is HBlank's or VBlank's
+phase to reach (`DmgHBlank.lean`'s `hEnd`).
 -/
 
 namespace ceres_core.sketch.dmg
@@ -60,12 +66,23 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
   setP : Ln → ceres_netlist.render_edge.NetPipeline → Ln
   freeN : DIn → ceres_core.ppu.display.background.relation.rest.Free ×
     ceres_core.ppu.display.background.relation.rest.Free
+  po : Ln → ceres_netlist.oam.NetOamLatches
+  setO : Ln → ceres_netlist.oam.NetOamLatches → Ln
+  oamX : Ln → Std.Array U8 40#usize
   F : Ln → Lc → Prop
   hGetN : ∀ n s, pn (setN n s) = s
   hGetP : ∀ n p, pp (setP n p) = p
   hPN : ∀ n p, pn (setP n p) = pn n
   hLP : ∀ n p, lineN (setP n p) = lineN n
   hFrameP : ∀ n c p, F n c → F (setP n p) c
+  hGetO : ∀ n o, po (setO n o) = o
+  hON : ∀ n o, pn (setO n o) = pn n
+  hOP : ∀ n o, pp (setO n o) = pp n
+  hLO : ∀ n o, lineN (setO n o) = lineN n
+  hFrameO : ∀ n c o, F n c → F (setO n o) c
+  hXN : ∀ n s, oamX (setN n s) = oamX n
+  hXP : ∀ n p, oamX (setP n p) = oamX n
+  hXO : ∀ n o, oamX (setO n o) = oamX n
   hGetC : ∀ c t, pc (setC c t) = t
   hKeepN : ∀ n s, lineN (setN n s) = lineN n
   hKeepC : ∀ c t, lineC (setC c t) = lineC c
@@ -73,19 +90,22 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
   hI : ∀ i j, RDI i j → inN i = inC j
   hRS : ∀ n c, RL .scan n c ↔
     ScanRel (lineN n) (pn n) (pc c) ∧ (ceres_core.rest.FlagsAt (pn n) ∧ (lineN n).ly < 144#u8) ∧
-      ceres_core.rest.PipeAt (pp n, (pn n).2) ∧ F n c
+      ceres_core.rest.PipeAt (pp n, (pn n).2) ∧
+      ceres_core.rest.StoreAt (oamX n) (pn n) (pp n) (po n) ∧ F n c
   hFrame : ∀ n c s t, F n c → F (setN n s) (setC c t)
   hN : ∀ n c i, RL .scan n c →
     dotN n i = (do
-      let (_, r) ← ceres_core.rest.lineScan (lineN n) (pn n, pp n) (inN i, freeN i)
-      ok (out, setP (setN n r.1) r.2))
+      let (_, r) ← ceres_core.rest.lineStore (lineN n) (oamX n) ((pn n, pp n), po n)
+        (inN i, freeN i)
+      ok (out, setO (setP (setN n r.1.1) r.1.2) r.2))
   hC : ∀ n c j, RL .scan n c →
     dotC c j = (do let (_, t) ← cerScan (lineC c) (pc c) (inC j); ok (out, setC c t))
-  hEnd : ∀ n c s t p, F n c → ScanEnd (lineN n) s t →
+  hEnd : ∀ n c s t p o, F n c → ScanEnd (lineN n) s t →
     ppu.display.objects.relation.scan_ended s.1.scan = ok true →
     (∃ q, ceres_core.ppu.display.background.relation.pipeline.before_start p = ok q ∧
       ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p q = ok true) →
-    RL .start (setP (setN n s) p) (setC c t)
+    ceres_core.rest.StoreAt (oamX n) s p o →
+    RL .start (setO (setP (setN n s) p) o) (setC c t)
   hK : ∀ n c i j, ScanDotK (lineN n) (pn n) (pc c) (inN i) (inC j) → KDot n c i j
 
 section
@@ -146,46 +166,47 @@ run, at mode 3's start. -/
 -- @assumes scan-step-agrees
 -- @assumes scan-tail-agrees
 theorem scan_phase (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags) (m : ScanInLine dotN dotC RDI KDot RL) :
+    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    (m : ScanInLine dotN dotC RDI KDot RL) :
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .scan)
       (fun n c => ∃ k', RL k' n c) := by
   intro n c hr i j hij
-  obtain ⟨hs, ⟨hfl, hly⟩, hp, hf⟩ := (m.hRS n c).1 hr
+  obtain ⟨hs, ⟨hfl, hly⟩, hp, hst, hf⟩ := (m.hRS n c).1 hr
   have hrange := ceres_core.rest.scan_rel_range hs
   rcases scan_dot_steps kStep kLead kTail (m.lineN n) (m.pn n) (m.pc c) hs (m.inN i) (m.inC j)
       (m.hI i j hij) with k | ⟨o, s, p, t, hn, hc, -, hr'⟩
   · exact Or.inl (m.hK n c i j k)
-  · obtain ⟨q, hq, hqv, hqp, hq163⟩ :=
-      ceres_core.rest.pipe_scan_dot kRest hp hrange.1 hrange.2 (m.freeN i)
-    have hsv := ceres_core.rest.netScan_next hn (by omega)
-    have hqs : q.2 = s.2 := IScalar.eq_of_val_eq (by simp only at hqv; omega)
-    obtain ⟨hl, hfl'⟩ := ceres_core.rest.line_scan_dot kF hfl hly hrange.1 hrange.2 hn hq
-    refine Or.inr ⟨m.out, m.setP (m.setN n s) q.1, m.out, m.setC c t, ?_, ?_, rfl, ?_⟩
+  · obtain ⟨q, o', hl, hfl', hqp, hst', hq163⟩ := ceres_core.rest.line_store_dot kF kRest kX kS
+      (f := m.freeN i) hfl hp hst hly hrange.1 hrange.2 hn
+    refine Or.inr ⟨m.out, m.setO (m.setP (m.setN n s) q) o', m.out, m.setC c t, ?_, ?_, rfl, ?_⟩
     · rw [m.hN n c i hr, hl]
       simp
     · rw [m.hC n c j hr, ← m.hLine n c hf, hc]
       simp
     · rcases hr' with hr' | he
-      · refine ⟨.scan, (m.hRS _ _).2 ⟨?_, ⟨?_, ?_⟩, ?_, m.hFrameP _ _ _ (m.hFrame n c s t hf)⟩⟩
-        · rw [m.hLP, m.hPN, m.hGetN, m.hGetC, m.hKeepN]
+      · refine ⟨.scan, (m.hRS _ _).2 ⟨?_, ⟨?_, ?_⟩, ?_, ?_,
+          m.hFrameO _ _ _ (m.hFrameP _ _ _ (m.hFrame n c s t hf))⟩⟩
+        · rw [m.hLO, m.hLP, m.hON, m.hPN, m.hGetN, m.hGetC, m.hKeepN]
           exact hr'
-        · rw [m.hPN, m.hGetN]
+        · rw [m.hON, m.hPN, m.hGetN]
           exact hfl'
-        · rw [m.hLP, m.hKeepN]
+        · rw [m.hLO, m.hLP, m.hKeepN]
           exact hly
-        · rw [m.hGetP, m.hPN, m.hGetN, ← hqs]
+        · rw [m.hOP, m.hGetP, m.hON, m.hPN, m.hGetN]
           exact hqp
+        · rw [m.hXO, m.hXP, m.hXN, m.hON, m.hPN, m.hGetN, m.hOP, m.hGetP, m.hGetO]
+          exact hst'
       · obtain ⟨hp', hpv', hpf'⟩ := hfl'
-        refine ⟨.start, m.hEnd n c s t q.1 hf he
-          (ceres_core.rest.flags_ended hpf' (by have := he.2.1; omega)) (hq163 ?_)⟩
-        rw [hqs]
-        exact he.2.1
+        exact ⟨.start, m.hEnd n c s t q o' hf he
+          (ceres_core.rest.flags_ended hpf' (by have := he.2.1; omega)) (hq163 he.2.1) hst'⟩
 
 /-- The outline's `hPhase` with the scan's and mode 3's phases discharged:
 the other phases' claims (`hOther`: HBlank, VBlank, the LCD off, line 0)
 and how the line holds the scan's and mode 3's blocks give it all. -/
 theorem phases_with_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
@@ -195,7 +216,7 @@ theorem phases_with_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail 
       (fun n c => ∃ k', RL k' n c) :=
   phases_with_mode3 kani kStart kE m fun k h1 h2 => by
     cases k with
-    | scan => exact scan_phase kStep kLead kTail kRest kF ms
+    | scan => exact scan_phase kStep kLead kTail kRest kF kX kS ms
     | start => exact absurd rfl h1
     | mode3 => exact absurd rfl h2
     | hblank => exact hOther _ (by intro h; cases h) h1 h2
@@ -207,6 +228,7 @@ theorem phases_with_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail 
 harnesses (`phases_with_scan`). -/
 theorem dmg_agrees_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
@@ -235,7 +257,7 @@ theorem dmg_agrees_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail :
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC dotC dotsC memC ended perC busC joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
-  dmg_agrees (phases_with_scan kStep kLead kTail kRest kF kE kani kStart ms m hOther) hLocks hMem hDots hPer
+  dmg_agrees (phases_with_scan kStep kLead kTail kRest kF kX kS kE kani kStart ms m hOther) hLocks hMem hDots hPer
     hBusSide hJoySerial hApu hOut hNext
 
 end

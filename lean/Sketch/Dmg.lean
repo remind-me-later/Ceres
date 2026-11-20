@@ -280,10 +280,13 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     the get-put laws), the dot's Ys made from the M-cycle's (`hI`), and the
     known difference, OAM giving a dot a Y other than its window's (`hK`).
   - `scan` into `start`: `hEnd` in `ScanInLine`, the store's mapping onto
-    mode 3's pipeline and loop (`Starting`), given the pipeline as
-    `before_start` has it (proved: the pipeline steps after the scan, fed
-    its outputs, `line_scan_dot`, `pipe_scan_dot`); for a
-    whole scan the same hypothesis gives `scan_into_mode3` (`Line.lean`).
+    mode 3's loop, ceres's objects (`Starting`), given the pipeline as
+    `before_start` has it and the store's slots holding the X of the
+    sprites in them (proved: the pipeline steps after the scan, fed its
+    outputs, and the store after both, taking OAM's X through its odd
+    latches as the scan saves, `line_store_dot`, on Kani's
+    `netlist_store_edge` and `netlist_rest_scan_xs`); for a whole scan the
+    same hypothesis gives `scan_into_mode3` (`Line.lean`).
   - `start`, mode 3's first dot: plugged in, `start_phase`
     (`DmgMode3.lean`), on Kani's `netlist_mode3_start` through
     `mode3_start_steps`, into `mode3`.

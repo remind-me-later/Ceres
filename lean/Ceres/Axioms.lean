@@ -7,6 +7,7 @@ import Ceres.Bisim.Mode3
 import Ceres.Bisim.ScanDots
 import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
+import Ceres.Bisim.Store
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -137,3 +138,15 @@ info: 'ceres_core.rest.scan_block_dot' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs in
 #print axioms ceres_core.rest.scan_block_dot
+
+/--
+info: 'ceres_core.rest.store_line_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.rest.store_line_edge
+
+/--
+info: 'ceres_core.rest.line_store_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.rest.line_store_dot
