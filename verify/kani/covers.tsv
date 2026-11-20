@@ -85,6 +85,13 @@ ppu::display::background::bisim::netlist_rest_scan	d7f27d5c7507b8ed	ppu::display
 ppu::display::background::bisim::netlist_rest_scan	d7f27d5c7507b8ed	ppu::display::background::bisim::netlist_rest_scan	the scan	SATISFIED
 ppu::display::background::bisim::netlist_rest_scan_xs	dae83d994380dc2a	ppu::display::background::bisim::netlist_rest_scan_xs	before_start	SATISFIED
 ppu::display::background::bisim::netlist_rest_scan_xs	dae83d994380dc2a	ppu::display::background::bisim::netlist_rest_scan_xs	the line starts	SATISFIED
+ppu::display::background::bisim::netlist_window_end	9c106bafa097cced	ppu::display::background::bisim::netlist_window_end	a related pair, the line drawn	SATISFIED
+ppu::display::background::bisim::netlist_window_end_window	589e8fc04fd377f5	ppu::display::background::bisim::netlist_window_end_window	a related pair, the line drawn in the window	SATISFIED
+ppu::display::background::bisim::netlist_window_hblank	08ebee7707f12c28	ppu::display::background::bisim::netlist_window_hblank	WY matched on the line	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	LY steps next	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
+ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::display::background::bisim::netlist_window_unmatched	the window on, WY not matched	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	a DMA that ends in the scan	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	a DMA that starts in the scan, ten sprites	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	the CPU halts during the scan	SATISFIED
