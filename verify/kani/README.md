@@ -9,6 +9,8 @@ workspace's manifests) with the verdict, the seconds and the solver.
 ./kani.sh status    # each harness: verified on these sources, stale or new
 ./kani.sh run       # run what is not verified, and record it
 ./kani.sh faults    # the planted faults: each must make its harness fail
+./kani.sh rekey     # after a change to program.pl: the verdicts on these
+                    # sources take their programs' new hashes
 ```
 
 The runs go in a second worktree, a snapshot of this one with its

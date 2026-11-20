@@ -13,8 +13,19 @@
 # assigns every global its initial value, in the order of their numbered
 # names, so its lines are sorted once renamed. The source locations (file,
 # line, column) are dropped: they label the results, and do not change what
-# CBMC checks. Two programs that come out the same here differ at most in
-# those names, consistently renamed, and in their locations.
+# CBMC checks; so are the instructions' numbers, which run on across the
+# functions in their order (a jump names its target by a label of its
+# function's).
+#
+# A function's mangled name (`_R...`, Rust's v0 mangling) numbers the impl
+# it is in among its module's (`Xs<n>_`, `Ms<n>_`), the derived ones after
+# those written, so a new impl renumbers the derives' after it. Each is
+# replaced by its demangled name, which the dump gives in the function's
+# header (`NAME /* MANGLED */`) and in which no such number enters: a trait
+# has one impl for a type, a type one method of a name. A demangled name two
+# mangled ones share keeps them mangled. Two programs that come out the same
+# here differ at most in those names, consistently renamed, and in their
+# locations.
 use strict;
 use warnings;
 
@@ -27,9 +38,25 @@ while (my $line = <STDIN>) {
         next;
     }
     next unless $block;
-    # An instruction's location: "// 12 file F line L column C function G".
-    $line =~ s{^(\s*// \d+) .*$}{$1};
+    # The blank line before a function's header.
+    next if $line =~ /^\s*$/;
+    # An instruction's number and location: "// 12 file F line L column C
+    # function G".
+    next if $line =~ m{^\s*// \d+(?: .*)?$};
     push @$block, $line;
+}
+
+# The mangled names, demangled where the demangled name is one's alone.
+my (%demangled, %uses);
+for my $block (@blocks) {
+    next unless @$block && $block->[0] =~ m{^(.*) /\* (_R\w+) \*/$};
+    $demangled{$2} = $1;
+    $uses{$1}++;
+}
+for my $block (@blocks) {
+    for (@$block) {
+        s{(_R\w+)}{ my $d = $demangled{$1}; defined $d && $uses{$d} == 1 ? $d : $1 }ge;
+    }
 }
 
 my $name = qr/AllocId\(\d+, \w+\)|ceres_core::global::\d+/;

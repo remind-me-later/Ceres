@@ -22,6 +22,10 @@
 #                           and is recorded as caught or missed; exits 1 if
 #                           one is missed
 #   kani.sh sync            bring the proofs' worktree to this one
+#   kani.sh rekey           after a change to program.pl: each harness verified
+#                           on these sources takes its program's hash in the
+#                           new canonical form (the program it ran on), its
+#                           covers with it; runs nothing
 #
 # The runs go in a second worktree (KANI_WORKTREE, made on first use), a
 # snapshot of this one with its uncommitted changes, so that the sources
@@ -473,6 +477,30 @@ run | rerun)
         done <"$LOGS/states"
     fi
     exit "$status"
+    ;;
+rekey)
+    sync
+    hash=$(sources_hash "$WT")
+    mkdir -p "$LOGS"
+    program_hashes
+    harnesses | states "$hash" >"$LOGS/states"
+    rekeyed=0
+    while read -r state name; do
+        [ "$state" = verified ] || continue
+        line=$(recorded "$name")
+        old=$(printf '%s' "$line" | cut -f6)
+        new=$(program_of "$name")
+        # The program's hash takes the solver: a verdict of another keeps its own.
+        [ -n "$new" ] && [ "$old" != "$new" ] &&
+            [ "$(printf '%s' "$line" | cut -f5)" = "$SOLVER" ] || continue
+        record "$name" "$hash" pass "$(printf '%s' "$line" | cut -f4)" "$new"
+        if [ -f "$COVERS" ]; then
+            grep -v '^#' "$COVERS" | awk -F '\t' -v name="$name" -v old="$old" \
+                '$1 == name && $2 == old' | cut -f3- | record_covers "$name" "$new"
+        fi
+        rekeyed=$((rekeyed + 1))
+    done <"$LOGS/states"
+    echo "$rekeyed verdicts rekeyed on $hash"
     ;;
 faults)
     shift
