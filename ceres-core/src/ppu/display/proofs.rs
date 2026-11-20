@@ -57,7 +57,11 @@
 
 use {
     super::state::State,
-    crate::{Model, interrupts::Interrupts, ppu::Ppu},
+    crate::{
+        Model,
+        interrupts::Interrupts,
+        ppu::{LCDC_WIN_EN_B, Ppu},
+    },
 };
 
 /// The CPU's locks: VRAM's read and write, OAM's read and write.
@@ -354,7 +358,7 @@ fn rests(ppu: &Ppu) -> bool {
 #[cfg(any(test, kani))]
 fn window_rests(ppu: &Ppu, f: bool) -> bool {
     let w = &ppu.pace.window;
-    let en = ppu.lcdc & crate::ppu::LCDC_WIN_EN_B != 0;
+    let en = ppu.lcdc & LCDC_WIN_EN_B != 0;
     let line = ppu.d.current_line;
     let compared = ppu.d.ly_for_comparison;
     let at_rest = !w.wx_triggered
@@ -507,7 +511,7 @@ fn window_rests_between_lines() {
         matches!(ppu.pace.state, State::NextLine) & (ppu.pace.wait == 1),
         "the next line starts"
     );
-    let arms = !f & (ppu.lcdc & crate::ppu::LCDC_WIN_EN_B != 0) & (ppu.wy == line);
+    let arms = !f & (ppu.lcdc & LCDC_WIN_EN_B != 0) & (ppu.wy == line);
     let mut ints = Interrupts::default();
     ppu.run_display(&mut ints);
     kani::cover!(arms & ppu.pace.window.wy_triggered, "WY matches the line");
@@ -543,6 +547,10 @@ mod tests {
 
     #[test]
     #[expect(clippy::print_stderr, reason = "the test reports what it found")]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one line's run, its checks unit by unit"
+    )]
     fn lines_lock_as_measured() {
         let (mut lines, mut pulsed) = (0_u32, 0_u32);
         for line in 0..super::super::LINES {
