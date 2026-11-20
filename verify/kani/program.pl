@@ -22,7 +22,10 @@
 # those written, so a new impl renumbers the derives' after it. Each is
 # replaced by its demangled name, which the dump gives in the function's
 # header (`NAME /* MANGLED */`) and in which no such number enters: a trait
-# has one impl for a type, a type one method of a name. A demangled name two
+# has one impl for a type, a type one method of a name. A closure's type
+# in it is named by its place in the source: its lines are dropped (a
+# function instantiated with two closures of a file comes out the same
+# twice, and keeps its mangled names). A demangled name two
 # mangled ones share keeps them mangled. Two programs that come out the same
 # here differ at most in those names, consistently renamed, and in their
 # locations.
@@ -40,6 +43,9 @@ while (my $line = <STDIN>) {
     next unless $block;
     # The blank line before a function's header.
     next if $line =~ /^\s*$/;
+    # A closure's type names it by where it is in the source
+    # (`{closure@FILE:L:C: L:C}`): its file is kept, its lines dropped.
+    $line =~ s#\{closure\@([^:}]+):\d+:\d+: \d+:\d+\}#{closure\@$1}#g;
     # An instruction's number and location: "// 12 file F line L column C
     # function G".
     next if $line =~ m{^\s*// \d+(?: .*)?$};
