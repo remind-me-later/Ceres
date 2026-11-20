@@ -16,7 +16,7 @@ use {
     reason = "Independent trigger and glitch flags"
 )]
 #[derive(Clone)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Window {
     /// The window line being drawn (`Window::NO_LINE` before the first one).
     pub line: u8,
@@ -337,4 +337,31 @@ impl Pace {
         self.bg.step = FetcherStep::GetTileT1;
         self.window.being_fetched = true;
     }
+}
+
+/// On the DMG, with WY not matched in the frame (nor the window started on
+/// the line), the mode 3 loop's window hooks (`mode3::mode3` reads LCDC's
+/// window bit for them alone) do the same with the bit set as with it clear:
+/// a line with the window on and WY not matched yet runs ceres's loop as
+/// with the window off.
+// @discharges window-waiting-is-off
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(12)]
+fn window_waiting_is_off() {
+    let pace: Pace = kani::any();
+    kani::assume(!pace.window.wy_triggered & !pace.window.wx_triggered);
+    let wx: u8 = kani::any();
+    let scx: u8 = kani::any();
+    let fetcher: Fetcher = kani::any();
+    let mut on = pace.clone();
+    let mut off = pace;
+    on.window_before_fetch(true, wx, false);
+    off.window_before_fetch(false, wx, false);
+    assert!(on == off);
+    assert!(on.fetcher_glitches(true, wx, false) == off.fetcher_glitches(false, wx, false));
+    let slept = on.mode3_window(true, wx, scx, false, &fetcher);
+    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher));
+    assert!(on == off);
+    assert!(!on.window.wy_triggered & !on.window.wx_triggered);
 }

@@ -61,7 +61,7 @@ impl FetcherStep {
 /// What the fetcher reads (its step is the display's pace,
 /// `Background::step`).
 #[derive(Clone, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Fetcher {
     pub tile: u8,
     pub attributes: u8,

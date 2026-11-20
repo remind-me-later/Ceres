@@ -18,6 +18,12 @@
 //! LCDC, LY, hclk, VBlank and the CPU's bus are free. SCX's, WY's and WX's
 //! latches, the window's WY match and line counter, and the sprite store's
 //! X are left as they are: `before_start` carries them over.
+//!
+//! The window's WY match (SARY, REJO) is followed apart, with WY and LCDC's
+//! window bit held and LY and hclk on the line's timing: the frame's match
+//! between lines (`frame_window`, from mode 3's end through HBlank), and
+//! through the scan the line's added at hclk's first rise (`window_at`), as
+//! ceres's `wy_triggered` at its loop's start.
 
 #[cfg_attr(
     not(test),
@@ -343,4 +349,177 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
         & (w.wy_triggered == l.window_enabled)
+}
+
+/// WY's address.
+const WY: u16 = 0xFF4A;
+
+/// The line timing's hclk at the edge `h`: high in an M-cycle's second
+/// half (`h = 4` to `7`, mod 8), so rising at H (`mapping-line-inputs`,
+/// measured: ceres-netlist's `tests/render_edge.rs`).
+pub(crate) const fn hclk_at(h: i32) -> bool {
+    h.rem_euclid(8) >= 4
+}
+
+/// WY's latch matches `ly`, with LCDC's window bit as `i` has it: what SARY
+/// takes at hclk's rise.
+const fn wy_matches(p: &NetPipeline, i: &EdgeInputs, ly: u8) -> bool {
+    (i.lcdc & LCDC_WIN_EN != 0) & (p.wy == ly)
+}
+
+/// An edge `now` after `before` holds what the window's WY match takes:
+/// LY, LCDC's window bit and WY's latch (no write strobe on WY's address,
+/// which changes a few nanoseconds after the strobe, `window::holds_wx`),
+/// and no VBlank, which clears REJO.
+const fn holds_wy(before: &EdgeInputs, now: &EdgeInputs) -> bool {
+    (before.ly == now.ly)
+        & ((before.lcdc ^ now.lcdc) & LCDC_WIN_EN == 0)
+        & (!now.cpu_wr_sync | (before.addr != WY) & (now.addr != WY))
+        & !before.mode1
+        & !now.mode1
+}
+
+/// The window's WY match between lines, `f` the frame's (ceres's
+/// `wy_triggered` as `proofs::window_rests` has it in HBlank): REJO is `f`,
+/// SARY at most `f`, and so is the match on the line's LY, which SARY takes
+/// at each rise of hclk.
+pub(crate) const fn frame_window(p: &NetPipeline, f: bool) -> bool {
+    (p.wy_latch == f) & (!p.sary | f) & (!wy_matches(p, &p.inputs, p.inputs.ly) | f)
+}
+
+/// An edge of HBlank holding LY, LCDC's window bit and WY: from
+/// `hblank_rest` and `frame_window`, the window's WY match is still the
+/// frame's.
+pub(crate) const fn hblank_window_agrees(p: NetPipeline, i: EdgeInputs, f: bool) -> bool {
+    if !(hblank_rest(&p) & idle_inputs(&i) & frame_window(&p, f) & holds_wy(&p.inputs, &i)) {
+        return true;
+    }
+    let mut p = p;
+    p.edge(i);
+    frame_window(&p, f)
+}
+
+/// Mode 3's end, as `end_agrees` takes it, with the rise after it on a
+/// visible line and LCDC's window bit as mode 3 had it: the window's WY
+/// match is the frame's, matched with the window on, not with it off
+/// (`window_agrees`'s phases).
+pub(crate) fn end_window_agrees(
+    l: &Mode3Loop,
+    net: NetPipeline,
+    g: Ghost,
+    mixer_scx: u8,
+    rising: EdgeInputs,
+    falling: EdgeInputs,
+    after: EdgeInputs,
+) -> bool {
+    if !(related(l, &net, g)
+        & drawn(&l.pace)
+        & rising.clk
+        & !falling.clk
+        & quiet(&rising, l)
+        & quiet(&falling, l)
+        & writes(&net, &rising, &falling, l.mixer_scx)
+        & (!l.window_enabled
+            | window::holds_wx(&net.inputs, &rising) & window::holds_wx(&rising, &falling))
+        & window::lead_in_matches(l, mixer_scx)
+        & after.clk
+        & idle_inputs(&after)
+        & !after.mode1
+        & ((after.lcdc & LCDC_WIN_EN != 0) == l.window_enabled))
+    {
+        return true;
+    }
+    let mut net = net;
+    net.edge(rising);
+    net.edge(falling);
+    net.edge(after);
+    frame_window(&net, l.window_enabled)
+}
+
+/// The window's WY match at the edge `h` of the scan (`-9`, the line before
+/// LY steps, to `162`) on the line `line`, `f` the frame's before it: LY the
+/// line's and hclk as `hclk_at` has it from `-8`; until hclk's first rise,
+/// at `-4`, as between lines; from it, SARY the line's match and REJO the
+/// frame's with it.
+pub(crate) const fn window_at(p: &NetPipeline, h: i32, f: bool, line: u8) -> bool {
+    let i = &p.inputs;
+    let m = wy_matches(p, i, line);
+    let timed = (h == -9) | (i.ly == line) & (i.hclk == hclk_at(h));
+    let latches = if h <= -5 {
+        (p.wy_latch == f) & (!p.sary | f)
+    } else {
+        (p.sary == m) & (p.wy_latch == f | m)
+    };
+    timed & !i.mode1 & latches
+}
+
+/// An edge of the scan, `h + 1`, holding LCDC's window bit and WY, with LY
+/// the line's and hclk as `hclk_at` has it: from the pipeline at `h`
+/// (`pipe_at`) and the window's WY match at `h` (`window_at`), it is at
+/// `h + 1`. At `162` REJO is the frame's match or the line's, as ceres's
+/// `wy_triggered` (`proofs::window_rests` from the scan's start).
+pub(crate) const fn scan_window_agrees(
+    p: NetPipeline,
+    h: i32,
+    free: Free,
+    f: bool,
+    line: u8,
+) -> bool {
+    if !((h >= -9) & (h <= 161)) {
+        return true;
+    }
+    let held = ((p.inputs.lcdc ^ free.lcdc) & LCDC_WIN_EN == 0)
+        & (!free.cpu_wr_sync | (p.inputs.addr != WY) & (free.addr != WY))
+        & !free.mode1
+        & (free.ly == line)
+        & (free.hclk == hclk_at(h + 1));
+    if !(pipe_at(&p, h) & window_at(&p, h, f, line) & held) {
+        return true;
+    }
+    let mut p = p;
+    p.edge(scan_inputs(h + 1, free));
+    window_at(&p, h + 1, f, line)
+}
+
+/// LCDC's window bit cleared in `i`.
+pub(crate) const fn window_bit_cleared(i: EdgeInputs) -> EdgeInputs {
+    EdgeInputs {
+        lcdc: i.lcdc & !LCDC_WIN_EN,
+        ..i
+    }
+}
+
+/// The netlist's window on a line that does not match WY: no WY match in
+/// the frame (SARY, REJO), not started, LY not WY.
+pub(crate) const fn net_window_unmatched(net: &NetPipeline) -> bool {
+    !net.sary & !net.wy_latch & window::net_window_waits(net) & (net.inputs.ly != net.wy)
+}
+
+/// An edge holding WY, with LY not WY: from the netlist's window unmatched
+/// (`net_window_unmatched`), the pipeline steps as it does with LCDC's
+/// window bit clear, in this edge's inputs and the last's, and stays
+/// unmatched: in mode 3, a line with the window on and WY not matched yet
+/// runs as with the window off (`window::window_agrees`'s off phase).
+pub(crate) fn unmatched_edge_agrees(net: NetPipeline, i: EdgeInputs) -> bool {
+    if !(net_window_unmatched(&net)
+        & (net.sprite.step <= SPRITE_DONE)
+        & (i.ly != net.wy)
+        & !net.inputs.hard_reset
+        & !i.hard_reset
+        & (!i.cpu_wr_sync | (net.inputs.addr != WY) & (i.addr != WY)))
+    {
+        return true;
+    }
+    let mut on = net;
+    on.edge(i);
+    let mut off = NetPipeline {
+        inputs: window_bit_cleared(net.inputs),
+        ..net
+    };
+    off.edge(window_bit_cleared(i));
+    let on_cleared = NetPipeline {
+        inputs: window_bit_cleared(on.inputs),
+        ..on
+    };
+    (on_cleared == off) & net_window_unmatched(&on)
 }

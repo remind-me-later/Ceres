@@ -1296,3 +1296,122 @@ fn ceres_drawn_window_on() {
     );
     assert!(super::relation::rest::drawn_window_agrees(&l, &net, g));
 }
+
+use super::relation::rest::{
+    end_window_agrees, frame_window, hblank_window_agrees, scan_window_agrees, window_at,
+};
+
+/// An edge of HBlank (`relation::rest::hblank_window_agrees`): holding LY,
+/// LCDC's window bit and WY, the window's WY match stays the frame's.
+// @assumes transcription-render-edge
+// @discharges pipeline-window-frame
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_window_hblank() {
+    let p = any_pipeline();
+    let f: bool = kani::any();
+    kani::cover!(
+        hblank_rest(&p) & frame_window(&p, f) & p.sary,
+        "WY matched on the line"
+    );
+    assert!(hblank_window_agrees(p, any_inputs(), f));
+}
+
+/// Mode 3's end with the window off (`relation::rest::end_window_agrees`):
+/// no WY match in the frame.
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @discharges pipeline-window-frame
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_window_end() {
+    let (l, net, g) = dot_pair(State::HBlankStart, None, Window::Off);
+    let related = related_but_pipeline(&l, &net, g);
+    kani::cover!(related, "a related pair, the line drawn");
+    if related {
+        let rising = quiet_inputs(&l, true);
+        let falling = quiet_inputs(&l, false);
+        assert!(end_window_agrees(
+            &l,
+            net,
+            g,
+            kani::any(),
+            rising,
+            falling,
+            any_inputs()
+        ));
+    }
+}
+
+/// The same in the window, from the `window_dot` harnesses' pairs where the
+/// line is drawn: WY matched in the frame.
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+// @discharges pipeline-window-frame
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_window_end_window() {
+    let i: usize = kani::any();
+    kani::assume(i < WINDOW_PAIRS.len());
+    let (window, object) = WINDOW_PAIRS[i];
+    kani::assume(object.is_none());
+    let (l, net, g, _) = window_pair(window, object);
+    kani::assume(matches!(l.pace.state, State::HBlankStart));
+    let related = related_but_pipeline(&l, &net, g);
+    kani::cover!(related, "a related pair, the line drawn in the window");
+    if related {
+        let rising = quiet_inputs(&l, true);
+        let falling = quiet_inputs(&l, false);
+        assert!(end_window_agrees(
+            &l,
+            net,
+            g,
+            kani::any(),
+            rising,
+            falling,
+            any_inputs()
+        ));
+    }
+}
+
+/// An edge of the scan (`relation::rest::scan_window_agrees`): from the
+/// edge before LY steps to `before_start`, the window's WY match at each
+/// edge as `relation::rest::window_at` has it.
+// @assumes transcription-render-edge
+// @assumes mapping-line-inputs
+// @discharges pipeline-window-frame
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_window_scan() {
+    let p = any_pipeline();
+    let h: i32 = kani::any();
+    let f: bool = kani::any();
+    let line: u8 = kani::any();
+    let at = pipe_at(&p, h) & window_at(&p, h, f, line);
+    kani::cover!(at & (h == -9), "LY steps next");
+    kani::cover!(at & (h == -4) & !f & p.wy_latch, "hclk rose, WY matched");
+    kani::cover!(at & (h == 161) & !f & p.wy_latch, "WY matched on the line");
+    assert!(scan_window_agrees(p, h, kani::any(), f, line));
+}
+
+/// An edge with the window on and WY not matched
+/// (`relation::window::unmatched_edge_agrees`): the pipeline steps as with
+/// the window off.
+// @assumes transcription-render-edge
+// @discharges window-waiting-is-off
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_window_unmatched() {
+    let net = any_pipeline();
+    kani::cover!(
+        super::relation::rest::net_window_unmatched(&net) & (net.inputs.lcdc & 0x20 != 0),
+        "the window on, WY not matched"
+    );
+    assert!(super::relation::rest::unmatched_edge_agrees(
+        net,
+        any_inputs()
+    ));
+}

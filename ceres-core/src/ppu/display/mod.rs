@@ -72,7 +72,7 @@ pub(super) const LINES_PER_FRAME: u8 = LAST_LINE + 1;
 /// pixels) only reads it, as the PPU keeps it apart from the rest
 /// (`Ppu::pace`, beside `PpuCore`), and the hooks are the core's.
 #[derive(Clone, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Pace {
     /// The sleep the state machine is in.
     state: State,

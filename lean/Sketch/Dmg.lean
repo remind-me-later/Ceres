@@ -294,7 +294,9 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     (`DmgMode3.lean`): Kani's dot harnesses (`KaniMode3Dot`, every related
     pair: `netlist_mode3_dot_split`) through `mode3_dot_steps`, within
     their scope (`lead-in-objects`, `wx0-lead-in-matches` open; WX and
-    LCDC's window and object bits held; the pixels' values not compared:
+    LCDC's window and object bits held, the window off or WY matched, a
+    line with it on and WY not matched running as with it off,
+    `window-waiting-is-off`; the pixels' values not compared:
     the dot gives only whether mode 3 ended). What stands for it and
     `start`'s (`Mode3InLine`): the line's state as the pipeline and the
     loop, in those phases, with the rest left alone (`hN`, `hC`, `hCs`,
@@ -314,7 +316,10 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     for it (`HBlankInLine`) is the rest of the line in HBlank (the LCD
     timing, ceres's HBlank: its background rests there, from mode 3's end
     by Kani, `ceres_drawn_rests`, and unit by unit to the next line's loop,
-    also by Kani, `background_rests_between_lines`; ceres's `Ppu` is not translated) and the line's end into
+    also by Kani, `background_rests_between_lines`; its window's WY match too,
+    `ceres_drawn_window_*` and `window_rests_between_lines`, and the netlist's,
+    `netlist_window_*`, with LY and hclk on the line's timing, measured,
+    `mapping-line-inputs`; ceres's `Ppu` is not translated) and the line's end into
     the scan's start (`hEnd`: the scan's lead-in from there is Kani's,
     `netlist_scan_lead_in`, and the pipeline at rest is where the scan's
     dot takes it from).
