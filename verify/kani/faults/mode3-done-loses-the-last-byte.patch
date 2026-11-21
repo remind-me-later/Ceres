@@ -1,0 +1,15 @@
+# Mode 3's end drops the fetcher's last byte when its fetch was cut off in the high byte: the PPU's state after the line's last dot is not the loop's.
+# harness: glue_machine_pixel
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+index 92706976..97933f60 100644
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -355,7 +355,7 @@ impl Ppu {
+     /// Code after the mode-3 loop breaks (`skip_slow_mode_3`).
+     pub(super) fn mode3_done(&mut self) {
+         if self.pace.bg.end_line() {
+-            self.d.fetcher.data[1] = self.d.fetcher.data[0];
++            // fault: the last byte is lost
+         }
+ 
+         // The PPU and LCD desynced: fill the rest of the line with the last colour.
