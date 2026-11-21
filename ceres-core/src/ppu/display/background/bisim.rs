@@ -108,12 +108,9 @@
 //! `timing::relation` copies the timing's).
 
 use {
-    super::{
-        Background,
-        relation::{
-            DRAWS_AGAIN, Ghost, INSIDE, Mode3Loop, expected, quiet, related, related_but_pipeline,
-            signed, start_agrees, start_before, step_agrees,
-        },
+    super::relation::{
+        DRAWS_AGAIN, Ghost, INSIDE, Mode3Loop, expected, quiet, related, related_but_pipeline,
+        signed, start_agrees, start_before, step_agrees,
     },
     crate::ppu::display::{Pace, state::State},
     ceres_netlist::render_edge::{EdgeInputs, NetFetcher, NetPipeline, NetSpriteFetch},

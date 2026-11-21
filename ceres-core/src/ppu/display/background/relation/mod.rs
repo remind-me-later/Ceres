@@ -154,6 +154,7 @@ pub(crate) struct Reads {
 
 impl Reads {
     /// Reads that leave the fetcher as it is.
+    #[cfg(test)]
     pub(crate) fn keeping(f: &Fetcher) -> Self {
         Self {
             read: f.clone(),

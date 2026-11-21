@@ -355,6 +355,7 @@ pub(super) const fn boundary(core: &NetCore, cpu: &Sm83, op: u8) -> bool {
 /// dispatch's first read, at PC, and the core its fetch there, which moved
 /// its PC on: `cpu` is ceres with PC one on (as ceres has PC after the HALT
 /// bug, whose fetch does not move it).
+#[cfg(test)]
 pub(super) const fn entry_begins(core: &NetCore, cpu: &Sm83) -> bool {
     core_entering(core) & registers_agree(core, cpu)
 }
@@ -369,6 +370,7 @@ pub(super) const fn entry_from(core: &NetCore, cpu: &Sm83) -> bool {
 
 /// The two where HALT's M-cycle ends and both halt: ceres has executed
 /// HALT, PC past it.
+#[cfg(test)]
 pub(super) const fn halt_begins(core: &NetCore, cpu: &Sm83) -> bool {
     core_halting(core) & registers_agree(core, cpu)
 }

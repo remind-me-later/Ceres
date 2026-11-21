@@ -310,6 +310,13 @@ pub(crate) struct LeadYs {
 }
 
 /// The lead-in's Ys, of the line's 40.
+#[cfg_attr(
+    kani,
+    expect(
+        dead_code,
+        reason = "the scan's whole, for the tests and Lean (Charon): no harness runs it"
+    )
+)]
 const fn lead_ys(ys: &[u8; 40]) -> LeadYs {
     LeadYs {
         y39: ys[39],
@@ -398,6 +405,13 @@ pub(crate) const fn tail_agrees(net: NetSide, ceres: &CeresSide, line: Line) -> 
 /// A whole scan of `line`, sprite `i`'s Y `ys[i]`: the lead-in, windows 2
 /// to 38, the tail. What Lean proves of it (`scan_agrees`): with Kani's
 /// three claims, the netlist's slots hold ceres's first ten sprites.
+#[cfg_attr(
+    kani,
+    expect(
+        dead_code,
+        reason = "for the tests and Lean (Charon): no harness runs the whole scan"
+    )
+)]
 pub(crate) const fn scan(
     count: u8,
     not_saving: bool,

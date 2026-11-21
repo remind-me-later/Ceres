@@ -1,4 +1,5 @@
-use {crate::Model, alloc::borrow::Cow};
+use crate::Model;
+use alloc::borrow::Cow;
 
 const DMG0_BOOTROM: &[u8] = include_bytes!("../../external/gb-bootroms/bin/dmg0.bin");
 const DMG_BOOTROM: &[u8] = include_bytes!("../../external/gb-bootroms/bin/dmg.bin");
@@ -42,15 +43,6 @@ impl Bootrom {
         };
         Self {
             data: Cow::Borrowed(data),
-            is_enabled: true,
-        }
-    }
-
-    /// A mapped boot ROM with `data`, for the proofs.
-    #[cfg(kani)]
-    pub(crate) const fn from_image(data: Cow<'static, [u8]>) -> Self {
-        Self {
-            data,
             is_enabled: true,
         }
     }
