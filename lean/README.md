@@ -266,8 +266,10 @@ names, and downloads its built files when that release has them.
 
 `Ceres/Gen` is generated, and committed: building the proofs needs no Rust
 tools. After a change to the `relation` modules, or to what they call
-(ceres-core's timer, IF, OAM DMA, line timing, OAM scan and mode 3 loop,
-ceres-netlist's transcriptions of them), run
+(ceres-core's timer, IF, OAM DMA, bus side, line timing, OAM scan and mode 3
+loop, ceres-netlist's transcriptions of them), or to ceres's PPU (its unit,
+`ppu::Ppu::run_display`, and all it calls, translated for the line's glue
+though no proof uses it yet), run
 
 ```sh
 CHARON=.../charon AENEAS=.../aeneas lean/translate.sh
@@ -298,9 +300,13 @@ A comparison as the last expression of an `if`'s arm, or alone in a
 tuple, is a proposition too: mode 3's relation wraps it in `bit`
 (`relation::pipeline`), whose argument Lean takes as a bool. Nor does Aeneas
 take a `return` inside a loop (mode 3's loop runs while `running`),
-`i16::from` of a byte (`wide`), `trailing_zeros`, a range's `contains`,
-`mem::take`, or a struct holding a `&mut` whose trait methods change it
-(mode 3's hooks own a copy of the fetcher).
+`i16::from`, `i32::from` or `i64::from` of a byte (`wide`, `crate::widen`),
+`trailing_zeros`, a range's `contains`, `mem::take`, `bool::then_some`,
+`Option::map_or`, iterators, a slice's `copy_within` or `fill`, floats (the
+CGB's colour correction mixes green from a table, `color_palette`), a let
+chain, a match on an array's element in place (copy it out first), or a
+struct holding a `&mut` whose trait methods change it (mode 3's hooks own a
+copy of the fetcher).
 
 To move to a newer Aeneas: change the `rev` in `lakefile.toml`, run
 `lake update aeneas`, build Charon at that Aeneas's `charon-pin` and the

@@ -26,7 +26,9 @@ impl RgbaBuf {
     const RGB_BUF_SIZE: u32 = Self::PX_TOTAL as u32 * Self::BPP;
 
     pub(super) fn clear(&mut self) {
-        self.data.fill(0xff);
+        for i in 0..self.data.len() {
+            self.data[i] = 0xff;
+        }
     }
 
     #[must_use]

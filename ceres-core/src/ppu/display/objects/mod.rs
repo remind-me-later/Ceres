@@ -6,6 +6,7 @@ mod bisim;
 #[cfg(any(kani, feature = "verify"))]
 pub(crate) mod relation;
 
+use crate::widen::i64_of;
 use {
     super::{State, TILE_BYTES, VRAM_BANK1},
     crate::{
@@ -88,7 +89,7 @@ pub(super) struct SizeChange {
 
 impl SizeChange {
     fn large(self, index: u8) -> bool {
-        let first = 2 * i64::from(index);
+        let first = 2 * i64_of(index);
         let sample = |p: i64| if p > self.lc { self.new } else { !self.new };
         sample(first) || sample(first + 1)
     }
@@ -104,7 +105,7 @@ pub(super) const fn on_line(y: u8, line: u8, height_16: bool) -> bool {
 impl ObjectSearch {
     /// The search looks at the object `index` (X `x`, Y `y`), and keeps it
     /// if it is on the line and the list has room.
-    pub(super) fn consider(&mut self, index: u8, x: u8, y: u8, on_line: bool) {
+    pub(super) const fn consider(&mut self, index: u8, x: u8, y: u8, on_line: bool) {
         if on_line && self.count < MAX_OBJECTS_PER_LINE {
             self.insert(index, x, y);
         }
@@ -112,13 +113,24 @@ impl ObjectSearch {
 
     /// Inserts an object in the list, sorted by X (descending), then by OAM
     /// index (descending).
-    fn insert(&mut self, index: u8, obj_x: u8, obj_y: u8) {
+    const fn insert(&mut self, index: u8, obj_x: u8, obj_y: u8) {
         let count = self.count;
-        let at = self.entries[..count]
-            .iter()
-            .position(|e| e.x < obj_x || (e.x == obj_x && e.index < index))
-            .unwrap_or(count);
-        self.entries.copy_within(at..count, at + 1);
+        // The first entry the new one sorts before (descending), or the end.
+        let mut at = count;
+        let mut i = count;
+        while i > 0 {
+            i -= 1;
+            let e = self.entries[i];
+            if e.x < obj_x || (e.x == obj_x && e.index < index) {
+                at = i;
+            }
+        }
+        // The entries from there move up one.
+        let mut j = count;
+        while j > at {
+            self.entries[j] = self.entries[j - 1];
+            j -= 1;
+        }
         self.entries[at] = Entry {
             index,
             x: obj_x,

@@ -6,7 +6,8 @@
 # ppu::display::objects::relation's step_agrees, lead_in_agrees, tail_agrees
 # and scan, ppu::display::background::relation::step_agrees and
 # start_agrees (mode 3), and timer_if::relation::in_sequence, with what they
-# call (ceres-netlist's transcriptions included), to Lean: Ceres/Gen.
+# call (ceres-netlist's transcriptions included), and ceres's PPU unit
+# (ppu::Ppu::run_display), to Lean: Ceres/Gen.
 #
 #   translate.sh         write Ceres/Gen
 #   translate.sh check   translate into a temporary folder and compare it
@@ -58,6 +59,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::store_starts \
 	--start-from crate::ppu::display::objects::relation::store_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
+	--start-from crate::ppu::Ppu::run_display \
 	--include ceres_netlist \
 	--dest-file "$work/ceres.llbc" -- -p ceres-core --features verify >"$work/charon.log" 2>&1 || {
 	tail -n 30 "$work/charon.log" >&2

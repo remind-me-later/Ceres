@@ -171,11 +171,14 @@ impl PpuCore {
     }
 
     /// The model-specific contents of the unusable area behind OAM.
-    pub(super) fn read_unusable(&self, addr: u16) -> u8 {
+    pub(super) const fn read_unusable(&self, addr: u16) -> u8 {
         let low = (addr & 0xFF) as u8;
         match self.model {
             Model::CgbE | Model::Agb => (low & 0xF0) | (low >> 4),
-            model => unusable_index(model, low).map_or(0, |i| self.oam.extra()[i]),
+            model => match unusable_index(model, low) {
+                Some(i) => self.oam.extra()[i],
+                None => 0,
+            },
         }
     }
 
@@ -187,7 +190,7 @@ impl PpuCore {
 
     /// Side-effect free view of the unusable area (for non-CPU readers).
     #[must_use]
-    pub(crate) fn peek_unusable(&self, addr: u16) -> u8 {
+    pub(crate) const fn peek_unusable(&self, addr: u16) -> u8 {
         if self.d.cpu().oam_read_blocked
             || self.d.cpu().oam_write_blocked && !self.is_cgb_hardware()
         {

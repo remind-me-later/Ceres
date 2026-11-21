@@ -1,5 +1,6 @@
 //! The window: the WY trigger, the WX start and their glitches.
 
+use crate::widen::i32_of;
 use {
     super::{
         Pace,
@@ -100,11 +101,11 @@ impl Ppu {
         }
         let comparison =
             if (!self.is_cgb_hardware() || self.double_speed()) && self.d.ly_for_comparison != -1 {
-                i32::from(self.d.ly_for_comparison.to_le_bytes()[0])
+                i32_of(self.d.ly_for_comparison.to_le_bytes()[0])
             } else {
-                i32::from(self.d.current_line)
+                i32_of(self.d.current_line)
             };
-        if self.lcdc & LCDC_WIN_EN_B != 0 && i32::from(self.wy) == comparison {
+        if self.lcdc & LCDC_WIN_EN_B != 0 && i32_of(self.wy) == comparison {
             self.pace.window.wy_triggered = true;
         }
     }
@@ -112,6 +113,10 @@ impl Ppu {
     /// Half a dot passes. SameBoy runs the scheduled WY check on a grid of
     /// 8 of them (counted from the moment the LCD was turned on), which sits
     /// at a different offset in each speed and hardware.
+    #[expect(
+        clippy::verbose_bit_mask,
+        reason = "Aeneas (lean/) does not model trailing_zeros"
+    )]
     pub(in crate::ppu) fn advance_wy_unit(&mut self) {
         self.pace.window.wy_units = (self.pace.window.wy_units + 1) & 7;
         if self.pace.window.wy_check_scheduled && !self.pace.window.wy_triggered {
@@ -122,7 +127,7 @@ impl Ppu {
             } else {
                 2
             };
-            if (self.pace.window.wy_units + offset).trailing_zeros() >= 3 {
+            if (self.pace.window.wy_units + offset) & 7 == 0 {
                 self.pace.window.wy_check_scheduled = false;
                 self.wy_check();
                 if self.pace.state == State::Mode3Pixel

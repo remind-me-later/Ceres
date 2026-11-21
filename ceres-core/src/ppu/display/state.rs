@@ -6,6 +6,7 @@
 //! can still be compared against SameBoy. The values above 199 are not
 //! sleeps but loop heads the machine passes through.
 
+use crate::widen::i32_of;
 use {
     super::{
         LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH,
@@ -209,7 +210,9 @@ impl Ppu {
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
                 self.d.cpu.oam_write_blocked = true;
                 self.d.cpu.oam_read_blocked = true;
-                let vram_blocked = self.double_speed() || !self.is_cgb_hardware();
+                // `|`, not `||`: Aeneas's Lean output (lean/) takes a lazy `||` as a
+                // branch, whose arms it types apart.
+                let vram_blocked = self.double_speed() | !self.is_cgb_hardware();
                 self.d.cpu.vram_read_blocked = vram_blocked;
                 self.d.cpu.vram_write_blocked = vram_blocked;
                 self.sleep_in_line(State::FirstLinePalettesLock, 2);
@@ -257,7 +260,7 @@ impl Ppu {
                 self.d.cpu.oam_read_blocked = true;
                 self.d.cpu.oam_write_blocked = true;
                 self.stat = (self.stat & !STAT_MODE_B) | 2;
-                self.d.ly_for_comparison = i32::from(self.d.current_line);
+                self.d.ly_for_comparison = i32_of(self.d.current_line);
                 if !self.cgb_c_timing() {
                     self.wy_check();
                 }
@@ -400,7 +403,7 @@ impl Ppu {
                 None
             }
             State::VBlankLyCompare => {
-                self.d.ly_for_comparison = i32::from(self.d.current_line);
+                self.d.ly_for_comparison = i32_of(self.d.current_line);
                 self.sleep(State::VBlankLineRest, 1);
                 None
             }
@@ -459,7 +462,7 @@ impl Ppu {
                 if !cgb_d && !self.double_speed() {
                     self.ly = 0;
                 }
-                self.d.ly_for_comparison = LAST_LINE.into();
+                self.d.ly_for_comparison = i32_of(LAST_LINE);
                 self.sleep(State::Line153Compare, if cgb_d { 4 } else { 2 });
             }
             State::Line153Compare => {

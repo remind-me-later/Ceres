@@ -19,6 +19,7 @@ mod sm83;
 #[cfg(any(kani, feature = "verify"))]
 mod timer_if;
 mod timing;
+mod widen;
 
 use crate::{
     bootrom::Bootrom,

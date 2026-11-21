@@ -14,7 +14,6 @@ use {
         ATTR_CGB_PALETTE, ATTR_DMG_PALETTE_B, ATTR_PRIORITY_B, ATTR_X_FLIP_B, LCDC_OBJ_EN_B,
         LCDC_WIN_EN_B, Oam, PX_WIDTH, Ppu, PpuCore, STAT_MODE_B,
     },
-    core::mem,
 };
 
 /// Dots the DMG's window start at WX = 166 adds before an object fetch at
@@ -344,7 +343,9 @@ impl Ppu {
         // The DMG's WX match at the last line's end is held (PYCO, NUNU)
         // until this line's first pixel; LCDC bit 5 holds the window off
         // until then.
-        if mem::take(&mut self.pace.window.wx_166_carry) && self.lcdc & LCDC_WIN_EN_B != 0 {
+        let carry = self.pace.window.wx_166_carry;
+        self.pace.window.wx_166_carry = false;
+        if carry && self.lcdc & LCDC_WIN_EN_B != 0 {
             self.pace.window.wx_triggered = true;
             self.pace.window.tile_x = 1;
             self.pace.window.line = self.pace.window.line.wrapping_add(1);

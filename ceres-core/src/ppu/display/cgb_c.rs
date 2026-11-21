@@ -53,12 +53,24 @@ impl LateReg {
 
     /// The writes in place at `now`.
     fn settle(&mut self, now: u64) {
-        for slot in &mut self.pending {
-            if let Some(p) = *slot
-                && now > p.after
-            {
+        for i in 0..self.pending.len() {
+            self.settle_slot(i, now);
+        }
+    }
+
+    /// The write in `slot`, in place at `now` if its time has come (not a let
+    /// chain, nor a match on the array's element in place, which Aeneas,
+    /// lean/, does not take).
+    #[expect(
+        clippy::collapsible_if,
+        reason = "Aeneas (lean/) does not take let chains"
+    )]
+    const fn settle_slot(&mut self, slot: usize, now: u64) {
+        let pending = self.pending[slot];
+        if let Some(p) = pending {
+            if now > p.after {
                 self.val = p.val;
-                *slot = None;
+                self.pending[slot] = None;
             }
         }
     }

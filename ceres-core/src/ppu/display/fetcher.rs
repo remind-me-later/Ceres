@@ -157,8 +157,9 @@ impl PpuCore {
         let mut address = if self.d.fetcher.last_tileset {
             u16::from(self.d.fetcher.tile) * TILE_BYTES
         } else {
-            TILE_DATA_SIGNED.wrapping_add_signed(
-                i16::from(self.d.fetcher.tile.cast_signed()) * TILE_BYTES.cast_signed(),
+            TILE_DATA_SIGNED.wrapping_add(
+                (i16::from(self.d.fetcher.tile.cast_signed()) * TILE_BYTES.cast_signed())
+                    .cast_unsigned(),
             )
         };
         if self.d.fetcher.attributes & ATTR_BANK_B != 0 {

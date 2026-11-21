@@ -33,6 +33,7 @@ mod state;
 mod timing;
 mod window;
 
+use crate::widen::i32_of;
 use {
     crate::{CgbMode, Model, interrupts::Interrupts},
     background::Background,
@@ -282,7 +283,8 @@ impl PpuCore {
     }
 
     pub(super) fn present_frame(&mut self) {
-        self.rgba_buf_present = mem::take(&mut self.rgb_buf);
+        mem::swap(&mut self.rgba_buf_present, &mut self.rgb_buf);
+        self.rgb_buf.clear();
     }
 }
 
@@ -358,7 +360,7 @@ impl Ppu {
             self.step_state_machine(ints);
         } else if self.d.line153_compare_pending {
             self.d.line153_compare_pending = false;
-            self.d.ly_for_comparison = LAST_LINE.into();
+            self.d.ly_for_comparison = i32_of(LAST_LINE);
         } else {
             // Nothing runs in the second half of a dot.
         }

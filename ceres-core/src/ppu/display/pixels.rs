@@ -18,6 +18,10 @@ use {
 impl PpuCore {
     /// The background FIFO's pixel (mode 3's loop popped it), mixed with the
     /// object FIFO's: the pixel for the LCD, if it is shown.
+    #[expect(
+        clippy::if_then_some_else_none,
+        reason = "Aeneas (lean/) does not model bool::then_some"
+    )]
     pub(super) fn mixed_pixel(&mut self, fifo_item: Item, popped: Popped) -> Option<PixelOut> {
         let mut bg_priority = fifo_item.bg_priority;
         let mut oam_item = Item::default();
@@ -50,10 +54,14 @@ impl PpuCore {
             lx: self.d.lcd_x,
             bg_pixel,
             bg_palette: fifo_item.palette,
-            obj: draw_oam.then_some(ObjPixel {
-                pixel: oam_item.pixel,
-                palette: oam_item.palette,
-            }),
+            obj: if draw_oam {
+                Some(ObjPixel {
+                    pixel: oam_item.pixel,
+                    palette: oam_item.palette,
+                })
+            } else {
+                None
+            },
         };
 
         self.d.lcd_x = self.d.lcd_x.wrapping_add(1);
