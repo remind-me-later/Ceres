@@ -128,6 +128,38 @@ theorem StepsInto.embed {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
     · simp [hN n c i hr hf, hn]
     · simp [hC n c j hr hf, hc]
 
+/-- `embed` with ceres's larger step related to the block's rather than
+made of it: from the block's step to `t`, ceres's larger step gives the
+block's output and a state `after` relates to `t` (the PPU's dot runs
+other units around mode 3's loop, which change what the loop never
+reads), or is a known difference (`KC`). `embed` is the case where
+`after c t` is `setC c t`. -/
+theorem StepsInto.embedRel {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
+    {net : Sn → In → Result (On × Sn)} {cer : Sc → Ic → Result (Oc × Sc)}
+    {RI : In → Ic → Prop} {RO : On → Oc → Prop} {K : Sn → Sc → In → Ic → Prop}
+    {R R' : Sn → Sc → Prop} (h : StepsInto net cer RI RO K R R')
+    {dotN : Ln → DIn → Result (DOn × Ln)} {dotC : Lc → DIc → Result (DOc × Lc)}
+    (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → Sn → Ln)
+    (inN : DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
+    (F Q' : Ln → Lc → Prop) (after : Lc → Sc → Lc → Prop) (KC : Ln → Lc → DIc → Prop)
+    (hN : ∀ n c i, R (pn n) (pc c) → F n c →
+      dotN n i = (do let (o, s) ← net (pn n) (inN i); ok (outN o, setN n s)))
+    (hC : ∀ n c j p t, R (pn n) (pc c) → F n c → cer (pc c) (inC c j) = ok (p, t) →
+      KC n c j ∨ ∃ c', dotC c j = ok (outC p, c') ∧ after c t c')
+    {RI' : DIn → DIc → Prop} (hI : ∀ c i j, RI' i j → RI (inN i) (inC c j))
+    {RO' : DOn → DOc → Prop} (hO : ∀ o p, RO o p → RO' (outN o) (outC p))
+    (hQ' : ∀ n c s t c', F n c → R' s t → after c t c' → Q' (setN n s) c') :
+    StepsInto dotN dotC RI' RO'
+      (fun n c i j => K (pn n) (pc c) (inN i) (inC c j) ∨ KC n c j)
+      (fun n c => R (pn n) (pc c) ∧ F n c) Q' := by
+  rintro n c ⟨hr, hf⟩ i j hij
+  rcases h (pn n) (pc c) hr (inN i) (inC c j) (hI c i j hij) with k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
+  · exact Or.inl (Or.inl k)
+  · rcases hC n c j p t hr hf hc with kc | ⟨c', hc', ha⟩
+    · exact Or.inl (Or.inr kc)
+    · exact Or.inr ⟨outN o, setN n s, outC p, c', by simp [hN n c i hr hf, hn], hc',
+        hO o p ho, hQ' n c s t c' hf hr' ha⟩
+
 /-- A block with a netlist-only block beside it, which goes through and
 keeps an invariant (`P` into `P'`): together they step as the first. -/
 theorem StepsInto.beside {Sn Sc In Ic On Oc S I2 : Type}
