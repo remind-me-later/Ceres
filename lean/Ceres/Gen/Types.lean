@@ -884,10 +884,17 @@ inductive ppu.display.mode3.Mode3Flow where
 | Slept : ppu.display.mode3.Mode3Flow
 | Done : ppu.display.mode3.Mode3Flow
 
+/-- [ceres_core::ppu::display::background::relation::Reads]
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 150:0-153:1 -/
+structure ppu.display.background.relation.Reads where
+  read : ppu.display.fetcher.Fetcher
+  pushed : ppu.display.fetcher.Fetcher
+
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 145:0-151:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 168:0-175:1 -/
 structure ppu.display.background.relation.Hooks where
   fetcher : ppu.display.fetcher.Fetcher
+  reads : ppu.display.background.relation.Reads
   mixer_scx : Std.U8
   objects_enabled : Bool
   window_enabled : Bool

@@ -46,7 +46,7 @@ scan leaves the pipeline and the loop made from the store it left
 mapping onto mode 3's blocks), and from there mode 3's first dot, on any
 input the start's guard lets through, leaves them related (Kani's
 `netlist_mode3_start`, `mode3_start_steps`), mode 3 going on in the
-netlist. -/
+netlist, whatever the PPU's reads in it. -/
 -- @assumes mapping-mode3-start
 theorem scan_into_mode3 (startN : NetSide → ceres_netlist.render_edge.NetPipeline)
     (startC : CeresSide → ceres_core.ppu.display.background.relation.Mode3Loop)
@@ -56,14 +56,14 @@ theorem scan_into_mode3 (startN : NetSide → ceres_netlist.render_edge.NetPipel
       ¬ net.scan.scanning → ceres_core.mode3.Starting (startN net) (startC ceres))
     (count : U8) (ns : Bool) (held : U8) (line : Line) (ys : Std.Array U8 40#usize)
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8) :
-    scan count ns held line ys ⦃ (net, ceres) => ∀ i,
-      ceres_core.mode3.StartK (startN net) (startC ceres) i i ∨
+    scan count ns held line ys ⦃ (net, ceres) => ∀ i r,
+      ceres_core.mode3.StartK (startN net) (startC ceres) i (i, r) ∨
       ∃ n' c', ceres_core.mode3.netStep (startN net) i = ok ((false, false), n') ∧
-        ceres_core.mode3.cerStart (startC ceres) i = ok (false, c') ∧
+        ceres_core.mode3.cerStart (startC ceres) (i, r) = ok (false, c') ∧
         ceres_core.mode3.Related n' c' ⦄ :=
   WP.spec_mono (scan_then_mode3 _ startN startC kStep kLead kTail hStart count ns held line ys hc hl)
-    (fun (net, ceres) h i => by
-      rcases ceres_core.mode3.mode3_start_steps kStart _ _ h i i rfl with
+    (fun (net, ceres) h i r => by
+      rcases ceres_core.mode3.mode3_start_steps kStart _ _ h i (i, r) rfl with
         k | ⟨o, n', p, c', hn, hcer, ho, hr⟩
       · exact Or.inl k
       · right

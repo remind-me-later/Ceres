@@ -9,9 +9,9 @@ Kani proves ceres's mode 3 loop against the netlist's pixel pipeline a dot
 at a time (`ceres-core/src/ppu/display/background/relation/mod.rs`,
 `step_agrees`; the dot harnesses of `background/bisim.rs`): from every
 pair `related` matches, with a ghost `g` of the objects' history, a dot
-with any SCX in the mixer and any edges the guard lets through (quiet
-inputs, the CPU's writes as `writes` has them, WX held, the lead-in's
-match) leaves the pair related, mode 3 going on in both; or, once ceres
+with any SCX in the mixer, any tiles the PPU's reads leave in the fetcher
+(`Reads`) and any edges the guard lets through (quiet inputs, the CPU's
+writes as `writes` has them, WX held, the lead-in's match) leaves the pair related, mode 3 going on in both; or, once ceres
 has drawn the line, the netlist's mode 3 stops at the dot's second edge.
 `KaniMode3Dot` is that claim, which the harnesses make in parts, one per
 sleep of ceres's loop and where the window is; `netlist_mode3_dot_split`
@@ -24,7 +24,10 @@ edges (`netDot`) and ceres's dot (`cerDot`), as a block's step would be.
 The guard reads ceres's state as well as the netlist's (the loop's enables
 and mixer SCX); the framework's known differences (`Steps`'s `K`) read
 both, so the dot as a block (`mode3_dot_steps`) has the guard failing on
-the pair itself as its known difference (`DotK`).
+the pair itself as its known difference (`DotK`). Ceres's dot takes the
+reads beside the dot's input (`CerIn`), and the netlist's does not: the
+block relates a netlist input to ceres's with any reads (`SameDot`), so the
+line can give ceres's dot the reads its PPU makes from its own state.
 -/
 
 namespace ceres_core.mode3
@@ -35,8 +38,8 @@ open ceres_netlist.render_edge
 /-- What Kani's dot harnesses prove, together (`netlist_mode3_dot_split`:
 they take every related pair). -/
 def KaniMode3Dot : Prop :=
-  ∀ l net g mixer rising falling, related l net g = ok true →
-    ∃ l' net', step_agrees l net g mixer rising falling = ok (true, l', net')
+  ∀ l net g mixer reads rising falling, related l net g = ok true →
+    ∃ l' net', step_agrees l net g mixer reads rising falling = ok (true, l', net')
 
 /-- The inputs `step_agrees` takes a dot from (the others it passes over). -/
 def guard (l : Mode3Loop) (net : NetPipeline) (mixer : U8) (rising falling : EdgeInputs) :
@@ -60,13 +63,13 @@ def netDot (net : NetPipeline) (rising falling : EdgeInputs) :
   let s2 ← NetPipeline.stop_mode3 net2
   ok ((s1, s2), net2)
 
-/-- Ceres's dot, the mixer's SCX `mixer`: its loop, unless the line is
+/-- Ceres's dot, the mixer's SCX `mixer`, the PPU's reads `reads`: its loop, unless the line is
 drawn (its `HBlankStart` runs then, outside the loop); and whether it was. -/
-def cerDot (l : Mode3Loop) (mixer : U8) : Result (Bool × Mode3Loop) := do
+def cerDot (l : Mode3Loop) (mixer : U8) (reads : Reads) : Result (Bool × Mode3Loop) := do
   let d ← drawn l.pace
   if d then ok (true, { l with mixer_scx := mixer })
   else
-    let l1 ← ceres_dot { l with mixer_scx := mixer }
+    let l1 ← ceres_dot { l with mixer_scx := mixer } reads
     ok (false, l1)
 
 /-- A dot from a related pair, on inputs the guard lets through: both
@@ -76,13 +79,13 @@ is related again, with the ghost moved on. -/
 -- @assumes mode3-end-background
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
-theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer rising falling}
+theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
     (hr : related l net g = ok true) (hg : guard l net mixer rising falling = ok true) :
     ∃ s1 s2 net' d l', netDot net rising falling = ok ((s1, s2), net') ∧
-      cerDot l mixer = ok (d, l') ∧
+      cerDot l mixer reads = ok (d, l') ∧
       ((d = true ∧ s1 = false ∧ s2 = true) ∨
         (d = false ∧ s1 = false ∧ s2 = false ∧ ∃ g', related l' net' g' = ok true)) := by
-  obtain ⟨l', net', k⟩ := kani l net g mixer rising falling hr
+  obtain ⟨l', net', k⟩ := kani l net g mixer reads rising falling hr
   unfold step_agrees at k
   unfold guard at hg
   obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
@@ -127,8 +130,8 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer rising falling}
 
 /-- The guard's value, once `step_agrees` succeeds: it is the step's
 first part. -/
-theorem guard_ok {l net g mixer rising falling v}
-    (k : step_agrees l net g mixer rising falling = ok v) :
+theorem guard_ok {l net g mixer reads rising falling v}
+    (k : step_agrees l net g mixer reads rising falling = ok v) :
     ∃ b, guard l net mixer rising falling = ok b := by
   unfold step_agrees at k
   obtain ⟨b, hb, k⟩ := bind_eq_ok k
@@ -149,9 +152,17 @@ abbrev DotIn := U8 × EdgeInputs × EdgeInputs
 def netStep (net : NetPipeline) (i : DotIn) : Result ((Bool × Bool) × NetPipeline) :=
   netDot net i.2.1 i.2.2
 
+/-- Ceres's dot's input: the dot's, and what the PPU's reads in it leave in the
+fetcher (`Reads`), which the netlist's dot does not take: Kani's harnesses
+take any. -/
+abbrev CerIn := DotIn × Reads
+
 /-- Ceres's dot as a block's step. -/
-def cerStep (l : Mode3Loop) (i : DotIn) : Result (Bool × Mode3Loop) :=
-  cerDot l i.1
+def cerStep (l : Mode3Loop) (i : CerIn) : Result (Bool × Mode3Loop) :=
+  cerDot l i.1.1 i.2
+
+/-- The two dots' inputs related: the same dot input, any reads. -/
+def SameDot (i : DotIn) (j : CerIn) : Prop := i = j.1
 
 /-- The dot's outputs agree: ceres had drawn the line and the netlist's
 mode 3 stops at the dot's second edge, or neither. -/
@@ -176,7 +187,7 @@ def Ended (net : NetPipeline) (l : Mode3Loop) : Prop :=
 
 /-- The known differences: the guard turns the pair's input away (it reads
 ceres's state as well as the netlist's). -/
-def DotK (net : NetPipeline) (l : Mode3Loop) (i _ : DotIn) : Prop :=
+def DotK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
   guard l net i.1 i.2.1 i.2.2 = ok false
 
 /-- Mode 3's dot as a block: from related states, a dot leaves them related
@@ -185,17 +196,17 @@ or ends the line. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 theorem mode3_dot_steps (kani : KaniMode3Dot) :
-    StepsInto netStep cerStep (fun i j => i = j) DotOut DotK Related
+    StepsInto netStep cerStep SameDot DotOut DotK Related
       (fun n c => Related n c ∨ Ended n c) := by
-  rintro net l ⟨g, hr⟩ i j rfl
-  obtain ⟨mixer, rising, falling⟩ := i
-  obtain ⟨l', net', k⟩ := kani l net g mixer rising falling hr
+  rintro net l ⟨g, hr⟩ i ⟨⟨mixer, rising, falling⟩, reads⟩ hij
+  cases hij
+  obtain ⟨l', net', k⟩ := kani l net g mixer reads rising falling hr
   obtain ⟨b, hb⟩ := guard_ok k
   cases b with
   | false => exact Or.inl hb
   | true =>
     right
-    obtain ⟨s1, s2, net2, d, l2, hn, hc, h⟩ := mode3_dot kani hr hb
+    obtain ⟨s1, s2, net2, d, l2, hn, hc, h⟩ := mode3_dot kani (reads := reads) hr hb
     refine ⟨(s1, s2), net2, d, l2, hn, hc, ?_, ?_⟩
     · rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, -⟩
       · exact Or.inl ⟨h1, h2, h3⟩
@@ -236,8 +247,8 @@ theorem mode3_dot_steps (kani : KaniMode3Dot) :
 /-- What Kani proves of the loop's first dot (`netlist_mode3_start`; its
 loop as `start_before` takes it, `netlist_mode3_dot_split`). -/
 def KaniMode3Start : Prop :=
-  ∀ l net mixer rising falling, ∃ l' net',
-    start_agrees l net mixer rising falling = ok (true, l', net')
+  ∀ l net mixer reads rising falling, ∃ l' net',
+    start_agrees l net mixer reads rising falling = ok (true, l', net')
 
 /-- The inputs `start_agrees` takes the first dot from (the loop has the
 mixer's SCX in the dot before). -/
@@ -257,11 +268,11 @@ before (`before_start`, `mapping-mode3-start`) and the scan's objects,
 with the mixer's SCX `mixer`: both sides step, mode 3 going on in the
 netlist, and the pair is related, with some ghost. -/
 -- @assumes mapping-mode3-start
-theorem mode3_start (kani : KaniMode3Start) {l net mixer rising falling}
+theorem mode3_start (kani : KaniMode3Start) {l net mixer reads rising falling}
     (hg : startGuard l net rising falling = ok true) :
-    ∃ l' net', ceres_first_dot { l with mixer_scx := mixer } = ok l' ∧
+    ∃ l' net', ceres_first_dot { l with mixer_scx := mixer } reads = ok l' ∧
       netDot net rising falling = ok ((false, false), net') ∧ Related net' l' := by
-  obtain ⟨l', net', k⟩ := kani l net mixer rising falling
+  obtain ⟨l', net', k⟩ := kani l net mixer reads rising falling
   unfold start_agrees at k
   unfold startGuard at hg
   obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
@@ -289,8 +300,8 @@ theorem mode3_start (kani : KaniMode3Start) {l net mixer rising falling}
   exact ⟨l1, n2, hl1, by simp [netDot, hn1, hs1, hn2, hs2], g1, hb7⟩
 
 /-- Ceres's first dot of the loop as a block's step: mode 3 goes on. -/
-def cerStart (l : Mode3Loop) (i : DotIn) : Result (Bool × Mode3Loop) := do
-  let l1 ← ceres_first_dot { l with mixer_scx := i.1 }
+def cerStart (l : Mode3Loop) (i : CerIn) : Result (Bool × Mode3Loop) := do
+  let l1 ← ceres_first_dot { l with mixer_scx := i.1.1 } i.2
   ok (false, l1)
 
 /-- The states the first dot starts from: the scan's end as `start_before`
@@ -299,7 +310,7 @@ def Starting (net : NetPipeline) (l : Mode3Loop) : Prop := start_before l net = 
 
 /-- The first dot's known differences: the start's guard turns the pair's
 input away. -/
-def StartK (net : NetPipeline) (l : Mode3Loop) (i _ : DotIn) : Prop :=
+def StartK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
   startGuard l net i.2.1 i.2.2 = ok false
 
 /-- The first dot as a block: from the scan's end, the netlist's dot (the
@@ -307,10 +318,10 @@ same as in the rest of mode 3, `netStep`) and ceres's first (`cerStart`)
 leave the pair in mode 3's relation, neither side's mode 3 ending. -/
 -- @assumes mapping-mode3-start
 theorem mode3_start_steps (kani : KaniMode3Start) :
-    StepsInto netStep cerStart (fun i j => i = j) DotOut StartK Starting Related := by
-  rintro net l hs i j rfl
-  obtain ⟨mixer, rising, falling⟩ := i
-  obtain ⟨l', net', k⟩ := kani l net mixer rising falling
+    StepsInto netStep cerStart SameDot DotOut StartK Starting Related := by
+  rintro net l hs i ⟨⟨mixer, rising, falling⟩, reads⟩ hij
+  cases hij
+  obtain ⟨l', net', k⟩ := kani l net mixer reads rising falling
   have hg : ∃ b, startGuard l net rising falling = ok b := by
     unfold start_agrees at k
     obtain ⟨b, hb, k⟩ := bind_eq_ok k
@@ -324,7 +335,7 @@ theorem mode3_start_steps (kani : KaniMode3Start) :
   cases b with
   | false => exact Or.inl hb
   | true =>
-    obtain ⟨l2, net2, hc, hn, hr⟩ := mode3_start kani (mixer := mixer) hb
+    obtain ⟨l2, net2, hc, hn, hr⟩ := mode3_start kani (mixer := mixer) (reads := reads) hb
     exact Or.inr ⟨(false, false), net2, false, l2, hn, by simp [cerStart, hc],
       Or.inr ⟨rfl, rfl, rfl⟩, hr⟩
 

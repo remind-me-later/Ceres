@@ -17,12 +17,15 @@ blocks (`Mode3InLine`):
 - `hN`, `hC`, `hCs`: in those phases, the netlist's dot is the pipeline's
   dot (its two edges, the same in both phases) with the scan's beside it
   (`netBeside`: the scan, ended, stays ended, Kani's `netlist_scan_ended`),
-  and ceres's is the mode 3 loop's dot (its first, or the loop's), on the
+  and ceres's is the mode 3 loop's dot (its first, or the loop's), with the
+  input ceres's line gives it (`inC`, from its state: the mixer's SCX and
+  what its PPU reads, `CerIn`), on the
   line's state taken apart (`pn`, `pc`) and put back (`setN`, `setC`,
   which `pn` and `pc` take out again: `hGetN`, `hGetC`), the rest of the
   line left as it was; the dot gives whether mode 3 ended (`endN`).
 - `hI`: related dot inputs make the same mode 3 input (the mixer's SCX,
-  the two edges' inputs; the scan's Ys are the netlist's alone).
+  the two edges' inputs; the scan's Ys are the netlist's alone; ceres's
+  reads are its own).
 - `hRS`, `hRL`: the phases' relations are the blocks' (`Starting`: the scan's
   end as `start_before` has it; `Related`) and the scan's (`ScanIdle`, at
   `163` for the first dot) with the rest of the line's (`F`), which a mode
@@ -68,12 +71,12 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     (ceres_netlist.oam_scan.NetScan × I32)) → Ln
   setC : Lc → Mode3Loop → Lc
   inN : DIn → DotIn × (U8 × U8)
-  inC : DIc → DotIn
+  inC : Lc → DIc → CerIn
   endN : Bool → DO
   F : Ln → Lc → Prop
   hGetN : ∀ n s, pn (setN n s) = s
   hGetC : ∀ c t, pc (setC c t) = t
-  hI : ∀ i j, RDI i j → (inN i).1 = inC j
+  hI : ∀ c i j, RDI i j → (inN i).1 = (inC c j).1
   hRS : ∀ n c, RL .start n c ↔ Starting (pn n).1 (pc c) ∧
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val = 163) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
@@ -81,14 +84,14 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   hN : ∀ n c i, RL .start n c ∨ RL .mode3 n c →
     dotN n i = (do let (o, s) ← netBeside (pn n) (inN i); ok (endN o.2, setN n s))
   hCs : ∀ n c j, RL .start n c →
-    dotC c j = (do let (p, t) ← cerStart (pc c) (inC j); ok (endN p, setC c t))
+    dotC c j = (do let (p, t) ← cerStart (pc c) (inC c j); ok (endN p, setC c t))
   hC : ∀ n c j, RL .mode3 n c →
-    dotC c j = (do let (p, t) ← cerStep (pc c) (inC j); ok (endN p, setC c t))
+    dotC c j = (do let (p, t) ← cerStep (pc c) (inC c j); ok (endN p, setC c t))
   hEnd : ∀ n c s t, F n c → Ended s.1 t → ceres_core.rest.ScanIdle s.2 →
     RL .hblank (setN n s) (setC c t)
   hCut : ∀ n c, RL .mode3 n c → (pn n).2.2.2.val ≤ 901
-  hKs : ∀ n c i j, StartK (pn n).1 (pc c) (inN i).1 (inC j) → KDot n c i j
-  hK : ∀ n c i j, DotK (pn n).1 (pc c) (inN i).1 (inC j) → KDot n c i j
+  hKs : ∀ n c i j, StartK (pn n).1 (pc c) (inN i).1 (inC c j) → KDot n c i j
+  hK : ∀ n c i j, DotK (pn n).1 (pc c) (inN i).1 (inC c j) → KDot n c i j
 
 section
 

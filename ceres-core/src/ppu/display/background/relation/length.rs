@@ -127,6 +127,7 @@ pub(crate) fn dot_keeps_budget(
     net: &NetPipeline,
     g: Ghost,
     mixer_scx: u8,
+    reads: Reads,
     restarts: u8,
 ) -> bool {
     if !(related_but_pipeline(&l, net, g)
@@ -142,7 +143,7 @@ pub(crate) fn dot_keeps_budget(
     let before = l.pace.bg.position;
     let mut l = l;
     l.mixer_scx = mixer_scx;
-    ceres_dot(&mut l);
+    ceres_dot(&mut l, reads);
     let restarted = (before == pos(-9)) & (l.pace.bg.position == pos(-16));
     within_budget(&l, restarts + u8::from(restarted))
 }
@@ -150,12 +151,17 @@ pub(crate) fn dot_keeps_budget(
 /// The loop's first dot, from the pairs `start_agrees` takes with the line
 /// `START` dots long: the length is within the budget, the lead-in not
 /// restarted.
-pub(crate) fn start_keeps_budget(l: Mode3Loop, net: &NetPipeline, mixer_scx: u8) -> bool {
+pub(crate) fn start_keeps_budget(
+    l: Mode3Loop,
+    net: &NetPipeline,
+    mixer_scx: u8,
+    reads: Reads,
+) -> bool {
     if !(start_before(&l, net) & (l.pace.cfl == START)) {
         return true;
     }
     let mut l = l;
     l.mixer_scx = mixer_scx;
-    ceres_first_dot(&mut l);
+    ceres_first_dot(&mut l, reads);
     within_budget(&l, 0)
 }

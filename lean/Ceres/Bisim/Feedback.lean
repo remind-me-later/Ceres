@@ -96,7 +96,7 @@ theorem Steps.phases {Sn Sc In Ic On Oc ι : Type}
 
 /-- A block's step inside a larger state: the larger step takes the
 block's state out (`pn`, `pc`), steps it on the input made from its own
-(`inN`, `inC`), puts it back (`setN`, `setC`) and gives an output made
+(`inN`, `inC`: ceres's may read its state, as the PPU's reads do), puts it back (`setN`, `setC`) and gives an output made
 from the block's (`outN`, `outC`), in the states the block's claim is
 about (`hN`, `hC`: elsewhere the larger step may be another block's).
 The rest of the state is left as it was: `F`, what relates it, holds of
@@ -110,19 +110,19 @@ theorem StepsInto.embed {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
     {R R' : Sn → Sc → Prop} (h : StepsInto net cer RI RO K R R')
     {dotN : Ln → DIn → Result (DOn × Ln)} {dotC : Lc → DIc → Result (DOc × Lc)}
     (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → Sn → Ln) (setC : Lc → Sc → Lc)
-    (inN : DIn → In) (inC : DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
+    (inN : DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
     (F Q' : Ln → Lc → Prop)
     (hN : ∀ n c i, R (pn n) (pc c) → F n c →
       dotN n i = (do let (o, s) ← net (pn n) (inN i); ok (outN o, setN n s)))
     (hC : ∀ n c j, R (pn n) (pc c) → F n c →
-      dotC c j = (do let (p, t) ← cer (pc c) (inC j); ok (outC p, setC c t)))
-    {RI' : DIn → DIc → Prop} (hI : ∀ i j, RI' i j → RI (inN i) (inC j))
+      dotC c j = (do let (p, t) ← cer (pc c) (inC c j); ok (outC p, setC c t)))
+    {RI' : DIn → DIc → Prop} (hI : ∀ c i j, RI' i j → RI (inN i) (inC c j))
     {RO' : DOn → DOc → Prop} (hO : ∀ o p, RO o p → RO' (outN o) (outC p))
     (hQ' : ∀ n c s t, F n c → R' s t → Q' (setN n s) (setC c t)) :
-    StepsInto dotN dotC RI' RO' (fun n c i j => K (pn n) (pc c) (inN i) (inC j))
+    StepsInto dotN dotC RI' RO' (fun n c i j => K (pn n) (pc c) (inN i) (inC c j))
       (fun n c => R (pn n) (pc c) ∧ F n c) Q' := by
   rintro n c ⟨hr, hf⟩ i j hij
-  rcases h (pn n) (pc c) hr (inN i) (inC j) (hI i j hij) with k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
+  rcases h (pn n) (pc c) hr (inN i) (inC c j) (hI c i j hij) with k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
   · exact Or.inl k
   · refine Or.inr ⟨outN o, setN n s, outC p, setC c t, ?_, ?_, hO o p ho, hQ' n c s t hf hr'⟩
     · simp [hN n c i hr hf, hn]

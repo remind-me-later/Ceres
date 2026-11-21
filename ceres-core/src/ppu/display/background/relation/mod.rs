@@ -107,10 +107,10 @@ use {objects::*, writes::*};
 /// the window's logic itself (its check, its start, its pixel insertion,
 /// the glitches its fetcher's step takes); the hooks read the pace and
 /// cannot change it (`Mode3Ppu`). Here the fetcher's read and the object's
-/// push (the hooks that change what the fetcher holds) leave any tile in
-/// it, for Kani, which the loop pushes onto the FIFO: the proofs hold for
-/// whatever the PPU's reads find. The other hooks do nothing, and no pixel
-/// is drawn.
+/// push (the hooks that change what the fetcher holds) leave the tile the
+/// dot's input has for each (`Reads`), which the loop pushes onto the FIFO:
+/// the proofs take any, so they hold for whatever the PPU's reads find. The
+/// other hooks do nothing, and no pixel is drawn.
 pub(crate) struct Mode3Loop {
     pub pace: Pace,
     /// What the fetcher read.
@@ -124,10 +124,12 @@ pub(crate) struct Mode3Loop {
 }
 
 impl Mode3Loop {
-    /// Runs the loop from `resume`, its hooks beside the pace.
-    pub(crate) fn run(&mut self, resume: State) -> Mode3Flow {
+    /// Runs the loop from `resume`, its hooks beside the pace, the PPU's
+    /// reads in the dot `reads`.
+    pub(crate) fn run(&mut self, resume: State, reads: Reads) -> Mode3Flow {
         let mut hooks = Hooks {
             fetcher: self.fetcher.clone(),
+            reads,
             mixer_scx: self.mixer_scx,
             objects_enabled: self.objects_enabled,
             window_enabled: self.window_enabled,
@@ -139,11 +141,33 @@ impl Mode3Loop {
     }
 }
 
+/// What the fetcher holds after the PPU's reads in a dot: its tile read
+/// (`Mode3Ppu::fetcher_read`), and the object's push (`push_object`). A
+/// dot's loop takes each at most once: each read ends the dot, and the
+/// push is the dot's first step (it resumes the loop).
+#[derive(Clone)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+pub(crate) struct Reads {
+    pub read: Fetcher,
+    pub pushed: Fetcher,
+}
+
+impl Reads {
+    /// Reads that leave the fetcher as it is.
+    pub(crate) fn keeping(f: &Fetcher) -> Self {
+        Self {
+            read: f.clone(),
+            pushed: f.clone(),
+        }
+    }
+}
+
 /// The loop's hooks: its registers, and the fetcher, which they change (a
 /// copy, which `Mode3Loop::run` takes back: Aeneas, lean/, does not take a
 /// borrow inside a struct a trait's methods change).
 struct Hooks {
     fetcher: Fetcher,
+    reads: Reads,
     mixer_scx: u8,
     objects_enabled: bool,
     window_enabled: bool,
@@ -176,10 +200,7 @@ impl Mode3Ppu for Hooks {
     }
 
     fn fetcher_read(&mut self, _: &Pace) {
-        #[cfg(kani)]
-        {
-            self.fetcher = kani::any();
-        }
+        self.fetcher = self.reads.read.clone();
     }
 
     fn read_object_attributes(&mut self, _: &Pace) {}
@@ -189,10 +210,7 @@ impl Mode3Ppu for Hooks {
     fn read_object_high(&mut self, _: &Pace) {}
 
     fn push_object(&mut self, _: &Pace) {
-        #[cfg(kani)]
-        {
-            self.fetcher = kani::any();
-        }
+        self.fetcher = self.reads.pushed.clone();
     }
 
     fn mix_pixel(&mut self, _: Item, _: Popped) {}
@@ -203,13 +221,13 @@ impl Mode3Ppu for Hooks {
 /// A dot of ceres's mode 3: the sleep it is in passes a dot, and when it
 /// ends the loop runs (`step_state_machine`); once the line is drawn,
 /// `HBlankStart` runs a dot later (`mode3_done`'s sleep: the rest of it
-/// starts the next line).
-pub(crate) fn ceres_dot(l: &mut Mode3Loop) {
+/// starts the next line), the PPU's reads in it `reads`.
+pub(crate) fn ceres_dot(l: &mut Mode3Loop, reads: Reads) {
     if !l.pace.wake() {
         return;
     }
     let state = l.pace.state;
-    if matches!(l.run(state), Mode3Flow::Done) {
+    if matches!(l.run(state, reads), Mode3Flow::Done) {
         l.pace.sleep_in_line(State::HBlankStart, 1);
     }
 }
@@ -282,21 +300,23 @@ const FINE_AHEAD: u8 = 6;
 const FETCH_DONE: u8 = 5;
 
 /// Ceres's first dot of the loop (`Mode3Start`): mode 3 starts
-/// (`mode3_start`, the background's part), then the loop.
-pub(crate) fn ceres_first_dot(l: &mut Mode3Loop) {
+/// (`mode3_start`, the background's part), then the loop, the PPU's reads
+/// in it `reads`.
+pub(crate) fn ceres_first_dot(l: &mut Mode3Loop, reads: Reads) {
     l.pace.bg.start();
-    _ = l.run(State::Mode3);
+    _ = l.run(State::Mode3, reads);
 }
 
 /// The first dot from the netlist's state before it, and ceres's after the
 /// line before (its position back at the lead-in's start, and no blank pixel
 /// inserted; the window idle or armed), with the mixer's SCX in this dot
-/// (the loop has the dot before's, as in `step_agrees`): both related, and
-/// mode 3 goes on.
+/// (the loop has the dot before's, as in `step_agrees`), and any reads
+/// of the PPU's: both related, and mode 3 goes on.
 pub(crate) fn start_agrees(
     l: &mut Mode3Loop,
     net: &mut NetPipeline,
     mixer_scx: u8,
+    reads: Reads,
     rising: EdgeInputs,
     falling: EdgeInputs,
 ) -> bool {
@@ -312,7 +332,7 @@ pub(crate) fn start_agrees(
     }
     l.mixer_scx = mixer_scx;
     let snapshot = Before::of(l);
-    ceres_first_dot(l);
+    ceres_first_dot(l, reads);
     net.edge(rising);
     let stopped_early = net.stop_mode3();
     net.edge(falling);
@@ -382,15 +402,16 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
 }
 
 /// A dot from related states (the caller's to check), with the mixer's SCX
-/// in this one (the loop has the last dot's): both stay related, and mode 3
-/// goes on; or, once ceres has drawn the line (its `HBlankStart` runs in
-/// this dot's first half dot), the netlist's mode 3 stops at the dot's
-/// second edge.
+/// in this one (the loop has the last dot's) and any reads of the PPU's:
+/// both stay related, and mode 3 goes on; or, once ceres has drawn the
+/// line (its `HBlankStart` runs in this dot's first half dot), the
+/// netlist's mode 3 stops at the dot's second edge.
 pub(crate) fn step_agrees(
     l: &mut Mode3Loop,
     net: &mut NetPipeline,
     g: Ghost,
     mixer_scx: u8,
+    reads: Reads,
     rising: EdgeInputs,
     falling: EdgeInputs,
 ) -> bool {
@@ -408,7 +429,7 @@ pub(crate) fn step_agrees(
     let before = Before::of(l);
     l.mixer_scx = mixer_scx;
     if !drawn {
-        ceres_dot(l);
+        ceres_dot(l, reads);
     }
     net.edge(rising);
     let stopped_early = net.stop_mode3();

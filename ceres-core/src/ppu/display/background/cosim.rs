@@ -9,8 +9,8 @@
 
 use {
     super::relation::{
-        Before, Ghost, INSIDE, Mode3Loop, before_start, ceres_dot, ceres_first_dot, expected,
-        related, signed, start_agrees, start_before, step_agrees,
+        Before, Ghost, INSIDE, Mode3Loop, Reads, before_start, ceres_dot, ceres_first_dot,
+        expected, related, signed, start_agrees, start_before, step_agrees,
     },
     crate::ppu::display::{
         Pace,
@@ -46,6 +46,12 @@ struct Walk {
     g: Ghost,
     dot: u32,
     table: String,
+}
+
+/// The PPU's reads in a dot, as the cosim takes them: the fetcher keeps
+/// its tile (its pixels are not compared).
+fn keeping(l: &Mode3Loop) -> Reads {
+    Reads::keeping(&l.fetcher)
 }
 
 /// The netlist's inputs in mode 3 with nothing written (`relation::quiet`).
@@ -193,7 +199,8 @@ impl Walk {
     /// `relation::start_agrees` runs them.
     fn first_dot(&mut self) {
         let snapshot = Before::of(&self.l);
-        ceres_first_dot(&mut self.l);
+        let reads = keeping(&self.l);
+        ceres_first_dot(&mut self.l, reads);
         self.net.edge(inputs(&self.l, true));
         self.net.edge(inputs(&self.l, false));
         let rest = Ghost {
@@ -212,7 +219,8 @@ impl Walk {
         let drawn = matches!(self.l.pace.state, State::HBlankStart);
         let before = Before::of(&self.l);
         if !drawn {
-            ceres_dot(&mut self.l);
+            let reads = keeping(&self.l);
+            ceres_dot(&mut self.l, reads);
         }
         self.net.edge(inputs(&self.l, true));
         let stopped_early = self.net.stop_mode3();
@@ -697,7 +705,16 @@ impl Walk {
             shown(&rising),
             shown(&falling),
         );
-        if step_agrees(&mut self.l, &mut self.net, self.g, mixer, rising, falling) {
+        let reads = keeping(&self.l);
+        if step_agrees(
+            &mut self.l,
+            &mut self.net,
+            self.g,
+            mixer,
+            reads,
+            rising,
+            falling,
+        ) {
             Ok(())
         } else {
             Err(before)
@@ -807,8 +824,9 @@ fn lines_start_as_start_agrees_takes_them() {
             "{what}: the start is not as start_agrees takes it"
         );
         let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));
+        let reads = keeping(&w.l);
         assert!(
-            start_agrees(&mut w.l, &mut w.net, line.scx, rising, falling),
+            start_agrees(&mut w.l, &mut w.net, line.scx, reads, rising, falling),
             "{what}"
         );
     }
@@ -855,7 +873,8 @@ impl Walk {
         if let Some(m) = mixer {
             self.l.mixer_scx = m;
         }
-        ceres_dot(&mut self.l);
+        let reads = keeping(&self.l);
+        ceres_dot(&mut self.l, reads);
         let mut rising = inputs(&self.l, true);
         let mut falling = inputs(&self.l, false);
         if let Some(s) = strobe {
@@ -903,7 +922,8 @@ fn lead_in_window_objects_end_with_the_netlist() {
                     let (mut drawn, mut stopped) = (None, None);
                     for dot in 2..400_u32 {
                         if drawn.is_none() {
-                            ceres_dot(&mut w.l);
+                            let reads = keeping(&w.l);
+                            ceres_dot(&mut w.l, reads);
                             if matches!(w.l.pace.state, State::HBlankStart) {
                                 drawn = Some(dot);
                             }

@@ -86,8 +86,9 @@
 //! `PpuCore`'s, which does not hold it, and get it to read
 //! (`mode3-hooks-keep-pace`). What they change and the loop reads back is
 //! the tile the fetcher holds, which it pushes onto the FIFO: here the
-//! fetcher's read and the object's push leave any tile in it, so the proofs
-//! hold for whatever ceres's reads find; the object's reads and the pixels'
+//! fetcher's read and the object's push leave the tiles the dot's input has
+//! (`relation::Reads`), any, so the proofs hold for whatever ceres's reads
+//! find; the object's reads and the pixels'
 //! mixing do nothing. `relation::ceres_dot` wakes the loop as
 //! `step_state_machine` does, and takes `mode3_done`'s sleep into
 //! `HBlankStart`.
@@ -294,6 +295,7 @@ fn dot_from((state, since_push, window): (State, Option<u8>, Window)) {
             &mut l,
             &mut net,
             g,
+            kani::any(),
             kani::any(),
             rising,
             falling
@@ -749,6 +751,7 @@ fn window_dot((window, object): (Option<u8>, Option<State>)) {
             &mut net,
             g,
             kani::any(),
+            kani::any(),
             rising,
             falling
         ));
@@ -946,6 +949,7 @@ fn netlist_mode3_start() {
     assert!(start_agrees(
         &mut l,
         &mut net,
+        kani::any(),
         kani::any(),
         any_inputs(),
         any_inputs()
@@ -1437,6 +1441,7 @@ fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
         net,
         g,
         kani::any(),
+        kani::any(),
         restarts
     ));
 }
@@ -1514,6 +1519,7 @@ fn ceres_mode3_length_start() {
     assert!(super::relation::length::start_keeps_budget(
         l,
         &net,
+        kani::any(),
         kani::any()
     ));
 }
