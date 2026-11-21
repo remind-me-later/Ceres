@@ -5,8 +5,8 @@ interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
-memory::bisim::netlist_bus_side	9665c60ee954c8c6	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
-memory::bisim::netlist_bus_side	9665c60ee954c8c6	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
+memory::bisim::netlist_bus_side	03074bd852d8a77d	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
+memory::bisim::netlist_bus_side	03074bd852d8a77d	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
 memory::dma::bisim::netlist_dma_bisimulation	cc86887cf2a10f39	memory::dma::relation::step_agrees	a restart	SATISFIED
 memory::dma::bisim::netlist_dma_bisimulation	cc86887cf2a10f39	memory::dma::relation::step_agrees	a transfer starts	SATISFIED
 memory::dma::bisim::netlist_dma_bisimulation	cc86887cf2a10f39	memory::dma::relation::step_agrees	a write after a restart	SATISFIED
