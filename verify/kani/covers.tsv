@@ -98,9 +98,9 @@ ppu::display::background::bisim::netlist_rest_scan_xs	dae83d994380dc2a	ppu::disp
 ppu::display::background::bisim::netlist_window_end	5db03095aeaf29c2	ppu::display::background::bisim::netlist_window_end	a related pair, the line drawn	SATISFIED
 ppu::display::background::bisim::netlist_window_end_window	8db4a125a2d1078f	ppu::display::background::bisim::netlist_window_end_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::netlist_window_hblank	08ebee7707f12c28	ppu::display::background::bisim::netlist_window_hblank	WY matched on the line	SATISFIED
-ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	LY steps next	SATISFIED
-ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
-ppu::display::background::bisim::netlist_window_scan	b82d951291f7943a	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	LY steps next	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
+ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
 ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::display::background::bisim::netlist_window_unmatched	the window on, WY not matched	SATISFIED
 ppu::display::glue::glue_machine_attributes	10d291518e1a7d15	ppu::display::glue::machine_agrees	an object fetched	SATISFIED
 ppu::display::glue::glue_machine_attributes	10d291518e1a7d15	ppu::display::glue::machine_agrees	the line drawn	UNSATISFIABLE
