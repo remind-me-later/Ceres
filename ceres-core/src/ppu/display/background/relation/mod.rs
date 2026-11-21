@@ -311,7 +311,7 @@ pub(crate) fn start_agrees(
         return true;
     }
     l.mixer_scx = mixer_scx;
-    let snapshot = Before::of(&l.pace);
+    let snapshot = Before::of(l);
     ceres_first_dot(l);
     net.edge(rising);
     let stopped_early = net.stop_mode3();
@@ -405,7 +405,7 @@ pub(crate) fn step_agrees(
         return true;
     }
     let drawn = drawn(&l.pace);
-    let before = Before::of(&l.pace);
+    let before = Before::of(l);
     l.mixer_scx = mixer_scx;
     if !drawn {
         ceres_dot(l);

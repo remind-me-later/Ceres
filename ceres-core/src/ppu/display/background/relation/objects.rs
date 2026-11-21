@@ -17,8 +17,8 @@ pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
 }
 
 /// Ceres's objects: left to draw from the nearest, of those the search
-/// found, at X 8 or more if the window starts in the lead-in (WX 6 or less:
-/// those at X 0 to 7, fetched in the lead-in, are left out there,
+/// found, at X 8 or more if the window starts at WX 0 (those at X 0 to 7,
+/// fetched in the lead-in, which runs in the window there, are left out,
 /// `lead-in-objects`), none left behind the position (one at X 0 only at
 /// the lead-in's start, before it ran again); while it fetches one, it is
 /// the nearest, at the position's X (X 0 from the lead-in's start to its
@@ -31,10 +31,8 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
     while i < MAX_OBJECTS {
         if i < objs.count {
             // Objects at X 0 to 7 are fetched in the lead-in: with the window
-            // off or starting past it (`lead-in-objects`).
-            ok &= (objs.entries[i].x >= FIRST_OBJECT_X)
-                | !l.window_enabled
-                | (l.wx >= FIRST_OBJECT_X - 1);
+            // off or starting past WX 0 (`lead-in-objects`).
+            ok &= (objs.entries[i].x >= FIRST_OBJECT_X) | !l.window_enabled | (l.wx != 0);
             if i + 1 < objs.count {
                 ok &= objs.entries[i].x >= objs.entries[i + 1].x;
             }

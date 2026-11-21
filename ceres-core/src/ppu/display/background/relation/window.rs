@@ -226,7 +226,7 @@ const fn first_tile_fetched(
 /// fetcher's age in its tile (but in the line's first round, `first`), the
 /// pixels standing still for the push, and the sprite fetch at its end.
 const fn first_dot_after(l: &Mode3Loop, mut e: NetPipeline, first: bool, g: Ghost) -> NetPipeline {
-    if !first {
+    if !first | (g.age != g.window_fine) {
         e.fetcher = NetFetcher {
             started: e.fetcher.started,
             ..fetcher_for(g.age)
@@ -298,7 +298,8 @@ const fn blank_ok(l: &Mode3Loop, g: Ghost) -> bool {
 pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> NetPipeline {
     let pace = &l.pace;
     let position = signed(pace.bg.position);
-    let inside = if position < 0 {
+    let in_lead_in = !past_lead_in(l, position);
+    let inside = if in_lead_in {
         pipeline_at(position, counted_len(l, g), false, net)
     } else {
         background(l, net, g)
@@ -312,7 +313,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
     // ceres holds the tile, or has pushed it and the netlist's pixels have
     // not reached its third. While an object is fetched the netlist's
     // pixels stand still and ceres's fetcher runs on.
-    let read = if position < 0 {
+    let read = if in_lead_in {
         inside.fine >= 4
     } else {
         matches_step(pace.bg.step, FetcherStep::Push) | (inside.fine >= 6)
@@ -331,7 +332,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         // the pixels stand still there.
         rene: inside.rene
             & !ryfa_held
-            & !((net_p >= 0) & (net_p == start_position(l.wx, 9)) & !g.frozen),
+            & !(past_lead_in(l, net_p) & (net_p == start_position(l.wx, 9)) & !g.frozen),
         ..inside
     }
 }
@@ -357,7 +358,7 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
     // From dot 7 an object at ceres's position stops it, waiting for the
     // tile: its pixels held since, the netlist's two dots behind
     // (`Ghost::after`), its fetcher running on (`history_ok`).
-    let drawing = (dot >= DRAWS_AGAIN) & (p >= 0);
+    let drawing = (dot >= DRAWS_AGAIN) & past_lead_in(l, p);
     let stopped = drawing & matches!(pace.state, State::Mode3ObjectWait);
     let shape = if dot <= 5 {
         (len == 0)
@@ -427,15 +428,18 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
 /// then it rests.
 fn start_history_ok(l: &Mode3Loop, g: Ghost, dot: u8) -> bool {
     let fine = g.window_fine;
-    let after_lead_in = l.wx >= super::FIRST_OBJECT_X - 1;
-    let held = (g.since_push == 1) & g.frozen & ((g.age >= 5) | (g.age > fine)) & after_lead_in;
+    let held = (g.since_push == 1) & g.frozen & ((g.age >= 5) | (g.age > fine));
     let on = (g.since_push == 2) & !g.frozen;
     // In the line's first round the netlist's fetcher is at its fine
     // scroll's count in the first dot (`window_starting`).
     let first = (signed(l.pace.bg.position) + 1 + wide(len_at(fine)) <= 0) & !g.rerun;
     match dot {
         1 => {
-            (g.extra == 0) & (held | on & ((g.age == fine) | (g.age > fine) & (fine != 0) & !first))
+            // An object fetched in the lead-in leaves the netlist's fetcher done
+            // in the line's first round.
+            let early = (g.age == 7) & l.objects_enabled & objects::lead_in_objects(l);
+            (g.extra == 0)
+                & (held | on & ((g.age == fine) | (g.age > fine) & (fine != 0) & (!first | early)))
         }
         2 => (g.extra == 0) & on & ((g.age >= 6) | (g.age > fine)),
         _ => ghost_rests(l, g),
@@ -453,10 +457,10 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     let len = bg.fifo.len();
     // No object before the first pixel: the ghost rests in the lead-in.
     // From the first pixel on, the objects' history as outside the window.
-    let history = if p < 0 {
-        ghost_rests(l, g) & matches_step(bg.step, step_for(len))
-    } else {
+    let history = if past_lead_in(l, p) {
         history_ok(pace, g)
+    } else {
+        ghost_rests(l, g) & matches_step(bg.step, step_for(len))
     };
     let lead_in = if l.wx == 0 {
         // The lead-in's first round pops a pixel a dot from the start's
@@ -475,7 +479,8 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     } else {
         // Four pixels drawn past WX's position, or fewer for an object
         // that stopped ceres from the start's seventh dot (drawing).
-        (p + 3 >= wide(l.wx)) | l.objects_enabled & (p >= 0) & (p + WX_AHEAD >= wide(l.wx))
+        (p + 3 >= wide(l.wx))
+            | l.objects_enabled & past_lead_in(l, p) & (p + WX_AHEAD >= wide(l.wx))
     };
     let reached = start_position(l.wx, 8).min(wide(PX_WIDTH));
     (len >= 1)
@@ -591,7 +596,9 @@ pub(super) const fn lead_in_matches(l: &Mode3Loop, mixer_scx: u8) -> bool {
 /// for an object at WX + 1 (its X 8 or more: WX 7 or more).
 const fn first_pixel_held(l: &Mode3Loop) -> bool {
     let p = signed(l.pace.bg.position);
-    l.objects_enabled & (p >= 0) & (p == start_position(l.wx, 6))
+    l.objects_enabled
+        & ((p >= 0) | (l.wx != 0) & past_lead_in(l, p))
+        & (p == start_position(l.wx, 6))
 }
 
 /// The window's eighth dot restarts the netlist's fine scroll with no RYFA,
@@ -599,5 +606,17 @@ const fn first_pixel_held(l: &Mode3Loop) -> bool {
 /// while they stand still there (an object at WX + 1), RYFA stays low, and
 /// RENE, which takes it at each clock, with it.
 const fn window_ryfa_held(l: &Mode3Loop, net_p: i16) -> bool {
-    (net_p >= 0) & (net_p == start_position(l.wx, 8))
+    past_lead_in(l, net_p) & (net_p == start_position(l.wx, 8))
+}
+
+/// Ceres's position `p` is past the lead-in: 0 or more, or from the
+/// window's start position at WX 1 to 6 on a line with an object at X 0 to
+/// 7, which the netlist meets as past it (`lead-in-objects`).
+pub(super) const fn past_lead_in(l: &Mode3Loop, p: i16) -> bool {
+    (p >= 0) | (p >= ghost::START_FROM) & early_objects(l)
+}
+
+/// The line has objects at X 0 to 7, on, with the window at WX 1 to 6.
+pub(super) const fn early_objects(l: &Mode3Loop) -> bool {
+    (l.wx != 0) & l.objects_enabled & objects::lead_in_objects(l)
 }

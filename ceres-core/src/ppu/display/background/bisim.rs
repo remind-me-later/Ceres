@@ -97,7 +97,7 @@
 //! is covered), WX 166, and writes of WX and LCDC's window bit (the loop
 //! stops ceres's window as a tile's fetch starts with the bit clear,
 //! `Pace::window_before_fetch`); objects at X 0 to 7 with the window
-//! starting in the lead-in, at WX 0 to 6 (`lead-in-objects`: the cosim
+//! starting at WX 0, the lead-in run in it (`lead-in-objects`: the cosim
 //! walks them), an object's mode 0 pulse at X 167, and writes of LCDC's
 //! object bit (the aborted fetch); line 0 after the LCD is turned on,
 //! whose loop starts elsewhere; how a write
@@ -847,6 +847,10 @@ fn netlist_mode3_window_covers() {
     kani::cover!(
         related & waits & (g.window == 9) & !l.pace.window.being_fetched,
         "an object stops the start's pixels"
+    );
+    kani::cover!(
+        related & waits & (l.wx >= 1) & (l.wx <= 6) & (p < 0),
+        "an object stops the start in the lead-in"
     );
 }
 

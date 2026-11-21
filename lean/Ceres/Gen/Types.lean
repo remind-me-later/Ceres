@@ -501,13 +501,14 @@ inductive ppu.display.state.State where
 | FrameEnd : ppu.display.state.State
 
 /-- [ceres_core::ppu::display::background::relation::ghost::Before]
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 42:0-48:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 44:0-51:1 -/
 structure ppu.display.background.relation.ghost.Before where
   state : ppu.display.state.State
   wait : Std.I32
   position : Std.U8
   len : Std.U8
   window_started : Bool
+  early_objects : Bool
 
 /-- [ceres_core::ppu::display::fetcher::Fetcher]
     Source: 'ceres-core/src/ppu/display/fetcher.rs', lines 65:0-83:1 -/
@@ -611,7 +612,7 @@ inductive ppu.display.background.relation.window.WindowPhase where
 | Inside : ppu.display.background.relation.window.WindowPhase
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Pace}::mode3_window::{closure}]
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 298:44-298:92 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 305:44-305:92 -/
 def ppu.display.window.Pace.mode3_window.closure :=
   ppu.display.fifo.Fifo × ppu.display.fetcher.FetcherStep ×
   ppu.display.fetcher.Fetcher
@@ -698,7 +699,7 @@ inductive ppu.display.background.relation.pipeline.SpritePhase where
 | High : ppu.display.background.relation.pipeline.SpritePhase
 
 /-- [ceres_core::ppu::display::background::relation::rest::Free]
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 32:0-40:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 38:0-46:1 -/
 structure ppu.display.background.relation.rest.Free where
   lcdc : Std.U8
   ly : Std.U8

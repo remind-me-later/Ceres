@@ -192,7 +192,7 @@ impl Walk {
     /// Ceres's first dot of the loop and its two edges, as
     /// `relation::start_agrees` runs them.
     fn first_dot(&mut self) {
-        let snapshot = Before::of(&self.l.pace);
+        let snapshot = Before::of(&self.l);
         ceres_first_dot(&mut self.l);
         self.net.edge(inputs(&self.l, true));
         self.net.edge(inputs(&self.l, false));
@@ -210,7 +210,7 @@ impl Walk {
     /// mode 3 must not stop.
     fn dot(&mut self) -> Option<bool> {
         let drawn = matches!(self.l.pace.state, State::HBlankStart);
-        let before = Before::of(&self.l.pace);
+        let before = Before::of(&self.l);
         if !drawn {
             ceres_dot(&mut self.l);
         }
@@ -483,15 +483,28 @@ fn lead_in_objects_stay_related() {
 }
 
 /// Lines with objects at X 0 to 7, alone or with others, the window off or
-/// starting past the lead-in, SCX written at random dots: related at every
-/// dot, the lead-in run again (an object still to fetch) on some.
+/// starting past WX 0 (in the lead-in at WX 1 to 6), SCX written at random
+/// dots: related at every dot, the lead-in run again (an object still to
+/// fetch) on some.
 #[test]
 fn lead_in_objects_with_scx_written() {
     let mut free = Free(0x9E37_79B9_7F4A_7C15);
     let mut reruns = 0;
-    for trial in 0..20_000 {
+    for trial in 0..40_000 {
         let scx = free.byte() & 7;
-        let wx = [None, Some(7), Some(8), Some(15), Some(80)][usize::from(free.byte() % 5)];
+        let wx = [
+            None,
+            Some(1),
+            Some(2),
+            Some(3),
+            Some(4),
+            Some(5),
+            Some(6),
+            Some(7),
+            Some(8),
+            Some(15),
+            Some(80),
+        ][usize::from(free.byte() % 11)];
         let mut xs = vec![free.byte() & 7];
         for _ in 0..free.byte() % 3 {
             xs.push(free.byte() % 13);
@@ -838,7 +851,7 @@ impl Walk {
     /// A dot in which the mixer takes `mixer`, if given, and the bus's
     /// strobe writes `strobe`, if given.
     fn dot_writing(&mut self, mixer: Option<u8>, strobe: Option<u8>) {
-        let before = Before::of(&self.l.pace);
+        let before = Before::of(&self.l);
         if let Some(m) = mixer {
             self.l.mixer_scx = m;
         }
@@ -859,8 +872,8 @@ impl Walk {
     }
 }
 
-/// Lines with objects at X 0 to 7 and the window in the lead-in (WX 0 to 6),
-/// which the relation does not follow (`lead-in-objects`): the netlist's
+/// Lines with objects at X 0 to 7 and the window in the lead-in (WX 0 to 6;
+/// at WX 0 the relation does not follow them, `lead-in-objects`): the netlist's
 /// mode 3 stops a dot after ceres has drawn the line, whatever SCX's low
 /// bits (at WX 0, `window-wx-0-blank-before-push` and
 /// `window-wx-0-object-first`).
@@ -911,6 +924,50 @@ fn lead_in_window_objects_end_with_the_netlist() {
                         Some((drawn + 1, false)),
                         "SCX {scx}, WX {wx}, objects {xs:?}: ceres drew the line at dot {drawn}"
                     );
+                }
+            }
+        }
+    }
+}
+
+/// Lines with objects at X 0 to 7, alone or with another, and the window
+/// starting in the lead-in at WX 1 to 6: related at every dot, and the
+/// netlist's mode 3 stops a dot after ceres has drawn the line (at WX 0,
+/// `lead-in-objects` leaves them out: `lead_in_window_objects_end_with_the_netlist`).
+#[test]
+fn lead_in_window_objects_stay_related() {
+    for wx in 1..7 {
+        for scx in 0..8 {
+            for x in 0..8_u8 {
+                for other in [
+                    None,
+                    Some(x),
+                    Some(x + 1),
+                    Some(x + 2),
+                    Some(8),
+                    Some(9),
+                    Some(12),
+                ] {
+                    let mut xs = vec![x];
+                    xs.extend(other);
+                    xs.sort_unstable();
+                    let mut w = Walk::start(&Line {
+                        scx,
+                        wx: Some(wx),
+                        objects: &xs,
+                    });
+                    w.first_dot();
+                    loop {
+                        assert!(
+                            w.related(),
+                            "SCX {scx}, WX {wx}, objects {xs:?}\n{}",
+                            w.table
+                        );
+                        if let Some(stopped) = w.dot() {
+                            assert!(stopped, "SCX {scx}, WX {wx}, objects {xs:?}\n{}", w.table);
+                            break;
+                        }
+                    }
                 }
             }
         }
