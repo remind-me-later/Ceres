@@ -12,8 +12,9 @@ subDir = "backends/lean"
 [[lean_lib]]
 name = "Ceres"
 
-# The chip's proof in outline, with holes (`sorry`, and blocks taken as
-# hypotheses): not a default target, and not under `Ceres/Axioms.lean`.
+# The chip's proof in outline, the blocks' claims taken as hypotheses
+# (with no `sorry`: `Sketch/Axioms.lean`): not a default target, and not
+# under `Ceres/Axioms.lean`.
 [[lean_lib]]
 name = "Sketch"
 

@@ -115,7 +115,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   its state alone (a Moore output) fed to a block before it, which feeds it
   back (the PPU's VRAM and OAM locks for the memory, whose bytes the PPU's
   dots then read); `Steps.phases`, a block in phases, each proved to step
-  into one of them (the PPU's line: scan, mode 3, HBlank, VBlank).
+  into one of them (the PPU's line: scan, mode 3, HBlank, VBlank);
+  `StepsInto.embed`, a phase's block run on the parts of the line's state
+  it holds, and `StepsInto.embedRel`, the same with the line's state after
+  ceres's dot only related to the block's (the real PPU's dot against
+  mode 3's loop), and the dots ceres's side leaves out as a known
+  difference.
 - `Ceres/Bisim/Mode3.lean`: mode 3, a dot at a time
   (`ceres-core/src/ppu/display/background/relation`): Kani's dot harnesses
   together (`KaniMode3Dot`) give `mode3_dot_steps`, the dot as a block, the
@@ -179,11 +184,15 @@ emulator's types yet.
 - `Sketch/DmgMode3.lean`: `dmg_agrees_mode3`, the same with the line's
   mode 3 phases taken from Kani's harnesses (`start_phase`, mode 3's
   first dot, on `mode3_start_steps`; `mode3_phase`, on `mode3_dot_steps`;
-  both through `StepsInto.embed`): what stands for them is how the line
-  holds mode 3's blocks (`Mode3InLine`: its dot is the pipeline's and the
-  loop's on its state taken apart and put back, the rest left alone), that
-  related dot inputs make the same mode 3 input, that the line's end is in
-  HBlank's relation, and that its known difference takes mode 3's.
+  both through `StepsInto.embedRel`): what stands for them is how the
+  line holds mode 3's blocks (`Mode3InLine`: the netlist's dot is the
+  pipeline's on its state taken apart and put back; ceres's dot, the real
+  PPU's, leaves a state related to the loop's after its dot (`after`),
+  equal but for the WY unit's counters, as Kani's `ppu::display::glue`
+  checks, and the line's last dot goes straight into HBlank's relation;
+  a WY match in mode 3 is left out), that related dot inputs make the same
+  mode 3 input, that the line's end is in HBlank's relation, and that its
+  known difference takes mode 3's.
 - `Sketch/DmgScan.lean`: `dmg_agrees_scan`, the same with the scan's phase
   too (`scan_phase`, on `scan_dot_steps`, the netlist's pipeline stepping
   beside the scan on `pipe_scan_dot`): what stands for it is how the line
