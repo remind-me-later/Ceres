@@ -1,3 +1,4 @@
+use alloc::vec::Vec;
 use {
     super::{
         CORE_BLOCK_SIZE, Execution, INFO_BLOCK_SIZE, IO_SIZE, Layout, MAJOR_VERSION, MINOR_VERSION,
@@ -8,7 +9,6 @@ use {
         memory::{BANK, HDMA1, KEY0, Wram},
         ppu::{ColorPalette, Vram},
     },
-    alloc::vec::Vec,
     core::array,
 };
 

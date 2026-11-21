@@ -13,13 +13,13 @@
 //! first M-cycle to `boundary`, or to `entry_begins` where ceres
 //! dispatches.
 
+use std::collections::BTreeMap;
 use {
     super::{
         Bus, Sm83,
         relation::{Access, Net, boundary, entry_begins, entry_from, halt_begins, in_halt, waking},
     },
     ceres_netlist::sm83::{Flags, NetCore, NetRegisters, Register},
-    std::collections::BTreeMap,
 };
 
 /// IE's address: the core's own register, which the memory here is not.

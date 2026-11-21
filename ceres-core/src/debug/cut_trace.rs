@@ -4,10 +4,10 @@
 //! of them changes, for comparing with the readable VHDL model of the chip,
 //! which writes the same (`hdl/compare-cuts.sh`).
 
+use alloc::vec::Vec;
 use {
     super::OamDmaPhase,
     crate::{AudioCallback, Gb},
-    alloc::vec::Vec,
     core::mem,
 };
 

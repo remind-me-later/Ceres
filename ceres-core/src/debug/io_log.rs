@@ -1,10 +1,10 @@
 //! A log of the CPU's accesses to the I/O registers (0xFF00-0xFFFF), or to
 //! any address, with when they happened, for traces.
 
+use alloc::vec::Vec;
 use {
     super::MemoryAccess,
     crate::{AudioCallback, Gb},
-    alloc::vec::Vec,
     core::mem,
 };
 

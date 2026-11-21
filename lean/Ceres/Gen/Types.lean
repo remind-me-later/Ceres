@@ -567,20 +567,20 @@ structure memory.relation.CeresBus where
   mapped : Bool
 
 /-- [ceres_core::ppu::color_palette::Rgb]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 6:0-10:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 7:0-11:1 -/
 structure ppu.color_palette.Rgb (T : Type _) where
   r : T
   g : T
   b : T
 
 /-- [ceres_core::ppu::color_palette::ChannelRange]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 34:0-37:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 35:0-38:1 -/
 structure ppu.color_palette.ChannelRange where
   low : Std.U16
   high : Std.U16
 
 /-- [ceres_core::ppu::color_palette::ColorPalette]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 68:0-75:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 69:0-76:1 -/
 structure ppu.color_palette.ColorPalette where
   buffer : Array Std.U8 96#usize
   bit15 : Array Bool 32#usize
@@ -1119,13 +1119,13 @@ inductive ppu.display.fetcher.TileSelGlitch where
 | CgbD : ppu.display.fetcher.TileSelGlitch
 
 /-- [ceres_core::ppu::display::fifo::ObjPixel]
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 120:0-124:1 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 128:0-132:1 -/
 structure ppu.display.fifo.ObjPixel where
   pixel : Std.U8
   palette : Std.U8
 
 /-- [ceres_core::ppu::display::fifo::PixelOut]
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 128:0-135:1 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 136:0-143:1 -/
 structure ppu.display.fifo.PixelOut where
   lx : Std.U8
   bg_pixel : Std.U8

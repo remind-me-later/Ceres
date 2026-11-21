@@ -442,15 +442,15 @@ pub(crate) fn end_window_agrees(
 /// at `-4`, as between lines; from it, SARY the line's match and REJO the
 /// frame's with it.
 pub(crate) const fn window_at(p: &NetPipeline, h: i32, f: bool, line: u8) -> bool {
-    let i = &p.inputs;
-    let m = wy_matches(p, i, line);
-    let timed = (h == -9) | (i.ly == line) & (i.hclk == hclk_at(h));
+    let inputs = &p.inputs;
+    let matched = wy_matches(p, inputs, line);
+    let timed = (h == -9) | (inputs.ly == line) & (inputs.hclk == hclk_at(h));
     let latches = if h <= -5 {
         (p.wy_latch == f) & (!p.sary | f)
     } else {
-        (p.sary == m) & (p.wy_latch == f | m)
+        (p.sary == matched) & (p.wy_latch == f | matched)
     };
-    timed & !i.mode1 & latches
+    timed & !inputs.mode1 & latches
 }
 
 /// An edge of the scan, `h + 1`, holding LCDC's window bit and WY, with LY

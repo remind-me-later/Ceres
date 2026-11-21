@@ -5,10 +5,10 @@
 //! began; and the CPU's accesses to VRAM and OAM, with where the locks on
 //! them changed.
 
+use crate::interrupts::Interrupts;
+use alloc::vec::Vec;
 use {
     super::{LCDC_ON_B, Ppu, PpuCore},
-    crate::interrupts::Interrupts,
-    alloc::vec::Vec,
     core::mem,
 };
 

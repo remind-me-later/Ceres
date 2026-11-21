@@ -1,4 +1,5 @@
-use {crate::ppu::ColorCorrectionMode, core::array};
+use crate::ppu::ColorCorrectionMode;
+use core::array;
 
 /// A colour's red, green and blue: 8-bit channels, or anything else kept per
 /// channel.

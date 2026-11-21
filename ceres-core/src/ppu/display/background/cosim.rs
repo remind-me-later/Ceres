@@ -7,20 +7,20 @@
 //! dot by dot as `relation::step_agrees` does. A failure prints both sides dot
 //! by dot.
 
+use crate::ppu::display::{
+    Pace,
+    fetcher::{Fetcher, FetcherStep},
+    state::State,
+};
+use core::fmt::Write as _;
 use {
     super::relation::{
         Before, Ghost, INSIDE, Mode3Loop, Reads, before_start, ceres_dot, ceres_first_dot,
         expected, related, signed, start_agrees, start_before, step_agrees,
     },
-    crate::ppu::display::{
-        Pace,
-        fetcher::{Fetcher, FetcherStep},
-        state::State,
-    },
     ceres_netlist::render_edge::{
         EdgeInputs, NO_X, NetFetcher, NetPipeline, NetSpriteFetch, SLOTS,
     },
-    core::fmt::Write as _,
 };
 
 /// LCDC with the LCD and the background on, and its object and window
@@ -116,10 +116,12 @@ impl Walk {
     /// netlist as `relation::before_start` has it, ceres's position at the
     /// lead-in's start, the window armed if it is on.
     fn start(line: &Line<'_>) -> Self {
-        let mut pace = Pace::default();
         // The scan's end sleeps two dots into the loop's first.
-        pace.state = State::Mode3Start;
-        pace.wait = 1;
+        let mut pace = Pace {
+            state: State::Mode3Start,
+            wait: 1,
+            ..Pace::default()
+        };
         let armed = line.wx.is_some();
         pace.window.wy_triggered = armed;
         let mut xs = [NO_X; SLOTS];
@@ -938,11 +940,14 @@ fn lead_in_window_objects_end_with_the_netlist() {
                             break;
                         }
                     }
-                    let drawn = drawn.expect("ceres draws the line");
+                    assert!(
+                        drawn.is_some(),
+                        "SCX {scx}, WX {wx}, objects {xs:?}: ceres draws the line"
+                    );
                     assert_eq!(
                         stopped,
-                        Some((drawn + 1, false)),
-                        "SCX {scx}, WX {wx}, objects {xs:?}: ceres drew the line at dot {drawn}"
+                        drawn.map(|d| (d + 1, false)),
+                        "SCX {scx}, WX {wx}, objects {xs:?}: ceres drew the line at dot {drawn:?}"
                     );
                 }
             }

@@ -28,8 +28,12 @@ impl Fifo {
     }
 
     /// Its front and length within its eight items, as the FIFO keeps them
-    /// (mode 3's relation, which runs under Kani and in lean/ only).
-    #[cfg_attr(not(kani), expect(dead_code, reason = "the relation's, Kani's only"))]
+    /// (mode 3's relation, which runs under Kani, in the co-simulation and
+    /// in lean/).
+    #[cfg_attr(
+        not(any(kani, all(test, feature = "verify"))),
+        expect(dead_code, reason = "the relation's: Kani's, and the co-simulation's")
+    )]
     pub(super) const fn sound(&self) -> bool {
         self.read_end < 8 && self.size <= 8
     }
@@ -63,6 +67,10 @@ impl Fifo {
         flip_x: bool,
     ) {
         self.size = 8;
+        #[expect(
+            clippy::needless_range_loop,
+            reason = "Aeneas (Lean) takes the FIFO: it models loops over ranges and indexing, not iterators"
+        )]
         for i in 0..8 {
             let pixel = if flip_x {
                 let p = (lower & 1) | ((upper & 1) << 1);

@@ -5058,19 +5058,19 @@ def memory.relation.step_agrees
   else ok true
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::Rgb<u8>}::gray]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 15:4-21:5 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 16:4-22:5 -/
 def ppu.color_palette.RgbU8.gray
   (level : Std.U8) : Result (ppu.color_palette.Rgb Std.U8) := do
   ok { r := level, g := level, b := level }
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::Rgb<u8>}::BLACK]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 13:4-13:52 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 14:4-14:52 -/
 @[global_simps, irreducible]
 def ppu.color_palette.RgbU8.BLACK : Result (ppu.color_palette.Rgb Std.U8) :=
   ppu.color_palette.RgbU8.gray 0#u8
 
 /-- [ceres_core::ppu::color_palette::GRAYSCALE_PALETTE]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 25:0-30:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 26:0-31:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.GRAYSCALE_PALETTE
   : Result (Array (ppu.color_palette.Rgb Std.U8) 4#usize) := do
@@ -5081,7 +5081,7 @@ def ppu.color_palette.GRAYSCALE_PALETTE
   ok (Array.make 4#usize [ r, r1, r2, r3 ])
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::ChannelRange}::squeeze]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 41:4-43:5 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 42:4-44:5 -/
 def ppu.color_palette.ChannelRange.squeeze
   (self : ppu.color_palette.ChannelRange) (c : Std.U16) : Result Std.U8 := do
   let i ← self.high - self.low
@@ -5091,7 +5091,7 @@ def ppu.color_palette.ChannelRange.squeeze
   ok (UScalar.cast .U8 i3)
 
 /-- [ceres_core::ppu::color_palette::LOW_CONTRAST]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 46:0-50:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 47:0-51:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.LOW_CONTRAST
   : ppu.color_palette.Rgb ppu.color_palette.ChannelRange :=
@@ -5102,7 +5102,7 @@ def ppu.color_palette.LOW_CONTRAST
   }
 
 /-- [ceres_core::ppu::color_palette::REDUCED_CONTRAST]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 52:0-56:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 53:0-57:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.REDUCED_CONTRAST
   : ppu.color_palette.Rgb ppu.color_palette.ChannelRange :=
@@ -5113,7 +5113,7 @@ def ppu.color_palette.REDUCED_CONTRAST
   }
 
 /-- [ceres_core::ppu::color_palette::SCALE_CHANNEL_WITH_CURVE]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 308:0-311:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 309:0-312:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.SCALE_CHANNEL_WITH_CURVE : Array Std.U8 32#usize :=
   Array.make 32#usize [
@@ -5124,7 +5124,7 @@ def ppu.color_palette.SCALE_CHANNEL_WITH_CURVE : Array Std.U8 32#usize :=
     ]
 
 /-- [ceres_core::ppu::color_palette::squeeze_contrast]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 298:0-305:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 299:0-306:1 -/
 def ppu.color_palette.squeeze_contrast
   (rgb : ppu.color_palette.Rgb Std.U8)
   (ranges : ppu.color_palette.Rgb ppu.color_palette.ChannelRange) :
@@ -5154,7 +5154,7 @@ def ppu.color_palette.squeeze_contrast
   ok { r := i5, g := i11, b := i17 }
 
 /-- [ceres_core::ppu::color_palette::boost_contrast]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 259:0-294:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 260:0-295:1 -/
 def ppu.color_palette.boost_contrast
   (old : ppu.color_palette.Rgb Std.U8) (new : ppu.color_palette.Rgb Std.U8) :
   Result (ppu.color_palette.Rgb Std.U8)
@@ -5227,7 +5227,7 @@ def ppu.color_palette.boost_contrast
   else ok { r := new_r, g := new_g, b := new_b }
 
 /-- [ceres_core::ppu::color_palette::GREEN_MIX_MODERN]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 355:0-388:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 356:0-389:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.GREEN_MIX_MODERN
   : Array (Array Std.U8 32#usize) 32#usize :=
@@ -5427,7 +5427,7 @@ def ppu.color_palette.GREEN_MIX_MODERN
     ]
 
 /-- [ceres_core::ppu::color_palette::GREEN_MIX_REDUCED]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 320:0-353:2 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 321:0-354:2 -/
 @[global_simps, irreducible]
 def ppu.color_palette.GREEN_MIX_REDUCED
   : Array (Array Std.U8 32#usize) 32#usize :=
@@ -5627,7 +5627,7 @@ def ppu.color_palette.GREEN_MIX_REDUCED
     ]
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::ColorPalette}::rgb::scale_channel]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 161:8-163:9 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 162:8-164:9 -/
 def ppu.color_palette.ColorPalette.rgb.scale_channel
   (c : Std.U8) : Result Std.U8 := do
   let i ← c <<< 3#i32
@@ -5635,7 +5635,7 @@ def ppu.color_palette.ColorPalette.rgb.scale_channel
   ok (i ||| i1)
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::ColorPalette}::rgb]:
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 155:4-209:5 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 156:4-210:5 -/
 def ppu.color_palette.ColorPalette.rgb
   (self : ppu.color_palette.ColorPalette) (palette : Std.U8) (color : Std.U8)
   (color_correction_mode : ppu.ColorCorrectionMode) :
@@ -5748,7 +5748,7 @@ impl_def ppu.display.background.Popped.Insts.CoreCmpPartialEqPopped :
 }
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::push_bg_row]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 66:8-84:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 74:8-92:9 -/
 @[rust_loop_body]
 def ppu.display.fifo.Fifo.push_bg_row_loop.body
   (palette : Std.U8) (bg_priority : Bool) (flip_x : Bool)
@@ -5789,7 +5789,7 @@ def ppu.display.fifo.Fifo.push_bg_row_loop.body
     ok (cont (iter1, a1, lower1, upper1))
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::push_bg_row]: loop 0:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 66:8-84:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 74:8-92:9 -/
 @[rust_loop]
 def ppu.display.fifo.Fifo.push_bg_row_loop
   (iter : core.ops.range.Range Std.Usize)
@@ -5804,7 +5804,7 @@ def ppu.display.fifo.Fifo.push_bg_row_loop
     (iter, a, lower, upper)
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::push_bg_row]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 57:4-85:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 61:4-93:5 -/
 def ppu.display.fifo.Fifo.push_bg_row
   (self : ppu.display.fifo.Fifo) (lower : Std.U8) (upper : Std.U8)
   (palette : Std.U8) (bg_priority : Bool) (flip_x : Bool) :
@@ -5817,7 +5817,7 @@ def ppu.display.fifo.Fifo.push_bg_row
   ok { self with items := a, size := 8#u8 }
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::clear]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 45:4-48:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 49:4-52:5 -/
 def ppu.display.fifo.Fifo.clear
   (self : ppu.display.fifo.Fifo) : Result ppu.display.fifo.Fifo := do
   ok { self with read_end := 0#u8, size := 0#u8 }
@@ -5878,7 +5878,7 @@ def ppu.display.background.Background.end_line
 @[global_simps, irreducible] def ppu.PX_WIDTH : Std.U8 := 160#u8
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::pop]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 50:4-55:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 54:4-59:5 -/
 def ppu.display.fifo.Fifo.pop
   (self : ppu.display.fifo.Fifo) :
   Result (ppu.display.fifo.Item × ppu.display.fifo.Fifo)
@@ -6114,7 +6114,7 @@ def ppu.display.fetcher.FetcherStep.next
 @[global_simps, irreducible] def ppu.ATTR_PRIORITY_B : Std.U8 := 128#u8
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::rewind_to_blank_pixel]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 39:4-43:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 43:4-47:5 -/
 def ppu.display.fifo.Fifo.rewind_to_blank_pixel
   (self : ppu.display.fifo.Fifo) : Result ppu.display.fifo.Fifo := do
   let i ← lift (core.num.U8.wrapping_sub self.read_end 1#u8)
@@ -11653,7 +11653,7 @@ def ppu.display.background.relation.objects.objects_agree
   else ok true
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::sound]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 33:4-35:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 37:4-39:5 -/
 def ppu.display.fifo.Fifo.sound
   (self : ppu.display.fifo.Fifo) : Result Bool := do
   if self.read_end < 8#u8
@@ -13721,7 +13721,7 @@ def ppu.display.fetcher.PpuCore.read_tile
   | ppu.display.fetcher.FetcherStep.Push => ok self
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::overlay_object_row]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 96:8-99:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 104:8-107:9 -/
 @[rust_loop_body]
 def ppu.display.fifo.Fifo.overlay_object_row_loop0.body
   (self : ppu.display.fifo.Fifo) :
@@ -13740,7 +13740,7 @@ def ppu.display.fifo.Fifo.overlay_object_row_loop0.body
   else ok (done (self.items, self.read_end, self.size))
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::overlay_object_row]: loop 0:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 96:8-99:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 104:8-107:9 -/
 @[rust_loop]
 def ppu.display.fifo.Fifo.overlay_object_row_loop0
   (self : ppu.display.fifo.Fifo) :
@@ -13751,7 +13751,7 @@ def ppu.display.fifo.Fifo.overlay_object_row_loop0
     self
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::overlay_object_row]: loop body 1:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 101:8-114:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 109:8-122:9 -/
 @[rust_loop_body]
 def ppu.display.fifo.Fifo.overlay_object_row_loop1.body
   (i : Std.U8) (palette : Std.U8) (bg_priority : Bool) (priority : Std.U8)
@@ -13804,7 +13804,7 @@ def ppu.display.fifo.Fifo.overlay_object_row_loop1.body
     ok (cont (iter2, a1, lower1, upper1))
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::overlay_object_row]: loop 1:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 101:8-114:9 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 109:8-122:9 -/
 @[rust_loop]
 def ppu.display.fifo.Fifo.overlay_object_row_loop1
   (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.U8))
@@ -13820,7 +13820,7 @@ def ppu.display.fifo.Fifo.overlay_object_row_loop1
     (iter, a, lower, upper)
 
 /-- [ceres_core::ppu::display::fifo::{ceres_core::ppu::display::fifo::Fifo}::overlay_object_row]:
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 87:4-115:5 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 95:4-123:5 -/
 def ppu.display.fifo.Fifo.overlay_object_row
   (self : ppu.display.fifo.Fifo) (lower : Std.U8) (upper : Std.U8)
   (palette : Std.U8) (bg_priority : Bool) (priority : Std.U8) (flip_x : Bool) :
