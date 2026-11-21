@@ -159,6 +159,22 @@ fn any_byte(_: &mut PpuCore, _: u16) -> u8 {
     kani::any()
 }
 
+/// A harness of the state machine's step, with the stubs above: each
+/// such harness takes them all, so none is left out of one.
+macro_rules! hook_stubs {
+    ($(#[$attr:meta])* fn $name:ident() $body:block) => {
+        $(#[$attr])*
+        #[kani::stub(PpuCore::vram_read, any_byte)]
+        #[kani::stub(PpuCore::overlay_object_row, no_overlay)]
+        #[kani::stub(PpuCore::mixed_pixel, no_pixel)]
+        #[kani::stub(PpuCore::fill_desynced_line, no_fill)]
+        #[kani::stub(PpuCore::read_tile, any_read)]
+        #[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
+        #[kani::stub(PpuCore::current_object_line_address, any_address)]
+        fn $name() $body
+    };
+}
+
 /// A DMG, with the LCD on, on a visible line, with what the loop reads of
 /// its registers any, and its pace and fetcher any, between two dots
 /// (the dot's first unit next), the line short of the abort's length; the
@@ -353,123 +369,88 @@ fn glue_unit_start() {
     start_keeps(ppu);
 }
 
-/// The state machine's step after a pixel.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_pixel() {
-    machine_in(State::Mode3Pixel);
+hook_stubs! {
+    /// The state machine's step after a pixel.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_pixel() {
+        machine_in(State::Mode3Pixel);
+    }
 }
 
-/// The state machine's step as an object's fetch waits for the tile.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_wait() {
-    machine_in(State::Mode3ObjectWait);
+hook_stubs! {
+    /// The state machine's step as an object's fetch waits for the tile.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_wait() {
+        machine_in(State::Mode3ObjectWait);
+    }
 }
 
-/// The state machine's step as an object's fetch starts.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_fetch() {
-    machine_in(State::Mode3ObjectFetch);
+hook_stubs! {
+    /// The state machine's step as an object's fetch starts.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_fetch() {
+        machine_in(State::Mode3ObjectFetch);
+    }
 }
 
-/// The state machine's step after an object's attributes are read.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_attributes() {
-    machine_in(State::Mode3ObjectAttributes);
+hook_stubs! {
+    /// The state machine's step after an object's attributes are read.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_attributes() {
+        machine_in(State::Mode3ObjectAttributes);
+    }
 }
 
-/// The state machine's step after an object's low byte is read.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_low() {
-    machine_in(State::Mode3ObjectLow);
+hook_stubs! {
+    /// The state machine's step after an object's low byte is read.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_low() {
+        machine_in(State::Mode3ObjectLow);
+    }
 }
 
-/// The state machine's step after an object's high byte is read.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_high() {
-    machine_in(State::Mode3ObjectHigh);
+hook_stubs! {
+    /// The state machine's step after an object's high byte is read.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_high() {
+        machine_in(State::Mode3ObjectHigh);
+    }
 }
 
-/// The state machine's step in the window's start.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_window() {
-    machine_in(State::Mode3WindowDelay);
+hook_stubs! {
+    /// The state machine's step in the window's start.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_window() {
+        machine_in(State::Mode3WindowDelay);
+    }
 }
 
 /// The state machine's step in the loop's first dot, WY matched in the
@@ -494,38 +475,28 @@ fn machine_start(wy_triggered: bool) {
     machine_agrees(ppu);
 }
 
-/// The first dot, the window off.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_start_off() {
-    machine_start(false);
+hook_stubs! {
+    /// The first dot, the window off.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_start_off() {
+        machine_start(false);
+    }
 }
 
-/// The first dot, the window armed.
-// @assumes dmg-lines-not-cut
-// @assumes mode3-hooks-keep-pace
-// @discharges mode3-pace-is-the-loops
-#[kani::proof]
-#[kani::unwind(12)]
-#[kani::stub(PpuCore::vram_read, any_byte)]
-#[kani::stub(PpuCore::overlay_object_row, no_overlay)]
-#[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-#[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-#[kani::stub(PpuCore::read_tile, any_read)]
-#[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-#[kani::stub(PpuCore::current_object_line_address, any_address)]
-fn glue_machine_start_armed() {
-    machine_start(true);
+hook_stubs! {
+    /// The first dot, the window armed.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_start_armed() {
+        machine_start(true);
+    }
 }
 
 /// The dot's rest, from what the state machine's step leaves, the line
