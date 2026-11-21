@@ -112,6 +112,12 @@ jobs:
           --lcov --output-path lcov.info
         # Note: Test ROMs are automatically downloaded by the build script
 
+      # The co-simulations: ceres's blocks against ceres-netlist's on
+      # concrete runs, through the relations Kani proves (`--features
+      # verify`; under a minute).
+      - name: Run the co-simulations
+        run: cargo test --release --package ceres-core --features verify
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7.1.1
         with:
