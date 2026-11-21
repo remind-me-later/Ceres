@@ -340,8 +340,13 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
 - `hDots`: the clock between an M-cycle and its four dots (the measured
   `mapping-*` assumptions), and `Instance.lean`'s two: mode 3 ends at a
   dot's second edge, at most once in an M-cycle.
-- `hBusSide`: Kani's `netlist_bus_side` (HRAM, the boot ROM, FF50, the
-  undecoded I/O), not translated.
+- `hBusSide`: plugged in for any CPU access that names its bus-side part,
+  `hBusSide_real` (`Instance.lean`), on Kani's `netlist_bus_side` through
+  `bus_side_steps` (HRAM, the boot ROM's mapping, FF50, the undecoded I/O,
+  with any boot ROM; an access it does not decode is the known difference).
+  What stands for it is that part of the access (`hOut`: the CPU's address
+  and data, and which block answers the address,
+  `memory::tests::dmg_map_is_the_netlists`).
 - `hJoySerial`: nothing; the netlist's side is transcribed (`NetBus`). Their
   interrupt requests do not reach IF's rises in `hPer` yet.
 - `hApu`: nothing; the netlist's APU is transcribed, ceres's has no relation.

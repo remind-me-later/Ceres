@@ -4,6 +4,8 @@ mod dma;
 mod hdma;
 mod hram;
 mod key1;
+#[cfg(any(kani, feature = "verify"))]
+pub(crate) mod relation;
 mod svbk;
 #[cfg(test)]
 mod tests;
@@ -41,7 +43,7 @@ pub(crate) const HRAM_START: u16 = 0xFF80;
 // `divider.vhd`, `timer.vhd`, `interrupts.vhd`, `apu_*.vhd`,
 // `lcd_control.vhd`, `lcd_timing.vhd`, `render.vhd`, `dma.vhd`,
 // `boot_rom.vhd`, `test_mode.vhd`)
-#[cfg(any(test, kani))]
+#[cfg(any(test, kani, feature = "verify"))]
 pub(crate) const fn undecoded(addr: u16) -> bool {
     matches!(
         addr,

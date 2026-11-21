@@ -21,6 +21,786 @@ set_option maxRecDepth 2048
 
 namespace ceres_core
 
+/-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]:
+    Source: 'ceres-netlist/src/bus.rs', lines 80:4-80:33
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset"]
+def ceres_netlist.bus.Cartridge.reset
+  (self : ceres_netlist.bus.Cartridge) :
+  Result ceres_netlist.bus.Cartridge
+  := do
+  ok
+    {
+      self
+        with
+        enabled := false, rom_bank := 1#u16, ram_bank := 0#u8, mode := false
+    }
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]:
+    Source: 'ceres-netlist/src/bus.rs', lines 90:4-96:35
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode"]
+def ceres_netlist.bus.Cartridge.decode
+  (self : ceres_netlist.bus.Cartridge) (a : Std.U16) (rd_n : Bool)
+  (cs_n : Bool) (reset : Bool) :
+  Result (Std.Usize × Bool × Std.Usize × Bool)
+  := do
+  let i ← lift (a &&& 16383#u16)
+  let low ← lift (UScalar.cast .Usize i)
+  let i1 ← lift (a &&& 16384#u16)
+  match self.mbc with
+  | ceres_netlist.bus.Mbc.None =>
+    let i2 ← lift (a &&& 32767#u16)
+    let i3 ← lift (UScalar.cast .Usize i2)
+    let i4 ← lift (a &&& 32768#u16)
+    let i5 ← lift (a &&& 8191#u16)
+    let i6 ← lift (UScalar.cast .Usize i5)
+    let i7 ← lift (a &&& 8192#u16)
+    ok (i3, i4 = 0#u16, i6, (¬ cs_n) && (i7 != 0#u16))
+  | ceres_netlist.bus.Mbc.Mbc1 =>
+    let bank ←
+      if reset || (¬ (i1 != 0#u16))
+      then ok 0#usize
+      else
+        do
+        let b ← core.num.U16.is_multiple_of self.rom_bank 32#u16
+        if b
+        then ok 1#usize
+        else
+          let i2 ← lift (self.rom_bank &&& 31#u16)
+          ok (UScalar.cast .Usize i2)
+    let upper ←
+      if self.mode || (i1 != 0#u16)
+      then
+        do
+        let i2 ← lift (self.ram_bank &&& 3#u8)
+        ok (UScalar.cast .Usize i2)
+      else ok 0#usize
+    let i2 ← upper * 32#usize
+    let i3 ← i2 + bank
+    let i4 ← i3 * 16384#usize
+    let i5 ← i4 + low
+    let i6 ← lift (a &&& 32768#u16)
+    let i7 ← upper * 8192#usize
+    let i8 ← lift (a &&& 8191#u16)
+    let i9 ← lift (UScalar.cast .Usize i8)
+    let i10 ← i7 + i9
+    ok (i5, reset || ((i6 = 0#u16) && (¬ rd_n)), i10, (self.enabled && (¬
+      cs_n)) && (¬ (i1 != 0#u16)))
+  | ceres_netlist.bus.Mbc.Mbc5 =>
+    let bank ←
+      if reset || (¬ (i1 != 0#u16))
+      then ok 0#usize
+      else ok (UScalar.cast .Usize self.rom_bank)
+    let ram ←
+      if i1 != 0#u16
+      then
+        do
+        let i2 ← lift (UScalar.cast .Usize self.ram_bank)
+        let i3 ← i2 * 8192#usize
+        let i4 ← lift (a &&& 8191#u16)
+        let i5 ← lift (UScalar.cast .Usize i4)
+        i3 + i5
+      else do
+           let i2 ← lift (a &&& 8191#u16)
+           ok (UScalar.cast .Usize i2)
+    let i2 ← bank * 16384#usize
+    let i3 ← i2 + low
+    let i4 ← lift (a &&& 32768#u16)
+    ok (i3, i4 = 0#u16, ram, (self.enabled && (¬ cs_n)) && (¬ (i1 != 0#u16)))
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]:
+    Source: 'ceres-netlist/src/bus.rs', lines 149:4-149:54
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write"]
+def ceres_netlist.bus.Cartridge.write
+  (self : ceres_netlist.bus.Cartridge) (a : Std.U16) (d : Std.U8) (cs_n : Bool)
+  :
+  Result ceres_netlist.bus.Cartridge
+  := do
+  let region ← a >>> 12#i32
+  let (m, b, i, i1, b1) ←
+    match self.mbc with
+    | ceres_netlist.bus.Mbc.None =>
+      ok (ceres_netlist.bus.Mbc.None, self.enabled, self.rom_bank,
+        self.ram_bank, self.mode)
+    | ceres_netlist.bus.Mbc.Mbc1 =>
+      do
+      let i2 ← region / 2#u16
+      let (b2, i3, i4, b3) ←
+        match i2 with
+        | 1#uscalar =>
+          do
+          let i5 ← lift (d &&& 31#u8)
+          let i6 ← lift (core.convert.num.FromU16U8.from i5)
+          ok (self.enabled, i6, self.ram_bank, self.mode)
+        | 2#uscalar =>
+          do
+          let i5 ← lift (d &&& 3#u8)
+          ok (self.enabled, self.rom_bank, i5, self.mode)
+        | 3#uscalar =>
+          do
+          let i5 ← lift (d &&& 1#u8)
+          ok (self.enabled, self.rom_bank, self.ram_bank, i5 != 0#u8)
+        | 0#uscalar =>
+          do
+          let i5 ← lift (d &&& 15#u8)
+          ok (i5 = 10#u8, self.rom_bank, self.ram_bank, self.mode)
+        | _ => ok (self.enabled, self.rom_bank, self.ram_bank, self.mode)
+      ok (ceres_netlist.bus.Mbc.Mbc1, b2, i3, i4, b3)
+    | ceres_netlist.bus.Mbc.Mbc5 =>
+      do
+      let (b2, i2, i3) ←
+        match region with
+        | 2#uscalar =>
+          do
+          let i4 ← lift (self.rom_bank &&& 256#u16)
+          let i5 ← lift (core.convert.num.FromU16U8.from d)
+          let i6 ← lift (i4 ||| i5)
+          ok (self.enabled, i6, self.ram_bank)
+        | 3#uscalar =>
+          do
+          let i4 ← lift (self.rom_bank &&& 255#u16)
+          let i5 ← lift (d &&& 1#u8)
+          let i6 ← lift (core.convert.num.FromU16U8.from i5)
+          let i7 ← i6 <<< 8#i32
+          let i8 ← lift (i4 ||| i7)
+          ok (self.enabled, i8, self.ram_bank)
+        | 4#uscalar =>
+          do
+          let i4 ← lift (d &&& 15#u8)
+          ok (self.enabled, self.rom_bank, i4)
+        | 0#uscalar =>
+          do
+          let i4 ← lift (d &&& 15#u8)
+          ok (i4 = 10#u8, self.rom_bank, self.ram_bank)
+        | _ => ok (self.enabled, self.rom_bank, self.ram_bank)
+      ok (ceres_netlist.bus.Mbc.Mbc5, b2, i2, i3, self.mode)
+  let (_, _, ram_offset, ram_selected) ←
+    ceres_netlist.bus.Cartridge.decode
+      {
+        self
+          with
+          mbc := m, enabled := b, rom_bank := i, ram_bank := i1, mode := b1
+      } a true cs_n false
+  let i2 := alloc.vec.Vec.len self.ram
+  if (self.has_ram && ram_selected) && (ram_offset < i2)
+  then
+    let (_, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+        self.ram ram_offset
+    let v := index_mut_back d
+    ok
+      {
+        self
+          with
+          ram := v,
+          mbc := m,
+          enabled := b,
+          rom_bank := i,
+          ram_bank := i1,
+          mode := b1
+      }
+  else
+    ok
+      {
+        self
+          with
+          mbc := m, enabled := b, rom_bank := i, ram_bank := i1, mode := b1
+      }
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]:
+    Source: 'ceres-netlist/src/bus.rs', lines 179:4-179:65
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read"]
+def ceres_netlist.bus.Cartridge.read
+  (self : ceres_netlist.bus.Cartridge) (pins : ceres_netlist.bus.BusPins)
+  (reset : Bool) :
+  Result (Option Std.U8)
+  := do
+  let (rom_offset, rom_selected, ram_offset, ram_selected) ←
+    ceres_netlist.bus.Cartridge.decode self pins.a pins.rd_n pins.cs_n reset
+  if ((self.has_ram && ram_selected) && (¬ pins.rd_n)) && pins.wr_n
+  then
+    let i := alloc.vec.Vec.len self.ram
+    if ram_offset < i
+    then
+      let i1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+          self.ram ram_offset
+      ok (some i1)
+    else ok none
+  else
+    let i := alloc.vec.Vec.len self.rom
+    if ((i > 0#usize) && rom_selected) && (¬ pins.rd_n)
+    then
+      let i1 := alloc.vec.Vec.len self.rom
+      let i2 ← rom_offset % i1
+      let i3 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+          self.rom i2
+      ok (some i3)
+    else ok none
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]:
+    Source: 'ceres-netlist/src/bus.rs', lines 217:4-217:66
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive"]
+def ceres_netlist.bus.NetBoard.drive
+  (self : ceres_netlist.bus.NetBoard) (pins : ceres_netlist.bus.BusPins)
+  (reset : Bool) :
+  Result (Option Std.U8)
+  := do
+  let i ← lift (pins.a &&& 16384#u16)
+  if (((¬ pins.cs_n) && (i != 0#u16)) && (¬ pins.rd_n)) && pins.wr_n
+  then
+    let i1 ← lift (pins.a &&& 8191#u16)
+    let i2 ← lift (core.convert.num.FromUsizeU16.from i1)
+    let i3 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+        self.work_ram i2
+    ok (some i3)
+  else ceres_netlist.bus.Cartridge.read self.cartridge pins reset
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]:
+    Source: 'ceres-netlist/src/bus.rs', lines 227:4-227:43
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write"]
+def ceres_netlist.bus.NetBoard.write
+  (self : ceres_netlist.bus.NetBoard) (pins : ceres_netlist.bus.BusPins) :
+  Result ceres_netlist.bus.NetBoard
+  := do
+  let i ← lift (pins.a &&& 16384#u16)
+  let self1 ←
+    if (¬ pins.cs_n) && (i != 0#u16)
+    then
+      do
+      let i1 ← lift (pins.a &&& 8191#u16)
+      let i2 ← lift (core.convert.num.FromUsizeU16.from i1)
+      let (_, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
+          self.work_ram i2
+      let v := index_mut_back pins.d
+      ok { self with work_ram := v }
+    else ok self
+  let c ←
+    ceres_netlist.bus.Cartridge.write self1.cartridge pins.a pins.d pins.cs_n
+  ok { self1 with cartridge := c }
+
+/-- [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]:
+    Source: 'ceres-netlist/src/bus.rs', lines 394:4-394:95
+    Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase"]
+def ceres_netlist.bus.NetBus.phase
+  (self : ceres_netlist.bus.NetBus) (i : ceres_netlist.bus.BusInputs)
+  (board : ceres_netlist.bus.NetBoard) (boot_rom : Slice Std.U8) :
+  Result (ceres_netlist.bus.BusOutputs × ceres_netlist.bus.NetBus ×
+    ceres_netlist.bus.NetBoard)
+  := do
+  let (b, b1) ←
+    if i.reset2
+    then ok (false, self.before)
+    else
+      do
+      let b2 ←
+        if self.before.write_ff50 && (¬ (i.cpu_wr_sync && (i.addr =
+          65360#u16)))
+        then
+          do
+          let i1 ← lift (self.before.data &&& 1#u8)
+          ok (self.unmapped || (i1 != 0#u8))
+        else ok self.unmapped
+      ok (b2, self.before)
+  let i1 ← i.addr >>> 8#i32
+  let i2 ← lift (i.addr &&& 127#u16)
+  let hram_index ← lift (UScalar.cast .Usize i2)
+  let i3 ← i.addr >>> 7#i32
+  let a ←
+    if ((i3 = 511#u16) && (i.addr != 65535#u16)) && i.cpu_wr_sync
+    then Array.update self.high_ram hram_index i.data
+    else ok self.high_ram
+  let i4 ← i.addr >>> 13#i32
+  let (i5, o, b2) ←
+    if i.mreq && (¬ (i4 = 4#u16))
+    then do
+         let i6 ← lift (i.addr &&& 32767#u16)
+         ok (i6, i.latch_glitch, b1)
+    else
+      do
+      let (i6, o1) ←
+        if i.starts_a && b1.non_vram_mreq
+        then
+          do
+          let i7 ← lift (self.latched_addr &&& 255#u16)
+          let i8 ← lift (i.addr &&& 32512#u16)
+          let i9 ← lift (i7 ||| i8)
+          ok (i9, i.latch_glitch)
+        else
+          match i.latch_glitch with
+          | none => ok (self.latched_addr, none)
+          | some glitch =>
+            do
+            let i7 ← lift (glitch &&& 32767#u16)
+            ok (i7, i.latch_glitch)
+      ok (i6, o1, b1)
+  let i6 ← lift (i.addr &&& 32768#u16)
+  let a1 ←
+    if i.dma_addr_ext
+    then ok i.dma_addr
+    else
+      do
+      let i7 ←
+        lift (core.convert.num.FromU16Bool.from (¬ ((i.cpu_ext_cs_en && (i6 =
+          0#u16)) && (¬ ((¬ b) && (i1 = 0#u16))))))
+      let i8 ← i7 <<< 15#i32
+      ok (i8 ||| i5)
+  let cs ←
+    if i.dma_addr_ext
+    then do
+         let i7 ← lift (i.dma_addr &&& 32768#u16)
+         ok (i7 != 0#u16)
+    else
+      do
+      let i7 ← i.addr >>> 14#i32
+      let i8 ← i.addr >>> 9#i32
+      ok ((i.cpu_ext_cs_en && ((i4 = 5#u16) || (i7 = 3#u16))) && (i8 !=
+        127#u16))
+  let board_drives ←
+    if (i.mreq && (¬ (i4 = 4#u16))) && i.write
+    then ok none
+    else
+      ceres_netlist.bus.NetBoard.drive board
+        {
+          a := a1,
+          d := 255#u8,
+          rd_n :=
+            ((¬ i.dma_addr_ext) && ((i.mreq && (¬ (i4 = 4#u16))) && i.write)),
+          wr_n :=
+            (¬
+              (((¬
+              i.dma_addr_ext)
+              &&
+              i.cpu_wr_sync)
+              &&
+              (i.mreq
+              &&
+              (¬
+              (i4
+              =
+              4#u16))))),
+          cs_n := (¬ cs)
+        } i.reset
+  let b3 := core.option.Option.is_some board_drives
+  let (b4, byte) ←
+    if (i.mreq && (¬ (i4 = 4#u16))) && i.write
+    then ok (b2, i.data)
+    else
+      match o with
+      | none =>
+        match board_drives with
+        | none => ok (b2, b2.pins.d)
+        | some byte1 => ok (b2, byte1)
+      | some _ =>
+        if i.write
+        then
+          do
+          let i7 ←
+            match board_drives with
+            | none => ok i.data
+            | some byte1 => ok byte1
+          ok (b2, i7)
+        else
+          match board_drives with
+          | none => ok (b2, b2.pins.d)
+          | some byte1 => ok (b2, byte1)
+  let board1 ←
+    if (¬ b4.pins.wr_n) && (¬ (((¬ i.dma_addr_ext) && i.cpu_wr_sync) &&
+      (i.mreq && (¬ (i4 = 4#u16)))))
+    then ceres_netlist.bus.NetBoard.write board b4.pins
+    else ok board
+  let board2 ←
+    if i.reset
+    then
+      do
+      let c ← ceres_netlist.bus.Cartridge.reset board1.cartridge
+      ok { board1 with cartridge := c }
+    else ok board1
+  let (i7, b5) ←
+    if ¬ ((i.read && (i.mreq && (¬ (i4 = 4#u16)))) && i.clk_t4)
+    then ok (byte, ¬ (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3))
+    else ok (self.latched_data, self.latched_floating)
+  let i8 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if b4.write_p1 && (¬ (i.cpu_wr_sync && (i.addr = 65280#u16)))
+      then ok b4.data
+      else ok self.p1
+  let inputs ← lift (i.p10_13 &&& 15#u8)
+  let i9 ←
+    if i.read && (i.addr = 65280#u16)
+    then ok self.jp_read
+    else ok inputs
+  let i10 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if i.starts_a
+      then
+        do
+        let i11 ← self.jp_history <<< 1#i32
+        let i12 ← lift (core.convert.num.FromU8Bool.from (inputs != 15#u8))
+        let i13 ← lift (i11 ||| i12)
+        ok (i13 &&& 15#u8)
+      else ok self.jp_history
+  let b6 ← if i.clk_1mhz
+             then ok (inputs != 15#u8)
+             else ok self.jp_wakeup
+  let (b7, b8) ←
+    if i.reset2
+    then ok (false, false)
+    else
+      do
+      let b9 ←
+        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
+        then do
+             let i11 ← lift (b4.data &&& 128#u8)
+             ok (i11 != 0#u8)
+        else ok self.transfer
+      let b10 ←
+        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
+        then do
+             let i11 ← lift (b4.data &&& 1#u8)
+             ok (i11 != 0#u8)
+        else ok self.internal_clock
+      ok (b9, b10)
+  let i11 ← lift (i.div &&& 32#u16)
+  let o1 ←
+    if i.cpu_wr_sync && (i.addr = 65282#u16)
+    then ok (some false)
+    else
+      if b4.div5 && (¬ (i11 != 0#u16))
+      then
+        match self.half with
+        | none => ok none
+        | some half => ok (some (¬ half))
+      else ok self.half
+  let (o2, serial_clock) ←
+    if b7
+    then
+      if b8
+      then
+        do
+        let b9 ← match o1 with
+                   | none => ok true
+                   | some half => ok (¬ half)
+        ok (o1, b9)
+      else ok (o1, i.sck)
+    else ok (o1, true)
+  let i12 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if i.cpu_wr_sync && (i.addr = 65281#u16)
+      then ok i.data
+      else
+        if serial_clock && (¬ b4.serial_clock)
+        then
+          do
+          let i13 ← self.sb <<< 1#i32
+          let i14 ← lift (core.convert.num.FromU8Bool.from i.sin)
+          ok (i13 ||| i14)
+        else ok self.sb
+  let b9 ←
+    if i.reset2
+    then ok false
+    else
+      if (¬ serial_clock) && b4.serial_clock
+      then do
+           let i13 ← lift (i12 &&& 128#u8)
+           ok (i13 != 0#u8)
+      else ok self.ser_out
+  let i13 ←
+    if (i.cpu_wr_sync && (i.addr = 65282#u16)) || i.reset2
+    then ok 0#u8
+    else
+      if serial_clock && (¬ b4.serial_clock)
+      then do
+           let i14 ← self.count + 1#u8
+           ok (i14 &&& 15#u8)
+      else ok self.count
+  let i14 ← lift (i13 &&& 8#u8)
+  let b10 ← if i14 != 0#u8
+              then ok false
+              else ok b7
+  let data_out ←
+    if i.exec_phase
+    then
+      if (i.read && (i.mreq && (¬ (i4 = 4#u16)))) && i.clk_t4
+      then do
+           let i15 ← if b5
+                       then ok 255#u8
+                       else ok i7
+           ok (some i15)
+      else
+        if i.read && ((¬ b) && (i1 = 0#u16))
+        then
+          do
+          let i15 ← lift (i.addr &&& 4095#u16)
+          let «at» ← lift (core.convert.num.FromUsizeU16.from i15)
+          let i16 := Slice.len boot_rom
+          if «at» < i16
+          then let i17 ← Slice.index_usize boot_rom «at»
+               ok (some i17)
+          else ok none
+        else
+          if i.read
+          then
+            match i.addr with
+            | 65360#uscalar =>
+              do
+              let i15 ← lift (core.convert.num.FromU8Bool.from b)
+              let i16 ← lift (254#u8 ||| i15)
+              ok (some i16)
+            | 65280#uscalar =>
+              do
+              let i15 ← lift (i8 &&& 48#u8)
+              let i16 ← lift (192#u8 ||| i15)
+              let i17 ← lift (i16 ||| i9)
+              ok (some i17)
+            | 65281#uscalar => ok (some i12)
+            | 65282#uscalar =>
+              do
+              let i15 ← lift (core.convert.num.FromU8Bool.from b10)
+              let i16 ← i15 <<< 7#i32
+              let i17 ← lift (i16 ||| 126#u8)
+              let i18 ← lift (core.convert.num.FromU8Bool.from b8)
+              let i19 ← lift (i17 ||| i18)
+              ok (some i19)
+            | _ =>
+              if (i3 = 511#u16) && (i.addr != 65535#u16)
+              then do
+                   let i15 ← Array.index_usize a hram_index
+                   ok (some i15)
+              else ok none
+          else ok none
+    else ok (some 255#u8)
+  let i15 ← lift (i13 &&& 8#u8)
+  let i16 ← lift (i10 &&& 1#u8)
+  let i17 ← lift (i10 &&& 8#u8)
+  if b8
+  then
+    ok
+      ({
+         pins :=
+           {
+             a := a1,
+             d := byte,
+             rd_n :=
+               ((¬
+                 i.dma_addr_ext)
+                 &&
+                 ((i.mreq
+                 &&
+                 (¬
+                 (i4
+                 =
+                 4#u16)))
+                 &&
+                 i.write)),
+             wr_n :=
+               (¬
+                 (((¬
+                 i.dma_addr_ext)
+                 &&
+                 i.cpu_wr_sync)
+                 &&
+                 (i.mreq
+                 &&
+                 (¬
+                 (i4
+                 =
+                 4#u16))))),
+             cs_n := (¬ cs)
+           },
+         pins_driven := (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3),
+         non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+         boot_sel := ((¬ b) && (i1 = 0#u16)),
+         data_out,
+         int_serial := (i15 != 0#u8),
+         int_jp := ((i16 != 0#u8) && (i17 != 0#u8)),
+         cpu_wakeup := b6,
+         sck := serial_clock,
+         sout := b9
+       },
+      {
+        high_ram := a,
+        unmapped := b,
+        latched_addr := i5,
+        latched_data := i7,
+        latched_floating := b5,
+        p1 := i8,
+        jp_read := i9,
+        jp_history := i10,
+        jp_wakeup := b6,
+        sb := i12,
+        transfer := b10,
+        internal_clock := b8,
+        half := o2,
+        count := i13,
+        ser_out := b9,
+        before :=
+          {
+            write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
+            write_p1 := (i.cpu_wr_sync && (i.addr = 65280#u16)),
+            write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
+            div5 := (i11 != 0#u16),
+            serial_clock,
+            non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+            data := i.data,
+            pins :=
+              {
+                a := a1,
+                d := byte,
+                rd_n :=
+                  ((¬
+                    i.dma_addr_ext)
+                    &&
+                    ((i.mreq
+                    &&
+                    (¬
+                    (i4
+                    =
+                    4#u16)))
+                    &&
+                    i.write)),
+                wr_n :=
+                  (¬
+                    (((¬
+                    i.dma_addr_ext)
+                    &&
+                    i.cpu_wr_sync)
+                    &&
+                    (i.mreq
+                    &&
+                    (¬
+                    (i4
+                    =
+                    4#u16))))),
+                cs_n := (¬ cs)
+              }
+          }
+      }, board2)
+  else
+    ok
+      ({
+         pins :=
+           {
+             a := a1,
+             d := byte,
+             rd_n :=
+               ((¬
+                 i.dma_addr_ext)
+                 &&
+                 ((i.mreq
+                 &&
+                 (¬
+                 (i4
+                 =
+                 4#u16)))
+                 &&
+                 i.write)),
+             wr_n :=
+               (¬
+                 (((¬
+                 i.dma_addr_ext)
+                 &&
+                 i.cpu_wr_sync)
+                 &&
+                 (i.mreq
+                 &&
+                 (¬
+                 (i4
+                 =
+                 4#u16))))),
+             cs_n := (¬ cs)
+           },
+         pins_driven := (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3),
+         non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+         boot_sel := ((¬ b) && (i1 = 0#u16)),
+         data_out,
+         int_serial := (i15 != 0#u8),
+         int_jp := ((i16 != 0#u8) && (i17 != 0#u8)),
+         cpu_wakeup := b6,
+         sck := i.sck,
+         sout := b9
+       },
+      {
+        high_ram := a,
+        unmapped := b,
+        latched_addr := i5,
+        latched_data := i7,
+        latched_floating := b5,
+        p1 := i8,
+        jp_read := i9,
+        jp_history := i10,
+        jp_wakeup := b6,
+        sb := i12,
+        transfer := b10,
+        internal_clock := b8,
+        half := o2,
+        count := i13,
+        ser_out := b9,
+        before :=
+          {
+            write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
+            write_p1 := (i.cpu_wr_sync && (i.addr = 65280#u16)),
+            write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
+            div5 := (i11 != 0#u16),
+            serial_clock,
+            non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+            data := i.data,
+            pins :=
+              {
+                a := a1,
+                d := byte,
+                rd_n :=
+                  ((¬
+                    i.dma_addr_ext)
+                    &&
+                    ((i.mreq
+                    &&
+                    (¬
+                    (i4
+                    =
+                    4#u16)))
+                    &&
+                    i.write)),
+                wr_n :=
+                  (¬
+                    (((¬
+                    i.dma_addr_ext)
+                    &&
+                    i.cpu_wr_sync)
+                    &&
+                    (i.mreq
+                    &&
+                    (¬
+                    (i4
+                    =
+                    4#u16))))),
+                cs_n := (¬ cs)
+              }
+          }
+      }, board2)
+
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last]:
     Source: 'ceres-netlist/src/dma.rs', lines 51:4-51:36
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last] -/
@@ -2728,6 +3508,34 @@ def ceres_netlist.timer.NetTimer.m_cycle
       ceres_netlist.timer.Access.None
   ok ((read, (¬ self4.int_timer) && self5.int_timer), self8)
 
+/-- [ceres_core::bootrom::bank]:
+    Source: 'ceres-core/src/bootrom.rs', lines 92:0-94:1 -/
+def bootrom.bank (enabled : Bool) : Result Std.U8 := do
+  let i ← lift (UScalar.cast_fromBool .U8 (¬ enabled))
+  ok (254#u8 ||| i)
+
+/-- [ceres_core::bootrom::unmaps]:
+    Source: 'ceres-core/src/bootrom.rs', lines 98:0-100:1 -/
+def bootrom.unmaps (val : Std.U8) : Result Bool := do
+  let i ← lift (val &&& 1#u8)
+  ok (i != 0#u8)
+
+/-- [ceres_core::bootrom::read_image]:
+    Source: 'ceres-core/src/bootrom.rs', lines 105:0-114:1 -/
+def bootrom.read_image
+  (data : Slice Std.U8) (enabled : Bool) (addr : Std.U16) :
+  Result (Option Std.U8)
+  := do
+  let «at» ← lift (UScalar.cast .Usize addr)
+  if enabled
+  then
+    let i := Slice.len data
+    if «at» < i
+    then let i1 ← Slice.index_usize data «at»
+         ok (some i1)
+    else ok (some 255#u8)
+  else ok none
+
 /-- [ceres_core::interrupts::INT_LCD_B]
     Source: 'ceres-core/src/interrupts/mod.rs', lines 8:0-8:27 -/
 @[global_simps, irreducible] def interrupts.INT_LCD_B : Std.U8 := 2#u8
@@ -3540,6 +4348,617 @@ def memory.dma.relation.step_agrees
     let b3 ← memory.dma.relation.related net1 ceres1
     ok ((((((b1 && b2) && (out.runs_after_access = run_before)) && (out.runs =
       run_after)) && (out.blocks_oam = run_after)) && (¬ out.twice)) && b3)
+  else ok true
+
+/-- [ceres_core::memory::hram::{ceres_core::memory::hram::Hram}::SIZE]
+    Source: 'ceres-core/src/memory/hram.rs', lines 14:4-14:37 -/
+@[global_simps, irreducible] def memory.hram.Hram.SIZE : Std.U8 := 127#u8
+
+/-- [ceres_core::memory::hram::{ceres_core::memory::hram::Hram}::hram]:
+    Source: 'ceres-core/src/memory/hram.rs', lines 17:4-19:5 -/
+def memory.hram.Hram.impl.hram
+  (self : memory.hram.Hram) : Result (Array Std.U8 127#usize) := do
+  ok self.hram
+
+/-- [ceres_core::memory::hram::{ceres_core::memory::hram::Hram}::read]:
+    Source: 'ceres-core/src/memory/hram.rs', lines 25:4-27:5 -/
+def memory.hram.Hram.read
+  (self : memory.hram.Hram) (addr : Std.U8) : Result Std.U8 := do
+  let i ← lift (addr &&& memory.hram.Hram.SIZE)
+  let i1 ← lift (UScalar.cast .Usize i)
+  Array.index_usize self.hram i1
+
+/-- [ceres_core::memory::hram::{ceres_core::memory::hram::Hram}::write]:
+    Source: 'ceres-core/src/memory/hram.rs', lines 29:4-31:5 -/
+def memory.hram.Hram.write
+  (self : memory.hram.Hram) (addr : Std.U8) (val : Std.U8) :
+  Result memory.hram.Hram
+  := do
+  let i ← lift (addr &&& memory.hram.Hram.SIZE)
+  let i1 ← lift (UScalar.cast .Usize i)
+  let a ← Array.update self.hram i1 val
+  ok { hram := a }
+
+/-- [ceres_core::memory::undecoded]:
+    Source: 'ceres-core/src/memory/mod.rs', lines 47:0-58:1 -/
+def memory.undecoded (addr : Std.U16) : Result Bool := do
+  match addr with
+  | 65283#uscalar => ok true
+  | 65301#uscalar => ok true
+  | 65311#uscalar => ok true
+  | _ =>
+    if 65288#u16 <= addr
+    then
+      if addr <= 65294#u16
+      then ok true
+      else
+        if 65319#u16 <= addr
+        then
+          if addr <= 65327#u16
+          then ok true
+          else
+            if 65356#u16 <= addr
+            then
+              if addr <= 65359#u16
+              then ok true
+              else
+                if 65361#u16 <= addr
+                then if addr <= 65407#u16
+                     then ok true
+                     else ok false
+                else ok false
+            else
+              if 65361#u16 <= addr
+              then if addr <= 65407#u16
+                   then ok true
+                   else ok false
+              else ok false
+        else
+          if 65356#u16 <= addr
+          then
+            if addr <= 65359#u16
+            then ok true
+            else
+              if 65361#u16 <= addr
+              then if addr <= 65407#u16
+                   then ok true
+                   else ok false
+              else ok false
+          else
+            if 65361#u16 <= addr
+            then if addr <= 65407#u16
+                 then ok true
+                 else ok false
+            else ok false
+    else
+      if 65319#u16 <= addr
+      then
+        if addr <= 65327#u16
+        then ok true
+        else
+          if 65356#u16 <= addr
+          then
+            if addr <= 65359#u16
+            then ok true
+            else
+              if 65361#u16 <= addr
+              then if addr <= 65407#u16
+                   then ok true
+                   else ok false
+              else ok false
+          else
+            if 65361#u16 <= addr
+            then if addr <= 65407#u16
+                 then ok true
+                 else ok false
+            else ok false
+      else
+        if 65356#u16 <= addr
+        then
+          if addr <= 65359#u16
+          then ok true
+          else
+            if 65361#u16 <= addr
+            then if addr <= 65407#u16
+                 then ok true
+                 else ok false
+            else ok false
+        else
+          if 65361#u16 <= addr
+          then if addr <= 65407#u16
+               then ok true
+               else ok false
+          else ok false
+
+/-- [ceres_core::memory::relation::bus_side]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 78:0-81:1 -/
+def memory.relation.bus_side
+  (addr : Std.U16) (mapped : Bool) : Result Bool := do
+  let i ← addr >>> 7#i32
+  let b ← memory.undecoded addr
+  let i1 ← addr >>> 8#i32
+  ok (((((i = 511#u16) && (addr != 65535#u16)) || (addr = 65360#u16)) || b) ||
+    (mapped && (i1 = 0#u16)))
+
+/-- [ceres_core::memory::relation::in_scope]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 84:0-89:1 -/
+def memory.relation.in_scope
+  (access : memory.relation.Access) (mapped : Bool) : Result Bool := do
+  match access with
+  | memory.relation.Access.None => ok true
+  | memory.relation.Access.Read addr => memory.relation.bus_side addr mapped
+  | memory.relation.Access.Write addr _ => memory.relation.bus_side addr mapped
+
+/-- [ceres_core::memory::relation::inputs]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 93:0-124:1 -/
+def memory.relation.inputs
+  (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access) :
+  Result ceres_netlist.bus.BusInputs
+  := do
+  let (addr, read, write, data) ←
+    match access with
+    | memory.relation.Access.None => ok (0#u16, false, false, 255#u8)
+    | memory.relation.Access.Read addr1 => ok (addr1, true, false, 255#u8)
+    | memory.relation.Access.Write addr1 val => ok (addr1, false, true, val)
+  let ours ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok false
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok true
+    | ceres_netlist.clocks.Phase.F => ok true
+    | ceres_netlist.clocks.Phase.G => ok true
+    | ceres_netlist.clocks.Phase.H => ok true
+  let i ← if ours
+            then ok addr
+            else ok 0#u16
+  let b ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok false
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok false
+    | ceres_netlist.clocks.Phase.F => ok false
+    | ceres_netlist.clocks.Phase.G => ok true
+    | ceres_netlist.clocks.Phase.H => ok true
+  let b1 ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok true
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok false
+    | ceres_netlist.clocks.Phase.F => ok false
+    | ceres_netlist.clocks.Phase.G => ok false
+    | ceres_netlist.clocks.Phase.H => ok false
+  let b2 ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok false
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok true
+    | ceres_netlist.clocks.Phase.F => ok true
+    | ceres_netlist.clocks.Phase.G => ok true
+    | ceres_netlist.clocks.Phase.H => ok false
+  let b3 ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok true
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok false
+    | ceres_netlist.clocks.Phase.F => ok false
+    | ceres_netlist.clocks.Phase.G => ok false
+    | ceres_netlist.clocks.Phase.H => ok false
+  match phase with
+  | ceres_netlist.clocks.Phase.A =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := true,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.B =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.C =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.D =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.E =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.F =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.G =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+  | ceres_netlist.clocks.Phase.H =>
+    ok
+      {
+        addr := i,
+        read := (read && ours),
+        write := (write && ours),
+        mreq := false,
+        data,
+        clk_t4 := b,
+        exec_phase := (¬ b1),
+        cpu_wr_sync := ((write && ours) && b2),
+        cpu_ext_cs_en := false,
+        clk_1mhz := b3,
+        starts_a := false,
+        reset2 := false,
+        reset := false,
+        dma_addr_ext := false,
+        dma_addr := 0#u16,
+        div := 0#u16,
+        p10_13 := 15#u8,
+        sin := true,
+        sck := true,
+        latch_glitch := none
+      }
+
+/-- [ceres_core::memory::relation::empty_board]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 127:0-141:1 -/
+def memory.relation.empty_board : Result ceres_netlist.bus.NetBoard := do
+  ok
+    {
+      work_ram := (alloc.vec.Vec.new Std.U8),
+      cartridge :=
+        {
+          rom := (alloc.vec.Vec.new Std.U8),
+          ram := (alloc.vec.Vec.new Std.U8),
+          mbc := ceres_netlist.bus.Mbc.None,
+          has_ram := false,
+          enabled := false,
+          rom_bank := 1#u16,
+          ram_bank := 0#u8,
+          mode := false
+        }
+    }
+
+/-- [ceres_core::memory::relation::net_phase]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 145:0-155:1 -/
+def memory.relation.net_phase
+  (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
+  (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access)
+  (image : Array Std.U8 256#usize) :
+  Result (Std.U8 × ceres_netlist.bus.NetBus × ceres_netlist.bus.NetBoard)
+  := do
+  let bi ← memory.relation.inputs phase access
+  let s ← lift (Array.to_slice image)
+  let (bo, net1, board1) ← ceres_netlist.bus.NetBus.phase net bi board s
+  let i ← lift (core.option.Option.unwrap_or bo.data_out 255#u8)
+  ok (i, net1, board1)
+
+/-- [ceres_core::memory::relation::net_m_cycle]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 158:0-172:1 -/
+def memory.relation.net_m_cycle
+  (net : ceres_netlist.bus.NetBus) (access : memory.relation.Access)
+  (image : Array Std.U8 256#usize) :
+  Result ((Option Std.U8) × ceres_netlist.bus.NetBus)
+  := do
+  let board ← memory.relation.empty_board
+  let (_, net1, board1) ←
+    memory.relation.net_phase net board ceres_netlist.clocks.Phase.E access
+      image
+  let (_, net2, board2) ←
+    memory.relation.net_phase net1 board1 ceres_netlist.clocks.Phase.F access
+      image
+  let (_, net3, board3) ←
+    memory.relation.net_phase net2 board2 ceres_netlist.clocks.Phase.G access
+      image
+  let (held, net4, board4) ←
+    memory.relation.net_phase net3 board3 ceres_netlist.clocks.Phase.H access
+      image
+  let (_, net5, board5) ←
+    memory.relation.net_phase net4 board4 ceres_netlist.clocks.Phase.A access
+      image
+  let (_, net6, board6) ←
+    memory.relation.net_phase net5 board5 ceres_netlist.clocks.Phase.B access
+      image
+  let (_, net7, board7) ←
+    memory.relation.net_phase net6 board6 ceres_netlist.clocks.Phase.C access
+      image
+  let (_, net8, _) ←
+    memory.relation.net_phase net7 board7 ceres_netlist.clocks.Phase.D access
+      image
+  match access with
+  | memory.relation.Access.None => ok (none, net8)
+  | memory.relation.Access.Read _ => ok (some held, net8)
+  | memory.relation.Access.Write _ _ => ok (none, net8)
+
+/-- [ceres_core::memory::relation::ceres_m_cycle]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 177:0-199:1 -/
+def memory.relation.ceres_m_cycle
+  (ceres : memory.relation.CeresBus) (access : memory.relation.Access)
+  (image : Array Std.U8 256#usize) :
+  Result ((Option Std.U8) × memory.relation.CeresBus)
+  := do
+  match access with
+  | memory.relation.Access.None => ok (none, ceres)
+  | memory.relation.Access.Read addr =>
+    if 0#u16 <= addr
+    then
+      if addr <= 255#u16
+      then
+        let s ← lift (Array.to_slice image)
+        let o ← bootrom.read_image s ceres.mapped addr
+        let i ← lift (core.option.Option.unwrap_or o 255#u8)
+        ok (some i, ceres)
+      else
+        match addr with
+        | 65360#uscalar =>
+          let i ← bootrom.bank ceres.mapped
+          ok (some i, ceres)
+        | _ =>
+          if 65408#u16 <= addr
+          then
+            if addr <= 65534#u16
+            then
+              let i ← lift (addr &&& 255#u16)
+              let i1 ← lift (UScalar.cast .U8 i)
+              let i2 ← memory.hram.Hram.read ceres.hram i1
+              ok (some i2, ceres)
+            else ok (some 255#u8, ceres)
+          else ok (some 255#u8, ceres)
+    else
+      match addr with
+      | 65360#uscalar => let i ← bootrom.bank ceres.mapped
+                         ok (some i, ceres)
+      | _ =>
+        if 65408#u16 <= addr
+        then
+          if addr <= 65534#u16
+          then
+            let i ← lift (addr &&& 255#u16)
+            let i1 ← lift (UScalar.cast .U8 i)
+            let i2 ← memory.hram.Hram.read ceres.hram i1
+            ok (some i2, ceres)
+          else ok (some 255#u8, ceres)
+        else ok (some 255#u8, ceres)
+  | memory.relation.Access.Write addr val =>
+    match addr with
+    | 65360#uscalar =>
+      let b ← bootrom.unmaps val
+      if b
+      then ok (none, { ceres with mapped := false })
+      else ok (none, ceres)
+    | _ =>
+      if 65408#u16 <= addr
+      then
+        if addr <= 65534#u16
+        then
+          let i ← lift (addr &&& 255#u16)
+          let i1 ← lift (UScalar.cast .U8 i)
+          let h ← memory.hram.Hram.write ceres.hram i1 val
+          ok (none, { ceres with hram := h })
+        else ok (none, ceres)
+      else ok (none, ceres)
+
+/-- [ceres_core::memory::relation::same_read]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 202:0-208:1 -/
+def memory.relation.same_read
+  (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
+  match a with
+  | none => match b with
+            | none => ok true
+            | some _ => ok false
+  | some x => match b with
+              | none => ok false
+              | some y => ok (x = y)
+
+/-- [ceres_core::memory::relation::same_hram]: loop body 0:
+    Source: 'ceres-core/src/memory/relation.rs', lines 215:4-218:5 -/
+@[rust_loop_body]
+def memory.relation.same_hram_loop.body
+  (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
+  (i : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if i < 127#usize
+  then
+    let i1 ← Array.index_usize net i
+    let i2 ← Array.index_usize ceres i
+    let i3 ← i + 1#usize
+    ok (cont (same && (i1 = i2), i3))
+  else ok (done same)
+
+/-- [ceres_core::memory::relation::same_hram]: loop 0:
+    Source: 'ceres-core/src/memory/relation.rs', lines 215:4-218:5 -/
+@[rust_loop]
+def memory.relation.same_hram_loop
+  (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (same1, i1) => memory.relation.same_hram_loop.body net ceres same1 i1)
+    (same, i)
+
+/-- [ceres_core::memory::relation::same_hram]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 211:0-220:1 -/
+def memory.relation.same_hram
+  (net : Array Std.U8 127#usize) (ceres : memory.hram.Hram) : Result Bool := do
+  let ceres1 ← memory.hram.Hram.impl.hram ceres
+  memory.relation.same_hram_loop net ceres1 true 0#usize
+
+/-- [ceres_core::memory::relation::related]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 226:0-234:1 -/
+def memory.relation.related
+  (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus) :
+  Result Bool
+  := do
+  let b ← memory.relation.same_hram net.high_ram ceres.hram
+  ok ((((b && (net.unmapped != ceres.mapped)) && (¬ net.before.write_ff50)) &&
+    net.before.pins.wr_n) && (net.count < 16#u8))
+
+/-- [ceres_core::memory::relation::step_agrees]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 239:0-249:1 -/
+def memory.relation.step_agrees
+  (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus)
+  (image : Array Std.U8 256#usize) (access : memory.relation.Access) :
+  Result Bool
+  := do
+  let b ← memory.relation.related net ceres
+  let b1 ← memory.relation.in_scope access ceres.mapped
+  if b && b1
+  then
+    let (net_read, net1) ← memory.relation.net_m_cycle net access image
+    let (ceres_read, ceres1) ←
+      memory.relation.ceres_m_cycle ceres access image
+    let b2 ← memory.relation.same_read net_read ceres_read
+    let b3 ← memory.relation.related net1 ceres1
+    ok (b2 && b3)
   else ok true
 
 /-- [ceres_core::ppu::display::background::LAST_LOGICAL_POSITION]

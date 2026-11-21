@@ -257,6 +257,10 @@ evidence = "proved"
 title = "memory::dma::relation::step_agrees holds for every argument: from every related pair of OAM DMAs, an M-cycle agrees and leaves them related"
 evidence = "proved"
 
+[bus-side-step-agrees]
+title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any access to HRAM, FF50, the mapped boot ROM or the undecoded I/O agrees and leaves them related"
+evidence = "proved"
+
 [lcd-step-agrees]
 title = "ppu::display::timing::relation::step_agrees holds for every argument: from every related pair of line timings at an M-cycle's boundary (the LCD on, off, or in line 0 after it was turned on), an M-cycle with an access to STAT, LY, LYC or LCDC, and mode 3 ending at any half dot (the HBlank source), agrees and leaves them related"
 evidence = "proved"

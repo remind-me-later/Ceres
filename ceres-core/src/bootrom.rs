@@ -70,20 +70,45 @@ impl Bootrom {
     // @hw die: YULA YAZA, ZUFA ZADO (the netlist's `boot_rom.vhd`)
     #[must_use]
     pub(crate) const fn read_bank(&self) -> u8 {
-        0xFE | !self.is_enabled as u8
+        bank(self.is_enabled)
     }
 
     /// A write of FF50 with bit 0 set unmaps the boot ROM until the next
     /// reset; a write with it clear does nothing.
     // @hw die: TEPU (dffr), clocked by TUGE; SATO
     pub(crate) const fn write_bank(&mut self, val: u8) {
-        if val & 1 != 0 {
+        if unmaps(val) {
             self.disable();
         }
     }
 
     pub(crate) fn read(&self, addr: u16) -> Option<u8> {
-        self.is_enabled
-            .then(|| self.data.get(addr as usize).copied().unwrap_or(0xFF))
+        read_image(&self.data, self.is_enabled, addr)
+    }
+}
+
+/// FF50 as it reads, with the boot ROM mapped (`enabled`) or not.
+#[must_use]
+pub(crate) const fn bank(enabled: bool) -> u8 {
+    0xFE | !enabled as u8
+}
+
+/// Whether a write of `val` to FF50 unmaps the boot ROM.
+#[must_use]
+pub(crate) const fn unmaps(val: u8) -> bool {
+    val & 1 != 0
+}
+
+/// A read of `addr` from the boot ROM's image `data`: nothing while it is
+/// unmapped, FF past the image's end.
+#[must_use]
+pub(crate) const fn read_image(data: &[u8], enabled: bool, addr: u16) -> Option<u8> {
+    let at = addr as usize;
+    if !enabled {
+        None
+    } else if at < data.len() {
+        Some(data[at])
+    } else {
+        Some(0xFF)
     }
 }

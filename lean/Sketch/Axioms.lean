@@ -44,3 +44,9 @@ info: 'ceres_core.sketch.dmg.dmg_agrees_hblank' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.dmg_agrees_hblank
+
+/--
+info: 'ceres_core.sketch.hBusSide_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.hBusSide_real

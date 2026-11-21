@@ -39,6 +39,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
 - `Ceres/Bisim/Dma.lean`: the OAM DMA's step, wired beside the two (it
   takes only its own access, `Steps.weaken_in`), ceres's side being their
   M-cycle and then the DMA's run of it (`timer_if_dma_agree`).
+- `Ceres/Bisim/BusSide.lean`: the bus side (HRAM, the boot ROM's mapping,
+  FF50 and the undecoded I/O, `ceres-core/src/memory/relation.rs`): Kani
+  proves its M-cycle from every related pair and any boot ROM
+  (`netlist_bus_side`, `KaniBusSide`), the netlist's other flip-flops free;
+  an access it does not decode is its known difference (`bus_side_steps`,
+  `bus_side_agrees`).
 - `Ceres/Bisim/Lcd.lean`: the line timing's step (STAT, LY, LYC, LCDC's
   enable and the STAT line), wired in front of the timer and IF, its rises
   put in IF's input, and the DMA after them: from related states, every
@@ -160,6 +166,8 @@ emulator's types yet.
   `2d` and `2d + 1` and mode 3 ends at the second (the real input names a
   half dot, and an end at an even one is a known difference there), and
   mode 3 ends at most once in an M-cycle (the real input holds one).
+  `hBusSide_real` is `hBusSide` for the real bus side (`bus_side_steps`),
+  for any CPU access that names its bus-side part alike on both sides.
 - `Sketch/Dmg.lean`: the whole DMG, speculatively: the CPU closed around
   every block its bus or the LCD reaches (the PPU's line a dot at a time in
   phases, around the memory and its locks; the M-cycle blocks; HRAM's side,

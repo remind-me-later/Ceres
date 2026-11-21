@@ -20,6 +20,134 @@ set_option maxRecDepth 2048
 
 namespace ceres_core
 
+/-- [ceres_netlist::bus::Mbc]
+    Source: 'ceres-netlist/src/bus.rs', lines 33:0-33:12
+    Name pattern: [ceres_netlist::bus::Mbc]
+    Visibility: public -/
+@[discriminant isize, rust_type "ceres_netlist::bus::Mbc"]
+inductive ceres_netlist.bus.Mbc where
+| None : ceres_netlist.bus.Mbc
+| Mbc1 : ceres_netlist.bus.Mbc
+| Mbc5 : ceres_netlist.bus.Mbc
+
+/-- [ceres_netlist::bus::Cartridge]
+    Source: 'ceres-netlist/src/bus.rs', lines 40:0-40:20
+    Name pattern: [ceres_netlist::bus::Cartridge]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::Cartridge"]
+structure ceres_netlist.bus.Cartridge where
+  rom : alloc.vec.Vec Std.U8
+  ram : alloc.vec.Vec Std.U8
+  mbc : ceres_netlist.bus.Mbc
+  has_ram : Bool
+  enabled : Bool
+  rom_bank : Std.U16
+  ram_bank : Std.U8
+  mode : Bool
+
+/-- [ceres_netlist::bus::BusPins]
+    Source: 'ceres-netlist/src/bus.rs', lines 237:0-237:18
+    Name pattern: [ceres_netlist::bus::BusPins]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::BusPins"]
+structure ceres_netlist.bus.BusPins where
+  a : Std.U16
+  d : Std.U8
+  rd_n : Bool
+  wr_n : Bool
+  cs_n : Bool
+
+/-- [ceres_netlist::bus::NetBoard]
+    Source: 'ceres-netlist/src/bus.rs', lines 200:0-200:19
+    Name pattern: [ceres_netlist::bus::NetBoard]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::NetBoard"]
+structure ceres_netlist.bus.NetBoard where
+  work_ram : alloc.vec.Vec Std.U8
+  cartridge : ceres_netlist.bus.Cartridge
+
+/-- [ceres_netlist::bus::BusInputs]
+    Source: 'ceres-netlist/src/bus.rs', lines 248:0-248:20
+    Name pattern: [ceres_netlist::bus::BusInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::BusInputs"]
+structure ceres_netlist.bus.BusInputs where
+  addr : Std.U16
+  read : Bool
+  write : Bool
+  mreq : Bool
+  data : Std.U8
+  clk_t4 : Bool
+  exec_phase : Bool
+  cpu_wr_sync : Bool
+  cpu_ext_cs_en : Bool
+  clk_1mhz : Bool
+  starts_a : Bool
+  reset2 : Bool
+  reset : Bool
+  dma_addr_ext : Bool
+  dma_addr : Std.U16
+  div : Std.U16
+  p10_13 : Std.U8
+  sin : Bool
+  sck : Bool
+  latch_glitch : Option Std.U16
+
+/-- [ceres_netlist::bus::Before]
+    Source: 'ceres-netlist/src/bus.rs', lines 320:0-320:17
+    Name pattern: [ceres_netlist::bus::Before]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::Before"]
+structure ceres_netlist.bus.Before where
+  write_ff50 : Bool
+  write_p1 : Bool
+  write_sc : Bool
+  div5 : Bool
+  serial_clock : Bool
+  non_vram_mreq : Bool
+  data : Std.U8
+  pins : ceres_netlist.bus.BusPins
+
+/-- [ceres_netlist::bus::NetBus]
+    Source: 'ceres-netlist/src/bus.rs', lines 287:0-287:17
+    Name pattern: [ceres_netlist::bus::NetBus]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::NetBus"]
+structure ceres_netlist.bus.NetBus where
+  high_ram : Array Std.U8 127#usize
+  unmapped : Bool
+  latched_addr : Std.U16
+  latched_data : Std.U8
+  latched_floating : Bool
+  p1 : Std.U8
+  jp_read : Std.U8
+  jp_history : Std.U8
+  jp_wakeup : Bool
+  sb : Std.U8
+  transfer : Bool
+  internal_clock : Bool
+  half : Option Bool
+  count : Std.U8
+  ser_out : Bool
+  before : ceres_netlist.bus.Before
+
+/-- [ceres_netlist::bus::BusOutputs]
+    Source: 'ceres-netlist/src/bus.rs', lines 334:0-334:21
+    Name pattern: [ceres_netlist::bus::BusOutputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::bus::BusOutputs"]
+structure ceres_netlist.bus.BusOutputs where
+  pins : ceres_netlist.bus.BusPins
+  pins_driven : Bool
+  non_vram_mreq : Bool
+  boot_sel : Bool
+  data_out : Option Std.U8
+  int_serial : Bool
+  int_jp : Bool
+  cpu_wakeup : Bool
+  sck : Bool
+  sout : Bool
+
 /-- [ceres_netlist::clocks::Phase]
     Source: 'ceres-netlist/src/clocks.rs', lines 21:0-21:14
     Name pattern: [ceres_netlist::clocks::Phase]
@@ -391,6 +519,25 @@ structure memory.dma.relation.CeresOut where
   runs : Bool
   blocks_oam : Bool
   twice : Bool
+
+/-- [ceres_core::memory::hram::Hram]
+    Source: 'ceres-core/src/memory/hram.rs', lines 1:0-3:1 -/
+structure memory.hram.Hram where
+  hram : Array Std.U8 127#usize
+
+/-- [ceres_core::memory::relation::Access]
+    Source: 'ceres-core/src/memory/relation.rs', lines 54:0-58:1 -/
+@[discriminant isize]
+inductive memory.relation.Access where
+| None : memory.relation.Access
+| Read : Std.U16 → memory.relation.Access
+| Write : Std.U16 → Std.U8 → memory.relation.Access
+
+/-- [ceres_core::memory::relation::CeresBus]
+    Source: 'ceres-core/src/memory/relation.rs', lines 61:0-64:1 -/
+structure memory.relation.CeresBus where
+  hram : memory.hram.Hram
+  mapped : Bool
 
 /-- [ceres_core::ppu::display::fifo::Item]
     Source: 'ceres-core/src/ppu/display/fifo.rs', lines 5:0-10:1 -/

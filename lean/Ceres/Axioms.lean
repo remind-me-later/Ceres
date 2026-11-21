@@ -1,4 +1,5 @@
 import Ceres.Bisim.Lcd
+import Ceres.Bisim.BusSide
 import Ceres.Bisim.Scan
 import Ceres.Bisim.Line
 import Ceres.Bisim.Close
@@ -24,6 +25,12 @@ info: 'ceres_core.dma.timer_if_dma_agree' depends on axioms: [propext, Classical
 -/
 #guard_msgs in
 #print axioms ceres_core.dma.timer_if_dma_agree
+
+/--
+info: 'ceres_core.bus_side.bus_side_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.bus_side.bus_side_agrees
 
 /--
 info: 'ceres_core.lcd.blocks_agree' depends on axioms: [propext, Classical.choice, Quot.sound]

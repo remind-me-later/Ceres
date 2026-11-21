@@ -149,18 +149,20 @@ impl Cartridge {
     pub fn write(&mut self, a: u16, d: u8, cs_n: bool) {
         let region = a >> 12;
         match self.mbc {
+            // The RAM enable last: Aeneas's Lean output takes the type of the
+            // arms' booleans from the first.
             Mbc::Mbc1 => match region / 2 {
-                0 => self.enabled = d & 0x0F == 0x0A,
                 1 => self.rom_bank = u16::from(d & 0x1F),
                 2 => self.ram_bank = d & 3,
                 3 => self.mode = d & 1 != 0,
+                0 => self.enabled = d & 0x0F == 0x0A,
                 _ => {}
             },
             Mbc::Mbc5 => match region {
-                0 => self.enabled = d & 0x0F == 0x0A,
                 2 => self.rom_bank = self.rom_bank & 0x100 | u16::from(d),
                 3 => self.rom_bank = self.rom_bank & 0xFF | u16::from(d & 1) << 8,
                 4 => self.ram_bank = d & 0x0F,
+                0 => self.enabled = d & 0x0F == 0x0A,
                 _ => {}
             },
             Mbc::None => {}
@@ -476,7 +478,10 @@ impl NetBus {
             board.cartridge.reset();
         }
         let read_pins = i.read & non_vram_mreq & i.clk_t4;
-        if !read_pins {
+        // Written with the latch's update first: Aeneas's Lean output takes
+        // the type of a branch's booleans from the last.
+        let latches = !read_pins;
+        if latches {
             self.latched_data = pins.d;
             self.latched_floating = !pins_driven;
         }
