@@ -23,6 +23,8 @@ mod bus;
 mod cgb_c;
 mod fetcher;
 mod fifo;
+#[cfg(kani)]
+mod glue;
 mod mode3;
 mod objects;
 mod pixels;
@@ -326,6 +328,16 @@ impl Ppu {
     /// for the accesses that land between units: after a speed switch or in
     /// a split write in double speed.
     pub(in crate::ppu) fn run_display(&mut self, ints: &mut Interrupts) {
+        if self.unit_start(ints) {
+            self.step_state_machine(ints);
+        }
+        self.unit_end();
+    }
+
+    /// The unit up to the state machine: the other units, the abort, and
+    /// the countdowns of the dot's first unit; whether the state machine
+    /// runs in it.
+    fn unit_start(&mut self, ints: &mut Interrupts) -> bool {
         self.timing_unit(ints);
         self.cgb_c_unit();
         // Pre-run bookkeeping (top of GB_display_run).
@@ -357,13 +369,18 @@ impl Ppu {
                 // changed since the line began can also take it away.
                 self.pace.window.wy_triggered = self.lcdc & LCDC_WIN_EN_B != 0 && self.wy == 0;
             }
-            self.step_state_machine(ints);
-        } else if self.d.line153_compare_pending {
+            return true;
+        }
+        if self.d.line153_compare_pending {
             self.d.line153_compare_pending = false;
             self.d.ly_for_comparison = i32_of(LAST_LINE);
-        } else {
-            // Nothing runs in the second half of a dot.
         }
+        // Nothing else runs in the second half of a dot.
+        false
+    }
+
+    /// The unit after the state machine: the CGB-C's and the WY unit.
+    fn unit_end(&mut self) {
         self.cgb_c_after_unit();
         self.advance_wy_unit();
     }

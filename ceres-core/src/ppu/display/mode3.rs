@@ -380,7 +380,7 @@ impl Ppu {
 }
 
 impl PpuCore {
-    fn current_object_line_address(&self, pace: &Pace) -> u16 {
+    pub(super) fn current_object_line_address(&self, pace: &Pace) -> u16 {
         self.object_line_address(
             pace.objs.fetched().y,
             self.d.obj_fetch.tile,
@@ -389,7 +389,7 @@ impl PpuCore {
     }
 
     /// Overlays the fetched object row on the object FIFO.
-    fn overlay_object_row(&mut self, pace: &Pace) {
+    pub(super) fn overlay_object_row(&mut self, pace: &Pace) {
         let flags = self.d.obj_fetch.flags;
         let palette = if self.cgb_mode_on() {
             flags & ATTR_CGB_PALETTE

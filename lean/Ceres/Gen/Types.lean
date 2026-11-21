@@ -778,7 +778,7 @@ structure ppu.display.objects.ObjectSearch where
   size_change : Option ppu.display.objects.SizeChange
 
 /-- [ceres_core::ppu::display::Pace]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 77:0-91:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 79:0-93:1 -/
 structure ppu.display.Pace where
   state : ppu.display.state.State
   wait : Std.I32
@@ -1048,7 +1048,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 101:0-136:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 103:0-138:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32

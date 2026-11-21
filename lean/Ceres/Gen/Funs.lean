@@ -5843,7 +5843,7 @@ def ppu.display.background.Background.object_match_x
   else ok x
 
 /-- [ceres_core::ppu::display::pos]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 140:0-142:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 142:0-144:1 -/
 def ppu.display.pos (signed : Std.I8) : Result Std.U8 := do
   core.num.I8.cast_unsigned signed
 
@@ -8801,7 +8801,7 @@ def
 }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 147:4-150:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 149:4-152:5 -/
 def ppu.display.Pace.sleep
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -8809,7 +8809,7 @@ def ppu.display.Pace.sleep
   ok { self with state := id, wait := n }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 154:4-159:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 156:4-161:5 -/
 def ppu.display.Pace.sleep_in_line
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -10067,7 +10067,7 @@ def ppu.display.background.relation.Mode3Loop.run
   ok (flow, { self with pace := p, fetcher := hooks.fetcher })
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::wake]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 164:4-169:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 166:4-171:5 -/
 def ppu.display.Pace.wake
   (self : ppu.display.Pace) : Result (Bool × ppu.display.Pace) := do
   let i ← if self.wait > 0#i32
@@ -12268,7 +12268,7 @@ def ppu.vram.Vram.vram_at_bank
   Array.index_usize self.bytes i1
 
 /-- [ceres_core::ppu::display::VRAM_BANK1]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 55:0-55:42 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 57:0-57:42 -/
 @[global_simps, irreducible] def ppu.display.VRAM_BANK1 : Std.U16 := 8192#u16
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_raw]:
@@ -12299,13 +12299,13 @@ def ppu.oam.Oam.bytes_mut
   ok (s, back)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::is_cgb_hardware]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 271:4-273:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 273:4-275:5 -/
 def ppu.display.PpuCore.is_cgb_hardware
   (self : ppu.PpuCore) : Result Bool := do
   Model.is_cgb_hardware self.model
 
 /-- [ceres_core::ppu::display::VRAM_OFFSET_MASK]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 57:0-57:56 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 59:0-59:56 -/
 @[global_simps, irreducible]
 def ppu.display.VRAM_OFFSET_MASK : Result Std.U16 :=
   ppu.display.VRAM_BANK1 - 1#u16
@@ -12556,7 +12556,7 @@ def ppu.display.cgb_c.older
     ok (some i)
 
 /-- [ceres_core::ppu::display::model_ge_cgb_d]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 265:0-267:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 267:0-269:1 -/
 def ppu.display.model_ge_cgb_d (m : Model) : Result Bool := do
   match m with
   | Model.CgbE => ok true
@@ -12681,7 +12681,7 @@ def ppu.display.timing.LcdTiming.position
   ok { line := self.line, half_dot := self.h }
 
 /-- [ceres_core::ppu::display::LINE_LENGTH]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 60:0-60:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 62:0-62:40 -/
 @[global_simps, irreducible] def ppu.display.LINE_LENGTH : Std.I32 := 456#i32
 
 /-- [ceres_core::ppu::display::timing::LINE_H]
@@ -12705,7 +12705,7 @@ def ppu.display.timing.VBLANK_H : Result Std.I32 := do
   i + 4#i32
 
 /-- [ceres_core::ppu::display::LAST_LINE]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 64:0-64:37 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 66:0-66:37 -/
 @[global_simps, irreducible] def ppu.display.LAST_LINE : Std.U8 := 153#u8
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::Ppu}::cgb_c_unit]:
@@ -13076,7 +13076,7 @@ def ppu.display.fetcher.PpuCore.tile_index_address
 @[global_simps, irreducible] def ppu.ATTR_BANK_B : Std.U8 := 8#u8
 
 /-- [ceres_core::ppu::display::TILE_BYTES]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 59:0-59:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 61:0-61:40 -/
 @[global_simps, irreducible] def ppu.display.TILE_BYTES : Std.U16 := 16#u16
 
 /-- [ceres_core::ppu::display::fetcher::{ceres_core::ppu::PpuCore}::tile_address]:
@@ -13841,7 +13841,7 @@ def ppu.display.fifo.Fifo.overlay_object_row
   ok { items := a1, read_end := i, size := i1 }
 
 /-- [ceres_core::ppu::display::MODE2_LENGTH]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 53:0-53:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 55:0-55:40 -/
 @[global_simps, irreducible] def ppu.display.MODE2_LENGTH : Std.I32 := 80#i32
 
 /-- [ceres_core::ppu::PX_HEIGHT]
@@ -13850,11 +13850,11 @@ def ppu.display.fifo.Fifo.overlay_object_row
 @[global_simps, irreducible] def ppu.PX_HEIGHT : Std.U8 := 144#u8
 
 /-- [ceres_core::ppu::display::LINES]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 62:0-62:39 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 64:0-64:39 -/
 @[global_simps, irreducible] def ppu.display.LINES : Std.U8 := ppu.PX_HEIGHT
 
 /-- [ceres_core::ppu::display::count_down]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 256:0-262:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 258:0-264:1 -/
 def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
   if counter = 0#u8
   then ok (false, counter)
@@ -13862,7 +13862,7 @@ def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
        ok (counter1 = 0#u8, counter1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::cgb_mode_on]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 276:4-278:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 278:4-280:5 -/
 def ppu.display.PpuCore.cgb_mode_on (self : ppu.PpuCore) : Result Bool := do
   match self.cgb_mode with
   | CgbMode.Cgb => ok true
@@ -13870,7 +13870,7 @@ def ppu.display.PpuCore.cgb_mode_on (self : ppu.PpuCore) : Result Bool := do
   | CgbMode.Dmg => ok false
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::double_speed]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 281:4-283:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 283:4-285:5 -/
 def ppu.display.PpuCore.double_speed (self : ppu.PpuCore) : Result Bool := do
   ok self.double_speed
 
@@ -13912,7 +13912,7 @@ def ppu.rgba_buf.RgbaBuf.clear
   ok { data := a }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::present_frame]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 285:4-288:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 287:4-290:5 -/
 def ppu.display.PpuCore.present_frame
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   let (rb, rb1) := core.mem.swap self.rgba_buf_present self.rgb_buf
@@ -13920,7 +13920,7 @@ def ppu.display.PpuCore.present_frame
   ok { self with rgb_buf := rb2, rgba_buf_present := rb }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 294:4-296:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 296:4-298:5 -/
 def ppu.display.Ppu.sleep
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -13929,7 +13929,7 @@ def ppu.display.Ppu.sleep
   ok { self with pace := p }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 300:4-302:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 302:4-304:5 -/
 def ppu.display.Ppu.sleep_in_line
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -13941,10 +13941,6 @@ def ppu.display.Ppu.sleep_in_line
     Source: 'ceres-core/src/widen.rs', lines 6:0-8:1 -/
 def widen.i32_of (x : Std.U8) : Result Std.I32 := do
   ok (UScalar.hcast .I32 x)
-
-/-- [ceres_core::ppu::STAT_MODE_B]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 58:0-58:39 -/
-@[global_simps, irreducible] def ppu.STAT_MODE_B : Std.U8 := 3#u8
 
 /-- [ceres_core::ppu::LCDC_ON_B]
     Source: 'ceres-core/src/ppu/mod.rs', lines 41:0-41:38 -/
@@ -14000,534 +13996,6 @@ def ppu.display.window.Ppu.wy_check (self : ppu.Ppu) : Result ppu.Ppu := do
           }
       else ok self
     else ok self
-
-/-- [ceres_core::ppu::display::state::{impl core::cmp::PartialEq<ceres_core::ppu::display::state::State> for ceres_core::ppu::display::state::State}::eq]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 30:38-30:47
-    Visibility: public -/
-def ppu.display.state.State.Insts.CoreCmpPartialEqState.eq
-  (self : ppu.display.state.State) (other : ppu.display.state.State) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- [ceres_core::ppu::display::window::{ceres_core::ppu::Ppu}::advance_wy_unit]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 120:4-141:5 -/
-def ppu.display.window.Ppu.advance_wy_unit
-  (self : ppu.Ppu) : Result ppu.Ppu := do
-  let i ← self.pace.window.wy_units + 1#u8
-  let i1 ← lift (i &&& 7#u8)
-  if self.pace.window.wy_check_scheduled
-  then
-    if self.pace.window.wy_triggered
-    then
-      ok
-        {
-          self
-            with
-            pace :=
-              {
-                self.pace
-                  with
-                  window := { self.pace.window with wy_units := i1 }
-              }
-        }
-    else
-      let pc ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
-          {
-            self
-              with
-              pace :=
-                {
-                  self.pace
-                    with
-                    window := { self.pace.window with wy_units := i1 }
-                }
-          }
-      let offset ←
-        if pc.double_speed
-        then ok 6#u8
-        else
-          do
-          let b ← ppu.display.PpuCore.is_cgb_hardware pc
-          if b
-          then ok 0#u8
-          else ok 2#u8
-      let i2 ← i1 + offset
-      let i3 ← lift (i2 &&& 7#u8)
-      if i3 = 0#u8
-      then
-        let self1 ←
-          ppu.display.window.Ppu.wy_check
-            {
-              self
-                with
-                pace :=
-                  {
-                    self.pace
-                      with
-                      window :=
-                        {
-                          self.pace.window
-                            with
-                            wy_check_scheduled := false, wy_units := i1
-                        }
-                  }
-            }
-        let b ←
-          ppu.display.state.State.Insts.CoreCmpPartialEqState.eq
-            self1.pace.state ppu.display.state.State.Mode3Pixel
-        if b
-        then
-          let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
-          let b1 ← ppu.display.PpuCore.is_cgb_hardware pc1
-          if b1
-          then
-            let b2 ← ppu.display.PpuCore.double_speed pc1
-            if b2
-            then ok self1
-            else
-              ok
-                {
-                  self1
-                    with
-                    pace :=
-                      {
-                        self1.pace
-                          with
-                          window :=
-                            { self1.pace.window with wy_just_checked := true }
-                      }
-                }
-          else ok self1
-        else ok self1
-      else
-        ok
-          {
-            self
-              with
-              pace :=
-                {
-                  self.pace
-                    with
-                    window := { self.pace.window with wy_units := i1 }
-                }
-          }
-  else
-    ok
-      {
-        self
-          with
-          pace :=
-            { self.pace with window := { self.pace.window with wy_units := i1 }
-            }
-      }
-
-/-- [ceres_core::ppu::STAT_IF_LYC_B]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 63:0-63:42 -/
-@[global_simps, irreducible] def ppu.STAT_IF_LYC_B : Std.U8 := 64#u8
-
-/-- [ceres_core::ppu::STAT_IF_OAM_B]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 62:0-62:42 -/
-@[global_simps, irreducible] def ppu.STAT_IF_OAM_B : Std.U8 := 32#u8
-
-/-- [ceres_core::ppu::STAT_IF_VBLANK_B]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 61:0-61:45 -/
-@[global_simps, irreducible] def ppu.STAT_IF_VBLANK_B : Std.U8 := 16#u8
-
-/-- [ceres_core::ppu::STAT_IF_HBLANK_B]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 60:0-60:44 -/
-@[global_simps, irreducible] def ppu.STAT_IF_HBLANK_B : Std.U8 := 8#u8
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::line_for]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 234:4-239:5 -/
-def ppu.display.timing.LcdTiming.line_for
-  (self : ppu.display.timing.LcdTiming) (enables : Std.U8) : Result Bool := do
-  let i ← lift (enables &&& ppu.STAT_IF_LYC_B)
-  if i != 0#u8
-  then
-    if self.ly_match
-    then ok true
-    else
-      let i1 ← lift (enables &&& ppu.STAT_IF_OAM_B)
-      if i1 != 0#u8
-      then
-        if self.line_end
-        then
-          if self.vblank
-          then
-            let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-            if i2 != 0#u8
-            then
-              if self.vblank
-              then ok true
-              else
-                let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-                if i3 != 0#u8
-                then if self.hblank
-                     then ok (¬ self.vblank)
-                     else ok false
-                else ok false
-            else
-              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-              if i3 != 0#u8
-              then if self.hblank
-                   then ok (¬ self.vblank)
-                   else ok false
-              else ok false
-          else ok true
-        else
-          let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-          if i2 != 0#u8
-          then
-            if self.vblank
-            then ok true
-            else
-              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-              if i3 != 0#u8
-              then if self.hblank
-                   then ok (¬ self.vblank)
-                   else ok false
-              else ok false
-          else
-            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-            if i3 != 0#u8
-            then if self.hblank
-                 then ok (¬ self.vblank)
-                 else ok false
-            else ok false
-      else
-        let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-        if i2 != 0#u8
-        then
-          if self.vblank
-          then ok true
-          else
-            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-            if i3 != 0#u8
-            then if self.hblank
-                 then ok (¬ self.vblank)
-                 else ok false
-            else ok false
-        else
-          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-          if i3 != 0#u8
-          then if self.hblank
-               then ok (¬ self.vblank)
-               else ok false
-          else ok false
-  else
-    let i1 ← lift (enables &&& ppu.STAT_IF_OAM_B)
-    if i1 != 0#u8
-    then
-      if self.line_end
-      then
-        if self.vblank
-        then
-          let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-          if i2 != 0#u8
-          then
-            if self.vblank
-            then ok true
-            else
-              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-              if i3 != 0#u8
-              then if self.hblank
-                   then ok (¬ self.vblank)
-                   else ok false
-              else ok false
-          else
-            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-            if i3 != 0#u8
-            then if self.hblank
-                 then ok (¬ self.vblank)
-                 else ok false
-            else ok false
-        else ok true
-      else
-        let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-        if i2 != 0#u8
-        then
-          if self.vblank
-          then ok true
-          else
-            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-            if i3 != 0#u8
-            then if self.hblank
-                 then ok (¬ self.vblank)
-                 else ok false
-            else ok false
-        else
-          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-          if i3 != 0#u8
-          then if self.hblank
-               then ok (¬ self.vblank)
-               else ok false
-          else ok false
-    else
-      let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
-      if i2 != 0#u8
-      then
-        if self.vblank
-        then ok true
-        else
-          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-          if i3 != 0#u8
-          then if self.hblank
-               then ok (¬ self.vblank)
-               else ok false
-          else ok false
-      else
-        let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
-        if i3 != 0#u8
-        then if self.hblank
-             then ok (¬ self.vblank)
-             else ok false
-        else ok false
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::update_line]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 242:4-247:5 -/
-def ppu.display.timing.LcdTiming.update_line
-  (self : ppu.display.timing.LcdTiming) :
-  Result (Bool × ppu.display.timing.LcdTiming)
-  := do
-  let line ← ppu.display.timing.LcdTiming.line_for self self.enables
-  if line
-  then ok (¬ self.stat_line, { self with stat_line := line })
-  else ok (false, { self with stat_line := line })
-
-/-- [ceres_core::ppu::display::timing::LAST_VISIBLE_LINE]
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 91:0-91:40 -/
-@[global_simps, irreducible]
-def ppu.display.timing.LAST_VISIBLE_LINE : Result Std.U8 :=
-  ppu.display.LINES - 1#u8
-
-/-- [ceres_core::ppu::display::timing::LY_MATCH_PHASE]
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 83:0-83:30 -/
-@[global_simps, irreducible]
-def ppu.display.timing.LY_MATCH_PHASE : Std.I32 := 4#i32
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::PendingWrite}::ticked]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 56:4-65:5 -/
-def ppu.display.timing.PendingWrite.ticked
-  (self : ppu.display.timing.PendingWrite) :
-  Result ppu.display.timing.PendingWrite
-  := do
-  if self.half_dots_left > 1#u8
-  then
-    let i ← self.half_dots_left - 1#u8
-    ok { self with half_dots_left := i }
-  else ok { self with half_dots_left := 1#u8 }
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::unit]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 250:4-348:5 -/
-def ppu.display.timing.LcdTiming.unit
-  (self : ppu.display.timing.LcdTiming) :
-  Result (Bool × ppu.display.timing.LcdTiming)
-  := do
-  let i ← self.h + 1#i32
-  let i1 ← ppu.display.timing.LINE_H
-  let (b, i2, i3) ←
-    if i = i1
-    then
-      do
-      let i4 ←
-        if self.line = ppu.display.LAST_LINE
-        then ok 0#u8
-        else self.line + 1#u8
-      ok (false, i4, 0#i32)
-    else ok (self.first_line, self.line, i)
-  if self.on
-  then
-    let (b1, b2, changed) ←
-      if self.hblank_pending
-      then ok (true, false, true)
-      else ok (self.hblank, self.hblank_pending, self.dirty)
-    let (i4, b3, changed1) ←
-      match i3 with
-      | 0#iscalar => ok (self.ly, false, true)
-      | 904#iscalar =>
-        do
-        let i5 ← if i2 = ppu.display.LAST_LINE
-                   then ok 0#u8
-                   else i2 + 1#u8
-        ok (i5, true, true)
-      | _ => ok (self.ly, self.line_end, changed)
-    let (b4, changed2) ←
-      if i3 = self.phases.hblank_clear
-      then
-        do
-        let i5 ← ppu.display.timing.LAST_VISIBLE_LINE
-        if i2 != i5
-        then if b1
-             then ok (false, true)
-             else ok (b1, changed1)
-        else ok (b1, changed1)
-      else ok (b1, changed1)
-    let i5 ← lift (i3 &&& 7#i32)
-    let (self1, rose) ←
-      match self.lyc_pending with
-      | none =>
-        ok
-          ({
-             self
-               with
-               first_line := b,
-               line := i2,
-               h := i3,
-               ly := i4,
-               line_end := b3,
-               hblank := b4,
-               hblank_pending := b2,
-               dirty := false
-           }, false)
-      | some write =>
-        if write.half_dots_left <= 1#u8
-        then
-          if i5 = ppu.display.timing.LY_MATCH_PHASE
-          then
-            do
-            let (b5, self2) ←
-              ppu.display.timing.LcdTiming.update_line
-                {
-                  self
-                    with
-                    first_line := b,
-                    line := i2,
-                    h := i3,
-                    ly := i4,
-                    line_end := b3,
-                    hblank := b4,
-                    hblank_pending := b2,
-                    ly_match := (i4 = write.value),
-                    lyc := write.value,
-                    lyc_pending := none,
-                    dirty := false
-                }
-            ok (self2, false || b5)
-          else
-            if self.phases.cgb
-            then
-              do
-              let pw ← ppu.display.timing.PendingWrite.ticked write
-              ok
-                ({
-                   self
-                     with
-                     first_line := b,
-                     line := i2,
-                     h := i3,
-                     ly := i4,
-                     line_end := b3,
-                     hblank := b4,
-                     hblank_pending := b2,
-                     lyc_pending := (some pw),
-                     dirty := false
-                 }, false)
-            else
-              do
-              let (b5, self2) ←
-                ppu.display.timing.LcdTiming.update_line
-                  {
-                    self
-                      with
-                      first_line := b,
-                      line := i2,
-                      h := i3,
-                      ly := i4,
-                      line_end := b3,
-                      hblank := b4,
-                      hblank_pending := b2,
-                      ly_match := (i4 = write.value),
-                      lyc := write.value,
-                      lyc_pending := none,
-                      dirty := false
-                  }
-              ok (self2, false || b5)
-        else
-          do
-          let pw ← ppu.display.timing.PendingWrite.ticked write
-          ok
-            ({
-               self
-                 with
-                 first_line := b,
-                 line := i2,
-                 h := i3,
-                 ly := i4,
-                 line_end := b3,
-                 hblank := b4,
-                 hblank_pending := b2,
-                 lyc_pending := (some pw),
-                 dirty := false
-             }, false)
-    let (self2, changed3) ←
-      if i5 = ppu.display.timing.LY_MATCH_PHASE
-      then
-        do
-        let (b5, b6) ←
-          if self1.ly_match != (self1.ly = self1.lyc)
-          then ok (¬ self1.ly_match, true)
-          else ok (self1.ly_match, changed2)
-        ok ({ self1 with ly_match := b5 }, b6)
-      else ok (self1, changed2)
-    let i6 ←
-      if self2.h = self2.phases.line153_ly_reset
-      then if self2.line = ppu.display.LAST_LINE
-           then ok 0#u8
-           else ok self2.ly
-      else ok self2.ly
-    let (self3, rose1) ←
-      if changed3
-      then
-        do
-        let (b5, self4) ←
-          ppu.display.timing.LcdTiming.update_line { self2 with ly := i6 }
-        ok (self4, rose || b5)
-      else ok ({ self2 with ly := i6 }, rose)
-    let (i7, o, changed4) ←
-      match self3.stat_pending with
-      | none => ok (self3.enables, none, false)
-      | some write =>
-        if write.half_dots_left <= 1#u8
-        then ok (write.value, none, true)
-        else
-          do
-          let pw ← ppu.display.timing.PendingWrite.ticked write
-          ok (self3.enables, some pw, false)
-    let i8 ← ppu.display.timing.VBLANK_H
-    let (b5, changed5) ←
-      if self3.h = i8
-      then
-        match self3.line with
-        | 143#uscalar => ok (true, true)
-        | 153#uscalar => ok (false, true)
-        | _ => ok (self3.vblank, changed4)
-      else ok (self3.vblank, changed4)
-    if changed5
-    then
-      let (b6, self4) ←
-        ppu.display.timing.LcdTiming.update_line
-          { self3 with vblank := b5, enables := i7, stat_pending := o }
-      ok (rose1 || b6, self4)
-    else
-      ok (rose1, { self3 with vblank := b5, enables := i7, stat_pending := o })
-  else ok (false, { self with first_line := b, line := i2, h := i3 })
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_unit]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 441:4-445:5 -/
-def ppu.display.timing.PpuCore.timing_unit
-  (self : ppu.PpuCore) (ints : interrupts.Interrupts) :
-  Result (ppu.PpuCore × interrupts.Interrupts)
-  := do
-  let (b, lt) ← ppu.display.timing.LcdTiming.unit self.d.timing
-  if b
-  then
-    let ints1 ← interrupts.Interrupts.request_lcd ints
-    ok ({ self with d := { self.d with timing := lt } }, ints1)
-  else ok ({ self with d := { self.d with timing := lt } }, ints)
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::line_start]:
     Source: 'ceres-core/src/ppu/display/state.rs', lines 165:4-173:5 -/
@@ -14797,6 +14265,10 @@ def ppu.display.state.Ppu.line_153
               }
         }
     ok (none, self2)
+
+/-- [ceres_core::ppu::STAT_MODE_B]
+    Source: 'ceres-core/src/ppu/mod.rs', lines 58:0-58:39 -/
+@[global_simps, irreducible] def ppu.STAT_MODE_B : Std.U8 := 3#u8
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::vblank]:
     Source: 'ceres-core/src/ppu/display/state.rs', lines 393:4-431:5 -/
@@ -17777,6 +17249,543 @@ def ppu.display.state.Ppu.step_state_machine
       { self with pace := p } ints
   else ok ({ self with pace := p }, ints)
 
+/-- [ceres_core::ppu::display::state::{impl core::cmp::PartialEq<ceres_core::ppu::display::state::State> for ceres_core::ppu::display::state::State}::eq]:
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 30:38-30:47
+    Visibility: public -/
+def ppu.display.state.State.Insts.CoreCmpPartialEqState.eq
+  (self : ppu.display.state.State) (other : ppu.display.state.State) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [ceres_core::ppu::display::window::{ceres_core::ppu::Ppu}::advance_wy_unit]:
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 120:4-141:5 -/
+def ppu.display.window.Ppu.advance_wy_unit
+  (self : ppu.Ppu) : Result ppu.Ppu := do
+  let i ← self.pace.window.wy_units + 1#u8
+  let i1 ← lift (i &&& 7#u8)
+  if self.pace.window.wy_check_scheduled
+  then
+    if self.pace.window.wy_triggered
+    then
+      ok
+        {
+          self
+            with
+            pace :=
+              {
+                self.pace
+                  with
+                  window := { self.pace.window with wy_units := i1 }
+              }
+        }
+    else
+      let pc ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+          {
+            self
+              with
+              pace :=
+                {
+                  self.pace
+                    with
+                    window := { self.pace.window with wy_units := i1 }
+                }
+          }
+      let offset ←
+        if pc.double_speed
+        then ok 6#u8
+        else
+          do
+          let b ← ppu.display.PpuCore.is_cgb_hardware pc
+          if b
+          then ok 0#u8
+          else ok 2#u8
+      let i2 ← i1 + offset
+      let i3 ← lift (i2 &&& 7#u8)
+      if i3 = 0#u8
+      then
+        let self1 ←
+          ppu.display.window.Ppu.wy_check
+            {
+              self
+                with
+                pace :=
+                  {
+                    self.pace
+                      with
+                      window :=
+                        {
+                          self.pace.window
+                            with
+                            wy_check_scheduled := false, wy_units := i1
+                        }
+                  }
+            }
+        let b ←
+          ppu.display.state.State.Insts.CoreCmpPartialEqState.eq
+            self1.pace.state ppu.display.state.State.Mode3Pixel
+        if b
+        then
+          let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
+          let b1 ← ppu.display.PpuCore.is_cgb_hardware pc1
+          if b1
+          then
+            let b2 ← ppu.display.PpuCore.double_speed pc1
+            if b2
+            then ok self1
+            else
+              ok
+                {
+                  self1
+                    with
+                    pace :=
+                      {
+                        self1.pace
+                          with
+                          window :=
+                            { self1.pace.window with wy_just_checked := true }
+                      }
+                }
+          else ok self1
+        else ok self1
+      else
+        ok
+          {
+            self
+              with
+              pace :=
+                {
+                  self.pace
+                    with
+                    window := { self.pace.window with wy_units := i1 }
+                }
+          }
+  else
+    ok
+      {
+        self
+          with
+          pace :=
+            { self.pace with window := { self.pace.window with wy_units := i1 }
+            }
+      }
+
+/-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_end]:
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 383:4-386:5 -/
+def ppu.display.Ppu.unit_end (self : ppu.Ppu) : Result ppu.Ppu := do
+  let (pc, deref_mut_back) ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
+  let pc1 ← ppu.display.cgb_c.PpuCore.cgb_c_after_unit pc
+  let self1 := deref_mut_back pc1
+  ppu.display.window.Ppu.advance_wy_unit self1
+
+/-- [ceres_core::ppu::STAT_IF_LYC_B]
+    Source: 'ceres-core/src/ppu/mod.rs', lines 63:0-63:42 -/
+@[global_simps, irreducible] def ppu.STAT_IF_LYC_B : Std.U8 := 64#u8
+
+/-- [ceres_core::ppu::STAT_IF_OAM_B]
+    Source: 'ceres-core/src/ppu/mod.rs', lines 62:0-62:42 -/
+@[global_simps, irreducible] def ppu.STAT_IF_OAM_B : Std.U8 := 32#u8
+
+/-- [ceres_core::ppu::STAT_IF_VBLANK_B]
+    Source: 'ceres-core/src/ppu/mod.rs', lines 61:0-61:45 -/
+@[global_simps, irreducible] def ppu.STAT_IF_VBLANK_B : Std.U8 := 16#u8
+
+/-- [ceres_core::ppu::STAT_IF_HBLANK_B]
+    Source: 'ceres-core/src/ppu/mod.rs', lines 60:0-60:44 -/
+@[global_simps, irreducible] def ppu.STAT_IF_HBLANK_B : Std.U8 := 8#u8
+
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::line_for]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 234:4-239:5 -/
+def ppu.display.timing.LcdTiming.line_for
+  (self : ppu.display.timing.LcdTiming) (enables : Std.U8) : Result Bool := do
+  let i ← lift (enables &&& ppu.STAT_IF_LYC_B)
+  if i != 0#u8
+  then
+    if self.ly_match
+    then ok true
+    else
+      let i1 ← lift (enables &&& ppu.STAT_IF_OAM_B)
+      if i1 != 0#u8
+      then
+        if self.line_end
+        then
+          if self.vblank
+          then
+            let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+            if i2 != 0#u8
+            then
+              if self.vblank
+              then ok true
+              else
+                let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+                if i3 != 0#u8
+                then if self.hblank
+                     then ok (¬ self.vblank)
+                     else ok false
+                else ok false
+            else
+              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+              if i3 != 0#u8
+              then if self.hblank
+                   then ok (¬ self.vblank)
+                   else ok false
+              else ok false
+          else ok true
+        else
+          let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+          if i2 != 0#u8
+          then
+            if self.vblank
+            then ok true
+            else
+              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+              if i3 != 0#u8
+              then if self.hblank
+                   then ok (¬ self.vblank)
+                   else ok false
+              else ok false
+          else
+            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+            if i3 != 0#u8
+            then if self.hblank
+                 then ok (¬ self.vblank)
+                 else ok false
+            else ok false
+      else
+        let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+        if i2 != 0#u8
+        then
+          if self.vblank
+          then ok true
+          else
+            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+            if i3 != 0#u8
+            then if self.hblank
+                 then ok (¬ self.vblank)
+                 else ok false
+            else ok false
+        else
+          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+          if i3 != 0#u8
+          then if self.hblank
+               then ok (¬ self.vblank)
+               else ok false
+          else ok false
+  else
+    let i1 ← lift (enables &&& ppu.STAT_IF_OAM_B)
+    if i1 != 0#u8
+    then
+      if self.line_end
+      then
+        if self.vblank
+        then
+          let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+          if i2 != 0#u8
+          then
+            if self.vblank
+            then ok true
+            else
+              let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+              if i3 != 0#u8
+              then if self.hblank
+                   then ok (¬ self.vblank)
+                   else ok false
+              else ok false
+          else
+            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+            if i3 != 0#u8
+            then if self.hblank
+                 then ok (¬ self.vblank)
+                 else ok false
+            else ok false
+        else ok true
+      else
+        let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+        if i2 != 0#u8
+        then
+          if self.vblank
+          then ok true
+          else
+            let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+            if i3 != 0#u8
+            then if self.hblank
+                 then ok (¬ self.vblank)
+                 else ok false
+            else ok false
+        else
+          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+          if i3 != 0#u8
+          then if self.hblank
+               then ok (¬ self.vblank)
+               else ok false
+          else ok false
+    else
+      let i2 ← lift (enables &&& ppu.STAT_IF_VBLANK_B)
+      if i2 != 0#u8
+      then
+        if self.vblank
+        then ok true
+        else
+          let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+          if i3 != 0#u8
+          then if self.hblank
+               then ok (¬ self.vblank)
+               else ok false
+          else ok false
+      else
+        let i3 ← lift (enables &&& ppu.STAT_IF_HBLANK_B)
+        if i3 != 0#u8
+        then if self.hblank
+             then ok (¬ self.vblank)
+             else ok false
+        else ok false
+
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::update_line]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 242:4-247:5 -/
+def ppu.display.timing.LcdTiming.update_line
+  (self : ppu.display.timing.LcdTiming) :
+  Result (Bool × ppu.display.timing.LcdTiming)
+  := do
+  let line ← ppu.display.timing.LcdTiming.line_for self self.enables
+  if line
+  then ok (¬ self.stat_line, { self with stat_line := line })
+  else ok (false, { self with stat_line := line })
+
+/-- [ceres_core::ppu::display::timing::LAST_VISIBLE_LINE]
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 91:0-91:40 -/
+@[global_simps, irreducible]
+def ppu.display.timing.LAST_VISIBLE_LINE : Result Std.U8 :=
+  ppu.display.LINES - 1#u8
+
+/-- [ceres_core::ppu::display::timing::LY_MATCH_PHASE]
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 83:0-83:30 -/
+@[global_simps, irreducible]
+def ppu.display.timing.LY_MATCH_PHASE : Std.I32 := 4#i32
+
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::PendingWrite}::ticked]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 56:4-65:5 -/
+def ppu.display.timing.PendingWrite.ticked
+  (self : ppu.display.timing.PendingWrite) :
+  Result ppu.display.timing.PendingWrite
+  := do
+  if self.half_dots_left > 1#u8
+  then
+    let i ← self.half_dots_left - 1#u8
+    ok { self with half_dots_left := i }
+  else ok { self with half_dots_left := 1#u8 }
+
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::unit]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 250:4-348:5 -/
+def ppu.display.timing.LcdTiming.unit
+  (self : ppu.display.timing.LcdTiming) :
+  Result (Bool × ppu.display.timing.LcdTiming)
+  := do
+  let i ← self.h + 1#i32
+  let i1 ← ppu.display.timing.LINE_H
+  let (b, i2, i3) ←
+    if i = i1
+    then
+      do
+      let i4 ←
+        if self.line = ppu.display.LAST_LINE
+        then ok 0#u8
+        else self.line + 1#u8
+      ok (false, i4, 0#i32)
+    else ok (self.first_line, self.line, i)
+  if self.on
+  then
+    let (b1, b2, changed) ←
+      if self.hblank_pending
+      then ok (true, false, true)
+      else ok (self.hblank, self.hblank_pending, self.dirty)
+    let (i4, b3, changed1) ←
+      match i3 with
+      | 0#iscalar => ok (self.ly, false, true)
+      | 904#iscalar =>
+        do
+        let i5 ← if i2 = ppu.display.LAST_LINE
+                   then ok 0#u8
+                   else i2 + 1#u8
+        ok (i5, true, true)
+      | _ => ok (self.ly, self.line_end, changed)
+    let (b4, changed2) ←
+      if i3 = self.phases.hblank_clear
+      then
+        do
+        let i5 ← ppu.display.timing.LAST_VISIBLE_LINE
+        if i2 != i5
+        then if b1
+             then ok (false, true)
+             else ok (b1, changed1)
+        else ok (b1, changed1)
+      else ok (b1, changed1)
+    let i5 ← lift (i3 &&& 7#i32)
+    let (self1, rose) ←
+      match self.lyc_pending with
+      | none =>
+        ok
+          ({
+             self
+               with
+               first_line := b,
+               line := i2,
+               h := i3,
+               ly := i4,
+               line_end := b3,
+               hblank := b4,
+               hblank_pending := b2,
+               dirty := false
+           }, false)
+      | some write =>
+        if write.half_dots_left <= 1#u8
+        then
+          if i5 = ppu.display.timing.LY_MATCH_PHASE
+          then
+            do
+            let (b5, self2) ←
+              ppu.display.timing.LcdTiming.update_line
+                {
+                  self
+                    with
+                    first_line := b,
+                    line := i2,
+                    h := i3,
+                    ly := i4,
+                    line_end := b3,
+                    hblank := b4,
+                    hblank_pending := b2,
+                    ly_match := (i4 = write.value),
+                    lyc := write.value,
+                    lyc_pending := none,
+                    dirty := false
+                }
+            ok (self2, false || b5)
+          else
+            if self.phases.cgb
+            then
+              do
+              let pw ← ppu.display.timing.PendingWrite.ticked write
+              ok
+                ({
+                   self
+                     with
+                     first_line := b,
+                     line := i2,
+                     h := i3,
+                     ly := i4,
+                     line_end := b3,
+                     hblank := b4,
+                     hblank_pending := b2,
+                     lyc_pending := (some pw),
+                     dirty := false
+                 }, false)
+            else
+              do
+              let (b5, self2) ←
+                ppu.display.timing.LcdTiming.update_line
+                  {
+                    self
+                      with
+                      first_line := b,
+                      line := i2,
+                      h := i3,
+                      ly := i4,
+                      line_end := b3,
+                      hblank := b4,
+                      hblank_pending := b2,
+                      ly_match := (i4 = write.value),
+                      lyc := write.value,
+                      lyc_pending := none,
+                      dirty := false
+                  }
+              ok (self2, false || b5)
+        else
+          do
+          let pw ← ppu.display.timing.PendingWrite.ticked write
+          ok
+            ({
+               self
+                 with
+                 first_line := b,
+                 line := i2,
+                 h := i3,
+                 ly := i4,
+                 line_end := b3,
+                 hblank := b4,
+                 hblank_pending := b2,
+                 lyc_pending := (some pw),
+                 dirty := false
+             }, false)
+    let (self2, changed3) ←
+      if i5 = ppu.display.timing.LY_MATCH_PHASE
+      then
+        do
+        let (b5, b6) ←
+          if self1.ly_match != (self1.ly = self1.lyc)
+          then ok (¬ self1.ly_match, true)
+          else ok (self1.ly_match, changed2)
+        ok ({ self1 with ly_match := b5 }, b6)
+      else ok (self1, changed2)
+    let i6 ←
+      if self2.h = self2.phases.line153_ly_reset
+      then if self2.line = ppu.display.LAST_LINE
+           then ok 0#u8
+           else ok self2.ly
+      else ok self2.ly
+    let (self3, rose1) ←
+      if changed3
+      then
+        do
+        let (b5, self4) ←
+          ppu.display.timing.LcdTiming.update_line { self2 with ly := i6 }
+        ok (self4, rose || b5)
+      else ok ({ self2 with ly := i6 }, rose)
+    let (i7, o, changed4) ←
+      match self3.stat_pending with
+      | none => ok (self3.enables, none, false)
+      | some write =>
+        if write.half_dots_left <= 1#u8
+        then ok (write.value, none, true)
+        else
+          do
+          let pw ← ppu.display.timing.PendingWrite.ticked write
+          ok (self3.enables, some pw, false)
+    let i8 ← ppu.display.timing.VBLANK_H
+    let (b5, changed5) ←
+      if self3.h = i8
+      then
+        match self3.line with
+        | 143#uscalar => ok (true, true)
+        | 153#uscalar => ok (false, true)
+        | _ => ok (self3.vblank, changed4)
+      else ok (self3.vblank, changed4)
+    if changed5
+    then
+      let (b6, self4) ←
+        ppu.display.timing.LcdTiming.update_line
+          { self3 with vblank := b5, enables := i7, stat_pending := o }
+      ok (rose1 || b6, self4)
+    else
+      ok (rose1, { self3 with vblank := b5, enables := i7, stat_pending := o })
+  else ok (false, { self with first_line := b, line := i2, h := i3 })
+
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_unit]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 441:4-445:5 -/
+def ppu.display.timing.PpuCore.timing_unit
+  (self : ppu.PpuCore) (ints : interrupts.Interrupts) :
+  Result (ppu.PpuCore × interrupts.Interrupts)
+  := do
+  let (b, lt) ← ppu.display.timing.LcdTiming.unit self.d.timing
+  if b
+  then
+    let ints1 ← interrupts.Interrupts.request_lcd ints
+    ok ({ self with d := { self.d with timing := lt } }, ints1)
+  else ok ({ self with d := { self.d with timing := lt } }, ints)
+
 /-- Trait implementation: [ceres_core::ppu::display::state::{impl core::cmp::PartialEq<ceres_core::ppu::display::state::State> for ceres_core::ppu::display::state::State}]
     Source: 'ceres-core/src/ppu/display/state.rs', lines 30:38-30:47 -/
 @[reducible]
@@ -17787,11 +17796,11 @@ impl_def ppu.display.state.State.Insts.CoreCmpPartialEqState :
     ppu.display.state.State.Insts.CoreCmpPartialEqState
 }
 
-/-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::run_display]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 328:4-369:5 -/
-def ppu.display.Ppu.run_display
+/-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_start]:
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 340:4-380:5 -/
+def ppu.display.Ppu.unit_start
   (self : ppu.Ppu) (ints : interrupts.Interrupts) :
-  Result (ppu.Ppu × interrupts.Interrupts)
+  Result (Bool × ppu.Ppu × interrupts.Interrupts)
   := do
   let (pc, deref_mut_back) ←
     ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
@@ -17906,164 +17915,219 @@ def ppu.display.Ppu.run_display
     deref_mut_back1
       { pc5 with d := { pc5.d with half_dot := (¬ pc4.d.half_dot) } }
   let pc6 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self3
-  let (self4, ints2) ←
-    if pc6.d.half_dot
+  if pc6.d.half_dot
+  then
+    let (pc7, deref_mut_back2) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
+    let i9 ← pc7.d.line_clock + 1#i32
+    let self4 :=
+      deref_mut_back2 { pc7 with d := { pc7.d with line_clock := i9 } }
+    let (pc8, deref_mut_back3) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
+    let (b4, i10) ← ppu.display.count_down pc8.d.hblank_hdma_delay
+    let self5 ←
+      if b4
+      then
+        do
+        let self6 :=
+          deref_mut_back3
+            { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } }
+        let (pc9, deref_mut_back4) ←
+          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self6
+        ok (deref_mut_back4
+          { pc9 with d := { pc9.d with hblank_hdma_edge := true } })
+      else
+        ok (deref_mut_back3
+          { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } })
+    let (b5, i11) ←
+      ppu.display.count_down self5.pace.window.line0_wy_countdown
+    if b5
     then
-      do
+      let pc9 ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+          {
+            self5
+              with
+              pace :=
+                {
+                  self5.pace
+                    with
+                    window :=
+                      { self5.pace.window with line0_wy_countdown := i11 }
+                }
+          }
+      let i12 ← lift (pc9.lcdc &&& ppu.LCDC_WIN_EN_B)
+      if i12 != 0#u8
+      then
+        ok (true,
+          {
+            self5
+              with
+              pace :=
+                {
+                  self5.pace
+                    with
+                    window :=
+                      {
+                        self5.pace.window
+                          with
+                          wy_triggered := (pc9.wy = 0#u8),
+                          line0_wy_countdown := i11
+                      }
+                }
+          }, ints1)
+      else
+        ok (true,
+          {
+            self5
+              with
+              pace :=
+                {
+                  self5.pace
+                    with
+                    window :=
+                      {
+                        self5.pace.window
+                          with
+                          wy_triggered := false, line0_wy_countdown := i11
+                      }
+                }
+          }, ints1)
+    else
+      ok (true,
+        {
+          self5
+            with
+            pace :=
+              {
+                self5.pace
+                  with
+                  window :=
+                    { self5.pace.window with line0_wy_countdown := i11 }
+              }
+        }, ints1)
+  else
+    if cut
+    then
       let (pc7, deref_mut_back2) ←
         ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
       let i9 ← pc7.d.line_clock + 1#i32
-      let self5 :=
+      let self4 :=
         deref_mut_back2 { pc7 with d := { pc7.d with line_clock := i9 } }
       let (pc8, deref_mut_back3) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self5
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
       let (b4, i10) ← ppu.display.count_down pc8.d.hblank_hdma_delay
-      let self6 ←
+      let self5 ←
         if b4
         then
           do
-          let self7 :=
+          let self6 :=
             deref_mut_back3
               { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } }
           let (pc9, deref_mut_back4) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self7
+            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self6
           ok (deref_mut_back4
             { pc9 with d := { pc9.d with hblank_hdma_edge := true } })
         else
           ok (deref_mut_back3
             { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } })
       let (b5, i11) ←
-        ppu.display.count_down self6.pace.window.line0_wy_countdown
-      let b6 ←
-        if b5
-        then
-          do
-          let pc9 ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
-              {
-                self6
-                  with
-                  pace :=
-                    {
-                      self6.pace
-                        with
-                        window :=
-                          { self6.pace.window with line0_wy_countdown := i11 }
-                    }
-              }
-          let i12 ← lift (pc9.lcdc &&& ppu.LCDC_WIN_EN_B)
-          if i12 != 0#u8
-          then ok (pc9.wy = 0#u8)
-          else ok false
-        else ok self6.pace.window.wy_triggered
-      ppu.display.state.Ppu.step_state_machine
-        {
-          self6
-            with
-            pace :=
-              {
-                self6.pace
-                  with
-                  window :=
-                    {
-                      self6.pace.window
-                        with
-                        wy_triggered := b6, line0_wy_countdown := i11
-                    }
-              }
-        } ints1
-    else
-      if cut
+        ppu.display.count_down self5.pace.window.line0_wy_countdown
+      if b5
       then
-        do
-        let (pc7, deref_mut_back2) ←
-          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
-        let i9 ← pc7.d.line_clock + 1#i32
-        let self5 :=
-          deref_mut_back2 { pc7 with d := { pc7.d with line_clock := i9 } }
-        let (pc8, deref_mut_back3) ←
-          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self5
-        let (b4, i10) ← ppu.display.count_down pc8.d.hblank_hdma_delay
-        let self6 ←
-          if b4
-          then
-            do
-            let self7 :=
-              deref_mut_back3
-                { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } }
-            let (pc9, deref_mut_back4) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self7
-            ok (deref_mut_back4
-              { pc9 with d := { pc9.d with hblank_hdma_edge := true } })
-          else
-            ok (deref_mut_back3
-              { pc8 with d := { pc8.d with hblank_hdma_delay := i10 } })
-        let (b5, i11) ←
-          ppu.display.count_down self6.pace.window.line0_wy_countdown
-        let b6 ←
-          if b5
-          then
-            do
-            let pc9 ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
-                {
-                  self6
-                    with
-                    pace :=
-                      {
-                        self6.pace
-                          with
-                          window :=
-                            { self6.pace.window with line0_wy_countdown := i11
-                            }
-                      }
-                }
-            let i12 ← lift (pc9.lcdc &&& ppu.LCDC_WIN_EN_B)
-            if i12 != 0#u8
-            then ok (pc9.wy = 0#u8)
-            else ok false
-          else ok self6.pace.window.wy_triggered
-        ppu.display.state.Ppu.step_state_machine
+        let pc9 ←
+          ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+            {
+              self5
+                with
+                pace :=
+                  {
+                    self5.pace
+                      with
+                      window :=
+                        { self5.pace.window with line0_wy_countdown := i11 }
+                  }
+            }
+        let i12 ← lift (pc9.lcdc &&& ppu.LCDC_WIN_EN_B)
+        if i12 != 0#u8
+        then
+          ok (true,
+            {
+              self5
+                with
+                pace :=
+                  {
+                    self5.pace
+                      with
+                      window :=
+                        {
+                          self5.pace.window
+                            with
+                            wy_triggered := (pc9.wy = 0#u8),
+                            line0_wy_countdown := i11
+                        }
+                  }
+            }, ints1)
+        else
+          ok (true,
+            {
+              self5
+                with
+                pace :=
+                  {
+                    self5.pace
+                      with
+                      window :=
+                        {
+                          self5.pace.window
+                            with
+                            wy_triggered := false, line0_wy_countdown := i11
+                        }
+                  }
+            }, ints1)
+      else
+        ok (true,
           {
-            self6
+            self5
               with
               pace :=
                 {
-                  self6.pace
+                  self5.pace
                     with
                     window :=
-                      {
-                        self6.pace.window
-                          with
-                          wy_triggered := b6, line0_wy_countdown := i11
-                      }
+                      { self5.pace.window with line0_wy_countdown := i11 }
                 }
-          } ints1
-      else
-        do
-        let p ←
-          if pc6.d.line153_compare_pending
-          then
-            do
-            let (pc7, deref_mut_back2) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
-            let i9 ← widen.i32_of ppu.display.LAST_LINE
-            let self5 :=
-              deref_mut_back2
-                { pc7 with d := { pc7.d with line153_compare_pending := false }
-                }
-            let (pc8, deref_mut_back3) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self5
-            ok (deref_mut_back3
-              { pc8 with d := { pc8.d with ly_for_comparison := i9 } })
-          else ok self3
-        ok (p, ints1)
-  let (pc7, deref_mut_back2) ←
-    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
-  let pc8 ← ppu.display.cgb_c.PpuCore.cgb_c_after_unit pc7
-  let self5 := deref_mut_back2 pc8
-  let self6 ← ppu.display.window.Ppu.advance_wy_unit self5
-  ok (self6, ints2)
+          }, ints1)
+    else
+      if pc6.d.line153_compare_pending
+      then
+        let (pc7, deref_mut_back2) ←
+          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
+        let i9 ← widen.i32_of ppu.display.LAST_LINE
+        let self4 :=
+          deref_mut_back2
+            { pc7 with d := { pc7.d with line153_compare_pending := false } }
+        let (pc8, deref_mut_back3) ←
+          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
+        let self5 :=
+          deref_mut_back3
+            { pc8 with d := { pc8.d with ly_for_comparison := i9 } }
+        ok (false, self5, ints1)
+      else ok (false, self3, ints1)
+
+/-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::run_display]:
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 330:4-335:5 -/
+def ppu.display.Ppu.run_display
+  (self : ppu.Ppu) (ints : interrupts.Interrupts) :
+  Result (ppu.Ppu × interrupts.Interrupts)
+  := do
+  let (b, self1, ints1) ← ppu.display.Ppu.unit_start self ints
+  let (self2, ints2) ←
+    if b
+    then ppu.display.state.Ppu.step_state_machine self1 ints1
+    else ok (self1, ints1)
+  let self3 ← ppu.display.Ppu.unit_end self2
+  ok (self3, ints2)
 
 /-- [ceres_core::ppu::display::objects::relation::wuvu]:
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 88:0-90:1 -/

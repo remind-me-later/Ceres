@@ -209,6 +209,15 @@ title = "What ceres's mode 3 loop asks of the PPU (its hooks: the fetchers' read
 evidence = "typed"
 how = "The hooks are PpuCore's (`impl Mode3Ppu for PpuCore`), and get the pace as `&Pace`: the pace is Ppu's, beside its core, and the loop takes the two apart (`mode3(&mut self.core, &mut self.pace, state)`). Besides the pace, the loop reads LCDC's object and window bits, WX, the mixer's SCX and the hardware, which no hook writes, and what the fetcher read (`Mode3Ppu::fetcher`), which the proofs' fetcher read and object push set to anything (`relation::Mode3Loop`)."
 
+[mode3-pace-is-the-loops]
+title = "On the DMG, a dot of ceres's PPU in mode 3 (two units of run_display: the LCD timing, the CGB-C's unit and the WY unit around the state machine) leaves the pace and the fetcher as mode 3's loop alone does (background::relation::Mode3Loop, ceres_dot or ceres_first_dot), with the PPU's reads: but for the WY unit's counters, which the loop never reads, and, in the dot the loop draws the line, what mode3_done adds (the background back at the lead-in, the window's line done); from any state of the loop between two dots, the line short of the abort, and for the first dot with the window flags mode3_start resets reset"
+evidence = "proved"
+
+[window-armed-in-mode3]
+title = "No WY match lands in mode 3 on a DMG line the mode 3 proofs take: a scheduled WY check after a write to WY or LCDC, or line 0's decided afresh, that arms the window as the loop runs"
+evidence = "open"
+how = "Mode 3's relation takes the window off or matched in the frame as the line starts (window_agrees), and the PPU's dot is the loop's only while wy_triggered holds (ppu::display::glue leaves the dots where it changes out). Ceres's DMG runs of the test ROMs (616 runs, 300 frames each from the boot ROM's end, a temporary probe beside run_display; 4.49 billion mode 3 dots): 297 dots, all in scribbltests/fairylake, at line 96."
+
 [resync-only-in-line-0]
 title = "The pixel pipeline's line-end resync moves ceres's clock only in line 0 after the LCD is turned on (895 to 893); on the other lines it finds 893"
 evidence = "measured"
