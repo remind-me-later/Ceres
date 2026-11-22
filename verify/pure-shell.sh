@@ -14,13 +14,17 @@ set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
-# The shell's own: coreutils and the other tools mkShell brings, and the
-# flake's packages.
-STORE="awk basename bash bc cat cc cargo charon aeneas cmp cp curl cut date
-diff dirname elan env find g++ gcc git grep gzip head iverilog kissat lake lean
-ln ls magick make mkdir mktemp mv nice nproc nvc parallel perl pgrep pkg-config
-printf realpath rgbasm rgbfix rgblink rm rumdl rustc rustup sed sh sha256sum
-sort souffle tail taskset tee timeout tombi touch tr uniq unzip vvp wc xargs"
+# The shell's own, by what calls them: the scripts' glue (mkShell's
+# coreutils and the rest, procps, util-linux), the builds (Cargo, Make,
+# build.rs, the Gambatte oracle), hdl/, verify/, lean/, and the commands
+# README.md and CONTRIBUTING.md give.
+STORE="awk basename cat cmp column cp cut diff dirname find grep head ln ls
+mkdir mktemp mv nice perl pgrep rm sed sh sha256sum sort tail taskset tee
+timeout touch tr uniq wc xargs
+cargo rustup cc g++ make pkg-config curl unzip git rgbasm rgbfix rgblink
+iverilog vvp nvc souffle kissat
+elan lake lean charon aeneas
+cargo-nextest cargo-llvm-cov cargo-deny rumdl tombi shellcheck"
 # Installed in CARGO_HOME by `cargo install` (Kani).
 HOME_BIN="cargo-kani kani"
 # The host's, and allowed to be missing: kani.sh's memory cap, which stops

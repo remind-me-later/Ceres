@@ -107,14 +107,13 @@
 
           # hdl/: dmg-sim on Icarus (13, which smoke.sha256 was taken
           # with), the readable model on nvc, the knowledge base on Soufflé,
-          # and what the scripts call. The C compiler (runts.c, the Gambatte
-          # oracle) and make come with mkShell.
+          # and the VHDL language server editors run (vhdl_ls.toml). The C
+          # compiler (runts.c, the Gambatte oracle), make, awk, sed, grep and
+          # coreutils come with mkShell.
           iverilog
           nvc
           souffle
-          gawk
-          bc
-          parallel
+          vhdl-ls
           # kani.sh's solver (verify/kani/kissat-unsat) and kept verdicts
           # (verify/kani/program.pl); pgrep (procps) tells it whether a run
           # is going, taskset (util-linux) takes KANI_CORES. Its memory cap
@@ -123,9 +122,6 @@
           perl
           procps
           util-linux
-          imagemagick
-          zlib
-          vhdl-ls
 
           # lean/: elan installs Lean; Lake fetches with git and curl.
           elan
@@ -134,9 +130,10 @@
           aeneas.packages.${system}.charon
           aeneas.packages.${system}.aeneas
 
-          # The Markdown and TOML linters.
+          # The Markdown, TOML and shell linters.
           rumdl
           tombi
+          shellcheck
         ];
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
