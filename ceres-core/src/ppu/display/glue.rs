@@ -10,11 +10,13 @@
 //! unit only, then the CGB-C's unit's end and the WY unit (`unit_end`).
 //! From any DMG state in the loop, between two of its dots, a dot of the
 //! PPU leaves what `loop_of` takes as the loop's dot (`ceres_dot`) does,
-//! its reads the PPU's: the fetcher after the dot for its tile read, the
-//! fetcher before for the object's push (the PPU's push leaves the fetcher
-//! alone). The harnesses take the dot in three parts, which `run_display`
-//! runs one after the other: the first unit up to the state machine
-//! (`glue_unit_start`), the state machine's step against the loop's dot
+//! its reads the PPU's: the fetcher after the dot for its tile read, and
+//! for the object's push the fetcher before with the push's
+//! `sel_glitch_data` (the push writes that alone, as the dot's first step;
+//! a read after it ends the dot). The harnesses take the dot in three
+//! parts, which `run_display` runs one after the other: the first unit up
+//! to the state machine (`glue_unit_start`), the state machine's step
+//! against the loop's dot
 //! (`glue_machine_*`), and the rest of the dot (`glue_unit_rest`); each
 //! leaves the state the next takes, and the registers they read. The dot
 //! differs from the loop's in:
@@ -45,11 +47,13 @@
 //! What the PPU's other state holds is any where the loop reads it (LCDC,
 //! SCX, WX, WY, the line), and VRAM's bytes are any, read by read (a stub);
 //! the rest is a DMG's after power-on, which reaches the pace only through
-//! the WY unit and the hooks. The hooks' work on the core alone (the object's
-//! row on the object FIFO, a pixel's mixing, the fill of the line's rest
-//! as `mode3_done` ends it) is left out of the state machine's step: the
-//! hooks get the pace as `&Pace` (`mode3-hooks-keep-pace`), and that work
-//! writes neither the fetcher nor the registers. The LCD's column is at
+//! the WY unit and the hooks. The object's push writes any object FIFO and
+//! any `sel_glitch_data` (a stub), so the loop's dot must hold whatever the
+//! push leaves there. The hooks' work on the core alone (a pixel's mixing,
+//! the fill of the line's rest as `mode3_done` ends it) is left out of the
+//! state machine's step: the hooks get the pace as `&Pace`
+//! (`mode3-hooks-keep-pace`), and that work writes neither the fetcher nor
+//! the registers. The LCD's column is at
 //! the line's end. The line is short of the abort's
 //! length (`dmg-lines-not-cut`).
 
@@ -58,6 +62,7 @@ use {
         LINES, MODE2_LENGTH, Pace, PpuCore, State,
         background::Popped,
         background::relation::{Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit},
+        fetcher::Fetcher,
         fifo::{Item, PixelOut},
         mode3::Mode3Ppu,
         pos,
@@ -124,12 +129,18 @@ fn line_done(l: &mut Mode3Loop, line: u8) {
     l.pace.window.line_done(false, l.wx);
 }
 
+/// The object's push (`overlay_object_row`), which writes the object FIFO
+/// and the fetcher's `sel_glitch_data` (a byte of VRAM, or 0xFF while the
+/// PPU's VRAM is blocked): any of both.
+fn any_overlay(core: &mut PpuCore, _: &Pace) {
+    core.d.oam_fifo = kani::any();
+    core.d.fetcher.sel_glitch_data = kani::any();
+}
+
 /// The hooks' work on the core alone, which the harnesses of the state
 /// machine's step leave out (`any_byte` aside, the hooks get the pace as
-/// `&Pace`, and these write neither the fetcher nor the registers): the
-/// object's row on the object FIFO, a pixel's mixing, and the fill of
-/// the line's rest.
-fn no_overlay(_: &mut PpuCore, _: &Pace) {}
+/// `&Pace`, and these write neither the fetcher nor the registers): a
+/// pixel's mixing, and the fill of the line's rest.
 
 fn no_pixel(_: &mut PpuCore, _: Item, _: Popped) -> Option<PixelOut> {
     None
@@ -165,7 +176,7 @@ macro_rules! hook_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
         #[kani::stub(PpuCore::vram_read, any_byte)]
-        #[kani::stub(PpuCore::overlay_object_row, no_overlay)]
+        #[kani::stub(PpuCore::overlay_object_row, any_overlay)]
         #[kani::stub(PpuCore::mixed_pixel, no_pixel)]
         #[kani::stub(PpuCore::fill_desynced_line, no_fill)]
         #[kani::stub(PpuCore::read_tile, any_read)]
@@ -275,15 +286,23 @@ fn start_keeps(mut ppu: Ppu) {
 fn machine_agrees(mut ppu: Ppu) {
     ppu.d.half_dot = true;
     let mut l = loop_of(&ppu);
-    let pushed = ppu.d.fetcher.clone();
+    let before = ppu.d.fetcher.clone();
     let regs = registers(&ppu);
     let cfl = ppu.pace.cfl;
     let first = matches!(ppu.pace.state, State::Mode3Start);
     let mut ints = Interrupts::default();
     ppu.step_state_machine(&mut ints);
+    // The push is the dot's first step, and writes `sel_glitch_data`
+    // alone; a read, which ends the dot, leaves the fetcher the read's. So
+    // the fetcher after the push is the one before the dot with the push's
+    // byte, which the dot keeps unless it reads (and then the loop takes
+    // the read's fetcher whole).
     let reads = Reads {
         read: ppu.d.fetcher.clone(),
-        pushed,
+        pushed: Fetcher {
+            sel_glitch_data: ppu.d.fetcher.sel_glitch_data,
+            ..before
+        },
     };
     if first {
         ceres_first_dot(&mut l, reads);
