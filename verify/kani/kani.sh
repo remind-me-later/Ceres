@@ -176,11 +176,11 @@ sync() {
         # The boot ROMs ceres-core includes are a submodule's.
         ln -s "$ROOT/external/gb-bootroms/bin" "$WT/external/gb-bootroms/bin"
     fi
-    git -C "$WT" checkout -q -- .
+    git -C "$WT" reset -q --hard
     # shellcheck disable=SC2086
     git -C "$WT" clean -qfd -- $SOURCES
     git -C "$WT" checkout -q --detach "$(git -C "$ROOT" rev-parse HEAD)"
-    git -C "$ROOT" diff HEAD | git -C "$WT" apply --allow-empty
+    git -C "$ROOT" diff HEAD | git -C "$WT" apply --allow-empty --index --whitespace=nowarn
     # shellcheck disable=SC2086
     (cd "$ROOT" && git ls-files -o --exclude-standard -z -- $SOURCES |
         xargs -0 -r cp --parents -t "$WT")
