@@ -70,6 +70,8 @@
 set -eu
 
 HDL=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=hdl/model.sh
+. "$HDL/model.sh"
 ROOT=$(cd -- "$HDL/.." && pwd)
 case ${CHIP:=dmg-b} in
 dmg-b) revision=DMG_B ;;
@@ -137,9 +139,9 @@ stopped() {
 	exit "$1"
 }
 
-limit=$(awk -v s="$secs" 'BEGIN { print int(600 + 1200 * s) }')
+limit=$(model_limit "$secs")
 rc=0
-(cd "$dir" && timeout "$limit" nvc --std=2008 -H 64m --work="$HDL/build/model/work" -e --jit gameboy_tb \
+(cd "$dir" && model "$limit" \
 	-gBOOTROM="$BOOTROM" -gREVISION="$revision" ${vram_zero:+"-gVRAM_ZERO=$vram_zero"} ${APU:+"-gWITH_CHANNELS=false"} -gROM="$ROOT/$rom" -gSECS="$secs" -gBUS_TRACE="$dir/model.txt" \
 	${TEST:+"-gTEST=$TEST"} ${frames_model:+"-gFRAMES=$frames_model"} \
 	${pixels_model:+"-gPIXELS=$pixels_model"} ${cuts_model:+"-gCUTS=$cuts_model"} -r >model.log 2>&1) || rc=$?

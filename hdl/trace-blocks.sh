@@ -28,6 +28,8 @@
 set -eu
 
 HDL=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=hdl/model.sh
+. "$HDL/model.sh"
 ROOT=$(cd -- "$HDL/.." && pwd)
 BOOTROM=${BOOTROM:-$HDL/build/fastboot.bin}
 
@@ -48,8 +50,7 @@ make -C "$HDL" -s model build/fastboot.bin
 
 # A run that goes wrong stops at 2 GiB (in a POSIX shell's 512-byte blocks).
 ulimit -f 4194304
-limit=$(awk -v s="$secs" 'BEGIN { print int(600 + 1200 * s) }')
-(cd "$dir" && timeout "$limit" nvc --std=2008 -H 64m --work="${WORK:-$HDL/build/model/work}" -e --jit gameboy_tb \
+(cd "$dir" && model "$(model_limit "$secs")" \
 	-gBOOTROM="$BOOTROM" -gROM="$ROOT/$rom" -gSECS="$secs" -gBLOCKS="$out" ${TEST:+"-gTEST=$TEST"} \
 	-gBLOCKS_FROM_POWER_ON=$power_on \
 	-r >model.log 2>&1)

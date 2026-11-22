@@ -27,6 +27,8 @@
 set -eu
 
 HDL=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=hdl/model.sh
+. "$HDL/model.sh"
 ROOT=$(cd -- "$HDL/.." && pwd)
 JOBS=${JOBS:-8}
 TESTS=${TESTS:-$HDL/tests.txt}
@@ -45,7 +47,6 @@ if [ "$MODEL" = 1 ]; then
 	RESULTS=$RESULTS-model
 fi
 VVP=$HDL/build/dmg-sim/dmg_cpu_b_gameboy.vvp
-NVC="nvc --std=2008 -H 64m --work=$HDL/build/model/work"
 
 # One test (the script calls itself for each, in parallel).
 if [ "${1:-}" = --one ]; then
@@ -54,7 +55,7 @@ if [ "${1:-}" = --one ]; then
 	mkdir -p "$dir"
 	rm -f "$dir/result.txt"
 	if [ "$MODEL" = 1 ]; then
-		(cd "$dir" && $NVC -e --jit gameboy_tb -gBOOTROM="$QUICKBOOT" -gROM="$ROOT/$rom" \
+		(cd "$dir" && model 0 -gBOOTROM="$QUICKBOOT" -gROM="$ROOT/$rom" \
 			-gSECS="$secs" -gTEST="$kind" -gRESULT_FILE="$dir/result.txt" \
 			-gSERIAL_FILE="$dir/serial.txt" -gSCREEN="$dir/screen.pgm" -r \
 			>log.txt 2>&1) || true

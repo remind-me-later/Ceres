@@ -34,10 +34,11 @@
 set -eu
 
 HDL=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=hdl/model.sh
+. "$HDL/model.sh"
 ROOT=$(cd -- "$HDL/.." && pwd)
 GAMBATTE=external/test-roms/gambatte
 OUT=${OUT:-$HDL/build/gambatte}
-WORK=${WORK:-$HDL/build/model/work}
 case ${CHIP:=dmg-b} in
 dmg-b) REVISION=DMG_B ;;
 cgb-c) REVISION=CGB_C ;;
@@ -88,7 +89,7 @@ if [ "${1:-}" = --one ]; then
 	dir=$OUT/${rom#"$GAMBATTE"/}
 	dir=${dir%.*}
 	mkdir -p "$dir"
-	(cd "$dir" && nvc --std=2008 -H 64m --work="$WORK" -e --jit gameboy_tb \
+	(cd "$dir" && model 0 \
 		-gBOOTROM="$BOOTROM" -gREVISION="$REVISION" -gVRAM_ZERO="$VRAM_ZERO" -gWITH_CHANNELS="$CHANNELS" \
 		-gROM="$ROOT/$rom" -gSECS="$SECS" -gFRAMES="$dir/frames.txt" -r \
 		>log.txt 2>&1) || true

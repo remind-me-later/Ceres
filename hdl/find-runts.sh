@@ -32,6 +32,8 @@
 set -eu
 
 HDL=$(cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=hdl/model.sh
+. "$HDL/model.sh"
 ROOT=$(cd -- "$HDL/.." && pwd)
 OUT=$HDL/build/runts
 
@@ -77,9 +79,7 @@ esac
 make -C "$HDL" -s model build/fastboot.bin build/tinyboot.bin build/runts.so
 tables
 
-limit=$(awk -v s="$secs" 'BEGIN { print int(600 + 1200 * s) }')
-(cd "$dir" && RUNT_FILE=$OUT/reports/$name.txt timeout "$limit" \
-	nvc --std=2008 -H 64m --work="${WORK:-$HDL/build/model/work}" -e --jit gameboy_tb \
+(cd "$dir" && export RUNT_FILE="$OUT/reports/$name.txt" && model "$(model_limit "$secs")" \
 	-gBOOTROM="$bootrom" -gVRAM_ZERO="$vram_zero" -gROM="$ROOT/$rom" -gSECS="$secs" ${TEST:+"-gTEST=$TEST"} \
 	-r --load="$HDL/build/runts.so" >model.log 2>&1)
 at_controls "$OUT/reports/$name.txt"
