@@ -49,11 +49,14 @@ To build:
 included, at versions `flake.lock` pins: `nix develop`, or `direnv allow`
 once for `.envrc`. Then, the first time:
 
-- `rustup default stable`, and `rustup component add llvm-tools-preview`
-  for coverage.
+- Nothing for Rust: rustup installs the version `rust-toolchain.toml` pins,
+  with llvm-tools for coverage, on first use.
 - For the Kani proofs, `cargo install --locked kani-verifier --version
   0.68.0` and `cargo kani setup`. On NixOS, Kani's CBMC needs
   `programs.nix-ld.enable = true`.
+
+`verify/pure-shell.sh` checks that the shell, without your environment, has
+every program the scripts call.
 
 ## Quick start
 

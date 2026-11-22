@@ -7,13 +7,14 @@
 #
 # What is not here:
 #
-# - Rust itself. rustup is, and installs the toolchains: stable for ceres
-#   (`rustup default stable`, and `rustup component add llvm-tools-preview`
-#   for coverage), and the nightlies Kani asks for. nixpkgs's rustup patches
+# - Rust itself. rustup is, and installs the toolchains: the one
+#   rust-toolchain.toml pins for ceres (on first use, with llvm-tools for
+#   coverage), and the nightlies Kani asks for. nixpkgs's rustup patches
 #   the toolchains it downloads to run on NixOS.
 # - Kani, which `cargo install` builds and `cargo kani setup` completes by
 #   downloading CBMC; on NixOS those binaries need programs.nix-ld. The shell
-#   checks that the installed version is kaniVersion below.
+#   checks that the installed version is kaniVersion below. It installs in
+#   KANI_HOME ($HOME/.kani), which kani.sh follows.
 # - Lean, which elan installs at the version lean/lean-toolchain names.
 {
   description = "Ceres: the tools to build, test and prove it";
@@ -115,9 +116,13 @@
           bc
           parallel
           # kani.sh's solver (verify/kani/kissat-unsat) and kept verdicts
-          # (verify/kani/program.pl).
+          # (verify/kani/program.pl); pgrep (procps) tells it whether a run
+          # is going, taskset (util-linux) takes KANI_CORES. Its memory cap
+          # is the host's systemd-run.
           kissat
           perl
+          procps
+          util-linux
           imagemagick
           zlib
           vhdl-ls
