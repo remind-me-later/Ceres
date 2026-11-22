@@ -152,6 +152,6 @@ impl<const PX_WIDTH: u32, const PX_HEIGHT: u32> eframe::egui_wgpu::CallbackTrait
             callback_resources.insert(UploadedFrame(number));
         }
 
-        Vec::with_capacity(0)
+        Vec::new()
     }
 }

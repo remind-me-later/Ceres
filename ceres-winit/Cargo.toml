@@ -25,9 +25,6 @@ version = "*"
 version = "*"
 default-features = false
 
-[dependencies.rfd]
-version = "*"
-
 [dependencies.winit]
 version = "*"
 default-features = false

@@ -1,5 +1,5 @@
 use crate::{
-    CERES_STYLIZED, CeresEvent,
+    CERES_STYLIZED,
     video::{self, State},
 };
 use anyhow::Context as _;
@@ -144,7 +144,7 @@ impl App<'_> {
     }
 }
 
-impl winit::application::ApplicationHandler<CeresEvent> for App<'_> {
+impl winit::application::ApplicationHandler for App<'_> {
     fn exiting(&mut self, _: &winit::event_loop::ActiveEventLoop) {
         self.save_data().unwrap_or_else(|e| {
             eprintln!("Error saving data: {e}");

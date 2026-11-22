@@ -4,13 +4,10 @@ mod video;
 use ceres_std::cli::{CERES_STYLIZED, ORGANIZATION, QUALIFIER, clap::Parser as _};
 use winit::event_loop::EventLoop;
 
-#[derive(Clone)]
-enum CeresEvent {}
-
 fn main() -> anyhow::Result<()> {
     let args = ceres_std::cli::Cli::parse();
 
-    let main_event_loop = { EventLoop::<CeresEvent>::with_user_event().build()? };
+    let main_event_loop = { EventLoop::new()? };
 
     let project_dirs = directories::ProjectDirs::from(QUALIFIER, ORGANIZATION, CERES_STYLIZED)
         .ok_or_else(|| {

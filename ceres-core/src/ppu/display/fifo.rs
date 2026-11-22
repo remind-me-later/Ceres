@@ -31,8 +31,11 @@ impl Fifo {
     /// (mode 3's relation, which runs under Kani, in the co-simulation and
     /// in lean/).
     #[cfg_attr(
-        not(any(kani, all(test, feature = "verify"))),
-        expect(dead_code, reason = "the relation's: Kani's, and the co-simulation's")
+        not(any(kani, test, feature = "verify")),
+        expect(
+            dead_code,
+            reason = "the relation's, and the proofs': Kani's, the tests' and lean/'s"
+        )
     )]
     pub(super) const fn sound(&self) -> bool {
         self.read_end < 8 && self.size <= 8
