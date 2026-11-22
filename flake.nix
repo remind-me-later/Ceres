@@ -94,11 +94,13 @@
           cargo-llvm-cov
           cargo-deny
 
-          # The frontends' libraries.
+          # The frontends' libraries (ceres-std's gamepads, gilrs, take
+          # libudev).
           pkg-config
           gtk4
           libadwaita
           alsa-lib
+          udev
 
           # The boot ROMs and the test ROMs (ceres-test-runner's build.rs
           # downloads the collection with curl and unzips it).
@@ -142,9 +144,6 @@
           # cargo install's binaries (Kani), after the shell's own tools.
           export PATH="$PATH:''${CARGO_HOME:-$HOME/.cargo}/bin"
 
-          if ! rustup show active-toolchain >/dev/null 2>&1; then
-            echo "ceres: no Rust toolchain: rustup default stable" >&2
-          fi
           kani=$(cargo kani --version 2>/dev/null | awk '/^Kani/ { print $4 }')
           if [ -z "$kani" ]; then
             echo "ceres: no Kani: cargo install --locked kani-verifier --version ${kaniVersion} && cargo kani setup" >&2
