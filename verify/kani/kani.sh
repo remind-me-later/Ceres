@@ -61,10 +61,11 @@
 #
 # A run is one `cargo kani` per harness, the longest first (by their last
 # seconds), without Kani's reachability checks unless KANI_REACH_CHECKS is
-# 1, KANI_JOBS at a time (4), under a memory cap they share where
-# systemd-run is there (KANI_MEMORY, 12G; no swap: four mode 3 harnesses
-# took 8.8 GB), on KANI_CORES if given (taskset's list), with KANI_SOLVER
-# (Kissat, kissat-unsat). The CPU's harnesses against the netlist's core
+# 1, KANI_JOBS at a time (4), under a memory cap they share, in a
+# systemd-run scope (KANI_MEMORY, 12G; no swap: four mode 3 harnesses took
+# 8.8 GB; without systemd-run nothing runs, but with KANI_MEMORY=none), on
+# KANI_CORES if given (taskset's list), with KANI_SOLVER (Kissat,
+# kissat-unsat). The CPU's harnesses against the netlist's core
 # (SOLO, up to 3.5 GB each) run after the others, KANI_SOLO_JOBS at a time
 # (3).
 # Without Kani's concrete playback: it multiplies a harness's memory, and
@@ -85,6 +86,8 @@ JOBS=${KANI_JOBS:-4}
 SOLO=netlist_sm83_
 SOLO_JOBS=${KANI_SOLO_JOBS:-3}
 MEMORY=${KANI_MEMORY:-12G}
+# Kani installs CBMC and its toolchain in KANI_HOME ($HOME/.kani).
+KANI_DIR=${KANI_HOME:-$HOME/.kani}
 # CBMC's SAT solver: Kissat for unsatisfiable formulas (kissat-unsat, an
 # external solver from here), or KANI_SOLVER (cadical, kissat, ..., as
 # Kani's --solver takes it).
@@ -110,6 +113,25 @@ LOGS=$WT/target/kani-logs
 # What the worktree takes of this one, and what a verdict's hash covers.
 SOURCES="ceres-core ceres-netlist Cargo.toml Cargo.lock"
 HASHED="ceres-core/src ceres-core/Cargo.toml ceres-netlist/src ceres-netlist/Cargo.toml Cargo.toml Cargo.lock"
+
+# Stop unless the runs can be capped: a shell without the host's PATH, or
+# another init, has no systemd-run, and four uncapped harnesses can take
+# the machine's memory. KANI_MEMORY=none runs them uncapped.
+need_cap() {
+    [ "$MEMORY" = none ] || command -v systemd-run >/dev/null || {
+        echo "no systemd-run for the memory cap (KANI_MEMORY=none runs uncapped)" >&2
+        exit 1
+    }
+}
+
+# Run "$@" under the memory cap (need_cap).
+capped() {
+    if [ "$MEMORY" = none ]; then
+        "$@"
+    else
+        systemd-run --user --scope -q -p "MemoryMax=$MEMORY" -p MemorySwapMax=0 "$@"
+    fi
+}
 
 # The harnesses of ceres-core, by their full names: each `#[kani::proof]`
 # with the module its file is.
@@ -141,6 +163,10 @@ sources_hash() {
 # The worktree, as this tree is: its commit, its uncommitted changes and
 # the files git would add.
 sync() {
+    command -v pgrep >/dev/null || {
+        echo "no pgrep to tell whether a Kani run is going: not syncing" >&2
+        exit 1
+    }
     if pgrep -x cbmc >/dev/null || pgrep -x kani-driver >/dev/null; then
         echo "a Kani run is going: not syncing the worktree" >&2
         exit 1
@@ -282,10 +308,7 @@ kani() {
     if [ -n "${KANI_CORES:-}" ]; then
         set -- taskset -c "$KANI_CORES" "$@"
     fi
-    if command -v systemd-run >/dev/null; then
-        set -- systemd-run --user --scope -q -p "MemoryMax=$MEMORY" -p MemorySwapMax=0 "$@"
-    fi
-    (cd "$WT" && nice "$@" <"$one/names" >"$log" 2>&1) || true
+    (cd "$WT" && capped nice "$@" <"$one/names" >"$log" 2>&1) || true
     while read -r name; do
         [ ! -f "$one/$name.log" ] || cat "$one/$name.log"
     done <"$one/names" >>"$log"
@@ -311,12 +334,9 @@ program_hashes() {
     case $SOLVER in
     bin=*) version="$version $("${SOLVER#bin=}" --version 2>/dev/null | head -n 1)" ;;
     esac
-    gi=${KANI_GOTO_INSTRUMENT:-$HOME/.kani/kani-$kani_version/bin/goto-instrument}
+    gi=${KANI_GOTO_INSTRUMENT:-$KANI_DIR/kani-$kani_version/bin/goto-instrument}
     set -- cargo kani -p ceres-core --only-codegen $REACH $STUBS
-    if command -v systemd-run >/dev/null; then
-        set -- systemd-run --user --scope -q -p "MemoryMax=$MEMORY" -p MemorySwapMax=0 "$@"
-    fi
-    (cd "$WT" && nice "$@" >"$LOGS/codegen.log" 2>&1) || {
+    (cd "$WT" && capped nice "$@" >"$LOGS/codegen.log" 2>&1) || {
         echo "the harnesses do not compile (see $LOGS/codegen.log)" >&2
         return 1
     }
@@ -445,6 +465,7 @@ sync)
     echo "the worktree $WT is at $(sources_hash "$WT")"
     ;;
 run | rerun)
+    need_cap
     command=$1
     shift
     sync
@@ -484,6 +505,7 @@ run | rerun)
     exit "$status"
     ;;
 rekey)
+    need_cap
     sync
     hash=$(sources_hash "$WT")
     mkdir -p "$LOGS"
@@ -508,6 +530,7 @@ rekey)
     echo "$rekeyed verdicts rekeyed on $hash"
     ;;
 faults)
+    need_cap
     shift
     missed=0
     for patch in "$FAULTS"/*.patch; do
