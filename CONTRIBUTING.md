@@ -67,6 +67,8 @@ chore(deps): update winit to 0.29
 - Format Rust code with `cargo fmt --all`
 - Format TOML with `tombi format`, and check it with `tombi lint`
 - Format Markdown with `rumdl fmt .`, and check it with `rumdl check .`
+- Check shell scripts with `shellcheck -x` (the reason goes with each
+  `# shellcheck disable=`)
 - Ensure tests pass (see below)
 
 The settings of tombi and rumdl are in `tombi.toml` and `.rumdl.toml`. CI
