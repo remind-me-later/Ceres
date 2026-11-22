@@ -51,6 +51,7 @@ build() {
 	find build/runts/reports -name '*.txt' -exec awk -f oracle/runts.awk "$TABLES/instance.tsv" {} + |
 		awk -F '\t' -v OFS='\t' '{ $6 = $6 / 1e6; $7 = $7 / 1e12; print }' >"$TABLES/runt.tsv"
 	cargo run -q --manifest-path "$ROOT/Cargo.toml" -p ceres-knowledge -- tsv "$TABLES"
+	# shellcheck disable=SC2086 # one model a line
 	printf '%s\n' $MODELS >"$TABLES/tree_model.tsv"
 }
 

@@ -107,19 +107,19 @@ mkdir -p "$dir"
 make -C "$HDL" -s model build/fastboot.bin build/tinyboot.bin build/tinyboot_cgb.bin
 cargo build -q --release --manifest-path "$ROOT/Cargo.toml" -p ceres-test-runner --example bus_trace
 
-frames_model= frames_ceres=
+frames_model='' frames_ceres=''
 if [ -z "${NOFRAMES:-}" ]; then
 	frames_model=$dir/model-frames.txt
 	frames_ceres=$dir/ceres-frames.txt
 fi
 
-pixels_model= pixels_ceres=
+pixels_model='' pixels_ceres=''
 if [ -n "${PIXELS:-}" ]; then
 	pixels_model=$dir/model-pixels.txt
 	pixels_ceres=$dir/ceres-pixels.txt
 fi
 
-cuts_model= cuts_ceres=
+cuts_model='' cuts_ceres=''
 if [ -n "${CUTS:-}" ]; then
 	cuts_model=$dir/model-cuts.txt
 	cuts_ceres=$dir/ceres-cuts.txt

@@ -30,6 +30,7 @@ cargo build -q --release --manifest-path "$ROOT/Cargo.toml" -p ceres-test-runner
 
 cd "$HDL"
 export CUTS=1 NOFRAMES=1
+# shellcheck disable=SC2016 # the script's own $1, $2
 xargs -P "${JOBS:-8}" -I{} sh -c '
 	rom=$1
 	dir=build/compare/${rom%.*}

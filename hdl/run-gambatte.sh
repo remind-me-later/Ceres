@@ -92,7 +92,7 @@ if [ "${1:-}" = --one ]; then
 		-gBOOTROM="$BOOTROM" -gREVISION="$REVISION" -gVRAM_ZERO="$VRAM_ZERO" -gWITH_CHANNELS="$CHANNELS" \
 		-gROM="$ROOT/$rom" -gSECS="$SECS" -gFRAMES="$dir/frames.txt" -r \
 		>log.txt 2>&1) || true
-	got=$(awk -v n=${#expected} -v cgb=$([ "$REVISION" = DMG_B ] && echo 0 || echo 1) '
+	got=$(awk -v n=${#expected} -v cgb="$([ "$REVISION" = DMG_B ] && echo 0 || echo 1)" '
 		BEGIN {
 			# Gambatte'"'"'s glyphs, a row a byte, bit 7 the leftmost pixel.
 			split("00 7F 41 41 41 41 41 7F  00 08 08 08 08 08 08 08  00 7F 01 01 7F 40 40 7F  00 7F 01 01 3F 01 01 7F  00 41 41 41 7F 01 01 01  00 7F 40 40 7E 01 01 7E  00 7F 40 40 7F 41 41 7F  00 7F 01 02 04 08 10 10  00 3E 41 41 3E 41 41 3E  00 7F 41 41 7F 01 01 7F  00 08 22 41 7F 41 41 41  00 7E 41 41 7E 41 41 7E  00 3E 41 40 40 40 41 3E  00 7E 41 41 41 41 41 7E  00 7F 40 40 7F 40 40 7F  00 7F 40 40 7F 40 40 40", g, " ")

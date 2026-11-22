@@ -335,6 +335,7 @@ program_hashes() {
     bin=*) version="$version $("${SOLVER#bin=}" --version 2>/dev/null | head -n 1)" ;;
     esac
     gi=${KANI_GOTO_INSTRUMENT:-$KANI_DIR/kani-$kani_version/bin/goto-instrument}
+    # shellcheck disable=SC2086 # REACH may be empty, STUBS is two words
     set -- cargo kani -p ceres-core --only-codegen $REACH $STUBS
     (cd "$WT" && capped nice "$@" >"$LOGS/codegen.log" 2>&1) || {
         echo "the harnesses do not compile (see $LOGS/codegen.log)" >&2
@@ -344,6 +345,7 @@ program_hashes() {
     # counterexample's, by hand) leaves metadata of only those, newer than
     # a codegen that had nothing to rebuild.
     count=$(harnesses | wc -l)
+    # shellcheck disable=SC2012 # newest first, which find does not sort
     meta=$(ls -t "$WT"/target/kani/*/debug/build/ceres-core/*/out/*.kani-metadata.json |
         while read -r file; do
             if [ "$(grep -o '"pretty_name"' "$file" | wc -l)" -ge "$count" ]; then
