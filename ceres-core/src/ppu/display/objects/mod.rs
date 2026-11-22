@@ -24,7 +24,8 @@ const MAX_OBJECTS_PER_LINE: usize = 10;
 
 /// An object on the line.
 #[derive(Clone, Copy, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(any(kani, feature = "verify"), derive(PartialEq))]
 pub(super) struct Entry {
     /// Its OAM index.
     pub index: u8,
@@ -57,6 +58,7 @@ pub(super) struct ObjectSearch {
 /// each entry with these.
 // @fact oam-scan-during-dma
 #[derive(Clone, Copy, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct OamLatches {
     pub y: u8,
     pub x: u8,
@@ -80,7 +82,8 @@ impl OamLatches {
 /// the size at line cycles `2 * index` and `2 * index + 1` on gambatte's
 /// clock and is large if either sample is; the samples after `lc` see `new`.
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(any(kani, feature = "verify"), derive(PartialEq))]
 pub(super) struct SizeChange {
     pub line: u8,
     pub lc: i64,
@@ -166,6 +169,7 @@ impl Default for ObjectSearch {
 /// What the fetch of an object's tile in mode 3 reads (whether one runs is
 /// the display's pace: `Pace::fetching_object`).
 #[derive(Clone, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct ObjectFetch {
     /// The tile number and the attributes read from the OAM.
     pub tile: u8,

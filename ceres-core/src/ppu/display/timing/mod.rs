@@ -45,6 +45,7 @@ const LINE_H: i32 = 2 * LINE_LENGTH;
 
 /// A register write on its way to the timing unit.
 #[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 struct PendingWrite {
     value: u8,
     half_dots_left: u8,
@@ -97,6 +98,7 @@ const STAT_ENABLES: u8 = STAT_IF_HBLANK_B | STAT_IF_VBLANK_B | STAT_IF_OAM_B | S
 /// on every model; the CGB's phases were fitted to the CGB test suites (see
 /// `doc/hardware-tests.md` for what hardware should confirm).
 #[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 struct Phases {
     /// The CGB: no STAT write glitch, writes and reads at the CGB's delays
     /// (`Ppu::delays`), and a written LYC takes effect at an LY=LYC sample.
@@ -156,6 +158,7 @@ const CGB_E_PHASES: Phases = Phases {
     reason = "Independent signals of the circuit"
 )]
 #[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct LcdTiming {
     phases: Phases,
     on: bool,
@@ -217,6 +220,17 @@ impl Default for LcdTiming {
 }
 
 impl LcdTiming {
+    /// The clock is in a line of the frame: `h` a half dot of it, `line`
+    /// one of the frame's.
+    #[cfg(any(kani, feature = "verify"))]
+    #[expect(
+        clippy::needless_bitwise_bool,
+        reason = "written for Aeneas (Lean), as the glue is: a lazy && is a branch"
+    )]
+    pub(super) const fn sound(&self) -> bool {
+        (self.h >= 0) & (self.h < LINE_H) & (self.line <= LAST_LINE)
+    }
+
     /// Where the clock is.
     pub(super) const fn position(&self) -> ClockPosition {
         ClockPosition {

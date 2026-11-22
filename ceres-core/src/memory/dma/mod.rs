@@ -19,6 +19,7 @@ use {
 
 /// Where an OAM DMA is. Each step takes an M-cycle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(crate) enum DmaPhase {
     #[default]
     Idle,

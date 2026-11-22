@@ -1,7 +1,8 @@
 //! The background and object pixel FIFOs.
 
 #[derive(Clone, Copy, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(any(kani, feature = "verify"), derive(PartialEq))]
 pub(super) struct Item {
     pub pixel: u8,
     pub palette: u8,
@@ -11,7 +12,8 @@ pub(super) struct Item {
 
 /// An 8-entry ring, like SameBoy's `GB_fifo_t`.
 #[derive(Clone, Copy, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(any(kani, feature = "verify"), derive(PartialEq))]
 pub(super) struct Fifo {
     items: [Item; 8],
     read_end: u8,

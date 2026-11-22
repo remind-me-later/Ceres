@@ -23,7 +23,7 @@ mod bus;
 mod cgb_c;
 mod fetcher;
 mod fifo;
-#[cfg(kani)]
+#[cfg(any(kani, feature = "verify"))]
 mod glue;
 mod mode3;
 mod objects;
@@ -100,6 +100,7 @@ pub(super) struct Pace {
     reason = "Independent flags of the line state"
 )]
 #[derive(Clone, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct Display {
     /// Double speed: the first T-cycle of the current dot already ran.
     half_dot: bool,

@@ -26,6 +26,7 @@ use {
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 struct Pending {
     after: u64,
     val: u8,
@@ -34,6 +35,7 @@ struct Pending {
 /// A register as the WY check sees it: a write is in place for the checks
 /// after `Pending::after`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 struct LateReg {
     val: u8,
     pending: [Option<Pending>; 4],
@@ -82,6 +84,7 @@ impl LateReg {
 }
 
 #[derive(Clone, Debug, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct CgbC {
     /// Half dots since power on.
     now: u64,

@@ -12,6 +12,7 @@ use {
 /// What the PPU sees of the DMA and HDMA, and of STOP mode.
 #[expect(clippy::struct_excessive_bools, reason = "Independent bus states")]
 #[derive(Clone)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct PpuBus {
     /// Where the OAM DMA is, and whether it runs (`Dma::runs`).
     pub dma_phase: DmaPhase,
@@ -79,6 +80,7 @@ impl Default for PpuBus {
     reason = "One lock per memory and direction"
 )]
 #[derive(Clone, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(crate) struct CpuAccess {
     pub oam_read_blocked: bool,
     pub oam_write_blocked: bool,

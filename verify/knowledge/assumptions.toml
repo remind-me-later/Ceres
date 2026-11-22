@@ -213,6 +213,18 @@ how = "The hooks are PpuCore's (`impl Mode3Ppu for PpuCore`), and get the pace a
 title = "On the DMG, a dot of ceres's PPU in mode 3 (two units of run_display: the LCD timing, the CGB-C's unit and the WY unit around the state machine) leaves the pace and the fetcher as mode 3's loop alone does (background::relation::Mode3Loop, ceres_dot or ceres_first_dot), with the PPU's reads: but for the WY unit's counters, which the loop never reads, and, in the dot the loop draws the line, what mode3_done adds (the background back at the lead-in, the window's line done); from any state of the loop between two dots, the line short of the abort, and for the first dot with the window flags mode3_start resets reset"
 evidence = "proved"
 
+[glue-memories-through-hooks]
+title = "A dot of ceres's DMG PPU in mode 3 reaches its memories (VRAM, OAM, the palettes, the frame buffers) only through mode 3's hooks: the LCD timing, the CGB-C's unit, the WY unit, the abort and the state machine's own code read none of them"
+evidence = "open"
+how = "Read off the code: VRAM is read by `vram_read`, `read_tile` and `overlay_object_row`, OAM by `oam_read_fetch`, the palettes and the frame buffers by `mixed_pixel` and `fill_desynced_line`, all `Mode3Ppu` hooks; `timing_unit`, `cgb_c_unit` (which returns at once on a DMG), `advance_wy_unit` and `unit_start` touch none. ppu::display::glue's harnesses take any PPU but its memories, which are at power-on: the claims Lean takes (`Ceres/Bisim/Glue.lean`) are of any."
+rests_on = ["glue-stubs-cover-hooks"]
+
+[glue-stubs-cover-hooks]
+title = "Each stub ppu::display::glue's harnesses put in place of a mode 3 hook can leave whatever the hook leaves, of what the loop and the claims read: VRAM's byte and OAM's any, the fetcher's read any fetcher, the object's push any object FIFO and any sel_glitch_data, an object's row address any in VRAM; and the pixel's mixing and the line's fill write nothing the claims read"
+evidence = "open"
+how = "Read off the hooks: `read_tile` writes the fetcher alone, `overlay_object_row` the object FIFO and `sel_glitch_data` alone (a byte of VRAM, or 0xFF), `current_object_line_address` gives an address under 0x4000, `mixed_pixel` and `fill_desynced_line` write the LCD's column and the frame buffer, which neither `loop_of` nor the registers the claims compare take. A stub that left less than its hook would make the claims too strong: the push's did, until 8088aa7c."
+rests_on = ["mode3-hooks-keep-pace"]
+
 [window-armed-in-mode3]
 title = "No WY match lands in mode 3 on a DMG line the mode 3 proofs take: a scheduled WY check after a write to WY or LCDC, or line 0's decided afresh, that arms the window as the loop runs"
 evidence = "open"

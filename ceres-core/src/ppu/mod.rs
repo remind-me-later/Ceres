@@ -64,6 +64,7 @@ pub(crate) const STAT_IF_LYC_B: u8 = 0x40;
 
 #[non_exhaustive]
 #[derive(Clone, Copy, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum ColorCorrectionMode {
     CorrectCurves,
     Disabled,
