@@ -106,10 +106,23 @@ impl State<'_> {
             self.surface.configure(&self.device, &self.config);
         }
 
-        // TODO: graciously handle surface errors
+        // As wgpu says to: a frame that cannot be had now is skipped, and an
+        // outdated surface configured again for the next.
         let output = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(surface_texture) => surface_texture,
-            err => panic!("Surface error: {err:?}"),
+            wgpu::CurrentSurfaceTexture::Success(surface_texture)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(surface_texture) => surface_texture,
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return,
+            wgpu::CurrentSurfaceTexture::Outdated => {
+                self.surface.configure(&self.device, &self.config);
+                return;
+            }
+            #[expect(
+                clippy::panic,
+                reason = "a lost surface (or device) would have to be created again, which is not done"
+            )]
+            err @ (wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Validation) => {
+                panic!("Surface error: {err:?}")
+            }
         };
 
         let view = output
