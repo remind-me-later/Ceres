@@ -12,4 +12,5 @@ import Ceres.Bisim.ScanDots
 import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
+import Ceres.Bisim.Glue
 import Ceres.Axioms

@@ -136,6 +136,17 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   is the guard (quiet inputs, WX held, the lead-in matched) failing on the
   pair: the framework's known differences read both sides' states and
   inputs.
+- `Ceres/Bisim/Glue.lean`: the PPU's dot against the mode 3 loop's
+  (`ceres-core/src/ppu/display/glue`): Kani's glue harnesses together
+  (`KaniGlue`) give the dot's three parts, as `run_display` runs them,
+  from any DMG's PPU in the loop: the first unit up to the state machine
+  and the dot's rest leave the loop and the registers it reads as they
+  were, and the state machine's step leaves what the loop's dot leaves,
+  with the PPU's reads (the line's end with what `mode3_done` adds); a WY
+  match in a unit is the known difference. The harnesses take the PPU's
+  memories at power-on and mode 3's hooks stubbed
+  (`glue-memories-through-hooks`, `glue-stubs-cover-hooks`); it is what
+  `Sketch/DmgMode3.lean`'s `Mode3InLine` takes of ceres's dot.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the

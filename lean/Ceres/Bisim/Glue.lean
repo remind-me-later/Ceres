@@ -1,0 +1,60 @@
+import Ceres.Gen.Funs
+open Aeneas Aeneas.Std Result
+
+/-!
+# The PPU's dot against mode 3's loop
+
+Kani proves that a dot of ceres's PPU in mode 3 is the mode 3 loop's
+(`ceres-core/src/ppu/display/glue/mod.rs`; the harnesses of
+`glue/proofs.rs`): from any DMG's PPU in the loop, the dot's three parts,
+which `run_display` runs one after the other, each from what the one
+before leaves, hold. The first unit up to the state machine
+(`unit_start_agrees`) and the rest of the dot (`unit_rest_agrees`) leave
+the loop and the registers it reads as they were; the state machine's step
+(`machine_agrees`) leaves what the loop's dot (`ceres_dot`, or
+`ceres_first_dot` at mode 3's start) leaves, with the reads the PPU made,
+and, the line drawn, what `mode3_done` adds. The two units hold where WY
+matched in them, whatever they leave: the window armed in mode 3, which the
+mode 3 proofs leave out.
+
+`KaniGlue` is that claim, part by part, each from its `_from`; each part
+gives the PPU it leaves. The harnesses take the PPU any but its memories,
+which are at power-on (`glue-memories-through-hooks`), and the state
+machine's step with mode 3's hooks stubbed (`glue-stubs-cover-hooks`); the
+claim here is of any PPU, on those two assumptions. It is what stands for
+ceres's dot in `Sketch/DmgMode3.lean`'s `Mode3InLine` (`hC`, `hCs`, and
+`after`), once that is instantiated on the PPU.
+-/
+
+namespace ceres_core.glue
+
+open ceres_core.ppu.display.glue
+
+/-- What Kani's glue harnesses prove, part by part (the state machine's
+step in nine harnesses: one per sleep of the loop, and two for its first
+dot, the window off or armed; `machine_from` takes those and no other). -/
+def KaniGlue : Prop :=
+  (∀ ppu, unit_start_from ppu = ok true → ∃ p, unit_start_agrees ppu = ok (true, p)) ∧
+  (∀ ppu, machine_from ppu = ok true → ∃ p, machine_agrees ppu = ok (true, p)) ∧
+  (∀ ppu, unit_rest_from ppu = ok true → ∃ p, unit_rest_agrees ppu = ok (true, p))
+
+/-- The dot's first unit, up to the state machine. -/
+-- @assumes glue-memories-through-hooks
+theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) :
+    ∃ p, unit_start_agrees ppu = ok (true, p) :=
+  kani.1 ppu h
+
+/-- The state machine's step against the loop's dot. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) :
+    ∃ p, machine_agrees ppu = ok (true, p) :=
+  kani.2.1 ppu h
+
+/-- The dot's rest, after the state machine. -/
+-- @assumes glue-memories-through-hooks
+theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) :
+    ∃ p, unit_rest_agrees ppu = ok (true, p) :=
+  kani.2.2 ppu h
+
+end ceres_core.glue
