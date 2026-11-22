@@ -1,7 +1,8 @@
 //! Build script for the Game Boy test ROMs.
 //!
 //! Downloads the whole `c-sp/gameboy-test-roms` release (all the suites the
-//! tests use) into `external/test-roms` with `curl` and `unzip`, unless the
+//! tests use) into `external/test-roms` with `curl`, checks the archive's
+//! SHA-256 with `sha256sum` and extracts it with `unzip`, unless the
 //! Mooneye and Wilbertpol ROMs are already there. It only reruns when this
 //! file changes: to download again, delete the directory and run `cargo
 //! clean --package ceres-test-runner`.
@@ -13,6 +14,8 @@ use anyhow::{Context, Result};
 
 const REPO: &str = "c-sp/gameboy-test-roms";
 const VERSION: &str = "v7.0";
+/// The SHA-256 of the release's archive: a download that differs is refused.
+const SHA256: &str = "b9a9d7a1075aa35a3d07c07c34974048672d8520dca9e07a50178f5860c3832c";
 
 fn main() -> Result<()> {
     println!("cargo:rerun-if-changed=build.rs");
@@ -80,6 +83,17 @@ fn download_and_extract_roms(test_roms_dir: &std::path::Path) -> Result<()> {
 
     if !download_status.success() {
         anyhow::bail!("Download failed with curl exit code: {download_status}");
+    }
+
+    let sum = Command::new("sha256sum")
+        .arg(&temp_zip)
+        .output()
+        .context("Failed to execute sha256sum")?;
+    let sum = String::from_utf8_lossy(&sum.stdout);
+    let sum = sum.split_whitespace().next().unwrap_or_default();
+    if sum != SHA256 {
+        let _ = std::fs::remove_file(&temp_zip);
+        anyhow::bail!("The archive's SHA-256 is {sum}, not {SHA256}");
     }
 
     println!("cargo:warning=Extracting test ROMs...");
