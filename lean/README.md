@@ -243,14 +243,15 @@ emulator's types yet.
   first dot, on `mode3_start_steps`; `mode3_phase`, on `mode3_dot_steps`;
   both through `StepsInto.embedRelOut`, which tells the line's states
   whether the dot ended mode 3: a related pair's netlist runs,
-  `KaniRuns`): what stands for them is how the line holds mode 3's blocks (`Mode3InLine`: the netlist's dot is the
-  pipeline's on its state taken apart and put back; ceres's dot, the real
-  PPU's, leaves a state related to the loop's after its dot (`after`),
-  equal but for the WY unit's counters, as Kani's `ppu::display::glue`
-  checks, and the line's last dot goes straight into HBlank's relation;
-  a WY match in mode 3 is left out), that related dot inputs make the same
-  mode 3 input, that the line's end is in HBlank's relation, and that its
-  known difference takes mode 3's.
+  `KaniRuns`): what stands for them is how the line holds mode 3's
+  blocks (`Mode3InLine`: the netlist's dot is the pipeline's on its
+  state taken apart and put back; ceres's dot, the real PPU's, leaves a
+  state related to the loop's after its dot (`after`), equal but for the
+  WY unit's counters, as Kani's `ppu::display::glue` checks, and the
+  line's last dot goes straight into HBlank's relation; a WY match in
+  mode 3 is left out), that related dot inputs make the same mode 3
+  input, that the line's end is in HBlank's relation, and that its known
+  difference takes mode 3's.
 - `Sketch/DmgMode3Ceres.lean`: ceres's side of `Mode3InLine`'s `hC` and
   `hCs` for any line whose state holds ceres's line in mode 3 and whose dot
   is `cerLineDot` there (`CerMode3`): `hC_ceres` and `hCs_ceres`, from
