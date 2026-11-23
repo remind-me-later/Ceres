@@ -20,7 +20,7 @@
 #   kani.sh faults [NAME]   the planted faults, faults/*.patch: each
 #                           names a harness that must fail with it applied,
 #                           and is recorded as caught or missed; exits 1 if
-#                           one is missed
+#                           one is missed or no longer applies
 #   kani.sh sync            bring the proofs' worktree to this one
 #   kani.sh rekey           after a change to program.pl: each harness verified
 #                           on these sources takes its program's hash in the
@@ -545,7 +545,12 @@ faults)
             echo "caught $fault (recorded)"
             continue
         fi
-        git -C "$WT" apply "$patch"
+        # A patch that no longer applies is reported, and the rest run.
+        if ! git -C "$WT" apply "$patch"; then
+            echo "stale $fault (the patch does not apply: carry it over)"
+            missed=1
+            continue
+        fi
         # The harness the patch names, exactly (others' names may contain it).
         verdict=$(harnesses | awk -F'::' -v h="$harness" '$NF == h' | kani | cut -d' ' -f2 | sort -u | tr '\n' ' ')
         case "$verdict" in
