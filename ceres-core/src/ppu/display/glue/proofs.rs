@@ -21,7 +21,7 @@ use {
         drawn_start_agrees, first_dot, machine_agrees, machine_from,
         scan::{
             scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
-            scan_start_agrees, scan_start_from,
+            scan_start_agrees, scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
     },
@@ -506,4 +506,72 @@ scan_stubs! {
 #[kani::unwind(12)]
 fn glue_scan_rest() {
     scan_rest_with(any_count());
+}
+
+/// A dot of the scan's end from `h`, the search's state there set (CBMC
+/// would otherwise run the state machine's other arms).
+fn tail_with(h: i32, state: State) {
+    let mut ppu = any_scan_dmg();
+    ppu.pace.state = state;
+    let mut model = any_model();
+    let n = any_count();
+    ppu.pace.objs.count = n;
+    model.found = n;
+    kani::assume(tail_from(&ppu, &model, h));
+    kani::cover!(true, "a dot of the scan's end");
+    let (ok, _, _) = tail_agrees(ppu, model, h, kani::any());
+    assert!(
+        ok,
+        "the scan's end is not the model's, or misses mode 3's start"
+    );
+}
+
+scan_stubs! {
+    /// The scan's last read.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_tail_153() {
+        tail_with(153, State::OamScanObject);
+    }
+}
+
+scan_stubs! {
+    /// The scan's end, sleeping into `Mode3PalettesLock`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_tail_155() {
+        tail_with(155, State::Mode3PalettesLock);
+    }
+}
+
+scan_stubs! {
+    /// The scan's end, sleeping into `Mode3PalettesLock`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_tail_157() {
+        tail_with(157, State::Mode3PalettesLock);
+    }
+}
+
+scan_stubs! {
+    /// `Mode3PalettesLock`'s step.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_tail_159() {
+        tail_with(159, State::Mode3PalettesLock);
+    }
+}
+
+scan_stubs! {
+    /// The last dot before mode 3's start.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_tail_161() {
+        tail_with(161, State::Mode3Start);
+    }
 }

@@ -21,8 +21,12 @@
 //! reads (`scan_machine_agrees`), and the rest (`scan_rest_agrees`). Each
 //! holds only where it leaves what the next part starts from, and the dot
 //! leaves the PPU where the next dot starts from, the model's dot taken
-//! (`scan_at`). These are the windows from the first read to the last
-//! but one; the scan's start and its end, into mode 3, are not taken yet.
+//! (`scan_at`), from the first read to the last but one. The scan's end,
+//! its last read and the tail's dots (`tail_agrees`, a dot each: the
+//! state machine there sleeps or ends the scan), leads to mode 3's start as
+//! mode 3's glue takes it (`mode3_start_at`), what the line holds ready
+//! for it kept through the scan (`line_ready`). The scan's start is not
+//! taken yet.
 //!
 //! The PPU is a DMG's in the scan (`scan_frame`): a DMG-B in DMG mode at
 //! single speed, the LCD on, on a visible line (its clock in the frame,
@@ -49,13 +53,16 @@
 use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
+        background::relation::{LAST_WX, length},
+        glue::{dot_done, first_dot},
         objects::relation::{CeresSide, Line, ceres_read},
+        pos,
     },
     crate::{
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_OBJ_SIZE_B, Oam, Ppu},
+        ppu::{LCDC_OBJ_SIZE_B, LCDC_WIN_EN_B, Oam, Ppu},
     },
 };
 
@@ -73,10 +80,36 @@ pub(crate) fn line_of(dmg: &Ppu) -> Line {
 /// The LCD timing's clock at the model's half dot `h` (from the line
 /// before's last dots).
 pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
-    if (h < -8) | (h > 160) {
+    if (h < -8) | (h > 163) {
         return false;
     }
     dmg.d.timing.position().half_dot == (h + 2 * LINE_LENGTH) % (2 * LINE_LENGTH)
+}
+
+/// What the line holds ready for mode 3 through the scan, which leaves it
+/// alone (`first_dot`, `in_frame`): the background at the lead-in's start
+/// with no blank pixel, the window not started and its flags clear, its
+/// column within its bits, the object fetch not aborted, the FIFO's shape,
+/// and the window enabled only up to WX 165.
+pub(crate) fn line_ready(dmg: &Ppu) -> bool {
+    let pace = &dmg.pace;
+    let w = &pace.window;
+    (pace.bg.position == pos(-16))
+        & !pace.bg.insert_blank
+        & !w.wx_triggered
+        & !w.being_fetched
+        & !w.wx_166_carry
+        & !w.no_pixel_insertion_glitch
+        & !w.started_after_line
+        & !w.wx_166_interrupt_glitch
+        & !w.enable_pending
+        & !w.wy_just_checked
+        & !w.wx_just_changed
+        & !w.cgb_wx_glitch
+        & !pace.object_fetch_aborted
+        & (w.tile_x <= 0x1F)
+        & ((dmg.lcdc & LCDC_WIN_EN_B == 0) | (dmg.wx <= LAST_WX))
+        & pace.bg.fifo.sound()
 }
 
 /// A DMG's PPU in the scan, but for the scan's own state.
@@ -93,8 +126,7 @@ pub(crate) fn scan_frame(dmg: &Ppu) -> bool {
         & matches!(dmg.d.bus.dma_phase, DmaPhase::Idle)
         & !dmg.d.bus.dma_runs
         & !dmg.d.bus.hdma_in_progress
-        & (dmg.pace.cfl >= 0)
-        & (dmg.pace.cfl <= MODE2_LENGTH)
+        & line_ready(dmg)
 }
 
 /// A sprite of the model's list, if there is one, and its index: an
@@ -175,6 +207,8 @@ pub(crate) fn scan_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         None => true,
     };
     matches!(dmg.pace.state, State::OamScanObject)
+        & (dmg.pace.cfl >= 0)
+        & (dmg.pace.cfl <= MODE2_LENGTH)
         & (dmg.pace.wait == wait)
         & (h & 1 == 1)
         & (objs.index as i32 == index)
@@ -241,7 +275,7 @@ pub(crate) fn scan_machine_agrees(
 /// the Y the PPU's search reads, the sprite at the search's index.
 pub(crate) fn model_dot(dmg: &Ppu, mut c: CeresSide, h: i32) -> CeresSide {
     // A remainder, as `ScanDots.lean`'s `reads` has it (`h` from -3 on).
-    if (h + 4) % 4 == 1 {
+    if ((h + 4) % 4 == 1) & (h <= 153) {
         let y = dmg.oam_read(u16::from(dmg.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
         ceres_read(&mut c, line_of(dmg), y);
     }
@@ -272,4 +306,89 @@ pub(crate) fn scan_rest_agrees(
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
     (!runs & scan_at(&dmg, c, h2), dmg)
+}
+
+/// The scan's tail, at a dot from `h` (155 to 163): the search ended at
+/// sprite 40, its list the model's, the state machine sleeping into
+/// `Mode3PalettesLock` (to 159) and `Mode3Start` (to 163), the line as
+/// long as each sleep counts it, to mode 3's start (`length::START`).
+fn tail_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    let pace = &dmg.pace;
+    let objs = &pace.objs;
+    let start = h >= 161;
+    let state = if start {
+        matches!(pace.state, State::Mode3Start)
+    } else {
+        matches!(pace.state, State::Mode3PalettesLock)
+    };
+    let (wait, cfl) = if start {
+        ((163 - h) / 2 + 1, length::START)
+    } else {
+        ((159 - h) / 2 + 1, length::START - 2)
+    };
+    let no_size_change = match objs.size_change {
+        Some(_) => false,
+        None => true,
+    };
+    state
+        & (h & 1 == 1)
+        & (pace.wait == wait)
+        & (pace.cfl == cfl)
+        & (objs.index == Oam::OBJECTS)
+        & (c.read == Oam::OBJECTS)
+        & (objs.found == objs.count)
+        & (dmg.d.oam_latches.y == c.latches.y)
+        & no_size_change
+        & entries_match(dmg, c)
+}
+
+/// A dot's start in the scan's tail, from `h` (155 to 163).
+pub(crate) fn tail_at(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    if (h < 155) | (h > 163) {
+        return false;
+    }
+    if !scan_frame(dmg) {
+        return false;
+    }
+    tail_pace(dmg, c, h) & timing_at(dmg, h) & !dmg.d.half_dot
+}
+
+/// Mode 3's start, the scan done (`h` 163): the tail's, and what the line
+/// takes into mode 3 (`dot_done`, `first_dot`, the line's length at
+/// mode 3's start).
+pub(crate) fn mode3_start_at(dmg: &Ppu, c: &CeresSide) -> bool {
+    if !tail_at(dmg, c, 163) {
+        return false;
+    }
+    dot_done(dmg) & first_dot(dmg) & (dmg.pace.cfl == length::START)
+}
+
+/// What a dot of the scan's end starts from: its last read (`h` 153) or a
+/// dot of the tail before mode 3's start.
+pub(crate) fn tail_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    if h == 153 {
+        scan_at(dmg, c, h)
+    } else {
+        (h <= 161) && tail_at(dmg, c, h)
+    }
+}
+
+/// A dot of the scan's end, the PPU's two units (`run_display`), the
+/// model's dot beside it (its last read, at 153): it leaves the tail's
+/// next dot, or, from 161, mode 3's start.
+pub(crate) fn tail_agrees(
+    mut dmg: Ppu,
+    c: CeresSide,
+    h: i32,
+    mut ints: Interrupts,
+) -> (bool, Ppu, CeresSide) {
+    let c = model_dot(&dmg, c, h);
+    dmg.run_display(&mut ints);
+    dmg.run_display(&mut ints);
+    let ok = if h == 161 {
+        mode3_start_at(&dmg, &c)
+    } else {
+        tail_at(&dmg, &c, h + 2)
+    };
+    (ok, dmg, c)
 }
