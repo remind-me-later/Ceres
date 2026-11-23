@@ -1,4 +1,4 @@
-import Ceres.Bisim.GlueDot
+import Ceres.Bisim.GlueLine
 import Ceres.Bisim.ScanDots
 import Ceres.Bisim.Length
 open Aeneas Aeneas.Std Result
@@ -22,6 +22,7 @@ search reads (`model_dot`), two half dots on. That is the model's dot,
 namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue.scan
+open ceres_core.ppu.display.glue (loop_of)
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.objects.relation (CeresSide)
 
@@ -92,7 +93,7 @@ def scanY (p : ppu.Ppu) : Result U8 := do
 `cerScan`), on the Y the PPU's search reads, any second. -/
 theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
     (hm : model_dot p c h = ok c') (hl : line_of p = ok L) (hy : scanY p = ok y)
-    (hr : -3 ≤ h.val ∧ h.val ≤ 151) (y2 : U8) :
+    (hr : -3 ≤ h.val ∧ h.val ≤ 161) (y2 : U8) :
     ∃ h2, cerScan L (c, h) (y, y2) = ok ((), (c', h2)) ∧ h + 2#i32 = ok h2 := by
   obtain ⟨h2, hh2, hh2v⟩ := spec_ok_exists
     (IScalar.add_spec (x := h) (y := 2#i32) (by scalar_tac) (by scalar_tac))
@@ -109,22 +110,22 @@ theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
     exact Int.tmod_eq_emod_of_nonneg (by simp; omega)
   simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv
   rw [ht] at hzv
-  have hrd : reads h = decide (i1 = 1#i32) := by
+  have hrd : reads h = decide (i1 = 1#i32 ∧ h ≤ 153#i32) := by
     simp only [reads, decide_eq_decide]
     constructor
-    · rintro ⟨h1, -, -⟩
-      apply IScalar.eq_of_val_eq
-      simp only [hzv, vi]
+    · rintro ⟨h1, -, h3⟩
+      refine ⟨IScalar.eq_of_val_eq ?_, by scalar_tac⟩
+      simp only [hzv]
       simp
       omega
-    · intro h1
+    · rintro ⟨h1, h3⟩
       have := congrArg IScalar.val h1
-      simp only [hzv, vi] at this
+      simp only [hzv] at this
       simp at this
-      omega
+      refine ⟨by omega, hr.1, by scalar_tac⟩
   unfold cerScan
-  by_cases hb : i1 = 1#i32
-  · simp only [hb, ↓reduceIte] at hm
+  by_cases hb : i1 = 1#i32 ∧ h ≤ 153#i32
+  · simp only [hb.1, hb.2, decide_true, Bool.and_self, ↓reduceIte] at hm
     obtain ⟨pc, hpc, hm⟩ := bind_eq_ok hm
     simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
     subst hpc
@@ -140,9 +141,68 @@ theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
     rw [hl] at hl'
     obtain rfl := Result.ok_injective hl'
     subst hyy
-    simp [hrd, hb, hm, hh2]
-  · simp only [hb, ↓reduceIte, Result.ok.injEq] at hm
+    have hrt : reads h = true := by rw [hrd]; exact decide_eq_true hb
+    simp [hrt, hm, hh2]
+  · have hdf : (decide (i1 = 1#i32) && decide (h ≤ 153#i32)) = false := by
+      simpa [Bool.and_eq_true] using hb
+    simp only [hdf, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hm
     subst hm
-    simp [hrd, hb, hh2]
+    have hrf : reads h = false := by rw [hrd]; exact decide_eq_false hb
+    simp [hrf, hh2]
+
+/-- What Kani's harnesses of the scan's end prove (`glue_scan_tail_*`):
+from its last read and each dot of its tail, the PPU's dot, the model's
+beside it, leaves the tail's next dot, or mode 3's start. -/
+def KaniScanTail : Prop :=
+  ∀ ppu c h ints, tail_from ppu c h = ok true →
+    ∃ p c', tail_agrees ppu c h ints = ok (true, p, c')
+
+/-- A dot of the scan's end: the PPU's dot, the model's (`model_dot`)
+beside it, leaves the tail's next dot or, from `161`, mode 3's start. -/
+-- @assumes glue-memories-through-hooks
+theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : tail_from p c h = ok true) (ints) :
+    ∃ c' p' ints', model_dot p c h = ok c' ∧ ppuDot p ints = ok (p', ints') ∧
+      ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
+        (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) := by
+  obtain ⟨_, _, ht⟩ := k p c h ints hs
+  unfold tail_agrees at ht
+  obtain ⟨c1, hc1, ht⟩ := bind_eq_ok ht
+  obtain ⟨⟨p1, i1⟩, hd1, ht⟩ := bind_eq_ok ht
+  obtain ⟨⟨p2, i2⟩, hd2, ht⟩ := bind_eq_ok ht
+  refine ⟨c1, p2, i2, hc1, by simp [ppuDot, hd1, hd2], ?_⟩
+  by_cases h161 : h = 161#i32
+  · simp only [h161, ↓reduceIte] at ht
+    obtain ⟨b, hb, ht⟩ := bind_eq_ok ht
+    simp only [Result.ok.injEq, Prod.mk.injEq] at ht
+    obtain ⟨rfl, -, -⟩ := ht
+    exact Or.inl ⟨h161, hb⟩
+  · simp only [h161, ↓reduceIte] at ht
+    obtain ⟨h2, hh2, ht⟩ := bind_eq_ok ht
+    obtain ⟨b, hb, ht⟩ := bind_eq_ok ht
+    simp only [Result.ok.injEq, Prod.mk.injEq] at ht
+    obtain ⟨rfl, -, -⟩ := ht
+    exact Or.inr ⟨h161, h2, hh2, hb⟩
+
+/-- Mode 3's start, the scan done: ceres's line there, the loop the PPU
+holds, as mode 3's first dot takes it (`CerStartInv`). -/
+theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = ok true) :
+    ∃ l, loop_of p = ok l ∧ CerStartInv ⟨p, l, 0#u8⟩ := by
+  unfold mode3_start_at at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b
+  · simp at h
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+  obtain ⟨d, hd, h⟩ := bind_eq_ok h
+  obtain ⟨f, hf, h⟩ := bind_eq_ok h
+  obtain ⟨s, hs, h⟩ := bind_eq_ok h
+  rw [ceres_core.mode3.start_val] at hs
+  obtain rfl := Result.ok_injective hs
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨rfl, rfl⟩, hc⟩ := h
+  obtain ⟨l, hl⟩ := dot_done_loop hd
+  refine ⟨l, hl, hd, hl, hf, ?_, rfl⟩
+  rw [(loop_of_sleep hl).2.2]
+  exact hc
 
 end ceres_core.glue

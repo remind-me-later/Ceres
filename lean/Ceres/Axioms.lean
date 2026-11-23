@@ -237,3 +237,15 @@ info: 'ceres_core.glue.model_dot_scan' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.model_dot_scan
+
+/--
+info: 'ceres_core.glue.tail_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.tail_dot
+
+/--
+info: 'ceres_core.glue.mode3_start_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.mode3_start_inv
