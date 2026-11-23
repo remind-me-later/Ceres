@@ -145,7 +145,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   a restart (`budget_bounds`). With at most seven restarts
   (`lead-in-restarts-few`) the line is short of mode 3's longest, 443 dots
   (`budget_cfl`, `longest_line`), and a dot of the loop keeps the line
-  within its budget, a restart more at most (`dot_budget`).
+  within its budget, a restart more at most (`dot_budget`). The same harnesses
+  check that a related pair's netlist has not stopped mode 3 (`KaniRuns`,
+  `related_stop`).
 - `Ceres/Bisim/Glue.lean`: the PPU's dot against the mode 3 loop's
   (`ceres-core/src/ppu/display/glue`): Kani's glue harnesses together
   (`KaniGlue`) give the dot's three parts, as `run_display` runs them,

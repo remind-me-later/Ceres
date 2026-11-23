@@ -144,6 +144,19 @@ theorem guard_ok {l net g mixer reads rising falling v}
     ((¬ l.window_enabled) || (b3 && b4)) && b5),
     by simp only [guard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]⟩
 
+/-- The netlist's dot's second output is whether its mode 3 stopped after
+it. -/
+theorem netDot_stop {net rising falling o net'}
+    (h : netDot net rising falling = ok (o, net')) : NetPipeline.stop_mode3 net' = ok o.2 := by
+  unfold netDot at h
+  obtain ⟨n1, -, h⟩ := bind_eq_ok h
+  obtain ⟨t1, -, h⟩ := bind_eq_ok h
+  obtain ⟨n2, -, h⟩ := bind_eq_ok h
+  obtain ⟨t2, ht2, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ht2
+
 /-- A dot's input, the same on both sides: the mixer's SCX (ceres's), and
 the dot's two edges (the netlist's). -/
 abbrev DotIn := U8 × EdgeInputs × EdgeInputs

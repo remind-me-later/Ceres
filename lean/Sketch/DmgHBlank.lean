@@ -143,13 +143,14 @@ theorem phases_with_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
     (kX : KaniScanKeepsXs) (kS : KaniStoreEdge) (kE : KaniScanEnded)
     (kEnd : KaniRestEnd) (kH : KaniRestHBlank)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
+    (kR : ceres_core.mode3.KaniRuns)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
     (mh : HBlankInLine dotN dotC RDI RL)
     (hOther : ∀ k, k ≠ .scan → k ≠ .start → k ≠ .mode3 → k ≠ .hblank →
       StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k) (fun n c => ∃ k', RL k' n c)) :
     ∀ k, StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k)
       (fun n c => ∃ k', RL k' n c) :=
-  phases_with_scan kStep kLead kTail kRest kF kX kS kE kani kStart ms m fun k h1 h2 h3 => by
+  phases_with_scan kStep kLead kTail kRest kF kX kS kE kani kStart kR ms m fun k h1 h2 h3 => by
     cases k with
     | hblank => exact hblank_phase kE kEnd kH mh
     | scan => exact absurd rfl h1
@@ -166,6 +167,7 @@ theorem dmg_agrees_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
     (kX : KaniScanKeepsXs) (kS : KaniStoreEdge) (kE : KaniScanEnded)
     (kEnd : KaniRestEnd) (kH : KaniRestHBlank)
     (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
+    (kR : ceres_core.mode3.KaniRuns)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
     (mh : HBlankInLine dotN dotC RDI RL)
     (hOther : ∀ k, k ≠ .scan → k ≠ .start → k ≠ .mode3 → k ≠ .hblank →
@@ -193,7 +195,8 @@ theorem dmg_agrees_hblank (kStep : KaniScanStep) (kLead : KaniScanLeadIn)
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC dotC dotsC memC ended perC busC joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
-  dmg_agrees (phases_with_hblank kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart ms m mh hOther)
+  dmg_agrees
+    (phases_with_hblank kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR ms m mh hOther)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

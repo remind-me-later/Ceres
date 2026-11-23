@@ -179,4 +179,23 @@ theorem start_budget (k : KaniLength) {l net mixer reads l1}
   unfold length.start_keeps_budget at hb
   simpa [hs, start_val, hc, hl1] using hb
 
+/-- What the length harnesses also prove (`related_runs`, asserted beside
+the budget): a related pair's netlist is in mode 3, its mode 3 not
+stopped. -/
+def KaniRuns : Prop :=
+  ∀ l net g, related l net g = ok true → related_runs l net g = ok true
+
+/-- A related pair's netlist has not stopped mode 3: the dot that stops it
+leaves the pair `Ended`, not related. -/
+theorem related_stop (k : KaniRuns) {l net g} (h : related l net g = ok true) :
+    NetPipeline.stop_mode3 net = ok false := by
+  have hr := k l net g h
+  unfold related_runs at hr
+  rw [related_rbp h, bind_ok] at hr
+  obtain ⟨b1, hb1, hr⟩ := bind_eq_ok hr
+  simp only [Result.ok.injEq, Bool.not_true, Bool.false_or, Bool.not_eq_true',
+    decide_eq_true_eq] at hr
+  rw [hb1]
+  cases b1 <;> simp_all
+
 end ceres_core.mode3

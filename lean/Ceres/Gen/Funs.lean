@@ -9077,7 +9077,7 @@ def ppu.display.background.relation.length.pending
       ppu.display.background.relation.length.to_push pace.bg
 
 /-- [ceres_core::ppu::display::background::relation::objects_fit]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 462:0-464:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 469:0-471:1 -/
 def ppu.display.background.relation.objects_fit
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok ((l.pace.objs.count <= l.pace.objs.found) && (l.pace.objs.found <=
@@ -9901,7 +9901,7 @@ def ppu.display.fifo.Fifo.sound
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::shaped]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 451:0-459:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 458:0-466:1 -/
 def ppu.display.background.relation.shaped
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -12498,6 +12498,18 @@ def ppu.display.background.relation.step_agrees
       let b7 ← ppu.display.background.relation.related l1 net2 g1
       ok (((¬ stopped_early) && (¬ b6)) && b7, l1, net2)
   else ok (true, l, net)
+
+/-- [ceres_core::ppu::display::background::relation::related_runs]:
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 448:0-450:1 -/
+def ppu.display.background.relation.related_runs
+  (l : ppu.display.background.relation.Mode3Loop)
+  (net : ceres_netlist.render_edge.NetPipeline)
+  (g : ppu.display.background.relation.ghost.Ghost) :
+  Result Bool
+  := do
+  let b ← ppu.display.background.relation.related_but_pipeline l net g
+  let b1 ← ceres_netlist.render_edge.NetPipeline.stop_mode3 net
+  ok ((¬ b) || (¬ b1))
 
 /-- [ceres_core::ppu::display::background::relation::rest::COUNT_MAX]
     Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 49:0-49:24 -/
