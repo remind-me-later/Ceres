@@ -9,11 +9,13 @@
 //! there and sleeps two dots (`OamScanNext`): at a dot from `h`, `h` odd,
 //! the PPU is at `OamScanObject`, its sleep ending in this dot if the model
 //! reads in it (`h` 1 mod 4, sprite `(h + 3) / 4`) or in the next
-//! (sprite `(h + 5) / 4`), the LCD timing's clock at `h`. The PPU holds of
-//! the model its latches' Y, the sprites read, and the first ten on the
-//! line: the model in OAM's order, the PPU sorted as mode 3 takes them,
-//! which is the model's inserted in order (`ObjectSearch::consider`), with
-//! their X and Y from OAM (`scan_pace`).
+//! (sprite `(h + 5) / 4`), the LCD timing's clock a half dot behind `h`
+//! (`timing_at`: the model's half dot is the clock's in the dot's first
+//! unit, where the search reads). The PPU holds of the model its latches'
+//! Y, the sprites read, and the first ten on the line: the model in OAM's
+//! order, the PPU sorted as mode 3 takes them, which is the model's
+//! inserted in order (`ObjectSearch::consider`), with their X and Y from
+//! OAM (`scan_pace`).
 //!
 //! The dot is three parts, as `run_display` runs them and as the mode 3
 //! glue's: the first unit up to the state machine (`scan_start_agrees`),
@@ -77,13 +79,15 @@ pub(crate) fn line_of(dmg: &Ppu) -> Line {
     }
 }
 
-/// The LCD timing's clock at the model's half dot `h` (from the line
-/// before's last dots).
+/// The LCD timing's clock at a dot's start from the model's half dot `h`
+/// (from the line before's last dots): a half dot behind it, for the model's
+/// half dot is the clock's in the dot's first unit, after the LCD timing's
+/// own, where the search reads (and where `LineEnd`'s step resyncs it).
 pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
     if (h < -8) | (h > 163) {
         return false;
     }
-    dmg.d.timing.position().half_dot == (h + 2 * LINE_LENGTH) % (2 * LINE_LENGTH)
+    dmg.d.timing.position().half_dot == (h - 1 + 2 * LINE_LENGTH) % (2 * LINE_LENGTH)
 }
 
 /// What the line holds ready for mode 3 through the scan, which leaves it

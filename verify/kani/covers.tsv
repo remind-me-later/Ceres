@@ -105,6 +105,14 @@ ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::
 ppu::display::glue::proofs::glue_drawn_machine	55d440ab0cbf6ce6	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
 ppu::display::glue::proofs::glue_drawn_rest	fae429863303efc7	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
 ppu::display::glue::proofs::glue_drawn_start	8f16638193540fb3	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
+ppu::display::glue::proofs::glue_hblank_hdma	700e55ca5cb91100	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_lead	e30ffa8247f27f98	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_line_end	2cdc1c5ab01e995f	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_ly	8299e2ab6630c674	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_next_line	fc1c289ceb6493eb	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_oam_lock	cbd8167e96764ea3	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_scan_start	d2b743787fbf36c8	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_unlock	c25fe278503a1cc1	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
@@ -132,15 +140,15 @@ ppu::display::glue::proofs::glue_machine_wait	1bc42855f8a50452	ppu::display::glu
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_scan_machine	905364278935dc55	ppu::display::glue::proofs::scan_machine_with	a read with room for one more	SATISFIED
-ppu::display::glue::proofs::glue_scan_rest	014aa7a9379bb466	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	6048c37909f3d3f8	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	6048c37909f3d3f8	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED
-ppu::display::glue::proofs::glue_scan_tail_153	23a530a9d2a7696f	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
-ppu::display::glue::proofs::glue_scan_tail_155	2c0871f1ea3919d2	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
-ppu::display::glue::proofs::glue_scan_tail_157	f6a983a8cbfe3617	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
-ppu::display::glue::proofs::glue_scan_tail_159	ee5fc143b982dec1	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
-ppu::display::glue::proofs::glue_scan_tail_161	3d68424337635e9b	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
+ppu::display::glue::proofs::glue_scan_machine	6d12d09aed0e50e4	ppu::display::glue::proofs::scan_machine_with	a read with room for one more	SATISFIED
+ppu::display::glue::proofs::glue_scan_rest	9abe9606c87dc596	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	284b31423947b548	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	284b31423947b548	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED
+ppu::display::glue::proofs::glue_scan_tail_153	70906ad98370a144	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
+ppu::display::glue::proofs::glue_scan_tail_155	e5f685dd7d6755f8	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
+ppu::display::glue::proofs::glue_scan_tail_157	6d384385b9c67cbd	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
+ppu::display::glue::proofs::glue_scan_tail_159	7fed96da7c3d213c	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
+ppu::display::glue::proofs::glue_scan_tail_161	06c26d880f5e4567	ppu::display::glue::proofs::tail_with	a dot of the scan's end	SATISFIED
 ppu::display::glue::proofs::glue_unit_rest	a0a583f052e44006	ppu::display::glue::proofs::glue_unit_rest	WY matches after the state machine	SATISFIED
 ppu::display::glue::proofs::glue_unit_start	fc9d1345e210ce87	ppu::display::glue::proofs::glue_unit_start	WY matches before the state machine	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	a DMA that ends in the scan	SATISFIED

@@ -18,7 +18,9 @@
 use {
     super::{
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
-        drawn_start_agrees, first_dot, machine_agrees, machine_from,
+        drawn_start_agrees, first_dot,
+        hblank::{hblank_agrees, hblank_from},
+        machine_agrees, machine_from,
         scan::{
             scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
             scan_start_agrees, scan_start_from, tail_agrees, tail_from,
@@ -573,5 +575,120 @@ scan_stubs! {
     #[kani::unwind(12)]
     fn glue_scan_tail_161() {
         tail_with(161, State::Mode3Start);
+    }
+}
+
+/// A line cut off between mode 3 and the scan (`Mode3Abort`,
+/// `LongLineEnd`), which these dots must not reach: its fill of the line's
+/// rest, a loop over the pixels, which CBMC would otherwise unroll.
+fn no_desync(_: &mut PpuCore) {
+    panic!("the line cut off between mode 3 and the scan")
+}
+
+/// What the dots from mode 3's end to the scan must not reach: mode 3's
+/// loop and end, VBlank, line 153, the first line (`proofs`' stubs) and a
+/// cut line (`no_desync`);
+/// reaching one fails the harness.
+macro_rules! hblank_stubs {
+    ($(#[$attr:meta])* fn $name:ident() $body:block) => {
+        $(#[$attr])*
+        #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
+        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
+        #[kani::stub(Ppu::vblank, crate::ppu::display::proofs::no_vblank)]
+        #[kani::stub(Ppu::line_153, crate::ppu::display::proofs::no_other_line)]
+        #[kani::stub(Ppu::first_line, crate::ppu::display::proofs::no_other_line)]
+        fn $name() $body
+    };
+}
+
+/// A dot from mode 3's end to the scan's first read, the state machine in
+/// `state` (set: CBMC would otherwise run its other arms).
+fn hblank_in(state: State) {
+    let mut ppu = any_scan_dmg();
+    ppu.pace.state = state;
+    kani::assume(hblank_from(&ppu));
+    kani::cover!(true, "a dot between mode 3 and the scan");
+    let (ok, _) = hblank_agrees(ppu, kani::any());
+    assert!(ok, "the dot leaves another state");
+}
+
+hblank_stubs! {
+    /// `HBlankHdma`'s sleep and step.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_hdma() {
+        hblank_in(State::HBlankHdma);
+    }
+}
+
+hblank_stubs! {
+    /// `HBlankPalettesUnlock`'s sleep and step, to the line's end.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_unlock() {
+        hblank_in(State::HBlankPalettesUnlock);
+    }
+}
+
+hblank_stubs! {
+    /// The sleep to the line's end, and `LineEnd`'s step.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_line_end() {
+        hblank_in(State::LineEnd);
+    }
+}
+
+hblank_stubs! {
+    /// `NextLine`'s step, the next line's start.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_next_line() {
+        hblank_in(State::NextLine);
+    }
+}
+
+hblank_stubs! {
+    /// `LineOamWriteLock`'s step.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_oam_lock() {
+        hblank_in(State::LineOamWriteLock);
+    }
+}
+
+hblank_stubs! {
+    /// `LineLy`'s step.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_ly() {
+        hblank_in(State::LineLy);
+    }
+}
+
+hblank_stubs! {
+    /// `OamScanStart`'s step, the search's start.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_scan_start() {
+        hblank_in(State::OamScanStart);
+    }
+}
+
+hblank_stubs! {
+    /// The search's first wait, to its first read.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_hblank_lead() {
+        hblank_in(State::OamScanObject);
     }
 }
