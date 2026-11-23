@@ -459,7 +459,7 @@ structure ceres_netlist.timer.NetTimer where
   enable_race_counts : Bool
 
 /-- [ceres_core::interrupts::Interrupts]
-    Source: 'ceres-core/src/interrupts/mod.rs', lines 18:0-24:1 -/
+    Source: 'ceres-core/src/interrupts/mod.rs', lines 19:0-25:1 -/
 structure interrupts.Interrupts where
   ie : Std.U8
   ifr : Std.U8
@@ -1133,7 +1133,7 @@ structure ppu.display.fifo.PixelOut where
   obj : Option ppu.display.fifo.ObjPixel
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 202:0-207:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 208:0-213:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

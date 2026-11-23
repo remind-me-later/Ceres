@@ -34,27 +34,27 @@ open ceres_core.ppu.display.glue
 step in nine harnesses: one per sleep of the loop, and two for its first
 dot, the window off or armed; `machine_from` takes those and no other). -/
 def KaniGlue : Prop :=
-  (∀ ppu, unit_start_from ppu = ok true → ∃ p, unit_start_agrees ppu = ok (true, p)) ∧
-  (∀ ppu, machine_from ppu = ok true → ∃ p, machine_agrees ppu = ok (true, p)) ∧
-  (∀ ppu, unit_rest_from ppu = ok true → ∃ p, unit_rest_agrees ppu = ok (true, p))
+  (∀ ppu ints, unit_start_from ppu = ok true → ∃ p, unit_start_agrees ppu ints = ok (true, p)) ∧
+  (∀ ppu ints, machine_from ppu = ok true → ∃ p, machine_agrees ppu ints = ok (true, p)) ∧
+  (∀ ppu ints, unit_rest_from ppu = ok true → ∃ p, unit_rest_agrees ppu ints = ok (true, p))
 
 /-- The dot's first unit, up to the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) :
-    ∃ p, unit_start_agrees ppu = ok (true, p) :=
-  kani.1 ppu h
+theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints) :
+    ∃ p, unit_start_agrees ppu ints = ok (true, p) :=
+  kani.1 ppu ints h
 
 /-- The state machine's step against the loop's dot. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) :
-    ∃ p, machine_agrees ppu = ok (true, p) :=
-  kani.2.1 ppu h
+theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints) :
+    ∃ p, machine_agrees ppu ints = ok (true, p) :=
+  kani.2.1 ppu ints h
 
 /-- The dot's rest, after the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) :
-    ∃ p, unit_rest_agrees ppu = ok (true, p) :=
-  kani.2.2 ppu h
+theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) (ints) :
+    ∃ p, unit_rest_agrees ppu ints = ok (true, p) :=
+  kani.2.2 ppu ints h
 
 end ceres_core.glue

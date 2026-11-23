@@ -27,8 +27,9 @@ blocks (`Mode3InLine`):
   other units around the loop (the WY unit's counters change in every
   dot, which the loop never reads), and ends the line as the loop draws
   it (`ppu::display::glue`, Kani's `glue_*`, stated as
-  `Ceres/Bisim/Glue.lean`'s `KaniGlue`). The dot gives whether mode 3
-  ended (`endN`).
+  `Ceres/Bisim/Glue.lean`'s `KaniGlue`, and put together into the
+  PPU's dot in `Ceres/Bisim/GlueDot.lean`'s `ppu_dot`). The dot gives
+  whether mode 3 ended (`endN`).
 - `hI`: related dot inputs make the same mode 3 input (the mixer's SCX,
   the two edges' inputs; the scan's Ys are the netlist's alone; ceres's
   reads are its own).

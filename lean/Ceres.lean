@@ -13,4 +13,6 @@ import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
 import Ceres.Bisim.Glue
+import Ceres.Bisim.GlueEq
+import Ceres.Bisim.GlueDot
 import Ceres.Axioms

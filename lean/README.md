@@ -147,6 +147,17 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   memories at power-on and mode 3's hooks stubbed
   (`glue-memories-through-hooks`, `glue-stubs-cover-hooks`); it is what
   `Sketch/DmgMode3.lean`'s `Mode3InLine` takes of ceres's dot.
+- `Ceres/Bisim/GlueEq.lean`: the glue's comparisons (`same`, `same_registers`,
+  and the derived `PartialEq`s under them, arrays and enums included) hold
+  only of equal values, so what Kani's claims compare is equality.
+- `Ceres/Bisim/GlueDot.lean`: `KaniGlue`'s parts put together into the PPU's
+  dot, `run_display` twice (`ppuDot`): each part holds only where it leaves
+  the next part's start, so from a dot's start (`unit_start_from`) the dot
+  either matches WY (`WyMatched`, the known difference) or leaves the loop
+  the PPU holds as `loop_dot` leaves it, on the reads the PPU made
+  (`DotReads`), with the registers the loop reads as they were (`ppu_dot`).
+  This is ceres's side of `Mode3InLine`'s `hC` and `hCs`; the netlist's
+  line, and the dot's start held from one dot to the next, are still open.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
