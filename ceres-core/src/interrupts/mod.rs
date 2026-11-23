@@ -15,6 +15,7 @@ pub(crate) const INT_MASK: u8 = 0x1F;
 pub(crate) const INT_VECTOR_BASE: u16 = 0x40;
 
 #[derive(Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(crate) struct Interrupts {
     ie: u8,
     ifr: u8,

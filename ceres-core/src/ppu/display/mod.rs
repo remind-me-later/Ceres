@@ -361,7 +361,9 @@ impl Ppu {
 
         self.d.half_dot = !self.d.half_dot;
         if self.d.half_dot || cut {
-            self.d.line_clock += 1;
+            // Wrapping, as a release build does: only the traces and
+            // `set_position` read it.
+            self.d.line_clock = self.d.line_clock.wrapping_add(1);
             if count_down(&mut self.d.hblank_hdma_delay) {
                 self.d.hblank_hdma_edge = true;
             }

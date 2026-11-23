@@ -370,7 +370,7 @@ pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
 /// the window (`in_lead`); at 1 the window starts in the lead-in a pixel
 /// before the netlist's fine scroll matches (`window_starting`); at 166 the
 /// WX 166 glitch ends mode 3 early (`locks-with-wx-166-glitch`).
-const LAST_WX: u8 = 165;
+pub(in crate::ppu::display) const LAST_WX: u8 = 165;
 
 /// Ceres's window check compares WX with its position plus this.
 const WX_AHEAD: i16 = 7;

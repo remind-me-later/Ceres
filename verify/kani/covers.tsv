@@ -102,35 +102,35 @@ ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::displ
 ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
 ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
 ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::display::background::bisim::netlist_window_unmatched	the window on, WY not matched	SATISFIED
-ppu::display::glue::proofs::glue_machine_attributes	d3f0aed7e3cd1a96	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
-ppu::display::glue::proofs::glue_machine_attributes	d3f0aed7e3cd1a96	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_attributes	d3f0aed7e3cd1a96	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_fetch	a9b0800964eafbae	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
-ppu::display::glue::proofs::glue_machine_fetch	a9b0800964eafbae	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_fetch	a9b0800964eafbae	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_high	f1fbda41667d2c64	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_high	f1fbda41667d2c64	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_high	f1fbda41667d2c64	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_low	1caeea88c1f57234	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_low	1caeea88c1f57234	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_low	1caeea88c1f57234	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_pixel	eac1309ae4dfc0d9	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_pixel	eac1309ae4dfc0d9	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
-ppu::display::glue::proofs::glue_machine_pixel	eac1309ae4dfc0d9	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_start_armed	fe2f1a59bac86da6	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_start_armed	fe2f1a59bac86da6	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_start_armed	fe2f1a59bac86da6	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_start_off	ad378e2a0342fd93	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_start_off	ad378e2a0342fd93	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_start_off	ad378e2a0342fd93	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_wait	a9bfba5e9f1b17d7	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_wait	a9bfba5e9f1b17d7	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_wait	a9bfba5e9f1b17d7	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_window	ab839743d28c11b2	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
-ppu::display::glue::proofs::glue_machine_window	ab839743d28c11b2	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
-ppu::display::glue::proofs::glue_machine_window	ab839743d28c11b2	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_unit_rest	60a60e5861f96a12	ppu::display::glue::proofs::glue_unit_rest	WY matches after the state machine	SATISFIED
-ppu::display::glue::proofs::glue_unit_start	f13dab046e6a1300	ppu::display::glue::proofs::glue_unit_start	WY matches before the state machine	SATISFIED
+ppu::display::glue::proofs::glue_machine_attributes	6ab88e681ea3a291	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
+ppu::display::glue::proofs::glue_machine_attributes	6ab88e681ea3a291	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_attributes	6ab88e681ea3a291	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_fetch	952c86d4f5cd21bb	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
+ppu::display::glue::proofs::glue_machine_fetch	952c86d4f5cd21bb	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_fetch	952c86d4f5cd21bb	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_high	ee50a5d83a9beed9	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_high	ee50a5d83a9beed9	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_high	ee50a5d83a9beed9	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_low	7b91048304d396c4	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_low	7b91048304d396c4	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_low	7b91048304d396c4	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_pixel	88ccce77d6685e2b	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_pixel	88ccce77d6685e2b	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_pixel	88ccce77d6685e2b	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_start_armed	bfab36d8dbb32661	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_start_armed	bfab36d8dbb32661	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_start_armed	bfab36d8dbb32661	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_start_off	9cea6adf85553384	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_start_off	9cea6adf85553384	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_start_off	9cea6adf85553384	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_wait	10dce069173ad7d7	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_wait	10dce069173ad7d7	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_wait	10dce069173ad7d7	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_window	51775c9706f647de	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
+ppu::display::glue::proofs::glue_machine_window	51775c9706f647de	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_window	51775c9706f647de	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_unit_rest	ce517e6596cca0fc	ppu::display::glue::proofs::glue_unit_rest	WY matches after the state machine	SATISFIED
+ppu::display::glue::proofs::glue_unit_start	1f281cf8b6a59686	ppu::display::glue::proofs::glue_unit_start	WY matches before the state machine	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	a DMA that ends in the scan	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	a DMA that starts in the scan, ten sprites	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	9a0cfaa64b69fbbb	ppu::display::objects::bisim::netlist_scan_dma	the CPU halts during the scan	SATISFIED
@@ -142,13 +142,13 @@ ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::displ
 ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::display::objects::bisim::netlist_scan_selection	three sprites on the line	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the first save	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the scan	SATISFIED
-ppu::display::proofs::background_rests_between_lines	85d5a7a87f823828	ppu::display::proofs::background_rests_between_lines	mode 3 ended	SATISFIED
-ppu::display::proofs::background_rests_between_lines	85d5a7a87f823828	ppu::display::proofs::background_rests_between_lines	the loop starts next	SATISFIED
-ppu::display::proofs::background_rests_between_lines	85d5a7a87f823828	ppu::display::proofs::background_rests_between_lines	the next line	SATISFIED
-ppu::display::proofs::background_rests_between_lines	85d5a7a87f823828	ppu::display::proofs::background_rests_between_lines	the scan	SATISFIED
-ppu::display::proofs::background_rests_between_lines	85d5a7a87f823828	ppu::display::proofs::background_rests_between_lines	the scan's end	SATISFIED
-ppu::display::proofs::window_rests_between_lines	9a8edce99b5d94c7	ppu::display::proofs::window_rests_between_lines	WY matches the line	SATISFIED
-ppu::display::proofs::window_rests_between_lines	9a8edce99b5d94c7	ppu::display::proofs::window_rests_between_lines	the next line starts	SATISFIED
+ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	mode 3 ended	SATISFIED
+ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the loop starts next	SATISFIED
+ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the next line	SATISFIED
+ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the scan	SATISFIED
+ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the scan's end	SATISFIED
+ppu::display::proofs::window_rests_between_lines	6bfd6a3916396e8b	ppu::display::proofs::window_rests_between_lines	WY matches the line	SATISFIED
+ppu::display::proofs::window_rests_between_lines	6bfd6a3916396e8b	ppu::display::proofs::window_rests_between_lines	the next line starts	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	LY reads 0 in line 153	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	a STAT read sees LY = LYC	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	a STAT write raises the line with the LCD off	SATISFIED

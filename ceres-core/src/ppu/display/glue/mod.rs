@@ -19,8 +19,11 @@
 //! one before leaves (its `_from`), with the registers they read: the first
 //! unit up to the state machine (`unit_start_agrees`), the state machine's
 //! step against the loop's dot (`machine_agrees`), and the rest of the dot
-//! (`unit_rest_agrees`). Each gives whether it holds and the PPU after. The
-//! dot differs from the loop's in:
+//! (`unit_rest_agrees`). Each gives whether it holds and the PPU after; the
+//! first two hold only where they leave what the next part starts from, so
+//! the three put together are the dot (lean/'s `Ceres/Bisim/GlueDot.lean`). Each takes
+//! any interrupts: the PPU only requests them. The dot differs from the
+//! loop's in:
 //!
 //! - The WY unit's counters (`wy_units`, `wy_check_scheduled`), which it
 //!   runs in every unit and the loop never reads: `loop_of` leaves them
@@ -73,14 +76,20 @@
 
 use {
     super::{
-        LINE_LENGTH, LINES, MODE2_LENGTH, Pace, State,
-        background::relation::{Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit},
+        LINES, MODE2_LENGTH, Pace, State,
+        background::relation::{
+            LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit,
+        },
         fetcher::Fetcher,
         mode3::Mode3Ppu as _,
         objects::ObjectSearch,
         window::Window,
     },
-    crate::{CgbMode, Model, interrupts::Interrupts, ppu::Ppu},
+    crate::{
+        CgbMode, Model,
+        interrupts::Interrupts,
+        ppu::{LCDC_WIN_EN_B, Ppu},
+    },
 };
 
 #[cfg(kani)]
@@ -270,11 +279,11 @@ pub(crate) const fn after_step(pace: &Pace) -> bool {
 
 /// A DMG's PPU on a line of mode 3, the line no longer than `longest`: a
 /// DMG-B in DMG mode at single speed (as `tick_t_cycle` gives the display),
-/// the LCD on, on a visible line (its clock in the frame, its dots counted
-/// from the line's start, line 153's compare not pending), the flags the
-/// mode 3 relation holds clear
-/// (`window_agrees`, `related_but_pipeline`, as `background::bisim::any_loop`
-/// takes them), and the objects and the FIFO in the shapes the loop takes
+/// the LCD on, on a visible line (its clock in the frame, line 153's compare
+/// not pending), the window enabled only up to WX 165 (`LAST_WX`), the
+/// flags the mode 3 relation holds clear (`window_agrees`,
+/// `related_but_pipeline`, as `background::bisim::any_loop` takes them), and
+/// the objects and the FIFO in the shapes the loop takes
 /// (`relation::shaped`).
 pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
     let pace = &dmg.pace;
@@ -285,9 +294,6 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
         & (dmg.lcdc & 0x80 != 0)
         & (dmg.d.current_line < LINES)
         & dmg.d.timing.sound()
-        // Dots since the line began.
-        & (dmg.d.line_clock >= 0)
-        & (dmg.d.line_clock < LINE_LENGTH)
         // Set on line 153 alone, and cleared in the unit after.
         & !dmg.d.line153_compare_pending
         & !pace.object_fetch_aborted
@@ -301,36 +307,45 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
         & (pace.cfl <= longest)
         & (w.wy_units <= 7)
         & (w.tile_x <= 0x1F)
+        // The window on only where mode 3's relation takes it: at WX 166
+        // its glitch ends mode 3 early (`locks-with-wx-166-glitch`).
+        & ((dmg.lcdc & LCDC_WIN_EN_B == 0) | (dmg.wx <= LAST_WX))
         & pace.bg.fifo.sound()
         & objects_fit(&loop_of(dmg))
 }
 
-/// What a dot's first unit starts from: the loop between two of its dots,
-/// or at its first.
+/// A dot's start: the loop between two of its dots, an object's fetch of
+/// the nearest left (`relation::objects_ok`), or at its first.
+fn at_dot(dmg: &Ppu) -> bool {
+    let fetching = !matches!(dmg.pace.state, State::Mode3Pixel | State::Mode3WindowDelay);
+    let in_loop = in_loop(&dmg.pace) & (!fetching | (dmg.pace.objs.count >= 1));
+    in_line(dmg, LONGEST_LINE) & (in_loop | first_dot(dmg))
+}
+
+/// What a dot's first unit starts from: a dot's start, the dot not begun.
 pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
-    in_line(dmg, LONGEST_LINE) & !dmg.d.half_dot & (in_loop(&dmg.pace) | first_dot(dmg))
+    at_dot(dmg) & !dmg.d.half_dot
 }
 
 /// The dot's first unit up to the state machine (`Ppu::unit_start`): the
-/// state machine runs, and what the loop has of the PPU and the registers
-/// are as they were, unless WY matched (line 0's match decided afresh).
-pub(crate) fn unit_start_agrees(mut dmg: Ppu) -> (bool, Ppu) {
+/// state machine runs, from what it takes (`machine_from`), and what the
+/// loop has of the PPU and the registers are as they were, unless WY
+/// matched (line 0's match decided afresh).
+pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
-    let mut ints = Interrupts::default();
     let runs = dmg.unit_start(&mut ints);
     let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
-    let kept = same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
+    let kept = same(&before, &loop_of(&dmg))
+        & same_registers(&registers(&dmg), &regs)
+        & machine_from(&dmg);
     (runs & dmg.d.half_dot & (matched | kept), dmg)
 }
 
 /// What the state machine's step starts from: the dot's first unit (its
-/// first half) run, from the loop between two of its dots, an object's
-/// fetch of the nearest left (`relation::objects_ok`), or at its first.
+/// first half) run, from a dot's start.
 pub(crate) fn machine_from(dmg: &Ppu) -> bool {
-    let fetching = !matches!(dmg.pace.state, State::Mode3Pixel | State::Mode3WindowDelay);
-    let in_loop = in_loop(&dmg.pace) & (!fetching | (dmg.pace.objs.count >= 1));
-    in_line(dmg, LONGEST_LINE) & dmg.d.half_dot & (in_loop | first_dot(dmg))
+    at_dot(dmg) & dmg.d.half_dot
 }
 
 /// What `Ppu::mode3_done` does to the loop as it ends the line on `line`.
@@ -344,41 +359,50 @@ const fn line_done(l: &mut Mode3Loop, line: u8) {
     l.pace.window.line_done(false, l.wx);
 }
 
-/// The state machine's step (`Ppu::step_state_machine`) in the dot's first
-/// unit, against the loop's dot: the same, or, the line drawn, the same
-/// once `line_done` ends it; leaving the registers, and a state the dot's
-/// rest takes (`unit_rest_from`), the line as many dots longer as it
-/// sleeps.
-pub(crate) fn machine_agrees(mut dmg: Ppu) -> (bool, Ppu) {
-    let mut l = loop_of(&dmg);
-    let before = dmg.d.fetcher.clone();
-    let regs = registers(&dmg);
-    let cfl = dmg.pace.cfl;
-    let first = matches!(dmg.pace.state, State::Mode3Start);
-    let mut ints = Interrupts::default();
-    dmg.step_state_machine(&mut ints);
-    // The push is the dot's first step, and writes `sel_glitch_data`
-    // alone; a read, which ends the dot, leaves the fetcher the read's. So
-    // the fetcher after the push is the one before the dot with the push's
-    // byte, which the dot keeps unless it reads (and then the loop takes
-    // the read's fetcher whole).
-    let reads = Reads {
-        read: dmg.d.fetcher.clone(),
+/// The reads the PPU's state machine made in a dot, from the fetcher
+/// before and after it. The push is the dot's first step, and writes
+/// `sel_glitch_data` alone; a read, which ends the dot, leaves the fetcher
+/// the read's. So the fetcher after the push is the one before the dot
+/// with the push's byte, which the dot keeps unless it reads (and then the
+/// loop takes the read's fetcher whole).
+pub(crate) fn reads_of(before: &Fetcher, after: &Fetcher) -> Reads {
+    Reads {
+        read: after.clone(),
         pushed: Fetcher {
-            sel_glitch_data: dmg.d.fetcher.sel_glitch_data,
-            ..before
+            sel_glitch_data: after.sel_glitch_data,
+            ..before.clone()
         },
-    };
+    }
+}
+
+/// The loop's dot (its first, if `first`) on the PPU's reads, and, the
+/// line drawn, the end of the line `line` (`line_done`).
+pub(crate) fn loop_dot(mut l: Mode3Loop, first: bool, reads: Reads, line: u8) -> Mode3Loop {
     if first {
         ceres_first_dot(&mut l, reads);
     } else {
         ceres_dot(&mut l, reads);
     }
     if matches!(l.pace.state, State::HBlankStart) {
-        line_done(&mut l, regs.line);
+        line_done(&mut l, line);
     }
+    l
+}
+
+/// The state machine's step (`Ppu::step_state_machine`) in the dot's first
+/// unit, against the loop's dot (`loop_dot`): the same, leaving the
+/// registers, and a state the dot's rest takes (`unit_rest_from`), the line
+/// as many dots longer as it sleeps.
+pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let l = loop_of(&dmg);
+    let before = dmg.d.fetcher.clone();
+    let regs = registers(&dmg);
+    let cfl = dmg.pace.cfl;
+    let first = matches!(dmg.pace.state, State::Mode3Start);
+    dmg.step_state_machine(&mut ints);
+    let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
-    let ok = agrees & after_step(&dmg.pace) && (dmg.pace.cfl - dmg.pace.wait <= cfl);
+    let ok = agrees & unit_rest_from(&dmg) && (dmg.pace.cfl - dmg.pace.wait <= cfl);
     (ok, dmg)
 }
 
@@ -392,10 +416,9 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
 /// The dot's rest after the state machine's step (`Ppu::unit_end`, then
 /// the second unit, which runs no state machine): what the loop has of the
 /// PPU and the registers are as they were, unless WY matched.
-pub(crate) fn unit_rest_agrees(mut dmg: Ppu) -> (bool, Ppu) {
+pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
-    let mut ints = Interrupts::default();
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();

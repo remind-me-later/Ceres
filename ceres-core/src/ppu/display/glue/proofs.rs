@@ -12,7 +12,8 @@
 //! on the core alone (a pixel's mixing, the fill of the line's rest as
 //! `mode3_done` ends it) is left out of the state machine's step: the
 //! hooks get the pace as `&Pace` (`mode3-hooks-keep-pace`), and that work
-//! writes neither the fetcher nor the registers.
+//! writes neither the fetcher nor the registers. The interrupts each part takes
+//! are any: the PPU only requests, and so never reads them.
 
 use {
     super::{
@@ -127,7 +128,7 @@ fn glue_unit_start() {
     let ppu = any_dmg();
     kani::assume(unit_start_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_start_agrees(ppu);
+    let (ok, after) = unit_start_agrees(ppu, kani::any());
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches before the state machine"
@@ -146,7 +147,7 @@ fn machine_in(state: State, ends: bool) {
 }
 
 fn machine_holds(ppu: Ppu, ends: bool) {
-    let (ok, after) = machine_agrees(ppu);
+    let (ok, after) = machine_agrees(ppu, kani::any());
     let drawn = matches!(after.pace.state, State::HBlankStart);
     if ends {
         kani::cover!(drawn, "the line drawn");
@@ -320,7 +321,7 @@ fn glue_unit_rest() {
     let ppu = any_dmg();
     kani::assume(unit_rest_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_rest_agrees(ppu);
+    let (ok, after) = unit_rest_agrees(ppu, kani::any());
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches after the state machine"
