@@ -1,15 +1,15 @@
 # FF50 reads FF whether or not the boot ROM is mapped, as ceres did.
 # harness: netlist_bus_side
 diff --git a/ceres-core/src/bootrom.rs b/ceres-core/src/bootrom.rs
-index ee1b62d..c704407 100644
+index d8a02a2f..561c13f9 100644
 --- a/ceres-core/src/bootrom.rs
 +++ b/ceres-core/src/bootrom.rs
-@@ -70,7 +70,7 @@ impl Bootrom {
-     // @hw die: YULA YAZA, ZUFA ZADO (the netlist's `boot_rom.vhd`)
-     #[must_use]
-     pub(crate) const fn read_bank(&self) -> u8 {
--        0xFE | !self.is_enabled as u8
-+        0xFF
-     }
+@@ -82,7 +82,7 @@ impl Bootrom {
+ /// FF50 as it reads, with the boot ROM mapped (`enabled`) or not.
+ #[must_use]
+ pub(crate) const fn bank(enabled: bool) -> u8 {
+-    0xFE | !enabled as u8
++    0xFF
+ }
  
-     /// A write of FF50 with bit 0 set unmaps the boot ROM until the next
+ /// Whether a write of `val` to FF50 unmaps the boot ROM.
