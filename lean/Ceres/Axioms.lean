@@ -188,3 +188,21 @@ info: 'ceres_core.glue.next_within' depends on axioms: [propext, Classical.choic
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.next_within
+
+/--
+info: 'ceres_core.mode3.dot_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.mode3.dot_budget
+
+/--
+info: 'ceres_core.glue.drawn_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.drawn_dot
+
+/--
+info: 'ceres_core.glue.next_drawn' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.next_drawn

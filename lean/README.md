@@ -144,7 +144,8 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   related pair within the budget has its line at most 387 dots long and 8
   a restart (`budget_bounds`). With at most seven restarts
   (`lead-in-restarts-few`) the line is short of mode 3's longest, 443 dots
-  (`budget_cfl`, `longest_line`).
+  (`budget_cfl`, `longest_line`), and a dot of the loop keeps the line
+  within its budget, a restart more at most (`dot_budget`).
 - `Ceres/Bisim/Glue.lean`: the PPU's dot against the mode 3 loop's
   (`ceres-core/src/ppu/display/glue`): Kani's glue harnesses together
   (`KaniGlue`) give the dot's three parts, as `run_display` runs them,
@@ -175,7 +176,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   drawn and short of mode 3's longest (`LONGEST_LINE`), the next dot
   starts again from `unit_start_from` (`dot_chains`). The line within its
   budget, the lead-in restarted at most seven times, is short of it
-  (`next_within`, on `Length.lean`).
+  (`next_within`, on `Length.lean`). Once the loop has drawn the line, the
+  PPU's dot (`HBlankStart`'s) runs (`drawn_dot`, on Kani's `KaniDrawn`),
+  which is all HBlank's relation takes of ceres's dot; a related loop that
+  has drawn the line within its budget is where it starts (`next_drawn`).
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the

@@ -1133,7 +1133,7 @@ structure ppu.display.fifo.PixelOut where
   obj : Option ppu.display.fifo.ObjPixel
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 213:0-218:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 216:0-221:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

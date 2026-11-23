@@ -16,7 +16,9 @@ drawn aside), so that, from a dot after which the loop is related to the
 netlist's pipeline, the next dot is the loop's again (`dot_chains`). The
 line is short of mode 3's longest where it is within its budget, the
 lead-in restarted at most seven times (`next_within`, on `Length.lean`'s
-`budget_cfl`).
+`budget_cfl`). Once the loop has drawn
+the line, the PPU's dot runs (`drawn_dot`), from what a dot leaves where
+the loop related to the pipeline has drawn the line (`next_drawn`).
 -/
 
 namespace ceres_core.glue
@@ -154,5 +156,64 @@ theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
     (h7 : r.val ≤ 7) : unit_start_from c = ok true :=
   next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
     (ceres_core.mode3.budget_cfl kL hr hw h7)
+
+/-- The PPU's dot once the loop has drawn the line runs. -/
+-- @assumes glue-memories-through-hooks
+theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints) :
+    ∃ c' ints', ppuDot c ints = ok (c', ints') := by
+  obtain ⟨c1, h1⟩ := kD.1 c ints h
+  unfold drawn_start_agrees at h1
+  obtain ⟨⟨runs, d1, i1⟩, hu1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h1
+  obtain ⟨c2, h2⟩ := kD.2.1 d1 i1 hb1
+  unfold drawn_machine_agrees at h2
+  obtain ⟨⟨d2, i2⟩, hst, h2⟩ := bind_eq_ok h2
+  obtain ⟨b2, hb2, h2⟩ := bind_eq_ok h2
+  simp only [Result.ok.injEq, Prod.mk.injEq] at h2
+  obtain ⟨rfl, rfl⟩ := h2
+  obtain ⟨c3, h3⟩ := kD.2.2 d2 i2 hb2
+  unfold drawn_rest_agrees at h3
+  obtain ⟨d3, he1, h3⟩ := bind_eq_ok h3
+  obtain ⟨⟨runs2, d4, i4⟩, hu2, h3⟩ := bind_eq_ok h3
+  obtain ⟨d5, he2, h3⟩ := bind_eq_ok h3
+  simp only [Result.ok.injEq, Prod.mk.injEq, decide_eq_true_eq, Bool.not_eq_true'] at h3
+  obtain ⟨hr2, rfl⟩ := h3
+  refine ⟨d5, i4, ?_⟩
+  unfold ppuDot ppu.display.Ppu.run_display
+  simp [hu1, hst, he1, hu2, hr2, he2]
+
+/-- What a dot left is the drawn line's dot's start where the loop it
+holds has drawn the line, related to the netlist's pipeline and within its
+budget, the lead-in restarted at most seven times. -/
+-- @assumes lead-in-restarts-few
+theorem next_drawn (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
+    (hd : dot_done c = ok true) (hl : loop_of c = ok l)
+    (hr : ppu.display.background.relation.related l net g = ok true)
+    (hn : l.pace.state = .HBlankStart)
+    (hw : ppu.display.background.relation.length.within_budget l r = ok true)
+    (h7 : r.val ≤ 7) : drawn_from c = ok true := by
+  obtain ⟨hs, hwt, hc⟩ := loop_of_sleep hl
+  have hb := related_between hr
+  have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
+  unfold ppu.display.background.relation.between_dots at hb
+  rw [hn] at hb
+  simp only [Result.ok.injEq, decide_eq_true_eq] at hb
+  unfold dot_done at hd
+  obtain ⟨b, hf, hd⟩ := bind_eq_ok hd
+  obtain ⟨b1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨pc, hpc, hd⟩ := bind_eq_ok hd
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+  subst hpc
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hd
+  obtain ⟨⟨rfl, -⟩, hh⟩ := hd
+  rw [hc] at hcut
+  rw [hwt] at hb
+  rw [hs] at hn
+  unfold drawn_from in_line
+  simp [hf, ceres_core.mode3.longest_line, hn, hb, hh,
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
+  exact hcut
 
 end ceres_core.glue

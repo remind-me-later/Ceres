@@ -113,4 +113,41 @@ theorem budget_cfl (k : KaniLength) {l net g r} (hr : related l net g = ok true)
   simp only [length.RESTART] at v1
   scalar_tac
 
+/-- A `U8` sum's value. -/
+theorem u8_add_val {x y z : U8} (h : x + y = ok z) : z.val = x.val + y.val := by
+  have := UScalar.add_equiv x y
+  simp [h] at this
+  exact this.2.1
+
+/-- A dot of ceres's loop from a related pair within the budget, the line
+not drawn and the lead-in matched as the guard has it, leaves the line
+within the budget, a restart of the lead-in more at most. -/
+theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
+    (hr : related l net g = ok true) (hm : window.lead_in_matches l mixer = ok true)
+    (hw : length.within_budget l r = ok true) (h255 : r.val < 255)
+    (hd : drawn l.pace = ok false)
+    (hl1 : ceres_dot { l with mixer_scx := mixer } reads = ok l1) :
+    ∃ r' : U8, r'.val ≤ r.val + 1 ∧ length.within_budget l1 r' = ok true := by
+  have hb := k.2.1 l net g mixer reads r hr
+  unfold length.dot_keeps_budget at hb
+  have hlt : decide (r < core.num.U8.MAX) = true := by
+    simp only [decide_eq_true_eq]
+    show r.val < (core.num.U8.MAX).val
+    simp [core.num.U8.MAX, U8.rMax]
+    scalar_tac
+  simp only [related_rbp hr, hm, hw, bind_ok, Bool.and_self, hlt, ↓reduceIte, hd,
+    Bool.false_eq_true, hl1] at hb
+  obtain ⟨i, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨i1, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨i2, hi2, hb⟩ := bind_eq_ok hb
+  obtain ⟨i3, hi3, hb⟩ := bind_eq_ok hb
+  refine ⟨i3, ?_, hb⟩
+  simp only [lift, Result.ok.injEq] at hi2
+  have v3 := u8_add_val hi3
+  have : i2.val ≤ 1 := by
+    rw [← hi2]
+    unfold core.convert.num.FromU8Bool.from
+    split <;> simp
+  scalar_tac
+
 end ceres_core.mode3

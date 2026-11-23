@@ -57,4 +57,15 @@ theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok tru
     ∃ p, unit_rest_agrees ppu ints = ok (true, p) :=
   kani.2.2 ppu ints h
 
+/-- What Kani's harnesses of the drawn line's dot prove (`glue_drawn_*`),
+part by part as `KaniGlue`: from a dot's start once the loop has drawn the
+line (`drawn_from`), the dot's first unit runs the state machine,
+`HBlankStart`'s step leaves HBlank's next state, and the rest of the dot
+runs no state machine. -/
+def KaniDrawn : Prop :=
+  (∀ ppu ints, drawn_from ppu = ok true → ∃ p, drawn_start_agrees ppu ints = ok (true, p)) ∧
+  (∀ ppu ints, drawn_machine_from ppu = ok true →
+    ∃ p, drawn_machine_agrees ppu ints = ok (true, p)) ∧
+  (∀ ppu ints, drawn_rest_from ppu = ok true → ∃ p, drawn_rest_agrees ppu ints = ok (true, p))
+
 end ceres_core.glue
