@@ -1439,6 +1439,10 @@ fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
         super::relation::length::budget_bounds(&l, net, g, restarts),
         "the line outgrows its budget's bound"
     );
+    assert!(
+        super::relation::related_runs(&l, net, g),
+        "a related pair's mode 3 has stopped"
+    );
     assert!(super::relation::length::dot_keeps_budget(
         l,
         net,
