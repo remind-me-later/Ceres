@@ -1,4 +1,6 @@
 import Ceres.Bisim.GlueDot
+import Ceres.Bisim.ScanDots
+import Ceres.Bisim.Length
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -14,7 +16,7 @@ hold, each from what the one before leaves. `KaniScanGlue` is that claim.
 Put together (`scan_dot`), the PPU's dot leaves the PPU at the next dot's
 start, the model's dot taken: its read, where it reads, of the Y the PPU's
 search reads (`model_dot`), two half dots on. That is the model's dot,
-`ScanDots.lean`'s `cerScan`, on that Y.
+`ScanDots.lean`'s `cerScan`, on that Y (`model_dot_scan`).
 -/
 
 namespace ceres_core.glue
@@ -76,5 +78,71 @@ theorem scan_next {p : ppu.Ppu} {c : CeresSide} {h : I32} (hs : scan_at p c h = 
   rw [hs]
   simp only [bind_ok, Result.ok.injEq, Bool.true_and, decide_eq_true_eq]
   scalar_tac
+
+open ceres_core.scan (cerScan reads spec_ok_exists)
+
+/-- The Y the PPU's search reads, its index's sprite's. -/
+def scanY (p : ppu.Ppu) : Result U8 := do
+  let i1 ← lift (core.convert.num.FromU16U8.from p.pace.objs.index)
+  let i2 ← i1 * ppu.oam.Oam.ENTRY_SIZE
+  let i3 ← i2 + ppu.oam.Oam.ENTRY_Y
+  ppu.display.objects.PpuCore.oam_read p.core i3
+
+/-- The glue's model dot is the scan model's dot (`ScanDots.lean`'s
+`cerScan`), on the Y the PPU's search reads, any second. -/
+theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
+    (hm : model_dot p c h = ok c') (hl : line_of p = ok L) (hy : scanY p = ok y)
+    (hr : -3 ≤ h.val ∧ h.val ≤ 151) (y2 : U8) :
+    ∃ h2, cerScan L (c, h) (y, y2) = ok ((), (c', h2)) ∧ h + 2#i32 = ok h2 := by
+  obtain ⟨h2, hh2, hh2v⟩ := spec_ok_exists
+    (IScalar.add_spec (x := h) (y := 2#i32) (by scalar_tac) (by scalar_tac))
+  refine ⟨h2, ?_, hh2⟩
+  unfold model_dot at hm
+  obtain ⟨i, hi, hm⟩ := bind_eq_ok hm
+  obtain ⟨i1, hi1, hm⟩ := bind_eq_ok hm
+  have vi := ceres_core.mode3.i32_add_val hi
+  obtain ⟨z, hz, hzv⟩ := spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  rw [hi1] at hz
+  obtain rfl := Result.ok_injective hz
+  have ht : Int.tmod (i.val) 4 = (h.val + 4) % 4 := by
+    rw [vi]
+    exact Int.tmod_eq_emod_of_nonneg (by simp; omega)
+  simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv
+  rw [ht] at hzv
+  have hrd : reads h = decide (i1 = 1#i32) := by
+    simp only [reads, decide_eq_decide]
+    constructor
+    · rintro ⟨h1, -, -⟩
+      apply IScalar.eq_of_val_eq
+      simp only [hzv, vi]
+      simp
+      omega
+    · intro h1
+      have := congrArg IScalar.val h1
+      simp only [hzv, vi] at this
+      simp at this
+      omega
+  unfold cerScan
+  by_cases hb : i1 = 1#i32
+  · simp only [hb, ↓reduceIte] at hm
+    obtain ⟨pc, hpc, hm⟩ := bind_eq_ok hm
+    simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+    subst hpc
+    obtain ⟨a1, ha1, hm⟩ := bind_eq_ok hm
+    obtain ⟨a2, ha2, hm⟩ := bind_eq_ok hm
+    obtain ⟨a3, ha3, hm⟩ := bind_eq_ok hm
+    obtain ⟨y', hy', hm⟩ := bind_eq_ok hm
+    obtain ⟨L', hl', hm⟩ := bind_eq_ok hm
+    have hyy : y' = y := by
+      unfold scanY at hy
+      simp only [ha1, ha2, ha3, bind_ok] at hy
+      exact Result.ok_injective (hy'.symm.trans hy)
+    rw [hl] at hl'
+    obtain rfl := Result.ok_injective hl'
+    subst hyy
+    simp [hrd, hb, hm, hh2]
+  · simp only [hb, ↓reduceIte, Result.ok.injEq] at hm
+    subst hm
+    simp [hrd, hb, hh2]
 
 end ceres_core.glue

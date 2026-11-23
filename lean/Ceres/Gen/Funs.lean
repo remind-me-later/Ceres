@@ -20225,7 +20225,7 @@ def ppu.display.glue.scan.scan_start_agrees
   ok (runs && b, dmg1)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 252:0-260:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 253:0-261:1 -/
 def ppu.display.glue.scan.scan_rest_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32) :
   Result Bool
@@ -20265,19 +20265,20 @@ def ppu.display.objects.relation.ceres_read
   ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::glue::scan::model_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 242:0-248:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 242:0-249:1 -/
 def ppu.display.glue.scan.model_dot
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result ppu.display.objects.relation.CeresSide
   := do
-  let i ← lift (h &&& 3#i32)
-  if i = 1#i32
+  let i ← h + 4#i32
+  let i1 ← i % 4#i32
+  if i1 = 1#i32
   then
     let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-    let i1 ← lift (core.convert.num.FromU16U8.from dmg.pace.objs.index)
-    let i2 ← i1 * ppu.oam.Oam.ENTRY_SIZE
-    let i3 ← i2 + ppu.oam.Oam.ENTRY_Y
-    let y ← ppu.display.objects.PpuCore.oam_read pc i3
+    let i2 ← lift (core.convert.num.FromU16U8.from dmg.pace.objs.index)
+    let i3 ← i2 * ppu.oam.Oam.ENTRY_SIZE
+    let i4 ← i3 + ppu.oam.Oam.ENTRY_Y
+    let y ← ppu.display.objects.PpuCore.oam_read pc i4
     let l ← ppu.display.glue.scan.line_of dmg
     ppu.display.objects.relation.ceres_read c l y
   else ok c
@@ -20296,7 +20297,7 @@ def ppu.display.glue.scan.scan_machine_agrees
   ok (ok1, dmg1, c1)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 264:0-274:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 265:0-275:1 -/
 def ppu.display.glue.scan.scan_rest_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32)
   (ints : interrupts.Interrupts) :

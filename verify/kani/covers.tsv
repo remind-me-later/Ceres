@@ -132,7 +132,7 @@ ppu::display::glue::proofs::glue_machine_wait	1bc42855f8a50452	ppu::display::glu
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	an object fetched	UNSATISFIABLE
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	8294f34d34dbc473	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_scan_machine	fb4a428e276d4c8c	ppu::display::glue::proofs::scan_machine_with	a read with room for one more	SATISFIED
+ppu::display::glue::proofs::glue_scan_machine	313c3cc2f301fcb9	ppu::display::glue::proofs::scan_machine_with	a read with room for one more	SATISFIED
 ppu::display::glue::proofs::glue_scan_rest	4d2a145895a19049	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
 ppu::display::glue::proofs::glue_scan_start	e15f460562f3b3b6	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
 ppu::display::glue::proofs::glue_scan_start	e15f460562f3b3b6	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED

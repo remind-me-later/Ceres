@@ -240,7 +240,8 @@ pub(crate) fn scan_machine_agrees(
 /// The model's dot from `h`: where it reads (`h` 1 mod 4), its read of
 /// the Y the PPU's search reads, the sprite at the search's index.
 pub(crate) fn model_dot(dmg: &Ppu, mut c: CeresSide, h: i32) -> CeresSide {
-    if h & 3 == 1 {
+    // A remainder, as `ScanDots.lean`'s `reads` has it (`h` from -3 on).
+    if (h + 4) % 4 == 1 {
         let y = dmg.oam_read(u16::from(dmg.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
         ceres_read(&mut c, line_of(dmg), y);
     }
