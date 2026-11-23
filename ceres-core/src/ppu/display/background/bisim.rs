@@ -1421,9 +1421,11 @@ fn netlist_window_unmatched() {
     ));
 }
 
-/// A dot of ceres's loop from a related pair keeps the line's length
-/// within its budget (`relation::length::dot_keeps_budget`), whatever the
-/// lead-in's restarts so far.
+/// A related pair within the budget has the line within its bound
+/// (`relation::length::budget_bounds`), and a dot of ceres's loop from it
+/// keeps the line's length within the budget
+/// (`relation::length::dot_keeps_budget`), whatever the lead-in's restarts
+/// so far.
 fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
     let restarts: u8 = kani::any();
     let within =
@@ -1432,6 +1434,10 @@ fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
     kani::cover!(
         within & (restarts == 0) & (l.pace.objs.count < l.pace.objs.found),
         "an object left behind, the lead-in not restarted"
+    );
+    assert!(
+        super::relation::length::budget_bounds(&l, net, g, restarts),
+        "the line outgrows its budget's bound"
     );
     assert!(super::relation::length::dot_keeps_budget(
         l,
