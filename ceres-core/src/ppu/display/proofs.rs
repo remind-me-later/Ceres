@@ -406,7 +406,7 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
 /// and the line's length symbolic, its symbolic execution cannot rule them out
 /// on its own and unrolls them.
 #[cfg(kani)]
-fn no_loop<P: super::mode3::Mode3Ppu>(
+pub(super) fn no_loop<P: super::mode3::Mode3Ppu>(
     _p: &mut P,
     _pace: &mut super::Pace,
     _resume: State,
@@ -415,17 +415,17 @@ fn no_loop<P: super::mode3::Mode3Ppu>(
 }
 
 #[cfg(kani)]
-fn no_mode3_end(_p: &mut Ppu) {
+pub(super) fn no_mode3_end(_p: &mut Ppu) {
     panic!("mode 3 ends between lines")
 }
 
 #[cfg(kani)]
-fn no_vblank(_p: &mut Ppu, _ints: &mut Interrupts, _state: State) -> Option<State> {
+pub(super) fn no_vblank(_p: &mut Ppu, _ints: &mut Interrupts, _state: State) -> Option<State> {
     panic!("VBlank between visible lines")
 }
 
 #[cfg(kani)]
-fn no_other_line(_p: &mut Ppu, _state: State) -> Option<State> {
+pub(super) fn no_other_line(_p: &mut Ppu, _state: State) -> Option<State> {
     panic!("line 153 or the first line between visible lines")
 }
 

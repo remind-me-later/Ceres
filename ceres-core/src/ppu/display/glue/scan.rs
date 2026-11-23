@@ -1,0 +1,274 @@
+//! The PPU's dot in the OAM scan against the scan's model
+//! (`objects::relation`'s `CeresSide`, a dot of which is lean/'s
+//! `Ceres/Bisim/ScanDots.lean`'s `cerScan`): what joins the scan's proofs,
+//! which run the model alone, to the PPU, as `glue`'s claims join mode 3's.
+//!
+//! The model counts the line's half dots (`h`, 912 a line, negative before
+//! the line's start) and reads sprite `i` at the dot from `4i - 3`
+//! (`mapping-scan-reads`). The PPU's search (`OamScanObject`) reads it
+//! there and sleeps two dots (`OamScanNext`): at a dot from `h`, `h` odd,
+//! the PPU is at `OamScanObject`, its sleep ending in this dot if the model
+//! reads in it (`h` 1 mod 4, sprite `(h + 3) / 4`) or in the next
+//! (sprite `(h + 5) / 4`), the LCD timing's clock at `h`. The PPU holds of
+//! the model its latches' Y, the sprites read, and the first ten on the
+//! line: the model in OAM's order, the PPU sorted as mode 3 takes them,
+//! which is the model's inserted in order (`ObjectSearch::consider`), with
+//! their X and Y from OAM (`scan_pace`).
+//!
+//! The dot is three parts, as `run_display` runs them and as the mode 3
+//! glue's: the first unit up to the state machine (`scan_start_agrees`),
+//! the state machine's step, which is the model's read with the Y the PPU
+//! reads (`scan_machine_agrees`), and the rest (`scan_rest_agrees`). Each
+//! holds only where it leaves what the next part starts from, and the dot
+//! leaves the PPU where the next dot starts from, the model's dot taken
+//! (`scan_at`). These are the windows from the first read to the last
+//! but one; the scan's start and its end, into mode 3, are not taken yet.
+//!
+//! The PPU is a DMG's in the scan (`scan_frame`): a DMG-B in DMG mode at
+//! single speed, the LCD on, on a visible line (its clock in the frame,
+//! line 153's compare not pending), OAM neither the CPU's nor an OAM DMA's
+//! or an HDMA's, the line's length short of the abort's.
+#![cfg_attr(
+    not(kani),
+    expect(
+        dead_code,
+        reason = "outside Kani, nothing runs the claims (Charon takes them)"
+    )
+)]
+#![expect(
+    clippy::needless_bitwise_bool,
+    reason = "written for Aeneas (Lean), as the glue is: a lazy && is a branch"
+)]
+#![expect(
+    clippy::manual_range_contains,
+    clippy::modulo_arithmetic,
+    clippy::cast_lossless,
+    reason = "Aeneas takes no ranges' `contains`, `rem_euclid` nor `i32::from(u8)`; the half dot's sum is positive"
+)]
+
+use {
+    super::super::{
+        LINE_LENGTH, LINES, MODE2_LENGTH, State,
+        objects::relation::{CeresSide, Line, ceres_read},
+    },
+    crate::{
+        CgbMode, Model,
+        interrupts::Interrupts,
+        memory::DmaPhase,
+        ppu::{LCDC_OBJ_SIZE_B, Oam, Ppu},
+    },
+};
+
+/// The objects a line holds.
+const MAX_OBJECTS: usize = 10;
+
+/// The line the model scans: LY and LCDC's object size.
+pub(crate) fn line_of(dmg: &Ppu) -> Line {
+    Line {
+        ly: dmg.d.current_line,
+        tall: dmg.lcdc & LCDC_OBJ_SIZE_B != 0,
+    }
+}
+
+/// The LCD timing's clock at the model's half dot `h` (from the line
+/// before's last dots).
+pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
+    if (h < -8) | (h > 160) {
+        return false;
+    }
+    dmg.d.timing.position().half_dot == (h + 2 * LINE_LENGTH) % (2 * LINE_LENGTH)
+}
+
+/// A DMG's PPU in the scan, but for the scan's own state.
+pub(crate) fn scan_frame(dmg: &Ppu) -> bool {
+    (dmg.model == Model::DmgB)
+        & matches!(dmg.cgb_mode, CgbMode::Dmg)
+        & !dmg.double_speed
+        & (dmg.lcdc & 0x80 != 0)
+        & (dmg.d.current_line < LINES)
+        & dmg.d.timing.sound()
+        & !dmg.d.line153_compare_pending
+        & (dmg.pace.window.wy_units <= 7)
+        & !dmg.d.bus.oam_ppu_blocked
+        & matches!(dmg.d.bus.dma_phase, DmaPhase::Idle)
+        & !dmg.d.bus.dma_runs
+        & !dmg.d.bus.hdma_in_progress
+        & (dmg.pace.cfl >= 0)
+        & (dmg.pace.cfl <= MODE2_LENGTH)
+}
+
+/// A sprite of the model's list, if there is one, and its index: an
+/// `Option` taken apart outside the loop that reads it (Aeneas does not
+/// take it apart inside).
+const fn unpack(sprite: Option<u8>) -> (bool, u8) {
+    match sprite {
+        Some(index) => (true, index),
+        None => (false, 0),
+    }
+}
+
+/// The PPU's list holds the model's sprites as the search inserts them:
+/// the model's, in OAM's order and read already, each in the list, as many; the list sorted
+/// as `ObjectSearch::insert` keeps it (X, then OAM index, descending), each
+/// entry's X and Y OAM's. With the indices distinct and the order total,
+/// that is the list the model's sprites make, inserted in order.
+fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
+    let objs = &dmg.pace.objs;
+    let mut ok = (model.found <= MAX_OBJECTS) & (objs.count == model.found);
+    let mut last: i32 = -1;
+    let mut k = 0;
+    while k < MAX_OBJECTS {
+        if k < model.found {
+            let (present, index) = unpack(model.first[k]);
+            ok &= present & (index < Oam::OBJECTS) & (index as i32 > last);
+            last = index as i32;
+            let mut held = false;
+            let mut j = 0;
+            while j < MAX_OBJECTS {
+                if j < objs.count {
+                    held |= objs.entries[j].index == index;
+                }
+                j += 1;
+            }
+            ok &= held;
+        }
+        k += 1;
+    }
+    // Each read before the search's next.
+    ok &= last < model.read as i32;
+    let mut at = 0;
+    while at < MAX_OBJECTS {
+        if at < objs.count {
+            let e = objs.entries[at];
+            if e.index < Oam::OBJECTS {
+                let base = u16::from(e.index) * Oam::ENTRY_SIZE;
+                ok &= (e.x == dmg.oam_read(base + Oam::ENTRY_X))
+                    & (e.y == dmg.oam_read(base + Oam::ENTRY_Y));
+            } else {
+                ok = false;
+            }
+            if at + 1 < objs.count {
+                let next = objs.entries[at + 1];
+                ok &= (e.x > next.x) | (e.x == next.x) & (e.index > next.index);
+            }
+        }
+        at += 1;
+    }
+    ok
+}
+
+/// The PPU's search at a dot from the model's half dot `h` (odd), the
+/// model at `c`.
+pub(crate) fn scan_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    if (h < -3) | (h > 153) {
+        return false;
+    }
+    let objs = &dmg.pace.objs;
+    let reading = h & 3 == 1;
+    let (index, wait) = if reading {
+        ((h + 3) / 4, 1)
+    } else {
+        ((h + 5) / 4, 2)
+    };
+    let no_size_change = match objs.size_change {
+        Some(_) => false,
+        None => true,
+    };
+    matches!(dmg.pace.state, State::OamScanObject)
+        & (dmg.pace.wait == wait)
+        & (h & 1 == 1)
+        & (objs.index as i32 == index)
+        & (objs.index == c.read)
+        & (objs.count == c.found)
+        & (dmg.d.oam_latches.y == c.latches.y)
+        & no_size_change
+        & entries_match(dmg, c)
+}
+
+/// A dot's start in the scan, from the model's half dot `h`.
+pub(crate) fn scan_at(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    if !scan_frame(dmg) {
+        return false;
+    }
+    scan_pace(dmg, c, h) & timing_at(dmg, h) & !dmg.d.half_dot
+}
+
+/// What a dot's first unit starts from: a dot's start, the model reading
+/// at most its last sprite but one in it.
+pub(crate) fn scan_start_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    scan_at(dmg, c, h) & (h <= 151)
+}
+
+/// The dot's first unit up to the state machine: the state machine runs,
+/// from what it takes.
+pub(crate) fn scan_start_agrees(
+    mut dmg: Ppu,
+    c: &CeresSide,
+    h: i32,
+    mut ints: Interrupts,
+) -> (bool, Ppu) {
+    let runs = dmg.unit_start(&mut ints);
+    (runs & scan_machine_from(&dmg, c, h), dmg)
+}
+
+/// What the state machine's step starts from: the dot's first unit run.
+pub(crate) fn scan_machine_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
+    if (h < -3) | (h > 151) {
+        return false;
+    }
+    if !scan_frame(dmg) {
+        return false;
+    }
+    scan_pace(dmg, c, h) & timing_at(dmg, h + 1) & dmg.d.half_dot
+}
+
+/// The state machine's step: the model's read, where it reads, of the Y
+/// the PPU reads, leaving the PPU at the model's next dot, but for the
+/// rest of this one.
+pub(crate) fn scan_machine_agrees(
+    mut dmg: Ppu,
+    c: CeresSide,
+    h: i32,
+    mut ints: Interrupts,
+) -> (bool, Ppu, CeresSide) {
+    let c = model_dot(&dmg, c, h);
+    dmg.step_state_machine(&mut ints);
+    let ok = scan_rest_from(&dmg, &c, h + 2);
+    (ok, dmg, c)
+}
+
+/// The model's dot from `h`: where it reads (`h` 1 mod 4), its read of
+/// the Y the PPU's search reads, the sprite at the search's index.
+pub(crate) fn model_dot(dmg: &Ppu, mut c: CeresSide, h: i32) -> CeresSide {
+    if h & 3 == 1 {
+        let y = dmg.oam_read(u16::from(dmg.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
+        ceres_read(&mut c, line_of(dmg), y);
+    }
+    c
+}
+
+/// What the dot's rest starts from: the state machine's step run, the PPU
+/// at the model's next dot (`h2`).
+pub(crate) fn scan_rest_from(dmg: &Ppu, c: &CeresSide, h2: i32) -> bool {
+    if (h2 < -3) | (h2 > 153) {
+        return false;
+    }
+    if !scan_frame(dmg) {
+        return false;
+    }
+    scan_pace(dmg, c, h2) & timing_at(dmg, h2 - 1) & dmg.d.half_dot
+}
+
+/// The dot's rest (`Ppu::unit_end`, then the second unit): no state
+/// machine runs in it, and it leaves the next dot's start.
+pub(crate) fn scan_rest_agrees(
+    mut dmg: Ppu,
+    c: &CeresSide,
+    h2: i32,
+    mut ints: Interrupts,
+) -> (bool, Ppu) {
+    dmg.unit_end();
+    let runs = dmg.unit_start(&mut ints);
+    dmg.unit_end();
+    (!runs & scan_at(&dmg, c, h2), dmg)
+}

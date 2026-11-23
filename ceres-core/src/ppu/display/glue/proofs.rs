@@ -18,8 +18,12 @@
 use {
     super::{
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
-        drawn_start_agrees, first_dot, machine_agrees, machine_from, unit_rest_agrees,
-        unit_rest_from, unit_start_agrees, unit_start_from,
+        drawn_start_agrees, first_dot, machine_agrees, machine_from,
+        scan::{
+            scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
+            scan_start_agrees, scan_start_from,
+        },
+        unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
     },
     crate::{
         CgbMode, Model,
@@ -29,6 +33,7 @@ use {
                 Pace, State,
                 background::Popped,
                 fifo::{Item, PixelOut},
+                objects::{OamLatches, relation::CeresSide},
                 pos,
             },
         },
@@ -372,4 +377,133 @@ fn glue_drawn_rest() {
     kani::cover!(true, "the drawn line's dot's rest");
     let (ok, _) = drawn_rest_agrees(ppu, kani::any());
     assert!(ok, "a state machine runs in the dot's rest");
+}
+
+/// Any DMG's PPU (`any_dmg`) with any OAM: the scan's search reads it.
+fn any_scan_dmg() -> Ppu {
+    let mut ppu = any_dmg();
+    let oam: [u8; 0xA0] = kani::any();
+    ppu.oam.bytes_mut().copy_from_slice(&oam);
+    ppu
+}
+
+/// Any model of the scan (`objects::relation::CeresSide`).
+fn any_model() -> CeresSide {
+    let mut first = [None; 10];
+    for entry in &mut first {
+        *entry = kani::any::<bool>().then(kani::any);
+    }
+    CeresSide {
+        latches: OamLatches {
+            y: kani::any(),
+            x: kani::any(),
+        },
+        read: kani::any(),
+        first,
+        found: kani::any(),
+    }
+}
+
+/// Any count of sprites found on a line.
+fn any_count() -> usize {
+    let n: usize = kani::any();
+    kani::assume(n <= 10);
+    n
+}
+
+/// The first unit of a dot of the scan, `n` sprites found.
+fn scan_start_with(n: usize) {
+    let mut ppu = any_scan_dmg();
+    let mut model = any_model();
+    // Set: the search's loops run to it.
+    ppu.pace.objs.count = n;
+    model.found = n;
+    let h: i32 = kani::any();
+    kani::assume(scan_start_from(&ppu, &model, h));
+    kani::cover!(h & 3 == 1, "a dot that reads");
+    kani::cover!(h & 3 == 3, "a dot that waits");
+    let (ok, _) = scan_start_agrees(ppu, &model, h, kani::any());
+    assert!(ok, "the state machine does not run");
+}
+
+/// The state machine's step in a dot of the scan, `n` sprites found.
+fn scan_machine_with(n: usize) {
+    let mut ppu = any_scan_dmg();
+    // Set: CBMC would otherwise run the state machine's other arms, and
+    // the search's loops run to the count.
+    ppu.pace.state = State::OamScanObject;
+    ppu.pace.objs.count = n;
+    let mut model = any_model();
+    model.found = n;
+    let h: i32 = kani::any();
+    kani::assume(scan_machine_from(&ppu, &model, h));
+    kani::cover!(
+        (h & 3 == 1) & (ppu.pace.objs.count == 9),
+        "a read with room for one more"
+    );
+    let (ok, _, _) = scan_machine_agrees(ppu, model, h, kani::any());
+    assert!(ok, "the search's step is not the model's");
+}
+
+/// The rest of a dot of the scan, `n` sprites found.
+fn scan_rest_with(n: usize) {
+    let mut ppu = any_scan_dmg();
+    let mut model = any_model();
+    ppu.pace.objs.count = n;
+    model.found = n;
+    let h: i32 = kani::any();
+    kani::assume(scan_rest_from(&ppu, &model, h));
+    kani::cover!(true, "a dot's rest");
+    let (ok, _) = scan_rest_agrees(ppu, &model, h, kani::any());
+    assert!(
+        ok,
+        "a state machine runs in the dot's rest, or it leaves another state"
+    );
+}
+
+/// The first unit of a dot of the scan.
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_start() {
+    scan_start_with(any_count());
+}
+
+/// What the scan's step must not reach: mode 3's loop and end, HBlank,
+/// VBlank, line 153 and the first line (`proofs`' stubs, and `no_hblank`);
+/// reaching one fails the harness. Their code drops out of the program,
+/// which CBMC would otherwise unroll in the state machine's loop.
+fn no_hblank(_: &mut Ppu, _: State) -> Option<State> {
+    panic!("HBlank in the scan")
+}
+
+macro_rules! scan_stubs {
+    ($(#[$attr:meta])* fn $name:ident() $body:block) => {
+        $(#[$attr])*
+        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
+        #[kani::stub(Ppu::hblank, no_hblank)]
+        #[kani::stub(Ppu::vblank, crate::ppu::display::proofs::no_vblank)]
+        #[kani::stub(Ppu::line_153, crate::ppu::display::proofs::no_other_line)]
+        #[kani::stub(Ppu::first_line, crate::ppu::display::proofs::no_other_line)]
+        fn $name() $body
+    };
+}
+
+scan_stubs! {
+    /// The state machine's step in a dot of the scan.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_scan_machine() {
+        scan_machine_with(any_count());
+    }
+}
+
+/// The rest of a dot of the scan.
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_rest() {
+    scan_rest_with(any_count());
 }

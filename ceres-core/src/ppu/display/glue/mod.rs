@@ -100,6 +100,8 @@ use {
 #[cfg(kani)]
 mod proofs;
 
+pub(crate) mod scan;
+
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`).
 pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART;
 
