@@ -10,7 +10,7 @@ import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
 import Ceres.Bisim.GlueLine
-import Ceres.Bisim.ScanGlue
+import Ceres.Bisim.HBlankGlue
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -249,3 +249,9 @@ info: 'ceres_core.glue.mode3_start_inv' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.mode3_start_inv
+
+/--
+info: 'ceres_core.glue.hblank_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.hblank_dot

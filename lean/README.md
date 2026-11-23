@@ -206,6 +206,16 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   ceres's line is as mode 3's first dot takes it (`mode3_start_inv`,
   `CerStartInv`). What the line holds ready for mode 3 the scan keeps
   (`line_ready`). The scan's start, from the line's end, is not taken yet.
+- `Ceres/Bisim/HBlankGlue.lean`: the PPU from mode 3's end to the scan's
+  first read (`ceres-core/src/ppu/display/glue/hblank.rs`): Kani's
+  `glue_hblank_*` harnesses together (`KaniHBlank`) give that, from a dot's
+  start there (`hblank_at`: HBlank's states, the line's end and the next
+  line's start, the LCD timing's clock where the next run and its sleep put
+  it), the dot leaves the next such start or, from the search's first
+  wait, the scan's first read with the model at its start (`hblank_dot`).
+  That the dot ending mode 3 leaves `hblank_at` (its clock, and what the
+  line holds ready for mode 3) is open: the mode 3 glue does not follow
+  the clock yet.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
