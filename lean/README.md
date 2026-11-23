@@ -180,6 +180,17 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   PPU's dot (`HBlankStart`'s) runs (`drawn_dot`, on Kani's `KaniDrawn`),
   which is all HBlank's relation takes of ceres's dot; a related loop that
   has drawn the line within its budget is where it starts (`next_drawn`).
+- `Ceres/Bisim/GlueLine.lean`: ceres's line in mode 3 (`CerLine`: the PPU,
+  the loop the relation relates as a ghost, the lead-in's restarts), and
+  its dot (`cerLineDot`: the PPU's, the mixer's SCX the dot input's, the
+  CPU's other register writes left out). From the scan's end
+  (`CerStartInv`) and between two dots of mode 3 (`CerInv`, the loop related
+  to the netlist's pipeline), the line's dot gives what the loop's dot
+  gives and leaves the line as the next dot takes it, or is left out
+  (`CerK`: WY matched, or an eighth restart of the lead-in):
+  `cer_line_start` and `cer_line_dot`, ceres's side of `Mode3InLine`'s
+  `hCs` and `hC`. Wiring them into `Mode3InLine` waits for the line's
+  state across its phases (HBlank's `hC` takes the same dot).
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the

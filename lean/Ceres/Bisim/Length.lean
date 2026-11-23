@@ -119,15 +119,27 @@ theorem u8_add_val {x y z : U8} (h : x + y = ok z) : z.val = x.val + y.val := by
   simp [h] at this
   exact this.2.1
 
+/-- The lead-in's restarts after a dot of the loop from `l` to `l1`, from
+`r`: one more if the dot took the lead-in back from -9 to its start, as
+`dot_keeps_budget` counts them. -/
+def restartsAfter (l l1 : Mode3Loop) (r : U8) : Result U8 := do
+  let i ← ppu.display.pos (-9)#i8
+  let i1 ← ppu.display.pos (-16)#i8
+  let i2 ← lift (core.convert.num.FromU8Bool.from
+    ((l.pace.bg.position = i) && (l1.pace.bg.position = i1)))
+  r + i2
+
 /-- A dot of ceres's loop from a related pair within the budget, the line
 not drawn and the lead-in matched as the guard has it, leaves the line
-within the budget, a restart of the lead-in more at most. -/
+within the budget, its restarts counted (`restartsAfter`): a restart more
+at most. -/
 theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     (hr : related l net g = ok true) (hm : window.lead_in_matches l mixer = ok true)
     (hw : length.within_budget l r = ok true) (h255 : r.val < 255)
     (hd : drawn l.pace = ok false)
     (hl1 : ceres_dot { l with mixer_scx := mixer } reads = ok l1) :
-    ∃ r' : U8, r'.val ≤ r.val + 1 ∧ length.within_budget l1 r' = ok true := by
+    ∃ r' : U8, restartsAfter l l1 r = ok r' ∧ r'.val ≤ r.val + 1 ∧
+      length.within_budget l1 r' = ok true := by
   have hb := k.2.1 l net g mixer reads r hr
   unfold length.dot_keeps_budget at hb
   have hlt : decide (r < core.num.U8.MAX) = true := by
@@ -137,11 +149,11 @@ theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     scalar_tac
   simp only [related_rbp hr, hm, hw, bind_ok, Bool.and_self, hlt, ↓reduceIte, hd,
     Bool.false_eq_true, hl1] at hb
-  obtain ⟨i, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨i1, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨i, hi, hb⟩ := bind_eq_ok hb
+  obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
   obtain ⟨i2, hi2, hb⟩ := bind_eq_ok hb
   obtain ⟨i3, hi3, hb⟩ := bind_eq_ok hb
-  refine ⟨i3, ?_, hb⟩
+  refine ⟨i3, by simp only [restartsAfter, hi, hi1, hi2, hi3, bind_ok], ?_, hb⟩
   simp only [lift, Result.ok.injEq] at hi2
   have v3 := u8_add_val hi3
   have : i2.val ≤ 1 := by
@@ -149,5 +161,22 @@ theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     unfold core.convert.num.FromU8Bool.from
     split <;> simp
   scalar_tac
+
+/-- The line's length as mode 3's loop starts: 89 dots. -/
+theorem start_val : length.START = ok 89#i32 := by
+  simp only [length.START, ppu.display.MODE2_LENGTH,
+    i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp),
+    i32_add_eq (x := 84#i32) (y := 5#i32) (z := 89#i32) (by simp), bind_ok]
+
+/-- The loop's first dot, from the scan's end as `start_before` has it and
+the line 89 dots long, leaves the line within its budget, the lead-in not
+restarted. -/
+theorem start_budget (k : KaniLength) {l net mixer reads l1}
+    (hs : start_before l net = ok true) (hc : l.pace.cfl = 89#i32)
+    (hl1 : ceres_first_dot { l with mixer_scx := mixer } reads = ok l1) :
+    length.within_budget l1 0#u8 = ok true := by
+  have hb := k.2.2 l net mixer reads
+  unfold length.start_keeps_budget at hb
+  simpa [hs, start_val, hc, hl1] using hb
 
 end ceres_core.mode3
