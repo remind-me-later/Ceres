@@ -17,8 +17,9 @@
 
 use {
     super::{
-        first_dot, machine_agrees, machine_from, unit_rest_agrees, unit_rest_from,
-        unit_start_agrees, unit_start_from,
+        drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
+        drawn_start_agrees, first_dot, machine_agrees, machine_from, unit_rest_agrees,
+        unit_rest_from, unit_start_agrees, unit_start_from,
     },
     crate::{
         CgbMode, Model,
@@ -327,4 +328,48 @@ fn glue_unit_rest() {
         "WY matches after the state machine"
     );
     assert!(ok, "the dot's rest changes the loop or a register");
+}
+
+/// The first unit of the dot once the loop has drawn the line.
+// @assumes dmg-lines-not-cut
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_drawn_start() {
+    let ppu = any_dmg();
+    kani::assume(drawn_from(&ppu));
+    kani::cover!(true, "a dot from a drawn line");
+    let (ok, _) = drawn_start_agrees(ppu, kani::any());
+    assert!(ok, "the state machine does not run");
+}
+
+hook_stubs! {
+    /// `HBlankStart`'s step, once the loop has drawn the line.
+    // @assumes dmg-lines-not-cut
+    // @assumes glue-memories-through-hooks
+    // @assumes glue-stubs-cover-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_drawn_machine() {
+        let mut ppu = any_dmg();
+        // Set: CBMC would otherwise run the state machine's other arms.
+        ppu.pace.state = State::HBlankStart;
+        kani::assume(drawn_machine_from(&ppu));
+        kani::cover!(true, "HBlankStart's step");
+        let (ok, _) = drawn_machine_agrees(ppu, kani::any());
+        assert!(ok, "HBlankStart's step leaves another state");
+    }
+}
+
+/// The rest of the dot once the loop has drawn the line.
+// @assumes dmg-lines-not-cut
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_drawn_rest() {
+    let ppu = any_dmg();
+    kani::assume(drawn_rest_from(&ppu));
+    kani::cover!(true, "the drawn line's dot's rest");
+    let (ok, _) = drawn_rest_agrees(ppu, kani::any());
+    assert!(ok, "a state machine runs in the dot's rest");
 }

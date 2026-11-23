@@ -102,6 +102,9 @@ ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::displ
 ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
 ppu::display::background::bisim::netlist_window_scan	0204a4fc3855e87a	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
 ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::display::background::bisim::netlist_window_unmatched	the window on, WY not matched	SATISFIED
+ppu::display::glue::proofs::glue_drawn_machine	55d440ab0cbf6ce6	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
+ppu::display::glue::proofs::glue_drawn_rest	fae429863303efc7	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
+ppu::display::glue::proofs::glue_drawn_start	8f16638193540fb3	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	an object fetched	SATISFIED
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	the line drawn	UNSATISFIABLE
 ppu::display::glue::proofs::glue_machine_attributes	5c8fcf4839f25b64	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED

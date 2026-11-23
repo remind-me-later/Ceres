@@ -24,8 +24,11 @@
 //! the three put together are the dot (lean/'s `Ceres/Bisim/GlueDot.lean`).
 //! The dot's rest holds only where it leaves the PPU as the next dot takes
 //! it, but for the loop's place in the line (`dot_done`): mode 3's relation
-//! holds that (`Ceres/Bisim/GlueNext.lean`). Each takes any interrupts: the
-//! PPU only requests them. The dot differs from the loop's in:
+//! holds that (`Ceres/Bisim/GlueNext.lean`). Once the loop has drawn the
+//! line, the dot (`HBlankStart`'s) is claimed only to run (`drawn_*`):
+//! HBlank's relation takes nothing more of ceres's dot. Each takes any
+//! interrupts: the PPU only requests them. The dot differs from the loop's
+//! in:
 //!
 //! - The WY unit's counters (`wy_units`, `wy_check_scheduled`), which it
 //!   runs in every unit and the loop never reads: `loop_of` leaves them
@@ -459,4 +462,55 @@ pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu
 /// (`in_frame`), an object's fetch of one left, the dot done.
 pub(crate) fn dot_done(dmg: &Ppu) -> bool {
     in_frame(dmg) & object_ready(&dmg.pace) & !dmg.d.half_dot
+}
+
+/// A dot's start once the loop has drawn the line: `HBlankStart` runs in
+/// it (`Ppu::mode3_done` ended the line in the dot before), the line no
+/// longer than mode 3's longest.
+pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
+    in_line(dmg, LONGEST_LINE)
+        & matches!(dmg.pace.state, State::HBlankStart)
+        & (dmg.pace.wait == 1)
+        & !dmg.d.half_dot
+}
+
+/// The PPU's dot from there runs, which is all HBlank's relation takes of
+/// ceres's dot: in three parts, as `run_display` runs them, as the loop's
+/// dot is. The dot's first unit up to the state machine: the state
+/// machine runs, from what its step takes (`drawn_machine_from`).
+pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let runs = dmg.unit_start(&mut ints);
+    (runs & drawn_machine_from(&dmg), dmg)
+}
+
+/// What `HBlankStart`'s step starts from: the dot's first unit run.
+pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
+    in_line(dmg, LONGEST_LINE)
+        & matches!(dmg.pace.state, State::HBlankStart)
+        & (dmg.pace.wait == 1)
+        & dmg.d.half_dot
+}
+
+/// `HBlankStart`'s step: it leaves what the dot's rest starts from.
+pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    dmg.step_state_machine(&mut ints);
+    (drawn_rest_from(&dmg), dmg)
+}
+
+/// What the drawn line's dot's rest starts from: `HBlankStart`'s step run,
+/// HBlank's next state two dots away.
+pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
+    in_line(dmg, LONGEST_LINE + 2)
+        & matches!(dmg.pace.state, State::HBlankHdma)
+        & (dmg.pace.wait == 2)
+        & dmg.d.half_dot
+}
+
+/// The drawn line's dot's rest (`Ppu::unit_end`, then the second unit): no
+/// state machine runs in it.
+pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    dmg.unit_end();
+    let runs = dmg.unit_start(&mut ints);
+    dmg.unit_end();
+    (!runs, dmg)
 }
