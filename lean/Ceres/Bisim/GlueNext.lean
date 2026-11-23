@@ -1,5 +1,5 @@
 import Ceres.Bisim.GlueDot
-import Ceres.Bisim.Mode3
+import Ceres.Bisim.Length
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -14,7 +14,9 @@ dot's rest checks the PPU keeps (`dot_done`): the PPU in the line
 relation holds the loop between two of its dots (`between_dots`, the line
 drawn aside), so that, from a dot after which the loop is related to the
 netlist's pipeline, the next dot is the loop's again (`dot_chains`). The
-line's length is the netlist's counter's to bound (`dmg-lines-not-cut`).
+line is short of mode 3's longest where it is within its budget, the
+lead-in restarted at most seven times (`next_within`, on `Length.lean`'s
+`budget_cfl`).
 -/
 
 namespace ceres_core.glue
@@ -137,5 +139,20 @@ theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
   · exact Or.inl hw
   · exact Or.inr ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd, hld, hl', hr',
       fun _ _ hrel hn hL hcut => next_related hdd hl' hrel hn hL hcut⟩
+
+/-- What a dot left is the next dot's start where the loop it holds is
+related to the netlist's pipeline, the line not drawn and within its
+budget (`within_budget`), the lead-in restarted at most seven times
+(`lead-in-restarts-few`): the line is then short of mode 3's longest
+(`budget_cfl`). -/
+-- @assumes lead-in-restarts-few
+theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
+    (hd : dot_done c = ok true) (hl : loop_of c = ok l)
+    (hr : ppu.display.background.relation.related l net g = ok true)
+    (hn : l.pace.state ≠ .HBlankStart)
+    (hw : ppu.display.background.relation.length.within_budget l r = ok true)
+    (h7 : r.val ≤ 7) : unit_start_from c = ok true :=
+  next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
+    (ceres_core.mode3.budget_cfl kL hr hw h7)
 
 end ceres_core.glue

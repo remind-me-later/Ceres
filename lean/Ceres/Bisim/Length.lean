@@ -1,0 +1,116 @@
+import Ceres.Bisim.Mode3
+import Ceres.Bisim.Scan
+open Aeneas Aeneas.Std Result
+
+/-!
+# The line's length through mode 3
+
+Kani proves that ceres's loop does not outgrow the line
+(`ceres-core/src/ppu/display/background/relation/length.rs`; the length
+harnesses of `background/bisim.rs`, `ceres_mode3_length_*`): the loop's
+first dot leaves the line within its budget (`within_budget`: a dot per
+pixel position from the lead-in's start, and a few for the first tile,
+the window's start, each object, and each restart of the lead-in), each
+dot from a related pair within the budget keeps it there, a restart more
+if the dot restarted the lead-in, and a related pair within the budget
+has its line at most `LONGEST` dots long, `RESTART` a restart
+(`budget_bounds`). `KaniLength` is that claim, on the pairs the dot
+harnesses take (`netlist_mode3_dot_split`: every related pair).
+
+With at most seven restarts of the lead-in (`lead-in-restarts-few`), the
+line is short of mode 3's longest (`LONGEST_LINE`), which the glue's dot
+takes (`dmg-lines-not-cut`): `budget_cfl`.
+-/
+
+namespace ceres_core.mode3
+
+open ceres_core.ppu.display.background.relation
+open ceres_netlist.render_edge
+
+/-- What Kani's length harnesses prove. -/
+def KaniLength : Prop :=
+  (∀ l net g restarts, related l net g = ok true →
+    length.budget_bounds l net g restarts = ok true) ∧
+  (∀ l net g mixer reads restarts, related l net g = ok true →
+    length.dot_keeps_budget l net g mixer reads restarts = ok true) ∧
+  (∀ l net mixer reads, length.start_keeps_budget l net mixer reads = ok true)
+open ceres_core.bisim (bind_eq_ok)
+
+/-- An `I32` sum with its value known. -/
+theorem i32_add_eq {x y z : I32} (hz : z.val = x.val + y.val) : x + y = ok z := by
+  obtain ⟨w, hw, hv⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.add_spec (x := x) (y := y) (by have := z.hmin; scalar_tac)
+      (by have := z.hmax; scalar_tac))
+  rw [hw, IScalar.eq_of_val_eq (hv.trans hz.symm)]
+
+/-- An `I32` product with its value known. -/
+theorem i32_mul_eq {x y z : I32} (hz : z.val = x.val * y.val) : x * y = ok z := by
+  obtain ⟨w, hw, hv⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.mul_spec (x := x) (y := y) (by have := z.hmin; scalar_tac)
+      (by have := z.hmax; scalar_tac))
+  rw [hw, IScalar.eq_of_val_eq (hv.trans hz.symm)]
+
+/-- An `I32` sum's value. -/
+theorem i32_add_val {x y z : I32} (h : x + y = ok z) : z.val = x.val + y.val := by
+  have := IScalar.add_equiv x y
+  simp [h] at this
+  exact this.2.2.1
+
+/-- An `I32` product's value. -/
+theorem i32_mul_val {x y z : I32} (h : x * y = ok z) : z.val = x.val * y.val := by
+  have := IScalar.mul_equiv x y
+  have hm : IScalar.mul x y = ok z := h
+  simp [hm] at this
+  exact this.2.2.1
+
+/-- Mode 3's line without the lead-in's restarts: 387 dots. -/
+theorem longest : length.LONGEST = ok 387#i32 := by
+  simp only [length.LONGEST, length.START, ppu.display.MODE2_LENGTH, length.FIRST_TILE,
+    length.WINDOW_START, length.OBJECT,
+    i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp),
+    i32_add_eq (x := 84#i32) (y := 5#i32) (z := 89#i32) (by simp),
+    i32_add_eq (x := 89#i32) (y := 176#i32) (z := 265#i32) (by simp),
+    i32_add_eq (x := 265#i32) (y := 6#i32) (z := 271#i32) (by simp),
+    i32_add_eq (x := 271#i32) (y := 6#i32) (z := 277#i32) (by simp),
+    i32_mul_eq (x := 11#i32) (y := 10#i32) (z := 110#i32) (by simp),
+    i32_add_eq (x := 277#i32) (y := 110#i32) (z := 387#i32) (by simp), bind_ok]
+
+/-- Mode 3's longest line, the lead-in restarted seven times: 443 dots. -/
+theorem longest_line : ppu.display.glue.LONGEST_LINE = ok 443#i32 := by
+  simp only [ppu.display.glue.LONGEST_LINE, longest, length.RESTART,
+    i32_mul_eq (x := 7#i32) (y := 8#i32) (z := 56#i32) (by simp),
+    i32_add_eq (x := 387#i32) (y := 56#i32) (z := 443#i32) (by simp), bind_ok]
+
+/-- A related pair is related but for the pipeline's own flip-flops. -/
+theorem related_rbp {l net g} (h : related l net g = ok true) :
+    related_but_pipeline l net g = ok true := by
+  unfold related at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b
+  · exact absurd (Result.ok_injective (h : ok false = ok true)) (by decide)
+  exact hb
+
+/-- A related pair within the budget, the lead-in restarted at most seven
+times (`lead-in-restarts-few`), has its line short of mode 3's longest. -/
+-- @assumes lead-in-restarts-few
+theorem budget_cfl (k : KaniLength) {l net g r} (hr : related l net g = ok true)
+    (hw : length.within_budget l r = ok true) (h7 : r.val ≤ 7) : l.pace.cfl ≤ 443#i32 := by
+  have hb := k.1 l net g r hr
+  unfold length.budget_bounds at hb
+  simp only [related_rbp hr, hw, bind_ok] at hb
+  obtain ⟨i, hi, hb⟩ := bind_eq_ok hb
+  obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
+  rw [longest, bind_ok] at hb
+  obtain ⟨i3, hi3, hb⟩ := bind_eq_ok hb
+  simp only [Result.ok.injEq] at hb
+  have hc : l.pace.cfl ≤ i3 := by simpa using hb
+  have hv : i.val = r.val := by
+    have := UScalar.hcast_inBounds_spec .I32 r (by scalar_tac)
+    rw [hi, WP.spec_ok] at this
+    exact this
+  have v1 := i32_mul_val hi1
+  have v3 := i32_add_val hi3
+  simp only [length.RESTART] at v1
+  scalar_tac
+
+end ceres_core.mode3

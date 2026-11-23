@@ -817,6 +817,19 @@ inductive ppu.display.background.relation.window.WindowPhase where
   ppu.display.background.relation.window.WindowPhase
 | Inside : ppu.display.background.relation.window.WindowPhase
 
+/-- [ceres_core::ppu::display::mode3::Mode3Flow]
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 23:0-26:1 -/
+@[discriminant isize]
+inductive ppu.display.mode3.Mode3Flow where
+| Slept : ppu.display.mode3.Mode3Flow
+| Done : ppu.display.mode3.Mode3Flow
+
+/-- [ceres_core::ppu::display::background::relation::Reads]
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 150:0-153:1 -/
+structure ppu.display.background.relation.Reads where
+  read : ppu.display.fetcher.Fetcher
+  pushed : ppu.display.fetcher.Fetcher
+
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Pace}::mode3_window::{closure}]
     Source: 'ceres-core/src/ppu/display/window.rs', lines 310:44-310:92 -/
 def ppu.display.window.Pace.mode3_window.closure :=
@@ -876,19 +889,6 @@ inductive ppu.display.mode3.Step where
 | PushObject : ppu.display.mode3.Step
 | OutputPixel : ppu.display.mode3.Step
 | AfterPixel : ppu.display.mode3.Step
-
-/-- [ceres_core::ppu::display::mode3::Mode3Flow]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 23:0-26:1 -/
-@[discriminant isize]
-inductive ppu.display.mode3.Mode3Flow where
-| Slept : ppu.display.mode3.Mode3Flow
-| Done : ppu.display.mode3.Mode3Flow
-
-/-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 150:0-153:1 -/
-structure ppu.display.background.relation.Reads where
-  read : ppu.display.fetcher.Fetcher
-  pushed : ppu.display.fetcher.Fetcher
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 169:0-176:1 -/

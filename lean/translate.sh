@@ -5,9 +5,10 @@
 # side), ppu::display::timing::relation::step_agrees,
 # ppu::display::objects::relation's step_agrees, lead_in_agrees, tail_agrees
 # and scan, ppu::display::background::relation::step_agrees and
-# start_agrees (mode 3), and timer_if::relation::in_sequence, with what they
-# call (ceres-netlist's transcriptions included), and ceres's PPU unit
-# (ppu::Ppu::run_display), to Lean: Ceres/Gen.
+# start_agrees (mode 3), its line's length (relation::length), and
+# timer_if::relation::in_sequence, with what they call (ceres-netlist's
+# transcriptions included), and ceres's PPU unit (ppu::Ppu::run_display),
+# to Lean: Ceres/Gen.
 #
 #   translate.sh         write Ceres/Gen
 #   translate.sh check   translate into a temporary folder and compare it
@@ -59,6 +60,9 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::store_starts \
 	--start-from crate::ppu::display::objects::relation::store_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
+	--start-from crate::ppu::display::background::relation::length::budget_bounds \
+	--start-from crate::ppu::display::background::relation::length::dot_keeps_budget \
+	--start-from crate::ppu::display::background::relation::length::start_keeps_budget \
 	--start-from crate::ppu::display::glue::unit_start_from \
 	--start-from crate::ppu::display::glue::unit_start_agrees \
 	--start-from crate::ppu::display::glue::machine_from \

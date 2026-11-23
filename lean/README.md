@@ -136,6 +136,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   is the guard (quiet inputs, WX held, the lead-in matched) failing on the
   pair: the framework's known differences read both sides' states and
   inputs.
+- `Ceres/Bisim/Length.lean`: the line's length through mode 3
+  (`relation::length`): Kani's length harnesses together (`KaniLength`)
+  give that the loop's first dot leaves the line within its budget
+  (`within_budget`), that each dot from a related pair keeps it there (a
+  restart of the lead-in more where the dot restarted it), and that a
+  related pair within the budget has its line at most 387 dots long and 8
+  a restart (`budget_bounds`). With at most seven restarts
+  (`lead-in-restarts-few`) the line is short of mode 3's longest, 443 dots
+  (`budget_cfl`, `longest_line`).
 - `Ceres/Bisim/Glue.lean`: the PPU's dot against the mode 3 loop's
   (`ceres-core/src/ppu/display/glue`): Kani's glue harnesses together
   (`KaniGlue`) give the dot's three parts, as `run_display` runs them,
@@ -163,9 +172,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`dot_done`, which Kani checks of the dot's rest); mode 3's relation
   holds the loop between two of its dots (`related_between`), so wherever
   the loop after the dot is related to the netlist's pipeline, the line not
-  drawn and short of mode 3's longest (`LONGEST_LINE`, the netlist's
-  counter's to bound), the next dot starts again from `unit_start_from`
-  (`dot_chains`).
+  drawn and short of mode 3's longest (`LONGEST_LINE`), the next dot
+  starts again from `unit_start_from` (`dot_chains`). The line within its
+  budget, the lead-in restarted at most seven times, is short of it
+  (`next_within`, on `Length.lean`).
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
