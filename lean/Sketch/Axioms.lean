@@ -2,6 +2,7 @@ import Sketch.Chip
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
+import Sketch.DmgMode3Ceres
 import Sketch.DmgScan
 import Sketch.DmgHBlank
 
@@ -50,3 +51,15 @@ info: 'ceres_core.sketch.hBusSide_real' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.hBusSide_real
+
+/--
+info: 'ceres_core.sketch.dmg.hC_ceres' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.hC_ceres
+
+/--
+info: 'ceres_core.sketch.dmg.hCs_ceres' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.hCs_ceres

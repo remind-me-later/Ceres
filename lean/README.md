@@ -241,8 +241,9 @@ emulator's types yet.
 - `Sketch/DmgMode3.lean`: `dmg_agrees_mode3`, the same with the line's
   mode 3 phases taken from Kani's harnesses (`start_phase`, mode 3's
   first dot, on `mode3_start_steps`; `mode3_phase`, on `mode3_dot_steps`;
-  both through `StepsInto.embedRel`): what stands for them is how the
-  line holds mode 3's blocks (`Mode3InLine`: the netlist's dot is the
+  both through `StepsInto.embedRelOut`, which tells the line's states
+  whether the dot ended mode 3: a related pair's netlist runs,
+  `KaniRuns`): what stands for them is how the line holds mode 3's blocks (`Mode3InLine`: the netlist's dot is the
   pipeline's on its state taken apart and put back; ceres's dot, the real
   PPU's, leaves a state related to the loop's after its dot (`after`),
   equal but for the WY unit's counters, as Kani's `ppu::display::glue`
@@ -250,6 +251,12 @@ emulator's types yet.
   a WY match in mode 3 is left out), that related dot inputs make the same
   mode 3 input, that the line's end is in HBlank's relation, and that its
   known difference takes mode 3's.
+- `Sketch/DmgMode3Ceres.lean`: ceres's side of `Mode3InLine`'s `hC` and
+  `hCs` for any line whose state holds ceres's line in mode 3 and whose dot
+  is `cerLineDot` there (`CerMode3`): `hC_ceres` and `hCs_ceres`, from
+  `Ceres/Bisim/GlueLine.lean`'s `cer_line_dot` and `cer_line_start`, the
+  state after a dot as `afterC` has it and the dots left out the guard's
+  (`DotK`) and the line's (`CerK`).
 - `Sketch/DmgScan.lean`: `dmg_agrees_scan`, the same with the scan's phase
   too (`scan_phase`, on `scan_dot_steps`, the netlist's pipeline stepping
   beside the scan on `pipe_scan_dot`): what stands for it is how the line
