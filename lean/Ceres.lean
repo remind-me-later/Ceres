@@ -15,4 +15,5 @@ import Ceres.Bisim.Store
 import Ceres.Bisim.Glue
 import Ceres.Bisim.GlueEq
 import Ceres.Bisim.GlueDot
+import Ceres.Bisim.GlueNext
 import Ceres.Axioms

@@ -111,14 +111,15 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints}
 
 /-- What the dot's rest gives where it holds: the second unit runs no state
 machine, and, unless WY matched, the loop and the registers are as they
-were. -/
+were, and the PPU as the next dot takes it but for the loop's place in the
+line (`dot_done`). -/
 theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints}
     (h : unit_rest_agrees c2 ints = ok (true, c3)) :
     ∃ c2a c2b i3, ppu.display.Ppu.unit_end c2 = ok c2a ∧
       ppu.display.Ppu.unit_start c2a ints = ok (false, c2b, i3) ∧
       ppu.display.Ppu.unit_end c2b = ok c3 ∧
       ((∃ l, loop_of c2 = ok l ∧ c3.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
-        loop_of c3 = loop_of c2 ∧ registers c3 = registers c2) := by
+        loop_of c3 = loop_of c2 ∧ registers c3 = registers c2 ∧ dot_done c3 = ok true) := by
   unfold unit_rest_agrees at h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
@@ -129,17 +130,18 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints}
   obtain ⟨b, hs, h⟩ := bind_eq_ok h
   obtain ⟨r, hr1, h⟩ := bind_eq_ok h
   obtain ⟨b1, hsr, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hdd, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq, decide_eq_true_eq, Bool.not_eq_true] at h
   obtain ⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩ := h
   refine ⟨d1, d2, i3, he1, hu, he2, ?_⟩
-  rcases hk with hw | ⟨rfl, rfl⟩
+  rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
   · right
     rw [same_eq hs] at hb
     rw [same_registers_eq hsr] at hr1
-    exact ⟨hml.trans hb.symm, hr1.trans hr.symm⟩
+    exact ⟨hml.trans hb.symm, hr1.trans hr.symm, hdd⟩
 
 /-- The loop the PPU holds is in the PPU's state, WY matched in the frame or
 not as the PPU has it. -/
@@ -184,8 +186,8 @@ def DotReads (c : ppu.Ppu) (ints : interrupts.Interrupts)
 /-- The PPU's dot in mode 3, from a dot's start: WY matched in it, or it
 leaves the loop the PPU holds as the loop's dot (its first, at
 `Mode3Start`) leaves it, on the reads the PPU made, the line drawn ended
-as `mode3_done` ends it (`loop_dot`), and the registers the loop reads
-as they were. -/
+as `mode3_done` ends it (`loop_dot`), the registers the loop reads as
+they were, and the rest of the PPU as the next dot takes it (`dot_done`). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
@@ -193,7 +195,7 @@ theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
-      loop_of c' = ok l' ∧ registers c' = ok regs := by
+      loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true := by
   obtain ⟨c1, h1⟩ := unit_start_holds kani h ints
   obtain ⟨i1, hu1, hk1⟩ := unit_start_parts h1
   rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
@@ -203,7 +205,7 @@ theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true
     machine_parts h2
   obtain ⟨c3, h3⟩ := unit_rest_holds kani hrf i2
   obtain ⟨c2a, c2b, i3, he1, hu2, he2, hk3⟩ := unit_rest_parts h3
-  rcases hk3 with ⟨l2, hl2', hw⟩ | ⟨hl3, hr3⟩
+  rcases hk3 with ⟨l2, hl2', hw⟩ | ⟨hl3, hr3, hd3⟩
   · exact Or.inl (Or.inr ⟨c1, i1, c2, i2, c2a, c2b, i3, c3, hu1, hst, he1, hu2, he2,
       (loop_of_pace hl2').2 ▸ hw⟩)
   right
@@ -211,7 +213,7 @@ theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true
     have hl0 : loop_of c = ok l := hl1 ▸ hl
     exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
   refine ⟨c3, i3, l, regs, first, reads, l', ?_, hl1 ▸ hl, hr1 ▸ hr, hst1 ▸ hf,
-    ⟨c1, i1, c2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2⟩
+    ⟨c1, i1, c2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3⟩
   unfold ppuDot ppu.display.Ppu.run_display
   simp [hu1, hst, he1, hu2, he2]
 

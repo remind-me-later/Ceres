@@ -157,7 +157,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   the PPU holds as `loop_dot` leaves it, on the reads the PPU made
   (`DotReads`), with the registers the loop reads as they were (`ppu_dot`).
   This is ceres's side of `Mode3InLine`'s `hC` and `hCs`; the netlist's
-  line, and the dot's start held from one dot to the next, are still open.
+  line is still open.
+- `Ceres/Bisim/GlueNext.lean`: one dot after another. The dot leaves the PPU
+  as the next dot takes it but for the loop's place in the line
+  (`dot_done`, which Kani checks of the dot's rest); mode 3's relation
+  holds the loop between two of its dots (`related_between`), so wherever
+  the loop after the dot is related to the netlist's pipeline, the line not
+  drawn and short of mode 3's longest (`LONGEST_LINE`, the netlist's
+  counter's to bound), the next dot starts again from `unit_start_from`
+  (`dot_chains`).
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
