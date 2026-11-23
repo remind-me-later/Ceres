@@ -10,6 +10,7 @@ import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
 import Ceres.Bisim.GlueLine
+import Ceres.Bisim.ScanGlue
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -218,3 +219,15 @@ info: 'ceres_core.glue.cer_line_start' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.cer_line_start
+
+/--
+info: 'ceres_core.glue.scan_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.scan_dot
+
+/--
+info: 'ceres_core.glue.scan_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.scan_next

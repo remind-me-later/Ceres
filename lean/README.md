@@ -193,6 +193,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `cer_line_start` and `cer_line_dot`, ceres's side of `Mode3InLine`'s
   `hCs` and `hC`. Wiring them into `Mode3InLine` waits for the line's
   state across its phases (HBlank's `hC` takes the same dot).
+- `Ceres/Bisim/ScanGlue.lean`: the PPU's dot in the OAM scan against the
+  scan's model (`ceres-core/src/ppu/display/glue/scan.rs`): Kani's
+  `glue_scan_*` harnesses together (`KaniScanGlue`) give that, from a dot's
+  start in the scan (the model at its half dot, the search's index, sleep,
+  count, latch and sorted list as the model's, the LCD timing's clock at
+  the half dot: `scan_at`), the PPU's dot is the model's, on the Y the
+  PPU's search reads, and leaves the next dot's start (`scan_dot`,
+  `scan_next`). These are the windows from the first read to the last but
+  one; the scan's start and end are not taken yet.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the

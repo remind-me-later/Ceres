@@ -18,4 +18,5 @@ import Ceres.Bisim.GlueDot
 import Ceres.Bisim.Length
 import Ceres.Bisim.GlueNext
 import Ceres.Bisim.GlueLine
+import Ceres.Bisim.ScanGlue
 import Ceres.Axioms

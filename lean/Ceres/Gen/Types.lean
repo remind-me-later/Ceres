@@ -1133,7 +1133,7 @@ structure ppu.display.fifo.PixelOut where
   obj : Option ppu.display.fifo.ObjPixel
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 216:0-221:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 218:0-223:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8
@@ -1154,14 +1154,6 @@ structure ppu.display.objects.relation.Line where
   ly : Std.U8
   tall : Bool
 
-/-- [ceres_core::ppu::display::objects::relation::NetSide]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 68:0-73:1 -/
-structure ppu.display.objects.relation.NetSide where
-  scan : ceres_netlist.oam_scan.NetScan
-  latches : ceres_netlist.oam.NetOamLatches
-  scanned : Std.U8
-  slots : Array (Option Std.U8) 10#usize
-
 /-- [ceres_core::ppu::display::objects::relation::CeresSide]
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 78:0-83:1 -/
 structure ppu.display.objects.relation.CeresSide where
@@ -1169,6 +1161,14 @@ structure ppu.display.objects.relation.CeresSide where
   read : Std.U8
   first : Array (Option Std.U8) 10#usize
   found : Std.Usize
+
+/-- [ceres_core::ppu::display::objects::relation::NetSide]
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 68:0-73:1 -/
+structure ppu.display.objects.relation.NetSide where
+  scan : ceres_netlist.oam_scan.NetScan
+  latches : ceres_netlist.oam.NetOamLatches
+  scanned : Std.U8
+  slots : Array (Option Std.U8) 10#usize
 
 /-- [ceres_core::ppu::display::objects::relation::LeadYs]
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 305:0-310:1 -/
