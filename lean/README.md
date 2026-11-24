@@ -149,8 +149,11 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   pipeline, `lineIdle`; the slots kept, the store's X kept), and mode 3's
   fed dot is that too (`fed_idle`). The netlist's line (`NetLine`) and its
   dot (`lineDot`: `lineStore`'s, `lineDot_store`, with whether mode 3's
-  stop rose at its second edge) are, in mode 3, the fed dot's
-  (`lineDot_fed`).
+  stop rose at its second edge, the mode 3 latch still set past the first)
+  are, in mode 3, the fed dot's (`lineDot_fed`), and end mode 3 where it
+  stops (`fed_latch`: the latch is set past the drawn line's dot's first
+  edge, Kani's `end_agrees`); HBlank's stop pulses for a sprite at X 167,
+  the latch fallen, end nothing.
 - `Ceres/Bisim/Length.lean`: the line's length through mode 3
   (`relation::length`): Kani's length harnesses together (`KaniLength`)
   give that the loop's first dot leaves the line within its budget

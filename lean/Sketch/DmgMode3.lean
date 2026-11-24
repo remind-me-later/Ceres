@@ -97,7 +97,11 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val = 163) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hFrame : ∀ n c i s t c', F n c → after c false t c' → F (setN (restN n i) s) c'
-  hN : ∀ n c i o s, RL .start n c ∨ RL .mode3 n c → netFed (pn n) (inN i) = ok (o, s) →
+  hNs : ∀ n c i j o s p t, RL .start n c → ¬ FedStartK (pn n) (pc c) (inN i) (inC c j) →
+    netFed (pn n) (inN i) = ok (o, s) → cerStart (pc c) (inC c j) = ok (p, t) → DotOut o p →
+    dotN n i = ok (outN o, setN (restN n i) s)
+  hN : ∀ n c i j o s p t, RL .mode3 n c → ¬ FedK (pn n) (pc c) (inN i) (inC c j) →
+    netFed (pn n) (inN i) = ok (o, s) → cerStep (pc c) (inC c j) = ok (p, t) → DotOut o p →
     dotN n i = ok (outN o, setN (restN n i) s)
   hOut : ∀ o p, DotOut o p → outN o = endN p
   hCs : ∀ n c j p t, RL .start n c → cerStart (pc c) (inC c j) = ok (p, t) →
@@ -202,7 +206,8 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
     m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i o s hr hf hn => m.hN n c i o s (Or.inl ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩)) hn)
+    (fun n c i j o s p t hr hf hk hn hc ho =>
+      m.hNs n c i j o s p t ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩) hk hn hc ho)
     (fun n c j p t hr hf hc => m.hCs n c j p t ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩) hc)
     (RI' := RDI) m.hI (RO' := fun o p => o = p)
     m.hOut
@@ -231,7 +236,8 @@ theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
     m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i o s hr hf hn => m.hN n c i o s (Or.inr ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩)) hn)
+    (fun n c i j o s p t hr hf hk hn hc ho =>
+      m.hN n c i j o s p t ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩) hk hn hc ho)
     (fun n c j p t hr hf hc => m.hC n c j p t ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩) hc)
     (RI' := RDI) m.hI (RO' := fun o p => o = p)
     m.hOut

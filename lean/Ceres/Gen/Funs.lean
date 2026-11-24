@@ -12677,7 +12677,7 @@ def ppu.display.background.relation.rest.hblank_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::end_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 248:0-277:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 248:0-280:1 -/
 def ppu.display.background.relation.rest.end_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -12704,11 +12704,12 @@ def ppu.display.background.relation.rest.end_agrees
     let net1 ← ceres_netlist.render_edge.NetPipeline.edge net rising
     let net2 ← ceres_netlist.render_edge.NetPipeline.edge net1 falling
     let net3 ← ceres_netlist.render_edge.NetPipeline.edge net2 after
-    ppu.display.background.relation.rest.hblank_rest net3
+    let b9 ← ppu.display.background.relation.rest.hblank_rest net3
+    ok (net1.mode3 && b9)
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::scan_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 282:0-289:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 285:0-292:1 -/
 def ppu.display.background.relation.rest.scan_agrees
   (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free) :
@@ -12729,7 +12730,7 @@ def ppu.display.background.relation.rest.scan_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::drawn_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 297:0-308:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 300:0-311:1 -/
 def ppu.display.background.relation.rest.drawn_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -12750,7 +12751,7 @@ def ppu.display.background.relation.rest.drawn_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::scan_keeps_xs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 317:0-332:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 320:0-335:1 -/
 def ppu.display.background.relation.rest.scan_keeps_xs
   (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free)

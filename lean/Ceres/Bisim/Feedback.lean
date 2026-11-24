@@ -174,7 +174,8 @@ theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
     (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → DIn → Sn → Ln)
     (inN : DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
     (F Q' : Ln → Lc → Prop) (after : Lc → Oc → Sc → Lc → Prop) (KC : Ln → Lc → DIc → Prop)
-    (hN : ∀ n c i o s, R (pn n) (pc c) → F n c → net (pn n) (inN i) = ok (o, s) →
+    (hN : ∀ n c i j o s p t, R (pn n) (pc c) → F n c → ¬ K (pn n) (pc c) (inN i) (inC c j) →
+      net (pn n) (inN i) = ok (o, s) → cer (pc c) (inC c j) = ok (p, t) → RO o p →
       dotN n i = ok (outN o, setN n i s))
     (hC : ∀ n c j p t, R (pn n) (pc c) → F n c → cer (pc c) (inC c j) = ok (p, t) →
       KC n c j ∨ ∃ c', dotC c j = ok (outC p, c') ∧ after c p t c')
@@ -186,11 +187,13 @@ theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
       (fun n c i j => K (pn n) (pc c) (inN i) (inC c j) ∨ KC n c j)
       (fun n c => R (pn n) (pc c) ∧ F n c) Q' := by
   rintro n c ⟨hr, hf⟩ i j hij
+  by_cases hk : K (pn n) (pc c) (inN i) (inC c j)
+  · exact Or.inl (Or.inl hk)
   rcases h (pn n) (pc c) hr (inN i) (inC c j) (hI c i j hij) with k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
-  · exact Or.inl (Or.inl k)
+  · exact absurd k hk
   · rcases hC n c j p t hr hf hc with kc | ⟨c', hc', ha⟩
     · exact Or.inl (Or.inr kc)
-    · exact Or.inr ⟨outN o, setN n i s, outC p, c', hN n c i o s hr hf hn, hc',
+    · exact Or.inr ⟨outN o, setN n i s, outC p, c', hN n c i j o s p t hr hf hk hn hc ho, hc',
         hO o p ho, hQ' n c i s t c' o p hf hn ho hr' ha⟩
 
 /-- A block with a netlist-only block beside it, which goes through and

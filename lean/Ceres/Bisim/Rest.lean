@@ -50,7 +50,8 @@ theorem hblank_edge (k : KaniRestHBlank) {p : NetPipeline} {i : EdgeInputs}
 
 /-- Mode 3's end: from a pair related where ceres has drawn the line, on
 inputs the mode 3 dot's guard lets through, the dot's two edges and the
-rise after them run, and the pipeline rests. -/
+rise after them run, and the pipeline rests, its mode 3 latch still set past
+the dot's first edge. -/
 -- @assumes pipeline-rests
 theorem end_edges (k : KaniRestEnd) {l net g mixer rising falling next}
     (hr : ceres_core.ppu.display.background.relation.related l net g = ok true)
@@ -58,7 +59,7 @@ theorem end_edges (k : KaniRestEnd) {l net g mixer rising falling next}
     (hg : ceres_core.mode3.guard l net mixer rising falling = ok true)
     (hc : next.clk = true) (hi : idle_inputs next = ok true) :
     ∃ n1 n2 n3, NetPipeline.edge net rising = ok n1 ∧ NetPipeline.edge n1 falling = ok n2 ∧
-      NetPipeline.edge n2 next = ok n3 ∧ hblank_rest n3 = ok true := by
+      NetPipeline.edge n2 next = ok n3 ∧ hblank_rest n3 = ok true ∧ n1.mode3 = true := by
   have h := k l net g mixer rising falling next
   unfold ceres_core.mode3.guard at hg
   obtain ⟨b, e0, hg⟩ := bind_eq_ok hg
@@ -73,7 +74,9 @@ theorem end_edges (k : KaniRestEnd) {l net g mixer rising falling next}
   obtain ⟨n1, h1, h'⟩ := bind_eq_ok h
   obtain ⟨n2, h2, h''⟩ := bind_eq_ok h'
   obtain ⟨n3, h3, h4⟩ := bind_eq_ok h''
-  exact ⟨n1, n2, n3, h1, h2, h3, h4⟩
+  obtain ⟨b9, h9, h5⟩ := bind_eq_ok h4
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h5
+  exact ⟨n1, n2, n3, h1, h2, h3, h5.2 ▸ h9, h5.1⟩
 
 /-- An edge of the scan, `h + 1`, from the pipeline at `h`. -/
 -- @assumes pipeline-rests
@@ -203,7 +206,7 @@ theorem pipe_end_dot (kEnd : KaniRestEnd) (kH : KaniRestHBlank) {p : NetPipeline
     (h1 : idle_inputs i.1 = ok true) (h2 : idle_inputs i.2 = ok true) :
     ∃ p', pipeIdle p i = ok ((), p') ∧ hblank_rest p' = ok true := by
   obtain ⟨l, net, g, mixer, rising, falling, n1, hr, hd, hg, e1, e2⟩ := hs
-  obtain ⟨m1, m2, m3, f1, f2, f3, hm3⟩ := end_edges kEnd hr hd hg hc h1
+  obtain ⟨m1, m2, m3, f1, f2, f3, hm3, -⟩ := end_edges kEnd hr hd hg hc h1
   rw [e1] at f1
   simp only [Result.ok.injEq] at f1
   subst f1

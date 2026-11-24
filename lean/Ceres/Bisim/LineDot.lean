@@ -1,6 +1,7 @@
 import Ceres.Bisim.Store
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.Length
+import Ceres.Bisim.Rest
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -265,8 +266,8 @@ abbrev LineIn := (U8 × U8) × ((Free × Free) × U8)
 
 /-- The netlist's dot over the whole line: `lineStore`'s two edges, with
 whether mode 3 stopped in it: its stop risen at the second edge, the mode 3
-latch (XYMU) set (in HBlank the stop pulses for a sprite at X 167, with
-the latch fallen, `mapping-mode3-end`). -/
+latch (XYMU) set past the first (in HBlank the stop pulses for a sprite at
+X 167, the latch fallen by then: at HBlank's first edge, `end_agrees`). -/
 def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
   let n1 ← ppu.display.objects.relation.net_edge n.side n.h n.line i.1.1
   let e1 ← ceres_core.rest.outInputs n1.scan n.h i.2.1.1
@@ -282,7 +283,7 @@ def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
   let x2 ← ppu.display.objects.relation.x_of n.oamX n2.scan.index
   let r2 ← ppu.display.objects.relation.store_edge p2.xs r1.2 n2 a n.line x2
   let b ← n.h + 2#i32
-  ok (n.pipe.mode3 && !s1 && s2, { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 })
+  ok (p1.mode3 && !s1 && s2, { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 })
 
 /-- The line's dot's state is `lineStore`'s, the line and OAM's Xs kept. -/
 theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o, n')) :
@@ -319,11 +320,14 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
     (hf : ceres_core.mode3.netFed (n.pipe, (n.line, (n.side.scan, n.h))) (i.2.2, (i.2.1, i.1)) =
       ok (o, s)) :
-    ∃ side' odd', lineDot n i = ok (n.pipe.mode3 && !o.1 && o.2,
+    ∃ e q1 side' odd', ceres_core.mode3.fedEdges (n.line, (n.side.scan, n.h))
+        (i.2.2, (i.2.1, i.1)) = ok (e, (s.2.2.1, s.2.2.2)) ∧ NetPipeline.edge n.pipe e.1 = ok q1 ∧
+      lineDot n i = ok (q1.mode3 && !o.1 && o.2,
         { n with side := side', h := s.2.2.2, pipe := s.1, odd := odd' }) ∧
       side'.scan = s.2.2.1 ∧ side'.slots = n.side.slots ∧ s.2.1 = n.line := by
   unfold ceres_core.mode3.netFed at hf
   obtain ⟨⟨e, s'⟩, hfe, hf⟩ := bind_eq_ok hf
+  have hfe0 := hfe
   obtain ⟨⟨o', p'⟩, hn, hf⟩ := bind_eq_ok hf
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hf)
   unfold ceres_core.mode3.fedEdges at hfe
@@ -364,8 +368,51 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
   obtain ⟨odd2, hodd2⟩ := store_edge_idle (xs := q2.xs) (odd := odd1)
     (net := { n.side with scan := t2, latches := nol2, scanned := i2 }) (line := n.line) x2
     (ended_ceno hend2) hr2
-  refine ⟨{ n.side with scan := t2, latches := nol2, scanned := i2 }, odd2, ?_, rfl, rfl, rfl⟩
+  refine ⟨(e1, e2), q1, { n.side with scan := t2, latches := nol2, scanned := i2 }, odd2, hfe0,
+    hq1, ?_, rfl, rfl, rfl⟩
   simp [lineDot, hn1, he1, hq1, hu1, hx1, hodd1, ha, hn2, he2, hq2, hu2, hx2, hodd2, hb,
     ceres_core.rest.with_xs_self]
+
+/-- A rise of the clock with nothing else: no reset, no line start, no stop. -/
+def idleRise : ceres_netlist.render_edge.EdgeInputs :=
+  ⟨true, false, false, 0#u8, 0#u8, false, false, false, false, false, false, 0#u16, 0#u8⟩
+
+/-- In mode 3, where its dot goes through and the guard lets the edges the
+scan feeds through, the line's dot ends mode 3 as the fed dot's stop says:
+where it rose, ceres had drawn the line (`DotOut`), and the latch is still
+set past the dot's first edge (`end_edges`). -/
+-- @assumes pipeline-rests
+theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.KaniMode3Dot)
+    {x : NetPipeline × (ppu.display.objects.relation.Line × (NetScan × I32))}
+    {l : ppu.display.background.relation.Mode3Loop} {g} {i : ceres_core.mode3.FedIn}
+    {j : ceres_core.mode3.CerIn} {o p t e s' q1}
+    (hr : ppu.display.background.relation.related l x.1 g = ok true)
+    (hk : ¬ ceres_core.mode3.FedK x l i j)
+    (hc : ceres_core.mode3.cerStep l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p)
+    (he : ceres_core.mode3.fedEdges x.2 i = ok (e, s'))
+    (hq : NetPipeline.edge x.1 e.1 = ok q1) :
+    (q1.mode3 && !o.1 && o.2) = (!o.1 && o.2) := by
+  rcases ho with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩
+  · rw [h1, h2]
+    unfold ceres_core.mode3.cerStep ceres_core.mode3.cerDot at hc
+    obtain ⟨d, hd, hc⟩ := bind_eq_ok hc
+    have hd' : d = true := by
+      cases d
+      · simp only [Bool.false_eq_true, ↓reduceIte] at hc
+        obtain ⟨_, -, hc⟩ := bind_eq_ok hc
+        exact absurd (Prod.mk.inj (Result.ok_injective hc)).1 (by decide)
+      · rfl
+    subst hd'
+    obtain ⟨l', net', k⟩ := kani l x.1 g i.1 j.2 e.1 e.2 hr
+    obtain ⟨b, hb⟩ := ceres_core.mode3.guard_ok k
+    cases b
+    · exact absurd ⟨e, s', he, hb⟩ hk
+    obtain ⟨n1, -, -, h1', -, -, -, hm⟩ := ceres_core.rest.end_edges (next := idleRise) kEnd hr hd hb
+      rfl (by simp [idleRise, ppu.display.background.relation.rest.idle_inputs])
+    rw [hq] at h1'
+    obtain rfl := Result.ok_injective h1'
+    simp [hm]
+  · rw [h2]
+    simp
 
 end ceres_core.linedot
