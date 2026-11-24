@@ -179,9 +179,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   starts again from `unit_start_from` (`dot_chains`). The line within its
   budget, the lead-in restarted at most seven times, is short of it
   (`next_within`, on `Length.lean`). Once the loop has drawn the line, the
-  PPU's dot (`HBlankStart`'s) runs (`drawn_dot`, on Kani's `KaniDrawn`),
-  which is all HBlank's relation takes of ceres's dot; a related loop that
-  has drawn the line within its budget is where it starts (`next_drawn`).
+  PPU's dot (`HBlankStart`'s, `drawn_dot`, on Kani's `KaniDrawn`) leaves
+  HBlank's next dot as the HBlank glue takes it (`hblank_at`), but on the
+  last visible line; it starts from what a dot leaves with no blank pixel
+  nor window tile in flight (`drawn_from_of`), which mode 3's relation holds
+  of a drawn line (`KaniDrawnRests`, `drawn_flags`, in `GlueLine.lean`).
+  The mode 3 glue follows the LCD timing's clock (`clock_at`) for it.
 - `Ceres/Bisim/GlueLine.lean`: ceres's line in mode 3 (`CerLine`: the PPU,
   the loop the relation relates as a ghost, the lead-in's restarts), and
   its dot (`cerLineDot`: the PPU's, the mixer's SCX the dot input's, the
@@ -213,9 +216,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   line's start, the LCD timing's clock where the next run and its sleep put
   it), the dot leaves the next such start or, from the search's first
   wait, the scan's first read with the model at its start (`hblank_dot`).
-  That the dot ending mode 3 leaves `hblank_at` (its clock, and what the
-  line holds ready for mode 3) is open: the mode 3 glue does not follow
-  the clock yet.
+  The dot ending mode 3 leaves `hblank_at` (`GlueNext.lean`'s
+  `drawn_dot`), so ceres's side runs from mode 3's end to the scan, the
+  scan into mode 3, and mode 3 to its end. Lines with WX 166 or an OAM DMA
+  are left out.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the

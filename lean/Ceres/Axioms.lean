@@ -203,10 +203,10 @@ info: 'ceres_core.glue.drawn_dot' depends on axioms: [propext, Classical.choice,
 #print axioms ceres_core.glue.drawn_dot
 
 /--
-info: 'ceres_core.glue.next_drawn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.glue.drawn_from_of' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.glue.next_drawn
+#print axioms ceres_core.glue.drawn_from_of
 
 /--
 info: 'ceres_core.glue.cer_line_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -255,3 +255,9 @@ info: 'ceres_core.glue.hblank_dot' depends on axioms: [propext, Classical.choice
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.hblank_dot
+
+/--
+info: 'ceres_core.glue.drawn_flags' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.drawn_flags

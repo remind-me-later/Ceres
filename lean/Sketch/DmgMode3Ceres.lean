@@ -47,6 +47,7 @@ out. -/
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
 theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
+    (kR : KaniDrawnRests)
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Related net (m.cl c).loop) (hinv : CerInv (m.cl c))
     (hs : cerStep (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
@@ -72,7 +73,7 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
     obtain ⟨b5, h5, hb⟩ := bind_eq_ok hb
     simp only [Result.ok.injEq, Bool.and_eq_true] at hb
     rw [h5, hb.2]
-  rcases cer_line_dot kG kD kL hinv hg (i := (mixer, rising, falling)) hm hs with hk |
+  rcases cer_line_dot kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm hs with hk |
     ⟨l, hl, hlt, hi⟩
   · exact Or.inl (Or.inr hk)
   · refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp⟩

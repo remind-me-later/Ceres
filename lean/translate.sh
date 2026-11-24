@@ -62,6 +62,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::store_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
 	--start-from crate::ppu::display::background::relation::related_runs \
+	--start-from crate::ppu::display::background::relation::rest::drawn_agrees \
 	--start-from crate::ppu::display::background::relation::length::budget_bounds \
 	--start-from crate::ppu::display::background::relation::length::dot_keeps_budget \
 	--start-from crate::ppu::display::background::relation::length::start_keeps_budget \
