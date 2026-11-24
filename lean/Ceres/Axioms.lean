@@ -281,3 +281,15 @@ info: 'ceres_core.linedot.scan_edge_y_free' depends on axioms: [propext, Classic
 -/
 #guard_msgs in
 #print axioms ceres_core.linedot.scan_edge_y_free
+
+/--
+info: 'ceres_core.linedot.lineStore_idle' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.lineStore_idle
+
+/--
+info: 'ceres_core.linedot.fed_idle' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.fed_idle
