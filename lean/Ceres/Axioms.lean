@@ -305,3 +305,9 @@ info: 'ceres_core.linedot.lineDot_fed' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs in
 #print axioms ceres_core.linedot.lineDot_fed
+
+/--
+info: 'ceres_core.mode3.related_mode3' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.mode3.related_mode3

@@ -264,7 +264,9 @@ inputs render takes that the scan does not drive, and the mixer's SCX
 abbrev LineIn := (U8 × U8) × ((Free × Free) × U8)
 
 /-- The netlist's dot over the whole line: `lineStore`'s two edges, with
-whether mode 3 stopped in it (its stop risen at the second edge). -/
+whether mode 3 stopped in it: its stop risen at the second edge, the mode 3
+latch (XYMU) set (in HBlank the stop pulses for a sprite at X 167, with
+the latch fallen, `mapping-mode3-end`). -/
 def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
   let n1 ← ppu.display.objects.relation.net_edge n.side n.h n.line i.1.1
   let e1 ← ceres_core.rest.outInputs n1.scan n.h i.2.1.1
@@ -280,7 +282,7 @@ def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
   let x2 ← ppu.display.objects.relation.x_of n.oamX n2.scan.index
   let r2 ← ppu.display.objects.relation.store_edge p2.xs r1.2 n2 a n.line x2
   let b ← n.h + 2#i32
-  ok (!s1 && s2, { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 })
+  ok (n.pipe.mode3 && !s1 && s2, { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 })
 
 /-- The line's dot's state is `lineStore`'s, the line and OAM's Xs kept. -/
 theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o, n')) :
@@ -307,7 +309,7 @@ theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o
 
 /-- The line's dot in mode 3, from an ended scan: where mode 3's fed dot
 goes through (`netFed`, on the line's pipeline, scan and half dot), the
-line's dot gives whether the stop rose at the second edge, and leaves the
+line's dot gives whether the stop rose at the second edge, the latch set, and leaves the
 fed dot's pipeline, scan and half dot, the rest of the line (OAM's
 latches, the store's index and its X) as the dot leaves it, the slots
 kept. -/
@@ -317,7 +319,7 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
     (hf : ceres_core.mode3.netFed (n.pipe, (n.line, (n.side.scan, n.h))) (i.2.2, (i.2.1, i.1)) =
       ok (o, s)) :
-    ∃ side' odd', lineDot n i = ok (!o.1 && o.2,
+    ∃ side' odd', lineDot n i = ok (n.pipe.mode3 && !o.1 && o.2,
         { n with side := side', h := s.2.2.2, pipe := s.1, odd := odd' }) ∧
       side'.scan = s.2.2.1 ∧ side'.slots = n.side.slots ∧ s.2.1 = n.line := by
   unfold ceres_core.mode3.netFed at hf

@@ -180,8 +180,8 @@ theorem start_budget (k : KaniLength) {l net mixer reads l1}
   simpa [hs, start_val, hc, hl1] using hb
 
 /-- What the length harnesses also prove (`related_runs`, asserted beside
-the budget): a related pair's netlist is in mode 3, its mode 3 not
-stopped. -/
+the budget): a related pair's netlist is in mode 3, its mode 3 latch set
+and not stopped. -/
 def KaniRuns : Prop :=
   ∀ l net g, related l net g = ok true → related_runs l net g = ok true
 
@@ -197,5 +197,15 @@ theorem related_stop (k : KaniRuns) {l net g} (h : related l net g = ok true) :
     decide_eq_true_eq] at hr
   rw [hb1]
   cases b1 <;> simp_all
+
+/-- A related pair's netlist has its mode 3 latch set (XYMU). -/
+theorem related_mode3 (k : KaniRuns) {l net g} (h : related l net g = ok true) :
+    net.mode3 = true := by
+  have hr := k l net g h
+  unfold related_runs at hr
+  rw [related_rbp h, bind_ok] at hr
+  obtain ⟨b1, -, hr⟩ := bind_eq_ok hr
+  simp at hr
+  exact hr.2
 
 end ceres_core.mode3

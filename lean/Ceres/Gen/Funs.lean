@@ -12509,7 +12509,7 @@ def ppu.display.background.relation.related_runs
   := do
   let b ← ppu.display.background.relation.related_but_pipeline l net g
   let b1 ← ceres_netlist.render_edge.NetPipeline.stop_mode3 net
-  ok ((¬ b) || (¬ b1))
+  ok ((¬ b) || ((¬ b1) && net.mode3))
 
 /-- [ceres_core::ppu::display::background::relation::rest::COUNT_MAX]
     Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 49:0-49:24 -/
