@@ -12,6 +12,7 @@ import Ceres.Bisim.Store
 import Ceres.Bisim.GlueLine
 import Ceres.Bisim.HBlankGlue
 import Ceres.Bisim.Mode3Fed
+import Ceres.Bisim.LineDot
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -274,3 +275,9 @@ info: 'ceres_core.mode3.mode3_start_fed_steps' depends on axioms: [propext, Clas
 -/
 #guard_msgs in
 #print axioms ceres_core.mode3.mode3_start_fed_steps
+
+/--
+info: 'ceres_core.linedot.scan_edge_y_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.scan_edge_y_free

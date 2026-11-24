@@ -141,6 +141,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   ceres's dot related by the mixer's SCX alone (`FedRel`):
   `mode3_fed_steps` and `mode3_start_fed_steps`, from Kani's harnesses,
   which take any edges the guard lets through.
+- `Ceres/Bisim/LineDot.lean`: towards one netlist dot for the whole line,
+  the scan phase's (`lineStore`): an ended scan's edge takes no Y (CENO
+  low, its comparator saves nothing: `scan_edge_y_free`), so outside the
+  scan the Y the line's OAM latches give it is any.
 - `Ceres/Bisim/Length.lean`: the line's length through mode 3
   (`relation::length`): Kani's length harnesses together (`KaniLength`)
   give that the loop's first dot leaves the line within its budget

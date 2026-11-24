@@ -21,4 +21,5 @@ import Ceres.Bisim.GlueLine
 import Ceres.Bisim.ScanGlue
 import Ceres.Bisim.HBlankGlue
 import Ceres.Bisim.Mode3Fed
+import Ceres.Bisim.LineDot
 import Ceres.Axioms
