@@ -57,11 +57,15 @@
 //! The PPU is any DMG's (`in_line`): a DMG-B in DMG mode at single speed,
 //! the LCD on, on a visible line, the line short of the abort's length
 //! (`dmg-lines-not-cut`), the objects and the FIFO in the shapes the loop
-//! takes (`relation::shaped`), and the flags the mode 3 relation holds
-//! clear; its other registers and display state any. Its memories, which
-//! only mode 3's hooks read (`glue-memories-through-hooks`), are Kani's at
-//! power-on; Kani's state machine's step has the hooks stubbed
-//! (`glue-stubs-cover-hooks`).
+//! takes (`relation::shaped`), the flags the mode 3 relation holds clear,
+//! WX not 166 (it would carry WY's match into the next line), OAM neither
+//! the CPU's nor an OAM DMA's or an HDMA's (the scan's model takes none on
+//! the line), and the LCD timing's clock where the line's length puts the
+//! state machine's next run (`clock_at`, so that HBlank's glue takes the
+//! dot that ends mode 3, `hblank`); its other registers and display state
+//! any. Its memories, which only mode 3's hooks read
+//! (`glue-memories-through-hooks`), are Kani's at power-on; Kani's state
+//! machine's step has the hooks stubbed (`glue-stubs-cover-hooks`).
 #![cfg_attr(
     not(kani),
     expect(
@@ -81,7 +85,7 @@
 
 use {
     super::{
-        LINES, MODE2_LENGTH, Pace, State,
+        LINE_LENGTH, LINES, MODE2_LENGTH, Pace, State,
         background::relation::{
             LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit,
         },
@@ -93,6 +97,7 @@ use {
     crate::{
         CgbMode, Model,
         interrupts::Interrupts,
+        memory::DmaPhase,
         ppu::{LCDC_WIN_EN_B, Ppu},
     },
 };
@@ -103,6 +108,8 @@ mod proofs;
 pub(crate) mod scan;
 
 pub(crate) mod hblank;
+
+use scan::{ended_ready, line_ready};
 
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`).
 pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART;
@@ -324,6 +331,18 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         // The window on only where mode 3's relation takes it: at WX 166
         // its glitch ends mode 3 early (`locks-with-wx-166-glitch`).
         & ((dmg.lcdc & LCDC_WIN_EN_B == 0) | (dmg.wx <= LAST_WX))
+        // WX 166 carries WY's match into the next line, which mode 3's
+        // start takes reset (`first_dot`): left out, the window on or off
+        // (a WY match can come in the scan, `wy_check`).
+        & (dmg.wx != 166)
+        // Set by a CPU write alone (the window disabled as its tile is
+        // fetched), and reset at mode 3's start.
+        & !w.no_pixel_insertion_glitch
+        // No OAM DMA nor HDMA: the scan's model takes none on the line.
+        & !dmg.d.bus.oam_ppu_blocked
+        & matches!(dmg.d.bus.dma_phase, DmaPhase::Idle)
+        & !dmg.d.bus.dma_runs
+        & !dmg.d.bus.hdma_in_progress
         & pace.bg.fifo.sound()
         & objects_fit(&loop_of(dmg))
 }
@@ -351,7 +370,7 @@ fn at_dot(dmg: &Ppu) -> bool {
 
 /// What a dot's first unit starts from: a dot's start, the dot not begun.
 pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
-    at_dot(dmg) & !dmg.d.half_dot
+    at_dot(dmg) & !dmg.d.half_dot & clock_at(dmg, false)
 }
 
 /// The dot's first unit up to the state machine (`Ppu::unit_start`): the
@@ -372,7 +391,7 @@ pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Pp
 /// What the state machine's step starts from: the dot's first unit (its
 /// first half) run, from a dot's start.
 pub(crate) fn machine_from(dmg: &Ppu) -> bool {
-    at_dot(dmg) & dmg.d.half_dot
+    at_dot(dmg) & dmg.d.half_dot & clock_at(dmg, false)
 }
 
 /// What `Ppu::mode3_done` does to the loop as it ends the line on `line`.
@@ -434,12 +453,17 @@ pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) 
 }
 
 /// What the dot's rest starts from: the state machine's step run, the line
-/// as many dots longer as it sleeps, an object's fetch of one left.
+/// as many dots longer as it sleeps, an object's fetch of one left, and,
+/// the line drawn, what `mode3_done` leaves ready for the next line's mode
+/// 3 (`scan::ended_ready`).
 pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
+    let drawn = matches!(dmg.pace.state, State::HBlankStart);
     in_line(dmg, LONGEST_LINE + MOST_SLEPT)
+        & (!drawn | ended_ready(dmg))
         & dmg.d.half_dot
         & after_step(&dmg.pace)
         & object_ready(&dmg.pace)
+        & clock_at(dmg, true)
         && (dmg.pace.cfl - dmg.pace.wait <= LONGEST_LINE)
 }
 
@@ -465,7 +489,12 @@ pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu
 /// length, which the netlist's counter bounds): the PPU in the line
 /// (`in_frame`), an object's fetch of one left, the dot done.
 pub(crate) fn dot_done(dmg: &Ppu) -> bool {
-    in_frame(dmg) & object_ready(&dmg.pace) & !dmg.d.half_dot
+    let drawn = matches!(dmg.pace.state, State::HBlankStart);
+    in_frame(dmg)
+        & object_ready(&dmg.pace)
+        & !dmg.d.half_dot
+        & clock_at(dmg, false)
+        & (!drawn | ended_ready(dmg))
 }
 
 /// A dot's start once the loop has drawn the line: `HBlankStart` runs in
@@ -476,6 +505,8 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
         & matches!(dmg.pace.state, State::HBlankStart)
         & (dmg.pace.wait == 1)
         & !dmg.d.half_dot
+        & clock_at(dmg, false)
+        & line_ready(dmg)
 }
 
 /// The PPU's dot from there runs, which is all HBlank's relation takes of
@@ -493,6 +524,8 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
         & matches!(dmg.pace.state, State::HBlankStart)
         & (dmg.pace.wait == 1)
         & dmg.d.half_dot
+        & clock_at(dmg, false)
+        & line_ready(dmg)
 }
 
 /// `HBlankStart`'s step: it leaves what the dot's rest starts from.
@@ -508,13 +541,37 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
         & matches!(dmg.pace.state, State::HBlankHdma)
         & (dmg.pace.wait == 2)
         & dmg.d.half_dot
+        & clock_at(dmg, true)
+        & line_ready(dmg)
 }
 
 /// The drawn line's dot's rest (`Ppu::unit_end`, then the second unit): no
-/// state machine runs in it.
+/// state machine runs in it, and it leaves HBlank's next dot as the HBlank
+/// glue takes it (`hblank::hblank_at`), but on the last visible line, whose
+/// HBlank leads into VBlank.
 pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
-    (!runs, dmg)
+    let next = (dmg.d.current_line == LINES - 1) | hblank::hblank_at(&dmg);
+    (!runs & next, dmg)
+}
+
+/// The LCD timing's clock where the line's length puts it: the state
+/// machine runs next at the dot from `2 cfl - 16` (a half dot behind the
+/// scan model's half dot, `scan::timing_at`), its sleep `wait` dots to
+/// it, counted from this dot before its step and from the next after it
+/// (`ran`), and in the dot's second half a half dot on.
+#[expect(
+    clippy::cast_lossless,
+    reason = "Aeneas (lean/) takes a bool's `as`, not `From`"
+)]
+pub(crate) fn clock_at(dmg: &Ppu, ran: bool) -> bool {
+    let pace = &dmg.pace;
+    if (pace.cfl < 0) | (pace.cfl > LINE_LENGTH) | (pace.wait < 0) | (pace.wait > LINE_LENGTH) {
+        return false;
+    }
+    let slept = if ran { pace.wait } else { pace.wait - 1 };
+    let half = dmg.d.half_dot as i32;
+    dmg.d.timing.position().half_dot == 2 * pace.cfl - 16 - 2 * slept + half
 }

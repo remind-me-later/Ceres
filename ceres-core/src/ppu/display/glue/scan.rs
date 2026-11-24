@@ -91,17 +91,24 @@ pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
 }
 
 /// What the line holds ready for mode 3 through the scan, which leaves it
-/// alone (`first_dot`, `in_frame`): the background at the lead-in's start
-/// with no blank pixel, the window not started and its flags clear, its
+/// alone (`first_dot`, `in_frame`): what `mode3_done` leaves (`ended_ready`),
+/// no blank pixel inserted and the window's tile not being fetched (which
+/// mode 3's relation holds of a drawn line, `rest::drawn_agrees`).
+pub(crate) fn line_ready(dmg: &Ppu) -> bool {
+    ended_ready(dmg) & !dmg.pace.bg.insert_blank & !dmg.pace.window.being_fetched
+}
+
+/// What `mode3_done` leaves of it as it ends the line: the background at
+/// the lead-in's start, the window not started and its flags clear, its
 /// column within its bits, the object fetch not aborted, the FIFO's shape,
 /// and the window enabled only up to WX 165.
-pub(crate) fn line_ready(dmg: &Ppu) -> bool {
+pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
     let pace = &dmg.pace;
     let w = &pace.window;
     (pace.bg.position == pos(-16))
-        & !pace.bg.insert_blank
+        // WX 166 would carry WY's match into the next line (`in_frame`).
+        & (dmg.wx != 166)
         & !w.wx_triggered
-        & !w.being_fetched
         & !w.wx_166_carry
         & !w.no_pixel_insertion_glitch
         & !w.started_after_line
