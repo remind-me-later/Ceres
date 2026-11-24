@@ -136,6 +136,11 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   is the guard (quiet inputs, WX held, the lead-in matched) failing on the
   pair: the framework's known differences read both sides' states and
   inputs.
+- `Ceres/Bisim/Mode3Fed.lean`: mode 3 as the line runs it, the pipeline's
+  edges fed by the scan's, ended (`netFed`), as in HBlank and the scan, and
+  ceres's dot related by the mixer's SCX alone (`FedRel`):
+  `mode3_fed_steps` and `mode3_start_fed_steps`, from Kani's harnesses,
+  which take any edges the guard lets through.
 - `Ceres/Bisim/Length.lean`: the line's length through mode 3
   (`relation::length`): Kani's length harnesses together (`KaniLength`)
   give that the loop's first dot leaves the line within its budget

@@ -41,8 +41,8 @@ def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : P
 
 /-- `Mode3InLine`'s `hC`, ceres's side: from the loop related to the
 netlist's pipeline and ceres's line between two dots, the line's dot is
-the loop's, or the guard turns the input away, or the line leaves the dot
-out. -/
+the loop's, or the lead-in does not match the mixer's SCX (which the guard
+turns away, `FedK`), or the line leaves the dot out. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
@@ -51,7 +51,8 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Related net (m.cl c).loop) (hinv : CerInv (m.cl c))
     (hs : cerStep (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
-    (DotK net (m.cl c).loop (m.inD j) (cerIn (m.cl c) (m.inD j)) ∨ CerK (m.cl c) (m.inD j)) ∨
+    (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
+      CerK (m.cl c) (m.inD j)) ∨
     ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
   obtain ⟨g, hg⟩ := hr
   have hd := m.hDot c j (Or.inl hinv)
@@ -60,19 +61,15 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
   obtain ⟨l', net', k⟩ := kani (m.cl c).loop net g mixer
     (cerIn (m.cl c) (mixer, rising, falling)).2 rising falling hg
   obtain ⟨b, hb⟩ := guard_ok k
-  cases b
-  · exact Or.inl (Or.inl hb)
-  have hm : ppu.display.background.relation.window.lead_in_matches (m.cl c).loop mixer =
-      ok true := by
-    unfold mode3.guard at hb
-    obtain ⟨b0, -, hb⟩ := bind_eq_ok hb
-    obtain ⟨b1, -, hb⟩ := bind_eq_ok hb
-    obtain ⟨b2, -, hb⟩ := bind_eq_ok hb
-    obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
-    obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
-    obtain ⟨b5, h5, hb⟩ := bind_eq_ok hb
-    simp only [Result.ok.injEq, Bool.and_eq_true] at hb
-    rw [h5, hb.2]
+  unfold mode3.guard at hb
+  obtain ⟨b0, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b1, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b2, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b5, hm, -⟩ := bind_eq_ok hb
+  cases b5
+  · exact Or.inl (Or.inl hm)
   rcases cer_line_dot kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm hs with hk |
     ⟨l, hl, hlt, hi⟩
   · exact Or.inl (Or.inr hk)

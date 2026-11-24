@@ -2,6 +2,7 @@ import Sketch.Dmg
 import Ceres.Bisim.Mode3
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Length
+import Ceres.Bisim.Mode3Fed
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -16,9 +17,11 @@ on the dot harnesses). What stands for them is how the line holds mode 3's
 blocks (`Mode3InLine`):
 
 - `hN`, `hC`, `hCs`: in those phases, the netlist's dot is the pipeline's
-  dot (its two edges, the same in both phases) with the scan's beside it
-  (`netBeside`: the scan, ended, stays ended, Kani's `netlist_scan_ended`),
-  on the line's state taken apart (`pn`) and put back (`setN`, which `pn`
+  dot (its two edges, the same in both phases) fed by the scan's, ended
+  (`Ceres/Bisim/Mode3Fed.lean`'s `netFed`: the scan's outputs and the
+  inputs it does not drive make the pipeline's, as in HBlank and the scan;
+  the scan, ended, stays ended, Kani's `netlist_scan_ended`), on the line's
+  state taken apart (`pn`) and put back (`setN`, which `pn`
   takes out again: `hGetN`); ceres's dot gives what the mode 3 loop's dot
   (its first, or the loop's) gives, from the loop the line holds (`pc`)
   with the input ceres's line gives it (`inC`, from its state: the mixer's
@@ -34,9 +37,9 @@ blocks (`Mode3InLine`):
   takes them in `Ceres/Bisim/GlueLine.lean`'s `cer_line_dot` and
   `cer_line_start`). The dot gives
   whether mode 3 ended (`endN`).
-- `hI`: related dot inputs make the same mode 3 input (the mixer's SCX,
-  the two edges' inputs; the scan's Ys are the netlist's alone; ceres's
-  reads are its own).
+- `hI`: related dot inputs give the same mixer's SCX (`FedRel`: ceres's dot
+  reads no other part of the dot's input; the inputs render takes and the
+  scan's Ys are the netlist's alone, ceres's reads its own).
 - `hRS`, `hRL`: the phases' relations are the blocks' (`Starting`: the scan's
   end as `start_before` has it; `Related`) and the scan's (`ScanIdle`, at
   `163` for the first dot) with the rest of the line's (`F`), which a mode
@@ -56,8 +59,8 @@ blocks (`Mode3InLine`):
   (`Ended`), the line is in HBlank, as `RL hblank` has it (Kani's
   `mode3-end-background` for the pipeline; HBlank's relation is
   `DmgHBlank.lean`'s).
-- `hK`, `hKs`: the line's known difference takes mode 3's (`DotK`,
-  `StartK`: the guard turns the dot's input away).
+- `hK`, `hKs`: the line's known difference takes mode 3's (`FedK`,
+  `FedStartK`: the guard turns away the edges the scan feeds).
 
 The scan's side of the join, that the scan's last dot leaves the line in
 `start`'s relation, is the scan's phase's claim (`scan_then_mode3` gives
@@ -70,15 +73,6 @@ namespace ceres_core.sketch.dmg
 open ceres_core.bisim ceres_core.mode3
 open ceres_core.ppu.display.background.relation ceres_netlist.render_edge
 
-open ceres_core.ppu.display.objects.relation ceres_netlist.oam_scan in
-/-- The netlist's dot in mode 3: the pipeline's, with the scan's, ended,
-beside it (`scanBlock`). -/
-def netBeside (x : NetPipeline × (Line × (NetScan × I32))) (i : DotIn × (U8 × U8)) :
-    Result ((Bool × Bool) × (NetPipeline × (Line × (NetScan × I32)))) := do
-  let (o, n') ← netStep x.1 i.1
-  let s' ← ceres_core.rest.scanBlock x.2 i.2
-  ok (o, (n', s'))
-
 /-- How the line holds mode 3's blocks, the netlist's pipeline and ceres's
 loop, in the phases they run (`start`, `mode3`). -/
 structure Mode3InLine {Ln Lc DIn DIc DO : Type}
@@ -89,18 +83,18 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   setN : Ln → NetPipeline × (ppu.display.objects.relation.Line ×
     (ceres_netlist.oam_scan.NetScan × I32)) → Ln
   after : Lc → Bool → Mode3Loop → Lc → Prop
-  inN : DIn → DotIn × (U8 × U8)
+  inN : DIn → FedIn
   inC : Lc → DIc → CerIn
   endN : Bool → DO
   F : Ln → Lc → Prop
   hGetN : ∀ n s, pn (setN n s) = s
-  hI : ∀ c i j, RDI i j → (inN i).1 = (inC c j).1
+  hI : ∀ c i j, RDI i j → FedRel (inN i) (inC c j)
   hRS : ∀ n c, RL .start n c ↔ Starting (pn n).1 (pc c) ∧
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val = 163) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hFrame : ∀ n c s t c', F n c → after c false t c' → F (setN n s) c'
   hN : ∀ n c i, RL .start n c ∨ RL .mode3 n c →
-    dotN n i = (do let (o, s) ← netBeside (pn n) (inN i); ok (endN o.2, setN n s))
+    dotN n i = (do let (o, s) ← netFed (pn n) (inN i); ok (endN o.2, setN n s))
   hCs : ∀ n c j p t, RL .start n c → cerStart (pc c) (inC c j) = ok (p, t) →
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
   hC : ∀ n c j p t, RL .mode3 n c → cerStep (pc c) (inC c j) = ok (p, t) →
@@ -110,8 +104,8 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   hEnd : ∀ n c s t c' p, F n c → after c p t c' → Ended s.1 t → ceres_core.rest.ScanIdle s.2 →
     RL .hblank (setN n s) c'
   hCut : ∀ n c, RL .mode3 n c → (pn n).2.2.2.val ≤ 901
-  hKs : ∀ n c i j, StartK (pn n).1 (pc c) (inN i).1 (inC c j) → KDot n c i j
-  hK : ∀ n c i j, DotK (pn n).1 (pc c) (inN i).1 (inC c j) → KDot n c i j
+  hKs : ∀ n c i j, FedStartK (pn n) (pc c) (inN i) (inC c j) → KDot n c i j
+  hK : ∀ n c i j, FedK (pn n) (pc c) (inN i) (inC c j) → KDot n c i j
 
 section
 
@@ -173,15 +167,9 @@ theorem dotOut_ended {s : Bool × Bool} {d : Bool} (h : DotOut s d) : s.2 = d :=
 /-- A dot that leaves the pipeline related to the loop did not end mode 3
 in it: the netlist's mode 3 runs on in related states (`KaniRuns`), and
 ceres's output is the netlist's stop. -/
-theorem related_out_false (kR : ceres_core.mode3.KaniRuns) {S : Type} {b : S → U8 × U8 → Result S}
-    {x : NetPipeline × S} {i : DotIn × (U8 × U8)} {o s p t}
-    (hn : (do let (o, n') ← netStep x.1 i.1; let s' ← b x.2 i.2; ok (o, (n', s'))) = ok (o, s))
-    (ho : DotOut o p) (hr : Related s.1 t) : p = false := by
-  obtain ⟨⟨o', n'⟩, h1, hn⟩ := bind_eq_ok hn
-  obtain ⟨s', -, hn⟩ := bind_eq_ok hn
-  simp only [Result.ok.injEq, Prod.mk.injEq] at hn
-  obtain ⟨rfl, rfl⟩ := hn
-  have hs := netDot_stop h1
+theorem related_out_false (kR : ceres_core.mode3.KaniRuns) {x i o s p t}
+    (hn : netFed x i = ok (o, s)) (ho : DotOut o p) (hr : Related s.1 t) : p = false := by
+  have hs := netFed_stop hn
   obtain ⟨g, hg⟩ := hr
   rw [ceres_core.mode3.related_stop kR hg] at hs
   rw [← dotOut_ended ho]
@@ -205,9 +193,7 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
     (m : Mode3InLine dotN dotC RDI KDot RL) :
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .start)
       (fun n c => ∃ k', RL k' n c) := by
-  have b := StepsInto.beside (mode3_start_steps kStart) (b := ceres_core.rest.scanBlock)
-    (P := fun s => ceres_core.rest.ScanIdle s ∧ s.2.2.val = 163) (P' := ceres_core.rest.ScanIdle)
-    (fun s hs y => ceres_core.rest.scan_block_dot kE hs.1 (le_of_eq_of_le hs.2 (by decide)) y)
+  have b := mode3_start_fed_steps kStart kE
   have e := StepsInto.embedRelOut b m.pn m.pc m.setN m.inN m.inC
     (fun o => m.endN o.2) m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
@@ -220,7 +206,7 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
       exact after_related m hf ha hr.1 hr.2)
   intro n c hr i j hij
   obtain ⟨h1, h2, h3⟩ := (m.hRS n c).1 hr
-  rcases e n c ⟨⟨h1, h2⟩, h3⟩ i j hij with (k | k) | x
+  rcases e n c ⟨⟨h1, h2.1, h2.2⟩, h3⟩ i j hij with (k | k) | x
   · exact Or.inl (m.hKs n c i j k)
   · exact Or.inl (k i)
   · exact Or.inr x
@@ -236,9 +222,7 @@ theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (m : Mode3InLine dotN dotC RDI KDot RL) :
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .mode3)
       (fun n c => ∃ k', RL k' n c) := by
-  have b := StepsInto.beside (mode3_dot_steps kani) (b := ceres_core.rest.scanBlock)
-    (P := fun s => ceres_core.rest.ScanIdle s ∧ s.2.2.val ≤ 901) (P' := ceres_core.rest.ScanIdle)
-    (fun s hs y => ceres_core.rest.scan_block_dot kE hs.1 hs.2 y)
+  have b := mode3_fed_steps kani kE
   have e := StepsInto.embedRelOut b m.pn m.pc m.setN m.inN m.inC
     (fun o => m.endN o.2) m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
