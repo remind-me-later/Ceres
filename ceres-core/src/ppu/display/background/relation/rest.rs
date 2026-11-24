@@ -242,9 +242,9 @@ pub(crate) const fn hblank_agrees(p: NetPipeline, i: EdgeInputs) -> bool {
 
 /// Mode 3's end: from a pair related where ceres has drawn the line (its
 /// `HBlankStart` runs in this dot), on inputs `step_agrees` takes, the
-/// netlist's mode 3 stops at the dot's second edge (`step_agrees`); the
-/// next edge, the clock's rise, takes VOGA and drops mode 3, and the
-/// pipeline rests.
+/// netlist's mode 3 stops at the dot's second edge (`step_agrees`), its
+/// latch (XYMU) still set past the first; the next edge, the clock's rise,
+/// takes VOGA and drops mode 3, and the pipeline rests.
 pub(crate) fn end_agrees(
     l: &Mode3Loop,
     net: NetPipeline,
@@ -271,9 +271,12 @@ pub(crate) fn end_agrees(
     }
     let mut net = net;
     net.edge(rising);
+    // The latch still set past the dot's first edge: the stop, at its
+    // second, ends mode 3 with it set.
+    let held = net.mode3;
     net.edge(falling);
     net.edge(after);
-    hblank_rest(&net)
+    held & hblank_rest(&net)
 }
 
 /// An edge of the scan, `h + 1`, from the pipeline at `h`, with the scan's
