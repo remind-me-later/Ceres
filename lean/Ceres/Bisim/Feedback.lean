@@ -161,7 +161,9 @@ theorem StepsInto.embedRel {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
         hO o p ho, hQ' n c s t c' hf hr' ha⟩
 
 /-- `embedRel`, the larger step's `after` told the block's ceres output,
-and `Q'` taken with the block's netlist step and both outputs: what a
+the block's state put back with the dot's input (`setN`: the rest of the
+larger state may move in the dot), and `Q'` taken with the block's
+netlist step and both outputs: what a
 block's outputs say of its states (mode 3's end, say) reaches the larger
 states. -/
 theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
@@ -169,17 +171,17 @@ theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
     {RI : In → Ic → Prop} {RO : On → Oc → Prop} {K : Sn → Sc → In → Ic → Prop}
     {R R' : Sn → Sc → Prop} (h : StepsInto net cer RI RO K R R')
     {dotN : Ln → DIn → Result (DOn × Ln)} {dotC : Lc → DIc → Result (DOc × Lc)}
-    (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → Sn → Ln)
+    (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → DIn → Sn → Ln)
     (inN : DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
     (F Q' : Ln → Lc → Prop) (after : Lc → Oc → Sc → Lc → Prop) (KC : Ln → Lc → DIc → Prop)
     (hN : ∀ n c i, R (pn n) (pc c) → F n c →
-      dotN n i = (do let (o, s) ← net (pn n) (inN i); ok (outN o, setN n s)))
+      dotN n i = (do let (o, s) ← net (pn n) (inN i); ok (outN o, setN n i s)))
     (hC : ∀ n c j p t, R (pn n) (pc c) → F n c → cer (pc c) (inC c j) = ok (p, t) →
       KC n c j ∨ ∃ c', dotC c j = ok (outC p, c') ∧ after c p t c')
     {RI' : DIn → DIc → Prop} (hI : ∀ c i j, RI' i j → RI (inN i) (inC c j))
     {RO' : DOn → DOc → Prop} (hO : ∀ o p, RO o p → RO' (outN o) (outC p))
     (hQ' : ∀ n c i s t c' o p, F n c → net (pn n) (inN i) = ok (o, s) → RO o p → R' s t →
-      after c p t c' → Q' (setN n s) c') :
+      after c p t c' → Q' (setN n i s) c') :
     StepsInto dotN dotC RI' RO'
       (fun n c i j => K (pn n) (pc c) (inN i) (inC c j) ∨ KC n c j)
       (fun n c => R (pn n) (pc c) ∧ F n c) Q' := by
@@ -188,7 +190,7 @@ theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
   · exact Or.inl (Or.inl k)
   · rcases hC n c j p t hr hf hc with kc | ⟨c', hc', ha⟩
     · exact Or.inl (Or.inr kc)
-    · exact Or.inr ⟨outN o, setN n s, outC p, c', by simp [hN n c i hr hf, hn], hc',
+    · exact Or.inr ⟨outN o, setN n i s, outC p, c', by simp [hN n c i hr hf, hn], hc',
         hO o p ho, hQ' n c i s t c' o p hf hn ho hr' ha⟩
 
 /-- A block with a netlist-only block beside it, which goes through and
