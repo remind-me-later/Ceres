@@ -51,10 +51,8 @@ structure HBlankInLine {Ln Lc DIn DIc DO : Type}
   hGetH : ∀ n x, ph (setH n x) = x
   hRH : ∀ n c, RL .hblank n c ↔
     HRest (ph n).2.2 ∧ ScanIdle ((ph n).1, (ph n).2.1) ∧ G n c
-  hN : ∀ n c i, RL .hblank n c →
-    dotN n i = (do
-      let (_, r) ← lineIdle (ph n).1 (ph n).2 (idleN i)
-      ok (out, setH (restN n i) ((ph n).1, r)))
+  hN : ∀ n c i r, RL .hblank n c → lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) →
+    dotN n i = ok (out, setH (restN n i) ((ph n).1, r))
   hC : ∀ n c j, RL .hblank n c → dotC c j = ok (out, restC c j)
   hStay : ∀ n c i j r, RDI i j → G n c → r.1.2.val ≤ 903 →
     G (setH (restN n i) ((ph n).1, r)) (restC c j)
@@ -126,8 +124,7 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd hlo hhi hp
   refine Or.inr ⟨m.out, m.setH (m.restN n i) ((m.ph n).1, r), m.out, m.restC c j, ?_,
     m.hC n c j hr, rfl, ?_⟩
-  · rw [m.hN n c i hr, hl]
-    simp
+  · exact m.hN n c i r hr hl
   · by_cases hcut : (m.ph n).2.1.2.val ≤ 901
     · refine ⟨.hblank, (m.hRH _ _).2 ⟨?_, ?_, m.hStay n c i j r hij hg (by omega)⟩⟩
       · rw [m.hGetH]; exact Or.inl hrr
