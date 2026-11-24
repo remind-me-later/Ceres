@@ -147,7 +147,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   scan the Y the line's OAM latches give it is any. From an ended scan the
   line's dot is HBlank's (`lineStore_idle`: the idle scan feeding the
   pipeline, `lineIdle`; the slots kept, the store's X kept), and mode 3's
-  fed dot is that too (`fed_idle`).
+  fed dot is that too (`fed_idle`). The netlist's line (`NetLine`) and its
+  dot (`lineDot`: `lineStore`'s, `lineDot_store`, with whether mode 3's
+  stop rose at its second edge) are, in mode 3, the fed dot's
+  (`lineDot_fed`).
 - `Ceres/Bisim/Length.lean`: the line's length through mode 3
   (`relation::length`): Kani's length harnesses together (`KaniLength`)
   give that the loop's first dot leaves the line within its budget

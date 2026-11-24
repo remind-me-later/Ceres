@@ -23,8 +23,9 @@ blocks (`Mode3InLine`):
   the scan, ended, stays ended, Kani's `netlist_scan_ended`), on the line's
   state taken apart (`pn`) and put back (`setN`, which `pn`
   takes out again: `hGetN`) into the rest of the line as the dot leaves
-  it (`restN`: OAM's latches and the store move in every dot); ceres's dot gives what the mode 3 loop's dot
-  (its first, or the loop's) gives, from the loop the line holds (`pc`)
+  it (`restN`: OAM's latches and the store move in every dot); ceres's
+  dot gives what the mode 3 loop's dot (its first, or the loop's) gives,
+  from the loop the line holds (`pc`)
   with the input ceres's line gives it (`inC`, from its state: the mixer's
   SCX and what its PPU reads, `CerIn`), into a state `after` relates to
   the loop's, or is a known difference of the line's (`KDot`: on the
@@ -88,6 +89,7 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   inN : DIn → FedIn
   inC : Lc → DIc → CerIn
   endN : Bool → DO
+  outN : Bool × Bool → DO
   F : Ln → Lc → Prop
   hGetN : ∀ n s, pn (setN n s) = s
   hI : ∀ c i j, RDI i j → FedRel (inN i) (inC c j)
@@ -95,8 +97,9 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val = 163) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hFrame : ∀ n c i s t c', F n c → after c false t c' → F (setN (restN n i) s) c'
-  hN : ∀ n c i, RL .start n c ∨ RL .mode3 n c →
-    dotN n i = (do let (o, s) ← netFed (pn n) (inN i); ok (endN o.2, setN (restN n i) s))
+  hN : ∀ n c i o s, RL .start n c ∨ RL .mode3 n c → netFed (pn n) (inN i) = ok (o, s) →
+    dotN n i = ok (outN o, setN (restN n i) s)
+  hOut : ∀ o p, DotOut o p → outN o = endN p
   hCs : ∀ n c j p t, RL .start n c → cerStart (pc c) (inC c j) = ok (p, t) →
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
   hC : ∀ n c j p t, RL .mode3 n c → cerStep (pc c) (inC c j) = ok (p, t) →
@@ -197,12 +200,12 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
       (fun n c => ∃ k', RL k' n c) := by
   have b := mode3_start_fed_steps kStart kE
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
-    (fun o => m.endN o.2) m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
+    m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i hr hf => m.hN n c i (Or.inl ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩)))
+    (fun n c i o s hr hf hn => m.hN n c i o s (Or.inl ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩)) hn)
     (fun n c j p t hr hf hc => m.hCs n c j p t ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩) hc)
     (RI' := RDI) m.hI (RO' := fun o p => o = p)
-    (fun o p h => congrArg m.endN (dotOut_ended h))
+    m.hOut
     (fun n c i s t c' o p hf hn ho hr ha => by
       obtain rfl := related_out_false kR hn ho hr.1
       exact after_related (i := i) m hf ha hr.1 hr.2)
@@ -226,12 +229,12 @@ theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
       (fun n c => ∃ k', RL k' n c) := by
   have b := mode3_fed_steps kani kE
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
-    (fun o => m.endN o.2) m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
+    m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i hr hf => m.hN n c i (Or.inr ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩)))
+    (fun n c i o s hr hf hn => m.hN n c i o s (Or.inr ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩)) hn)
     (fun n c j p t hr hf hc => m.hC n c j p t ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩) hc)
     (RI' := RDI) m.hI (RO' := fun o p => o = p)
-    (fun o p h => congrArg m.endN (dotOut_ended h))
+    m.hOut
     (by
       rintro n c i s t c' o p hf hn ho ⟨hr | he, hs⟩ ha
       · obtain rfl := related_out_false kR hn ho hr
