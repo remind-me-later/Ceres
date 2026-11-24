@@ -18,15 +18,15 @@ ppu::display::background::bisim::ceres_drawn_rests	dd4526bfd53a28f4	ppu::display
 ppu::display::background::bisim::ceres_drawn_rests_window	3cedcbf5f6b72a05	ppu::display::background::bisim::ceres_drawn_rests_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::ceres_drawn_window_off	9acb012c9b2617a4	ppu::display::background::bisim::ceres_drawn_window_off	a related pair, the line drawn	SATISFIED
 ppu::display::background::bisim::ceres_drawn_window_on	309118f4fca82e19	ppu::display::background::bisim::ceres_drawn_window_on	a related pair, the line drawn in the window	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_armed	f218d311e5665277	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_armed	f218d311e5665277	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_inside	be5a9db1273c780b	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_inside	be5a9db1273c780b	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_off	51f6135a0b3e7f3f	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_off	51f6135a0b3e7f3f	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_armed	a287eb6e7524f393	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_armed	a287eb6e7524f393	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_inside	f2cf5b8c31dcce45	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_inside	f2cf5b8c31dcce45	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_off	954b228ac85a0f0f	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_off	954b228ac85a0f0f	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_start	da385f50ca8ee806	ppu::display::background::bisim::ceres_mode3_length_start	a start	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_window	c8c1682b5c67a45c	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_window	c8c1682b5c67a45c	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_window	515b142242d41182	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_window	515b142242d41182	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_attributes	0732f6099c6a0f88	ppu::display::background::bisim::dot_from	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_fetch	c648da40738d7bfb	ppu::display::background::bisim::dot_from	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_fetch_after_push	127edf33c56b10e8	ppu::display::background::bisim::dot_from	a related pair	SATISFIED

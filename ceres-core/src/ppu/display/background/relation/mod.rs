@@ -443,10 +443,10 @@ pub(crate) fn step_agrees(
 }
 
 /// A related pair (but the pipeline's own flip-flops) is in mode 3 on the
-/// netlist's side: its mode 3 has not stopped. The dot that stops it
-/// leaves the pair `Ended`, not related.
+/// netlist's side: its mode 3 latch set, and not stopped. The dot that
+/// stops it leaves the pair `Ended`, not related.
 pub(crate) fn related_runs(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
-    !related_but_pipeline(l, net, g) | !net.stop_mode3()
+    !related_but_pipeline(l, net, g) | (!net.stop_mode3() & net.mode3)
 }
 
 /// The shapes the relation's checks take, checked before them: the
