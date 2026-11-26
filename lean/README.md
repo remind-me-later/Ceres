@@ -153,7 +153,11 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   are, in mode 3, the fed dot's (`lineDot_fed`), and end mode 3 where it
   stops (`fed_latch`: the latch is set past the drawn line's dot's first
   edge, Kani's `end_agrees`); HBlank's stop pulses for a sprite at X 167,
-  the latch fallen, end nothing.
+  the latch fallen, end nothing. The pipeline's stop check always decides
+  (`stop_mode3_ok`), so the line's dot goes through where `lineStore` does
+  (`lineDot_of_store`), and ends nothing in HBlank (`lineDot_hblank`: the
+  latch low past the first edge) or in the scan (`lineDot_scan`: the pixel
+  counter cleared).
 - `Ceres/Bisim/Length.lean`: the line's length through mode 3
   (`relation::length`): Kani's length harnesses together (`KaniLength`)
   give that the loop's first dot leaves the line within its budget
@@ -319,6 +323,12 @@ emulator's types yet.
   end into the scan's start (`hEnd`). With these files the netlist's line
   steps both its scan and its pipeline in the scan, mode 3 and HBlank; the
   rest of the line is still a hypothesis.
+- `Sketch/DmgLine.lean`: the netlist's side of how the line holds each
+  phase's blocks, on `NetLine`: the views each phase takes it apart with
+  and puts it back by, the rest of the line after its dot (`lineRest`, by
+  choice of what `lineDot` leaves), and each phase's dot as the line's
+  (`scan_dot_line`, `mode3_start_line`, `mode3_dot_line`,
+  `hblank_dot_line`).
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

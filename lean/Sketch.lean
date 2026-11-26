@@ -6,4 +6,5 @@ import Sketch.DmgMode3
 import Sketch.DmgMode3Ceres
 import Sketch.DmgScan
 import Sketch.DmgHBlank
+import Sketch.DmgLine
 import Sketch.Axioms
