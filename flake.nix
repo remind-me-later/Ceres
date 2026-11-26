@@ -22,10 +22,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # Charon and Aeneas at the nightly lean/translate.sh and lean/lakefile.toml
-    # name. Aeneas's flake pins the Charon it is built with (8cae8fd1, the
+    # name. Aeneas's flake pins the Charon it is built with (5376a9cf, the
     # commit translate.sh names), so both come from it. Its nixpkgs is left
     # its own: the pair is built as Aeneas tests it.
-    aeneas.url = "github:AeneasVerif/aeneas/nightly-2026.11.07-c5eb4a2";
+    aeneas.url = "github:AeneasVerif/aeneas/nightly-2026.11.26-69280e0";
   };
 
   outputs =

@@ -120,7 +120,7 @@ theorem store_at_loop_net {net : NetSide} {xs oamX h ok1 i net1 b}
     simp only [Result.ok.injEq, Prod.mk.injEq] at hl
     exact hl.1.symm
 termination_by 10 - i.val
-decreasing_by all_goals scalar_tac
+decreasing_by scalar_tac
 
 /-- The store as `store_at` has it from the scan's last read on: the scan's
 record of the last sprite scanned is the last sprite. -/

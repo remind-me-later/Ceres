@@ -313,7 +313,7 @@ theorem irq_step (i : U8) (host : Host) (hi : host.timer_interrupts.bv < 0xFFFFF
     timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.request_timer_interrupt,
     sub8', inc32, lt8, eq8, lit8, bv8, bind_ite, bind_ok, bind_fail] at *
   split_ifs <;>
-    (try simp only [ok.injEq, Prod.mk.injEq, eq8, bv8, eq32, bv32, cond_host,
+    (simp only [ok.injEq, Prod.mk.injEq, eq8, bv8, eq32, bv32, cond_host,
       cond32, timing.relation.CheckHost.mk.injEq]) <;>
     bv_decide
 
@@ -417,13 +417,12 @@ theorem access (c : Clock) (host : Host) (acc : ceres_netlist.timer.Access)
     simp only [bind_ok, UScalar.cast, ofC]
     rfl
   case Write.Div => simp only [withC, ofC, ha, lit16]
-  all_goals
-    try dsimp only [ofC, withC]
-    try simp only [ok.injEq, Prod.mk.injEq, true_and, and_true, some8, ite_clock, ite8, ite16,
+  all_goals dsimp only [ofC, withC]
+  all_goals simp only [ok.injEq, Prod.mk.injEq, true_and, and_true, some8, ite_clock, ite8, ite16,
       timing.timer.Clock.mk.injEq, or8, not8, and8, and16, lit8, bv8, bv16, le8, bne8, bne16, eq8,
       eq16, Cer.pick, Cer.incTima, mux, ha, lit16]
-    try (revert v; refine fun (v : BitVec 8) => ?_)
-    try bv_decide
+  all_goals try (revert v; refine fun (v : BitVec 8) => ?_)
+  all_goals bv_decide
 
 /-- The first T-cycle, with no interrupt yet. -/
 theorem t_cycle0 (c : Clock) (host : Host) (t : U8)

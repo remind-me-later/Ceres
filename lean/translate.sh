@@ -16,7 +16,7 @@
 #                        with Ceres/Gen (exits 1 if they differ)
 #
 # CHARON and AENEAS name the two programs (default: charon and aeneas on
-# PATH): Charon at commit 8cae8fd1 and Aeneas at nightly-2026.11.07-c5eb4a2,
+# PATH): Charon at commit 5376a9cf and Aeneas at nightly-2026.11.26-69280e0,
 # the Aeneas whose Lean library lakefile.toml requires (README.md). Charon
 # builds ceres-core with its own nightly toolchain, through rustup, in
 # target/charon. The translation must leave no function as an axiom.

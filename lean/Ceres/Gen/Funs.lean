@@ -17994,7 +17994,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu :
 }
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::step_state_machine]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 100:8-162:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 100:8-161:9 -/
 @[rust_loop_body]
 def ppu.display.state.Ppu.step_state_machine_loop.body
   (state : ppu.display.state.State) (self : ppu.Ppu)
@@ -18329,7 +18329,7 @@ def ppu.display.state.Ppu.step_state_machine_loop.body
     | some next1 => ok (cont (next1, self1, ints))
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::step_state_machine]: loop 0:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 100:8-162:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 100:8-161:9 -/
 @[rust_loop]
 def ppu.display.state.Ppu.step_state_machine_loop
   (state : ppu.display.state.State) (self : ppu.Ppu)

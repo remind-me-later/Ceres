@@ -443,8 +443,8 @@ CHARON=.../charon AENEAS=.../aeneas lean/translate.sh
 
 and `lean/translate.sh check` to see that `Ceres/Gen` is the translation
 of the sources as they are. It needs [Charon](https://github.com/AeneasVerif/charon)
-at commit `8cae8fd1` and [Aeneas](https://github.com/AeneasVerif/aeneas) at
-`nightly-2026.11.07-c5eb4a2` (the Aeneas whose Lean library the lakefile
+at commit `5376a9cf` and [Aeneas](https://github.com/AeneasVerif/aeneas) at
+`nightly-2026.11.26-69280e0` (the Aeneas whose Lean library the lakefile
 requires; `charon-pin` in Aeneas names the Charon commit), each built as
 its README says (Charon's `crates/minirust` is a submodule; Aeneas's opam
 switch needs `ppx_deriving_hash`). Charon builds ceres-core with its own
