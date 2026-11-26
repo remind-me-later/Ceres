@@ -3,7 +3,16 @@
 `kani.sh` runs ceres-core's Kani harnesses and records what they found. A
 verdict holds for the sources it was run on, so `results.tsv` keeps,
 per harness, the hash of those sources (ceres-core, ceres-netlist and the
-workspace's manifests) with the verdict, the seconds and the solver.
+workspace's manifests) with the verdict, the seconds and the solver. The
+hash is of what the compiler reads of them, as `canon/` (the crate
+`ceres-kani-canon`) prints it: the Rust files' tokens without comments or
+docs, the manifests' values without their formatting, and of `Cargo.lock`
+only the two crates' packages. Editing a comment or a doc, reformatting, or
+updating another crate's dependency leaves every verdict verified. Docs are
+left out only outside a macro's input, since a macro can read them; and the
+two crates depend on nothing, so no derive sees an item but the compiler's
+own. A dependency of theirs makes `canon` fail until it is known not to
+read docs.
 
 ```sh
 ./kani.sh status    # each harness: verified on these sources, stale or new

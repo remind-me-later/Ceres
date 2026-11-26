@@ -25,7 +25,9 @@
 #   kani.sh rekey           after a change to program.pl: each harness verified
 #                           on these sources takes its program's hash in the
 #                           new canonical form (the program it ran on), its
-#                           covers with it; runs nothing
+#                           covers with it; runs nothing (after a change to
+#                           canon/, `run` keeps the verdicts whose program
+#                           is unchanged)
 #
 # The runs go in a second worktree (KANI_WORKTREE, made on first use), a
 # snapshot of this one with its uncommitted changes, so that the sources
@@ -36,7 +38,11 @@
 # (every file git knows or would add) and manifests, and the workspace's
 # Cargo.toml and Cargo.lock. That is everything a harness could reach, so
 # any change there makes every verdict stale; the crates' tests and examples
-# are outside it.
+# are outside it. The hash is of what the compiler reads of them (canon/):
+# the Rust files' tokens but comments and docs, the manifests' values, and
+# of Cargo.lock the two crates' packages and their dependencies'. A comment,
+# a doc, the layout (rustfmt's, where it moves no token), a manifest's
+# formatting or another crate's dependency leaves the verdicts verified.
 #
 # A stale verdict can still hold: the change may not reach its harness.
 # `run` first compiles every harness (`cargo kani --only-codegen`, under a
@@ -113,6 +119,7 @@ LOGS=$WT/target/kani-logs
 # What the worktree takes of this one, and what a verdict's hash covers.
 SOURCES="ceres-core ceres-netlist Cargo.toml Cargo.lock"
 HASHED="ceres-core/src ceres-core/Cargo.toml ceres-netlist/src ceres-netlist/Cargo.toml Cargo.toml Cargo.lock"
+CRATES="ceres-core ceres-netlist"
 
 # Stop unless the runs can be capped: a shell without the host's PATH, or
 # another init, has no systemd-run, and four uncapped harnesses can take
@@ -152,12 +159,24 @@ harnesses() {
     done
 }
 
-# The hash of the sources, as the tree at $1 has them.
+# The hash of the sources, as the tree at $1 has them, in their canonical
+# form (canon/, built here and run there): what the compiler reads of them,
+# of Cargo.lock the packages CRATES depend on. The form goes through a file,
+# not a pipe, which would hide the tool's failing: a file that does not lex
+# fails the hash.
 sources_hash() {
-    cd "$1"
+    (cd "$ROOT" && cargo build -q -p ceres-kani-canon) || return 1
+    form=$(mktemp)
     # shellcheck disable=SC2086
-    git ls-files -co --exclude-standard -- $HASHED | LC_ALL=C sort |
-        xargs sha256sum | sha256sum | cut -c1-16
+    if (cd "$1" && git ls-files -co --exclude-standard -- $HASHED | LC_ALL=C sort |
+        "${CARGO_TARGET_DIR:-$ROOT/target}/debug/ceres-kani-canon" $CRATES) >"$form"; then
+        sha256sum <"$form" | cut -c1-16
+        rm "$form"
+    else
+        rm "$form"
+        echo "no canonical form of the sources in $1 (verify/kani/canon)" >&2
+        return 1
+    fi
 }
 
 # The worktree, as this tree is: its commit, its uncommitted changes and
@@ -464,7 +483,8 @@ status)
     ;;
 sync)
     sync
-    echo "the worktree $WT is at $(sources_hash "$WT")"
+    hash=$(sources_hash "$WT")
+    echo "the worktree $WT is at $hash"
     ;;
 run | rerun)
     need_cap

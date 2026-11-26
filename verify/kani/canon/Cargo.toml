@@ -1,0 +1,23 @@
+[package]
+name = "ceres-kani-canon"
+version.workspace = true
+edition.workspace = true
+description = "The canonical form of the sources Kani's verdicts are about, which kani.sh hashes"
+readme.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+# The lexer alone (no `proc-macro`: not inside a macro, it is the same
+# fallback lexer either way).
+proc-macro2 = { version = "1.0", default-features = false }
+toml = "1.1"
+
+[lints.clippy]
+doc_markdown = { level = "allow", priority = 1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+nursery = "warn"
+pedantic = "warn"

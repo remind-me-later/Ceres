@@ -139,7 +139,9 @@ upstream.
 - `hdl` runs test ROMs on dmg-sim, the gate-level simulation of the DMG-CPU B
   netlist, as the reference for how the hardware behaves (see
   [hdl/README.md](hdl/README.md)).
-- `verify/kani` runs ceres-core's Kani proofs and keeps their verdicts (see
+- `verify/kani` runs ceres-core's Kani proofs and keeps their verdicts, with
+  the crate `ceres-kani-canon` that puts the sources a verdict is about in
+  the form it is keyed by (see
   [verify/kani/README.md](verify/kani/README.md)); ceres-core's blocks hold
   their step relations (`relation.rs`), co-simulations (`cosim.rs`) and
   proofs (`bisim.rs`, `proofs.rs`).
