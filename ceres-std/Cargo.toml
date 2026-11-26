@@ -5,6 +5,14 @@ edition.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+cli = ["dep:clap"]
+# A console debugger in the terminal (`GbThread::start_debugger`).
+debugger = ["dep:rustyline", "ceres-core/debug"]
+game_genie = ["ceres-core/game_genie"]
+screenshot = ["dep:image"]
+wgpu_renderer = ["dep:wgpu"]
+
 [dependencies.audioadapter]
 version = "*"
 
@@ -68,14 +76,6 @@ optional = true
 [dev-dependencies.pollster]
 version = "*"
 default-features = false
-
-[features]
-cli = ["dep:clap"]
-# A console debugger in the terminal (`GbThread::start_debugger`).
-debugger = ["ceres-core/debug", "dep:rustyline"]
-game_genie = ["ceres-core/game_genie"]
-screenshot = ["dep:image"]
-wgpu_renderer = ["dep:wgpu"]
 
 [lints]
 workspace = true

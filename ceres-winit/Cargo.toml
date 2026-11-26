@@ -11,6 +11,10 @@ name = "Ceres"
 identifier = "com.github.remind-me-later.ceres"
 category = "public.app-category.games"
 
+[features]
+# A console debugger in the terminal (`--debugger`).
+debugger = ["ceres-std/debugger"]
+
 [dependencies.anyhow]
 version = "*"
 
@@ -29,10 +33,6 @@ default-features = false
 version = "*"
 default-features = false
 features = ["rwh_06", "wayland", "wayland-csd-adwaita"]
-
-[features]
-# A console debugger in the terminal (`--debugger`).
-debugger = ["ceres-std/debugger"]
 
 [lints]
 workspace = true

@@ -60,16 +60,16 @@
         };
       rumdl = release rec {
         pname = "rumdl";
-        version = "0.2.78";
+        version = "0.3.7";
         url = "https://github.com/rvben/rumdl/releases/download/v${version}/rumdl-v${version}-x86_64-unknown-linux-musl.tar.gz";
-        hash = "sha256-UH0iQ8o1gglFiMBhDC7lw7zQpQqFZBSdzOQmjN9Q3oI=";
+        hash = "sha256-d/IrhAjbED45oia/gD40/9/JdVUPj3knaz85c47Cw+U=";
         bin = "rumdl";
       };
       tombi = release rec {
         pname = "tombi";
-        version = "1.8.5";
+        version = "1.11.3";
         url = "https://github.com/tombi-toml/tombi/releases/download/v${version}/tombi-cli-${version}-x86_64-unknown-linux-musl.tar.gz";
-        hash = "sha256-NmP26Q+yxAJllIZ8ZR4EDGAAxIQGdHIVrW5xxgZokcE=";
+        hash = "sha256-NmciedBfCTRV8B+lonmajMIWKpGVy7sj8PjREH0N5Jc=";
         bin = "tombi-cli-${version}-x86_64-unknown-linux-musl/tombi";
       };
 

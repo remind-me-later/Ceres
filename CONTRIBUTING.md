@@ -72,7 +72,7 @@ chore(deps): update winit to 0.29
 - Ensure tests pass (see below)
 
 The settings of tombi and rumdl are in `tombi.toml` and `.rumdl.toml`. CI
-runs them with tombi 1.8.5 and rumdl 0.2.78.
+runs them with tombi 1.11.3 and rumdl 0.3.7.
 
 ## Testing
 

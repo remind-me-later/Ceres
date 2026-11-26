@@ -8,8 +8,8 @@ workflows:
         - 'taiki-e/install-action@v2.87.29'
     '.github/workflows/lint.yml':
         - 'actions/checkout@v4.4.0'
-        - 'rvben/rumdl@v0.2.78'
-        - 'tombi-toml/setup-tombi@v1.8.5'
+        - 'rvben/rumdl@v0.3.7'
+        - 'tombi-toml/setup-tombi@v1.11.3'
     '.github/workflows/test.yml':
         - 'actions/cache@v4.3.0'
         - 'actions/checkout@v4.4.0'
@@ -44,9 +44,9 @@ dependencies:
         commit: 'sha1-b725eda525362e7cf34af9a7243cac1e3f01a7ec'
         owner_id: 1940490
         repo_id: 260749683
-    'rvben/rumdl@v0.2.78':
-        ref: 'v0.2.78'
-        commit: 'sha1-9c4cc2a2ebe176de68e1788106e25af8a9bd3899'
+    'rvben/rumdl@v0.3.7':
+        ref: 'v0.3.7'
+        commit: 'sha1-78baf2eacf51b8080050a7c3d14764846911b388'
         owner_id: 5196381
         repo_id: 940812004
     'taiki-e/install-action@v2.87.29':
@@ -54,8 +54,8 @@ dependencies:
         commit: 'sha1-8cca0918f8471c33515202b73f56ab27f2bed283'
         owner_id: 43724913
         repo_id: 442947557
-    'tombi-toml/setup-tombi@v1.8.5':
-        ref: 'v1.8.5'
-        commit: 'sha1-be97456589cb1f9c6c8a419bd7fe825b40a9df50'
+    'tombi-toml/setup-tombi@v1.11.3':
+        ref: 'v1.11.3'
+        commit: 'sha1-7417bd6e820cf0d4f89d77b48d13ba5d060435bf'
         owner_id: 192336641
         repo_id: 980084562

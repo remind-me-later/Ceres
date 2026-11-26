@@ -1,8 +1,8 @@
 [package]
 name = "ceres-knowledge"
-description = "Reads and checks the knowledge base's sources, and writes its tables"
 version.workspace = true
 edition.workspace = true
+description = "Reads and checks the knowledge base's sources, and writes its tables"
 readme.workspace = true
 repository.workspace = true
 license.workspace = true

@@ -22,7 +22,7 @@ ceres-netlist = { path = "../ceres-netlist", optional = true }
 
 # The netlist's transcriptions, which the Kani proofs hold ceres to; other
 # builds do not need them.
-[target.'cfg(kani)'.dependencies]
+[target."cfg(kani)".dependencies]
 ceres-netlist = { path = "../ceres-netlist" }
 
 [lints.clippy]

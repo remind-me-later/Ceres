@@ -5,6 +5,10 @@ edition.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+# A console debugger in the terminal (`--debugger`).
+debugger = ["ceres-std/debugger"]
+
 [dependencies.anyhow]
 version = "*"
 
@@ -25,10 +29,6 @@ version = "*"
 
 [dependencies.winit]
 version = "*"
-
-[features]
-# A console debugger in the terminal (`--debugger`).
-debugger = ["ceres-std/debugger"]
 
 [lints]
 workspace = true

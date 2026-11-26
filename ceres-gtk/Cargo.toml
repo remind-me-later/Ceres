@@ -5,6 +5,10 @@ edition.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+# A console debugger in the terminal (`--debugger`).
+debugger = ["ceres-std/debugger"]
+
 [dependencies]
 glow = { version = "*" }
 libloading = { version = "*" }
@@ -32,10 +36,6 @@ features = ["v4_10"]
 version = "*"
 default-features = false
 features = ["glsl-out", "wgsl-in"]
-
-[features]
-# A console debugger in the terminal (`--debugger`).
-debugger = ["ceres-std/debugger"]
 
 [lints.clippy]
 allow_attributes = "warn"

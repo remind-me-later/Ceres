@@ -93,6 +93,7 @@ CGB is left to check, since there is no netlist for it.
   Sweep the dot where the DMA starts, the data it copies, the Y and X of
   sprite 39 before the DMA, and whether the line before drew a sprite (and
   with which tile and attributes).
+
 - **The two ROMs:** both have the DMA running during the whole OAM scan.
   - `strikethrough.gb` starts the DMA at the end of line 67, so that it has
     written 2 bytes when line 68's scan begins. The reference screenshots
@@ -104,6 +105,7 @@ CGB is left to check, since there is no netlist for it.
     line 4. It expects no sprite (`out0`, against `out3` for `_1`, where the
     DMA ends one cycle earlier), although sprite 39 is at Y `0x10`, X `0xA0`
     before the DMA, on lines 0 to 7.
+
 - **The netlist:** while a DMA runs, the scan does not read OAM but goes on,
   and compares each entry with what OAM's two latches took last
   (`hdl/rtl/oam.vhd`, `oam_scan.vhd`). That is the Y and X of the last entry
@@ -120,6 +122,7 @@ CGB is left to check, since there is no netlist for it.
 
   The readable model draws `strikethrough`'s screenshot pixel for pixel, and
   passes all 16 of gambatte's DMG `late_sp*` ROMs.
+
 - **Ceres today:** the same latches (`OamLatches` in
   `ceres-core/src/ppu/display/objects/mod.rs`), on every model; on the DMG,
   since 2026-10-29, a sprite fetch during a DMA takes the DMA's byte as the
@@ -130,6 +133,7 @@ CGB is left to check, since there is no netlist for it.
   `0xFF` during the DMA failed `strikethrough`, and keeping the scan's last Y
   and X but not the fetch's tile and attributes (SameBoy) failed
   `late_sp39y_2`.
+
 - **Outcomes:** settled for the DMG. If the CGB's sweep always shows the
   object that was read last (by the scan or by the fetch), the rule holds
   there too. If not, the CGB differs, and only the DMG keeps the netlist's
@@ -139,6 +143,7 @@ CGB is left to check, since there is no netlist for it.
   latches as during any DMA. Ceres's DMG does that since 2026-10-29 (it
   skipped the search before, as SameBoy does); a halt during the DMA, with
   the sweep above, would check it.
+
 - **Needs:** a test ROM; a CGB-C and a CGB-E.
 
 ### STAT during an OAM DMA
@@ -551,6 +556,7 @@ the choices those tests leave open.
   153, at normal speed and in double speed, and after switching speed with
   the LCD on (gambatte's `lcd_offset` ROMs show how to shift the CPU's
   cycles against the LCD's).
+
 - **Why the tests don't decide:** each value changes at a different point,
   and the tests fix those points only where they happen to read. To pass
   gambatte's 3023 CGB tests, ceres reads each signal at its own delay:
@@ -567,7 +573,9 @@ the choices those tests leave open.
   below what one normal-speed read can resolve, so these were fitted
   through the `lcd_offset` ROMs, whose CPU cycles sit a dot or two off the
   usual grid.
+
 - **Ceres today:** the table above.
+
 - **Outcomes:** for each signal, the first cycle that sees the new value,
   at both speeds. If LY, the flag and the mode bits all change at the
   points ceres predicts, the per-signal delays are real. If they line up
