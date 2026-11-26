@@ -100,3 +100,9 @@ info: 'ceres_core.sketch.dmg.line.hblank_dot_line' depends on axioms: [propext, 
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.hblank_dot_line
+
+/--
+info: 'ceres_core.sketch.dmg.line.idleOf_setIdle' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.idleOf_setIdle

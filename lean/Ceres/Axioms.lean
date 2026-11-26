@@ -365,3 +365,15 @@ info: 'ceres_core.linedot.lineDot_scan' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms ceres_core.linedot.lineDot_scan
+
+/--
+info: 'ceres_core.linedot.nextLy_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.nextLy_val
+
+/--
+info: 'ceres_core.linedot.endLine_of_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.endLine_of_ne

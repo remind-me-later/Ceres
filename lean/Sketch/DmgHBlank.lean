@@ -17,7 +17,9 @@ the pipeline and the rest in HBlank (`HBlankInLine`):
   edges, the pipeline fed the scan's outputs (`lineIdle`: the scan, ended,
   gives no line start, no stop and CENO low, Kani's `netlist_scan_ended`,
   and a dot's first edge, odd, is the clock's rise), on the line's state
-  taken apart (`ph`) and put back (`setH`), and the rest of the line's dot
+  taken apart (`ph`) and put back (`setH`, which `ph` takes out again short
+  of the line's end, `hGetH`: past it the line is the next), and the rest
+  of the line's dot
   (`restN`, `restC`: the LCD timing, ceres's HBlank; nothing here says
   what they do); the dot gives `out`, drawing nothing.
 - `hRH`: HBlank's relation is the pipeline's (`HRest`: at rest, or just
@@ -48,7 +50,7 @@ structure HBlankInLine {Ln Lc DIn DIc DO : Type}
   restC : Lc → DIc → Lc
   out : DO
   G : Ln → Lc → Prop
-  hGetH : ∀ n x, ph (setH n x) = x
+  hGetH : ∀ n x, x.2.1.2.val ≤ 903 → ph (setH n x) = x
   hRH : ∀ n c, RL .hblank n c ↔
     HRest (ph n).2.2 ∧ ScanIdle ((ph n).1, (ph n).2.1) ∧ G n c
   hN : ∀ n c i r, RL .hblank n c → lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) →
@@ -127,8 +129,8 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   · exact m.hN n c i r hr hl
   · by_cases hcut : (m.ph n).2.1.2.val ≤ 901
     · refine ⟨.hblank, (m.hRH _ _).2 ⟨?_, ?_, m.hStay n c i j r hij hg (by omega)⟩⟩
-      · rw [m.hGetH]; exact Or.inl hrr
-      · rw [m.hGetH]
+      · rw [m.hGetH _ _ (by simp only; omega)]; exact Or.inl hrr
+      · rw [m.hGetH _ _ (by simp only; omega)]
         exact ⟨hre, by simp only; omega, by simp only; omega, by simp only; omega⟩
     · exact ⟨.scan, m.hEnd n c i j r hij hg (by omega) hre hrr⟩
 

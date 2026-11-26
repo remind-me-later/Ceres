@@ -14,9 +14,10 @@ holds each phase's blocks open (`ScanInLine`, `Mode3InLine`,
 - the views each phase takes the line apart with and puts it back
   together by (`scanSide`, `setScanSide`, `pipeOf`, `setPipe`, `oddOf`,
   `setOdd` for the scan; `fedOf`, `setFed` for mode 3; `idleOf`,
-  `setIdle` for HBlank), and what each phase takes of the dot's input
+  `setIdle` for HBlank, which past the line's end puts back the next
+  line, `endLine`), and what each phase takes of the dot's input
   (`scanYs`, `freeOf`, `fedIn`, `idleIn`): all of the line, the get-put
-  laws by definition;
+  laws by definition (HBlank's short of the line's end, `idleOf_setIdle`);
 - the rest of the line after its dot (`lineRest`: the state the line's
   dot leaves, which mode 3's and HBlank's dots, the pipeline fed by the
   ended scan, leave as they find it but for OAM's latches, the store's
@@ -62,8 +63,16 @@ def setFed (n : NetLine) (s : NetPipeline × (Line × (NetScan × I32))) : NetLi
 def idleOf (n : NetLine) : Line × ((NetScan × I32) × NetPipeline) :=
   (n.line, ((n.side.scan, n.h), n.pipe))
 
+/-- HBlank's blocks put back, past the line's end the next line's
+(`endLine`). -/
 def setIdle (n : NetLine) (x : Line × ((NetScan × I32) × NetPipeline)) : NetLine :=
-  { n with line := x.1, side := { n.side with scan := x.2.1.1 }, h := x.2.1.2, pipe := x.2.2 }
+  endLine { n with line := x.1, side := { n.side with scan := x.2.1.1 }, h := x.2.1.2, pipe := x.2.2 }
+
+/-- Short of the line's end, HBlank takes back the blocks it put back. -/
+theorem idleOf_setIdle (n : NetLine) (x : Line × ((NetScan × I32) × NetPipeline))
+    (h : x.2.1.2.val ≤ 903) : idleOf (setIdle n x) = x := by
+  rw [setIdle, endLine_of_ne (by simp only; omega)]
+  rfl
 
 /-- What the scan takes of the dot's input: OAM's Ys at the two edges. -/
 def scanYs (i : LineIn) : ceres_core.scan.ScanIn := i.1
@@ -131,7 +140,7 @@ theorem scan_dot_line {n : NetLine} {i : LineIn} {t r}
   have hr := ceres_core.rest.scan_rel_range hs
   have hh := lineStore_h hl
   simp only [scanSide] at hr hh
-  exact lineDot_scan hl hp (by omega)
+  exact lineDot_scan hl hp (by omega) (by omega)
 
 /-- A mode 3 dot's state put back: where the line's dot leaves the fed
 dot's pipeline, scan and half dot, the line kept, it is the rest of the
@@ -210,6 +219,6 @@ theorem hblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
   obtain ⟨⟨sc, h⟩, p⟩ := r
   simp only at hsc ⊢
   subst hsc
-  rfl
+  by_cases hh : h = 905#i32 <;> simp [setIdle, endLine, hh, idleOf]
 
 end ceres_core.sketch.dmg.line
