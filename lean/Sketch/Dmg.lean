@@ -277,8 +277,10 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     its last edge, `162` (`ScanEnd`, where the netlist's slots hold ceres's
     first ten sprites). What stands for it (`ScanInLine`): the line's state
     as the scan's blocks for the line being scanned (`hN`, `hC`, `hFrame`,
-    the get-put laws), the dot's Ys made from the M-cycle's (`hI`), and the
-    known difference, OAM giving a dot a Y other than its window's (`hK`).
+    the get-put laws), ceres's model stepping on the netlist's Ys (ceres's
+    OAM giving its PPU another Y a known difference of the instance's,
+    standing for the memory's relation, `hMem`), and the known
+    difference, OAM giving a dot a Y other than its window's (`hK`).
   - `scan` into `start`: `hEnd` in `ScanInLine`, the store's mapping onto
     mode 3's loop, ceres's objects (`Starting`), given the pipeline as
     `before_start` has it and the store's slots holding the X of the
