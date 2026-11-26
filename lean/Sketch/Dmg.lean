@@ -341,7 +341,8 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     dot input is the netlist's line's (OAM's Ys, the inputs render takes,
     the mixer's SCX); ceres's dot takes the mixer's SCX alone, and its
     model reading a Y other than the netlist's is a known difference
-    (`KDot`), which stands for `hMem`.
+    (`KDot`), which stands for `hMem`. `dmg_agrees_line` is `dmg_agrees`
+    on those two lines, `hPhase` discharged.
   - The pixel each dot gives: nothing compares the colours (the background's
     and window's tiles, the objects' rows and priority, the palettes).
 - `hLocks`: ceres's locks are proved from its own code against measured

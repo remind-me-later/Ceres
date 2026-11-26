@@ -347,7 +347,8 @@ emulator's types yet.
   `line_phases` puts them together: the line's `hPhase` for lines 0 to
   143, from the Kani claims and one measured claim taken as it is, the
   store's mapping onto mode 3's loop at its start (`StartMap`,
-  `mapping-mode3-start`).
+  `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees` on those
+  two lines, `hPhase` discharged.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

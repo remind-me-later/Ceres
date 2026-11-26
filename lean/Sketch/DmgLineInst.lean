@@ -1194,4 +1194,83 @@ theorem line_phases (kStep : ceres_core.scan.KaniScanStep) (kLead : ceres_core.s
         intro n c hr
         exact hr.elim
 
+
+section
+
+/-! ### The whole DMG on the real lines
+
+The outline's blocks other than the line, as `Dmg.lean` has them. -/
+
+variable {Lk : Type} {locksN : NetLine → Lk} {locksC : CerFull → Lk}
+variable {Mn Mc AccN AccC MON MOC : Type}
+variable {memN : Mn → AccN × Lk → Result (MON × Mn)} {memC : Mc → AccC × Lk → Result (MOC × Mc)}
+variable {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop}
+variable {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop} {RM : Mn → Mc → Prop}
+variable {dotsN : AccN × MON → List LineIn} {dotsC : AccC × MOC → List U8}
+variable {ended : Bool → Bool}
+variable {Pn Pc SeenN SeenC : Type}
+variable {perN : Pn → AccN × List Bool → Result (SeenN × Pn)}
+variable {perC : Pc → AccC × List Bool → Result (SeenC × Pc)}
+variable {RSeen : SeenN → SeenC → Prop} {KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop}
+variable {RP : Pn → Pc → Prop}
+variable {Bn Bc BON BOC : Type}
+variable {busN : Bn → AccN → Result (BON × Bn)} {busC : Bc → AccC → Result (BOC × Bc)}
+variable {RBO : BON → BOC → Prop} {KBus : Bn → Bc → AccN → AccC → Prop} {RB : Bn → Bc → Prop}
+variable {Jn Jc JON JOC X : Type}
+variable {joyN : Jn → AccN × X → Result (JON × Jn)} {joyC : Jc → AccC × X → Result (JOC × Jc)}
+variable {RJO : JON → JOC → Prop} {KJoy : Jn → Jc → AccN × X → AccC × X → Prop} {RJ : Jn → Jc → Prop}
+variable {An Ac AON AOC : Type}
+variable {apuN : An → AccN → Result (AON × An)} {apuC : Ac → AccC → Result (AOC × Ac)}
+variable {RAO : AON → AOC → Prop} {KApu : An → Ac → AccN → AccC → Prop} {RA : An → Ac → Prop}
+variable {Cn Cc : Type}
+variable {outN : Cn → X → AccN} {outC : Cc → X → AccC}
+variable {RC : Cn → Cc → Prop}
+
+/-- `dmg_agrees` on the real lines: the netlist's line and ceres's, with
+the line's relation and known differences as this file has them, and
+`hPhase` discharged (`line_phases`). What is left is the rest of the
+outline's hypotheses (the locks, the memory, the dots of an M-cycle, the
+M-cycle blocks, the bus's other blocks, the CPU) and the store's mapping
+at mode 3's start (`StartMap`). -/
+-- @assumes mapping-mode3-start
+theorem dmg_agrees_line (kStep : ceres_core.scan.KaniScanStep)
+    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
+    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
+    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
+    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
+    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
+    (kSS : ceres_core.rest.KaniStoreStart) (hStart : StartMap)
+    (hLocks : ∀ n c, (∃ k, RL k n c) → locksN n = locksC c)
+    (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
+    (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDI (dotsN a) (dotsC b))
+    (hPer : Steps perN perC
+      (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2) RSeen KP RP)
+    (hBusSide : Steps busN busC RAcc RBO KBus RB)
+    (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
+    (hApu : Steps apuN apuC RAcc RAO KApu RA)
+    {nextN : Cn → X → ((((Lk × MON × List Bool) × SeenN) × BON) × JON) × AON → Result Cn}
+    {nextC : Cc → X → ((((Lk × MOC × List Bool) × SeenC) × BOC) × JOC) × AOC → Result Cc}
+    (hOut : ∀ dn dc x y, RC dn dc → x = y → RAcc (outN dn x) (outC dc y))
+    (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y → BusOut RMO RSeen RBO RJO RAO o p →
+      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
+    ∃ K, ∀ n c, RC n.1 c.1 →
+      ((((((∃ k, RL k n.2.1.1.1.1.1 c.2.1.1.1.1.1) ∧ RM n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
+        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧ RJ n.2.1.2 c.2.1.2) ∧
+        RA n.2.2 c.2.2) →
+      Agree
+        (close (fun d x => (outN d x, x)) nextN
+          (bus locksN lineDot dotsN memN ended perN busN joyN apuN))
+        (close (fun d x => (outC d x, x)) nextC
+          (bus locksC cerFullDot dotsC memC ended perC busC joyC apuC))
+        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
+  dmg_agrees
+    (line_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kRD kHB kSG
+      kST kSS hStart)
+    hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
+
+end
+
 end ceres_core.sketch.dmg.line
