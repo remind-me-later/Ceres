@@ -22,7 +22,9 @@ holds the scan's blocks (`ScanInLine`):
   same on both sides, `hLine`), on the line's state taken apart (`pn`,
   `pc`) and put back (`setN`, `setC`: `hGetN`, `hGetC`, which keep the
   line, `hKeepN`, `hKeepC`), the rest left alone (`hFrame`); the dot draws
-  nothing and mode 3 does not end in it (`out`).
+  nothing and mode 3 does not end in it (`out`): where `lineStore` goes
+  through and leaves the pipeline as `pipe_at` has it (its pixel counter
+  cleared, so the stop does not rise: `LineDot.lean`'s `lineDot_scan`).
 - `hI`: related dot inputs make the same Ys, OAM's at the scan's index.
 - `hRS`: the scan phase's relation is the scan's (`ScanRel`, and its
   flip-flops as `flags_at` has them, `FlagsAt`, which make its outputs
@@ -93,11 +95,10 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
       ceres_core.rest.PipeAt (pp n, (pn n).2) ∧
       ceres_core.rest.StoreAt (oamX n) (pn n) (pp n) (po n) ∧ F n c
   hFrame : ∀ n c s t, F n c → F (setN n s) (setC c t)
-  hN : ∀ n c i, RL .scan n c →
-    dotN n i = (do
-      let (_, r) ← ceres_core.rest.lineStore (lineN n) (oamX n) ((pn n, pp n), po n)
-        (inN i, freeN i)
-      ok (out, setO (setP (setN n r.1.1) r.1.2) r.2))
+  hN : ∀ n c i r, RL .scan n c →
+    ceres_core.rest.lineStore (lineN n) (oamX n) ((pn n, pp n), po n) (inN i, freeN i) =
+      ok ((), r) → ceres_core.rest.PipeAt (r.1.2, r.1.1.2) →
+    dotN n i = ok (out, setO (setP (setN n r.1.1) r.1.2) r.2)
   hC : ∀ n c j, RL .scan n c →
     dotC c j = (do let (_, t) ← cerScan (lineC c) (pc c) (inC j); ok (out, setC c t))
   hEnd : ∀ n c s t p o, F n c → ScanEnd (lineN n) s t →
@@ -180,8 +181,7 @@ theorem scan_phase (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : Kani
   · obtain ⟨q, o', hl, hfl', hqp, hst', hq163⟩ := ceres_core.rest.line_store_dot kF kRest kX kS
       (f := m.freeN i) hfl hp hst hly hrange.1 hrange.2 hn
     refine Or.inr ⟨m.out, m.setO (m.setP (m.setN n s) q) o', m.out, m.setC c t, ?_, ?_, rfl, ?_⟩
-    · rw [m.hN n c i hr, hl]
-      simp
+    · exact m.hN n c i ((s, q), o') hr hl hqp
     · rw [m.hC n c j hr, ← m.hLine n c hf, hc]
       simp
     · rcases hr' with hr' | he

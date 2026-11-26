@@ -317,3 +317,51 @@ info: 'ceres_core.linedot.fed_latch' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs in
 #print axioms ceres_core.linedot.fed_latch
+
+/--
+info: 'ceres_core.linedot.matches_loop_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.matches_loop_spec
+
+/--
+info: 'ceres_core.linedot.stop_mode3_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.stop_mode3_ok
+
+/--
+info: 'ceres_core.linedot.lineDot_of_store' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.lineDot_of_store
+
+/--
+info: 'ceres_core.linedot.rest_latch_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.rest_latch_low
+
+/--
+info: 'ceres_core.linedot.hrest_first_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.hrest_first_edge
+
+/--
+info: 'ceres_core.linedot.lineDot_hblank' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.lineDot_hblank
+
+/--
+info: 'ceres_core.linedot.pipe_at_px' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.pipe_at_px
+
+/--
+info: 'ceres_core.linedot.lineDot_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.linedot.lineDot_scan

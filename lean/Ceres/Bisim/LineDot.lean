@@ -19,6 +19,14 @@ nothing), so the Y the line's latches give it is any Y.
 The latches here are the scan's: outside the scan, the netlist's OAM
 latches are the sprite fetch's, which no proof reads, and the scan's start
 takes them as any.
+
+The dot also says whether mode 3 ended in it, from the pipeline's stop
+check, which always decides (`stop_mode3_ok`: its match loop runs over the
+store's ten slots), so the line's dot goes through wherever `lineStore`
+does (`lineDot_of_store`). It ends nothing in HBlank, where the mode 3 latch
+is low past the dot's first edge (`lineDot_hblank`: at rest, or fallen at
+HBlank's first edge after the stop), nor in the scan, where the pixel
+counter is cleared and the stop cannot rise (`lineDot_scan`).
 -/
 
 namespace ceres_core.linedot
@@ -174,7 +182,7 @@ theorem lineStore_idle (kE : KaniScanEnded) {line : ppu.display.objects.relation
     {ys ys' : U8 × U8} {frees} {s2 : NetScan} {b : I32}
     {p2 : ceres_netlist.render_edge.NetPipeline}
     (he : ppu.display.objects.relation.scan_ended side.scan = ok true)
-    (hlo : 163 ≤ h.val) (hhi : h.val ≤ 902)
+    (hlo : 163 ≤ h.val) (hhi : h.val ≤ 903)
     (hid : lineIdle line ((side.scan, h), pipe) (ys', frees) = ok ((), ((s2, b), p2))) :
     ∃ side' odd', ceres_core.rest.lineStore line oamX (((side, h), pipe), odd) (ys, frees) =
       ok ((), (((side', b), p2), odd')) ∧ side'.scan = s2 ∧ side'.slots = side.slots := by
@@ -246,6 +254,51 @@ theorem fed_idle {x : ceres_netlist.render_edge.NetPipeline ×
 open ceres_netlist.render_edge (NetPipeline)
 open ceres_core.ppu.display.background.relation.rest (Free)
 
+/-- One turn of the match loop, by `loop`'s equation. -/
+theorem matches_loop_step (i : U8) (a : Std.Array U8 10#usize) (enabled : Bool) (m : U16)
+    (slot : Usize) :
+    NetPipeline.matches_loop i a enabled m slot =
+      Std.bind (NetPipeline.matches_loop.body i a enabled m slot) fun r =>
+        match r with
+        | .cont (m, s) => NetPipeline.matches_loop i a enabled m s
+        | .done y => ok y := by
+  unfold NetPipeline.matches_loop
+  rw [loop]
+  congr 1
+  funext r
+  rcases r with ⟨m, s⟩ | y <;> rfl
+
+/-- The match loop, from any slot up to the last, goes through the slots. -/
+theorem matches_loop_spec (i : U8) (a : Std.Array U8 10#usize) (enabled : Bool) (m : U16)
+    (slot : Usize) (hs : slot.val ≤ 10) :
+    NetPipeline.matches_loop i a enabled m slot ⦃ _ => True ⦄ := by
+  rw [matches_loop_step]
+  unfold NetPipeline.matches_loop.body
+  by_cases hj : slot < ceres_netlist.render_edge.SLOTS
+  · simp only [hj, ↓reduceIte]
+    have hj' : slot.val < 10 := by simpa [ceres_netlist.render_edge.SLOTS] using hj
+    step as ⟨x, hx⟩
+    split
+    · step as ⟨y, hy⟩
+      step as ⟨s', hs'⟩
+      exact matches_loop_spec i a enabled _ s' (by scalar_tac)
+    · step as ⟨s', hs'⟩
+      exact matches_loop_spec i a enabled _ s' (by scalar_tac)
+  · simp [hj]
+termination_by 10 - slot.val
+decreasing_by all_goals scalar_tac
+
+/-- The pipeline's stop check always decides: its match loop goes
+through the store's ten slots. -/
+theorem stop_mode3_ok (p : NetPipeline) : ∃ b, NetPipeline.stop_mode3 p = ok b := by
+  obtain ⟨m, hm, -⟩ := ceres_core.scan.spec_ok_exists
+    (matches_loop_spec p.px p.xs
+      ((p.mode3 && !p.inputs.ceno) && (p.inputs.lcdc &&& ceres_netlist.render_edge.LCDC_OBJ_EN != 0#u8))
+      0#u16 0#usize (by simp))
+  exact ⟨(p.px = ceres_netlist.render_edge.STOP_PX) && (m = 0#u16),
+    by simp [NetPipeline.stop_mode3, NetPipeline.matches, lift, hm]⟩
+
+
 /-- The netlist's line, between two dots: the scan's side (the scan, OAM's
 even latches as the scan's comparator takes them, the index the store
 latches, the slots) at the line's half dot, the pixel pipeline, OAM's odd
@@ -307,6 +360,45 @@ theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
   refine ⟨?_, rfl, rfl⟩
   simp [ceres_core.rest.lineStore, hn1, he1, hp1, hx1, hr1, ha, hn2, he2, hp2, hx2, hr2, hb]
+
+/-- The line's dot goes through where `lineStore` does, to its state, the
+line and OAM's Xs kept; where it ends mode 3, the pipeline's first edge
+left the latch (XYMU) set and the pixel counter is at the stop's. -/
+theorem lineDot_of_store {n : NetLine} {i : LineIn} {s}
+    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
+      ok ((), s)) :
+    ∃ o, lineDot n i = ok (o, { n with side := s.1.1.1, h := s.1.1.2, pipe := s.1.2, odd := s.2 }) ∧
+      (o = true → ∃ n1 e1 p1, ppu.display.objects.relation.net_edge n.side n.h n.line i.1.1 =
+          ok n1 ∧ ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 ∧
+        NetPipeline.edge n.pipe e1 = ok p1 ∧ p1.mode3 = true ∧
+        s.1.2.px = ceres_netlist.render_edge.STOP_PX) := by
+  unfold ceres_core.rest.lineStore at h
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨x2, hx2, h⟩ := bind_eq_ok h
+  obtain ⟨r2, hr2, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  obtain ⟨s1, hs1⟩ := stop_mode3_ok p1
+  obtain ⟨s2, hs2⟩ := stop_mode3_ok p2
+  refine ⟨p1.mode3 && !s1 && s2, ?_, fun ho => ⟨n1, e1, p1, hn1, he1, hp1, ?_⟩⟩
+  · simp [lineDot, hn1, he1, hp1, hs1, hx1, hr1, ha, hn2, he2, hp2, hs2, hx2, hr2, hb]
+  · simp only [Bool.and_eq_true, Bool.not_eq_true'] at ho
+    refine ⟨ho.1.1, ?_⟩
+    have := ho.2
+    simp only [NetPipeline.stop_mode3] at hs2
+    obtain ⟨m, -, hs2⟩ := bind_eq_ok hs2
+    rw [← Result.ok_injective hs2] at this
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
+    exact this.1
+
 
 /-- The line's dot in mode 3, from an ended scan: where mode 3's fed dot
 goes through (`netFed`, on the line's pipeline, scan and half dot), the
@@ -414,5 +506,123 @@ theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.
     simp [hm]
   · rw [h2]
     simp
+
+
+open ceres_core.ppu.display.background.relation.rest (hblank_rest idle_inputs)
+
+/-- At rest, the pipeline's mode 3 latch (XYMU) is low. -/
+theorem rest_latch_low {p : NetPipeline} (h : hblank_rest p = ok true) : p.mode3 = false := by
+  unfold hblank_rest ceres_core.ppu.display.background.relation.rest.out_of_mode3 at h
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
+  obtain ⟨b3, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  rw [h.1.1] at hb1
+  simp only [Result.ok.injEq] at hb1
+  revert hb1
+  cases p.mode3 <;> simp
+
+/-- HBlank's first edge, a rise with no line start and no stop, from the
+pipeline at rest or just stopped: past it the pipeline rests, its mode 3
+latch low. -/
+-- @assumes pipeline-rests
+theorem hrest_first_edge (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) {p : NetPipeline} (hp : ceres_core.rest.HRest p)
+    {e : ceres_netlist.render_edge.EdgeInputs} (hc : e.clk = true)
+    (hi : idle_inputs e = ok true) : ∃ p1, NetPipeline.edge p e = ok p1 ∧ p1.mode3 = false := by
+  rcases hp with hp | ⟨l, net0, g, mixer, rising, falling, n1, hr, hd, hg, h1, h2⟩
+  · obtain ⟨p1, hp1, hr1⟩ := ceres_core.rest.hblank_edge kH hp hi
+    exact ⟨p1, hp1, rest_latch_low hr1⟩
+  · obtain ⟨m1, m2, m3, hm1, hm2, hm3, hr3, -⟩ := ceres_core.rest.end_edges kEnd hr hd hg hc hi
+    rw [h1] at hm1
+    obtain rfl := Result.ok_injective hm1
+    rw [h2] at hm2
+    obtain rfl := Result.ok_injective hm2
+    exact ⟨m3, hm3, rest_latch_low hr3⟩
+
+/-- The line's dot in HBlank, from an ended scan at an odd edge and the
+pipeline at rest or just stopped: where HBlank's dot goes through
+(`lineIdle`, on any Ys), the line's dot ends nothing, its scan, half dot
+and pipeline HBlank's, the slots kept. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {ys' : U8 × U8} {r}
+    (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
+    (hodd : n.h.val % 2 = 1) (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 903)
+    (hp : ceres_core.rest.HRest n.pipe)
+    (hid : lineIdle n.line ((n.side.scan, n.h), n.pipe) (ys', i.2.1) = ok ((), r)) :
+    ∃ side' odd', lineDot n i =
+        ok (false, { n with side := side', h := r.1.2, pipe := r.2, odd := odd' }) ∧
+      side'.scan = r.1.1 ∧ side'.slots = n.side.slots := by
+  obtain ⟨⟨s2, b⟩, p2⟩ := r
+  obtain ⟨side', odd', hst, hsc, hsl⟩ :=
+    lineStore_idle (oamX := n.oamX) (odd := n.odd) (ys := i.1) kE he hlo hhi hid
+  obtain ⟨o, hd, ho⟩ := lineDot_of_store (n := n) (i := i) hst
+  refine ⟨side', odd', ?_, hsc, hsl⟩
+  suffices o = false by subst this; exact hd
+  cases o
+  · rfl
+  obtain ⟨n1, e1, p1, hn1, he1, hp1, hm, -⟩ := ho rfl
+  obtain ⟨s1, e, hs1, hend1, hoi, hie, hce⟩ := ended_edge (line := n.line) kE i.1.1 he hlo
+    (by omega) i.2.1.1
+  obtain ⟨nol, i2, hn1'⟩ := net_edge_idle (y := i.1.1) (ended_ceno he) ⟨by omega, by omega⟩ hs1
+    (ended_ceno hend1)
+  rw [hn1] at hn1'
+  obtain rfl := Result.ok_injective hn1'
+  rw [he1] at hoi
+  obtain rfl := Result.ok_injective hoi
+  obtain ⟨q1, hq1, hq⟩ := hrest_first_edge kEnd kH hp (hce hodd) hie
+  rw [hp1] at hq1
+  obtain rfl := Result.ok_injective hq1
+  rw [hm] at hq
+  exact absurd hq (by decide)
+
+
+/-- Past the line's end, the pipeline as `pipe_at` has it through the scan
+has its pixel counter cleared. -/
+theorem pipe_at_px {p : NetPipeline} {h : I32} (hlo : -7 < h.val)
+    (hp : ceres_core.ppu.display.background.relation.rest.pipe_at p h = ok true) :
+    p.px = 0#u8 := by
+  have hc : ¬ (h <= (-7)#i32) := by scalar_tac
+  unfold ceres_core.ppu.display.background.relation.rest.pipe_at at hp
+  simp only [hc, ↓reduceIte] at hp
+  have hl : ceres_core.ppu.display.background.relation.rest.line_cleared p = ok true := by
+    split at hp
+    · obtain ⟨b, -, hp⟩ := bind_eq_ok hp
+      obtain ⟨b1, hb1, hp⟩ := bind_eq_ok hp
+      obtain ⟨b2, -, hp⟩ := bind_eq_ok hp
+      obtain ⟨i, -, hp⟩ := bind_eq_ok hp
+      simp only [Result.ok.injEq, Bool.and_eq_true] at hp
+      rw [hb1, hp.1.1.1.1.1.1.2]
+    · obtain ⟨b, hb, hp⟩ := bind_eq_ok hp
+      obtain ⟨b1, -, hp⟩ := bind_eq_ok hp
+      obtain ⟨i, -, hp⟩ := bind_eq_ok hp
+      obtain ⟨b2, -, hp⟩ := bind_eq_ok hp
+      simp only [Result.ok.injEq, Bool.and_eq_true] at hp
+      rw [hb, hp.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2]
+  unfold ceres_core.ppu.display.background.relation.rest.line_cleared at hl
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
+  exact hl.1.1.1.1.1.1.1.2
+
+/-- The line's dot in the scan: where `lineStore` goes through and leaves
+the pipeline as `pipe_at` has it at an edge from `-6` to `162`, the line's
+dot ends nothing (the pixel counter cleared, the stop does not rise), its
+state `lineStore`'s. -/
+theorem lineDot_scan {n : NetLine} {i : LineIn} {s}
+    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
+      ok ((), s))
+    (hp : ceres_core.rest.PipeAt (s.1.2, s.1.1.2)) (hlo : -5 ≤ s.1.1.2.val) :
+    lineDot n i = ok (false, { n with side := s.1.1.1, h := s.1.1.2, pipe := s.1.2, odd := s.2 }) := by
+  obtain ⟨o, hd, ho⟩ := lineDot_of_store h
+  suffices o = false by subst this; exact hd
+  cases o
+  · rfl
+  obtain ⟨-, -, -, -, -, -, -, hpx⟩ := ho rfl
+  obtain ⟨e, hev, hpe⟩ := hp
+  have := pipe_at_px (by simp at hev; omega) hpe
+  rw [this] at hpx
+  exact absurd hpx (by simp [ceres_netlist.render_edge.STOP_PX])
+
 
 end ceres_core.linedot
