@@ -39,17 +39,65 @@ theorem on_line_eq {c : ppu.Ppu} {L : ppu.display.objects.relation.Line}
   simp only at h
   rw [h.1, h.2]
 
+/-- Where `keeps` holds, the PPU draws `K`'s line and holds `K`'s byte as
+OAM's byte `k`. -/
+theorem keeps_eq {c : ppu.Ppu} {K : Kept} {k : U8} (h : keeps c K k = ok true) :
+    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte := by
+  unfold keeps at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  obtain ⟨i, hi, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨on_line_eq hb, hi⟩
+
+/-- What `kept_of` takes of the PPU: the line it draws, OAM's byte `k`. -/
+theorem kept_of_eq {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
+    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte := by
+  unfold kept_of at h
+  obtain ⟨l, hl, h⟩ := bind_eq_ok h
+  obtain ⟨i, hi, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq] at h
+  subst h
+  exact ⟨hl, hi⟩
+
+/-- A part's end that keeps what `kept_of` took at its start: the line
+drawn as it was, and OAM's byte `k`. -/
+theorem keeps_of {c c' : ppu.Ppu} {k : U8} {K : Kept} (h0 : kept_of c k = ok K)
+    (h1 : keeps c' K k = ok true) :
+    scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
+  obtain ⟨l0, b0⟩ := kept_of_eq h0
+  obtain ⟨l1, b1⟩ := keeps_eq h1
+  exact ⟨l1.trans l0.symm, b1.trans b0.symm⟩
+
+/-- OAM, every byte, at `p'` as at `p`. -/
+def OamKept (p p' : ppu.Ppu) : Prop := ∀ k, oam_byte p' k = oam_byte p k
+
+theorem OamKept.trans {p p1 p2 : ppu.Ppu} (h1 : OamKept p p1) (h2 : OamKept p1 p2) :
+    OamKept p p2 :=
+  fun k => (h2 k).trans (h1 k)
+
+/-- A run keeps OAM where, whichever byte, the run (the same, whichever
+byte) keeps that byte: the claims keep OAM's byte `k`, any `k`. -/
+theorem oam_kept_each {α} {r : Result α} {a : α} (f : α → ppu.Ppu) (hr : r = ok a)
+    {p : ppu.Ppu} (h : ∀ k, ∃ a', r = ok a' ∧ oam_byte (f a') k = oam_byte p k) :
+    OamKept p (f a) := by
+  intro k
+  obtain ⟨a', hr', he⟩ := h k
+  rw [hr] at hr'
+  obtain rfl := Result.ok_injective hr'
+  exact he
+
 /-- What the first unit gives where it holds: the state machine runs, and,
 unless WY matched, the loop and the registers are as they were and the
 state machine's step can start; the line drawn as it was. -/
-theorem unit_start_parts {c c1 : ppu.Ppu} {ints}
-    (h : unit_start_agrees c ints = ok (true, c1)) :
+theorem unit_start_parts {c c1 : ppu.Ppu} {ints k}
+    (h : unit_start_agrees c ints k = ok (true, c1)) :
     ∃ i1, ppu.display.Ppu.unit_start c ints = ok (true, c1, i1) ∧
       ((∃ l, loop_of c = ok l ∧ c1.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c1 = loop_of c ∧ registers c1 = registers c ∧ machine_from c1 = ok true) ∧
-      scan.line_of c1 = scan.line_of c := by
+      scan.line_of c1 = scan.line_of c ∧ oam_byte c1 k = oam_byte c k := by
   unfold unit_start_agrees at h
-  obtain ⟨line, hline, h⟩ := bind_eq_ok h
+  obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨⟨runs, d1, i1⟩, hu, h⟩ := bind_eq_ok h
@@ -63,7 +111,7 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints}
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq] at h
   obtain ⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩ := h
-  refine ⟨i1, hu, ?_, by rw [on_line_eq hb3, hline]⟩
+  refine ⟨i1, hu, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
   · right
@@ -80,15 +128,15 @@ def MachineReads (c1 c2 : ppu.Ppu) (reads : ppu.display.background.relation.Read
 /-- What the state machine's step gives where it holds: the PPU's step
 leaves the loop the loop's dot leaves, the registers as they were, and
 what the dot's rest takes, the line drawn as it was. -/
-theorem machine_parts {c1 c2 : ppu.Ppu} {ints}
-    (h : machine_agrees c1 ints = ok (true, c2)) :
+theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
+    (h : machine_agrees c1 ints k = ok (true, c2)) :
     ∃ i2 l regs first reads l', ppu.display.state.Ppu.step_state_machine c1 ints = ok (c2, i2) ∧
       loop_of c1 = ok l ∧ registers c1 = ok regs ∧ MachineReads c1 c2 reads ∧
       (first = true ↔ c1.pace.state = .Mode3Start) ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c2 = ok l' ∧ registers c2 = ok regs ∧ unit_rest_from c2 = ok true ∧
-      scan.line_of c2 = scan.line_of c1 := by
+      scan.line_of c2 = scan.line_of c1 ∧ oam_byte c2 k = oam_byte c1 k := by
   unfold machine_agrees at h
-  obtain ⟨line, hline, h⟩ := bind_eq_ok h
+  obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
@@ -122,7 +170,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints}
     simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc hpc1
     subst hpc hpc1
     refine ⟨i2, l, regs, first, reads, l1, by simpa using hst, hl, hr, ⟨before, hbf, hrd⟩, hf, hld,
-      ?_, ?_, hrf, by rw [on_line_eq hb3, hline]⟩
+      ?_, ?_, hrf, keeps_of hwas hb3⟩
     · rw [same_eq hs]; exact hml
     · rw [← same_registers_eq hsr]; exact hr1
   · simp [Result.ok.injEq] at h
@@ -131,16 +179,16 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints}
 machine, and, unless WY matched, the loop and the registers are as they
 were, and the PPU as the next dot takes it but for the loop's place in the
 line (`dot_done`); the line drawn as it was. -/
-theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints}
-    (h : unit_rest_agrees c2 ints = ok (true, c3)) :
+theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k}
+    (h : unit_rest_agrees c2 ints k = ok (true, c3)) :
     ∃ c2a c2b i3, ppu.display.Ppu.unit_end c2 = ok c2a ∧
       ppu.display.Ppu.unit_start c2a ints = ok (false, c2b, i3) ∧
       ppu.display.Ppu.unit_end c2b = ok c3 ∧
       ((∃ l, loop_of c2 = ok l ∧ c3.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c3 = loop_of c2 ∧ registers c3 = registers c2 ∧ dot_done c3 = ok true) ∧
-      scan.line_of c3 = scan.line_of c2 := by
+      scan.line_of c3 = scan.line_of c2 ∧ oam_byte c3 k = oam_byte c2 k := by
   unfold unit_rest_agrees at h
-  obtain ⟨line, hline, h⟩ := bind_eq_ok h
+  obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨d1, he1, h⟩ := bind_eq_ok h
@@ -156,7 +204,7 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints}
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq, decide_eq_true_eq, Bool.not_eq_true] at h
   obtain ⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩ := h
-  refine ⟨d1, d2, i3, he1, hu, he2, ?_, by rw [on_line_eq hb3, hline]⟩
+  refine ⟨d1, d2, i3, he1, hu, he2, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
   · right
@@ -209,24 +257,24 @@ leaves the loop the PPU holds as the loop's dot (its first, at
 `Mode3Start`) leaves it, on the reads the PPU made, the line drawn ended
 as `mode3_done` ends it (`loop_dot`), the registers the loop reads as
 they were, and the rest of the PPU as the next dot takes it (`dot_done`),
-the line drawn as it was. -/
+the line drawn and OAM's byte `k` as they were. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
+theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k) :
     WyMatched c ints ∨
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
-      scan.line_of c' = scan.line_of c := by
-  obtain ⟨c1, h1⟩ := unit_start_holds kani h ints
+      scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
+  obtain ⟨c1, h1⟩ := unit_start_holds kani h ints k
   obtain ⟨i1, hu1, hk1, hn1⟩ := unit_start_parts h1
   rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
   · exact Or.inl (Or.inl ⟨c1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
-  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1
+  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 k
   obtain ⟨i2, l, regs, first, reads, l', hst, hl, hr, hrd, hf, hld, hl2, hr2, hrf, hn2⟩ :=
     machine_parts h2
-  obtain ⟨c3, h3⟩ := unit_rest_holds kani hrf i2
+  obtain ⟨c3, h3⟩ := unit_rest_holds kani hrf i2 k
   obtain ⟨c2a, c2b, i3, he1, hu2, he2, hk3, hn3⟩ := unit_rest_parts h3
   rcases hk3 with ⟨l2, hl2', hw⟩ | ⟨hl3, hr3, hd3⟩
   · exact Or.inl (Or.inr ⟨c1, i1, c2, i2, c2a, c2b, i3, c3, hu1, hst, he1, hu2, he2,
@@ -237,8 +285,32 @@ theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true
     exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
   refine ⟨c3, i3, l, regs, first, reads, l', ?_, hl1 ▸ hl, hr1 ▸ hr, hst1 ▸ hf,
     ⟨c1, i1, c2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3,
-    hn3.trans (hn2.trans hn1)⟩
+    hn3.1.trans (hn2.1.trans hn1.1), hn3.2.trans (hn2.2.trans hn1.2)⟩
   unfold ppuDot ppu.display.Ppu.run_display
   simp [hu1, hst, he1, hu2, he2]
+
+/-- The PPU's dot in mode 3, from a dot's start: WY matched in it, or it
+leaves the loop the PPU holds as the loop's dot leaves it (`ppu_dot_at`),
+the line drawn and OAM as they were. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
+    WyMatched c ints ∨
+    ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
+      registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
+      DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
+      scan.line_of c' = scan.line_of c ∧ OamKept c c' := by
+  by_cases hw : WyMatched c ints
+  · exact Or.inl hw
+  rcases ppu_dot_at kani h ints 0#u8 with hw' | ⟨c', ints', l, regs, first, reads, l', hd, hl, hr,
+    hf, hrd, hld, hl', hr', hdd, hn, -⟩
+  · exact absurd hw' hw
+  refine Or.inr ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd, hld, hl', hr', hdd, hn,
+    oam_kept_each Prod.fst hd fun k => ?_⟩
+  rcases ppu_dot_at kani h ints k with hw' | ⟨c'', ints'', _, _, _, _, _, hd', _, _, _, _, _, _, _,
+    _, _, hk⟩
+  · exact absurd hw' hw
+  · exact ⟨(c'', ints''), hd', hk⟩
 
 end ceres_core.glue

@@ -18,19 +18,21 @@ namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue.hblank
 open ceres_core.ppu.display.glue.scan (scan_at line_of)
+open ceres_core.ppu.display.glue (oam_byte)
 open ceres_core.bisim (bind_eq_ok)
 
 /-- What Kani's harnesses of the dots between mode 3 and the scan prove. -/
 def KaniHBlank : Prop :=
-  ∀ ppu ints, hblank_from ppu = ok true → ∃ p, hblank_agrees ppu ints = ok (true, p)
+  ∀ ppu ints n, hblank_from ppu = ok true → ∃ p, hblank_agrees ppu ints n = ok (true, p)
 
 /-- A dot from mode 3's end to the scan's first read: it leaves the next
 such dot's start, or, from the search's first wait, the scan's first read,
 the model at its start; the LCD timing's clock two half dots on, OAM's Y
-latch held, and the line drawn as it was, but LY one more where the dot
-leaves the line's end (`ends_line`: `NextLine`'s run). -/
+latch held, OAM's byte `n` as it was, and the line drawn as it was, but LY
+one more where the dot leaves the line's end (`ends_line`: `NextLine`'s
+run). -/
 -- @assumes glue-memories-through-hooks
-theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints) :
+theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints n) :
     ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
       ((p.pace.state = .OamScanObject ∧
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
@@ -38,10 +40,11 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
       (0 ≤ p.core.d.timing.h.val → p.core.d.timing.h.val ≤ 909 →
         p'.core.d.timing.h.val = p.core.d.timing.h.val + 2) ∧
       p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      oam_byte p' n = oam_byte p n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨_, hk⟩ := k p ints (by unfold hblank_from; exact h)
+  obtain ⟨_, hk⟩ := k p ints n (by unfold hblank_from; exact h)
   unfold hblank_agrees at hk
   obtain ⟨⟨s, lead⟩, hm, hk⟩ := bind_eq_ok hk
   have hs : s = p.pace.state ∧ (lead = true ↔ p.pace.state = .OamScanObject) := by
@@ -58,7 +61,7 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
   obtain ⟨cp, hcp, hk⟩ := bind_eq_ok hk
   simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
   subst hcp
-  obtain ⟨line, hline, hk⟩ := bind_eq_ok hk
+  obtain ⟨was, hwas, hk⟩ := bind_eq_ok hk
   obtain ⟨e, he, hk⟩ := bind_eq_ok hk
   obtain ⟨⟨d1, i1⟩, hd1, hk⟩ := bind_eq_ok hk
   obtain ⟨⟨d2, i2⟩, hd2, hk⟩ := bind_eq_ok hk
@@ -74,7 +77,8 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at hk
   obtain ⟨⟨rfl, ⟨rfl, hlat⟩, rfl⟩, -⟩ := hk
-  refine ⟨d2, i2, by simp [ppuDot, hd1, hd2], ?_, ?_, hlat, ?_⟩
+  refine ⟨d2, i2, by simp [ppuDot, hd1, hd2], ?_, ?_, hlat,
+    (keeps_eq hb2).2.trans (kept_of_eq hwas).2.symm, ?_⟩
   · cases lead
     · simp only [Bool.false_eq_true, ↓reduceIte] at ho1
       exact Or.inr ⟨fun he => by simpa using hl.2 he, ho1⟩
@@ -88,12 +92,33 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
       simpa using this
     rw [ticked_eq hb1 (by omega) (by omega)]
     exact v2
-  · refine ⟨line, { line with ly := ly1 }, e, e', hline, on_line_eq hb2, he, he', rfl, ?_⟩
+  · refine ⟨was.line, { was.line with ly := ly1 }, e, e', (kept_of_eq hwas).1, (keeps_eq hb2).1,
+      he, he', rfl, ?_⟩
     have := ceres_core.mode3.u8_add_val hly1
     simp only [lift, Result.ok.injEq] at hi
     rw [this, ← hi]
     unfold core.convert.num.FromU8Bool.from
     split <;> simp_all
+
+/-- A dot from mode 3's end to the scan's first read (`hblank_dot_at`), OAM
+as it was. -/
+-- @assumes glue-memories-through-hooks
+theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints) :
+    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+      ((p.pace.state = .OamScanObject ∧
+          ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
+        (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
+      (0 ≤ p.core.d.timing.h.val → p.core.d.timing.h.val ≤ 909 →
+        p'.core.d.timing.h.val = p.core.d.timing.h.val + 2) ∧
+      p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      OamKept p p' ∧
+      ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
+        ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
+        L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
+  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := hblank_dot_at k h ints 0#u8
+  refine ⟨p', ints', hd, hcase, htk, hlat, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
+  obtain ⟨q', j', hd', -, -, -, hn, -⟩ := hblank_dot_at k h ints n
+  exact ⟨(q', j'), hd', hn⟩
 
 theorem line_h : ppu.display.glue.hblank.LINE_H = ok 912#i32 := by
   simp only [ppu.display.glue.hblank.LINE_H, ppu.display.LINE_LENGTH,

@@ -37,6 +37,11 @@ theorem line_of_mixer (p : ppu.Ppu) (m : U8) :
     ppu.display.glue.scan.line_of (withMixer p m) = ppu.display.glue.scan.line_of p := by
   simp [ppu.display.glue.scan.line_of, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
 
+/-- Nor OAM. -/
+theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamKept p (withMixer p m) := by
+  intro k
+  simp [oam_byte, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
+
 /-- The loop the PPU holds, with the mixer's SCX the dot's. -/
 theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
     loop_of (withMixer p m) = ok { l with mixer_scx := m } := by
@@ -385,6 +390,7 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     {p t} (hs : cerStep c.loop (cerIn c i) = ok (p, t)) :
     CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ (p = false → CerInv c') ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu c'.ppu ∧
       (p = false →
         t.pace.cfl.val - t.pace.wait.val = c.loop.pace.cfl.val - c.loop.pace.wait.val + 1) ∧
       (p = true → (c'.ppu.core.d.current_line = 143#u8 ∨ hblank.hblank_at c'.ppu = ok true) ∧
@@ -425,10 +431,10 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
         (by simp only [withMixer]; rw [← hc1, hc2]; exact hcut)
         (by simp only [withMixer]; rw [← hib2, hib1, hib0])
         (by simp only [withMixer]; rw [← hbf2, hbf1, hbf0])
-    obtain ⟨c', ints', hdot, hhb, hln, htk⟩ := drawn_dot kD hdf noInts
+    obtain ⟨c', ints', hdot, hhb, hln, hok, htk⟩ := drawn_dot kD hdf noInts
     right
     refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts⟩, ?_, rfl, by simp,
-      hln.trans (line_of_mixer _ _), by simp, fun _ => ⟨hhb, htk⟩⟩
+      hln.trans (line_of_mixer _ _), (oam_mixer _ _).trans hok, by simp, fun _ => ⟨hhb, htk⟩⟩
     unfold cerLineDot
     rw [hstep, hs0]
     simp [hdot]
@@ -468,7 +474,8 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     by_cases h8 : r'.val ≤ 7
     · right
       refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩,
-        hdd'.2.trans (line_of_mixer _ _), fun _ => hck, fun h => absurd h (by decide)⟩
+        hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, fun _ => hck,
+        fun h => absurd h (by decide)⟩
       unfold cerLineDot
       rw [hstep, hs0]
       simp [hdot, hra, hns]
@@ -545,6 +552,7 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
     {i : DotIn} {p t} (hs : ceres_core.mode3.cerStart c.loop (cerIn c i) = ok (p, t)) :
     CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ CerInv c' ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu c'.ppu ∧
       t.pace.cfl.val - t.pace.wait.val = 89 := by
   obtain ⟨hdd, hL, hfd, hc, hr0⟩ := hinv
   have hs0 := hs
@@ -580,7 +588,7 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   right
   refine ⟨⟨c', l1, c.restarts⟩, ?_, rfl,
     ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩,
-    hdd'.2.trans (line_of_mixer _ _), hck⟩
+    hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, hck⟩
   unfold cerLineDot
   rw [hstep, hs0]
   simp [hdot, hns]

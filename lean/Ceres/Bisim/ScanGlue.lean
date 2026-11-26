@@ -22,41 +22,42 @@ search reads (`model_dot`), two half dots on. That is the model's dot,
 namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue.scan
-open ceres_core.ppu.display.glue (loop_of)
+open ceres_core.ppu.display.glue (loop_of oam_byte)
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.objects.relation (CeresSide)
 
 /-- What Kani's scan glue harnesses prove, part by part. -/
 def KaniScanGlue : Prop :=
-  (∀ ppu c h ints, scan_start_from ppu c h = ok true →
-    ∃ p, scan_start_agrees ppu c h ints = ok (true, p)) ∧
-  (∀ ppu c h ints, scan_machine_from ppu c h = ok true →
-    ∃ p c', scan_machine_agrees ppu c h ints = ok (true, p, c')) ∧
-  (∀ ppu c h ints, scan_rest_from ppu c h = ok true →
-    ∃ p, scan_rest_agrees ppu c h ints = ok (true, p))
+  (∀ ppu c h ints n, scan_start_from ppu c h = ok true →
+    ∃ p, scan_start_agrees ppu c h ints n = ok (true, p)) ∧
+  (∀ ppu c h ints n, scan_machine_from ppu c h = ok true →
+    ∃ p c', scan_machine_agrees ppu c h ints n = ok (true, p, c')) ∧
+  (∀ ppu c h ints n, scan_rest_from ppu c h = ok true →
+    ∃ p, scan_rest_agrees ppu c h ints n = ok (true, p))
 
 /-- The PPU's dot in the scan, from a dot's start: the model's dot, on the Y
 the PPU's search reads after the dot's first unit (`model_dot`), leaves
-the PPU at the next dot's start, two half dots on, the line drawn as it
-was. -/
+the PPU at the next dot's start, two half dots on, the line drawn and OAM's
+byte `n` as they were. -/
 -- @assumes glue-memories-through-hooks
-theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
-    (hs : scan_start_from p c h = ok true) (ints) :
+theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : scan_start_from p c h = ok true) (ints n) :
     ∃ p1 i1 c' h2 p' ints', ppu.display.Ppu.unit_start p ints = ok (true, p1, i1) ∧
       model_dot p1 c h = ok c' ∧ h + 2#i32 = ok h2 ∧
       ppuDot p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
-      line_of p1 = line_of p ∧ line_of p' = line_of p := by
-  obtain ⟨_, h1⟩ := k.1 p c h ints hs
+      line_of p1 = line_of p ∧ line_of p' = line_of p ∧
+      oam_byte p1 n = oam_byte p n ∧ oam_byte p' n = oam_byte p n := by
+  obtain ⟨_, h1⟩ := k.1 p c h ints n hs
   unfold scan_start_agrees at h1
-  obtain ⟨line, hline, h1⟩ := bind_eq_ok h1
+  obtain ⟨was, hwas, h1⟩ := bind_eq_ok h1
   obtain ⟨⟨runs, d1, i1⟩, hu1, h1⟩ := bind_eq_ok h1
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
   obtain ⟨n1, hn1, h1⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
   obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, -⟩ := h1
-  obtain ⟨_, _, h2'⟩ := k.2.1 d1 c h i1 hb1
+  obtain ⟨_, _, h2'⟩ := k.2.1 d1 c h i1 n hb1
   unfold scan_machine_agrees at h2'
-  obtain ⟨line2, hline2, h2'⟩ := bind_eq_ok h2'
+  obtain ⟨was2, hwas2, h2'⟩ := bind_eq_ok h2'
   obtain ⟨c1, hc1, h2'⟩ := bind_eq_ok h2'
   obtain ⟨⟨d2, i2⟩, hst, h2'⟩ := bind_eq_ok h2'
   obtain ⟨hh, hhh, h2'⟩ := bind_eq_ok h2'
@@ -64,9 +65,9 @@ theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   obtain ⟨n2, hn2, h2'⟩ := bind_eq_ok h2'
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h2'
   obtain ⟨⟨rfl, rfl⟩, -, -⟩ := h2'
-  obtain ⟨_, h3⟩ := k.2.2 d2 c1 hh i2 hb2
+  obtain ⟨_, h3⟩ := k.2.2 d2 c1 hh i2 n hb2
   unfold scan_rest_agrees at h3
-  obtain ⟨line3, hline3, h3⟩ := bind_eq_ok h3
+  obtain ⟨was3, hwas3, h3⟩ := bind_eq_ok h3
   obtain ⟨d3, he1, h3⟩ := bind_eq_ok h3
   obtain ⟨⟨runs2, d4, i4⟩, hu2, h3⟩ := bind_eq_ok h3
   obtain ⟨d5, he2, h3⟩ := bind_eq_ok h3
@@ -75,11 +76,31 @@ theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq,
     Bool.not_eq_true'] at h3
   obtain ⟨⟨⟨hr2, rfl⟩, rfl⟩, -⟩ := h3
-  refine ⟨d1, i1, c1, hh, d5, i4, hu1, hc1, hhh, ?_, hb3, ?_, ?_⟩
-  · unfold ppuDot ppu.display.Ppu.run_display
-    simp [hu1, hst, he1, hu2, hr2, he2]
-  · rw [on_line_eq hn1, hline]
-  · rw [on_line_eq hn3, ← hline3, on_line_eq hn2, ← hline2, on_line_eq hn1, hline]
+  have e1 := keeps_of hwas hn1
+  have e2 := keeps_of hwas2 hn2
+  have e3 := keeps_of hwas3 hn3
+  refine ⟨d1, i1, c1, hh, d5, i4, hu1, hc1, hhh, ?_, hb3, e1.1, e3.1.trans (e2.1.trans e1.1), e1.2,
+    e3.2.trans (e2.2.trans e1.2)⟩
+  unfold ppuDot ppu.display.Ppu.run_display
+  simp [hu1, hst, he1, hu2, hr2, he2]
+
+/-- The PPU's dot in the scan, from a dot's start (`scan_dot_at`), the line
+drawn and OAM as they were. -/
+-- @assumes glue-memories-through-hooks
+theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : scan_start_from p c h = ok true) (ints) :
+    ∃ p1 i1 c' h2 p' ints', ppu.display.Ppu.unit_start p ints = ok (true, p1, i1) ∧
+      model_dot p1 c h = ok c' ∧ h + 2#i32 = ok h2 ∧
+      ppuDot p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
+      line_of p1 = line_of p ∧ line_of p' = line_of p ∧ OamKept p p1 ∧ OamKept p p' := by
+  obtain ⟨p1, i1, c', h2, p', ints', hu, hm, hh, hd, hs', hl1, hl', -, -⟩ :=
+    scan_dot_at k hs ints 0#u8
+  refine ⟨p1, i1, c', h2, p', ints', hu, hm, hh, hd, hs', hl1, hl',
+    oam_kept_each (fun x => x.2.1) hu fun n => ?_, oam_kept_each Prod.fst hd fun n => ?_⟩
+  · obtain ⟨q1, j1, _, _, _, _, hu', -, -, -, -, -, -, hn, -⟩ := scan_dot_at k hs ints n
+    exact ⟨(true, q1, j1), hu', hn⟩
+  · obtain ⟨_, _, _, _, q', j', -, -, -, hd', -, -, -, -, hn⟩ := scan_dot_at k hs ints n
+    exact ⟨(q', j'), hd', hn⟩
 
 /-- The next dot's start, from what a dot leaves, the model short of its
 last read. -/
@@ -164,22 +185,22 @@ theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
 from its last read and each dot of its tail, the PPU's dot, the model's
 beside it, leaves the tail's next dot, or mode 3's start. -/
 def KaniScanTail : Prop :=
-  ∀ ppu c h ints, tail_from ppu c h = ok true →
-    ∃ p c', tail_agrees ppu c h ints = ok (true, p, c')
+  ∀ ppu c h ints n, tail_from ppu c h = ok true →
+    ∃ p c', tail_agrees ppu c h ints n = ok (true, p, c')
 
 /-- A dot of the scan's end: the PPU's dot, the model's (`model_dot`)
 beside it, leaves the tail's next dot or, from `161`, mode 3's start, the
-line drawn as it was. -/
+line drawn and OAM's byte `n` as they were. -/
 -- @assumes glue-memories-through-hooks
-theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
-    (hs : tail_from p c h = ok true) (ints) :
+theorem tail_dot_at (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : tail_from p c h = ok true) (ints n) :
     ∃ c' p' ints', model_dot p c h = ok c' ∧ ppuDot p ints = ok (p', ints') ∧
       ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) ∧
-      line_of p' = line_of p := by
-  obtain ⟨_, _, ht⟩ := k p c h ints hs
+      line_of p' = line_of p ∧ oam_byte p' n = oam_byte p n := by
+  obtain ⟨_, _, ht⟩ := k p c h ints n hs
   unfold tail_agrees at ht
-  obtain ⟨line, hline, ht⟩ := bind_eq_ok ht
+  obtain ⟨was, hwas, ht⟩ := bind_eq_ok ht
   obtain ⟨c1, hc1, ht⟩ := bind_eq_ok ht
   obtain ⟨⟨p1, i1⟩, hd1, ht⟩ := bind_eq_ok ht
   obtain ⟨⟨p2, i2⟩, hd2, ht⟩ := bind_eq_ok ht
@@ -187,13 +208,27 @@ theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   obtain ⟨b, hb, ht⟩ := bind_eq_ok ht
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at ht
   obtain ⟨⟨rfl, rfl⟩, -, -⟩ := ht
-  refine ⟨c1, p2, i2, hc1, by simp [ppuDot, hd1, hd2], ?_, by rw [on_line_eq hb, hline]⟩
+  refine ⟨c1, p2, i2, hc1, by simp [ppuDot, hd1, hd2], ?_, keeps_of hwas hb⟩
   by_cases h161 : h = 161#i32
   · simp only [h161, ↓reduceIte] at ho1
     exact Or.inl ⟨h161, ho1⟩
   · simp only [h161, ↓reduceIte] at ho1
     obtain ⟨h2, hh2, ho1⟩ := bind_eq_ok ho1
     exact Or.inr ⟨h161, h2, hh2, ho1⟩
+
+/-- A dot of the scan's end (`tail_dot_at`), the line drawn and OAM as they
+were. -/
+-- @assumes glue-memories-through-hooks
+theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : tail_from p c h = ok true) (ints) :
+    ∃ c' p' ints', model_dot p c h = ok c' ∧ ppuDot p ints = ok (p', ints') ∧
+      ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
+        (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) ∧
+      line_of p' = line_of p ∧ OamKept p p' := by
+  obtain ⟨c', p', ints', hm, hd, hcase, hl, -⟩ := tail_dot_at k hs ints 0#u8
+  refine ⟨c', p', ints', hm, hd, hcase, hl, oam_kept_each Prod.fst hd fun n => ?_⟩
+  obtain ⟨_, q', j', -, hd', -, -, hn⟩ := tail_dot_at k hs ints n
+  exact ⟨(q', j'), hd', hn⟩
 
 /-- Mode 3's start, the scan done: ceres's line there, the loop the PPU
 holds, as mode 3's first dot takes it (`CerStartInv`). -/

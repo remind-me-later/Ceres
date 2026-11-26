@@ -166,14 +166,15 @@ theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = f
       (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
         p'.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2) ∧
       p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
+      OamKept c.ppu p' ∧
       ∃ L L' e e', ppu.display.glue.scan.line_of c.ppu = ok L ∧
         ppu.display.glue.scan.line_of p' = ok L' ∧
         ppu.display.glue.hblank.ends_line c.ppu.pace.state = ok e ∧
         ppu.display.glue.hblank.ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨p', ints', hd, hcase, htk, hlat, hline⟩ := hblank_dot k hb noInts
+  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot k hb noInts
   have hm3 := hblank_not_m3 hb
-  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hline⟩
+  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hok, hline⟩
   · unfold cerFullDot
     simp [hs, hm3, hd, model_start_eq]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
@@ -221,12 +222,13 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
       (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
         p'.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2) ∧
       p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
+      OamKept c.ppu p' ∧
       ∃ L L' e e', ppu.display.glue.scan.line_of c.ppu = ok L ∧
         ppu.display.glue.scan.line_of p' = ok L' ∧
         ppu.display.glue.hblank.ends_line c.ppu.pace.state = ok e ∧
         ppu.display.glue.hblank.ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨p', ints', hd, hcase, htk, hlat, hline⟩ := hblank_dot k hb noInts
+  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot k hb noInts
   obtain ⟨r, p1, i1, hu⟩ := ppuDot_unit_start hd
   have hs : inScan c.mh = true := by
     simp only [inScan, decide_eq_true_eq]
@@ -236,7 +238,7 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
     have : c.mh.val ≤ 151 := by omega
     simp only [this, ↓reduceIte, hu, bind_ok]
     exact model_dot_lead hh
-  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hline⟩
+  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hok, hline⟩
   · unfold cerFullDot
     simp [hs, hmodel, hd]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
@@ -252,7 +254,7 @@ theorem nextHOr_of {h h2 : I32} (hh : h + 2#i32 = ok h2) (hne : h2.val ≠ 905) 
 
 /-- Ceres's dot through the scan's reads: the PPU's (`scan_dot`), the
 model's beside it on the Y the PPU's search reads after the dot's first
-unit, into the next dot's start, the line drawn as it was. -/
+unit, into the next dot's start, the line drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
     (hh : -3 ≤ c.mh.val ∧ c.mh.val ≤ 151) (hsa : scan_at c.ppu c.model c.mh = ok true) :
@@ -260,10 +262,12 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
       cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) ∧
       scan_at p' m (nextHOr c.mh) = ok true ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu p' ∧
       ∃ p1 i1, ppu.display.Ppu.unit_start c.ppu noInts = ok (true, p1, i1) ∧
         model_dot p1 c.model c.mh = ok m ∧
-        ppu.display.glue.scan.line_of p1 = ppu.display.glue.scan.line_of c.ppu := by
-  obtain ⟨p1, i1, m, h2, p', ints', hu, hm, hh2, hd, hsa', hl1, hl'⟩ :=
+        ppu.display.glue.scan.line_of p1 = ppu.display.glue.scan.line_of c.ppu ∧
+        OamKept c.ppu p1 := by
+  obtain ⟨p1, i1, m, h2, p', ints', hu, hm, hh2, hd, hsa', hl1, hl', hok1, hok'⟩ :=
     scan_dot k (scan_next hsa hh.2) noInts
   have hv := ceres_core.mode3.i32_add_val hh2
   have hn : nextHOr c.mh = h2 := nextHOr_of hh2 (by simp at hv; omega)
@@ -273,13 +277,13 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
   have hmodel : cerModel c = ok m := by
     unfold cerModel
     simp [hh.2, hu, hm]
-  refine ⟨m, p', ints', hmodel, hd, ?_, hn ▸ hsa', hl', p1, i1, hu, hm, hl1⟩
+  refine ⟨m, p', ints', hmodel, hd, ?_, hn ▸ hsa', hl', hok', p1, i1, hu, hm, hl1, hok1⟩
   unfold cerFullDot
   simp [hs, hmodel, hd]
 
 /-- Ceres's dot through the scan's tail, from its last read: the PPU's
 (`tail_dot`), the model's beside it on the PPU at the dot's start, into the
-tail's next dot or mode 3's start, the line drawn as it was. -/
+tail's next dot or mode 3's start, the line drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     (hh : 153 ≤ c.mh.val ∧ c.mh.val ≤ 161) (ht : tail_from c.ppu c.model c.mh = ok true) :
@@ -288,8 +292,9 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
       cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) ∧
       ((c.mh = 161#i32 ∧ mode3_start_at p' m = ok true) ∨
         (c.mh ≠ 161#i32 ∧ tail_at p' m (nextHOr c.mh) = ok true)) ∧
-      ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu := by
-  obtain ⟨m, p', ints', hm, hd, hcase, hl'⟩ := ceres_core.glue.tail_dot k ht noInts
+      ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu p' := by
+  obtain ⟨m, p', ints', hm, hd, hcase, hl', hok'⟩ := ceres_core.glue.tail_dot k ht noInts
   have hs : inScan c.mh = true := by
     simp only [inScan, decide_eq_true_eq]
     omega
@@ -297,7 +302,7 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     unfold cerModel
     have : ¬ c.mh.val ≤ 151 := by omega
     simp [this, hm]
-  refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl'⟩
+  refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl', hok'⟩
   · unfold cerFullDot
     simp [hs, hmodel, hd]
   · rcases hcase with h161 | ⟨hne, h2, hh2, hta⟩

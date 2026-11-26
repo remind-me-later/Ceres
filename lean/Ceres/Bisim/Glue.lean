@@ -15,7 +15,9 @@ the loop and the registers it reads as they were; the state machine's step
 `ceres_first_dot` at mode 3's start) leaves, with the reads the PPU made,
 and, the line drawn, what `mode3_done` adds. The two units hold where WY
 matched in them, whatever they leave: the window armed in mode 3, which the
-mode 3 proofs leave out.
+mode 3 proofs leave out. Each part keeps the line drawn and OAM's byte
+`k`, any `k` (`keeps`): `GlueDot.lean` puts that together into OAM kept
+(`OamKept`).
 
 `KaniGlue` is that claim, part by part, each from its `_from`; each part
 gives the PPU it leaves. The harnesses take the PPU any but its memories,
@@ -34,28 +36,30 @@ open ceres_core.ppu.display.glue
 step in nine harnesses: one per sleep of the loop, and two for its first
 dot, the window off or armed; `machine_from` takes those and no other). -/
 def KaniGlue : Prop :=
-  (∀ ppu ints, unit_start_from ppu = ok true → ∃ p, unit_start_agrees ppu ints = ok (true, p)) ∧
-  (∀ ppu ints, machine_from ppu = ok true → ∃ p, machine_agrees ppu ints = ok (true, p)) ∧
-  (∀ ppu ints, unit_rest_from ppu = ok true → ∃ p, unit_rest_agrees ppu ints = ok (true, p))
+  (∀ ppu ints k, unit_start_from ppu = ok true →
+    ∃ p, unit_start_agrees ppu ints k = ok (true, p)) ∧
+  (∀ ppu ints k, machine_from ppu = ok true → ∃ p, machine_agrees ppu ints k = ok (true, p)) ∧
+  (∀ ppu ints k, unit_rest_from ppu = ok true →
+    ∃ p, unit_rest_agrees ppu ints k = ok (true, p))
 
 /-- The dot's first unit, up to the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints) :
-    ∃ p, unit_start_agrees ppu ints = ok (true, p) :=
-  kani.1 ppu ints h
+theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints k) :
+    ∃ p, unit_start_agrees ppu ints k = ok (true, p) :=
+  kani.1 ppu ints k h
 
 /-- The state machine's step against the loop's dot. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints) :
-    ∃ p, machine_agrees ppu ints = ok (true, p) :=
-  kani.2.1 ppu ints h
+theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints k) :
+    ∃ p, machine_agrees ppu ints k = ok (true, p) :=
+  kani.2.1 ppu ints k h
 
 /-- The dot's rest, after the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) (ints) :
-    ∃ p, unit_rest_agrees ppu ints = ok (true, p) :=
-  kani.2.2 ppu ints h
+theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) (ints k) :
+    ∃ p, unit_rest_agrees ppu ints k = ok (true, p) :=
+  kani.2.2 ppu ints k h
 
 /-- What Kani's harnesses of the drawn line's dot prove (`glue_drawn_*`),
 part by part as `KaniGlue`: from a dot's start once the loop has drawn the
@@ -63,9 +67,11 @@ line (`drawn_from`), the dot's first unit runs the state machine,
 `HBlankStart`'s step leaves HBlank's next state, and the rest of the dot
 runs no state machine. -/
 def KaniDrawn : Prop :=
-  (∀ ppu ints, drawn_from ppu = ok true → ∃ p, drawn_start_agrees ppu ints = ok (true, p)) ∧
-  (∀ ppu ints, drawn_machine_from ppu = ok true →
-    ∃ p, drawn_machine_agrees ppu ints = ok (true, p)) ∧
-  (∀ ppu ints, drawn_rest_from ppu = ok true → ∃ p, drawn_rest_agrees ppu ints = ok (true, p))
+  (∀ ppu ints k, drawn_from ppu = ok true →
+    ∃ p, drawn_start_agrees ppu ints k = ok (true, p)) ∧
+  (∀ ppu ints k, drawn_machine_from ppu = ok true →
+    ∃ p, drawn_machine_agrees ppu ints k = ok (true, p)) ∧
+  (∀ ppu ints k, drawn_rest_from ppu = ok true →
+    ∃ p, drawn_rest_agrees ppu ints k = ok (true, p))
 
 end ceres_core.glue
