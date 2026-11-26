@@ -329,9 +329,15 @@ theorem nextLy_val {ly : U8} (h : ly.val < 153) : (nextLy ly).val = ly.val + 1 :
 
 /-- The line at its end: past the line's last edge (`904`), the next line
 at its first (`-7`), LY one more (render's steps at `904`,
-`mapping-line-inputs`); LCDC's object size held. -/
+`mapping-line-inputs`), LCDC's object size held, and the slots' record of
+the scan's saves cleared for the next scan (the store's X are the
+pipeline's, which its edge empties at the line's start). -/
 def endLine (n : NetLine) : NetLine :=
-  if n.h = 905#i32 then { n with h := (-7)#i32, line := { n.line with ly := nextLy n.line.ly } }
+  if n.h = 905#i32 then
+    { n with
+      h := (-7)#i32
+      line := { n.line with ly := nextLy n.line.ly }
+      side := { n.side with slots := ppu.display.objects.relation.NO_SPRITES } }
   else n
 
 /-- Short of the line's end, the line is as it was. -/
