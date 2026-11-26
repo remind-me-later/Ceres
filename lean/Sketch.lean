@@ -8,4 +8,5 @@ import Sketch.DmgScan
 import Sketch.DmgHBlank
 import Sketch.DmgLine
 import Sketch.DmgLineCeres
+import Sketch.DmgLineInst
 import Sketch.Axioms

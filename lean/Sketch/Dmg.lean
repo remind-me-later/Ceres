@@ -330,6 +330,18 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     `netlist_rest_hblank` takes VBlank's inputs).
   - `first` (line 0 after the LCD is turned on): no claim for the PPU (the
     LCD timing's is in `hPer`).
+  - On the real lines: `DmgLineInst.lean` builds the three structures on
+    the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
+    (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the
+    glue's claims), and `line_phases` is `hPhase` for them, lines 0 to
+    143: VBlank's, the LCD off's and line 0's relations are empty, and
+    line 143's drawn dot, which runs into VBlank, is a known difference.
+    The one claim it takes as it is is the store's mapping onto mode 3's
+    loop at its start (`StartMap`, `mapping-mode3-start`, measured). Its
+    dot input is the netlist's line's (OAM's Ys, the inputs render takes,
+    the mixer's SCX); ceres's dot takes the mixer's SCX alone, and its
+    model reading a Y other than the netlist's is a known difference
+    (`KDot`), which stands for `hMem`.
   - The pixel each dot gives: nothing compares the colours (the background's
     and window's tiles, the objects' rows and priority, the palettes).
 - `hLocks`: ceres's locks are proved from its own code against measured

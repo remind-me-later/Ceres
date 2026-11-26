@@ -335,6 +335,19 @@ emulator's types yet.
   phase from that state (the scan by the half dot, mode 3 by the PPU's
   state, else HBlank), and mode 3's part of it as `CerMode3` has it
   (`cerMode3`).
+- `Sketch/DmgLineInst.lean`: the line, the netlist's against ceres's:
+  the relation by phase (`RL`: the scan's, mode 3's and HBlank's, with
+  ceres's PPU at the glue's states, its clock a half dot behind the
+  netlist's, its line and OAM's X the netlist's; none in VBlank, the LCD
+  off or line 0 after the LCD is turned on), the known differences
+  (`KDot`: the scan's and mode 3's, ceres's model reading a Y other than
+  the netlist's, which stands for the memory's relation, and line 143's
+  drawn dot, which runs into VBlank), and the three phases' structures
+  built on them (`scanInLine`, `mode3InLine`, `hblankInLine`).
+  `line_phases` puts them together: the line's `hPhase` for lines 0 to
+  143, from the Kani claims and one measured claim taken as it is, the
+  store's mapping onto mode 3's loop at its start (`StartMap`,
+  `mapping-mode3-start`).
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 
