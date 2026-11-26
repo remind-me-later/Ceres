@@ -1140,6 +1140,12 @@ structure ppu.display.objects.relation.CeresSide where
   first : Array (Option Std.U8) 10#usize
   found : Std.Usize
 
+/-- [ceres_core::ppu::display::objects::relation::Line]
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 59:0-62:1 -/
+structure ppu.display.objects.relation.Line where
+  ly : Std.U8
+  tall : Bool
+
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}]
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 298:58-303:9 -/
 def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
@@ -1149,18 +1155,12 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 227:0-232:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 235:0-240:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8
   line : Std.U8
   ly_for_comparison : Std.I32
-
-/-- [ceres_core::ppu::display::objects::relation::Line]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 59:0-62:1 -/
-structure ppu.display.objects.relation.Line where
-  ly : Std.U8
-  tall : Bool
 
 /-- [ceres_core::ppu::display::objects::relation::NetSide]
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 68:0-73:1 -/

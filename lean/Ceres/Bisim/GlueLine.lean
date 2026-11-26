@@ -452,10 +452,10 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
     rw [hl1] at ht1
     obtain rfl := Result.ok_injective ht1
-    obtain ⟨r', hra, -, hw'⟩ := ceres_core.mode3.dot_budget kL hr hm hw (by omega) hd hl1
+    obtain ⟨r', hra, -, hw', -⟩ := ceres_core.mode3.dot_budget kL hr hm hw (by omega) hd hl1
     by_cases h8 : r'.val ≤ 7
     · right
-      refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd', ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩⟩
+      refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩⟩
       unfold cerLineDot
       rw [hstep, hs0]
       simp [hdot, hra, hns]
@@ -553,10 +553,10 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
   rw [hl1] at ht1
   obtain rfl := Result.ok_injective ht1
-  have hw' := ceres_core.mode3.start_budget kL hsb hc hl1
+  have hw' := (ceres_core.mode3.start_budget kL hsb hc hl1).1
   right
   refine ⟨⟨c', l1, c.restarts⟩, ?_, rfl,
-    ⟨hdd', ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩⟩
+    ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩⟩
   unfold cerLineDot
   rw [hstep, hs0]
   simp [hdot, hns]

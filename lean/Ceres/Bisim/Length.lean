@@ -113,6 +113,12 @@ theorem budget_cfl (k : KaniLength) {l net g r} (hr : related l net g = ok true)
   simp only [length.RESTART] at v1
   scalar_tac
 
+/-- An `I32` difference's value. -/
+theorem i32_sub_val {x y z : I32} (h : x - y = ok z) : z.val = x.val - y.val := by
+  have := IScalar.sub_equiv x y
+  simp [h] at this
+  exact this.2.2.1
+
 /-- A `U8` sum's value. -/
 theorem u8_add_val {x y z : U8} (h : x + y = ok z) : z.val = x.val + y.val := by
   have := UScalar.add_equiv x y
@@ -132,14 +138,16 @@ def restartsAfter (l l1 : Mode3Loop) (r : U8) : Result U8 := do
 /-- A dot of ceres's loop from a related pair within the budget, the line
 not drawn and the lead-in matched as the guard has it, leaves the line
 within the budget, its restarts counted (`restartsAfter`): a restart more
-at most. -/
+at most; and the dots it has run (its length less what it has yet to
+sleep) one more. -/
 theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     (hr : related l net g = ok true) (hm : window.lead_in_matches l mixer = ok true)
     (hw : length.within_budget l r = ok true) (h255 : r.val < 255)
     (hd : drawn l.pace = ok false)
     (hl1 : ceres_dot { l with mixer_scx := mixer } reads = ok l1) :
     ∃ r' : U8, restartsAfter l l1 r = ok r' ∧ r'.val ≤ r.val + 1 ∧
-      length.within_budget l1 r' = ok true := by
+      length.within_budget l1 r' = ok true ∧
+      l1.pace.cfl.val - l1.pace.wait.val = l.pace.cfl.val - l.pace.wait.val + 1 := by
   have hb := k.2.1 l net g mixer reads r hr
   unfold length.dot_keeps_budget at hb
   have hlt : decide (r < core.num.U8.MAX) = true := by
@@ -148,12 +156,25 @@ theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     simp [core.num.U8.MAX, U8.rMax]
     scalar_tac
   simp only [related_rbp hr, hm, hw, bind_ok, Bool.and_self, hlt, ↓reduceIte, hd,
-    Bool.false_eq_true, hl1] at hb
+    Bool.false_eq_true] at hb
+  obtain ⟨ck, hck, hb⟩ := bind_eq_ok hb
+  rw [hl1, bind_ok] at hb
   obtain ⟨i, hi, hb⟩ := bind_eq_ok hb
   obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
   obtain ⟨i2, hi2, hb⟩ := bind_eq_ok hb
   obtain ⟨i3, hi3, hb⟩ := bind_eq_ok hb
-  refine ⟨i3, by simp only [restartsAfter, hi, hi1, hi2, hi3, bind_ok], ?_, hb⟩
+  obtain ⟨b4, hb4, hb⟩ := bind_eq_ok hb
+  obtain ⟨i4, hi4, hb⟩ := bind_eq_ok hb
+  obtain ⟨i5, hi5, hb⟩ := bind_eq_ok hb
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨rfl, rfl⟩ := hb
+  refine ⟨i3, by simp only [restartsAfter, hi, hi1, hi2, hi3, bind_ok], ?_, hb4, ?_⟩
+  rotate_left
+  · have := i32_sub_val hck
+    have := i32_sub_val hi4
+    have := i32_add_val hi5
+    simp only [show (1#i32 : I32).val = 1 from rfl] at *
+    omega
   simp only [lift, Result.ok.injEq] at hi2
   have v3 := u8_add_val hi3
   have : i2.val ≤ 1 := by
@@ -170,14 +191,21 @@ theorem start_val : length.START = ok 89#i32 := by
 
 /-- The loop's first dot, from the scan's end as `start_before` has it and
 the line 89 dots long, leaves the line within its budget, the lead-in not
-restarted. -/
+restarted, and its dots, its length less what it has yet to sleep, 89. -/
 theorem start_budget (k : KaniLength) {l net mixer reads l1}
     (hs : start_before l net = ok true) (hc : l.pace.cfl = 89#i32)
     (hl1 : ceres_first_dot { l with mixer_scx := mixer } reads = ok l1) :
-    length.within_budget l1 0#u8 = ok true := by
+    length.within_budget l1 0#u8 = ok true ∧ l1.pace.cfl.val - l1.pace.wait.val = 89 := by
   have hb := k.2.2 l net mixer reads
   unfold length.start_keeps_budget at hb
-  simpa [hs, start_val, hc, hl1] using hb
+  simp only [hs, start_val, hc, hl1, bind_ok, decide_true, Bool.and_self, ↓reduceIte] at hb
+  obtain ⟨b1, hb1, hb⟩ := bind_eq_ok hb
+  obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨rfl, rfl⟩ := hb
+  refine ⟨hb1, ?_⟩
+  have := i32_sub_val hi1
+  simpa using this.symm
 
 /-- What the length harnesses also prove (`related_runs`, asserted beside
 the budget): a related pair's netlist is in mode 3, its mode 3 latch set

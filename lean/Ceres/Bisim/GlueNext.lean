@@ -163,14 +163,14 @@ theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
-      loop_of c' = ok l' ∧ registers c' = ok regs ∧
+      loop_of c' = ok l' ∧ registers c' = ok regs ∧ scan.line_of c' = scan.line_of c ∧
       ∀ net L, Related net l' → l'.pace.state ≠ .HBlankStart → LONGEST_LINE = ok L →
         l'.pace.cfl ≤ L → unit_start_from c' = ok true := by
   rcases ppu_dot kani h ints with hw | ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd,
-    hld, hl', hr', hdd⟩
+    hld, hl', hr', hdd, hln⟩
   · exact Or.inl hw
   · exact Or.inr ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd, hld, hl', hr',
-      fun _ _ hrel hn hL hcut => next_related hdd hl' hrel hn hL hcut⟩
+      hln, fun _ _ hrel hn hL hcut => next_related hdd hl' hrel hn hL hcut⟩
 
 /-- What a dot left is the next dot's start where the loop it holds is
 related to the netlist's pipeline, the line not drawn and within its
@@ -187,52 +187,119 @@ theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
   next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
     (ceres_core.mode3.budget_cfl kL hr hw h7)
 
+/-- Where `ticked` holds of a half dot within the line, the LCD timing's
+clock is at it. -/
+theorem ticked_eq {d : ppu.Ppu} {x : I32} (h : ticked d x = ok true) (h0 : 0 ≤ x.val)
+    (h1 : x.val < 912) : d.core.d.timing.h = x := by
+  unfold ticked at h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.display.timing.LcdTiming.position,
+    bind_ok, ppu.display.LINE_LENGTH,
+    ceres_core.mode3.i32_mul_eq (x := 2#i32) (y := 456#i32) (z := 912#i32) (by simp)] at h
+  obtain ⟨r, hr, h⟩ := bind_eq_ok h
+  obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec x (y := 912#i32) (by simp))
+  rw [hr] at hz
+  obtain rfl := Result.ok_injective hz
+  simp only [Result.ok.injEq, decide_eq_true_eq] at h
+  rw [h]
+  apply IScalar.eq_of_val_eq
+  rw [hzv, Int.tmod_eq_emod_of_nonneg h0]
+  exact Int.emod_eq_of_lt h0 (by simpa using h1)
+
 /-- The PPU's dot once the loop has drawn the line runs, and leaves HBlank's
 next dot as the HBlank glue takes it (`hblank_at`), but on the last visible
-line. -/
+line; the line drawn as it was, and the LCD timing's clock two half dots on. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints) :
     ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
-      (c'.core.d.current_line = 143#u8 ∨ hblank.hblank_at c' = ok true) := by
+      (c'.core.d.current_line = 143#u8 ∨ hblank.hblank_at c' = ok true) ∧
+      scan.line_of c' = scan.line_of c ∧
+      (0 ≤ c.core.d.timing.h.val → c.core.d.timing.h.val ≤ 909 →
+        c'.core.d.timing.h.val = c.core.d.timing.h.val + 2) := by
   obtain ⟨c1, h1⟩ := kD.1 c ints h
   unfold drawn_start_agrees at h1
+  obtain ⟨line, hline, h1⟩ := bind_eq_ok h1
+  obtain ⟨pc, hpc, h1⟩ := bind_eq_ok h1
+  obtain ⟨cp, hcp, h1⟩ := bind_eq_ok h1
   obtain ⟨⟨runs, d1, i1⟩, hu1, h1⟩ := bind_eq_ok h1
+  obtain ⟨t1, ht1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h1
-  obtain ⟨c2, h2⟩ := kD.2.1 d1 i1 hb1
+  obtain ⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, -⟩ := h1
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+  subst hpc
+  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
+  subst hcp
+  obtain ⟨c2, h2⟩ := kD.2.1 d1 i1 hb2
   unfold drawn_machine_agrees at h2
+  obtain ⟨line2, hline2, h2⟩ := bind_eq_ok h2
+  obtain ⟨pc2, hpc2, h2⟩ := bind_eq_ok h2
+  obtain ⟨cp2, hcp2, h2⟩ := bind_eq_ok h2
   obtain ⟨⟨d2, i2⟩, hst, h2⟩ := bind_eq_ok h2
-  obtain ⟨b2, hb2, h2⟩ := bind_eq_ok h2
-  simp only [Result.ok.injEq, Prod.mk.injEq] at h2
-  obtain ⟨rfl, rfl⟩ := h2
-  obtain ⟨c3, h3⟩ := kD.2.2 d2 i2 hb2
+  obtain ⟨b3, hb3, h2⟩ := bind_eq_ok h2
+  obtain ⟨b4, hb4, h2⟩ := bind_eq_ok h2
+  obtain ⟨b5, hb5, h2⟩ := bind_eq_ok h2
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h2
+  obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, -⟩ := h2
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc2
+  subst hpc2
+  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp2
+  subst hcp2
+  obtain ⟨c3, h3⟩ := kD.2.2 d2 i2 hb3
   unfold drawn_rest_agrees at h3
+  obtain ⟨line3, hline3, h3⟩ := bind_eq_ok h3
+  obtain ⟨pc3, hpc3, h3⟩ := bind_eq_ok h3
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc3
+  subst hpc3
+  obtain ⟨cp3, hcp3, h3⟩ := bind_eq_ok h3
+  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp3
+  subst hcp3
   obtain ⟨d3, he1, h3⟩ := bind_eq_ok h3
   obtain ⟨⟨runs2, d4, i4⟩, hu2, h3⟩ := bind_eq_ok h3
   obtain ⟨d5, he2, h3⟩ := bind_eq_ok h3
   obtain ⟨pc, hpc, h3⟩ := bind_eq_ok h3
-  obtain ⟨i, hi, h3⟩ := bind_eq_ok h3
-  obtain ⟨b, hb, h3⟩ := bind_eq_ok h3
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
+  obtain ⟨i, hi, h3⟩ := bind_eq_ok h3
+  obtain ⟨b6, hb6, h3⟩ := bind_eq_ok h3
+  obtain ⟨t3, ht3, h3⟩ := bind_eq_ok h3
+  obtain ⟨b7, hb7, h3⟩ := bind_eq_ok h3
+  obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true,
     decide_eq_true_eq, Bool.not_eq_true] at h3
-  obtain ⟨⟨hr2, hn⟩, rfl⟩ := h3
-  refine ⟨d5, i4, ?_, ?_⟩
+  obtain ⟨⟨⟨⟨hr2, hn⟩, rfl⟩, rfl⟩, -⟩ := h3
+  refine ⟨d5, i4, ?_, ?_, ?_, ?_⟩
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, hr2, he2]
   · rcases hn with hn | hn
     · left
       rw [hn]
       obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
-        (UScalar.sub_spec (x := ppu.display.LINES) (y := 1#u8) (by simp [ppu.display.LINES, ppu.PX_HEIGHT]))
+        (UScalar.sub_spec (x := ppu.display.LINES) (y := 1#u8)
+          (by simp [ppu.display.LINES, ppu.PX_HEIGHT]))
       rw [hi] at hz
       obtain rfl := Result.ok_injective hz
       apply UScalar.eq_of_val_eq
       simp only [hzv.1, ppu.display.LINES, ppu.PX_HEIGHT]
       simp
-    · exact Or.inr (hn ▸ hb)
+    · exact Or.inr (hn ▸ hb6)
+  · rw [glue.on_line_eq hb8, ← hline3, glue.on_line_eq hb5, ← hline2, glue.on_line_eq hb1, hline]
+  · intro h0 h909
+    dsimp only at hb4 ht3 ht1
+    have v1 : t1.val = c.core.d.timing.h.val + 1 := by
+      have := ceres_core.mode3.i32_add_val ht1
+      simpa using this
+    have e1 := ticked_eq hb (by omega) (by omega)
+    rw [e1] at hb4
+    have e2 := ticked_eq hb4 (by omega) (by omega)
+    rw [e2] at ht3
+    have v3 : t3.val = t1.val + 1 := by
+      have := ceres_core.mode3.i32_add_val ht3
+      simpa using this
+    rw [ticked_eq hb7 (by omega) (by omega)]
+    omega
 
 /-- The drawn line's dot's start, from what a dot left, the PPU in
 `HBlankStart` between two dots, the line short of mode 3's longest, no

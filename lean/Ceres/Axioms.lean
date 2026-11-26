@@ -377,3 +377,21 @@ info: 'ceres_core.linedot.endLine_of_ne' depends on axioms: [propext, Classical.
 -/
 #guard_msgs in
 #print axioms ceres_core.linedot.endLine_of_ne
+
+/--
+info: 'ceres_core.glue.on_line_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.on_line_eq
+
+/--
+info: 'ceres_core.glue.ticked_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.ticked_eq
+
+/--
+info: 'ceres_core.mode3.i32_sub_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.mode3.i32_sub_val
