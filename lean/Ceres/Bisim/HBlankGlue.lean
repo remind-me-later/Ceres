@@ -95,13 +95,19 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
     unfold core.convert.num.FromU8Bool.from
     split <;> simp_all
 
+theorem line_h : ppu.display.glue.hblank.LINE_H = ok 912#i32 := by
+  simp only [ppu.display.glue.hblank.LINE_H, ppu.display.LINE_LENGTH,
+    ceres_core.mode3.i32_mul_eq (x := 2#i32) (y := 456#i32) (z := 912#i32) (by simp)]
+
 /-- What `hblank_at` holds of the clock: the LCD timing's at the next run
-(`run_at`), less the dots slept to it, the search's first wait two. -/
+(`run_at`), less the dots slept to it, the search's first wait two; past the line's end
+states (`ends_line`), from `NextLine`'s run on. -/
 theorem hblank_clock {p : ppu.Ppu} (h : hblank_at p = ok true) :
     ∃ run : I32, run_at p = ok run ∧ 0 ≤ run.val ∧ 1 ≤ p.pace.wait.val ∧
       0 ≤ p.core.d.timing.h.val ∧
       p.core.d.timing.h.val = run.val - 2 * (p.pace.wait.val - 1) ∧
-      (p.pace.state = .OamScanObject → p.pace.wait = 2#i32) := by
+      (p.pace.state = .OamScanObject → p.pace.wait = 2#i32) ∧
+      (ends_line p.pace.state = ok false → 898 ≤ p.core.d.timing.h.val) := by
   unfold hblank_at at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   split at h
@@ -122,7 +128,7 @@ theorem hblank_clock {p : ppu.Ppu} (h : hblank_at p = ok true) :
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨ending, hend, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
@@ -137,6 +143,13 @@ theorem hblank_clock {p : ppu.Ppu} (h : hblank_at p = ok true) :
   subst hcp
   obtain ⟨i7, hi7, h⟩ := bind_eq_ok h
   obtain ⟨i8, hi8, h⟩ := bind_eq_ok h
+  obtain ⟨cp1, hcp1, h⟩ := bind_eq_ok h
+  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp1
+  subst hcp1
+  obtain ⟨i9, hi9, h⟩ := bind_eq_ok h
+  rw [line_h] at hi9
+  obtain rfl := Result.ok_injective hi9
+  obtain ⟨i10, hi10, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
     Bool.not_eq_true] at h
   have hl : lead = true ↔ p.pace.state = .OamScanObject := by
@@ -150,27 +163,40 @@ theorem hblank_clock {p : ppu.Ppu} (h : hblank_at p = ok true) :
   have v8 := ceres_core.mode3.i32_sub_val hi8
   have v5 := ceres_core.mode3.i32_mul_val hi5
   have v6 := ceres_core.mode3.i32_sub_val hi6
-  have e := h.1.1.1.1.1.2
+  have e := h.1.1.1.1.1.1.2
   have ht : p.core.d.timing.h.val = run.val - 2 * (p.pace.wait.val - 1) := by
     rw [e, v8, v7, v4]
     simp only [show ((2#i32 : I32)).val = 2 from rfl, show ((1#i32 : I32)).val = 1 from rfl]
-  have h0 : (0 : Int) ≤ run.val := h.1.1.1.1.1.1.1
+  have h0 : (0 : Int) ≤ run.val := h.1.1.1.1.1.1.1.1
   have hw1 : (1 : Int) ≤ p.pace.wait.val := by
     have := hw.1
     exact this
-  refine ⟨run, hrun, h0, hw1, ?_, ht, fun hst => ?_⟩
-  · have h6 : (0 : Int) ≤ i6.val := h.1.1.1.1.1.1.2
+  refine ⟨run, hrun, h0, hw1, ?_, ht, fun hst => ?_, fun hel => ?_⟩
+  · have h6 : (0 : Int) ≤ i6.val := h.1.1.1.1.1.1.1.2
     rw [v6, v5, v4] at h6
     simp only [show ((2#i32 : I32)).val = 2 from rfl, show ((1#i32 : I32)).val = 1 from rfl] at h6
     rw [ht]
     omega
-  · rcases h.1.1.2 with hn | hw2
+  · rcases h.1.1.1.2 with hn | hw2
     · exact absurd (hl.2 hst) (by simp [hn])
     · exact hw2.1.1
+  · have he : ending = false := by
+      clear * - hend hel
+      revert hend hel
+      generalize p.pace.state = st
+      cases st <;> simp [ends_line, Result.ok.injEq]
+    rcases h.1.2 with hn | h898
+    · rw [he] at hn
+      exact absurd hn (by decide)
+    · have v10 := ceres_core.mode3.i32_sub_val hi10
+      have : (898 : Int) ≤ p.core.d.timing.h.val := by
+        have := h898
+        simp only [show ((912#i32 : I32)).val = 912 from rfl,
+          show ((14#i32 : I32)).val = 14 from rfl] at v10
+        have hle : i10.val ≤ p.core.d.timing.h.val := this
+        omega
+      exact this
 
-theorem line_h : ppu.display.glue.hblank.LINE_H = ok 912#i32 := by
-  simp only [ppu.display.glue.hblank.LINE_H, ppu.display.LINE_LENGTH,
-    ceres_core.mode3.i32_mul_eq (x := 2#i32) (y := 456#i32) (z := 912#i32) (by simp)]
 
 /-- Where the next run is at a half dot of the line: HBlank's states, the
 line's end and the next one's start, at most at the search's first wait
@@ -178,6 +204,7 @@ line's end and the next one's start, at most at the search's first wait
 theorem run_at_le {p : ppu.Ppu} {run : I32} (h : run_at p = ok run) (h0 : 0 ≤ run.val) :
     run.val ≤ 908 ∧ (906 ≤ run.val → p.pace.state = .OamScanObject) ∧
     (p.pace.state = .OamScanObject → run.val = 908) ∧
+    (ends_line p.pace.state = ok true → run.val ≤ 896) ∧
     (p.pace.state = .HBlankHdma ∨ p.pace.state = .HBlankPalettesUnlock ∨ p.pace.state = .LineEnd ∨
       p.pace.state = .NextLine ∨ p.pace.state = .LineOamWriteLock ∨ p.pace.state = .LineLy ∨
       p.pace.state = .OamScanStart ∨ p.pace.state = .OamScanObject) := by
@@ -194,27 +221,31 @@ theorem run_at_le {p : ppu.Ppu} {run : I32} (h : run_at p = ok run) (h0 : 0 ≤ 
     | (subst h; simp at h0)
     | (have v := ceres_core.mode3.i32_sub_val h
        simp at v
-       refine ⟨by scalar_tac, fun h9 => ?_, fun h9 => ?_, by simp [hs]⟩
+       refine ⟨by scalar_tac, fun h9 => ?_, fun h9 => ?_, fun h9 => ?_, by simp [hs]⟩
        · first | omega | simp [hs]
-       · first | omega | simp [hs] at h9)
+       · first | omega | simp [hs] at h9
+       · first | omega | simp [hs, ends_line] at h9)
     | (obtain ⟨i, hi, h⟩ := bind_eq_ok h
        have vi := ceres_core.mode3.i32_mul_val hi
        have v := ceres_core.mode3.i32_sub_val h
        refine ⟨by scalar_tac, fun h9 => by exfalso; scalar_tac, fun h9 => by simp [hs] at h9,
-         by simp [hs]⟩)
+         fun _ => by scalar_tac, by simp [hs]⟩)
 
 /-- Where `hblank_at` holds, the LCD timing's clock is within the line, at
 `906` exactly at the search's first wait, and the PPU in HBlank's states,
-the line's end or the next one's start. -/
+the line's end or the next one's start, the line's end states up to `896`
+and the next line's from `898`. -/
 theorem hblank_facts {p : ppu.Ppu} (h : hblank_at p = ok true) :
     0 ≤ p.core.d.timing.h.val ∧ p.core.d.timing.h.val ≤ 906 ∧
     (p.core.d.timing.h.val = 906 ↔ p.pace.state = .OamScanObject) ∧
+    (ends_line p.pace.state = ok true → p.core.d.timing.h.val ≤ 896) ∧
+    (ends_line p.pace.state = ok false → 898 ≤ p.core.d.timing.h.val) ∧
     (p.pace.state = .HBlankHdma ∨ p.pace.state = .HBlankPalettesUnlock ∨ p.pace.state = .LineEnd ∨
       p.pace.state = .NextLine ∨ p.pace.state = .LineOamWriteLock ∨ p.pace.state = .LineLy ∨
       p.pace.state = .OamScanStart ∨ p.pace.state = .OamScanObject) := by
-  obtain ⟨run, hrun, h0, hw, ht0, ht, hlead⟩ := hblank_clock h
-  obtain ⟨h908, h906, h908', hst⟩ := run_at_le hrun h0
-  refine ⟨ht0, ?_, ⟨fun e => ?_, fun e => ?_⟩, hst⟩
+  obtain ⟨run, hrun, h0, hw, ht0, ht, hlead, h898⟩ := hblank_clock h
+  obtain ⟨h908, h906, h908', h896, hst⟩ := run_at_le hrun h0
+  refine ⟨ht0, ?_, ⟨fun e => ?_, fun e => ?_⟩, fun e => by have := h896 e; omega, h898, hst⟩
   · by_cases hs : p.pace.state = .OamScanObject
     · have := hlead hs
       rw [this] at ht
