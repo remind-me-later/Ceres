@@ -456,13 +456,12 @@ fn netlist_scan_step() {
 
 /// The scan's start (`relation::lead_in_agrees`): from the line's end, the
 /// line before's scan ended with any count, any Ys for the first sprites
-/// and the same Y in both sides' latches, the pair is related at window 2.
+/// and any Y in either side's latches, the pair is related at window 2.
 // @assumes transcription-scan
 // @assumes transcription-oam-latches
 // @assumes mapping-half-dot
 // @assumes mapping-scan-reads
 // @assumes cpu-does-not-address-oam
-// @assumes scan-latches-equal-at-start
 // @discharges scan-lead-in-agrees
 #[kani::proof]
 #[kani::unwind(11)]
@@ -470,6 +469,7 @@ fn netlist_scan_lead_in() {
     assert!(super::relation::lead_in_agrees(
         kani::any(),
         kani::any(),
+        any_odd(),
         kani::any(),
         any_line(),
         kani::any()
@@ -505,7 +505,7 @@ fn netlist_scan_lead_in_outputs() {
     assert!(lead_in_outputs(
         kani::any(),
         kani::any(),
-        kani::any(),
+        any_odd(),
         any_line(),
         kani::any()
     ));
@@ -583,7 +583,7 @@ fn netlist_scan_flags() {
 
 use super::relation::{store_agrees, store_starts};
 
-/// OAM's odd latches, any.
+/// OAM's latches, any (the even's at the line's end, or the odd's).
 fn any_odd() -> NetOamLatches {
     NetOamLatches {
         first: kani::any(),
@@ -601,7 +601,7 @@ fn netlist_store_start() {
     assert!(store_starts(
         kani::any(),
         kani::any(),
-        kani::any(),
+        any_odd(),
         any_odd(),
         kani::any(),
         kani::any()

@@ -265,8 +265,13 @@ const NO_SPRITES: [Option<u8>; 10] = [None, None, None, None, None, None, None, 
 
 /// The netlist at the end of the line before (`h = -8`): the scan of that
 /// line ended (the index at the last sprite, the stop's flip-flops set),
-/// with any count and any `not_saving`, and OAM's latches holding `held`.
-pub(crate) const fn net_at_line_end(count: u8, not_saving: bool, held: u8) -> NetSide {
+/// with any count and any `not_saving`, and OAM's latches holding whatever
+/// the line's sprite fetches or its scan left in them (`latches`).
+pub(crate) const fn net_at_line_end(
+    count: u8,
+    not_saving: bool,
+    latches: NetOamLatches,
+) -> NetSide {
     NetSide {
         scan: NetScan {
             start_scan: false,
@@ -279,10 +284,7 @@ pub(crate) const fn net_at_line_end(count: u8, not_saving: bool, held: u8) -> Ne
             not_saving,
             count,
         },
-        latches: NetOamLatches {
-            first: held,
-            second: held,
-        },
+        latches,
         scanned: 39,
         slots: NO_SPRITES,
     }
@@ -352,10 +354,12 @@ pub(crate) const fn lead_in(net: &mut NetSide, ceres: &mut CeresSide, line: Line
 }
 
 /// From the line's end, with any Ys for the first sprites and the line
-/// before's scan ended with any count: the pair is related at window 2.
+/// before's scan ended with any count, whatever Y either side's latches
+/// hold (`latches`, ceres's `held`): the pair is related at window 2.
 pub(crate) const fn lead_in_agrees(
     count: u8,
     not_saving: bool,
+    latches: NetOamLatches,
     held: u8,
     line: Line,
     ys: LeadYs,
@@ -363,7 +367,7 @@ pub(crate) const fn lead_in_agrees(
     if !((count <= SLOTS) & (line.ly < 144)) {
         return true;
     }
-    let mut net = net_at_line_end(count, not_saving, held);
+    let mut net = net_at_line_end(count, not_saving, latches);
     let mut ceres = ceres_at_line_end(held);
     lead_in(&mut net, &mut ceres, line, ys);
     related(&net, &ceres, line, 2)
@@ -415,11 +419,12 @@ pub(crate) const fn tail_agrees(net: NetSide, ceres: &CeresSide, line: Line) -> 
 pub(crate) const fn scan(
     count: u8,
     not_saving: bool,
+    latches: NetOamLatches,
     held: u8,
     line: Line,
     ys: [u8; 40],
 ) -> (NetSide, CeresSide) {
-    let mut net = net_at_line_end(count, not_saving, held);
+    let mut net = net_at_line_end(count, not_saving, latches);
     let mut ceres = ceres_at_line_end(held);
     lead_in(&mut net, &mut ceres, line, lead_ys(&ys));
     let mut j: u8 = 2;
@@ -456,7 +461,7 @@ const fn edge_out(net: &mut NetSide, h: i32, line: Line, y: u8) -> bool {
 pub(crate) const fn lead_in_outputs(
     count: u8,
     not_saving: bool,
-    held: u8,
+    latches: NetOamLatches,
     line: Line,
     ys: LeadYs,
 ) -> bool {
@@ -464,7 +469,7 @@ pub(crate) const fn lead_in_outputs(
         return true;
     }
     let LeadYs { y39, y0, y1, y2 } = ys;
-    let mut net = net_at_line_end(count, not_saving, held);
+    let mut net = net_at_line_end(count, not_saving, latches);
     let n = &mut net;
     outputs_at(&n.scan, -8)
         & edge_out(n, -7, line, y39)
@@ -711,13 +716,13 @@ pub(crate) const fn store_at(
 pub(crate) const fn store_starts(
     count: u8,
     not_saving: bool,
-    held: u8,
+    latches: NetOamLatches,
     odd: NetOamLatches,
     xs: [u8; 10],
     oam_x: [u8; 40],
 ) -> bool {
     store_at(
-        &net_at_line_end(count, not_saving, held),
+        &net_at_line_end(count, not_saving, latches),
         odd,
         &xs,
         &oam_x,
@@ -791,7 +796,11 @@ mod tests {
                 ly: next(&mut x) % 144,
                 tall: next(&mut x) & 1 != 0,
             };
-            let mut net = net_at_line_end(next(&mut x) % 11, next(&mut x) & 1 != 0, next(&mut x));
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mut net = net_at_line_end(next(&mut x) % 11, next(&mut x) & 1 != 0, latches);
             for h in -8..162 {
                 let y = next(&mut x);
                 assert!(flags_agrees(net, h, line, y), "h {h}");
@@ -820,9 +829,28 @@ mod tests {
             let count = next(&mut x) % 11;
             let not_saving = next(&mut x) & 1 != 0;
             let held = next(&mut x);
-            assert!(lead_in_agrees(count, not_saving, held, line, lead_ys(&ys)));
-            assert!(lead_in_outputs(count, not_saving, held, line, lead_ys(&ys)));
-            let mut net = net_at_line_end(count, not_saving, held);
+            // The netlist's latches hold what the line before left in them,
+            // ceres's what its own fetches did: the scan takes either.
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            assert!(lead_in_agrees(
+                count,
+                not_saving,
+                latches,
+                held,
+                line,
+                lead_ys(&ys)
+            ));
+            assert!(lead_in_outputs(
+                count,
+                not_saving,
+                latches,
+                line,
+                lead_ys(&ys)
+            ));
+            let mut net = net_at_line_end(count, not_saving, latches);
             let mut ceres = ceres_at_line_end(held);
             lead_in(&mut net, &mut ceres, line, lead_ys(&ys));
             assert!(
@@ -845,7 +873,7 @@ mod tests {
                 "run {run}: the tail's outputs"
             );
             // The whole scan is these steps.
-            let (whole_net, whole_ceres) = scan(count, not_saving, held, line, ys);
+            let (whole_net, whole_ceres) = scan(count, not_saving, latches, held, line, ys);
             tail(&mut net, line, ys[39]);
             assert!(whole_net.slots == net.slots && whole_ceres.first == ceres.first);
             // Ended, the scan gives render nothing through mode 3 and HBlank.
@@ -893,7 +921,11 @@ mod tests {
             }
             let (count, not_saving, held) =
                 (next(&mut x) % 11, next(&mut x) & 1 != 0, next(&mut x));
-            let mut net = net_at_line_end(count, not_saving, held);
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mut net = net_at_line_end(count, not_saving, latches);
             let mut odd = NetOamLatches {
                 first: next(&mut x),
                 second: next(&mut x),
@@ -903,7 +935,7 @@ mod tests {
             for slot in &mut xs {
                 *slot = next(&mut x);
             }
-            assert!(store_starts(count, not_saving, held, odd, xs, oam_x));
+            assert!(store_starts(count, not_saving, latches, odd, xs, oam_x));
             for h in -8..162 {
                 // The Y as `scan` gives it: sprite 39's at the line's end and in
                 // the tail, the index's after the edge in between.
@@ -937,7 +969,7 @@ mod tests {
                 );
             }
             assert!(store_at(&net, odd, &xs, &oam_x, 162));
-            let (whole_net, ceres) = scan(count, not_saving, held, line, ys);
+            let (whole_net, ceres) = scan(count, not_saving, latches, held, line, ys);
             assert!(whole_net.slots == net.slots, "run {run}: the scan");
             for (i, slot) in ceres.first.iter().enumerate() {
                 let want = slot.map_or(NO_X, |k| oam_x[usize::from(k)]);
