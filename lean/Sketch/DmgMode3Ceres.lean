@@ -35,9 +35,19 @@ structure CerMode3 {Lc DIc : Type} (dotC : Lc → DIc → Result (Bool × Lc)) w
 variable {Lc DIc : Type} {dotC : Lc → DIc → Result (Bool × Lc)}
 
 /-- The state after a dot of mode 3: the loop's, and, the dot not ending
-mode 3, ceres's line as the next dot takes it. -/
+mode 3, ceres's line as the next dot takes it, the loop a dot on (its
+length less what it has yet to sleep one more); the line the PPU draws as
+it was; and, the dot ending mode 3, the PPU at HBlank's next dot (but on
+the last visible line), the LCD timing's clock two half dots on. -/
 def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : Prop :=
-  (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c'))
+  (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c')) ∧
+  ppu.display.glue.scan.line_of (m.cl c').ppu = ppu.display.glue.scan.line_of (m.cl c).ppu ∧
+  (p = false → t.pace.cfl.val - t.pace.wait.val =
+    (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val + 1) ∧
+  (p = true → ((m.cl c').ppu.core.d.current_line = 143#u8 ∨
+      ppu.display.glue.hblank.hblank_at (m.cl c').ppu = ok true) ∧
+    (0 ≤ (m.cl c).ppu.core.d.timing.h.val → (m.cl c).ppu.core.d.timing.h.val ≤ 909 →
+      (m.cl c').ppu.core.d.timing.h.val = (m.cl c).ppu.core.d.timing.h.val + 2))
 
 /-- `Mode3InLine`'s `hC`, ceres's side: from the loop related to the
 netlist's pipeline and ceres's line between two dots, the line's dot is
@@ -71,9 +81,10 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
   cases b5
   · exact Or.inl (Or.inl hm)
   rcases cer_line_dot kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm hs with hk |
-    ⟨l, hl, hlt, hi⟩
+    ⟨l, hl, hlt, hi, hln, hck, hdr⟩
   · exact Or.inl (Or.inr hk)
-  · refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp⟩
+  · refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
+      by rw [m.hGet]; exact hln, hck, by rw [m.hGet]; exact hdr⟩
     rw [hd, hl]
     simp
 
@@ -88,9 +99,20 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (m : CerMode3 dotC)
     (hs : cerStart (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
     CerK (m.cl c) (m.inD j) ∨ ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
   have hd := m.hDot c j (Or.inr hinv)
-  rcases cer_line_start kG kL hinv hr hs with hk | ⟨l, hl, hlt, hi⟩
+  have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val = 88 := by
+    obtain ⟨-, hL, hfd, hc, -⟩ := hinv
+    obtain ⟨-, hw, -⟩ := loop_of_sleep hL
+    rw [hc, hw, first_dot_wait hfd]
+    rfl
+  rcases cer_line_start kG kL hinv hr hs with hk | ⟨l, hl, hlt, hi, hln, hck⟩
   · exact Or.inl hk
-  · refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi⟩
+  · have hp : p = false := by
+      unfold cerStart at hs
+      obtain ⟨_, -, hs⟩ := bind_eq_ok hs
+      exact (Prod.mk.inj (Result.ok_injective hs)).1.symm
+    subst hp
+    refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
+      by rw [m.hGet]; exact hln, fun _ => by omega, fun h => absurd h (by decide)⟩
     rw [hd, hl]
     simp
 

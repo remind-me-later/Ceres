@@ -395,3 +395,15 @@ info: 'ceres_core.mode3.i32_sub_val' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs in
 #print axioms ceres_core.mode3.i32_sub_val
+
+/--
+info: 'ceres_core.glue.line_of_mixer' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.line_of_mixer
+
+/--
+info: 'ceres_core.glue.first_dot_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.first_dot_wait

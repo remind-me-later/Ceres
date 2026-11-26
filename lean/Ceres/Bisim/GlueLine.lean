@@ -32,6 +32,11 @@ open ceres_core.bisim (bind_eq_ok)
 def withMixer (p : ppu.Ppu) (m : U8) : ppu.Ppu :=
   { p with core := { p.core with mixer_scx := m } }
 
+/-- The mixer's SCX is not the line the PPU draws. -/
+theorem line_of_mixer (p : ppu.Ppu) (m : U8) :
+    ppu.display.glue.scan.line_of (withMixer p m) = ppu.display.glue.scan.line_of p := by
+  simp [ppu.display.glue.scan.line_of, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
+
 /-- The loop the PPU holds, with the mixer's SCX the dot's. -/
 theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
     loop_of (withMixer p m) = ok { l with mixer_scx := m } := by
@@ -378,7 +383,13 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     (hinv : CerInv c) (hr : ppu.display.background.relation.related c.loop net g = ok true)
     {i : DotIn} (hm : ppu.display.background.relation.window.lead_in_matches c.loop i.1 = ok true)
     {p t} (hs : cerStep c.loop (cerIn c i) = ok (p, t)) :
-    CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ (p = false → CerInv c') := by
+    CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ (p = false → CerInv c') ∧
+      ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      (p = false →
+        t.pace.cfl.val - t.pace.wait.val = c.loop.pace.cfl.val - c.loop.pace.wait.val + 1) ∧
+      (p = true → (c'.ppu.core.d.current_line = 143#u8 ∨ hblank.hblank_at c'.ppu = ok true) ∧
+        (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
+          c'.ppu.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2)) := by
   obtain ⟨hdd, ⟨regs, hregs, hfin⟩, hw, h7⟩ := hinv
   have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
   have hbd := related_between hr
@@ -414,9 +425,10 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
         (by simp only [withMixer]; rw [← hc1, hc2]; exact hcut)
         (by simp only [withMixer]; rw [← hib2, hib1, hib0])
         (by simp only [withMixer]; rw [← hbf2, hbf1, hbf0])
-    obtain ⟨c', ints', hdot, -⟩ := drawn_dot kD hdf noInts
+    obtain ⟨c', ints', hdot, hhb, hln, htk⟩ := drawn_dot kD hdf noInts
     right
-    refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts⟩, ?_, rfl, by simp⟩
+    refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts⟩, ?_, rfl, by simp,
+      hln.trans (line_of_mixer _ _), by simp, fun _ => ⟨hhb, htk⟩⟩
     unfold cerLineDot
     rw [hstep, hs0]
     simp [hdot]
@@ -452,10 +464,11 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
     rw [hl1] at ht1
     obtain rfl := Result.ok_injective ht1
-    obtain ⟨r', hra, -, hw', -⟩ := ceres_core.mode3.dot_budget kL hr hm hw (by omega) hd hl1
+    obtain ⟨r', hra, -, hw', hck⟩ := ceres_core.mode3.dot_budget kL hr hm hw (by omega) hd hl1
     by_cases h8 : r'.val ≤ 7
     · right
-      refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩⟩
+      refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩,
+        hdd'.2.trans (line_of_mixer _ _), fun _ => hck, fun h => absurd h (by decide)⟩
       unfold cerLineDot
       rw [hstep, hs0]
       simp [hdot, hra, hns]
@@ -494,6 +507,14 @@ theorem first_dot_start {p : ppu.Ppu} (h : first_dot p = ok true) :
   generalize p.pace.state = st
   cases st <;> simp [Result.ok.injEq]
 
+/-- At `first_dot` the PPU's sleep ends in the dot. -/
+theorem first_dot_wait {p : ppu.Ppu} (h : first_dot p = ok true) : p.pace.wait = 1#i32 := by
+  unfold first_dot at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1.1.1.1.1.1.1.2
+
 /-- The loop's first dot's start, from what the scan left: at `first_dot`,
 the line short of mode 3's longest. -/
 theorem next_first {c : ppu.Ppu} (hd : dot_done c = ok true) (hf : first_dot c = ok true)
@@ -522,7 +543,9 @@ beside the PPU after it, and leaves the line as the next dot takes it. -/
 theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
     (hinv : CerStartInv c) (hsb : ppu.display.background.relation.start_before c.loop net = ok true)
     {i : DotIn} {p t} (hs : ceres_core.mode3.cerStart c.loop (cerIn c i) = ok (p, t)) :
-    CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ CerInv c' := by
+    CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ CerInv c' ∧
+      ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      t.pace.cfl.val - t.pace.wait.val = 89 := by
   obtain ⟨hdd, hL, hfd, hc, hr0⟩ := hinv
   have hs0 := hs
   unfold ceres_core.mode3.cerStart at hs
@@ -553,10 +576,11 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
   rw [hl1] at ht1
   obtain rfl := Result.ok_injective ht1
-  have hw' := (ceres_core.mode3.start_budget kL hsb hc hl1).1
+  obtain ⟨hw', hck⟩ := ceres_core.mode3.start_budget kL hsb hc hl1
   right
   refine ⟨⟨c', l1, c.restarts⟩, ?_, rfl,
-    ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩⟩
+    ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩,
+    hdd'.2.trans (line_of_mixer _ _), hck⟩
   unfold cerLineDot
   rw [hstep, hs0]
   simp [hdot, hns]
