@@ -6,6 +6,7 @@ import Sketch.DmgMode3Ceres
 import Sketch.DmgScan
 import Sketch.DmgHBlank
 import Sketch.DmgLine
+import Sketch.DmgLineCeres
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -106,3 +107,21 @@ info: 'ceres_core.sketch.dmg.line.idleOf_setIdle' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.idleOf_setIdle
+
+/--
+info: 'ceres_core.sketch.dmg.line.nextHOr_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.nextHOr_eq
+
+/--
+info: 'ceres_core.sketch.dmg.line.nextHOr_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.nextHOr_val
+
+/--
+info: 'ceres_core.sketch.dmg.line.loopOr_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.loopOr_eq

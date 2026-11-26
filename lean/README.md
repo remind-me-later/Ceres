@@ -329,6 +329,12 @@ emulator's types yet.
   choice of what `lineDot` leaves), and each phase's dot as the line's
   (`scan_dot_line`, `mode3_start_line`, `mode3_dot_line`,
   `hblank_dot_line`).
+- `Sketch/DmgLineCeres.lean`: ceres's side of the line: its state between
+  two dots (`CerFull`: the PPU, mode 3's loop and restarts, the scan's
+  model, the line's half dot) and its dot (`cerFullDot`), which takes its
+  phase from that state (the scan by the half dot, mode 3 by the PPU's
+  state, else HBlank), and mode 3's part of it as `CerMode3` has it
+  (`cerMode3`).
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

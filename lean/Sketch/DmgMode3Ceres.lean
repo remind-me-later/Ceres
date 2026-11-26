@@ -22,14 +22,17 @@ open ceres_core.bisim ceres_core.mode3 ceres_core.glue
 open ceres_core.ppu.display.background.relation (Mode3Loop)
 
 /-- How the line's state holds ceres's line in mode 3: a part of it
-(`cl`, put back by `put`), whose dot, from mode 3's states, is ceres's
-line's (`cerLineDot`), on the dot input the line's gives (`inD`). -/
+(`cl`, put back by `put`), whose dot, from mode 3's states, the line in
+mode 3 by its own reckoning (`M3`: the line's dot takes its phase from
+the line's state), is ceres's line's (`cerLineDot`), on the dot input the
+line's gives (`inD`). -/
 structure CerMode3 {Lc DIc : Type} (dotC : Lc → DIc → Result (Bool × Lc)) where
   cl : Lc → CerLine
   put : Lc → CerLine → Lc
   inD : DIc → DotIn
+  M3 : Lc → Prop
   hGet : ∀ c l, cl (put c l) = l
-  hDot : ∀ c j, CerInv (cl c) ∨ CerStartInv (cl c) →
+  hDot : ∀ c j, M3 c → CerInv (cl c) ∨ CerStartInv (cl c) →
     dotC c j = (do let (d, l) ← cerLineDot (cl c) (inD j); ok (d, put c l))
 
 variable {Lc DIc : Type} {dotC : Lc → DIc → Result (Bool × Lc)}
@@ -59,13 +62,13 @@ turns away, `FedK`), or the line leaves the dot out. -/
 theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     (kR : KaniDrawnRests)
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
-    (hr : Related net (m.cl c).loop) (hinv : CerInv (m.cl c))
+    (hr : Related net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerInv (m.cl c))
     (hs : cerStep (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
     (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
       CerK (m.cl c) (m.inD j)) ∨
     ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
   obtain ⟨g, hg⟩ := hr
-  have hd := m.hDot c j (Or.inl hinv)
+  have hd := m.hDot c j hm3 (Or.inl hinv)
   generalize hi : m.inD j = i at hs hd ⊢
   obtain ⟨mixer, rising, falling⟩ := i
   obtain ⟨l', net', k⟩ := kani (m.cl c).loop net g mixer
@@ -95,10 +98,10 @@ the loop's first, or the line leaves it out (WY matched in it). -/
 -- @assumes glue-stubs-cover-hooks
 theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (m : CerMode3 dotC)
     {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
-    (hr : Starting net (m.cl c).loop) (hinv : CerStartInv (m.cl c))
+    (hr : Starting net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerStartInv (m.cl c))
     (hs : cerStart (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
     CerK (m.cl c) (m.inD j) ∨ ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
-  have hd := m.hDot c j (Or.inr hinv)
+  have hd := m.hDot c j hm3 (Or.inr hinv)
   have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val = 88 := by
     obtain ⟨-, hL, hfd, hc, -⟩ := hinv
     obtain ⟨-, hw, -⟩ := loop_of_sleep hL
