@@ -1019,6 +1019,35 @@ theorem nextHOr_903 {h : I32} (hv : h.val = 903) : nextHOr h = (-7)#i32 := by
   have ha : h + 2#i32 = ok 905#i32 := ceres_core.mode3.i32_add_eq (by simp [hv])
   exact nextHOr_eq (by simp [nextH, ha])
 
+/-- The next line at the scan's start, from the line's end: the netlist's
+scan ended into the line's end's, its pipeline at rest; ceres's PPU at
+HBlank's glue at `904`, its line the next line's, the model where the next
+scan starts from. -/
+theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
+    {r : (ceres_netlist.oam_scan.NetScan × I32) × ceres_netlist.render_edge.NetPipeline}
+    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX : Std.Array U8 40#usize}
+    {c : CerFull} {p' : ppu.Ppu}
+    (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
+    (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
+    (hsc : side'.scanned = 39#u8) (hly : line.ly.val < 144)
+    (hb : hblank_at p' = ok true) (ht : p'.core.d.timing.h.val = 904)
+    (hL : line_of p' = ok line) (hox : OamXs p' oamX) :
+    RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
+        (-7)#i32, r.2, odd', line, oamX⟩
+      { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by
+  have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
+      ok true := hre
+  obtain ⟨hn, hcount⟩ := line_end_side hscan hsc
+  have hlyu : line.ly < 144#u8 := by scalar_tac
+  refine ⟨?_, ⟨⟨(-8)#i32, by simp [scanSide], ?_⟩, hlyu⟩,
+    ceres_core.rest.rest_pipe_at hrr (by simp [scanSide]), store_start kS hn _ _ _ (by simp),
+    ⟨hL, hlyu, Or.inl ⟨by simp, hb, ht, rfl⟩, hox⟩⟩
+  · simp only [scanSide]
+    exact ceres_core.scan.scan_starts ⟨0#u8, 0#u8, 0#u8, 0#u8⟩ hcount hlyu hn (modelStart_end p')
+      (by simp)
+  · unfold ppu.display.objects.relation.flags_at
+    simp [scanSide, hre]
+
 /-- `HBlankInLine`'s `hEnd`: the line's last dot leaves the next line at
 the scan's start. -/
 -- @assumes scan-outputs
@@ -1061,9 +1090,6 @@ theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
   subst he0
   have hly1 : n.line.ly.val < 153 := by scalar_tac
   have hny := nextLy_val hly1
-  have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
-      ok true := hre
-  obtain ⟨hn, hcount⟩ := line_end_side hscan (hsc39 hsc)
   have hL'' : L' = { n.line with ly := nextLy n.line.ly } := by
     apply line_eq_of (by simp only; rw [htall, ht0])
     simp only
@@ -1077,27 +1103,9 @@ theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
         (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX⟩ := by
     simp [setIdle, endLine, hend]
   simp only [idleOf]
-  rw [hN]
-  refine ⟨?_, ⟨⟨(-8)#i32, by simp [scanSide], ?_⟩, ?_⟩,
-    ceres_core.rest.rest_pipe_at hrr (by simp [scanSide]),
-    store_start kS hn _ _ _ (by simp), ⟨by rw [hL', hL''], ?_, ?_, hox.kept hok⟩⟩
-  · simp only [scanSide]
-    rw [h7]
-    exact ceres_core.scan.scan_starts ⟨0#u8, 0#u8, 0#u8, 0#u8⟩ hcount (by
-      show nextLy n.line.ly < 144#u8
-      have : (nextLy n.line.ly).val < 144 := by rw [hny]; scalar_tac
-      scalar_tac) hn (modelStart_end p') (by simp)
-  · unfold ppu.display.objects.relation.flags_at
-    simp [scanSide, hre]
-  · show nextLy n.line.ly < 144#u8
-    have : (nextLy n.line.ly).val < 144 := by rw [hny]; scalar_tac
-    scalar_tac
-  · show nextLy n.line.ly < 144#u8
-    have : (nextLy n.line.ly).val < 144 := by rw [hny]; scalar_tac
-    scalar_tac
-  · refine Or.inl ⟨by rw [h7]; rfl, hb', ?_, rfl⟩
-    rw [htk, htm]
-    omega
+  rw [hN, h7]
+  exact start_rel kS hre hrr (hsc39 hsc) (by simp only; rw [hny]; scalar_tac) hb'
+    (by rw [htk, htm]; omega) (by rw [hL', hL'']) (hox.kept hok)
 
 /-- How the line holds the pipeline, and the rest, in HBlank. -/
 -- @assumes scan-outputs
@@ -1264,35 +1272,6 @@ theorem vb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kan
     · simp only
       apply UScalar.eq_of_val_eq
       rw [hlv, hLy, ite_eq_left h899, ite_eq_left (by omega)]
-
-/-- The next line at the scan's start, from the line's end: the netlist's
-scan ended into the line's end's, its pipeline at rest; ceres's PPU at
-HBlank's glue at `904`, its line the next line's, the model where the next
-scan starts from. -/
-theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
-    {r : (ceres_netlist.oam_scan.NetScan × I32) × ceres_netlist.render_edge.NetPipeline}
-    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX : Std.Array U8 40#usize}
-    {c : CerFull} {p' : ppu.Ppu}
-    (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
-    (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
-    (hsc : side'.scanned = 39#u8) (hly : line.ly.val < 144)
-    (hb : hblank_at p' = ok true) (ht : p'.core.d.timing.h.val = 904)
-    (hL : line_of p' = ok line) (hox : OamXs p' oamX) :
-    RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', line, oamX⟩
-      { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by
-  have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
-      ok true := hre
-  obtain ⟨hn, hcount⟩ := line_end_side hscan hsc
-  have hlyu : line.ly < 144#u8 := by scalar_tac
-  refine ⟨?_, ⟨⟨(-8)#i32, by simp [scanSide], ?_⟩, hlyu⟩,
-    ceres_core.rest.rest_pipe_at hrr (by simp [scanSide]), store_start kS hn _ _ _ (by simp),
-    ⟨hL, hlyu, Or.inl ⟨by simp, hb, ht, rfl⟩, hox⟩⟩
-  · simp only [scanSide]
-    exact ceres_core.scan.scan_starts ⟨0#u8, 0#u8, 0#u8, 0#u8⟩ hcount hlyu hn (modelStart_end p')
-      (by simp)
-  · unfold ppu.display.objects.relation.flags_at
-    simp [scanSide, hre]
 
 /-- `VBlankInLine`'s `hEnd`: a VBlank line's last dot leaves the next line in
 VBlank, or, after line 153, line 0 at the scan's start. -/

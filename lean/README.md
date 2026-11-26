@@ -202,11 +202,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   budget, the lead-in restarted at most seven times, is short of it
   (`next_within`, on `Length.lean`). Once the loop has drawn the line, the
   PPU's dot (`HBlankStart`'s, `drawn_dot`, on Kani's `KaniDrawn`) leaves
-  HBlank's next dot as the HBlank glue takes it (`hblank_at`), but on the
-  last visible line; it starts from what a dot leaves with no blank pixel
-  nor window tile in flight (`drawn_from_of`), which mode 3's relation holds
-  of a drawn line (`KaniDrawnRests`, `drawn_flags`, in `GlueLine.lean`).
-  The mode 3 glue follows the LCD timing's clock (`clock_at`) for it.
+  HBlank's next dot as the HBlank glue takes it (`hblank_at`), or, on the
+  last visible line, VBlank's (`vblank_at`); it starts from what a dot
+  leaves with no blank pixel nor window tile in flight (`drawn_from_of`),
+  which mode 3's relation holds of a drawn line (`KaniDrawnRests`,
+  `drawn_flags`, in `GlueLine.lean`). The mode 3 glue follows the LCD
+  timing's clock (`clock_at`) for it.
 - `Ceres/Bisim/GlueLine.lean`: ceres's line in mode 3 (`CerLine`: the PPU,
   the loop the relation relates as a ghost, the lead-in's restarts), and
   its dot (`cerLineDot`: the PPU's, the mixer's SCX the dot input's, the
@@ -238,9 +239,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   line's start, the LCD timing's clock where the next run and its sleep put
   it), the dot leaves the next such start or, from the search's first
   wait, the scan's first read with the model at its start (`hblank_dot`).
-  The dot ending mode 3 leaves `hblank_at` (`GlueNext.lean`'s
-  `drawn_dot`), so ceres's side runs from mode 3's end to the scan, the
-  scan into mode 3, and mode 3 to its end. Lines with WX 166 or an OAM DMA
+  The dot ending mode 3 leaves `hblank_at`, or on line 143 `vblank_at`
+  (`GlueNext.lean`'s `drawn_dot`), so ceres's side runs from mode 3's end
+  to the scan (through VBlank after line 143), the scan into mode 3, and
+  mode 3 to its end. Lines with WX 166 or an OAM DMA
   are left out.
 - `Ceres/Bisim/VBlankGlue.lean`: the PPU from the last visible line's end
   to line 0's start (`ceres-core/src/ppu/display/glue/vblank.rs`): Kani's

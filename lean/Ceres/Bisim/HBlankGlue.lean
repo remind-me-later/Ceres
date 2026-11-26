@@ -54,7 +54,7 @@ theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
     cases st <;> simp [Result.ok.injEq] <;> intro h1 h2 <;> simp [← h1, ← h2]
   obtain ⟨rfl, hl⟩ := hs
   have hp : ({ p with pace := { p.pace with state := p.pace.state } } : ppu.Ppu) = p := rfl
-  simp only [hp] at hk
+  simp only at hk
   obtain ⟨pc, hpc, hk⟩ := bind_eq_ok hk
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
@@ -283,15 +283,15 @@ theorem run_at_le {p : ppu.Ppu} {run : I32} (h : run_at p = ok run) (h0 : 0 ≤ 
     | (subst h; simp at h0)
     | (have v := ceres_core.mode3.i32_sub_val h
        simp at v
-       refine ⟨by scalar_tac, fun h9 => ?_, fun h9 => ?_, fun h9 => ?_, by simp [hs]⟩
-       · first | omega | simp [hs]
-       · first | omega | simp [hs] at h9
-       · first | omega | simp [hs, ends_line] at h9)
+       refine ⟨by scalar_tac, fun h9 => ?_, fun h9 => ?_, fun h9 => ?_, by simp⟩
+       · first | omega | simp
+       · first | omega | simp at h9
+       · first | omega | simp [ends_line] at h9)
     | (obtain ⟨i, hi, h⟩ := bind_eq_ok h
        have vi := ceres_core.mode3.i32_mul_val hi
        have v := ceres_core.mode3.i32_sub_val h
-       refine ⟨by scalar_tac, fun h9 => by exfalso; scalar_tac, fun h9 => by simp [hs] at h9,
-         fun _ => by scalar_tac, by simp [hs]⟩)
+       refine ⟨by scalar_tac, fun h9 => by exfalso; scalar_tac, fun h9 => by simp at h9,
+         fun _ => by scalar_tac, by simp⟩)
 
 /-- Where `hblank_at` holds, the LCD timing's clock is within the line, at
 `906` exactly at the search's first wait, and the PPU in HBlank's states,

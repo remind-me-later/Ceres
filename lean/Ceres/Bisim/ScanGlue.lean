@@ -73,8 +73,7 @@ theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   obtain ⟨d5, he2, h3⟩ := bind_eq_ok h3
   obtain ⟨b3, hb3, h3⟩ := bind_eq_ok h3
   obtain ⟨n3, hn3, h3⟩ := bind_eq_ok h3
-  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq,
-    Bool.not_eq_true'] at h3
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h3
   obtain ⟨⟨⟨hr2, rfl⟩, rfl⟩, -⟩ := h3
   have e1 := keeps_of hwas hn1
   have e2 := keeps_of hwas2 hn2
@@ -276,7 +275,7 @@ theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = 
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   cases b
   · simp at h
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+  simp only [↓reduceIte] at h
   obtain ⟨d, hd, h⟩ := bind_eq_ok h
   obtain ⟨f, hf, h⟩ := bind_eq_ok h
   obtain ⟨s, hs, h⟩ := bind_eq_ok h

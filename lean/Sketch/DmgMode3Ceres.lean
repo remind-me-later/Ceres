@@ -41,8 +41,8 @@ variable {Lc DIc : Type} {dotC : Lc → DIc → Result (Bool × Lc)}
 mode 3, ceres's line as the next dot takes it, the loop a dot on (its
 length less what it has yet to sleep one more); the line the PPU draws,
 and OAM, as they were; and, the dot ending mode 3, the PPU at HBlank's
-next dot (but on the last visible line), the LCD timing's clock two half
-dots on. -/
+next dot (on the last visible line, VBlank's), the LCD timing's clock two
+half dots on. -/
 def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : Prop :=
   (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c')) ∧
   ppu.display.glue.scan.line_of (m.cl c').ppu = ppu.display.glue.scan.line_of (m.cl c).ppu ∧

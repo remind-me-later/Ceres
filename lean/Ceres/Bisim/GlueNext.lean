@@ -208,9 +208,9 @@ theorem ticked_eq {d : ppu.Ppu} {x : I32} (h : ticked d x = ok true) (h0 : 0 ≤
   exact Int.emod_eq_of_lt h0 (by simpa using h1)
 
 /-- The PPU's dot once the loop has drawn the line runs, and leaves HBlank's
-next dot as the HBlank glue takes it (`hblank_at`), but on the last visible
-line; the line drawn and OAM's byte `k` as they were, and the LCD timing's
-clock two half dots on. -/
+next dot as the HBlank glue takes it (`hblank_at`), or, on the last visible
+line, as VBlank's does (`vblank_at`); the line drawn and OAM's byte `k` as
+they were, and the LCD timing's clock two half dots on. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints k) :
     ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
@@ -271,7 +271,7 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
   obtain ⟨t3, ht3, h3⟩ := bind_eq_ok h3
   obtain ⟨b7, hb7, h3⟩ := bind_eq_ok h3
   obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
-  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true,
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true,
     decide_eq_true_eq, Bool.not_eq_true] at h3
   obtain ⟨⟨⟨⟨hr2, rfl⟩, rfl⟩, rfl⟩, -⟩ := h3
   refine ⟨d5, i4, ?_, ?_, ?_, ?_, ?_⟩

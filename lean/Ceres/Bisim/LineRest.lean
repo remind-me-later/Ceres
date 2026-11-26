@@ -47,7 +47,7 @@ theorem out_inputs_eq {scan : NetScan} {h : I32} (f : Free) (ho : outputs_at sca
     Bool.and_eq_true, decide_eq_true_eq] at ho
   obtain ⟨⟨h1, h2⟩, h3⟩ := ho
   unfold outInputs scan_inputs
-  simp only [NetScan.line_start, NetScan.stop_scan, bind_ok, lift]
+  simp only [NetScan.line_start, NetScan.stop_scan, bind_ok]
   rw [h3, h1]
   cases hs : scan.start_scan <;> cases ha : scan.anel <;> cases hb : scan.byba <;>
     cases hd : scan.doba <;> simp_all
@@ -64,7 +64,7 @@ theorem flags_edge (k : KaniScanFlags) {net : NetSide} {h : I32} {line : Line} (
   have c1 : (h >= (-8)#i32) = true := by simp; scalar_tac
   have c2 : (h <= 161#i32) = true := by simp; scalar_tac
   have c3 : (line.ly < 144#u8) = true := by simpa using hly
-  simp only [flags_agrees, hf, c1, c2, c3, bind_ok, Bool.and_self, ite_true] at hk
+  simp only [flags_agrees, hf, c1, c2, c3, bind_ok, Bool.and_self] at hk
   obtain ⟨h', hh, k1⟩ := bind_eq_ok hk
   obtain ⟨n', hn, k2⟩ := bind_eq_ok k1
   obtain ⟨b1, hb1, k3⟩ := bind_eq_ok k2
@@ -169,7 +169,7 @@ theorem ended_edge (k : KaniScanEnded) {scan : NetScan} {h : I32} {line : Line} 
     · exact Or.inl (by scalar_tac)
     · exact Or.inr ⟨⟨by scalar_tac, by scalar_tac⟩, by scalar_tac⟩
   have c2 : (h <= 904#i32) = true := by simp; scalar_tac
-  simp only [ended_agrees, he, c1, c2, bind_ok, Bool.and_self, Bool.true_and, ite_true] at hk
+  simp only [ended_agrees, he, c1, c2, bind_ok, Bool.and_self, Bool.true_and] at hk
   obtain ⟨s1, hs1, k1⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, k2⟩ := bind_eq_ok k1
   obtain ⟨b2, hb2, k3⟩ := bind_eq_ok k2

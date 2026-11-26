@@ -227,8 +227,7 @@ theorem related_stop (k : KaniRuns) {l net g} (h : related l net g = ok true) :
   unfold related_runs at hr
   rw [related_rbp h, bind_ok] at hr
   obtain ⟨b1, hb1, hr⟩ := bind_eq_ok hr
-  simp only [Result.ok.injEq, Bool.not_true, Bool.false_or, Bool.not_eq_true',
-    decide_eq_true_eq] at hr
+  simp only [Result.ok.injEq] at hr
   rw [hb1]
   cases b1 <;> simp_all
 
