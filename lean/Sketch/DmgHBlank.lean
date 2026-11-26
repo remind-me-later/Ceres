@@ -29,8 +29,8 @@ the pipeline and the rest in HBlank (`HBlankInLine`):
   line is still in HBlank (`G`); after its last, edge `904` (the next
   line's `-8`), the line is at the scan's start, as `RL scan` has it,
   given the scan ended and the pipeline at rest (the scan into
-  `net_at_line_end`, `scan-latches-equal-at-start`; ceres's search reset;
-  the pipeline at `-8`: `rest_pipe_at`).
+  `net_at_line_end`, its latches holding any Y apart from ceres's; ceres's
+  search reset; the pipeline at `-8`: `rest_pipe_at`).
 
 HBlank has no known difference: a dot always goes through.
 -/

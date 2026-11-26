@@ -1171,7 +1171,7 @@ structure ppu.display.objects.relation.NetSide where
   slots : Array (Option Std.U8) 10#usize
 
 /-- [ceres_core::ppu::display::objects::relation::LeadYs]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 305:0-310:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 307:0-312:1 -/
 structure ppu.display.objects.relation.LeadYs where
   y39 : Std.U8
   y0 : Std.U8

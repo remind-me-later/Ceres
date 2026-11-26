@@ -40,7 +40,7 @@ def KaniScanStep : Prop :=
 
 /-- What Kani proves of the scan's start. -/
 def KaniScanLeadIn : Prop :=
-  ∀ count ns held line (ys : LeadYs), lead_in_agrees count ns held line ys = ok true
+  ∀ count ns latches held line (ys : LeadYs), lead_in_agrees count ns latches held line ys = ok true
 
 /-- What Kani proves of the scan's end. -/
 def KaniScanTail : Prop :=
@@ -112,11 +112,11 @@ decreasing_by scalar_tac
 
 /-- The scan's start, from the line's end: the pair is related at window 2. -/
 -- @assumes scan-lead-in-agrees
-theorem lead_in_related (kani : KaniScanLeadIn) {count ns held line ys net0 ceres0}
+theorem lead_in_related (kani : KaniScanLeadIn) {count ns latches held line ys net0 ceres0}
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
-    (hn : net_at_line_end count ns held = ok net0) (hce : ceres_at_line_end held = ok ceres0) :
+    (hn : net_at_line_end count ns latches = ok net0) (hce : ceres_at_line_end held = ok ceres0) :
     lead_in net0 ceres0 line ys ⦃ (net, ceres) => related net ceres line 2#u8 = ok true ⦄ := by
-  have k := kani count ns held line ys
+  have k := kani count ns latches held line ys
   unfold lead_in_agrees at k
   have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) && decide (line.ly < 144#u8)) = true := by
     simp only [Bool.and_eq_true, decide_eq_true_eq]
@@ -149,12 +149,12 @@ theorem tail_saves (kani : KaniScanTail) {net ceres line}
 scan ended with any count: the netlist's slots hold ceres's first ten
 sprites on the line, in index order, and its scan has stopped. -/
 theorem scan_agrees (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)
-    (count : U8) (ns : Bool) (held : U8) (line : Line) (ys : Std.Array U8 40#usize)
+    (count : U8) (ns : Bool) (latches : ceres_netlist.oam.NetOamLatches) (held : U8) (line : Line) (ys : Std.Array U8 40#usize)
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8) :
-    scan count ns held line ys ⦃ (net, ceres) =>
+    scan count ns latches held line ys ⦃ (net, ceres) =>
       slots_are net ceres ceres.found = ok true ∧ ¬ net.scan.scanning ⦄ := by
   unfold scan
-  obtain ⟨net0, hn⟩ : ∃ n, net_at_line_end count ns held = ok n := ⟨_, rfl⟩
+  obtain ⟨net0, hn⟩ : ∃ n, net_at_line_end count ns latches = ok n := ⟨_, rfl⟩
   obtain ⟨ceres0, hce⟩ : ∃ c, ceres_at_line_end held = ok c := ⟨_, rfl⟩
   rw [hn, bind_ok, hce, bind_ok]
   have hs : lead_ys ys ⦃ _ => True ⦄ := by

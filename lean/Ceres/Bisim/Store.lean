@@ -32,7 +32,7 @@ open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
 
 /-- What `netlist_store_start` proves. -/
 def KaniStoreStart : Prop :=
-  ∀ count ns held odd xs oamX, store_starts count ns held odd xs oamX = ok true
+  ∀ count ns latches odd xs oamX, store_starts count ns latches odd xs oamX = ok true
 
 /-- What `netlist_store_edge` proves. -/
 def KaniStoreEdge : Prop :=
