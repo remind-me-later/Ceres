@@ -214,7 +214,8 @@ clock two half dots on. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints k) :
     ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
-      (c'.core.d.current_line = 143#u8 ∨ hblank.hblank_at c' = ok true) ∧
+      ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
+        (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
       oam_byte c' k = oam_byte c k ∧
       (0 ≤ c.core.d.timing.h.val → c.core.d.timing.h.val ≤ 909 →
@@ -272,13 +273,11 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
   obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true,
     decide_eq_true_eq, Bool.not_eq_true] at h3
-  obtain ⟨⟨⟨⟨hr2, hn⟩, rfl⟩, rfl⟩, -⟩ := h3
+  obtain ⟨⟨⟨⟨hr2, rfl⟩, rfl⟩, rfl⟩, -⟩ := h3
   refine ⟨d5, i4, ?_, ?_, ?_, ?_, ?_⟩
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, hr2, he2]
-  · rcases hn with hn | hn
-    · left
-      rw [hn]
+  · have hi143 : i = 143#u8 := by
       obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
         (UScalar.sub_spec (x := ppu.display.LINES) (y := 1#u8)
           (by simp [ppu.display.LINES, ppu.PX_HEIGHT]))
@@ -287,7 +286,11 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
       apply UScalar.eq_of_val_eq
       simp only [hzv.1, ppu.display.LINES, ppu.PX_HEIGHT]
       simp
-    · exact Or.inr (hn ▸ hb6)
+    split at hb6
+    · rename_i hc
+      exact Or.inl ⟨hc.trans hi143, hb6⟩
+    · rename_i hc
+      exact Or.inr ⟨fun e => hc (e.trans hi143.symm), hb6⟩
   · exact (keeps_of hwas3 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
   · exact (keeps_of hwas3 hb8).2.trans ((keeps_of hwas2 hb5).2.trans (keeps_of hwas hb1).2)
   · intro h0 h909
@@ -310,7 +313,8 @@ drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints) :
     ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
-      (c'.core.d.current_line = 143#u8 ∨ hblank.hblank_at c' = ok true) ∧
+      ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
+        (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
       (0 ≤ c.core.d.timing.h.val → c.core.d.timing.h.val ≤ 909 →
         c'.core.d.timing.h.val = c.core.d.timing.h.val + 2) := by

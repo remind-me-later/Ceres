@@ -11,6 +11,7 @@ import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
 import Ceres.Bisim.GlueLine
 import Ceres.Bisim.HBlankGlue
+import Ceres.Bisim.VBlankGlue
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
 
@@ -431,3 +432,15 @@ info: 'ceres_core.glue.hblank_facts' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.hblank_facts
+
+/--
+info: 'ceres_core.glue.vblank_facts' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.vblank_facts
+
+/--
+info: 'ceres_core.glue.vblank_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.vblank_dot

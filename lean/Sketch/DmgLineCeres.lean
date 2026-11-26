@@ -1,6 +1,6 @@
 import Sketch.DmgMode3Ceres
 import Sketch.DmgLine
-import Ceres.Bisim.HBlankGlue
+import Ceres.Bisim.VBlankGlue
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -12,7 +12,8 @@ the lead-in's restarts, which `CerLine` holds, the scan's model, and the
 line's half dot, which the netlist's line holds too) and its dot
 (`cerFullDot`), which takes its phase from that state:
 
-- the scan, its half dot from `-7` to `161`: the PPU's dot, the model's
+- the scan, its half dot from `-7` to `161` on a visible line (the PPU's
+  line short of VBlank's): the PPU's dot, the model's
   beside it on the Y the PPU's search reads (`model_dot`), the loop the
   PPU holds after it (`loopOr`: at the scan's end, mode 3's first);
 - mode 3's states past it (`m3State`): ceres's line's dot (`cerLineDot`),
@@ -109,7 +110,7 @@ def cerModel (c : CerFull) : Result CeresSide :=
 
 /-- Ceres's dot over the whole line, its phase from the line's state. -/
 noncomputable def cerFullDot (c : CerFull) (j : U8) : Result (Bool × CerFull) :=
-  if inScan c.mh then do
+  if inScan c.mh && decide (c.ppu.core.d.current_line.val < 144) then do
     let m ← cerModel c
     let (p', _) ← ppuDot c.ppu noInts
     let c' : CerFull := ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩
@@ -132,7 +133,7 @@ noncomputable def cerMode3 : CerMode3 cerFullDot where
   hGet _ l := by cases l; rfl
   hDot c j hm _ := by
     unfold cerFullDot
-    simp only [hm.1, hm.2, Bool.false_eq_true, ↓reduceIte]
+    simp only [hm.1, hm.2, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
 
 /-! ### Ceres's dot in HBlank -/
 
@@ -239,9 +240,10 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
     have : c.mh.val ≤ 151 := by omega
     simp only [this, ↓reduceIte, hu, bind_ok]
     exact model_dot_lead hh
+  have hvis := (hblank_line hb).1
   refine ⟨p', ints', hd, hmodel, ?_, ?_, htk, hlat, hok, hline⟩
   · unfold cerFullDot
-    simp [hs, hmodel, hd]
+    simp [hs, hvis, hmodel, hd]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
     · rw [model_start_eq] at hm
       obtain rfl := Result.ok_injective hm
@@ -278,9 +280,10 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
   have hmodel : cerModel c = ok m := by
     unfold cerModel
     simp [hh.2, hu, hm]
+  have hvis := scan_at_line hsa
   refine ⟨m, p', ints', hmodel, hd, ?_, hn ▸ hsa', hl', hok', p1, i1, hu, hm, hl1, hok1⟩
   unfold cerFullDot
-  simp [hs, hmodel, hd]
+  simp [hs, hvis, hmodel, hd]
 
 /-- Ceres's dot through the scan's tail, from its last read: the PPU's
 (`tail_dot`), the model's beside it on the PPU at the dot's start, into the
@@ -303,12 +306,48 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     unfold cerModel
     have : ¬ c.mh.val ≤ 151 := by omega
     simp [this, hm]
+  have hvis := tail_from_line ht
   refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl', hok'⟩
   · unfold cerFullDot
-    simp [hs, hmodel, hd]
+    simp [hs, hvis, hmodel, hd]
   · rcases hcase with h161 | ⟨hne, h2, hh2, hta⟩
     · exact Or.inl h161
     · have hv := ceres_core.mode3.i32_add_val hh2
       exact Or.inr ⟨hne, by rw [nextHOr_of hh2 (by simp at hv; omega)]; exact hta⟩
+
+
+/-! ### Ceres's dot in VBlank -/
+
+/-- VBlank's states, and line 143's end's, are none of mode 3's. -/
+theorem vblank_not_m3 {p : ppu.Ppu} (h : ppu.display.glue.vblank.vblank_at p = ok true) :
+    m3State p.pace.state = false := by
+  obtain ⟨-, -, -, -, hst, -⟩ := vblank_facts h
+  rcases hst with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> simp [m3State, h]
+
+/-- Ceres's dot from the last visible line's end to line 0's start, its
+scan branch not taken: the PPU's dot (`vblank_dot`), the model where the
+next scan starts from. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes vblank-present-frame
+theorem cer_vblank (k : KaniVBlank) {c : CerFull} (j : U8)
+    (hs : (inScan c.mh && decide (c.ppu.core.d.current_line.val < 144)) = false)
+    (hv : ppu.display.glue.vblank.vblank_at c.ppu = ok true) :
+    ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧
+      cerFullDot c j =
+        ok (false, { c with ppu := p', model := modelStart p', mh := nextHOr c.mh }) ∧
+      ((c.ppu.pace.state = .FrameEnd ∧ c.ppu.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
+        (¬ (c.ppu.pace.state = .FrameEnd ∧ c.ppu.pace.wait = 1#i32) ∧
+          ppu.display.glue.vblank.vblank_at p' = ok true)) ∧
+      p'.core.d.timing.h.val = (c.ppu.core.d.timing.h.val + 2) % 912 ∧
+      OamKept c.ppu p' ∧
+      ∃ L L', ppu.display.glue.scan.line_of c.ppu = ok L ∧
+        ppu.display.glue.scan.line_of p' = ok L' ∧ L'.tall = L.tall ∧
+        L'.ly.val = (if c.ppu.core.d.timing.h.val = 896 then
+          (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
+  obtain ⟨p', ints', hd, hcase, htk, hok, hline⟩ := vblank_dot k hv noInts
+  have hm3 := vblank_not_m3 hv
+  refine ⟨p', ints', hd, ?_, hcase, htk, hok, hline⟩
+  unfold cerFullDot
+  simp [hs, hm3, hd, model_start_eq]
 
 end ceres_core.sketch.dmg.line

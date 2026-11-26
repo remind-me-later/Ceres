@@ -393,7 +393,8 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
       OamKept c.ppu c'.ppu ∧
       (p = false →
         t.pace.cfl.val - t.pace.wait.val = c.loop.pace.cfl.val - c.loop.pace.wait.val + 1) ∧
-      (p = true → (c'.ppu.core.d.current_line = 143#u8 ∨ hblank.hblank_at c'.ppu = ok true) ∧
+      (p = true → ((c'.ppu.core.d.current_line = 143#u8 ∧ vblank.vblank_at c'.ppu = ok true) ∨
+          (c'.ppu.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c'.ppu = ok true)) ∧
         (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
           c'.ppu.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2)) := by
   obtain ⟨hdd, ⟨regs, hregs, hfin⟩, hw, h7⟩ := hinv

@@ -125,6 +125,12 @@ theorem u8_add_val {x y z : U8} (h : x + y = ok z) : z.val = x.val + y.val := by
   simp [h] at this
   exact this.2.1
 
+/-- A `U8` difference's value. -/
+theorem u8_sub_val {x y z : U8} (h : x - y = ok z) : z.val = x.val - y.val ∧ y.val ≤ x.val := by
+  have := UScalar.sub_equiv x y
+  simp [h] at this
+  omega
+
 /-- The lead-in's restarts after a dot of the loop from `l` to `l1`, from
 `r`: one more if the dot took the lead-in back from -9 to its start, as
 `dot_keeps_budget` counts them. -/

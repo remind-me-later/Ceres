@@ -49,8 +49,10 @@ def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : P
   OamKept (m.cl c).ppu (m.cl c').ppu ∧
   (p = false → t.pace.cfl.val - t.pace.wait.val =
     (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val + 1) ∧
-  (p = true → ((m.cl c').ppu.core.d.current_line = 143#u8 ∨
-      ppu.display.glue.hblank.hblank_at (m.cl c').ppu = ok true) ∧
+  (p = true → (((m.cl c').ppu.core.d.current_line = 143#u8 ∧
+        ppu.display.glue.vblank.vblank_at (m.cl c').ppu = ok true) ∨
+      ((m.cl c').ppu.core.d.current_line ≠ 143#u8 ∧
+        ppu.display.glue.hblank.hblank_at (m.cl c').ppu = ok true)) ∧
     (0 ≤ (m.cl c).ppu.core.d.timing.h.val → (m.cl c).ppu.core.d.timing.h.val ≤ 909 →
       (m.cl c').ppu.core.d.timing.h.val = (m.cl c).ppu.core.d.timing.h.val + 2))
 

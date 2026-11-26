@@ -242,6 +242,14 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `drawn_dot`), so ceres's side runs from mode 3's end to the scan, the
   scan into mode 3, and mode 3 to its end. Lines with WX 166 or an OAM DMA
   are left out.
+- `Ceres/Bisim/VBlankGlue.lean`: the PPU from the last visible line's end
+  to line 0's start (`ceres-core/src/ppu/display/glue/vblank.rs`): Kani's
+  `glue_vblank_*`, `glue_line153_*` and `glue_frame_end` together
+  (`KaniVBlank`) give that, from a dot's start there (`vblank_at`: line
+  143's end as HBlank's glue has it, VBlank's and line 153's states, the
+  clock around the line's end), the dot leaves the next such start or,
+  from `FrameEnd`'s run, line 0's start as HBlank's glue has it
+  (`vblank_dot`), the line stepped at `896`.
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
@@ -323,6 +331,13 @@ emulator's types yet.
   end into the scan's start (`hEnd`). With these files the netlist's line
   steps both its scan and its pipeline in the scan, mode 3 and HBlank; the
   rest of the line is still a hypothesis.
+- `Sketch/DmgVBlank.lean`: VBlank's phase (`vblank_phase`, from line 143's
+  mode 3 end to line 153's end, the pipeline at rest beside the scan,
+  ended, which LY keeps from starting on VBlank's lines), and
+  `phases_with_vblank`, the line's phases with it: what stands for it is
+  how the line holds the pipeline, the scan and the rest in VBlank
+  (`VBlankInLine`), and the line's end into VBlank's next line or line 0's
+  scan (`hEnd`).
 - `Sketch/DmgLine.lean`: the netlist's side of how the line holds each
   phase's blocks, on `NetLine`: the views each phase takes it apart with
   and puts it back by, the rest of the line after its dot (`lineRest`, by
@@ -338,17 +353,17 @@ emulator's types yet.
 - `Sketch/DmgLineInst.lean`: the line, the netlist's against ceres's:
   the relation by phase (`RL`: the scan's, mode 3's and HBlank's, with
   ceres's PPU at the glue's states, its clock a half dot behind the
-  netlist's, its line and OAM's X the netlist's; none in VBlank, the LCD
-  off or line 0 after the LCD is turned on), the known differences
-  (`KDot`: the scan's and mode 3's, ceres's model reading a Y other than
-  the netlist's, which stands for the memory's relation, and line 143's
-  drawn dot, which runs into VBlank), and the three phases' structures
-  built on them (`scanInLine`, `mode3InLine`, `hblankInLine`).
-  `line_phases` puts them together: the line's `hPhase` for lines 0 to
-  143, from the Kani claims and one measured claim taken as it is, the
-  store's mapping onto mode 3's loop at its start (`StartMap`,
-  `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees` on those
-  two lines, `hPhase` discharged.
+  netlist's, its line and OAM's X the netlist's; VBlank's from line
+  143's mode 3 end to line 153's end; none with the LCD off or on line 0
+  after the LCD is turned on), the known differences (`KDot`: the scan's
+  and mode 3's, and ceres's model reading a Y other than the netlist's,
+  which stands for the memory's relation), and the four phases'
+  structures built on them (`scanInLine`, `mode3InLine`, `hblankInLine`,
+  `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
+  for the whole frame, from the Kani claims and one measured claim taken
+  as it is, the store's mapping onto mode 3's loop at its start
+  (`StartMap`, `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees`
+  on those two lines, `hPhase` discharged.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

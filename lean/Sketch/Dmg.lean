@@ -326,16 +326,23 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     the scan's start (`hEnd`: the scan's lead-in from there is Kani's,
     `netlist_scan_lead_in`, and the pipeline at rest is where the scan's
     dot takes it from).
-  - `vblank`, `off`: no claim (the pipeline rests in VBlank as in HBlank:
-    `netlist_rest_hblank` takes VBlank's inputs).
+  - `vblank`: plugged in, `vblank_phase` in `phases_with_vblank`
+    (`DmgVBlank.lean`), from line 143's mode 3 end to line 153's end: the
+    pipeline rests as in HBlank (`netlist_rest_hblank` takes VBlank's
+    inputs), beside the scan, ended, which on VBlank's lines LY keeps from
+    starting (`netlist_scan_ended`); what stands for it (`VBlankInLine`) is
+    the rest of the line in VBlank, and the line's end into VBlank's next
+    line or line 0's scan (`hEnd`).
+  - `off`: no claim.
   - `first` (line 0 after the LCD is turned on): no claim for the PPU (the
     LCD timing's is in `hPer`).
   - On the real lines: `DmgLineInst.lean` builds the three structures on
     the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
     (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the
-    glue's claims), and `line_phases` is `hPhase` for them, lines 0 to
-    143: VBlank's, the LCD off's and line 0's relations are empty, and
-    line 143's drawn dot, which runs into VBlank, is a known difference.
+    glue's claims, VBlank's among them, `glue_vblank_*`), and `line_phases`
+    is `hPhase` for them, the frame from line 0's scan to line 153's end:
+    the LCD off's and line 0's (after the LCD is turned on) relations are
+    empty.
     The one claim it takes as it is is the store's mapping onto mode 3's
     loop at its start (`StartMap`, `mapping-mode3-start`, measured). Its
     dot input is the netlist's line's (OAM's Ys, the inputs render takes,

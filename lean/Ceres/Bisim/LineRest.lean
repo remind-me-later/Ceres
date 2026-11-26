@@ -140,17 +140,36 @@ theorem line_scan_dot (k : KaniScanFlags) {line : Line} {s s' : NetSide × I32} 
   simp only [lineScan, hn1, out_inputs_eq f.1 ho1, he1, hp1, ha, hn2, out_inputs_eq f.2 ho2,
     he2, hp2, hb, bind_ok]
 
-/-- An edge of mode 3 or HBlank from the scan ended: it stays ended, and
-render's inputs are idle, the clock high at an odd edge. -/
+/-- Where the scan, ended, stays ended: the edges of mode 3 and HBlank
+(from `163`), and every edge of a VBlank line (LY 144 to 159, from `-8`),
+which keeps the scan from starting. -/
+def EndedAt (line : Line) (h : I32) : Prop :=
+  163 ≤ h.val ∨ (-8 ≤ h.val ∧ 144 ≤ line.ly.val ∧ line.ly.val ≤ 159)
+
+theorem EndedAt.succ {line : Line} {h a : I32} (he : EndedAt line h) (ha : a.val = h.val + 1) :
+    EndedAt line a := by
+  rcases he with h1 | ⟨h1, h2, h3⟩
+  · exact Or.inl (by omega)
+  · exact Or.inr ⟨by omega, h2, h3⟩
+
+/-- An edge of mode 3, HBlank or VBlank from the scan ended where it stays
+ended: it stays ended, and render's inputs are idle, the clock high at an
+odd edge. -/
 -- @assumes scan-outputs
+
 theorem ended_edge (k : KaniScanEnded) {scan : NetScan} {h : I32} {line : Line} (y : U8)
-    (he : scan_ended scan = ok true) (hlo : 163 ≤ h.val) (hhi : h.val ≤ 904) (f : Free) :
+    (he : scan_ended scan = ok true) (hlo : EndedAt line h) (hhi : h.val ≤ 904) (f : Free) :
     ∃ s1 e, scan_edge_at scan h line y = ok s1 ∧ scan_ended s1 = ok true ∧
       outInputs s1 h f = ok e ∧ idle_inputs e = ok true ∧ (h.val % 2 = 1 → e.clk = true) := by
   have hk := k scan h line y
-  have c1 : (h >= 163#i32) = true := by simp; scalar_tac
+  have c1 : ((h >= 163#i32) || (((line.ly >= 144#u8) && (line.ly <= 159#u8)) &&
+      (h >= (-8)#i32))) = true := by
+    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+    rcases hlo with h1 | ⟨h1, h2, h3⟩
+    · exact Or.inl (by scalar_tac)
+    · exact Or.inr ⟨⟨by scalar_tac, by scalar_tac⟩, by scalar_tac⟩
   have c2 : (h <= 904#i32) = true := by simp; scalar_tac
-  simp only [ended_agrees, he, c1, c2, bind_ok, Bool.and_self, ite_true] at hk
+  simp only [ended_agrees, he, c1, c2, bind_ok, Bool.and_self, Bool.true_and, ite_true] at hk
   obtain ⟨s1, hs1, k1⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, k2⟩ := bind_eq_ok k1
   obtain ⟨b2, hb2, k3⟩ := bind_eq_ok k2
@@ -163,10 +182,15 @@ theorem ended_edge (k : KaniScanEnded) {scan : NetScan} {h : I32} {line : Line} 
   · simp [outInputs, hb2, hb3, scan_inputs, hr, hc]
   · simp [idle_inputs]
   · intro hodd
-    have : r.val = 1 := by
+    have : r.val ≠ 0 := by
       have h2 : ((2#i32 : I32) : Int) = 2 := by simp
-      rw [hrv, h2, Int.tmod_eq_emod_of_nonneg (by omega)]
-      omega
+      rw [hrv, h2]
+      by_cases h0 : 0 ≤ h.val
+      · rw [Int.tmod_eq_emod_of_nonneg h0]
+        omega
+      · have : h.val = -7 ∨ h.val = -5 ∨ h.val = -3 ∨ h.val = -1 := by
+          rcases hlo with h1 | ⟨h1, -⟩ <;> omega
+        rcases this with e | e | e | e <;> rw [e] <;> decide
     simp only [bne_iff_ne, ne_eq]
     intro h0
     rw [h0] at this
@@ -188,9 +212,11 @@ theorem scan_idle_dot (k : KaniScanEnded) {line : Line} {s : NetScan × I32} (y 
     ∃ s', scanIdle line s y = ok s' ∧ s'.2.val = s.2.val + 2 ∧ scan_ended s'.1 = ok true := by
   obtain ⟨n, h⟩ := s
   simp only at he hlo hhi ⊢
-  obtain ⟨s1, -, h1, he1, -⟩ := ended_edge (line := line) k y.1 he hlo (by omega) ⟨0#u8, 0#u8, false, false, false, 0#u16, 0#u8⟩
+  obtain ⟨s1, -, h1, he1, -⟩ := ended_edge (line := line) k y.1 he (Or.inl hlo) (by omega)
+    ⟨0#u8, 0#u8, false, false, false, 0#u16, 0#u8⟩
   obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac) (by scalar_tac)
-  obtain ⟨s2, -, h2, he2, -⟩ := ended_edge (line := line) (h := a) k y.2 he1 (by simp at hav; omega) (by simp at hav; omega)
+  obtain ⟨s2, -, h2, he2, -⟩ := ended_edge (line := line) (h := a) k y.2 he1
+    (Or.inl (by simp at hav; omega)) (by simp at hav; omega)
     ⟨0#u8, 0#u8, false, false, false, 0#u16, 0#u8⟩
   obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := h) (y := 2#i32) (by scalar_tac) (by scalar_tac)
   exact ⟨(s2, b), by simp [scanIdle, h1, ha, h2, hb], by simpa using hbv, he2⟩
@@ -209,13 +235,14 @@ def lineIdle (line : Line) (s : (NetScan × I32) × NetPipeline) (i : (U8 × U8)
   let b ← s.1.2 + 2#i32
   ok ((), ((n2, b), p2))
 
-/-- A dot of HBlank, at an odd edge, from the scan ended and the pipeline at
-rest or just stopped: the scan stays ended, the pipeline rests. -/
+/-- A dot of HBlank or VBlank, at an odd edge, from the scan ended where it
+stays ended (`EndedAt`) and the pipeline at rest or just stopped: the scan
+stays ended, the pipeline rests. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 theorem line_idle_dot (k : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBlank)
     {line : Line} {s : (NetScan × I32) × NetPipeline} (i : (U8 × U8) × (Free × Free))
-    (he : scan_ended s.1.1 = ok true) (hodd : s.1.2.val % 2 = 1) (hlo : 163 ≤ s.1.2.val)
+    (he : scan_ended s.1.1 = ok true) (hodd : s.1.2.val % 2 = 1) (hlo : EndedAt line s.1.2)
     (hhi : s.1.2.val ≤ 903) (hp : HRest s.2) :
     ∃ r, lineIdle line s i = ok ((), r) ∧ r.1.2.val = s.1.2.val + 2 ∧
       scan_ended r.1.1 = ok true ∧ hblank_rest r.2 = ok true := by
@@ -224,7 +251,8 @@ theorem line_idle_dot (k : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   obtain ⟨s1, e1, h1, he1, ho1, hi1, hc1⟩ := ended_edge (line := line) k i.1.1 he hlo (by omega) i.2.1
   obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac) (by scalar_tac)
   simp at hav
-  obtain ⟨s2, e2, h2, he2, ho2, hi2, -⟩ := ended_edge (line := line) (h := a) k i.1.2 he1 (by omega) (by omega) i.2.2
+  obtain ⟨s2, e2, h2, he2, ho2, hi2, -⟩ := ended_edge (line := line) (h := a) k i.1.2 he1
+    (hlo.succ hav) (by omega) i.2.2
   obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := h) (y := 2#i32) (by scalar_tac) (by scalar_tac)
   obtain ⟨p', hp', hr'⟩ := pipe_hblank_dot (i := (e1, e2)) kEnd kH hp (hc1 hodd) hi1 hi2
   simp only [pipeIdle] at hp'

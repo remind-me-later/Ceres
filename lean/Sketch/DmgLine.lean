@@ -1,4 +1,4 @@
-import Sketch.DmgHBlank
+import Sketch.DmgVBlank
 import Ceres.Bisim.LineDot
 open Aeneas Aeneas.Std Result
 
@@ -214,7 +214,30 @@ theorem hblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r)) :
     lineDot n i = ok (false, setIdle (lineRest n i) ((idleOf n).1, r)) := by
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
-  obtain ⟨side', odd', hd, hsc, -, -⟩ := lineDot_hblank kE kEnd kH (i := i) he hodd hlo hhi hp hid
+  obtain ⟨side', odd', hd, hsc, -, -⟩ :=
+    lineDot_hblank kE kEnd kH (i := i) he hodd (Or.inl hlo) hhi hp hid
+  rw [hd, lineRest_eq hd]
+  obtain ⟨⟨sc, h⟩, p⟩ := r
+  simp only at hsc ⊢
+  subst hsc
+  by_cases hh : h = 905#i32 <;> simp [setIdle, endLine, hh, idleOf]
+
+
+/-- VBlank's dot as the line's: from the scan ended where it stays ended
+(`VIdle`: line 143 from mode 3's end, VBlank's lines from their start) and
+the pipeline at rest or just stopped, where HBlank's dot goes through, the
+line's dot is it and ends nothing. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+theorem vblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {r}
+    (hp : ceres_core.rest.HRest (idleOf n).2.2)
+    (hs : VIdle ((idleOf n).1, (idleOf n).2.1))
+    (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r)) :
+    lineDot n i = ok (false, setIdle (lineRest n i) ((idleOf n).1, r)) := by
+  have hat := hs.ended_at
+  obtain ⟨he, hodd, hhi, -⟩ := hs
+  obtain ⟨side', odd', hd, hsc, -, -⟩ := lineDot_hblank kE kEnd kH (i := i) he hodd hat hhi hp hid
   rw [hd, lineRest_eq hd]
   obtain ⟨⟨sc, h⟩, p⟩ := r
   simp only at hsc ⊢

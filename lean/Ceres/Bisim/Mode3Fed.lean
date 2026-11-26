@@ -76,11 +76,11 @@ theorem mode3_fed_steps (kani : KaniMode3Dot) (kE : KaniScanEnded) :
   rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, hcut⟩ i j hij
   simp only at he hodd hlo hhi hcut
   obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=
-    ended_edge (line := line) kE i.2.2.1 he hlo (by omega) i.2.1.1
+    ended_edge (line := line) kE i.2.2.1 he (Or.inl hlo) (by omega) i.2.1.1
   obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac)
     (by scalar_tac)
   obtain ⟨n2, e2, hn2, he2, ho2, -, -⟩ := ended_edge (line := line) (h := a) kE i.2.2.2 he1
-    (by simp at hav; omega) (by simp at hav; omega) i.2.1.2
+    (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
   obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := h) (y := 2#i32) (by scalar_tac)
     (by scalar_tac)
   have hfe : fedEdges (line, (n, h)) i = ok ((e1, e2), (n2, b)) := by
@@ -120,11 +120,11 @@ theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
   rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, h163⟩ i j hij
   simp only at he hodd hlo hhi h163
   obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=
-    ended_edge (line := line) kE i.2.2.1 he hlo (by omega) i.2.1.1
+    ended_edge (line := line) kE i.2.2.1 he (Or.inl hlo) (by omega) i.2.1.1
   obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac)
     (by scalar_tac)
   obtain ⟨n2, e2, hn2, he2, ho2, -, -⟩ := ended_edge (line := line) (h := a) kE i.2.2.2 he1
-    (by simp at hav; omega) (by simp at hav; omega) i.2.1.2
+    (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
   obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := h) (y := 2#i32) (by scalar_tac)
     (by scalar_tac)
   have hfe : fedEdges (line, (n, h)) i = ok ((e1, e2), (n2, b)) := by

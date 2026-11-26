@@ -191,7 +191,7 @@ theorem lineStore_idle (kE : KaniScanEnded) {line : ppu.display.objects.relation
     {ys ys' : U8 × U8} {frees} {s2 : NetScan} {b : I32}
     {p2 : ceres_netlist.render_edge.NetPipeline}
     (he : ppu.display.objects.relation.scan_ended side.scan = ok true)
-    (hlo : 163 ≤ h.val) (hhi : h.val ≤ 903)
+    (hlo : ceres_core.rest.EndedAt line h) (hhi : h.val ≤ 903)
     (hid : lineIdle line ((side.scan, h), pipe) (ys', frees) = ok ((), ((s2, b), p2))) :
     ∃ side' odd', ceres_core.rest.lineStore line oamX (((side, h), pipe), odd) (ys, frees) =
       ok ((), (((side', b), p2), odd')) ∧ side'.scan = s2 ∧ side'.slots = side.slots ∧
@@ -209,11 +209,12 @@ theorem lineStore_idle (kE : KaniScanEnded) {line : ppu.display.objects.relation
   obtain ⟨-, ⟨rfl, rfl⟩, rfl⟩ := hid
   have hav := ceres_core.mode3.i32_add_val ha
   -- The first edge: the scan stays ended.
+  have hlo8 : -8 ≤ h.val := by rcases hlo with h1 | h1 <;> omega
   obtain ⟨s1', -, hs1', hend1, -⟩ := ended_edge (line := line) kE ys'.1 he hlo (by omega) frees.1
   rw [hs1] at hs1'
   obtain rfl := Result.ok_injective hs1'
   obtain ⟨t2', -, ht2', hend2, -⟩ := ended_edge (line := line) (h := a) kE ys'.2 hend1
-    (by simp at hav; omega) (by simp at hav; omega) frees.2
+    (hlo.succ (by simpa using hav)) (by simp at hav; omega) frees.2
   rw [ht2] at ht2'
   obtain rfl := Result.ok_injective ht2'
   have hr1 : -8 ≤ h.val ∧ h.val ≤ 1000 := ⟨by omega, by omega⟩
@@ -488,11 +489,11 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
   have hav := ceres_core.mode3.i32_add_val ha
   obtain ⟨s1', -, hs1', hend1, -⟩ :=
-    ended_edge (line := n.line) kE i.1.1 he hlo (by omega) i.2.1.1
+    ended_edge (line := n.line) kE i.1.1 he (Or.inl hlo) (by omega) i.2.1.1
   rw [hs1] at hs1'
   obtain rfl := Result.ok_injective hs1'
   obtain ⟨t2', -, ht2', hend2, -⟩ := ended_edge (line := n.line) (h := a) kE i.1.2 hend1
-    (by simp at hav; omega) (by simp at hav; omega) i.2.1.2
+    (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
   rw [ht2] at ht2'
   obtain rfl := Result.ok_injective ht2'
   have hr1 : -8 ≤ n.h.val ∧ n.h.val ≤ 1000 := ⟨by omega, by omega⟩
@@ -609,7 +610,7 @@ and pipeline HBlank's, the slots kept. -/
 theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {ys' : U8 × U8} {r}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
-    (hodd : n.h.val % 2 = 1) (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 903)
+    (hodd : n.h.val % 2 = 1) (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
     (hp : ceres_core.rest.HRest n.pipe)
     (hid : lineIdle n.line ((n.side.scan, n.h), n.pipe) (ys', i.2.1) = ok ((), r)) :
     ∃ side' odd', lineDot n i =
@@ -625,6 +626,7 @@ theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
   cases o
   · rfl
   obtain ⟨n1, e1, p1, hn1, he1, hp1, hm, -⟩ := ho rfl
+  have hlo8 : -8 ≤ n.h.val := by rcases hlo with h1 | h1 <;> omega
   obtain ⟨s1, e, hs1, hend1, hoi, hie, hce⟩ := ended_edge (line := n.line) kE i.1.1 he hlo
     (by omega) i.2.1.1
   obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := i.1.1) (ended_ceno he) ⟨by omega, by omega⟩ hs1

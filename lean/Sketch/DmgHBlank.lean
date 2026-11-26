@@ -126,7 +126,7 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   intro n c hr i j hij
   obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, -⟩ := (m.hRH n c).1 hr
   simp only at he hodd hlo hhi
-  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd hlo hhi hp
+  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd (Or.inl hlo) hhi hp
   refine Or.inr ⟨m.out, m.setH (m.restN n i) ((m.ph n).1, r), m.out, m.restC c j, ?_,
     m.hC n c j hr, rfl, ?_⟩
   · exact m.hN n c i r hr hl

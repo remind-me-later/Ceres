@@ -102,6 +102,44 @@ theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   · obtain ⟨_, _, _, _, q', j', -, -, -, hd', -, -, -, -, hn⟩ := scan_dot_at k hs ints n
     exact ⟨(q', j'), hd', hn⟩
 
+/-- The scan's frame is on a visible line. -/
+theorem scan_frame_line {p : ppu.Ppu} (h : scan_frame p = ok true) :
+    p.core.d.current_line.val < 144 := by
+  unfold scan_frame at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, Result.ok.injEq,
+    Bool.and_eq_true, decide_eq_true_eq, ppu.display.LINES, ppu.PX_HEIGHT] at h
+  scalar_tac
+
+/-- So are the scan's reads. -/
+theorem scan_at_line {p : ppu.Ppu} {c : CeresSide} {h : I32} (hs : scan_at p c h = ok true) :
+    p.core.d.current_line.val < 144 := by
+  unfold scan_at at hs
+  obtain ⟨b, hb, hs'⟩ := bind_eq_ok hs
+  cases b
+  · simp at hs'
+  · exact scan_frame_line hb
+
+/-- And its tail. -/
+theorem tail_at_line {p : ppu.Ppu} {c : CeresSide} {h : I32} (ht : tail_at p c h = ok true) :
+    p.core.d.current_line.val < 144 := by
+  unfold tail_at at ht
+  split at ht
+  · simp at ht
+  obtain ⟨b, hb, ht'⟩ := bind_eq_ok ht
+  cases b
+  · simp at ht'
+  · exact scan_frame_line hb
+
+theorem tail_from_line {p : ppu.Ppu} {c : CeresSide} {h : I32} (ht : tail_from p c h = ok true) :
+    p.core.d.current_line.val < 144 := by
+  unfold tail_from at ht
+  split at ht
+  · exact scan_at_line ht
+  · split at ht
+    · exact tail_at_line ht
+    · simp at ht
+
 /-- The next dot's start, from what a dot leaves, the model short of its
 last read. -/
 theorem scan_next {p : ppu.Ppu} {c : CeresSide} {h : I32} (hs : scan_at p c h = ok true)

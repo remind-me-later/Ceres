@@ -5,6 +5,7 @@ import Sketch.DmgMode3
 import Sketch.DmgMode3Ceres
 import Sketch.DmgScan
 import Sketch.DmgHBlank
+import Sketch.DmgVBlank
 import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
@@ -216,3 +217,21 @@ info: 'ceres_core.sketch.dmg.line.dmg_agrees_line' depends on axioms: [propext, 
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmg_agrees_line
+
+/--
+info: 'ceres_core.sketch.dmg.vblank_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.vblank_phase
+
+/--
+info: 'ceres_core.sketch.dmg.phases_with_vblank' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.phases_with_vblank
+
+/--
+info: 'ceres_core.sketch.dmg.line.vblankInLine' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.vblankInLine
