@@ -215,6 +215,7 @@ PPU (`hblank_dot`), the model, which reads nothing, as it was. -/
 theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -7 ∨ c.mh.val = -5)
     (hb : hblank_at c.ppu = ok true) :
     ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧
+      cerModel c = ok c.model ∧
       cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, c.model, nextHOr c.mh⟩) ∧
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
@@ -238,7 +239,7 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
     have : c.mh.val ≤ 151 := by omega
     simp only [this, ↓reduceIte, hu, bind_ok]
     exact model_dot_lead hh
-  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hok, hline⟩
+  refine ⟨p', ints', hd, hmodel, ?_, ?_, htk, hlat, hok, hline⟩
   · unfold cerFullDot
     simp [hs, hmodel, hd]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn

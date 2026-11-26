@@ -91,7 +91,8 @@ theorem net_edge_idle {side : ppu.display.objects.relation.NetSide} {h : I32}
     (hs1 : ppu.display.objects.relation.scan_edge_at side.scan h line y' = ok s1)
     (hc1 : s1.ceno = false) :
     ∃ nol i2, ppu.display.objects.relation.net_edge side h line y =
-      ok { side with scan := s1, latches := nol, scanned := i2 } := by
+      ok { side with scan := s1, latches := nol, scanned := i2 } ∧
+      (i2 = side.scanned ∨ i2 = side.scan.index) := by
   rw [scan_edge_y_free hc h line y' side.latches.second] at hs1
   unfold ppu.display.objects.relation.scan_edge_at at hs1
   unfold ppu.display.objects.relation.net_edge
@@ -111,11 +112,11 @@ theorem net_edge_idle {side : ppu.display.objects.relation.NetSide} {h : I32}
   · obtain ⟨nol, hnol⟩ := settle_ok side.latches
       { scanning := s1.scanning, run := false, dma_phi := false, wuvu := b1, wosu := w,
         fetch_read := false, fetch_hold := false } y
-    exact ⟨nol, side.scan.index, by simp [hnol, save_off hc1]⟩
+    exact ⟨nol, side.scan.index, by simp [hnol, save_off hc1], Or.inr rfl⟩
   · obtain ⟨nol, hnol⟩ := settle_ok side.latches
       { scanning := s1.scanning, run := false, dma_phi := false, wuvu := b1, wosu := w,
         fetch_read := false, fetch_hold := false } y
-    exact ⟨nol, side.scanned, by simp [hnol, save_off hc1]⟩
+    exact ⟨nol, side.scanned, by simp [hnol, save_off hc1], Or.inl rfl⟩
 
 /-- The line's clock dividers decide in range. -/
 theorem wuvu_ok {h : I32} (hr : -8 ≤ h.val ∧ h.val ≤ 1000) :
@@ -156,6 +157,12 @@ theorem ended_ceno {s : NetScan} (h : ppu.display.objects.relation.scan_ended s 
   unfold ppu.display.objects.relation.scan_ended at h
   simp_all
 
+/-- An ended scan's index is its last sprite's. -/
+theorem ended_index {s : NetScan} (h : ppu.display.objects.relation.scan_ended s = ok true) :
+    s.index = 39#u8 := by
+  unfold ppu.display.objects.relation.scan_ended at h
+  simp_all
+
 /-- The X OAM gives for a sprite is decided. -/
 theorem x_of_ok (oamX : Std.Array U8 40#usize) (k : U8) :
     ∃ x, ppu.display.objects.relation.x_of oamX k = ok x := by
@@ -187,7 +194,8 @@ theorem lineStore_idle (kE : KaniScanEnded) {line : ppu.display.objects.relation
     (hlo : 163 ≤ h.val) (hhi : h.val ≤ 903)
     (hid : lineIdle line ((side.scan, h), pipe) (ys', frees) = ok ((), ((s2, b), p2))) :
     ∃ side' odd', ceres_core.rest.lineStore line oamX (((side, h), pipe), odd) (ys, frees) =
-      ok ((), (((side', b), p2), odd')) ∧ side'.scan = s2 ∧ side'.slots = side.slots := by
+      ok ((), (((side', b), p2), odd')) ∧ side'.scan = s2 ∧ side'.slots = side.slots ∧
+      (side.scanned = 39#u8 → side'.scanned = 39#u8) := by
   unfold lineIdle at hid
   obtain ⟨s1, hs1, hid⟩ := bind_eq_ok hid
   obtain ⟨e1, he1, hid⟩ := bind_eq_ok hid
@@ -210,21 +218,29 @@ theorem lineStore_idle (kE : KaniScanEnded) {line : ppu.display.objects.relation
   obtain rfl := Result.ok_injective ht2'
   have hr1 : -8 ≤ h.val ∧ h.val ≤ 1000 := ⟨by omega, by omega⟩
   have hr2 : -8 ≤ a.val ∧ a.val ≤ 1000 := by simp at hav; constructor <;> omega
-  obtain ⟨nol1, i1, hn1⟩ := net_edge_idle (y := ys.1) (ended_ceno he) hr1 hs1 (ended_ceno hend1)
+  obtain ⟨nol1, i1, hn1, hsc1⟩ :=
+    net_edge_idle (y := ys.1) (ended_ceno he) hr1 hs1 (ended_ceno hend1)
   obtain ⟨x1, hx1⟩ := x_of_ok oamX s1.index
   obtain ⟨odd1, hodd1⟩ := store_edge_idle (xs := q1.xs) (odd := odd)
     (net := { side with scan := s1, latches := nol1, scanned := i1 }) (line := line) x1
     (ended_ceno hend1) hr1
-  obtain ⟨nol2, i2, hn2⟩ :=
+  obtain ⟨nol2, i2, hn2, hsc2⟩ :=
     net_edge_idle (side := { side with scan := s1, latches := nol1, scanned := i1 })
       (y := ys.2) (ended_ceno hend1) hr2 ht2 (ended_ceno hend2)
   obtain ⟨x2, hx2⟩ := x_of_ok oamX t2.index
   obtain ⟨odd2, hodd2⟩ := store_edge_idle (xs := q2.xs) (odd := odd1)
     (net := { side with scan := t2, latches := nol2, scanned := i2 }) (line := line) x2
     (ended_ceno hend2) hr2
-  refine ⟨{ side with scan := t2, latches := nol2, scanned := i2 }, odd2, ?_, rfl, rfl⟩
-  simp [ceres_core.rest.lineStore, hn1, he1, hq1, hx1, hodd1, ha, hn2, he2, hq2, hx2,
-    hodd2, hb', ceres_core.rest.with_xs_self]
+  refine ⟨{ side with scan := t2, latches := nol2, scanned := i2 }, odd2, ?_, rfl, rfl, ?_⟩
+  · simp [ceres_core.rest.lineStore, hn1, he1, hq1, hx1, hodd1, ha, hn2, he2, hq2, hx2,
+      hodd2, hb', ceres_core.rest.with_xs_self]
+  · intro h39
+    have e0 := ended_index he
+    have e1 := ended_index hend1
+    simp only at hsc1 hsc2 ⊢
+    rcases hsc2 with rfl | rfl
+    · rcases hsc1 with rfl | rfl <;> assumption
+    · exact e1
 
 /-- Mode 3's fed dot is the pipeline fed by the idle scan, as HBlank's:
 where `netFed` goes through, `lineIdle` leaves the same scan, half dot and
@@ -449,7 +465,8 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
         (i.2.2, (i.2.1, i.1)) = ok (e, (s.2.2.1, s.2.2.2)) ∧ NetPipeline.edge n.pipe e.1 = ok q1 ∧
       lineDot n i = ok (q1.mode3 && !o.1 && o.2,
         { n with side := side', h := s.2.2.2, pipe := s.1, odd := odd' }) ∧
-      side'.scan = s.2.2.1 ∧ side'.slots = n.side.slots ∧ s.2.1 = n.line := by
+      side'.scan = s.2.2.1 ∧ side'.slots = n.side.slots ∧ s.2.1 = n.line ∧
+      (n.side.scanned = 39#u8 → side'.scanned = 39#u8) := by
   unfold ceres_core.mode3.netFed at hf
   obtain ⟨⟨e, s'⟩, hfe, hf⟩ := bind_eq_ok hf
   have hfe0 := hfe
@@ -480,13 +497,13 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
   obtain rfl := Result.ok_injective ht2'
   have hr1 : -8 ≤ n.h.val ∧ n.h.val ≤ 1000 := ⟨by omega, by omega⟩
   have hr2 : -8 ≤ a.val ∧ a.val ≤ 1000 := by simp at hav; constructor <;> omega
-  obtain ⟨nol1, i1, hn1⟩ :=
+  obtain ⟨nol1, i1, hn1, hsc1⟩ :=
     net_edge_idle (y := i.1.1) (ended_ceno he) hr1 hs1 (ended_ceno hend1)
   obtain ⟨x1, hx1⟩ := x_of_ok n.oamX s1.index
   obtain ⟨odd1, hodd1⟩ := store_edge_idle (xs := q1.xs) (odd := n.odd)
     (net := { n.side with scan := s1, latches := nol1, scanned := i1 }) (line := n.line) x1
     (ended_ceno hend1) hr1
-  obtain ⟨nol2, i2, hn2⟩ :=
+  obtain ⟨nol2, i2, hn2, hsc2⟩ :=
     net_edge_idle (side := { n.side with scan := s1, latches := nol1, scanned := i1 })
       (y := i.1.2) (ended_ceno hend1) hr2 ht2 (ended_ceno hend2)
   obtain ⟨x2, hx2⟩ := x_of_ok n.oamX t2.index
@@ -494,11 +511,18 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (net := { n.side with scan := t2, latches := nol2, scanned := i2 }) (line := n.line) x2
     (ended_ceno hend2) hr2
   refine ⟨(e1, e2), q1, { n.side with scan := t2, latches := nol2, scanned := i2 }, odd2, hfe0,
-    hq1, ?_, rfl, rfl, rfl⟩
-  have hbv := ceres_core.mode3.i32_add_val hb
-  have hbn : b ≠ 905#i32 := fun e => by rw [e] at hbv; simp at hbv; omega
-  simp [lineDot, hn1, he1, hq1, hu1, hx1, hodd1, ha, hn2, he2, hq2, hu2, hx2, hodd2, hb,
-    ceres_core.rest.with_xs_self, endLine, hbn]
+    hq1, ?_, rfl, rfl, rfl, ?_⟩
+  · have hbv := ceres_core.mode3.i32_add_val hb
+    have hbn : b ≠ 905#i32 := fun e => by rw [e] at hbv; simp at hbv; omega
+    simp [lineDot, hn1, he1, hq1, hu1, hx1, hodd1, ha, hn2, he2, hq2, hu2, hx2, hodd2, hb,
+      ceres_core.rest.with_xs_self, endLine, hbn]
+  · intro h39
+    have e0 := ended_index he
+    have e1 := ended_index hend1
+    simp only at hsc1 hsc2 ⊢
+    rcases hsc2 with rfl | rfl
+    · rcases hsc1 with rfl | rfl <;> assumption
+    · exact e1
 
 /-- A rise of the clock with nothing else: no reset, no line start, no stop. -/
 def idleRise : ceres_netlist.render_edge.EdgeInputs :=
@@ -590,19 +614,20 @@ theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (hid : lineIdle n.line ((n.side.scan, n.h), n.pipe) (ys', i.2.1) = ok ((), r)) :
     ∃ side' odd', lineDot n i =
         ok (false, endLine { n with side := side', h := r.1.2, pipe := r.2, odd := odd' }) ∧
-      side'.scan = r.1.1 ∧ side'.slots = n.side.slots := by
+      side'.scan = r.1.1 ∧ side'.slots = n.side.slots ∧
+      (n.side.scanned = 39#u8 → side'.scanned = 39#u8) := by
   obtain ⟨⟨s2, b⟩, p2⟩ := r
-  obtain ⟨side', odd', hst, hsc, hsl⟩ :=
+  obtain ⟨side', odd', hst, hsc, hsl, hscn⟩ :=
     lineStore_idle (oamX := n.oamX) (odd := n.odd) (ys := i.1) kE he hlo hhi hid
   obtain ⟨o, hd, ho⟩ := lineDot_of_store (n := n) (i := i) hst
-  refine ⟨side', odd', ?_, hsc, hsl⟩
+  refine ⟨side', odd', ?_, hsc, hsl, hscn⟩
   suffices o = false by subst this; exact hd
   cases o
   · rfl
   obtain ⟨n1, e1, p1, hn1, he1, hp1, hm, -⟩ := ho rfl
   obtain ⟨s1, e, hs1, hend1, hoi, hie, hce⟩ := ended_edge (line := n.line) kE i.1.1 he hlo
     (by omega) i.2.1.1
-  obtain ⟨nol, i2, hn1'⟩ := net_edge_idle (y := i.1.1) (ended_ceno he) ⟨by omega, by omega⟩ hs1
+  obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := i.1.1) (ended_ceno he) ⟨by omega, by omega⟩ hs1
     (ended_ceno hend1)
   rw [hn1] at hn1'
   obtain rfl := Result.ok_injective hn1'

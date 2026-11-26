@@ -68,7 +68,7 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
     (hs : cerStep (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
     (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
       CerK (m.cl c) (m.inD j)) ∨
-    ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
+    ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   obtain ⟨g, hg⟩ := hr
   have hd := m.hDot c j hm3 (Or.inl hinv)
   generalize hi : m.inD j = i at hs hd ⊢
@@ -88,7 +88,7 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
   rcases cer_line_dot kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm hs with hk |
     ⟨l, hl, hlt, hi, hln, hok, hck, hdr⟩
   · exact Or.inl (Or.inr hk)
-  · refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
+  · refine Or.inr ⟨l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
       by rw [m.hGet]; exact hln, by rw [m.hGet]; exact hok, hck, by rw [m.hGet]; exact hdr⟩
     rw [hd, hl]
     simp
@@ -102,7 +102,7 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (m : CerMode3 dotC)
     {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Starting net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerStartInv (m.cl c))
     (hs : cerStart (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
-    CerK (m.cl c) (m.inD j) ∨ ∃ c', dotC c j = ok (p, c') ∧ afterC m c p t c' := by
+    CerK (m.cl c) (m.inD j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   have hd := m.hDot c j hm3 (Or.inr hinv)
   have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val = 88 := by
     obtain ⟨-, hL, hfd, hc, -⟩ := hinv
@@ -116,7 +116,7 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (m : CerMode3 dotC)
       obtain ⟨_, -, hs⟩ := bind_eq_ok hs
       exact (Prod.mk.inj (Result.ok_injective hs)).1.symm
     subst hp
-    refine Or.inr ⟨m.put c l, ?_, by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
+    refine Or.inr ⟨l, ?_, by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
       by rw [m.hGet]; exact hln, by rw [m.hGet]; exact hok, fun _ => by omega,
       fun h => absurd h (by decide)⟩
     rw [hd, hl]

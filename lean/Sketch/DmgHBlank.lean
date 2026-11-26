@@ -25,7 +25,8 @@ the pipeline and the rest in HBlank (`HBlankInLine`):
 - `hRH`: HBlank's relation is the pipeline's (`HRest`: at rest, or just
   stopped) and the scan's (`ScanIdle`: ended, at an odd edge up to `903`)
   with the rest of the line's (`G`).
-- `hStay`, `hEnd`: after a dot short of the line's end the rest of the
+- `hStay`, `hEnd`: after a dot from HBlank's relation, HBlank's dot on
+  the line's blocks (`lineIdle`), short of the line's end the rest of the
   line is still in HBlank (`G`); after its last, edge `904` (the next
   line's `-8`), the line is at the scan's start, as `RL scan` has it,
   given the scan ended and the pipeline at rest (the scan into
@@ -56,9 +57,11 @@ structure HBlankInLine {Ln Lc DIn DIc DO : Type}
   hN : ∀ n c i r, RL .hblank n c → lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) →
     dotN n i = ok (out, setH (restN n i) ((ph n).1, r))
   hC : ∀ n c j, RL .hblank n c → dotC c j = ok (out, restC c j)
-  hStay : ∀ n c i j r, RDI i j → G n c → r.1.2.val ≤ 903 →
+  hStay : ∀ n c i j r, RDI i j → RL .hblank n c →
+    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val ≤ 903 →
     G (setH (restN n i) ((ph n).1, r)) (restC c j)
-  hEnd : ∀ n c i j r, RDI i j → G n c → r.1.2.val = 905 →
+  hEnd : ∀ n c i j r, RDI i j → RL .hblank n c →
+    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val = 905 →
     ppu.display.objects.relation.scan_ended r.1.1 = ok true → hblank_rest r.2 = ok true →
     RL .scan (setH (restN n i) ((ph n).1, r)) (restC c j)
 
@@ -121,18 +124,18 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .hblank)
       (fun n c => ∃ k', RL k' n c) := by
   intro n c hr i j hij
-  obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, hg⟩ := (m.hRH n c).1 hr
+  obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, -⟩ := (m.hRH n c).1 hr
   simp only at he hodd hlo hhi
   obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd hlo hhi hp
   refine Or.inr ⟨m.out, m.setH (m.restN n i) ((m.ph n).1, r), m.out, m.restC c j, ?_,
     m.hC n c j hr, rfl, ?_⟩
   · exact m.hN n c i r hr hl
   · by_cases hcut : (m.ph n).2.1.2.val ≤ 901
-    · refine ⟨.hblank, (m.hRH _ _).2 ⟨?_, ?_, m.hStay n c i j r hij hg (by omega)⟩⟩
+    · refine ⟨.hblank, (m.hRH _ _).2 ⟨?_, ?_, m.hStay n c i j r hij hr hl (by omega)⟩⟩
       · rw [m.hGetH _ _ (by simp only; omega)]; exact Or.inl hrr
       · rw [m.hGetH _ _ (by simp only; omega)]
         exact ⟨hre, by simp only; omega, by simp only; omega, by simp only; omega⟩
-    · exact ⟨.scan, m.hEnd n c i j r hij hg (by omega) hre hrr⟩
+    · exact ⟨.scan, m.hEnd n c i j r hij hr hl (by omega) hre hrr⟩
 
 /-- The outline's `hPhase` with the scan's, mode 3's and HBlank's phases
 discharged: the other phases' claims (`hOther`: VBlank, the LCD off, line

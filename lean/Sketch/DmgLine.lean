@@ -167,7 +167,7 @@ theorem mode3_start_line (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i :
     (hf : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
     (hc : ceres_core.mode3.cerStart l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by
-  obtain ⟨e, q1, side', odd', -, -, hd, hsc, -, hl⟩ :=
+  obtain ⟨e, q1, side', odd', -, -, hd, hsc, -, hl, -⟩ :=
     lineDot_fed kE he (by omega) (by omega) hf
   have hp : p = false := by
     unfold ceres_core.mode3.cerStart at hc
@@ -195,7 +195,7 @@ theorem mode3_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.r
     (hf : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
     (hc : ceres_core.mode3.cerStep l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by
-  obtain ⟨e, q1, side', odd', he', hq, hd, hsc, -, hl⟩ :=
+  obtain ⟨e, q1, side', odd', he', hq, hd, hsc, -, hl, -⟩ :=
     lineDot_fed kE he hlo (by omega) hf
   have hb := fed_latch (x := fedOf n) kEnd kani hr hk hc ho he' hq
   rw [hb] at hd
@@ -214,7 +214,7 @@ theorem hblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r)) :
     lineDot n i = ok (false, setIdle (lineRest n i) ((idleOf n).1, r)) := by
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
-  obtain ⟨side', odd', hd, hsc, -⟩ := lineDot_hblank kE kEnd kH (i := i) he hodd hlo hhi hp hid
+  obtain ⟨side', odd', hd, hsc, -, -⟩ := lineDot_hblank kE kEnd kH (i := i) he hodd hlo hhi hp hid
   rw [hd, lineRest_eq hd]
   obtain ⟨⟨sc, h⟩, p⟩ := r
   simp only at hsc ⊢
