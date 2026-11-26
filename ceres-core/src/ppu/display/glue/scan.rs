@@ -56,7 +56,7 @@ use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
         background::relation::{LAST_WX, length},
-        glue::{dot_done, first_dot, on_line},
+        glue::{dot_done, first_dot, keeps, kept_of},
         objects::relation::{CeresSide, Line, ceres_read},
         pos,
     },
@@ -251,11 +251,12 @@ pub(crate) fn scan_start_agrees(
     c: &CeresSide,
     h: i32,
     mut ints: Interrupts,
+    k: u8,
 ) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+    let was = kept_of(&dmg, k);
     let runs = dmg.unit_start(&mut ints);
     (
-        runs & scan_machine_from(&dmg, c, h) & on_line(&dmg, line),
+        runs & scan_machine_from(&dmg, c, h) & keeps(&dmg, was, k),
         dmg,
     )
 }
@@ -279,11 +280,12 @@ pub(crate) fn scan_machine_agrees(
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
+    k: u8,
 ) -> (bool, Ppu, CeresSide) {
-    let line = line_of(&dmg);
+    let was = kept_of(&dmg, k);
     let c = model_dot(&dmg, c, h);
     dmg.step_state_machine(&mut ints);
-    let ok = scan_rest_from(&dmg, &c, h + 2) & on_line(&dmg, line);
+    let ok = scan_rest_from(&dmg, &c, h + 2) & keeps(&dmg, was, k);
     (ok, dmg, c)
 }
 
@@ -317,12 +319,13 @@ pub(crate) fn scan_rest_agrees(
     c: &CeresSide,
     h2: i32,
     mut ints: Interrupts,
+    k: u8,
 ) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+    let was = kept_of(&dmg, k);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
-    (!runs & scan_at(&dmg, c, h2) & on_line(&dmg, line), dmg)
+    (!runs & scan_at(&dmg, c, h2) & keeps(&dmg, was, k), dmg)
 }
 
 /// The scan's tail, at a dot from `h` (155 to 163): the search ended at
@@ -398,8 +401,9 @@ pub(crate) fn tail_agrees(
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
+    k: u8,
 ) -> (bool, Ppu, CeresSide) {
-    let line = line_of(&dmg);
+    let was = kept_of(&dmg, k);
     let c = model_dot(&dmg, c, h);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
@@ -408,5 +412,5 @@ pub(crate) fn tail_agrees(
     } else {
         tail_at(&dmg, &c, h + 2)
     };
-    (ok & on_line(&dmg, line), dmg, c)
+    (ok & keeps(&dmg, was, k), dmg, c)
 }

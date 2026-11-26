@@ -14,6 +14,12 @@
 //! hooks get the pace as `&Pace` (`mode3-hooks-keep-pace`), and that work
 //! writes neither the fetcher nor the registers. The interrupts each part takes
 //! are any: the PPU only requests, and so never reads them.
+//!
+//! Each part keeps the line drawn and OAM, its byte `k` any (`keeps`): mode
+//! 3's harnesses check that of the OAM at power-on, the scan's and HBlank's
+//! (`any_scan_dmg`) of any. No code a dot runs writes OAM (the OAM DMA, the
+//! CPU's OAM bug and the debugger do), so the claim is of any OAM
+//! (`glue-memories-through-hooks`).
 
 use {
     super::{
@@ -136,7 +142,7 @@ fn glue_unit_start() {
     let ppu = any_dmg();
     kani::assume(unit_start_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_start_agrees(ppu, kani::any());
+    let (ok, after) = unit_start_agrees(ppu, kani::any(), kani::any());
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches before the state machine"
@@ -155,7 +161,7 @@ fn machine_in(state: State, ends: bool) {
 }
 
 fn machine_holds(ppu: Ppu, ends: bool) {
-    let (ok, after) = machine_agrees(ppu, kani::any());
+    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any());
     let drawn = matches!(after.pace.state, State::HBlankStart);
     if ends {
         kani::cover!(drawn, "the line drawn");
@@ -329,7 +335,7 @@ fn glue_unit_rest() {
     let ppu = any_dmg();
     kani::assume(unit_rest_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_rest_agrees(ppu, kani::any());
+    let (ok, after) = unit_rest_agrees(ppu, kani::any(), kani::any());
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches after the state machine"
@@ -346,7 +352,7 @@ fn glue_drawn_start() {
     let ppu = any_dmg();
     kani::assume(drawn_from(&ppu));
     kani::cover!(true, "a dot from a drawn line");
-    let (ok, _) = drawn_start_agrees(ppu, kani::any());
+    let (ok, _) = drawn_start_agrees(ppu, kani::any(), kani::any());
     assert!(ok, "the state machine does not run");
 }
 
@@ -363,7 +369,7 @@ hook_stubs! {
         ppu.pace.state = State::HBlankStart;
         kani::assume(drawn_machine_from(&ppu));
         kani::cover!(true, "HBlankStart's step");
-        let (ok, _) = drawn_machine_agrees(ppu, kani::any());
+        let (ok, _) = drawn_machine_agrees(ppu, kani::any(), kani::any());
         assert!(ok, "HBlankStart's step leaves another state");
     }
 }
@@ -377,7 +383,7 @@ fn glue_drawn_rest() {
     let ppu = any_dmg();
     kani::assume(drawn_rest_from(&ppu));
     kani::cover!(true, "the drawn line's dot's rest");
-    let (ok, _) = drawn_rest_agrees(ppu, kani::any());
+    let (ok, _) = drawn_rest_agrees(ppu, kani::any(), kani::any());
     assert!(ok, "a state machine runs in the dot's rest");
 }
 
@@ -424,7 +430,7 @@ fn scan_start_with(n: usize) {
     kani::assume(scan_start_from(&ppu, &model, h));
     kani::cover!(h & 3 == 1, "a dot that reads");
     kani::cover!(h & 3 == 3, "a dot that waits");
-    let (ok, _) = scan_start_agrees(ppu, &model, h, kani::any());
+    let (ok, _) = scan_start_agrees(ppu, &model, h, kani::any(), kani::any());
     assert!(ok, "the state machine does not run");
 }
 
@@ -443,7 +449,7 @@ fn scan_machine_with(n: usize) {
         (h & 3 == 1) & (ppu.pace.objs.count == 9),
         "a read with room for one more"
     );
-    let (ok, _, _) = scan_machine_agrees(ppu, model, h, kani::any());
+    let (ok, _, _) = scan_machine_agrees(ppu, model, h, kani::any(), kani::any());
     assert!(ok, "the search's step is not the model's");
 }
 
@@ -456,7 +462,7 @@ fn scan_rest_with(n: usize) {
     let h: i32 = kani::any();
     kani::assume(scan_rest_from(&ppu, &model, h));
     kani::cover!(true, "a dot's rest");
-    let (ok, _) = scan_rest_agrees(ppu, &model, h, kani::any());
+    let (ok, _) = scan_rest_agrees(ppu, &model, h, kani::any(), kani::any());
     assert!(
         ok,
         "a state machine runs in the dot's rest, or it leaves another state"
@@ -521,7 +527,7 @@ fn tail_with(h: i32, state: State) {
     model.found = n;
     kani::assume(tail_from(&ppu, &model, h));
     kani::cover!(true, "a dot of the scan's end");
-    let (ok, _, _) = tail_agrees(ppu, model, h, kani::any());
+    let (ok, _, _) = tail_agrees(ppu, model, h, kani::any(), kani::any());
     assert!(
         ok,
         "the scan's end is not the model's, or misses mode 3's start"
@@ -609,7 +615,7 @@ fn hblank_in(state: State) {
     ppu.pace.state = state;
     kani::assume(hblank_from(&ppu));
     kani::cover!(true, "a dot between mode 3 and the scan");
-    let (ok, _) = hblank_agrees(ppu, kani::any());
+    let (ok, _) = hblank_agrees(ppu, kani::any(), kani::any());
     assert!(ok, "the dot leaves another state");
 }
 

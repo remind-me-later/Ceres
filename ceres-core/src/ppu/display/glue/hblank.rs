@@ -33,8 +33,8 @@
 
 use {
     super::{
-        LONGEST_LINE, on_line,
-        scan::{line_of, scan_at, scan_frame},
+        Kept, LONGEST_LINE, keeps, kept_of,
+        scan::{scan_at, scan_frame},
         ticked,
     },
     crate::{
@@ -155,13 +155,13 @@ const fn ends_line(state: State) -> bool {
 /// (`run_display`): it leaves the next dot's start, or, from the search's
 /// first wait, the scan's first read, the model at its start; the LCD
 /// timing's clock two half dots on, OAM's Y latch, which the scan's model
-/// starts from (`model_start`), held, and the line the next one once
-/// `NextLine` has run.
-pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+/// starts from (`model_start`), held, the line the next one once `NextLine`
+/// has run, and OAM as it was (`Kept`).
+pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
     let clock = dmg.d.timing.position().half_dot;
     let latch = dmg.d.oam_latches.y;
-    let line = line_of(&dmg);
+    let was = kept_of(&dmg, k);
     let ending = ends_line(dmg.pace.state);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
@@ -170,10 +170,13 @@ pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     } else {
         hblank_at(&dmg)
     };
-    let next = Line {
-        ly: line.ly + u8::from(ending & !ends_line(dmg.pace.state)),
-        tall: line.tall,
+    let next = Kept {
+        line: Line {
+            ly: was.line.ly + u8::from(ending & !ends_line(dmg.pace.state)),
+            tall: was.line.tall,
+        },
+        byte: was.byte,
     };
-    let kept = ticked(&dmg, clock + 2) & (dmg.d.oam_latches.y == latch) & on_line(&dmg, next);
+    let kept = ticked(&dmg, clock + 2) & (dmg.d.oam_latches.y == latch) & keeps(&dmg, next, k);
     (ok & kept, dmg)
 }

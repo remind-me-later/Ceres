@@ -98,7 +98,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_WIN_EN_B, Ppu},
+        ppu::{LCDC_WIN_EN_B, Oam, Ppu},
     },
 };
 
@@ -117,6 +117,33 @@ use scan::{ended_ready, line_of, line_ready};
 pub(crate) fn on_line(dmg: &Ppu, line: Line) -> bool {
     let now = line_of(dmg);
     (now.ly == line.ly) & (now.tall == line.tall)
+}
+
+/// OAM's byte `k` (of its 160), as the PPU holds it.
+pub(crate) fn oam_byte(dmg: &Ppu, k: u8) -> u8 {
+    dmg.oam().read(u16::from(k % Oam::SIZE))
+}
+
+/// What the PPU's dots keep of it: the line it draws (`on_line`) and OAM,
+/// its byte `k` (the claims take any `k`, so all of it), which only the CPU
+/// and the OAM DMA write.
+#[derive(Clone, Copy)]
+pub(crate) struct Kept {
+    pub line: Line,
+    pub byte: u8,
+}
+
+/// What the PPU holds of `Kept` before a part of its dot.
+pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
+    Kept {
+        line: line_of(dmg),
+        byte: oam_byte(dmg, k),
+    }
+}
+
+/// The PPU holds `kept`.
+pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
+    on_line(dmg, kept.line) & (oam_byte(dmg, k) == kept.byte)
 }
 
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`).
@@ -385,8 +412,8 @@ pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
 /// state machine runs, from what it takes (`machine_from`), and what the
 /// loop has of the PPU and the registers are as they were, unless WY
 /// matched (line 0's match decided afresh).
-pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     let runs = dmg.unit_start(&mut ints);
@@ -395,7 +422,7 @@ pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Pp
         & same_registers(&registers(&dmg), &regs)
         & machine_from(&dmg);
     (
-        runs & dmg.d.half_dot & (matched | kept) & on_line(&dmg, line),
+        runs & dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k),
         dmg,
     )
 }
@@ -451,8 +478,8 @@ pub(crate) fn loop_dot(mut l: Mode3Loop, first: bool, reads: Reads, line: u8) ->
 /// unit, against the loop's dot (`loop_dot`): the same, leaving the
 /// registers, and a state the dot's rest takes (`unit_rest_from`), the line
 /// as many dots longer as it sleeps.
-pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let l = loop_of(&dmg);
     let before = dmg.d.fetcher.clone();
     let regs = registers(&dmg);
@@ -461,7 +488,7 @@ pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) 
     dmg.step_state_machine(&mut ints);
     let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
-    let ok = agrees & unit_rest_from(&dmg) & on_line(&dmg, line)
+    let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k)
         && (dmg.pace.cfl - dmg.pace.wait <= cfl);
     (ok, dmg)
 }
@@ -486,8 +513,8 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
 /// PPU and the registers are as they were, unless WY matched. Where
 /// they are, the PPU is as the next dot takes it but for the loop's place
 /// in the line (`dot_done`).
-pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     dmg.unit_end();
@@ -497,7 +524,7 @@ pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu
     let kept =
         same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs) & dot_done(&dmg);
     (
-        !runs & !dmg.d.half_dot & (matched | kept) & on_line(&dmg, line),
+        !runs & !dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k),
         dmg,
     )
 }
@@ -532,11 +559,11 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
 /// dot is. The dot's first unit up to the state machine: the state
 /// machine runs, from what its step takes (`drawn_machine_from`), the LCD
 /// timing's clock a half dot on.
-pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let clock = dmg.d.timing.position().half_dot;
     let runs = dmg.unit_start(&mut ints);
-    let kept = ticked(&dmg, clock + 1) & on_line(&dmg, line);
+    let kept = ticked(&dmg, clock + 1) & keeps(&dmg, was, k);
     (runs & drawn_machine_from(&dmg) & kept, dmg)
 }
 
@@ -562,12 +589,12 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
 
 /// `HBlankStart`'s step: it leaves what the dot's rest starts from, the LCD
 /// timing's clock where it was.
-pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let clock = dmg.d.timing.position().half_dot;
     dmg.step_state_machine(&mut ints);
     (
-        drawn_rest_from(&dmg) & ticked(&dmg, clock) & on_line(&dmg, line),
+        drawn_rest_from(&dmg) & ticked(&dmg, clock) & keeps(&dmg, was, k),
         dmg,
     )
 }
@@ -587,15 +614,15 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 /// state machine runs in it, and it leaves HBlank's next dot as the HBlank
 /// glue takes it (`hblank::hblank_at`), but on the last visible line, whose
 /// HBlank leads into VBlank; the LCD timing's clock a half dot on.
-pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
-    let line = line_of(&dmg);
+pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+    let was = kept_of(&dmg, k);
     let clock = dmg.d.timing.position().half_dot;
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
     let next = (dmg.d.current_line == LINES - 1) | hblank::hblank_at(&dmg);
     (
-        !runs & next & ticked(&dmg, clock + 1) & on_line(&dmg, line),
+        !runs & next & ticked(&dmg, clock + 1) & keeps(&dmg, was, k),
         dmg,
     )
 }
