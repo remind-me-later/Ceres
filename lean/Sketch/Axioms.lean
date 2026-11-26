@@ -125,3 +125,57 @@ info: 'ceres_core.sketch.dmg.line.loopOr_eq' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.loopOr_eq
+
+/--
+info: 'ceres_core.sketch.dmg.line.model_start_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.model_start_eq
+
+/--
+info: 'ceres_core.sketch.dmg.line.hblank_not_m3' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.hblank_not_m3
+
+/--
+info: 'ceres_core.sketch.dmg.line.cer_hblank' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.cer_hblank
+
+/--
+info: 'ceres_core.sketch.dmg.line.ppuDot_unit_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.ppuDot_unit_start
+
+/--
+info: 'ceres_core.sketch.dmg.line.model_dot_lead' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.model_dot_lead
+
+/--
+info: 'ceres_core.sketch.dmg.line.cer_scan_lead' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.cer_scan_lead
+
+/--
+info: 'ceres_core.sketch.dmg.line.nextHOr_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.nextHOr_of
+
+/--
+info: 'ceres_core.sketch.dmg.line.cer_scan_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.cer_scan_mid
+
+/--
+info: 'ceres_core.sketch.dmg.line.cer_scan_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.cer_scan_tail
