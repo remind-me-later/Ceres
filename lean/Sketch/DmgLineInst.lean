@@ -34,8 +34,9 @@ The relation, by phase:
 The known differences (`KDot`): the scan's (`ScanDotK`); ceres's model's
 read of a Y other than the netlist's (ceres's OAM is in its PPU, the
 netlist's in the memory its dots read: this stands for the memory's
-relation); mode 3's (`FedStartK`, `FedK`, the lead-in not matching the
-mixer's SCX, `CerK`); and line 143's drawn dot.
+relation), which can only hold at a dot the model reads
+(`scan_yk_reads`); mode 3's (`FedStartK`, `FedK`, the lead-in not
+matching the mixer's SCX, `CerK`); and line 143's drawn dot.
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -1096,6 +1097,67 @@ noncomputable def hblankInLine (kE : ceres_core.rest.KaniScanEnded)
   hC _ _ j hr := hb_dot kHB j hr
   hStay _ _ _ j _ _ hr hl h903 := hb_stay kE kEnd kH kHB j hr hl h903
   hEnd _ _ _ j _ _ hr hl h905 hre hrr := hb_end kE kEnd kH kHB kS j hr hl h905 hre hrr
+
+/-! ### The model's known difference reads -/
+
+/-- At a dot it does not read, the scan's model's dot keeps the model. -/
+theorem model_dot_no_read {p : ppu.Ppu} {c c' : CeresSide} {h : I32}
+    (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hn : ceres_core.scan.reads h = false)
+    (hm : ppu.display.glue.scan.model_dot p c h = ok c') : c' = c := by
+  unfold ppu.display.glue.scan.model_dot at hm
+  obtain ⟨i, hi, hm⟩ := bind_eq_ok hm
+  obtain ⟨i1, hi1, hm⟩ := bind_eq_ok hm
+  have vi := ceres_core.mode3.i32_add_val hi
+  obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  rw [hi1] at hz
+  obtain rfl := Result.ok_injective hz
+  simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv vi
+  have hc : ¬ (i1 = 1#i32 ∧ h ≤ 153#i32) := by
+    rintro ⟨h1, h2⟩
+    have e1 := congrArg IScalar.val h1
+    simp only [show ((1#i32 : I32).val) = 1 from rfl] at e1
+    have hle : h.val ≤ 153 := by scalar_tac
+    simp only [ceres_core.scan.reads, decide_eq_false_iff_not, not_and, not_le] at hn
+    by_cases hneg : 0 ≤ i.val
+    · rw [Int.tmod_eq_emod_of_nonneg hneg] at hzv
+      have := hn (by omega)
+      omega
+    · have : i.val = -3 ∨ i.val = -2 ∨ i.val = -1 := by omega
+      rcases this with e | e | e <;> rw [e] at hzv <;> rw [hzv] at e1 <;> simp at e1
+  have hdf : (decide (i1 = 1#i32) && decide (h ≤ 153#i32)) = false := by
+    simpa [Bool.and_eq_true] using hc
+  simp only [hdf, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hm
+  exact hm.symm
+
+/-- In the scan's relation, ceres's model reading a Y other than the
+netlist's is a known difference only at the dots the model reads: at the
+others, its dot on any Ys is its own. -/
+theorem scan_yk_reads {n : NetLine} {c : CerFull} {i : LineIn} (hr : RL .scan n c) {m}
+    (hm : cerModel c = ok m)
+    (hne : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs i) ≠
+      ok ((), (m, nextHOr c.mh))) :
+    ceres_core.scan.reads c.mh = true := by
+  obtain ⟨hs, -⟩ := hr
+  have hmh : n.h = c.mh := hs.1
+  have hrange := ceres_core.rest.scan_rel_range hs
+  simp only [scanSide] at hrange
+  rw [hmh] at hrange
+  by_contra hnr
+  simp only [Bool.not_eq_true] at hnr
+  apply hne
+  have hm' : m = c.model := by
+    unfold cerModel at hm
+    split at hm
+    · obtain ⟨⟨_, p1, _⟩, -, hm⟩ := bind_eq_ok hm
+      exact model_dot_no_read hrange hnr hm
+    · exact model_dot_no_read hrange hnr hm
+  subst hm'
+  obtain ⟨h2, hh2, hv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hn2 : nextHOr c.mh = h2 :=
+    IScalar.eq_of_val_eq (by rw [nextHOr_val (by omega) (by omega)]; simpa using hv.symm)
+  unfold ceres_core.scan.cerScan
+  simp [hnr, hh2, hn2]
 
 /-! ### The line -/
 
