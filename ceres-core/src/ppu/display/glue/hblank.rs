@@ -33,15 +33,18 @@
 
 use {
     super::{
-        LONGEST_LINE,
-        scan::{scan_at, scan_frame},
+        LONGEST_LINE, on_line,
+        scan::{line_of, scan_at, scan_frame},
+        ticked,
     },
     crate::{
         interrupts::Interrupts,
         ppu::{
             Ppu,
             display::{
-                LINE_LENGTH, LINES, State, objects::OamLatches, objects::relation::CeresSide,
+                LINE_LENGTH, LINES, State,
+                objects::OamLatches,
+                objects::relation::{CeresSide, Line},
             },
         },
     },
@@ -137,11 +140,27 @@ pub(crate) fn hblank_from(dmg: &Ppu) -> bool {
     hblank_at(dmg)
 }
 
+/// The states of the line's end before `NextLine`'s run, which goes on to
+/// the next line.
+const fn ends_line(state: State) -> bool {
+    matches!(
+        state,
+        State::HBlankHdma | State::HBlankPalettesUnlock | State::LineEnd | State::NextLine
+    )
+}
+
 /// A dot from mode 3's end to the scan's first read, the PPU's two units
 /// (`run_display`): it leaves the next dot's start, or, from the search's
-/// first wait, the scan's first read, the model at its start.
+/// first wait, the scan's first read, the model at its start; the LCD
+/// timing's clock two half dots on, OAM's Y latch, which the scan's model
+/// starts from (`model_start`), held, and the line the next one once
+/// `NextLine` has run.
 pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
+    let clock = dmg.d.timing.position().half_dot;
+    let latch = dmg.d.oam_latches.y;
+    let line = line_of(&dmg);
+    let ending = ends_line(dmg.pace.state);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
     let ok = if lead {
@@ -149,5 +168,10 @@ pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
     } else {
         hblank_at(&dmg)
     };
-    (ok, dmg)
+    let next = Line {
+        ly: line.ly + u8::from(ending & !ends_line(dmg.pace.state)),
+        tall: line.tall,
+    };
+    let kept = ticked(&dmg, clock + 2) & (dmg.d.oam_latches.y == latch) & on_line(&dmg, next);
+    (ok & kept, dmg)
 }

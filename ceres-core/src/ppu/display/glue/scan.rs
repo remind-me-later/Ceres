@@ -56,7 +56,7 @@ use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
         background::relation::{LAST_WX, length},
-        glue::{dot_done, first_dot},
+        glue::{dot_done, first_dot, on_line},
         objects::relation::{CeresSide, Line, ceres_read},
         pos,
     },
@@ -252,8 +252,12 @@ pub(crate) fn scan_start_agrees(
     h: i32,
     mut ints: Interrupts,
 ) -> (bool, Ppu) {
+    let line = line_of(&dmg);
     let runs = dmg.unit_start(&mut ints);
-    (runs & scan_machine_from(&dmg, c, h), dmg)
+    (
+        runs & scan_machine_from(&dmg, c, h) & on_line(&dmg, line),
+        dmg,
+    )
 }
 
 /// What the state machine's step starts from: the dot's first unit run.
@@ -276,9 +280,10 @@ pub(crate) fn scan_machine_agrees(
     h: i32,
     mut ints: Interrupts,
 ) -> (bool, Ppu, CeresSide) {
+    let line = line_of(&dmg);
     let c = model_dot(&dmg, c, h);
     dmg.step_state_machine(&mut ints);
-    let ok = scan_rest_from(&dmg, &c, h + 2);
+    let ok = scan_rest_from(&dmg, &c, h + 2) & on_line(&dmg, line);
     (ok, dmg, c)
 }
 
@@ -313,10 +318,11 @@ pub(crate) fn scan_rest_agrees(
     h2: i32,
     mut ints: Interrupts,
 ) -> (bool, Ppu) {
+    let line = line_of(&dmg);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
-    (!runs & scan_at(&dmg, c, h2), dmg)
+    (!runs & scan_at(&dmg, c, h2) & on_line(&dmg, line), dmg)
 }
 
 /// The scan's tail, at a dot from `h` (155 to 163): the search ended at
@@ -393,6 +399,7 @@ pub(crate) fn tail_agrees(
     h: i32,
     mut ints: Interrupts,
 ) -> (bool, Ppu, CeresSide) {
+    let line = line_of(&dmg);
     let c = model_dot(&dmg, c, h);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
@@ -401,5 +408,5 @@ pub(crate) fn tail_agrees(
     } else {
         tail_at(&dmg, &c, h + 2)
     };
-    (ok, dmg, c)
+    (ok & on_line(&dmg, line), dmg, c)
 }

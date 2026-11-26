@@ -91,7 +91,7 @@ use {
         },
         fetcher::Fetcher,
         mode3::Mode3Ppu as _,
-        objects::ObjectSearch,
+        objects::{ObjectSearch, relation::Line},
         window::Window,
     },
     crate::{
@@ -109,7 +109,15 @@ pub(crate) mod scan;
 
 pub(crate) mod hblank;
 
-use scan::{ended_ready, line_ready};
+use scan::{ended_ready, line_of, line_ready};
+
+/// The PPU draws `line` (its LY and LCDC's object size), as a dot of the
+/// scan or of mode 3 leaves it, which the scan's model reads and the next
+/// line's scan takes on from.
+pub(crate) fn on_line(dmg: &Ppu, line: Line) -> bool {
+    let now = line_of(dmg);
+    (now.ly == line.ly) & (now.tall == line.tall)
+}
 
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`).
 pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART;
@@ -378,6 +386,7 @@ pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
 /// loop has of the PPU and the registers are as they were, unless WY
 /// matched (line 0's match decided afresh).
 pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     let runs = dmg.unit_start(&mut ints);
@@ -385,7 +394,10 @@ pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Pp
     let kept = same(&before, &loop_of(&dmg))
         & same_registers(&registers(&dmg), &regs)
         & machine_from(&dmg);
-    (runs & dmg.d.half_dot & (matched | kept), dmg)
+    (
+        runs & dmg.d.half_dot & (matched | kept) & on_line(&dmg, line),
+        dmg,
+    )
 }
 
 /// What the state machine's step starts from: the dot's first unit (its
@@ -440,6 +452,7 @@ pub(crate) fn loop_dot(mut l: Mode3Loop, first: bool, reads: Reads, line: u8) ->
 /// registers, and a state the dot's rest takes (`unit_rest_from`), the line
 /// as many dots longer as it sleeps.
 pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
     let l = loop_of(&dmg);
     let before = dmg.d.fetcher.clone();
     let regs = registers(&dmg);
@@ -448,7 +461,8 @@ pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) 
     dmg.step_state_machine(&mut ints);
     let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
-    let ok = agrees & unit_rest_from(&dmg) && (dmg.pace.cfl - dmg.pace.wait <= cfl);
+    let ok = agrees & unit_rest_from(&dmg) & on_line(&dmg, line)
+        && (dmg.pace.cfl - dmg.pace.wait <= cfl);
     (ok, dmg)
 }
 
@@ -473,6 +487,7 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
 /// they are, the PPU is as the next dot takes it but for the loop's place
 /// in the line (`dot_done`).
 pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     dmg.unit_end();
@@ -481,7 +496,10 @@ pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu
     let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
     let kept =
         same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs) & dot_done(&dmg);
-    (!runs & !dmg.d.half_dot & (matched | kept), dmg)
+    (
+        !runs & !dmg.d.half_dot & (matched | kept) & on_line(&dmg, line),
+        dmg,
+    )
 }
 
 /// What a dot leaves for the next, but the loop's place in the line (its
@@ -512,10 +530,24 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
 /// The PPU's dot from there runs, which is all HBlank's relation takes of
 /// ceres's dot: in three parts, as `run_display` runs them, as the loop's
 /// dot is. The dot's first unit up to the state machine: the state
-/// machine runs, from what its step takes (`drawn_machine_from`).
+/// machine runs, from what its step takes (`drawn_machine_from`), the LCD
+/// timing's clock a half dot on.
 pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
+    let clock = dmg.d.timing.position().half_dot;
     let runs = dmg.unit_start(&mut ints);
-    (runs & drawn_machine_from(&dmg), dmg)
+    let kept = ticked(&dmg, clock + 1) & on_line(&dmg, line);
+    (runs & drawn_machine_from(&dmg) & kept, dmg)
+}
+
+/// The LCD timing's clock at `half_dot`, past the line's end the next
+/// line's.
+#[expect(
+    clippy::modulo_arithmetic,
+    reason = "Aeneas takes no `rem_euclid`; the clock is 0 to 913"
+)]
+pub(crate) fn ticked(dmg: &Ppu, half_dot: i32) -> bool {
+    dmg.d.timing.position().half_dot == half_dot % (2 * LINE_LENGTH)
 }
 
 /// What `HBlankStart`'s step starts from: the dot's first unit run.
@@ -528,10 +560,16 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
         & line_ready(dmg)
 }
 
-/// `HBlankStart`'s step: it leaves what the dot's rest starts from.
+/// `HBlankStart`'s step: it leaves what the dot's rest starts from, the LCD
+/// timing's clock where it was.
 pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
+    let clock = dmg.d.timing.position().half_dot;
     dmg.step_state_machine(&mut ints);
-    (drawn_rest_from(&dmg), dmg)
+    (
+        drawn_rest_from(&dmg) & ticked(&dmg, clock) & on_line(&dmg, line),
+        dmg,
+    )
 }
 
 /// What the drawn line's dot's rest starts from: `HBlankStart`'s step run,
@@ -548,13 +586,18 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 /// The drawn line's dot's rest (`Ppu::unit_end`, then the second unit): no
 /// state machine runs in it, and it leaves HBlank's next dot as the HBlank
 /// glue takes it (`hblank::hblank_at`), but on the last visible line, whose
-/// HBlank leads into VBlank.
+/// HBlank leads into VBlank; the LCD timing's clock a half dot on.
 pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts) -> (bool, Ppu) {
+    let line = line_of(&dmg);
+    let clock = dmg.d.timing.position().half_dot;
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
     let next = (dmg.d.current_line == LINES - 1) | hblank::hblank_at(&dmg);
-    (!runs & next, dmg)
+    (
+        !runs & next & ticked(&dmg, clock + 1) & on_line(&dmg, line),
+        dmg,
+    )
 }
 
 /// The LCD timing's clock where the line's length puts it: the state

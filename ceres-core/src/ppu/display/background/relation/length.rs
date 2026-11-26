@@ -120,8 +120,10 @@ pub(crate) const fn within_budget(l: &Mode3Loop, restarts: u8) -> bool {
 /// A dot of ceres's loop from a related pair (but the pipeline's own
 /// flip-flops), as `step_agrees` takes it, `restarts` restarts of the
 /// lead-in into the line: the length stays within the budget, a restart
-/// more if the dot restarted the lead-in; drawn, the line is at most
-/// `LONGEST` dots long and `RESTART` a restart.
+/// more if the dot restarted the lead-in, and the dots it has run (its
+/// length less what it has yet to sleep, for a sleep counts its dots into
+/// the length as it starts) one more; drawn, the line is at most `LONGEST`
+/// dots long and `RESTART` a restart.
 #[expect(
     clippy::cast_lossless,
     reason = "Aeneas (lean/) does not model i32::from(u8)"
@@ -145,11 +147,12 @@ pub(crate) fn dot_keeps_budget(
         return l.pace.cfl <= LONGEST + RESTART * restarts as i32;
     }
     let before = l.pace.bg.position;
+    let clock = l.pace.cfl - l.pace.wait;
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_dot(&mut l, reads);
     let restarted = (before == pos(-9)) & (l.pace.bg.position == pos(-16));
-    within_budget(&l, restarts + u8::from(restarted))
+    within_budget(&l, restarts + u8::from(restarted)) & (l.pace.cfl - l.pace.wait == clock + 1)
 }
 
 /// Within the budget, a related pair's line (but the pipeline's own
@@ -167,7 +170,7 @@ pub(crate) fn budget_bounds(l: &Mode3Loop, net: &NetPipeline, g: Ghost, restarts
 
 /// The loop's first dot, from the pairs `start_agrees` takes with the line
 /// `START` dots long: the length is within the budget, the lead-in not
-/// restarted.
+/// restarted, and the dots it has run `START`.
 pub(crate) fn start_keeps_budget(
     l: Mode3Loop,
     net: &NetPipeline,
@@ -180,5 +183,5 @@ pub(crate) fn start_keeps_budget(
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_first_dot(&mut l, reads);
-    within_budget(&l, 0)
+    within_budget(&l, 0) & (l.pace.cfl - l.pace.wait == START)
 }
