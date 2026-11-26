@@ -225,6 +225,11 @@ evidence = "open"
 how = "Read off the code: VRAM is read by `vram_read`, `read_tile` and `overlay_object_row`, OAM by `oam_read_fetch`, the palettes and the frame buffers by `mixed_pixel` and `fill_desynced_line`, all `Mode3Ppu` hooks; `timing_unit`, `cgb_c_unit` (which returns at once on a DMG), `advance_wy_unit` and `unit_start` touch none. ppu::display::glue's harnesses take any PPU but its memories, which are at power-on: the claims Lean takes (`Ceres/Bisim/Glue.lean`) are of any. OAM is written by the OAM DMA (`memory::dma`), the CPU's OAM bug (`oam_bug`) and the debugger alone, none of which `run_display` runs: the claims that a dot keeps OAM (`keeps`), which mode 3's harnesses check of the OAM at power-on, hold of any."
 rests_on = ["glue-stubs-cover-hooks"]
 
+[vblank-present-frame]
+title = "The frame's presentation at VBlank's start (PpuCore::present_frame), which ppu::display::glue's VBlank harnesses leave out, writes the frame buffers alone (rgb_buf, rgba_buf_present), which no glue claim reads"
+evidence = "open"
+how = "Read off the code: present_frame swaps the two buffers (mem::swap) and clears the one it swaps in; neither vblank_at, hblank_at nor keeps reads either, and the harnesses would otherwise copy and clear two frame buffers symbolically."
+
 [glue-stubs-cover-hooks]
 title = "Each stub ppu::display::glue's harnesses put in place of a mode 3 hook can leave whatever the hook leaves, of what the loop and the claims read: VRAM's byte and OAM's any, the fetcher's read any fetcher, the object's push any object FIFO and any sel_glitch_data, an object's row address any in VRAM; and the pixel's mixing and the line's fill write nothing the claims read"
 evidence = "open"
@@ -317,7 +322,7 @@ title = "ppu::display::objects::relation::tail_agrees holds for every argument: 
 evidence = "proved"
 
 [scan-outputs]
-title = "What the OAM scan gives render after each edge of a visible line (line_start, stop_scan, CENO) is background::relation::rest::scan_inputs's: the line's start over h = -6 and -5, the stop at 154, CENO from -2 to 157, from the line's end, through each window related, the tail, and, the scan ended, through mode 3 and HBlank to the line's end, nothing"
+title = "What the OAM scan gives render after each edge of a visible line (line_start, stop_scan, CENO) is background::relation::rest::scan_inputs's: the line's start over h = -6 and -5, the stop at 154, CENO from -2 to 157, from the line's end, through each window related, the tail, and, the scan ended, through mode 3 and HBlank to the line's end, nothing, and through every edge of a VBlank line (LY's bits 7 and 4 set keep it from starting), nothing"
 evidence = "proved"
 
 [pipeline-rests]

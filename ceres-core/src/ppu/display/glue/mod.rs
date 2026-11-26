@@ -109,6 +109,8 @@ pub(crate) mod scan;
 
 pub(crate) mod hblank;
 
+pub(crate) mod vblank;
+
 use scan::{ended_ready, line_of, line_ready};
 
 /// The PPU draws `line` (its LY and LCDC's object size), as a dot of the
@@ -612,15 +614,20 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 
 /// The drawn line's dot's rest (`Ppu::unit_end`, then the second unit): no
 /// state machine runs in it, and it leaves HBlank's next dot as the HBlank
-/// glue takes it (`hblank::hblank_at`), but on the last visible line, whose
-/// HBlank leads into VBlank; the LCD timing's clock a half dot on.
+/// glue takes it (`hblank::hblank_at`), or, on the last visible line, whose
+/// HBlank leads into VBlank, as VBlank's does (`vblank::vblank_at`); the LCD
+/// timing's clock a half dot on.
 pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let clock = dmg.d.timing.position().half_dot;
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
-    let next = (dmg.d.current_line == LINES - 1) | hblank::hblank_at(&dmg);
+    let next = if dmg.d.current_line == LINES - 1 {
+        vblank::vblank_at(&dmg)
+    } else {
+        hblank::hblank_at(&dmg)
+    };
     (
         !runs & next & ticked(&dmg, clock + 1) & keeps(&dmg, was, k),
         dmg,

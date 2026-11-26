@@ -123,13 +123,20 @@ pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
         & pace.bg.fifo.sound()
 }
 
-/// A DMG's PPU in the scan, but for the scan's own state.
+/// A DMG's PPU in the scan, but for the scan's own state: a visible line's,
+/// in the frame the glue takes (`frame_ok`).
 pub(crate) fn scan_frame(dmg: &Ppu) -> bool {
+    frame_ok(dmg) & (dmg.d.current_line < LINES)
+}
+
+/// A DMG's PPU, the LCD on, at single speed, its LCD timing sound, no DMA
+/// nor HDMA, the line held ready for mode 3 (`line_ready`): the frame the
+/// glue takes, on any line (VBlank's too, `vblank`).
+pub(crate) fn frame_ok(dmg: &Ppu) -> bool {
     (dmg.model == Model::DmgB)
         & matches!(dmg.cgb_mode, CgbMode::Dmg)
         & !dmg.double_speed
         & (dmg.lcdc & 0x80 != 0)
-        & (dmg.d.current_line < LINES)
         & dmg.d.timing.sound()
         & !dmg.d.line153_compare_pending
         & (dmg.pace.window.wy_units <= 7)

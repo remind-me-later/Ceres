@@ -557,10 +557,13 @@ pub(crate) const fn scan_edge_at(scan: &mut NetScan, h: i32, line: Line, y: u8) 
 }
 
 /// An edge of mode 3 or HBlank, `163` to `904` (the line's end, the next
-/// line's `-8`), from the scan ended, OAM giving any Y: the scan stays
-/// ended, and gives render no line start, no stop and CENO low.
+/// line's `-8`), or any edge of a VBlank line, `-8` to `904` (LY 144 to
+/// 159: its bits 7 and 4 set, which keep the scan from starting), from the
+/// scan ended, OAM giving any Y: the scan stays ended, and gives render no
+/// line start, no stop and CENO low.
 pub(crate) const fn ended_agrees(scan: NetScan, h: i32, line: Line, y: u8) -> bool {
-    if !(scan_ended(&scan) & (h >= 163) & (h <= 904)) {
+    let vblank = (line.ly >= 144) & (line.ly <= 159);
+    if !(scan_ended(&scan) & ((h >= 163) | (vblank & (h >= -8))) & (h <= 904)) {
         return true;
     }
     let mut scan = scan;

@@ -32,6 +32,7 @@ use {
             scan_start_agrees, scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
+        vblank::{vblank_agrees, vblank_from},
     },
     crate::{
         CgbMode, Model,
@@ -696,5 +697,190 @@ hblank_stubs! {
     #[kani::unwind(12)]
     fn glue_hblank_lead() {
         hblank_in(State::OamScanObject);
+    }
+}
+
+/// The frame's presentation, left out of VBlank's dots: it swaps and clears
+/// the frame buffers alone, which no claim reads (`vblank-present-frame`).
+fn no_present(_: &mut PpuCore) {}
+
+/// What the dots from the last visible line's end to line 0's start must
+/// not reach: mode 3's loop and end, the first line, a cut line, as the
+/// HBlank glue's (`hblank_stubs`); VBlank's and line 153's states run, the
+/// frame's presentation left out (`no_present`).
+macro_rules! vblank_stubs {
+    ($(#[$attr:meta])* fn $name:ident() $body:block) => {
+        $(#[$attr])*
+        #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
+        #[kani::stub(PpuCore::present_frame, no_present)]
+        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
+        #[kani::stub(Ppu::first_line, crate::ppu::display::proofs::no_other_line)]
+        fn $name() $body
+    };
+}
+
+/// A dot from the last visible line's end to line 0's start, the state
+/// machine in `state` (set: CBMC would otherwise run its other arms).
+fn vblank_in(state: State) {
+    let mut ppu = any_scan_dmg();
+    ppu.pace.state = state;
+    kani::assume(vblank_from(&ppu));
+    kani::cover!(true, "a dot of VBlank");
+    let (ok, _) = vblank_agrees(ppu, kani::any(), kani::any());
+    assert!(ok, "the dot leaves another state");
+}
+
+vblank_stubs! {
+    /// Line 143's `HBlankHdma`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_hdma() {
+        vblank_in(State::HBlankHdma);
+    }
+}
+
+vblank_stubs! {
+    /// Line 143's `HBlankPalettesUnlock`, to the line's end.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_unlock() {
+        vblank_in(State::HBlankPalettesUnlock);
+    }
+}
+
+vblank_stubs! {
+    /// Line 143's `LineEnd`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_line_end() {
+        vblank_in(State::LineEnd);
+    }
+}
+
+vblank_stubs! {
+    /// Line 143's `NextLine`, into VBlank.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_next_line() {
+        vblank_in(State::NextLine);
+    }
+}
+
+vblank_stubs! {
+    /// VBlank's `VBlankLy`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_ly() {
+        vblank_in(State::VBlankLy);
+    }
+}
+
+vblank_stubs! {
+    /// VBlank's `VBlankLyCompare`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_ly_compare() {
+        vblank_in(State::VBlankLyCompare);
+    }
+}
+
+vblank_stubs! {
+    /// VBlank's `VBlankLineRest`, the line's rest.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_line_rest() {
+        vblank_in(State::VBlankLineRest);
+    }
+}
+
+vblank_stubs! {
+    /// VBlank's `VBlankLineEnd`, into the next line.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_vblank_line_step() {
+        vblank_in(State::VBlankLineEnd);
+    }
+}
+
+vblank_stubs! {
+    /// Line 153's `Line153Ly`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_line153_ly() {
+        vblank_in(State::Line153Ly);
+    }
+}
+
+vblank_stubs! {
+    /// Line 153's `Line153LyZero`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_line153_ly_zero() {
+        vblank_in(State::Line153LyZero);
+    }
+}
+
+vblank_stubs! {
+    /// Line 153's `Line153Compare`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_line153_compare() {
+        vblank_in(State::Line153Compare);
+    }
+}
+
+vblank_stubs! {
+    /// Line 153's `Line153CompareZero`.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_line153_compare_zero() {
+        vblank_in(State::Line153CompareZero);
+    }
+}
+
+vblank_stubs! {
+    /// Line 153's `Line153LycGlitch`, the line's rest.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_line153_glitch() {
+        vblank_in(State::Line153LycGlitch);
+    }
+}
+
+vblank_stubs! {
+    /// `FrameEnd`, into line 0's start.
+    // @assumes glue-memories-through-hooks
+    // @assumes vblank-present-frame
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_frame_end() {
+        vblank_in(State::FrameEnd);
     }
 }

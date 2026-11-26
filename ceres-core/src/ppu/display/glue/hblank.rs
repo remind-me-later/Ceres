@@ -18,7 +18,8 @@
 //! dot ending mode 3 leaves it is mode 3's relation's to give.
 //!
 //! The lines are visible lines but the last (`LINES - 1`, whose end is
-//! VBlank's), the line short of the abort's length (no `LongLineEnd`).
+//! VBlank's, `vblank`), the next line's start line 0's too (after VBlank),
+//! the line short of the abort's length (no `LongLineEnd`).
 #![cfg_attr(
     not(kani),
     expect(
@@ -76,6 +77,13 @@ pub(crate) const fn run_at(dmg: &Ppu) -> i32 {
 /// machine in one of those states, at the clock its next run and sleep
 /// put it, the line and its length as each takes them.
 pub(crate) fn hblank_at(dmg: &Ppu) -> bool {
+    hblank_line_at(dmg, dmg.d.current_line)
+}
+
+/// `hblank_at`, the line's end taken as `line`'s: VBlank's glue (`vblank`)
+/// takes the last visible line's end, which runs as the others' do up to
+/// `NextLine`, as the line before's.
+pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
     if !scan_frame(dmg) {
         return false;
     }
@@ -95,13 +103,12 @@ pub(crate) fn hblank_at(dmg: &Ppu) -> bool {
         & (!hdma | (pace.cfl <= LONGEST_LINE + 2))
         & (hblank | (pace.cfl == 0));
     // The line is the one ending to `NextLine`'s run, and the next one's
-    // from there.
+    // from there (line 0's too, after VBlank).
     let ending = matches!(
         pace.state,
         State::HBlankHdma | State::HBlankPalettesUnlock | State::LineEnd | State::NextLine
     );
-    let line = dmg.d.current_line;
-    let line_ok = (line < LINES) & (!ending | (line < LINES - 1)) & (ending | (line >= 1));
+    let line_ok = (line < LINES) & (!ending | (line < LINES - 1));
     // The search's first wait: its index and list at their start.
     let lead = matches!(pace.state, State::OamScanObject);
     let lead_ok = !lead | ((pace.wait == 2) & (pace.objs.index == 0) & (pace.objs.count == 0));
@@ -144,7 +151,7 @@ pub(crate) fn hblank_from(dmg: &Ppu) -> bool {
 
 /// The states of the line's end before `NextLine`'s run, which goes on to
 /// the next line.
-const fn ends_line(state: State) -> bool {
+pub(crate) const fn ends_line(state: State) -> bool {
     matches!(
         state,
         State::HBlankHdma | State::HBlankPalettesUnlock | State::LineEnd | State::NextLine

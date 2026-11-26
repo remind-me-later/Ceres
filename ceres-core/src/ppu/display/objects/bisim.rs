@@ -539,8 +539,8 @@ fn netlist_scan_tail_outputs() {
     assert!(tail_outputs(any_net_side(), &any_ceres_side(), any_line()));
 }
 
-/// The scan through mode 3 and HBlank (`relation::ended_agrees`): ended, it
-/// stays ended, and gives render nothing.
+/// The scan through mode 3, HBlank and VBlank (`relation::ended_agrees`):
+/// ended, it stays ended, and gives render nothing.
 // @assumes transcription-scan
 // @assumes mapping-half-dot
 // @discharges scan-outputs
@@ -549,8 +549,13 @@ fn netlist_scan_tail_outputs() {
 fn netlist_scan_ended() {
     let scan = any_net_side().scan;
     let h: i32 = kani::any();
+    let line = any_line();
     kani::cover!(scan_ended(&scan) & (h == 903), "the line's last edge");
-    assert!(ended_agrees(scan, h, any_line(), kani::any()));
+    kani::cover!(
+        scan_ended(&scan) & (h == -7) & (line.ly == 144),
+        "VBlank's first line's first edge"
+    );
+    assert!(ended_agrees(scan, h, line, kani::any()));
 }
 
 /// The scan's flip-flops edge by edge (`relation::flags_agrees`): from
