@@ -407,3 +407,27 @@ info: 'ceres_core.glue.first_dot_wait' depends on axioms: [propext, Classical.ch
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.first_dot_wait
+
+/--
+info: 'ceres_core.glue.hblank_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.hblank_clock
+
+/--
+info: 'ceres_core.glue.line_h' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.line_h
+
+/--
+info: 'ceres_core.glue.run_at_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.run_at_le
+
+/--
+info: 'ceres_core.glue.hblank_facts' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.hblank_facts
