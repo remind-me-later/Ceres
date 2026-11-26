@@ -364,6 +364,7 @@ theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o
 /-- The line's dot goes through where `lineStore` does, to its state, the
 line and OAM's Xs kept; where it ends mode 3, the pipeline's first edge
 left the latch (XYMU) set and the pixel counter is at the stop's. -/
+-- @assumes transcription-net-line
 theorem lineDot_of_store {n : NetLine} {i : LineIn} {s}
     (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
       ok ((), s)) :
@@ -407,6 +408,7 @@ fed dot's pipeline, scan and half dot, the rest of the line (OAM's
 latches, the store's index and its X) as the dot leaves it, the slots
 kept. -/
 -- @assumes scan-outputs
+-- @assumes transcription-net-line
 theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
@@ -546,6 +548,7 @@ pipeline at rest or just stopped: where HBlank's dot goes through
 and pipeline HBlank's, the slots kept. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
+-- @assumes transcription-net-line
 theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {ys' : U8 × U8} {r}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
@@ -609,6 +612,7 @@ theorem pipe_at_px {p : NetPipeline} {h : I32} (hlo : -7 < h.val)
 the pipeline as `pipe_at` has it at an edge from `-6` to `162`, the line's
 dot ends nothing (the pixel counter cleared, the stop does not rise), its
 state `lineStore`'s. -/
+-- @assumes transcription-net-line
 theorem lineDot_scan {n : NetLine} {i : LineIn} {s}
     (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
       ok ((), s))
