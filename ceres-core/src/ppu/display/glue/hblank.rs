@@ -117,6 +117,8 @@ pub(crate) fn hblank_at(dmg: &Ppu) -> bool {
         & line_ok
         & lead_ok
         & (ending | no_size_change)
+        // The next line's from `NextLine`'s run on, which runs at `LINE_H - 16`.
+        & (ending | (dmg.d.timing.position().half_dot >= LINE_H - 14))
         & !dmg.d.half_dot
 }
 
