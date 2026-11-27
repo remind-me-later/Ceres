@@ -8,7 +8,7 @@ members = [
   "ceres-std",
   "ceres-test-runner",
   "ceres-winit",
-  "verify/kani/canon",
+  "verify/kani",
   "verify/knowledge",
 ]
 default-members = ["ceres-gtk"]

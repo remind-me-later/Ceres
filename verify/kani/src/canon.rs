@@ -1,12 +1,10 @@
-//! The canonical form of the sources Kani's verdicts are about, which
-//! `verify/kani/kani.sh` hashes (`sources_hash`): what the compiler reads of
-//! them, so that a change it does not read (a comment, a doc, the layout,
-//! a manifest's formatting) leaves the hash, and the verdicts, as they were.
+//! The canonical form of the sources Kani's verdicts are about, which a
+//! verdict's hash is of: what the compiler reads of them, so that a change
+//! it does not read (a comment, a doc, the layout, a manifest's formatting)
+//! leaves the hash, and the verdicts, as they were.
 //!
-//!   git ls-files ... | ceres-kani-canon CRATE...
-//!
-//! The paths come on the standard input, one a line; each is printed, with
-//! the length of its canonical form, then that form:
+//! Each path is printed, with the length of its canonical form, then that
+//! form:
 //!
 //! - Rust: the tokens rustc lexes (`proc_macro2`'s lexer), without the
 //!   comments, which are no tokens, and the docs (`///` and `//!` lex to
@@ -29,42 +27,35 @@
 //! to read docs ([`KNOWN_DEPENDENCIES`]).
 //!
 //! A path git lists that is not there (deleted, not yet staged) is left
-//! out. A file that does not lex or parse fails the whole run, so that
-//! kani.sh never hashes what it did not read.
+//! out. A file that does not lex or parse fails the whole form, so that a
+//! hash is never of what was not read.
 
 use {
     anyhow::{Context, Result, anyhow, bail},
     proc_macro2::{Delimiter, Group, TokenStream, TokenTree},
-    std::{
-        collections::BTreeSet,
-        ffi::OsStr,
-        fmt::Write as _,
-        io::{self, BufRead, Write},
-        path::Path,
-    },
+    std::{collections::BTreeSet, ffi::OsStr, fmt::Write as _, io, path::Path},
 };
 
 /// The packages the CRATEs may depend on: none of their macros reads a doc.
 const KNOWN_DEPENDENCIES: &[&str] = &[];
 
-fn main() -> Result<()> {
-    let crates: Vec<String> = std::env::args().skip(1).collect();
-    let mut out = io::BufWriter::new(io::stdout().lock());
-    for path in io::stdin().lock().lines() {
-        let path = path?;
-        let bytes = match std::fs::read(&path) {
+/// The canonical form of the files at `paths` (relative to `tree`, as git
+/// lists them), of `Cargo.lock` the packages `crates` depend on.
+pub fn form(tree: &Path, paths: &[String], crates: &[String]) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    for path in paths {
+        let bytes = match std::fs::read(tree.join(path)) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
             Err(e) => return Err(e).with_context(|| format!("reading {path}")),
         };
-        let form = canonical(&path, &bytes, &crates)
+        let form = canonical(path, &bytes, crates)
             .with_context(|| format!("the canonical form of {path}"))?;
-        writeln!(out, "{path} {}", form.len())?;
-        out.write_all(&form)?;
-        out.write_all(b"\n")?;
+        out.extend_from_slice(format!("{path} {}\n", form.len()).as_bytes());
+        out.extend_from_slice(&form);
+        out.push(b'\n');
     }
-    out.flush()?;
-    Ok(())
+    Ok(out)
 }
 
 /// The canonical form of the file at `path`, of contents `bytes`.

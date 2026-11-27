@@ -19,7 +19,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # build.rs, the Gambatte oracle), hdl/, verify/, lean/, and the commands
 # README.md and CONTRIBUTING.md give.
 STORE="awk basename cat cmp column cp cut diff dirname find grep head ln ls
-mkdir mktemp mv nice perl pgrep rm sed sh sha256sum sort tail taskset tee
+mkdir mktemp mv nice pgrep rm sed sh sha256sum sort tail taskset tee
 timeout touch tr uniq wc xargs
 cargo rustup cc g++ make pkg-config curl unzip git rgbasm rgbfix rgblink
 iverilog vvp nvc souffle kissat

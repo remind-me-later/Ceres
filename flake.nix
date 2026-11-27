@@ -116,12 +116,10 @@
           nvc
           souffle
           vhdl-ls
-          # kani.sh's solver (verify/kani/kissat-unsat) and kept verdicts
-          # (verify/kani/program.pl); pgrep (procps) tells it whether a run
-          # is going, taskset (util-linux) takes KANI_CORES. Its memory cap
-          # is the host's systemd-run.
+          # kani.sh's solver (verify/kani/kissat-unsat); pgrep (procps) tells
+          # it whether a run is going, taskset (util-linux) takes KANI_CORES.
+          # Its memory cap is the host's systemd-run.
           kissat
-          perl
           procps
           util-linux
 

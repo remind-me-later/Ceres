@@ -1,9 +1,9 @@
 [package]
-name = "ceres-kani-canon"
+name = "ceres-kani"
 version.workspace = true
 edition.workspace = true
-description = "The canonical form of the sources Kani's verdicts are about, which kani.sh hashes"
-readme.workspace = true
+description = "Runs ceres-core's Kani proofs and keeps their verdicts (kani.sh)"
+readme = "README.md"
 repository.workspace = true
 license.workspace = true
 publish = false
@@ -13,6 +13,10 @@ anyhow = "1.0"
 # The lexer alone (no `proc-macro`: not inside a macro, it is the same
 # fallback lexer either way).
 proc-macro2 = { version = "1.0", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+# Kani's metadata, each harness's attributes as it wrote them (raw_value).
+serde_json = { version = "1.0", features = ["raw_value"] }
+sha2 = "0.10"
 toml = "1.1"
 
 [lints.clippy]
