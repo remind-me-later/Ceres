@@ -83,21 +83,22 @@ theorem lines_of_bounds {s : ppu.display.state.State} {first last : U8}
   all_goals obtain ⟨rfl, rfl⟩ := h
   all_goals simp [ppu.display.LAST_LINE, ppu.display.LINES, ppu.PX_HEIGHT]
 
-/-- Where `ticked` holds of a half dot short of two lines, the LCD timing's
-clock is at it, around the line's end. -/
+/-- Where `ticked` holds of a half dot short of two lines, the line's clock
+(`lineClock`) is at it, around the line's end. -/
 theorem ticked_mod {d : ppu.Ppu} {x : I32} (h : ppu.display.glue.ticked d x = ok true)
-    (h0 : 0 ≤ x.val) : d.core.d.timing.h.val = x.val % 912 := by
+    (h0 : 0 ≤ x.val) : lineClock d = x.val % 912 := by
   unfold ppu.display.glue.ticked at h
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.display.timing.LcdTiming.position,
-    bind_ok, ppu.display.LINE_LENGTH,
+  simp only [ppu.display.LINE_LENGTH,
     ceres_core.mode3.i32_mul_eq (x := 2#i32) (y := 456#i32) (z := 912#i32) (by simp)] at h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok h
+  simp only [bind_ok] at h
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
   obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
     (IScalar.rem_spec x (y := 912#i32) (by simp))
   rw [hr] at hz
   obtain rfl := Result.ok_injective hz
   simp only [Result.ok.injEq, decide_eq_true_eq] at h
-  rw [h, hzv, Int.tmod_eq_emod_of_nonneg h0]
+  rw [← line_clock_val hc, h, hzv, Int.tmod_eq_emod_of_nonneg h0]
   simp
 
 /-- A check that fails at once on `c`, passed: `c` did not hold, and the rest
@@ -107,11 +108,11 @@ theorem if_false_ok {c : Bool} {x : Result Bool}
     c = false ∧ x = ok true := by
   cases c <;> simp_all
 
-/-- What `vblank_at` holds: the clock within the line, the line one of
+/-- What `vblank_at` holds: the line's clock (`lineClock`) within the line, the line one of
 143 to 153, the state one of line 143's end's or VBlank's, and at
 `FrameEnd`'s run, `896` on line 153. -/
 theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
-    0 ≤ p.core.d.timing.h.val ∧ p.core.d.timing.h.val ≤ 911 ∧
+    0 ≤ lineClock p ∧ lineClock p ≤ 911 ∧
     143 ≤ p.core.d.current_line.val ∧ p.core.d.current_line.val ≤ 153 ∧
     (p.pace.state = .HBlankHdma ∨ p.pace.state = .HBlankPalettesUnlock ∨
       p.pace.state = .LineEnd ∨ p.pace.state = .NextLine ∨ p.pace.state = .VBlankLy ∨
@@ -121,7 +122,7 @@ theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
       p.pace.state = .Line153CompareZero ∨ p.pace.state = .Line153LycGlitch ∨
       p.pace.state = .FrameEnd) ∧
     (p.pace.state = .FrameEnd → p.pace.wait = 1#i32 →
-      p.core.d.timing.h.val = 896 ∧ p.core.d.current_line.val = 153) := by
+      lineClock p = 896 ∧ p.core.d.current_line.val = 153) := by
   unfold vblank_at at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   cases b
@@ -152,7 +153,7 @@ theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
     simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
     subst hcp
     simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at h
-    obtain ⟨⟨⟨⟨-, hfirst⟩, hlast⟩, htime⟩, -⟩ := h
+    obtain ⟨⟨⟨⟨⟨-, hfirst⟩, hlast⟩, hval⟩, htime⟩, -⟩ := h
     have h0 : 0 ≤ run.val := by scalar_tac
     obtain ⟨hlo, hhi, -, hst, hfe⟩ := run_of_cases hrun h0
     obtain ⟨hf1, hl1, hfe'⟩ := lines_of_bounds hfl
@@ -174,7 +175,7 @@ theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
         have hge' : ¬ (912 ≤ at0.val) := by scalar_tac
         simp only [hge', ↓reduceIte]
         rw [(Result.ok_injective hat1).symm]
-    have ht : p.core.d.timing.h.val = at1.val := by rw [htime]
+    have ht : lineClock p = at1.val := by rw [lineClock_valid hval, htime]
     have hfv : first.val ≤ p.core.d.current_line.val := by scalar_tac
     have hlv : p.core.d.current_line.val ≤ last.val := by scalar_tac
     refine ⟨?_, ?_, by omega, by omega, ?_, fun hf hw1 => ?_⟩
@@ -212,8 +213,8 @@ theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
 
 /-- A dot from the last visible line's end to line 0's start: it leaves
 the next such dot's start, or, from `FrameEnd`'s run, line 0's start as
-HBlank's glue has it; the LCD timing's clock two half dots on, around the
-line's end; OAM's byte `n` as it was; and the line drawn as it was, but
+HBlank's glue has it; the line's clock (`lineClock`) two half dots on,
+around the line's end; OAM's byte `n` as it was; and the line drawn as it was, but
 the next (0 after 153) where the dot from `896` ran its step. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes vblank-present-frame
@@ -221,11 +222,10 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
     ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
-      (0 ≤ p.core.d.timing.h.val →
-        p'.core.d.timing.h.val = (p.core.d.timing.h.val + 2) % 912) ∧
+      (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
       oam_byte p' n = oam_byte p n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
-        L'.ly.val = (if p.core.d.timing.h.val = 896 then
+        L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   obtain ⟨_, hk⟩ := k p ints n (by unfold vblank_from; exact h)
   unfold vblank_agrees at hk
@@ -236,12 +236,9 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
     generalize p.pace.state = st
     cases st <;> simp [Result.ok.injEq] <;> intro h1 h2 <;> simp [← h1, ← h2]
   obtain ⟨rfl, hfe⟩ := hs
-  obtain ⟨pc, hpc, hk⟩ := bind_eq_ok hk
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
-  subst hpc
-  obtain ⟨cp, hcp, hk⟩ := bind_eq_ok hk
-  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
-  subst hcp
+  obtain ⟨clk, hclk, hk⟩ := bind_eq_ok hk
+  have hclk' : ppu.display.glue.line_clock p = ok clk := hclk
+  have v0 := line_clock_val hclk'
   obtain ⟨was, hwas, hk⟩ := bind_eq_ok hk
   obtain ⟨⟨d1, i1⟩, hd1, hk⟩ := bind_eq_ok hk
   obtain ⟨⟨d2, i2⟩, hd2, hk⟩ := bind_eq_ok hk
@@ -270,7 +267,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
   · intro h0
     have v2 := ceres_core.mode3.i32_add_val ht2
     simp only [show ((2#i32 : I32)).val = 2 from rfl] at v2
-    rw [ticked_mod hb1 (by omega), v2]
+    rw [ticked_mod hb1 (by omega), v2, v0]
   · exact (keeps_eq hb2).2.trans (kept_of_eq hwas).2.symm
   · obtain ⟨hl0, -⟩ := kept_of_eq hwas
     obtain ⟨hl1, -⟩ := keeps_eq hb2
@@ -278,8 +275,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
     simp only
     split at hly
     · rename_i hc
-      simp only at hc
-      have h896 : p.core.d.timing.h.val = 896 := by rw [hc]; omega
+      have h896 : lineClock p = 896 := by rw [← v0, hc]; omega
       simp only [h896, ↓reduceIte]
       unfold next_ly at hly
       split at hly
@@ -298,8 +294,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
         rw [← Result.ok_injective hly]
         rfl
     · rename_i hc
-      simp only at hc
-      have h896 : p.core.d.timing.h.val ≠ 896 := fun e => hc (IScalar.eq_of_val_eq (by omega))
+      have h896 : lineClock p ≠ 896 := fun e => hc (IScalar.eq_of_val_eq (by omega))
       simp only [h896, ↓reduceIte]
       rw [← Result.ok_injective hly]
 
@@ -311,10 +306,10 @@ theorem vblank_dot (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (i
     ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
-      p'.core.d.timing.h.val = (p.core.d.timing.h.val + 2) % 912 ∧
+      lineClock p' = (lineClock p + 2) % 912 ∧
       OamKept p p' ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
-        L'.ly.val = (if p.core.d.timing.h.val = 896 then
+        L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   have hf := vblank_facts h
   obtain ⟨p', ints', hd, hcase, htk, -, hline⟩ := vblank_dot_at k h ints 0#u8

@@ -132,7 +132,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
     (h : machine_agrees c1 ints k = ok (true, c2)) :
     ∃ i2 l regs first reads l', ppu.display.state.Ppu.step_state_machine c1 ints = ok (c2, i2) ∧
       loop_of c1 = ok l ∧ registers c1 = ok regs ∧ MachineReads c1 c2 reads ∧
-      (first = true ↔ c1.pace.state = .Mode3Start) ∧ loop_dot l first reads regs.line = ok l' ∧
+      (first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock)) ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c2 = ok l' ∧ registers c2 = ok regs ∧ unit_rest_from c2 = ok true ∧
       scan.line_of c2 = scan.line_of c1 ∧ oam_byte c2 k = oam_byte c1 k := by
   unfold machine_agrees at h
@@ -141,7 +141,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
-  obtain ⟨⟨s, first⟩, hm, h⟩ := bind_eq_ok h
+  obtain ⟨first, hm, h⟩ := bind_eq_ok h
   obtain ⟨⟨d2, i2⟩, hst, h⟩ := bind_eq_ok h
   obtain ⟨pc1, hpc1, h⟩ := bind_eq_ok h
   obtain ⟨reads, hrd, h⟩ := bind_eq_ok h
@@ -161,12 +161,12 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
     simp only [Bool.and_eq_true] at hb
     obtain ⟨⟨⟨hb0, hb1'⟩, hb2'⟩, hb3'⟩ := hb
     rw [hb0] at hs; rw [hb1'] at hsr; rw [hb2'] at hrf; rw [hb3'] at hb3
-    have hs' : s = c1.pace.state ∧ (first = true ↔ c1.pace.state = .Mode3Start) := by
+    have hf : first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock) := by
       clear * - hm
       revert hm
+      unfold starts_loop
       generalize c1.pace.state = st
-      cases st <;> simp [Result.ok.injEq] <;> intro h1 h2 <;> simp [← h1, ← h2]
-    obtain ⟨rfl, hf⟩ := hs'
+      cases st <;> simp [Result.ok.injEq]
     simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc hpc1
     subst hpc hpc1
     refine ⟨i2, l, regs, first, reads, l1, by simpa using hst, hl, hr, ⟨before, hbf, hrd⟩, hf, hld,
@@ -263,7 +263,7 @@ the line drawn and OAM's byte `k` as they were. -/
 theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k) :
     WyMatched c ints ∨
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
-      registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
+      registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
@@ -297,7 +297,7 @@ the line drawn and OAM as they were. -/
 theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
     WyMatched c ints ∨
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
-      registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
+      registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' := by

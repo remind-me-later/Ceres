@@ -100,6 +100,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::lcd::first_from \
 	--start-from crate::ppu::display::glue::lcd::first_agrees \
 	--start-from crate::ppu::display::glue::lcd::first_excludes \
+	--start-from crate::ppu::display::glue::lcd::first_enters \
 	--start-from crate::ppu::Ppu::run_display \
 	--include ceres_netlist \
 	--dest-file "$work/ceres.llbc" -- -p ceres-core --features verify >"$work/charon.log" 2>&1 || {

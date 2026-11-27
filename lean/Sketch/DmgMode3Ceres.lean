@@ -41,8 +41,8 @@ variable {Lc DIc : Type} {dotC : Lc → DIc → Result (Bool × Lc)}
 mode 3, ceres's line as the next dot takes it, the loop a dot on (its
 length less what it has yet to sleep one more); the line the PPU draws,
 and OAM, as they were; and, the dot ending mode 3, the PPU at HBlank's
-next dot (on the last visible line, VBlank's), the LCD timing's clock two
-half dots on. -/
+next dot (on the last visible line, VBlank's), the line's clock
+(`lineClock`) two half dots on. -/
 def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : Prop :=
   (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c')) ∧
   ppu.display.glue.scan.line_of (m.cl c').ppu = ppu.display.glue.scan.line_of (m.cl c).ppu ∧
@@ -53,8 +53,8 @@ def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : P
         ppu.display.glue.vblank.vblank_at (m.cl c').ppu = ok true) ∨
       ((m.cl c').ppu.core.d.current_line ≠ 143#u8 ∧
         ppu.display.glue.hblank.hblank_at (m.cl c').ppu = ok true)) ∧
-    (0 ≤ (m.cl c).ppu.core.d.timing.h.val → (m.cl c).ppu.core.d.timing.h.val ≤ 909 →
-      (m.cl c').ppu.core.d.timing.h.val = (m.cl c).ppu.core.d.timing.h.val + 2))
+    (0 ≤ ceres_core.glue.lineClock (m.cl c).ppu → ceres_core.glue.lineClock (m.cl c).ppu ≤ 909 →
+      ceres_core.glue.lineClock (m.cl c').ppu = ceres_core.glue.lineClock (m.cl c).ppu + 2))
 
 /-- `Mode3InLine`'s `hC`, ceres's side: from the loop related to the
 netlist's pipeline and ceres's line between two dots, the line's dot is

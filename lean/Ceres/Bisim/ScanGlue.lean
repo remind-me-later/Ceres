@@ -267,6 +267,35 @@ theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   obtain ⟨_, q', j', -, hd', -, -, hn⟩ := tail_dot_at k hs ints n
   exact ⟨(q', j'), hd', hn⟩
 
+/-- The scan's tail's glue holds the PPU in `Mode3Start` or
+`Mode3PalettesLock`. -/
+theorem tail_pace_state {p : ppu.Ppu} {c h} (hs : tail_pace p c h = ok true) :
+    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
+  unfold tail_pace at hs
+  obtain ⟨st, hst, hs⟩ := bind_eq_ok hs
+  obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
+  repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at hs
+  have hb : st = true := by tauto
+  subst hb
+  split at hst <;> (cases hs' : p.pace.state <;> simp [hs'] at hst ⊢)
+
+theorem tail_at_state {p : ppu.Ppu} {c h} (ht : tail_at p c h = ok true) :
+    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
+  unfold tail_at at ht
+  split at ht
+  · simp at ht
+  obtain ⟨b, -, ht'⟩ := bind_eq_ok ht
+  cases b
+  · simp at ht'
+  · simp only [↓reduceIte] at ht'
+    obtain ⟨b1, hb1, ht'⟩ := bind_eq_ok ht'
+    repeat (obtain ⟨_, -, ht'⟩ := bind_eq_ok ht')
+    simp only [Result.ok.injEq, Bool.and_eq_true] at ht'
+    have : b1 = true := by tauto
+    subst this
+    exact tail_pace_state hb1
+
 /-- Mode 3's start, the scan done: ceres's line there, the loop the PPU
 holds, as mode 3's first dot takes it (`CerStartInv`). -/
 theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = ok true) :
@@ -284,7 +313,11 @@ theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = 
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨rfl, rfl⟩, hc⟩ := h
   obtain ⟨l, hl⟩ := dot_done_loop hd
-  refine ⟨l, hl, hd, hl, hf, ?_, rfl⟩
+  have hst : p.pace.state = .Mode3Start := by
+    rcases tail_at_state hb with h1 | h1
+    · exact h1
+    · rcases first_dot_start hf with h2 | h2 <;> rw [h1] at h2 <;> cases h2
+  refine ⟨l, hl, hd, hl, hf, ?_, rfl, hst⟩
   rw [(loop_of_sleep hl).2.2]
   exact hc
 

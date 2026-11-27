@@ -74,4 +74,33 @@ def KaniDrawn : Prop :=
   (∀ ppu ints k, drawn_rest_from ppu = ok true →
     ∃ p, drawn_rest_agrees ppu ints k = ok (true, p))
 
+/-- How far the LCD timing's clock runs ahead of the line's length
+(`clock_lead`): two half dots on line 0 after the LCD is turned on, up to
+its line end's resync, where the PPU's line clock becomes valid; none
+elsewhere. -/
+def leadOf (p : ppu.Ppu) : Int := if p.core.d.line_clock_valid then 0 else 2
+
+theorem clock_lead_val {p : ppu.Ppu} {x : I32} (h : clock_lead p = ok x) : x.val = leadOf p := by
+  unfold clock_lead at h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at h
+  unfold leadOf
+  split at h <;> rename_i hv <;> simp only [hv, Result.ok.injEq] at h ⊢ <;> subst h <;> rfl
+
+theorem clock_lead_ok (p : ppu.Ppu) : clock_lead p = ok (if p.core.d.line_clock_valid then 0#i32
+    else 2#i32) := by
+  unfold clock_lead
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  split <;> rfl
+
+theorem leadOf_valid {p : ppu.Ppu} (h : p.core.d.line_clock_valid = true) : leadOf p = 0 := by
+  simp [leadOf, h]
+
+/-- The LCD timing's clock as the line's length has it (`line_clock`): the
+clock less its lead (`leadOf`). -/
+def lineClock (p : ppu.Ppu) : Int := p.core.d.timing.h.val - leadOf p
+
+theorem lineClock_valid {p : ppu.Ppu} (h : p.core.d.line_clock_valid = true) :
+    lineClock p = p.core.d.timing.h.val := by
+  simp [lineClock, leadOf_valid h]
+
 end ceres_core.glue

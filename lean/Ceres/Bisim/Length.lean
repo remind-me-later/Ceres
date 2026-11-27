@@ -75,11 +75,17 @@ theorem longest : length.LONGEST = ok 387#i32 := by
     i32_mul_eq (x := 11#i32) (y := 10#i32) (z := 110#i32) (by simp),
     i32_add_eq (x := 277#i32) (y := 110#i32) (z := 387#i32) (by simp), bind_ok]
 
-/-- Mode 3's longest line, the lead-in restarted seven times: 443 dots. -/
-theorem longest_line : ppu.display.glue.LONGEST_LINE = ok 443#i32 := by
+/-- Mode 3's longest line, the lead-in restarted seven times, and line 0's
+two dots more after the LCD is turned on: 445 dots. -/
+theorem longest_line : ppu.display.glue.LONGEST_LINE = ok 445#i32 := by
   simp only [ppu.display.glue.LONGEST_LINE, longest, length.RESTART,
     i32_mul_eq (x := 7#i32) (y := 8#i32) (z := 56#i32) (by simp),
-    i32_add_eq (x := 387#i32) (y := 56#i32) (z := 443#i32) (by simp), bind_ok]
+    i32_add_eq (x := 387#i32) (y := 56#i32) (z := 443#i32) (by simp),
+    i32_add_eq (x := 443#i32) (y := 2#i32) (z := 445#i32) (by simp), bind_ok]
+
+/-- A line short of mode 3's longest on a visible line is short of the
+glue's longest (`longest_line`, line 0's two dots more). -/
+theorem le_longest {x : I32} (h : x ≤ 443#i32) : x ≤ 445#i32 := by scalar_tac
 
 /-- A related pair is related but for the pipeline's own flip-flops. -/
 theorem related_rbp {l net g} (h : related l net g = ok true) :

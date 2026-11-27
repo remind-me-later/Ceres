@@ -267,7 +267,13 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   leave line 0's first dot's start (`lcd_on_dot`), whose states then sleep to
   mode 3's loop, a dot each (`glue_first_*`, `KaniFirst`, `first_dot_step`);
   no other phase's glue takes those dots (`glue_first_excludes`,
-  `first_excl`).
+  `first_excl`). Mode 3's loop's first dot on line 0 (dot 84) is the mode 3
+  glue's first dot's start (`glue_first_enters`, `KaniFirstEnter`,
+  `first_enter`): the glue's clock checks take the line's clock
+  (`line_clock`, `lineClock`), which line 0's clock leads by two half dots up
+  to its line end's resync (`clock_lead`, `leadOf`, while the PPU's line
+  clock is not valid), and its first dot also from line 0's last lock
+  (`starts_loop`, `glue_machine_first_line_*`).
 - `Ceres/Bisim/FirstLine.lean`: the netlist's line 0 after the LCD is turned
   on, edge by edge (Kani's `netlist_first_line_edge`, `KaniFirstEdge`,
   `first_line_edge`): from the reset's shapes at `h = 0`, its scan does not

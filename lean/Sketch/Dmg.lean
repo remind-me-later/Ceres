@@ -351,8 +351,11 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     `netlist_first_line_edge`, `FirstLine.lean`), beside ceres's line 0
     states, its clock a dot ahead (`glue_lcd_on`, `glue_first_*`); turned
     off from there as from the scan. Line 0's mode 3, from its loop's first
-    dot (`h = 167`), is a known difference: ceres's clock a dot ahead of
-    its line's length, which the glue's mode 3 and HBlank take next.
+    dot (`h = 167`), is a known difference of the line's relation; ceres's
+    glue takes it (its first dot from line 0's last lock, `first_enter`;
+    the glue's mode 3 and HBlank on the line's clock, `lineClock`, ceres's
+    clock less its lead to the line end's resync), the netlist's mode 3
+    from `167` and its length's budget two dots on are next.
   - On the real lines: `DmgLineInst.lean` builds the three structures on
     the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
     (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the

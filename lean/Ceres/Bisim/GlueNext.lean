@@ -85,7 +85,7 @@ theorem loop_of_sleep {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
 
 /-- Whether the PPU is at the loop's first dot is decided. -/
 theorem first_dot_ok (c : ppu.Ppu) : ∃ b, first_dot c = ok b := by
-  unfold first_dot
+  unfold first_dot starts_loop
   split <;> simp [ppu.display.pos, core.num.I8.cast_unsigned]
 
 /-- The PPU with its state set to its own: the PPU (as Aeneas rebuilds it
@@ -161,7 +161,7 @@ longest. -/
 theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
     WyMatched c ints ∨
     ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
-      registers c = ok regs ∧ (first = true ↔ c.pace.state = .Mode3Start) ∧
+      registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ scan.line_of c' = scan.line_of c ∧
       OamKept c c' ∧
@@ -186,31 +186,42 @@ theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
     (hw : ppu.display.background.relation.length.within_budget l r = ok true)
     (h7 : r.val ≤ 7) : unit_start_from c = ok true :=
   next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
-    (ceres_core.mode3.budget_cfl kL hr hw h7)
+    (ceres_core.mode3.le_longest (ceres_core.mode3.budget_cfl kL hr hw h7))
 
-/-- Where `ticked` holds of a half dot within the line, the LCD timing's
-clock is at it. -/
-theorem ticked_eq {d : ppu.Ppu} {x : I32} (h : ticked d x = ok true) (h0 : 0 ≤ x.val)
-    (h1 : x.val < 912) : d.core.d.timing.h = x := by
-  unfold ticked at h
+/-- The line's clock as Rust computes it (`line_clock`) is `lineClock`. -/
+theorem line_clock_val {p : ppu.Ppu} {x : I32} (h : line_clock p = ok x) :
+    x.val = lineClock p := by
+  unfold line_clock at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.display.timing.LcdTiming.position,
-    bind_ok, ppu.display.LINE_LENGTH,
+    bind_ok] at h
+  obtain ⟨i, hi, h⟩ := bind_eq_ok h
+  have vi := clock_lead_val hi
+  have vh := ceres_core.mode3.i32_sub_val h
+  unfold lineClock
+  omega
+
+/-- Where `ticked` holds of a half dot within the line, the line's clock
+(`lineClock`) is at it. -/
+theorem ticked_eq {d : ppu.Ppu} {x : I32} (h : ticked d x = ok true) (h0 : 0 ≤ x.val)
+    (h1 : x.val < 912) : lineClock d = x.val := by
+  unfold ticked at h
+  simp only [ppu.display.LINE_LENGTH,
     ceres_core.mode3.i32_mul_eq (x := 2#i32) (y := 456#i32) (z := 912#i32) (by simp)] at h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok h
+  simp only [bind_ok] at h
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
   obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
     (IScalar.rem_spec x (y := 912#i32) (by simp))
   rw [hr] at hz
   obtain rfl := Result.ok_injective hz
   simp only [Result.ok.injEq, decide_eq_true_eq] at h
-  rw [h]
-  apply IScalar.eq_of_val_eq
-  rw [hzv, Int.tmod_eq_emod_of_nonneg h0]
+  rw [← line_clock_val hc, h, hzv, Int.tmod_eq_emod_of_nonneg h0]
   exact Int.emod_eq_of_lt h0 (by simpa using h1)
 
 /-- The PPU's dot once the loop has drawn the line runs, and leaves HBlank's
 next dot as the HBlank glue takes it (`hblank_at`), or, on the last visible
 line, as VBlank's does (`vblank_at`); the line drawn and OAM's byte `k` as
-they were, and the LCD timing's clock two half dots on. -/
+they were, and the line's clock (`lineClock`) two half dots on. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints k) :
     ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
@@ -218,13 +229,11 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
       oam_byte c' k = oam_byte c k ∧
-      (0 ≤ c.core.d.timing.h.val → c.core.d.timing.h.val ≤ 909 →
-        c'.core.d.timing.h.val = c.core.d.timing.h.val + 2) := by
+      (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨c1, h1⟩ := kD.1 c ints k h
   unfold drawn_start_agrees at h1
   obtain ⟨was, hwas, h1⟩ := bind_eq_ok h1
-  obtain ⟨pc, hpc, h1⟩ := bind_eq_ok h1
-  obtain ⟨cp, hcp, h1⟩ := bind_eq_ok h1
+  obtain ⟨clk, hclk, h1⟩ := bind_eq_ok h1
   obtain ⟨⟨runs, d1, i1⟩, hu1, h1⟩ := bind_eq_ok h1
   obtain ⟨t1, ht1, h1⟩ := bind_eq_ok h1
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
@@ -232,34 +241,20 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
   obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
   obtain ⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, -⟩ := h1
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
-  subst hpc
-  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
-  subst hcp
   obtain ⟨c2, h2⟩ := kD.2.1 d1 i1 k hb2
   unfold drawn_machine_agrees at h2
   obtain ⟨was2, hwas2, h2⟩ := bind_eq_ok h2
-  obtain ⟨pc2, hpc2, h2⟩ := bind_eq_ok h2
-  obtain ⟨cp2, hcp2, h2⟩ := bind_eq_ok h2
+  obtain ⟨clk2, hclk2, h2⟩ := bind_eq_ok h2
   obtain ⟨⟨d2, i2⟩, hst, h2⟩ := bind_eq_ok h2
   obtain ⟨b3, hb3, h2⟩ := bind_eq_ok h2
   obtain ⟨b4, hb4, h2⟩ := bind_eq_ok h2
   obtain ⟨b5, hb5, h2⟩ := bind_eq_ok h2
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h2
   obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, -⟩ := h2
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc2
-  subst hpc2
-  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp2
-  subst hcp2
   obtain ⟨c3, h3⟩ := kD.2.2 d2 i2 k hb3
   unfold drawn_rest_agrees at h3
   obtain ⟨was3, hwas3, h3⟩ := bind_eq_ok h3
-  obtain ⟨pc3, hpc3, h3⟩ := bind_eq_ok h3
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc3
-  subst hpc3
-  obtain ⟨cp3, hcp3, h3⟩ := bind_eq_ok h3
-  simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp3
-  subst hcp3
+  obtain ⟨clk3, hclk3, h3⟩ := bind_eq_ok h3
   obtain ⟨d3, he1, h3⟩ := bind_eq_ok h3
   obtain ⟨⟨runs2, d4, i4⟩, hu2, h3⟩ := bind_eq_ok h3
   obtain ⟨d5, he2, h3⟩ := bind_eq_ok h3
@@ -294,18 +289,18 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
   · exact (keeps_of hwas3 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
   · exact (keeps_of hwas3 hb8).2.trans ((keeps_of hwas2 hb5).2.trans (keeps_of hwas hb1).2)
   · intro h0 h909
-    dsimp only at hb4 ht3 ht1
-    have v1 : t1.val = c.core.d.timing.h.val + 1 := by
+    have v0 := line_clock_val hclk
+    have v1 : t1.val = clk.val + 1 := by
       have := ceres_core.mode3.i32_add_val ht1
       simpa using this
     have e1 := ticked_eq hb (by omega) (by omega)
-    rw [e1] at hb4
+    have v2 := line_clock_val hclk2
     have e2 := ticked_eq hb4 (by omega) (by omega)
-    rw [e2] at ht3
-    have v3 : t3.val = t1.val + 1 := by
+    have v3c := line_clock_val hclk3
+    have v3 : t3.val = clk3.val + 1 := by
       have := ceres_core.mode3.i32_add_val ht3
       simpa using this
-    rw [ticked_eq hb7 (by omega) (by omega)]
+    have e3 := ticked_eq hb7 (by omega) (by omega)
     omega
 
 /-- The PPU's dot once the loop has drawn the line (`drawn_dot_at`), the line
@@ -316,8 +311,7 @@ theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (i
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
-      (0 ≤ c.core.d.timing.h.val → c.core.d.timing.h.val ≤ 909 →
-        c'.core.d.timing.h.val = c.core.d.timing.h.val + 2) := by
+      (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨c', ints', hd, hn, hl, -, ht⟩ := drawn_dot_at kD h ints 0#u8
   refine ⟨c', ints', hd, hn, hl, oam_kept_each Prod.fst hd fun k => ?_, ht⟩
   obtain ⟨c'', ints'', hd', -, -, hk, -⟩ := drawn_dot_at kD h ints k
@@ -333,10 +327,10 @@ theorem drawn_from_of {c : ppu.Ppu} (hd : dot_done c = ok true)
     drawn_from c = ok true := by
   obtain ⟨hf, -, hh, hck, her⟩ := dot_done_parts hd
   have her := her hs
-  have hl : in_line c 443#i32 = ok true := by
+  have hl : in_line c 445#i32 = ok true := by
     unfold in_line
     simp [hf]
-    exact hcut
+    scalar_tac
   have hlr : ppu.display.glue.scan.line_ready c = ok true := by
     unfold ppu.display.glue.scan.line_ready
     simp [her, hib, hbf]

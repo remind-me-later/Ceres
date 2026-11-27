@@ -27,8 +27,8 @@ use {
         drawn_start_agrees, first_dot,
         hblank::{hblank_agrees, hblank_from},
         lcd::{
-            first_agrees, first_excludes, first_from, lcd_off_agrees, lcd_off_from, lcd_on_agrees,
-            lcd_on_from,
+            first_agrees, first_enters, first_excludes, first_from, lcd_off_agrees, lcd_off_from,
+            lcd_on_agrees, lcd_on_from,
         },
         machine_agrees, machine_from,
         scan::{
@@ -278,15 +278,16 @@ hook_stubs! {
     }
 }
 
-/// The state machine's step in the loop's first dot, WY matched in the
-/// frame or not (the window armed or off): split in two to fit Kani's
+/// The state machine's step in the loop's first dot from `state` (the
+/// scan's last sleep, or line 0's last lock, `starts_loop`), WY matched in
+/// the frame or not (the window armed or off): split in two to fit Kani's
 /// memory.
-fn machine_start(wy_triggered: bool) {
+fn machine_start(state: State, wy_triggered: bool) {
     let mut ppu = any_dmg();
     // As `first_dot` takes them, but set: CBMC takes an assumed value for
     // no constant, and would run every state's arm of the state machine,
     // and mode 3's loop from every step.
-    ppu.pace.state = State::Mode3Start;
+    ppu.pace.state = state;
     ppu.pace.wait = 1;
     ppu.pace.window.wx_166_carry = false;
     ppu.pace.window.no_pixel_insertion_glitch = false;
@@ -312,7 +313,7 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_start_off() {
-        machine_start(false);
+        machine_start(State::Mode3Start, false);
     }
 }
 
@@ -326,7 +327,37 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_start_armed() {
-        machine_start(true);
+        machine_start(State::Mode3Start, true);
+    }
+}
+
+hook_stubs! {
+    /// Line 0's first dot after the LCD is turned on, from its last lock,
+    /// the window off.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @assumes glue-memories-through-hooks
+    // @assumes glue-stubs-cover-hooks
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_first_line_off() {
+        machine_start(State::FirstLineVramLock, false);
+    }
+}
+
+hook_stubs! {
+    /// Line 0's first dot after the LCD is turned on, from its last lock,
+    /// the window armed.
+    // @assumes dmg-lines-not-cut
+    // @assumes mode3-hooks-keep-pace
+    // @assumes glue-memories-through-hooks
+    // @assumes glue-stubs-cover-hooks
+    // @discharges mode3-pace-is-the-loops
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_machine_first_line_armed() {
+        machine_start(State::FirstLineVramLock, true);
     }
 }
 
@@ -1013,4 +1044,18 @@ fn glue_first_excludes() {
     let ppu = any_scan_dmg();
     kani::cover!(first_from(&ppu), "a dot of line 0");
     assert!(first_excludes(&ppu));
+}
+
+/// Line 0's mode 3 loop's first dot (`lcd::first_enters`): from its last
+/// lock, the mode 3 glue's first dot's start.
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_first_enters() {
+    let mut ppu = any_scan_dmg();
+    // As line 0's dot 84 has them, set: CBMC would otherwise run every
+    // state's arm.
+    ppu.pace.state = State::FirstLineVramLock;
+    ppu.pace.wait = 1;
+    kani::cover!(super::lcd::first_at(&ppu), "line 0's dot 84");
+    assert!(first_enters(&ppu), "line 0's loop starts elsewhere");
 }

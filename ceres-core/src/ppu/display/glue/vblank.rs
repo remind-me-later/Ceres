@@ -32,7 +32,7 @@ use {
     super::{
         Kept,
         hblank::{ends_line, hblank_at, hblank_line_at},
-        keeps, kept_of,
+        keeps, kept_of, line_clock,
         scan::frame_ok,
         ticked,
     },
@@ -101,6 +101,8 @@ pub(crate) fn vblank_at(dmg: &Ppu) -> bool {
     (pace.cfl == 0)
         & (line >= first)
         & (line <= last)
+        // Past line 0 the clock is the line's length's (`clock_lead`).
+        & dmg.d.line_clock_valid
         & (dmg.d.timing.position().half_dot == at)
         & !dmg.d.half_dot
 }
@@ -124,7 +126,7 @@ const fn next_ly(ly: u8) -> u8 {
 /// `NextLine`, `VBlankLineEnd`, `FrameEnd`), and OAM as it was (`Kept`).
 pub(crate) fn vblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let starts = matches!(dmg.pace.state, State::FrameEnd) & (dmg.pace.wait == 1);
-    let clock = dmg.d.timing.position().half_dot;
+    let clock = line_clock(&dmg);
     let was = kept_of(&dmg, k);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);

@@ -10,9 +10,11 @@
 //! start follows, `NextLine` at -15, `LineOamWriteLock` at -11, `LineLy`
 //! at -9, `OamScanStart` at -7, and the search's first wait at -5, before
 //! its first read at -3. Between dots the LCD timing's clock is the next
-//! run's, less the dots slept to it (`hblank_at`). A dot of these
-//! (`hblank_agrees`, the PPU's two units) leaves the next dot's start, and
-//! the last the scan's first read with the model at its start
+//! run's, less the dots slept to it (`hblank_at`): the line's clock
+//! (`line_clock`), which on line 0 after the LCD is turned on is the clock
+//! less the two half dots it runs ahead up to `LineEnd`'s resync. A dot of
+//! these (`hblank_agrees`, the PPU's two units) leaves the next dot's start,
+//! and the last the scan's first read with the model at its start
 //! (`model_start`). What the line holds ready for mode 3 (`line_ready`)
 //! these dots keep, as the scan's frame has it (`scan_frame`); that the
 //! dot ending mode 3 leaves it is mode 3's relation's to give.
@@ -34,7 +36,7 @@
 
 use {
     super::{
-        Kept, LONGEST_LINE, keeps, kept_of,
+        Kept, LONGEST_LINE, keeps, kept_of, line_clock,
         scan::{scan_at, scan_frame},
         ticked,
     },
@@ -112,20 +114,29 @@ pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
     // The search's first wait: its index and list at their start.
     let lead = matches!(pace.state, State::OamScanObject);
     let lead_ok = !lead | ((pace.wait == 2) & (pace.objs.index == 0) & (pace.objs.count == 0));
+    // On line 0 after the LCD is turned on, the clock runs ahead up to
+    // `LineEnd`'s resync (`clock_lead`); from there it is the line's.
+    let resynced = !matches!(
+        pace.state,
+        State::HBlankHdma | State::HBlankPalettesUnlock | State::LineEnd
+    );
+    let ahead_ok = dmg.d.line_clock_valid | (!resynced & (dmg.d.current_line == 0));
+    let at = run - 2 * (pace.wait - 1);
     // `line_start` (`NextLine`'s) leaves no size change for the scan.
     let no_size_change = match pace.objs.size_change {
         Some(_) => false,
         None => true,
     };
     (run >= 0)
-        & (run - 2 * (pace.wait - 1) >= 0)
-        & (dmg.d.timing.position().half_dot == run - 2 * (pace.wait - 1))
+        & (at >= 0)
+        & (line_clock(dmg) == at)
+        & ahead_ok
         & cfl_ok
         & line_ok
         & lead_ok
         & (ending | no_size_change)
         // The next line's from `NextLine`'s run on, which runs at `LINE_H - 16`.
-        & (ending | (dmg.d.timing.position().half_dot >= LINE_H - 14))
+        & (ending | (line_clock(dmg) >= LINE_H - 14))
         & !dmg.d.half_dot
 }
 
@@ -161,12 +172,13 @@ pub(crate) const fn ends_line(state: State) -> bool {
 /// A dot from mode 3's end to the scan's first read, the PPU's two units
 /// (`run_display`): it leaves the next dot's start, or, from the search's
 /// first wait, the scan's first read, the model at its start; the LCD
-/// timing's clock two half dots on, OAM's Y latch, which the scan's model
-/// starts from (`model_start`), held, the line the next one once `NextLine`
-/// has run, and OAM as it was (`Kept`).
+/// timing's clock two half dots on (the line's, `line_clock`: on line 0
+/// after the LCD is turned on, `LineEnd`'s resync drops its lead), OAM's Y
+/// latch, which the scan's model starts from (`model_start`), held, the line
+/// the next one once `NextLine` has run, and OAM as it was (`Kept`).
 pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
-    let clock = dmg.d.timing.position().half_dot;
+    let clock = line_clock(&dmg);
     let latch = dmg.d.oam_latches.y;
     let was = kept_of(&dmg, k);
     let ending = ends_line(dmg.pace.state);

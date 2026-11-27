@@ -150,8 +150,10 @@ pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
     on_line(dmg, kept.line) & (oam_byte(dmg, k) == kept.byte)
 }
 
-/// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`).
-pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART;
+/// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`): the
+/// longest loop restarted seven times, and the two dots more line 0 after the
+/// LCD is turned on counts as its loop starts (`lcd::first_cfl`).
+pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART + 2;
 
 /// The longest sleep of the loop: an object's fetch as the window starts.
 pub(crate) const MOST_SLEPT: i32 = 12;
@@ -300,11 +302,19 @@ pub(crate) const fn in_loop(pace: &Pace) -> bool {
     }
 }
 
-/// The loop's first dot, from the scan's last sleep, the window flags
-/// `mode3_start` resets reset, and ceres as the start's relation holds it.
+/// The states whose step starts mode 3's loop (`Ppu::mode3_start`): the
+/// scan's last sleep, or, on line 0 after the LCD is turned on, its last
+/// lock's, whose resets of the window's WX flags `first_dot` has done.
+pub(crate) const fn starts_loop(state: State) -> bool {
+    matches!(state, State::Mode3Start | State::FirstLineVramLock)
+}
+
+/// The loop's first dot, from the scan's last sleep (or line 0's last
+/// lock, `starts_loop`), the window flags `mode3_start` resets reset, and
+/// ceres as the start's relation holds it.
 pub(crate) const fn first_dot(dmg: &Ppu) -> bool {
     let w = &dmg.pace.window;
-    matches!(dmg.pace.state, State::Mode3Start)
+    starts_loop(dmg.pace.state)
         & (dmg.pace.wait == 1)
         & (dmg.pace.bg.position == super::pos(-16))
         & !dmg.pace.bg.insert_blank
@@ -488,7 +498,7 @@ pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool
     let before = dmg.d.fetcher.clone();
     let regs = registers(&dmg);
     let cfl = dmg.pace.cfl;
-    let first = matches!(dmg.pace.state, State::Mode3Start);
+    let first = starts_loop(dmg.pace.state);
     dmg.step_state_machine(&mut ints);
     let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
@@ -565,20 +575,20 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
 /// timing's clock a half dot on.
 pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
-    let clock = dmg.d.timing.position().half_dot;
+    let clock = line_clock(&dmg);
     let runs = dmg.unit_start(&mut ints);
     let kept = ticked(&dmg, clock + 1) & keeps(&dmg, was, k);
     (runs & drawn_machine_from(&dmg) & kept, dmg)
 }
 
-/// The LCD timing's clock at `half_dot`, past the line's end the next
-/// line's.
+/// The line's clock (`line_clock`) at `half_dot`, past the line's end the
+/// next line's.
 #[expect(
     clippy::modulo_arithmetic,
     reason = "Aeneas takes no `rem_euclid`; the clock is 0 to 913"
 )]
 pub(crate) fn ticked(dmg: &Ppu, half_dot: i32) -> bool {
-    dmg.d.timing.position().half_dot == half_dot % (2 * LINE_LENGTH)
+    line_clock(dmg) == half_dot % (2 * LINE_LENGTH)
 }
 
 /// What `HBlankStart`'s step starts from: the dot's first unit run.
@@ -595,7 +605,7 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
 /// timing's clock where it was.
 pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
-    let clock = dmg.d.timing.position().half_dot;
+    let clock = line_clock(&dmg);
     dmg.step_state_machine(&mut ints);
     (
         drawn_rest_from(&dmg) & ticked(&dmg, clock) & keeps(&dmg, was, k),
@@ -621,7 +631,7 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 /// timing's clock a half dot on.
 pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
-    let clock = dmg.d.timing.position().half_dot;
+    let clock = line_clock(&dmg);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
@@ -636,11 +646,35 @@ pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (b
     )
 }
 
+/// How far the LCD timing's clock runs ahead of the line's length: two
+/// half dots on line 0 after the LCD is turned on, whose clock starts with
+/// the write (`Ppu::timing_lcd_on`) a dot before the line's length counts
+/// from, up to its line end's resync (`LineEnd`, `Ppu::timing_line_end`),
+/// where the PPU's line clock becomes valid (`line_clock_valid`); none on
+/// any other line.
+pub(crate) fn clock_lead(dmg: &Ppu) -> i32 {
+    if dmg.d.line_clock_valid { 0 } else { 2 }
+}
+
+/// The LCD timing's clock as the line's length has it: less its lead on
+/// line 0 after the LCD is turned on (`clock_lead`), so that the resync at
+/// that line's end (`LineEnd`) steps it as any other dot does.
+pub(crate) fn line_clock(dmg: &Ppu) -> i32 {
+    dmg.d.timing.position().half_dot - clock_lead(dmg)
+}
+
+/// The clock leads only on line 0 (`clock_lead`).
+pub(crate) fn lead_fits(dmg: &Ppu) -> bool {
+    dmg.d.line_clock_valid | (dmg.d.current_line == 0)
+}
+
 /// The LCD timing's clock where the line's length puts it: the state
 /// machine runs next at the dot from `2 cfl - 16` (a half dot behind the
 /// scan model's half dot, `scan::timing_at`), its sleep `wait` dots to
 /// it, counted from this dot before its step and from the next after it
-/// (`ran`), and in the dot's second half a half dot on.
+/// (`ran`), and in the dot's second half a half dot on: the line's clock
+/// (`line_clock`), the clock but its lead on line 0 after the LCD is
+/// turned on.
 #[expect(
     clippy::cast_lossless,
     reason = "Aeneas (lean/) takes a bool's `as`, not `From`"
@@ -652,5 +686,9 @@ pub(crate) fn clock_at(dmg: &Ppu, ran: bool) -> bool {
     }
     let slept = if ran { pace.wait } else { pace.wait - 1 };
     let half = dmg.d.half_dot as i32;
-    dmg.d.timing.position().half_dot == 2 * pace.cfl - 16 - 2 * slept + half
+    // The lead on the line's side: the clock is any where the harnesses
+    // assume this, and taking the lead from it could overflow.
+    lead_fits(dmg)
+        & (dmg.d.timing.position().half_dot
+            == 2 * pace.cfl - 16 - 2 * slept + half + clock_lead(dmg))
 }

@@ -309,6 +309,12 @@ theorem rl_odd {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c)
   · exact hr.2.1.2.1
   · exact hr.2.1.2.1
 
+/-- Mode 3's states as the line's relation has them (`m3State`) are the
+exclusion's (`mode3_states`). -/
+theorem mode3_states_of {st : ppu.display.state.State} (h : m3State st = true) :
+    ppu.display.glue.lcd.mode3_states st = ok true := by
+  cases st <;> simp_all [m3State, ppu.display.glue.lcd.mode3_states]
+
 /-- In the line's phases, ceres's PPU is not at line 0's dots before mode
 3's loop. -/
 theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull}
@@ -321,12 +327,8 @@ theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inl h)))
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inr (Or.inl h))))
     · exact first_excl kX (Or.inl (scan_glue_state (h := c.mh) (Or.inr (Or.inr h))))
-  · obtain ⟨-, -, -, -, -, hst, -⟩ := hr.2.2
-    exact first_excl kX (Or.inr (Or.inl (hst hr.2.1.2).1))
-  · obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hr.2.2
-    by_cases h163 : n.h.val = 163
-    · exact first_excl kX (Or.inr (Or.inl (hst h163).1))
-    · exact first_excl kX (Or.inr (Or.inl (hinv h163).1))
+  · exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1)))
+  · exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1)))
   · obtain ⟨-, -, -, h, -⟩ := hr
     exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
   · obtain ⟨-, -, -, h, -⟩ := hr

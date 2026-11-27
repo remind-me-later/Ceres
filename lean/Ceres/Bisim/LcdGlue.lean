@@ -321,12 +321,12 @@ theorem off_dot_rest (k : KaniOff) {net pipe h pat first second} (hodd : h.val %
 /-- What Kani's `glue_first_excludes` proves. -/
 def KaniFirstExcl : Prop := ∀ ppu, first_excludes ppu = ok true
 
-/-- In the scan's glue's states, or where mode 3's, HBlank's or VBlank's
+/-- In the scan's glue's states or mode 3's, or where HBlank's or VBlank's
 glue takes it, the PPU is not at line 0's dots before mode 3's loop. -/
 theorem first_excl (k : KaniFirstExcl) {p : ppu.Ppu}
     (ho : (p.pace.state = .OamScanObject ∨ p.pace.state = .Mode3Start ∨
-      p.pace.state = .Mode3PalettesLock) ∨ dot_done p = ok true ∨ hblank_at p = ok true ∨
-      vblank_at p = ok true) :
+      p.pace.state = .Mode3PalettesLock) ∨ mode3_states p.pace.state = ok true ∨
+      hblank_at p = ok true ∨ vblank_at p = ok true) :
     first_from p ≠ ok true := by
   intro hf
   have h0 := k p
@@ -362,19 +362,6 @@ theorem scan_pace_state {p : ppu.Ppu} {c h} (hs : scan_pace p c h = ok true) :
   subst hb
   cases hst : p.pace.state <;> simp [hst] at hsb ⊢
 
-/-- The scan's tail's glue holds the PPU in `Mode3Start` or
-`Mode3PalettesLock`. -/
-theorem tail_pace_state {p : ppu.Ppu} {c h} (hs : tail_pace p c h = ok true) :
-    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
-  unfold tail_pace at hs
-  obtain ⟨st, hst, hs⟩ := bind_eq_ok hs
-  obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
-  repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)
-  simp only [Result.ok.injEq, Bool.and_eq_true] at hs
-  have hb : st = true := by tauto
-  subst hb
-  split at hst <;> (cases hs' : p.pace.state <;> simp [hs'] at hst ⊢)
-
 theorem scan_at_state {p : ppu.Ppu} {c h} (hs : scan_at p c h = ok true) :
     p.pace.state = .OamScanObject := by
   unfold scan_at at hs
@@ -388,22 +375,6 @@ theorem scan_at_state {p : ppu.Ppu} {c h} (hs : scan_at p c h = ok true) :
     have : b1 = true := by tauto
     subst this
     exact scan_pace_state hb1
-
-theorem tail_at_state {p : ppu.Ppu} {c h} (ht : tail_at p c h = ok true) :
-    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
-  unfold tail_at at ht
-  split at ht
-  · simp at ht
-  obtain ⟨b, -, ht'⟩ := bind_eq_ok ht
-  cases b
-  · simp at ht'
-  · simp only [↓reduceIte] at ht'
-    obtain ⟨b1, hb1, ht'⟩ := bind_eq_ok ht'
-    repeat (obtain ⟨_, -, ht'⟩ := bind_eq_ok ht')
-    simp only [Result.ok.injEq, Bool.and_eq_true] at ht'
-    have : b1 = true := by tauto
-    subst this
-    exact tail_pace_state hb1
 
 /-- The scan's glue holds the PPU in the scan's glue's states. -/
 theorem scan_glue_state {p : ppu.Ppu} {c h}
@@ -431,5 +402,19 @@ theorem first_at_frame {p : ppu.Ppu} (h : first_at p = ok true) : frame_ok p = o
   cases b
   · simp at h'
   · exact hb
+
+/-- What Kani's `glue_first_enters` proves. -/
+def KaniFirstEnter : Prop := ∀ ppu, first_enters ppu = ok true
+
+/-- Line 0's dot 84, where its last lock runs and mode 3's loop starts, is
+the mode 3 glue's first dot's start (`unit_start_from`), the clock two half
+dots ahead of the line's length. -/
+theorem first_enter (k : KaniFirstEnter) {p : ppu.Ppu} (h : first_at p = ok true)
+    (hd : first_dot_of p = ok 84#i32) : ppu.display.glue.unit_start_from p = ok true := by
+  have h0 := k p
+  unfold first_enters at h0
+  simp only [h, hd, bind_ok, ppu.display.MODE2_LENGTH,
+    ceres_core.mode3.i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp)] at h0
+  simpa using h0
 
 end ceres_core.glue

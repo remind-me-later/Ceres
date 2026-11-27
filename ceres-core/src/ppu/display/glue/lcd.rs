@@ -23,10 +23,11 @@
 
 use {
     super::{
-        Kept, dot_done,
+        Kept,
         hblank::hblank_at,
         keeps, kept_of,
         scan::{frame_ok, line_ready},
+        unit_start_from,
         vblank::vblank_at,
     },
     crate::{
@@ -52,7 +53,8 @@ pub(crate) fn lcd_off_from(dmg: &Ppu) -> bool {
 }
 
 /// The PPU with the LCD off, as turning it off leaves it: its state machine
-/// at `LcdOn`, not sleeping, on line 0, which turning the LCD on starts
+/// at `LcdOn`, not sleeping, on line 0, its line clock not valid (the clock
+/// to run ahead on line 0, `clock_lead`), which turning the LCD on starts
 /// from; and what the glue's frame takes of it that the LCD off keeps (the
 /// line ready, `line_ready`; no DMA nor HDMA; no line 153 compare).
 pub(crate) fn off_at(dmg: &Ppu) -> bool {
@@ -62,6 +64,7 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & matches!(dmg.pace.state, State::LcdOn)
         & (dmg.pace.wait == 0)
         & (dmg.d.current_line == 0)
+        & !dmg.d.line_clock_valid
         & !dmg.d.line153_compare_pending
         & !bus.oam_ppu_blocked
         & matches!(bus.dma_phase, DmaPhase::Idle)
@@ -131,7 +134,9 @@ pub(crate) const fn first_dot_of(dmg: &Ppu) -> i32 {
 /// the line's length it holds, its sleep within the most it takes, and the
 /// LCD timing's clock where that dot puts it, two half dots a dot from the
 /// write (`2 * first_dot_of`): a dot ahead of the netlist's, whose reset
-/// falls a dot after the write lands (`mapping-lcd-switch-dot`).
+/// falls a dot after the write lands (`mapping-lcd-switch-dot`); the line
+/// clock not valid up to the line's end (`clock_lead`); no objects found once
+/// `FirstLineMode3` has run.
 pub(crate) fn first_at(dmg: &Ppu) -> bool {
     if !frame_ok(dmg) {
         return false;
@@ -142,7 +147,13 @@ pub(crate) fn first_at(dmg: &Ppu) -> bool {
         return false;
     }
     (dmg.d.current_line == 0)
+        & !dmg.d.line_clock_valid
         & (pace.cfl == first_cfl(pace.state))
+        // `FirstLineMode3`'s run clears the objects found (none: no scan).
+        & (!matches!(
+            pace.state,
+            State::FirstLinePalettesLock | State::FirstLineVramLock
+        ) | ((pace.objs.count == 0) & (pace.objs.found == 0)))
         & (dmg.d.timing.position().half_dot == 2 * first_dot_of(dmg))
         & !dmg.d.half_dot
 }
@@ -163,6 +174,17 @@ pub(crate) fn first_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, 
     dmg.run_display(&mut ints);
     let ok = first_at(&dmg) & (first_dot_of(&dmg) == dot + 1) & keeps(&dmg, was, k);
     (ok, dmg)
+}
+
+/// Mode 3's loop's first dot on line 0 (`84`), where line 0's last lock
+/// runs (`FirstLineVramLock`), is the mode 3 glue's first dot's start
+/// (`unit_start_from`, with `first_dot`), the clock two half dots ahead of
+/// the line's length (`clock_lead`).
+pub(crate) fn first_enters(dmg: &Ppu) -> bool {
+    if !(first_at(dmg) & (first_dot_of(dmg) == MODE2_LENGTH + 4)) {
+        return true;
+    }
+    unit_start_from(dmg)
 }
 
 /// What turning the LCD on starts from: the LCD off (`off_at`).
@@ -191,10 +213,28 @@ const fn scan_states(state: State) -> bool {
     )
 }
 
+/// Mode 3's states, the line drawn's (`HBlankStart`) with them: where mode 3's
+/// glue takes the PPU.
+const fn mode3_states(state: State) -> bool {
+    matches!(
+        state,
+        State::Mode3Start
+            | State::Mode3Pixel
+            | State::Mode3ObjectWait
+            | State::Mode3ObjectFetch
+            | State::Mode3ObjectHigh
+            | State::Mode3WindowDelay
+            | State::Mode3ObjectAttributes
+            | State::Mode3ObjectLow
+            | State::HBlankStart
+    )
+}
+
 /// Line 0's dots before mode 3's loop are no other phase's: no PPU at one
-/// (`first_from`) is in the scan's glue's states, or where mode 3's glue
-/// (`dot_done`), HBlank's (`hblank_at`) or VBlank's (`vblank_at`) takes it.
+/// (`first_from`) is in the scan's glue's states or mode 3's, or where
+/// HBlank's glue (`hblank_at`) or VBlank's (`vblank_at`) takes it.
 pub(crate) fn first_excludes(dmg: &Ppu) -> bool {
-    let other = scan_states(dmg.pace.state) | dot_done(dmg) | hblank_at(dmg) | vblank_at(dmg);
+    let state = dmg.pace.state;
+    let other = scan_states(state) | mode3_states(state) | hblank_at(dmg) | vblank_at(dmg);
     !(first_from(dmg) & other)
 }

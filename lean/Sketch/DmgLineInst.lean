@@ -220,12 +220,14 @@ theorem line_end_side {side : NetSide}
   subst h1 h2 h3 h4 h5 h6 h7
   exact ⟨rfl, h8⟩
 
-/-- Where a dot left it (`clock_at`, between two units), the LCD timing's
-clock is two half dots per dot of the line, from mode 3's start. -/
+/-- Where a dot left it (`clock_at`, between two units), the (`lineClock`, the clock less its lead on line 0 after the LCD
+is turned on, which only line 0 has) is two half dots per dot of the line,
+from mode 3's start. -/
 theorem clock_val {c : ppu.Ppu} (h : ppu.display.glue.clock_at c false = ok true)
     (hh : c.core.d.half_dot = false) :
-    c.core.d.timing.h.val = 2 * (c.pace.cfl.val - c.pace.wait.val) - 14 ∧
-      0 ≤ c.pace.wait.val ∧ c.pace.cfl.val ≤ 456 := by
+    ceres_core.glue.lineClock c = 2 * (c.pace.cfl.val - c.pace.wait.val) - 14 ∧
+      0 ≤ c.pace.wait.val ∧ c.pace.cfl.val ≤ 456 ∧
+      (c.core.d.line_clock_valid = true ∨ c.core.d.current_line = 0#u8) := by
   unfold ppu.display.glue.clock_at at h
   split at h
   · simp at h
@@ -238,6 +240,7 @@ theorem clock_val {c : ppu.Ppu} (h : ppu.display.glue.clock_at c false = ok true
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
   obtain ⟨half, hhalf, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨cp, hcp, h⟩ := bind_eq_ok h
   simp only [ppu.display.timing.LcdTiming.position, Result.ok.injEq] at hcp
   subst hcp
@@ -246,7 +249,14 @@ theorem clock_val {c : ppu.Ppu} (h : ppu.display.glue.clock_at c false = ok true
   obtain ⟨i2, hi2, h⟩ := bind_eq_ok h
   obtain ⟨i3, hi3, h⟩ := bind_eq_ok h
   obtain ⟨i4, hi4, h⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq, decide_eq_true_eq] at h
+  obtain ⟨i5, hi5, h⟩ := bind_eq_ok h
+  obtain ⟨i6, hi6, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨hbt, hcl⟩ := h
+  rw [hbt] at hb
+  have hfit : c.core.d.line_clock_valid = true ∨ c.core.d.current_line = 0#u8 := by
+    unfold ppu.display.glue.lead_fits at hb
+    simpa [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref] using hb
   rw [hh] at hhalf
   have vh : half.val = 0 := by
     simp only [lift, Result.ok.injEq] at hhalf
@@ -258,12 +268,15 @@ theorem clock_val {c : ppu.Ppu} (h : ppu.display.glue.clock_at c false = ok true
   have vi2 := ceres_core.mode3.i32_mul_val hi2
   have vi3 := ceres_core.mode3.i32_sub_val hi3
   have vi4 := ceres_core.mode3.i32_add_val hi4
+  have vi5 := ceres_core.glue.clock_lead_val hi5
+  have vi6 := ceres_core.mode3.i32_add_val hi6
   have b1 : 0 ≤ c.pace.cfl.val := by scalar_tac
   have b2 : c.pace.cfl.val ≤ 456 := by scalar_tac
   have b3 : 0 ≤ c.pace.wait.val := by scalar_tac
-  simp at vs vi vi1 vi2 vi3 vi4
-  refine ⟨?_, by omega, by omega⟩
-  rw [h]
+  simp at vs vi vi1 vi2 vi3 vi4 vi6
+  refine ⟨?_, by omega, by omega, hfit⟩
+  unfold ceres_core.glue.lineClock
+  rw [hcl]
   omega
 
 /-! ### The relation -/
@@ -277,9 +290,9 @@ the scan's through its reads (`scan_at`), the tail's (`tail_from`), and,
 the scan's last edge run, mode 3's start (`mode3_start_at`), the loop the
 PPU holds beside it. -/
 def ScanPpu (c : CerFull) : Prop :=
-  (c.mh.val = -7 ∧ hblank_at c.ppu = ok true ∧ c.ppu.core.d.timing.h.val = 904 ∧
+  (c.mh.val = -7 ∧ hblank_at c.ppu = ok true ∧ ceres_core.glue.lineClock c.ppu = 904 ∧
     c.model = modelStart c.ppu) ∨
-  (c.mh.val = -5 ∧ hblank_at c.ppu = ok true ∧ c.ppu.core.d.timing.h.val = 906 ∧
+  (c.mh.val = -5 ∧ hblank_at c.ppu = ok true ∧ ceres_core.glue.lineClock c.ppu = 906 ∧
     c.model = modelStart c.ppu) ∨
   (-3 ≤ c.mh.val ∧ c.mh.val ≤ 151 ∧ scan_at c.ppu c.model c.mh = ok true) ∨
   (153 ≤ c.mh.val ∧ c.mh.val ≤ 161 ∧ tail_from c.ppu c.model c.mh = ok true) ∨
@@ -317,16 +330,17 @@ of ceres's line as `cerMode3` puts it back. -/
 def afterM (c : CerFull) (p : Bool) (t : Mode3Loop) (c' : CerFull) : Prop :=
   ∃ l, c' = cerMode3.put c l ∧ afterC cerMode3 c p t c'
 
-/-- The rest of HBlank's relation: ceres's PPU at HBlank's glue, its clock
-a half dot behind the netlist's, its LY the netlist's but one more once
+/-- The rest of HBlank's relation: ceres's PPU at HBlank's glue, its line's
+clock (`lineClock`: on line 0 after the LCD is turned on, the clock less
+its lead up to the line end's resync) a half dot behind the netlist's, its LY the netlist's but one more once
 `NextLine` ran (from `898`), its objects' height the netlist's; short of
 line 143; OAM's X as in the scan; the netlist's record of the last sprite
 scanned the last. -/
 def HBlankG (n : NetLine) (c : CerFull) : Prop :=
-  c.mh = n.h ∧ hblank_at c.ppu = ok true ∧ c.ppu.core.d.timing.h.val = n.h.val - 1 ∧
+  c.mh = n.h ∧ hblank_at c.ppu = ok true ∧ ceres_core.glue.lineClock c.ppu = n.h.val - 1 ∧
     n.line.ly < 143#u8 ∧
     (∃ L, line_of c.ppu = ok L ∧ L.tall = n.line.tall ∧
-      L.ly.val = n.line.ly.val + (if 898 ≤ c.ppu.core.d.timing.h.val then 1 else 0)) ∧
+      L.ly.val = n.line.ly.val + (if 898 ≤ ceres_core.glue.lineClock c.ppu then 1 else 0)) ∧
     OamXs c.ppu n.oamX ∧ n.side.scanned = 39#u8
 
 /-- The rest of VBlank's relation, from line 143's mode 3 end to line 153's
@@ -339,7 +353,7 @@ def VBlankG (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧
     (ppu.display.glue.vblank.vblank_at c.ppu = ok true ∨
       (n.line.ly.val = 153 ∧ 899 ≤ n.h.val ∧ hblank_at c.ppu = ok true)) ∧
-    c.ppu.core.d.timing.h.val = (n.h.val - 1) % 912 ∧
+    ceres_core.glue.lineClock c.ppu = (n.h.val - 1) % 912 ∧
     (∃ L, line_of c.ppu = ok L ∧ L.tall = n.line.tall ∧
       L.ly = if 899 ≤ n.h.val then nextLy n.line.ly else n.line.ly) ∧
     OamXs c.ppu n.oamX ∧ n.side.scanned = 39#u8
@@ -530,8 +544,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
   obtain ⟨l, hl0, hinv⟩ := mode3_start_inv hm3
   rw [hlp] at hl0
   obtain rfl := Result.ok_injective hl0
-  obtain ⟨hdd, hL, hfd, hcfl, -⟩ := hinv
-  have hstate := first_dot_start hfd
+  obtain ⟨hdd, hL, hfd, hcfl, -, hstate⟩ := hinv
   have hw := first_dot_wait hfd
   obtain ⟨-, hlw, -⟩ := loop_of_sleep hlp
   have hox' := hox.kept hok
@@ -543,7 +556,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega⟩,
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega⟩,
     hmh.trans hst2.symm, by rw [hstate]; rfl, hl'.trans hl, hly, ?_,
-    fun _ => ⟨hdd, hL, hfd, hcfl, hr0⟩, fun h => absurd h163 h, hox', hse,
+    fun _ => ⟨hdd, hL, hfd, hcfl, hr0, hstate⟩, fun h => absurd h163 h, hox', hse,
     by simp only [setOdd, setPipe, setScanSide]; omega,
     by simp only [setOdd, setPipe, setScanSide]; omega, hsc⟩
   simp only [setOdd, setPipe, setScanSide]
@@ -625,9 +638,10 @@ theorem start_inv_sleep {l : CerLine} (h : CerStartInv l) :
   obtain ⟨b1, b2, b3⟩ := loop_of_sleep hL
   exact ⟨b1.symm, b2.symm, b3.symm⟩
 
-/-- In mode 3, ceres's clock is a half dot behind the netlist's. -/
+/-- In mode 3, ceres's line's clock (`lineClock`) is a half dot behind the
+netlist's. -/
 theorem m3_clock {n : NetLine} {c : CerFull} (hf : M3F n c) :
-    c.ppu.core.d.timing.h.val = n.h.val - 1 := by
+    ceres_core.glue.lineClock c.ppu = n.h.val - 1 := by
   obtain ⟨-, -, -, -, hclk, hS, hI, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true ∧ c.ppu.pace.wait = c.loop.pace.wait ∧
       c.ppu.pace.cfl = c.loop.pace.cfl := by
@@ -689,7 +703,7 @@ theorem m3_inv {n : NetLine} {c : CerFull} (hr : Related n.pipe c.loop) (hf : M3
   by_cases h163 : n.h.val = 163
   · exfalso
     have hs := hS h163
-    have hst := first_dot_start hs.2.2.1
+    have hst := hs.2.2.2.2.2
     have hsl := start_inv_sleep hs
     obtain ⟨g, hg⟩ := hr
     have hb := between_not_start (related_between hg)
@@ -821,7 +835,7 @@ theorem m3_end (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {c : CerFull} 
       rw [hln, hl]
     · simp only [setFed]
       rw [hline]
-    · have hnt : ¬ (898 ≤ l.ppu.core.d.timing.h.val) := by rw [htk, hclk]; omega
+    · have hnt : ¬ (898 ≤ ceres_core.glue.lineClock l.ppu) := by rw [htk, hclk]; omega
       simp only [cerMode3, setFed, hline]
       simp [hnt]
     · simp only [setFed]
@@ -930,10 +944,10 @@ theorem cerRest_eq {c : CerFull} {j : U8} {d c'} (h : cerFullDot c j = ok (d, c'
 theorem hblank_ly {p p' : ppu.Ppu} {L L' : Line} {e e' : Bool} {ly : Nat}
     (hb : hblank_at p = ok true) (hb' : hblank_at p' = ok true)
     (he : ends_line p.pace.state = ok e) (he' : ends_line p'.pace.state = ok e')
-    (ht : p'.core.d.timing.h.val = p.core.d.timing.h.val + 2)
-    (hL : L.ly.val = ly + (if 898 ≤ p.core.d.timing.h.val then 1 else 0))
+    (ht : ceres_core.glue.lineClock p' = ceres_core.glue.lineClock p + 2)
+    (hL : L.ly.val = ly + (if 898 ≤ ceres_core.glue.lineClock p then 1 else 0))
     (hL' : L'.ly.val = L.ly.val + (if e && !e' then 1 else 0)) :
-    L'.ly.val = ly + (if 898 ≤ p'.core.d.timing.h.val then 1 else 0) := by
+    L'.ly.val = ly + (if 898 ≤ ceres_core.glue.lineClock p' then 1 else 0) := by
   obtain ⟨-, -, -, f1, f2, -⟩ := hblank_facts hb
   obtain ⟨-, -, -, f1', f2', -⟩ := hblank_facts hb'
   cases e <;> cases e'
@@ -1030,7 +1044,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
     (hsc : side'.scanned = 39#u8) (hly : line.ly.val < 144)
-    (hb : hblank_at p' = ok true) (ht : p'.core.d.timing.h.val = 904)
+    (hb : hblank_at p' = ok true) (ht : ceres_core.glue.lineClock p' = 904)
     (hL : line_of p' = ok line) (hox : OamXs p' oamX) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
         (-7)#i32, r.2, odd', line, oamX⟩
@@ -1234,11 +1248,11 @@ theorem vb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kan
       apply UScalar.eq_of_val_eq
       rw [hl']
       by_cases h897 : n.h.val = 897
-      · have ht896 : c.ppu.core.d.timing.h.val = 896 := by rw [htm, h897]; omega
+      · have ht896 : ceres_core.glue.lineClock c.ppu = 896 := by rw [htm, h897]; omega
         have hle : ¬ (899 ≤ n.h.val) := by omega
         have hge : 899 ≤ r.1.2.val := by omega
         rw [ite_eq_left ht896, ite_eq_left hge, hLy, ite_eq_right hle, nextLy_val']
-      · have ht896 : c.ppu.core.d.timing.h.val ≠ 896 := by rw [htm]; omega
+      · have ht896 : ceres_core.glue.lineClock c.ppu ≠ 896 := by rw [htm]; omega
         rw [ite_eq_right ht896, hLy]
         by_cases h899 : 899 ≤ n.h.val
         · rw [ite_eq_left h899, ite_eq_left (by omega)]
@@ -1354,7 +1368,7 @@ theorem vb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
     rw [hL] at hL1
     obtain rfl := Result.ok_injective hL1
     obtain ⟨-, -, -, -, -, hfe⟩ := vblank_facts hv
-    have ht902 : c.ppu.core.d.timing.h.val = 902 := by rw [htm, h903]; omega
+    have ht902 : ceres_core.glue.lineClock c.ppu = 902 := by rw [htm, h903]; omega
     have hv' : ppu.display.glue.vblank.vblank_at p' = ok true := by
       rcases hcase with ⟨hf, hw1, -⟩ | ⟨-, hv'⟩
       · have := (hfe hf hw1).1

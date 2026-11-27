@@ -506,3 +506,27 @@ info: 'ceres_core.rest.first_line_edge' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms ceres_core.rest.first_line_edge
+
+/--
+info: 'ceres_core.glue.first_enter' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.first_enter
+
+/--
+info: 'ceres_core.glue.line_clock_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.line_clock_val
+
+/--
+info: 'ceres_core.glue.lead_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.lead_valid
+
+/--
+info: 'ceres_core.glue.tail_at_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.tail_at_state

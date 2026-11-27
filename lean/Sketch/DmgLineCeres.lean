@@ -164,8 +164,8 @@ theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = f
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
         (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
-      (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
-        p'.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2) ∧
+      (0 ≤ ceres_core.glue.lineClock c.ppu → ceres_core.glue.lineClock c.ppu ≤ 909 →
+        ceres_core.glue.lineClock p' = ceres_core.glue.lineClock c.ppu + 2) ∧
       p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
       OamKept c.ppu p' ∧
       ∃ L L' e e', ppu.display.glue.scan.line_of c.ppu = ok L ∧
@@ -221,8 +221,8 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
         (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
-      (0 ≤ c.ppu.core.d.timing.h.val → c.ppu.core.d.timing.h.val ≤ 909 →
-        p'.core.d.timing.h.val = c.ppu.core.d.timing.h.val + 2) ∧
+      (0 ≤ ceres_core.glue.lineClock c.ppu → ceres_core.glue.lineClock c.ppu ≤ 909 →
+        ceres_core.glue.lineClock p' = ceres_core.glue.lineClock c.ppu + 2) ∧
       p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
       OamKept c.ppu p' ∧
       ∃ L L' e e', ppu.display.glue.scan.line_of c.ppu = ok L ∧
@@ -338,11 +338,11 @@ theorem cer_vblank (k : KaniVBlank) {c : CerFull} (j : U8)
       ((c.ppu.pace.state = .FrameEnd ∧ c.ppu.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (c.ppu.pace.state = .FrameEnd ∧ c.ppu.pace.wait = 1#i32) ∧
           ppu.display.glue.vblank.vblank_at p' = ok true)) ∧
-      p'.core.d.timing.h.val = (c.ppu.core.d.timing.h.val + 2) % 912 ∧
+      ceres_core.glue.lineClock p' = (ceres_core.glue.lineClock c.ppu + 2) % 912 ∧
       OamKept c.ppu p' ∧
       ∃ L L', ppu.display.glue.scan.line_of c.ppu = ok L ∧
         ppu.display.glue.scan.line_of p' = ok L' ∧ L'.tall = L.tall ∧
-        L'.ly.val = (if c.ppu.core.d.timing.h.val = 896 then
+        L'.ly.val = (if ceres_core.glue.lineClock c.ppu = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   obtain ⟨p', ints', hd, hcase, htk, hok, hline⟩ := vblank_dot k hv noInts
   have hm3 := vblank_not_m3 hv

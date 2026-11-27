@@ -87,7 +87,9 @@ pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
     if (h < -8) | (h > 163) {
         return false;
     }
-    dmg.d.timing.position().half_dot == (h - 1 + 2 * LINE_LENGTH) % (2 * LINE_LENGTH)
+    // A scanned line's clock is its length's (`clock_lead`).
+    dmg.d.line_clock_valid
+        & (dmg.d.timing.position().half_dot == (h - 1 + 2 * LINE_LENGTH) % (2 * LINE_LENGTH))
 }
 
 /// What the line holds ready for mode 3 through the scan, which leaves it
