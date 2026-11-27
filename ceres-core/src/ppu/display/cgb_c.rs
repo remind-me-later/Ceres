@@ -77,9 +77,12 @@ impl LateReg {
         }
     }
 
+    /// The write in place at once, none pending (written out: an array
+    /// repeat takes `Option`'s `Clone`, which Aeneas, lean/, leaves an
+    /// axiom).
     const fn set(&mut self, val: u8) {
         self.val = val;
-        self.pending = [None; 4];
+        self.pending = [None, None, None, None];
     }
 }
 
