@@ -60,10 +60,6 @@ ppu::display::background::bisim::netlist_mode3_window_covers	277e2fd9b9f50006	pa
 ppu::display::background::bisim::netlist_mode3_window_inside	277e2fd9b9f50006	pass	1003	bin=kissat-unsat	9ea9d4fb0f25f72a
 ppu::display::background::bisim::netlist_mode3_window_reached	277e2fd9b9f50006	pass	892	bin=kissat-unsat	519b1836b099aaf0
 ppu::display::background::bisim::netlist_mode3_window_starting	277e2fd9b9f50006	pass	585	bin=kissat-unsat	f1184b4ed2d149b6
-ppu::display::background::bisim::netlist_mode3_window_starting_attributes	6b1b365ba7ed00d5	fail	27	bin=kissat-unsat	46d97ae86cb1b555
-ppu::display::background::bisim::netlist_mode3_window_starting_fetch	6b1b365ba7ed00d5	fail	26	bin=kissat-unsat	ed3a43d05f722798
-ppu::display::background::bisim::netlist_mode3_window_starting_high	6b1b365ba7ed00d5	fail	176	bin=kissat-unsat	21c57a09719ebbf5
-ppu::display::background::bisim::netlist_mode3_window_starting_low	6b1b365ba7ed00d5	fail	27	bin=kissat-unsat	217076b04dd489d5
 ppu::display::background::bisim::netlist_mode3_window_starting_wait	277e2fd9b9f50006	pass	190	bin=kissat-unsat	eaf9a8aa7eb62162
 ppu::display::background::bisim::netlist_rest_end	277e2fd9b9f50006	pass	15	bin=kissat-unsat	7c4d7951f5a7af2b
 ppu::display::background::bisim::netlist_rest_end_window	277e2fd9b9f50006	pass	22	bin=kissat-unsat	046a0f7b369673ff

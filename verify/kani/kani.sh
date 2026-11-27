@@ -17,6 +17,8 @@
 #                           and record their verdicts and covers; exits 1 if
 #                           one fails or a cover is not satisfied
 #   kani.sh rerun NAME...   run those harnesses again, verified or not
+#                           (run, rerun and rekey drop the verdicts of
+#                           harnesses and faults there are no longer)
 #   kani.sh faults [NAME]   the planted faults, faults/*.patch: each
 #                           names a harness that must fail with it applied,
 #                           and is recorded as caught or missed; exits 1 if
@@ -247,6 +249,25 @@ record_covers() {
         cat "$COVERS.new"
     } >"$COVERS"
     rm "$COVERS.new"
+}
+
+# Drops the verdicts and covers of the harnesses there are no longer
+# (removed or renamed) and of the faults whose patch is gone.
+prune() {
+    harnesses >"$LOGS/names"
+    for patch in "$FAULTS"/*.patch; do
+        if [ -f "$patch" ]; then
+            echo "fault/$(basename "$patch" .patch)"
+        fi
+    done >>"$LOGS/names"
+    for file in "$RESULTS" "$COVERS"; do
+        [ -f "$file" ] || continue
+        awk -F '\t' 'FILENAME == ARGV[1] { name[$1] = 1; next } /^#/ || ($1 in name)' \
+            "$LOGS/names" "$file" >"$file.new"
+        dropped=$(($(wc -l <"$file") - $(wc -l <"$file.new")))
+        mv "$file.new" "$file"
+        [ "$dropped" -eq 0 ] || echo "dropped $dropped lines of $(basename "$file"): no such harness"
+    done
 }
 
 # The covers that the harnesses run on the sources $1 have and none of them
@@ -524,6 +545,7 @@ run | rerun)
             fi
         done <"$LOGS/states"
     fi
+    prune
     exit "$status"
     ;;
 rekey)
@@ -550,6 +572,7 @@ rekey)
         rekeyed=$((rekeyed + 1))
     done <"$LOGS/states"
     echo "$rekeyed verdicts rekeyed on $hash"
+    prune
     ;;
 faults)
     need_cap
