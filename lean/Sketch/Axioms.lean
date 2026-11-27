@@ -260,3 +260,15 @@ info: 'ceres_core.sketch.dmg.line.dmg_agrees_lcd' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmg_agrees_lcd
+
+/--
+info: 'ceres_core.sketch.dmg.line.first_dot_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.first_dot_line
+
+/--
+info: 'ceres_core.sketch.dmg.line.rl_not_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rl_not_first

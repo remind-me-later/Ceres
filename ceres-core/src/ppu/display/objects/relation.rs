@@ -48,10 +48,17 @@
     reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
 )]
 
-use super::{MAX_OBJECTS_PER_LINE, OamLatches, on_line};
+use super::{
+    super::background::relation::{
+        before_start,
+        rest::{Free, first_pipe_at, hblank_rest, pipe_at, reset_inputs, reset_rest, scan_inputs},
+    },
+    MAX_OBJECTS_PER_LINE, OamLatches, on_line,
+};
 use ceres_netlist::{
     oam::{NetOamLatches, OamInputs},
     oam_scan::{Clocks, NetScan, SLOTS},
+    render_edge::{EdgeInputs, NetPipeline},
 };
 
 /// What the scan sees throughout: the line, LCDC bit 2.
@@ -772,6 +779,176 @@ pub(crate) fn store_agrees(
     let x = x_of(&oam_x, net.scan.index);
     store_edge(&mut saved, &mut odd, &net, h + 1, line, x);
     store_at(&net, odd, &saved, &oam_x, h + 1)
+}
+
+/// The scan on line 0 after the LCD is turned on, after its edge `h`, from
+/// the reset's (`0`) on: no line start came, so it does not scan; its index
+/// counts at each rise of `wuvu` from the reset's 0 to the last sprite
+/// (`154`), and stops it from `158` (BYBA, DOBA a half dot later); DEZY and
+/// the count take the first fall, `2`, which saves nothing. Measured on
+/// `NetChip`'s runs (ceres-netlist's `tests/first_line.rs`, as the proofs'
+/// line's edges step it from the reset at `h = 1`).
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "between 0 and 153, `(h + 2) / 4` is 0 to 38"
+)]
+pub(crate) const fn first_scan(h: i32) -> NetScan {
+    NetScan {
+        start_scan: false,
+        anel: false,
+        scanning: false,
+        ceno: false,
+        index: if h >= 154 { 39 } else { ((h + 2) / 4) as u8 },
+        byba: h >= 158,
+        doba: h >= 159,
+        not_saving: h >= 2,
+        count: if h >= 2 { 1 } else { 0 },
+    }
+}
+
+/// The slots, empty.
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+const fn no_slots(slots: &[Option<u8>; 10]) -> bool {
+    let mut empty = true;
+    let mut slot = 0;
+    while slot < 10 {
+        empty &= slots[slot].is_none();
+        slot += 1;
+    }
+    empty
+}
+
+/// The scan's side on line 0 after its edge `h` (`0` to `166`): the scan
+/// `first_scan`'s, the slots empty (the reset clears them, and the scan
+/// saves nothing), the last sprite scanned the last from its stop.
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+pub(crate) fn first_side_at(net: &NetSide, h: i32) -> bool {
+    (net.scan == first_scan(h)) & no_slots(&net.slots) & ((h < 158) | (net.scanned == 39))
+}
+
+/// Render's inputs at the edge `h`: the scan's outputs after it (its line
+/// start, its stop but at a line start, CENO), the clock and the rest
+/// (lean/Ceres/Bisim/LineRest.lean's `outInputs`).
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+const fn out_inputs(scan: &NetScan, h: i32, free: Free) -> EdgeInputs {
+    let line_start = scan.line_start();
+    let stop_scan = scan.stop_scan();
+    let mut inputs = scan_inputs(h, free);
+    inputs.line_start = line_start;
+    inputs.stop_scan = stop_scan & !line_start;
+    inputs.ceno = scan.ceno;
+    inputs
+}
+
+/// An edge of line 0 after the LCD is turned on, `h + 1` (`1` to `166`),
+/// from the scan's side, the pipeline and OAM's odd latches after `h`, as
+/// the proofs' line steps them (lean/Ceres/Bisim/Store.lean's `lineStore`):
+/// the scan's edge, the pipeline's on its outputs, the store's. The scan's
+/// side and the pipeline are line 0's at `h + 1`; at `166`, the pipeline
+/// as `before_start` has it (mode 3's start, four half dots after a
+/// visible line's). Mode 3 does not stop after the pipeline's edge (the
+/// line's dot ends nothing).
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+#[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
+#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
+pub(crate) fn first_agrees(
+    net: NetSide,
+    odd: NetOamLatches,
+    pipe: NetPipeline,
+    oam_x: [u8; 40],
+    h: i32,
+    line: Line,
+    y: u8,
+    free: Free,
+) -> bool {
+    if !((h >= 0) & (h <= 165) & first_side_at(&net, h) & first_pipe_at(&pipe, h)) {
+        return true;
+    }
+    let mut net = net;
+    let mut odd = odd;
+    let mut pipe = pipe;
+    let at = h + 1;
+    net_edge(&mut net, at, line, y);
+    pipe.edge(out_inputs(&net.scan, at, free));
+    let stops = pipe.stop_mode3();
+    let x = x_of(&oam_x, net.scan.index);
+    store_edge(&mut pipe.xs, &mut odd, &net, at, line, x);
+    !stops
+        & first_side_at(&net, at)
+        & first_pipe_at(&pipe, at)
+        & ((at != 166) | (pipe == before_start(&pipe)))
+}
+
+/// The line's dot under the LCD's reset, from the line's half dot `h`: at
+/// each of its two edges, the scan reset (`NetChip::step_scan`) and the
+/// pipeline's edge on the reset's inputs (`NetChip::step_render`), the
+/// clock high at odd `h` and low after; the slots' record emptied, as the
+/// reset empties the store (render's line start).
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+pub(crate) const fn off_dot(
+    net: NetSide,
+    pipe: NetPipeline,
+    h: i32,
+    first: Free,
+    second: Free,
+) -> (NetSide, NetPipeline) {
+    let clk = h % 2 != 0;
+    let mut net = net;
+    let mut pipe = pipe;
+    net.scan.reset();
+    pipe.edge(reset_inputs(clk, first));
+    net.scan.reset();
+    pipe.edge(reset_inputs(!clk, second));
+    net.slots = NO_SPRITES;
+    (net, pipe)
+}
+
+/// The LCD off: from any scan's side, and the pipeline out of mode 3 in a
+/// shape the line has (the scan's, `pipe_at` at the pipeline's last edge
+/// `at`; HBlank's and VBlank's, `hblank_rest`; line 0's after the LCD is
+/// turned on, `first_pipe_at`; the reset's), the line's dot from `h`, odd
+/// (its first edge a rise), under the reset leaves the scan's side as line
+/// 0's starts (`first_side_at` at `0`) and the pipeline as the reset holds
+/// it.
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+pub(crate) fn off_agrees(
+    net: NetSide,
+    pipe: NetPipeline,
+    h: i32,
+    at: i32,
+    first: Free,
+    second: Free,
+) -> bool {
+    let shaped =
+        hblank_rest(&pipe) | pipe_at(&pipe, at) | first_pipe_at(&pipe, at) | reset_rest(&pipe);
+    if !((h % 2 != 0) & !pipe.mode3 & shaped) {
+        return true;
+    }
+    let (net, pipe) = off_dot(net, pipe, h, first, second);
+    first_side_at(&net, 0) & reset_rest(&pipe)
 }
 
 #[cfg(test)]

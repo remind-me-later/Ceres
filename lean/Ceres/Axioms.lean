@@ -13,6 +13,7 @@ import Ceres.Bisim.GlueLine
 import Ceres.Bisim.HBlankGlue
 import Ceres.Bisim.VBlankGlue
 import Ceres.Bisim.LcdGlue
+import Ceres.Bisim.FirstLine
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
 
@@ -469,3 +470,39 @@ info: 'ceres_core.glue.off_dot_rest' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.off_dot_rest
+
+/--
+info: 'ceres_core.glue.lcd_on_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.lcd_on_dot
+
+/--
+info: 'ceres_core.glue.first_dot_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.first_dot_step
+
+/--
+info: 'ceres_core.glue.first_excl' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.first_excl
+
+/--
+info: 'ceres_core.glue.scan_glue_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.scan_glue_state
+
+/--
+info: 'ceres_core.glue.odd_rem' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.odd_rem
+
+/--
+info: 'ceres_core.rest.first_line_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.rest.first_line_edge

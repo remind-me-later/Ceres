@@ -912,7 +912,7 @@ inductive ppu.display.background.relation.pipeline.SpritePhase where
 | High : ppu.display.background.relation.pipeline.SpritePhase
 
 /-- [ceres_core::ppu::display::background::relation::rest::Free]
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 39:0-47:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 38:0-46:1 -/
 structure ppu.display.background.relation.rest.Free where
   lcdc : Std.U8
   ly : Std.U8

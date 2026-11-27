@@ -29,12 +29,14 @@ namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue.lcd
 open ceres_core.ppu.display.glue.scan (frame_ok scan_frame scan_at tail_at tail_from
-  mode3_start_at)
+  mode3_start_at line_of scan_pace tail_pace)
 open ceres_core.ppu.display.glue.hblank (hblank_at hblank_line_at)
 open ceres_core.ppu.display.glue.vblank (vblank_at)
-open ceres_core.ppu.display.background.relation.rest (off_dot off_agrees reset_rest scan_reset
-  hblank_rest pipe_at)
-open ceres_core.ppu.display.glue (in_frame)
+open ceres_core.ppu.display.background.relation.rest (reset_rest hblank_rest pipe_at
+  first_pipe_at)
+open ceres_core.ppu.display.objects.relation (off_dot off_agrees first_side_at)
+open ceres_core.ppu.display.glue (in_frame dot_done)
+open ceres_core.ppu.display.objects.relation (CeresSide)
 open ceres_core.bisim (bind_eq_ok)
 
 /-- What Kani's `glue_lcd_off` proves. -/
@@ -43,7 +45,7 @@ def KaniLcdOff : Prop :=
 
 /-- What Kani's `netlist_rest_reset` proves. -/
 def KaniOff : Prop :=
-  ∀ scan pipe h pat first second, off_agrees scan pipe h pat first second = ok true
+  ∀ net pipe h pat first second, off_agrees net pipe h pat first second = ok true
 
 /-- The LCD's bit of the PPU's LCDC, which `tick_t_cycle` reads before it
 runs the display. -/
@@ -55,22 +57,13 @@ def lcdOn (p : ppu.Ppu) : Bool := (p.core.lcdc &&& 128#u8) != 0#u8
 from there. -/
 theorem frame_lcd_off_from {p : ppu.Ppu} (h : frame_ok p = ok true) :
     lcd_off_from p = ok true ∧ lcdOn p = true := by
+  refine ⟨by simp [lcd_off_from, h], ?_⟩
   unfold frame_ok at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
-  obtain ⟨b, hb, h⟩ := bind_eq_ok h
-  obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
-  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
-  obtain ⟨b3, -, h⟩ := bind_eq_ok h
-  obtain ⟨b4, -, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   simp only [Result.ok.injEq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := h
-  subst h0 h1 h4
-  have hcm : p.core.cgb_mode = CgbMode.Dmg := by
-    cases hc : p.core.cgb_mode <;> simp only [hc] at hb1 <;> first | rfl | simp at hb1
-  refine ⟨?_, by simp [lcdOn, h3]⟩
-  simp only [lcd_off_from, dmg_frame, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok,
-    lift, hb, hcm, ppu.LCDC_ON_B, h2, hb2]
-  simp [h3]
+  simp only [lcdOn, bne_iff_ne, ne_eq]
+  tauto
 
 /-- In mode 3's frame, the LCD is on. -/
 theorem in_frame_lcd {p : ppu.Ppu} (h : in_frame p = ok true) : lcdOn p = true := by
@@ -152,62 +145,291 @@ theorem vblank_at_frame {p : ppu.Ppu} (h : vblank_at p = ok true) : frame_ok p =
 
 /-! ### The claims in the dot -/
 
+/-- What Kani's `glue_lcd_on` proves. -/
+def KaniLcdOn : Prop :=
+  ∀ ppu ints k, lcd_on_from ppu = ok true → ∃ p, lcd_on_agrees ppu ints k = ok (true, p)
+
+/-- What Kani's `glue_first_*` prove. -/
+def KaniFirst : Prop :=
+  ∀ ppu ints k, first_from ppu = ok true → ∃ p, first_agrees ppu ints k = ok (true, p)
+
 /-- The LCD turned off: from where turning it off starts, the CPU's LCDC
-write clearing bit 7 goes through, and leaves the PPU off, OAM as it was. -/
--- @assumes mapping-lcd-switch-dot
+write clearing bit 7 goes through, and leaves the PPU off, drawing line 0
+(LCDC's object size as it was), OAM as it was. -/
 -- @assumes lcd-off-clears-frame
+-- @assumes mapping-lcd-switch-dot
 theorem lcd_off_write (k : KaniLcdOff) {p : ppu.Ppu} (h : lcd_off_from p = ok true) :
     ∃ p' i', ppu.Ppu.write_lcdc p (p.core.lcdc &&& ~~~ ppu.LCDC_ON_B) noInts = ok (p', i') ∧
-      off_at p' = ok true ∧ OamKept p p' := by
+      off_at p' = ok true ∧ OamKept p p' ∧
+      ∀ L, line_of p = ok L → line_of p' = ok { L with ly := 0#u8 } := by
   obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
   unfold lcd_off_agrees at h0
-  obtain ⟨_, -, h0⟩ := bind_eq_ok h0
+  obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at h0
   obtain ⟨⟨p', i'⟩, hw, h0⟩ := bind_eq_ok h0
   obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
-  obtain ⟨_, -, h0⟩ := bind_eq_ok h0
+  obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h0
-  obtain ⟨⟨rfl, -⟩, rfl⟩ := h0
-  refine ⟨p', i', hw, hb, fun k' => ?_⟩
-  obtain ⟨p1, h1⟩ := k p noInts k' h
-  unfold lcd_off_agrees at h1
-  obtain ⟨byte, hbyte, h1⟩ := bind_eq_ok h1
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok, hw] at h1
-  obtain ⟨_, -, h1⟩ := bind_eq_ok h1
-  obtain ⟨byte', hbyte', h1⟩ := bind_eq_ok h1
-  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h1
-  obtain ⟨⟨-, he⟩, -⟩ := h1
-  rw [hbyte, hbyte', he]
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h0
+  refine ⟨p', i', hw, hb, fun k' => ?_, fun L hL => ?_⟩
+  · obtain ⟨p1, h1⟩ := k p noInts k' h
+    unfold lcd_off_agrees at h1
+    obtain ⟨was', hwas', h1⟩ := bind_eq_ok h1
+    simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok, hw] at h1
+    obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+    obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
+    obtain ⟨⟨-, rfl⟩, -⟩ := h1
+    rw [(keeps_eq hb2).2, (kept_of_eq hwas').2]
+  · have hl := (keeps_eq hb1).1
+    have hl' := (kept_of_eq hwas).1
+    rw [hL] at hl'
+    obtain rfl := Result.ok_injective hl'
+    exact hl
+
+/-- The LCD turned on: from the LCD off, the CPU's LCDC write setting bit 7
+goes through, and the PPU's dot after it (on the write's interrupts) leaves
+line 0's first dot's start after the write's, the line drawn and OAM as
+they were. -/
+-- @assumes mapping-lcd-switch-dot
+theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
+    ∃ p1 i1 p2 i2, ppu.Ppu.write_lcdc p (p.core.lcdc ||| ppu.LCDC_ON_B) noInts = ok (p1, i1) ∧
+      ppuDot p1 i1 = ok (p2, i2) ∧ first_at p2 = ok true ∧ first_dot_of p2 = ok 1#i32 ∧
+      OamKept p p2 ∧ line_of p2 = line_of p := by
+  obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
+  unfold lcd_on_agrees at h0
+  obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at h0
+  obtain ⟨⟨p1, i1⟩, hw, h0⟩ := bind_eq_ok h0
+  obtain ⟨⟨p2, i2⟩, hr1, h0⟩ := bind_eq_ok h0
+  obtain ⟨⟨p3, i3⟩, hr2, h0⟩ := bind_eq_ok h0
+  obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
+  obtain ⟨d, hd, h0⟩ := bind_eq_ok h0
+  obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩ := h0
+  have hdot : ppuDot p1 i1 = ok (p3, i3) := by simp [ppuDot, hr1, hr2]
+  refine ⟨p1, i1, p3, i3, hw, hdot, hb, hd, fun k' => ?_, (keeps_of hwas hb1).1⟩
+  obtain ⟨q, hq⟩ := k p noInts k' h
+  unfold lcd_on_agrees at hq
+  obtain ⟨was', hwas', hq⟩ := bind_eq_ok hq
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at hq
+  obtain ⟨⟨q1, j1⟩, hw', hq⟩ := bind_eq_ok hq
+  rw [hw] at hw'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hw')
+  obtain ⟨⟨q2, j2⟩, hr1', hq⟩ := bind_eq_ok hq
+  rw [hr1] at hr1'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hr1')
+  obtain ⟨⟨q3, j3⟩, hr2', hq⟩ := bind_eq_ok hq
+  rw [hr2] at hr2'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hr2')
+  obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+  obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+  obtain ⟨b2, hb2, hq⟩ := bind_eq_ok hq
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hq
+  obtain ⟨⟨-, rfl⟩, -⟩ := hq
+  exact (keeps_of hwas' hb2).2
+
+/-- A dot of line 0 before mode 3's loop: it goes through, and leaves the
+next dot's start, the line drawn and OAM as they were. -/
+-- @assumes glue-memories-through-hooks
+theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true) :
+    ∃ p' i', ppuDot p noInts = ok (p', i') ∧ first_at p' = ok true ∧
+      (∀ d, first_dot_of p = ok d → ∃ d', d'.val = d.val + 1 ∧ first_dot_of p' = ok d') ∧
+      OamKept p p' ∧ line_of p' = line_of p := by
+  obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
+  unfold first_agrees at h0
+  obtain ⟨d0, hd0, h0⟩ := bind_eq_ok h0
+  obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
+  obtain ⟨⟨p1, i1⟩, hr1, h0⟩ := bind_eq_ok h0
+  obtain ⟨⟨p2, i2⟩, hr2, h0⟩ := bind_eq_ok h0
+  obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
+  obtain ⟨d, hd, h0⟩ := bind_eq_ok h0
+  obtain ⟨d1, hd1, h0⟩ := bind_eq_ok h0
+  obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩ := h0
+  have hdot : ppuDot p noInts = ok (p2, i2) := by simp [ppuDot, hr1, hr2]
+  refine ⟨p2, i2, hdot, hb, fun e he => ?_, fun k' => ?_, (keeps_of hwas hb1).1⟩
+  · rw [hd0] at he
+    obtain rfl := Result.ok_injective he
+    exact ⟨_, by simpa using ceres_core.mode3.i32_add_val hd1, hd⟩
+  · obtain ⟨q, hq⟩ := k p noInts k' h
+    unfold first_agrees at hq
+    obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+    obtain ⟨was', hwas', hq⟩ := bind_eq_ok hq
+    obtain ⟨⟨q1, j1⟩, hr1', hq⟩ := bind_eq_ok hq
+    rw [hr1] at hr1'
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hr1')
+    obtain ⟨⟨q2, j2⟩, hr2', hq⟩ := bind_eq_ok hq
+    rw [hr2] at hr2'
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hr2')
+    obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+    obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+    obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+    obtain ⟨b2, hb2, hq⟩ := bind_eq_ok hq
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hq
+    obtain ⟨⟨-, rfl⟩, -⟩ := hq
+    exact (keeps_of hwas' hb2).2
+
+/-- An odd `I32`'s remainder by 2 is not 0. -/
+theorem odd_rem {h : I32} (hodd : h.val % 2 = 1) : ∃ i, h % 2#i32 = ok i ∧ i ≠ 0#i32 := by
+  obtain ⟨i, hi, hv⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec (x := h) (y := 2#i32) (by simp))
+  refine ⟨i, hi, fun e => ?_⟩
+  subst e
+  have h2 : (2 : Int) ∣ h.val := Int.dvd_of_tmod_eq_zero (by simpa using hv.symm)
+  omega
 
 /-- The line's dot under the LCD's reset: from the pipeline out of mode 3
-in the scan's (at its last edge `pat`), HBlank's, VBlank's or the reset's
-shape, it goes through, and leaves the scan reset and the pipeline as the
-reset holds it. -/
--- @assumes lcd-off-in-mode3
+in the scan's (at its last edge `pat`), HBlank's, VBlank's, line 0's or the
+reset's shape, from an odd half dot, it goes through, and leaves the scan's
+side as line 0's starts and the pipeline as the reset holds it. -/
 -- @assumes pipeline-resets
-theorem off_dot_rest (k : KaniOff) {scan pipe h pat first second} (hm : pipe.mode3 = false)
-    (hp : hblank_rest pipe = ok true ∨ pipe_at pipe pat = ok true ∨ reset_rest pipe = ok true) :
-    ∃ s p, off_dot scan pipe h first second = ok (s, p) ∧ scan_reset s = ok true ∧
+-- @assumes lcd-off-in-mode3
+theorem off_dot_rest (k : KaniOff) {net pipe h pat first second} (hodd : h.val % 2 = 1)
+    (hm : pipe.mode3 = false)
+    (hp : hblank_rest pipe = ok true ∨ pipe_at pipe pat = ok true ∨
+      first_pipe_at pipe pat = ok true ∨ reset_rest pipe = ok true) :
+    ∃ s p, off_dot net pipe h first second = ok (s, p) ∧ first_side_at s 0#i32 = ok true ∧
       reset_rest p = ok true := by
-  have h0 := k scan pipe h pat first second
+  have h0 := k net pipe h pat first second
   unfold off_agrees at h0
   obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
   obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
   obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
-  have hc : b = true ∨ b1 = true ∨ b2 = true := by
-    rcases hp with hp | hp | hp
+  obtain ⟨b3, hb3, h0⟩ := bind_eq_ok h0
+  obtain ⟨i, hi, hi0⟩ := odd_rem hodd
+  simp only [hi, bind_ok] at h0
+  have hc : b = true ∨ b1 = true ∨ b2 = true ∨ b3 = true := by
+    rcases hp with hp | hp | hp | hp
     · exact Or.inl (Result.ok_injective (hb.symm.trans hp))
     · exact Or.inr (Or.inl (Result.ok_injective (hb1.symm.trans hp)))
-    · exact Or.inr (Or.inr (Result.ok_injective (hb2.symm.trans hp)))
+    · exact Or.inr (Or.inr (Or.inl (Result.ok_injective (hb2.symm.trans hp))))
+    · exact Or.inr (Or.inr (Or.inr (Result.ok_injective (hb3.symm.trans hp))))
   split at h0
   · obtain ⟨⟨s, p⟩, hd, h0⟩ := bind_eq_ok h0
-    obtain ⟨b3, hb3, h0⟩ := bind_eq_ok h0
     obtain ⟨b4, hb4, h0⟩ := bind_eq_ok h0
+    obtain ⟨b5, hb5, h0⟩ := bind_eq_ok h0
     simp only [Result.ok.injEq, Bool.and_eq_true] at h0
     obtain ⟨rfl, rfl⟩ := h0
-    exact ⟨s, p, hd, hb3, hb4⟩
+    exact ⟨s, p, hd, hb4, hb5⟩
   · rename_i hne
     exfalso
-    rcases hc with rfl | rfl | rfl <;> simp_all
+    rcases hc with rfl | rfl | rfl | rfl <;> simp_all
+
+/-- What Kani's `glue_first_excludes` proves. -/
+def KaniFirstExcl : Prop := ∀ ppu, first_excludes ppu = ok true
+
+/-- In the scan's glue's states, or where mode 3's, HBlank's or VBlank's
+glue takes it, the PPU is not at line 0's dots before mode 3's loop. -/
+theorem first_excl (k : KaniFirstExcl) {p : ppu.Ppu}
+    (ho : (p.pace.state = .OamScanObject ∨ p.pace.state = .Mode3Start ∨
+      p.pace.state = .Mode3PalettesLock) ∨ dot_done p = ok true ∨ hblank_at p = ok true ∨
+      vblank_at p = ok true) :
+    first_from p ≠ ok true := by
+  intro hf
+  have h0 := k p
+  unfold first_excludes at h0
+  obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
+  obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
+  obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
+  obtain ⟨b3, hb3, h0⟩ := bind_eq_ok h0
+  obtain ⟨b4, hb4, h0⟩ := bind_eq_ok h0
+  rw [hf] at hb4
+  obtain rfl := Result.ok_injective hb4
+  rcases ho with (hs | hs | hs) | ho | ho | ho
+  · simp only [scan_states, hs] at hb; obtain rfl := Result.ok_injective hb; simp at h0
+  · simp only [scan_states, hs] at hb; obtain rfl := Result.ok_injective hb; simp at h0
+  · simp only [scan_states, hs] at hb; obtain rfl := Result.ok_injective hb; simp at h0
+  · rw [ho] at hb1; obtain rfl := Result.ok_injective hb1; simp at h0
+  · rw [ho] at hb2; obtain rfl := Result.ok_injective hb2; simp at h0
+  · rw [ho] at hb3; obtain rfl := Result.ok_injective hb3; simp at h0
+
+/-- The scan's reads' glue holds the PPU in `OamScanObject`. -/
+theorem scan_pace_state {p : ppu.Ppu} {c h} (hs : scan_pace p c h = ok true) :
+    p.pace.state = .OamScanObject := by
+  unfold scan_pace at hs
+  split at hs
+  · simp at hs
+  simp only [lift, bind_ok] at hs
+  obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨⟨s, b⟩, hsb, hs⟩ := bind_eq_ok hs
+  repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at hs
+  have hb : b = true := by tauto
+  subst hb
+  cases hst : p.pace.state <;> simp [hst] at hsb ⊢
+
+/-- The scan's tail's glue holds the PPU in `Mode3Start` or
+`Mode3PalettesLock`. -/
+theorem tail_pace_state {p : ppu.Ppu} {c h} (hs : tail_pace p c h = ok true) :
+    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
+  unfold tail_pace at hs
+  obtain ⟨st, hst, hs⟩ := bind_eq_ok hs
+  obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
+  repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at hs
+  have hb : st = true := by tauto
+  subst hb
+  split at hst <;> (cases hs' : p.pace.state <;> simp [hs'] at hst ⊢)
+
+theorem scan_at_state {p : ppu.Ppu} {c h} (hs : scan_at p c h = ok true) :
+    p.pace.state = .OamScanObject := by
+  unfold scan_at at hs
+  obtain ⟨b, -, hs'⟩ := bind_eq_ok hs
+  cases b
+  · simp at hs'
+  · simp only [↓reduceIte] at hs'
+    obtain ⟨b1, hb1, hs'⟩ := bind_eq_ok hs'
+    repeat (obtain ⟨_, -, hs'⟩ := bind_eq_ok hs')
+    simp only [Result.ok.injEq, Bool.and_eq_true] at hs'
+    have : b1 = true := by tauto
+    subst this
+    exact scan_pace_state hb1
+
+theorem tail_at_state {p : ppu.Ppu} {c h} (ht : tail_at p c h = ok true) :
+    p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
+  unfold tail_at at ht
+  split at ht
+  · simp at ht
+  obtain ⟨b, -, ht'⟩ := bind_eq_ok ht
+  cases b
+  · simp at ht'
+  · simp only [↓reduceIte] at ht'
+    obtain ⟨b1, hb1, ht'⟩ := bind_eq_ok ht'
+    repeat (obtain ⟨_, -, ht'⟩ := bind_eq_ok ht')
+    simp only [Result.ok.injEq, Bool.and_eq_true] at ht'
+    have : b1 = true := by tauto
+    subst this
+    exact tail_pace_state hb1
+
+/-- The scan's glue holds the PPU in the scan's glue's states. -/
+theorem scan_glue_state {p : ppu.Ppu} {c h}
+    (hs : scan_at p c h = ok true ∨ tail_from p c h = ok true ∨ mode3_start_at p c = ok true) :
+    p.pace.state = .OamScanObject ∨ p.pace.state = .Mode3Start ∨
+      p.pace.state = .Mode3PalettesLock := by
+  rcases hs with hs | hs | hs
+  · exact Or.inl (scan_at_state hs)
+  · unfold tail_from at hs
+    split at hs
+    · exact Or.inl (scan_at_state hs)
+    · split at hs
+      · exact Or.inr (tail_at_state hs)
+      · simp at hs
+  · unfold mode3_start_at at hs
+    obtain ⟨b, hb, hs'⟩ := bind_eq_ok hs
+    cases b
+    · simp at hs'
+    · exact Or.inr (tail_at_state hb)
+
+/-- Line 0's dot's start is in the glue's frame. -/
+theorem first_at_frame {p : ppu.Ppu} (h : first_at p = ok true) : frame_ok p = ok true := by
+  unfold first_at at h
+  obtain ⟨b, hb, h'⟩ := bind_eq_ok h
+  cases b
+  · simp at h'
+  · exact hb
 
 end ceres_core.glue

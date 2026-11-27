@@ -1116,9 +1116,12 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
 
 use {
     super::relation::rest::{
-        end_agrees, hblank_agrees, hblank_rest, off_agrees, pipe_at, reset_rest, scan_agrees,
+        end_agrees, first_pipe_at, hblank_agrees, hblank_rest, pipe_at, reset_rest, scan_agrees,
     },
-    ceres_netlist::oam_scan::NetScan,
+    crate::ppu::display::objects::relation::{
+        Line, NetSide, first_agrees, first_side_at, off_agrees,
+    },
+    ceres_netlist::{oam::NetOamLatches, oam_scan::NetScan},
 };
 
 /// An edge of HBlank or VBlank (`relation::hblank_agrees`): out of mode 3,
@@ -1150,26 +1153,97 @@ fn netlist_rest_hblank() {
 #[kani::unwind(12)]
 fn netlist_rest_reset() {
     let p = any_pipeline();
-    let scan = NetScan {
-        start_scan: kani::any(),
-        anel: kani::any(),
-        scanning: kani::any(),
-        ceno: kani::any(),
-        index: kani::any(),
-        byba: kani::any(),
-        doba: kani::any(),
-        not_saving: kani::any(),
-        count: kani::any(),
+    let mut slots = [None; 10];
+    for slot in &mut slots {
+        *slot = kani::any::<bool>().then(kani::any);
+    }
+    let net = NetSide {
+        scan: NetScan {
+            start_scan: kani::any(),
+            anel: kani::any(),
+            scanning: kani::any(),
+            ceno: kani::any(),
+            index: kani::any(),
+            byba: kani::any(),
+            doba: kani::any(),
+            not_saving: kani::any(),
+            count: kani::any(),
+        },
+        latches: NetOamLatches {
+            first: kani::any(),
+            second: kani::any(),
+        },
+        scanned: kani::any(),
+        slots,
     };
     let at = kani::any();
     kani::cover!(hblank_rest(&p), "turned off in HBlank or VBlank");
     kani::cover!(pipe_at(&p, at) & !p.mode3, "turned off in the scan");
     kani::cover!(reset_rest(&p), "held off");
+    kani::cover!(first_pipe_at(&p, at) & !p.mode3, "turned off on line 0");
     assert!(off_agrees(
-        scan,
+        net,
         p,
         kani::any(),
         at,
+        kani::any(),
+        kani::any()
+    ));
+}
+
+/// Line 0 after the LCD is turned on, edge by edge
+/// (`objects::relation::first_agrees`): from the reset's (`h = 0`), the
+/// scan's side and the pipeline take line 0's shapes at each edge, to the
+/// pipeline as `before_start` has it at `166`, mode 3's start.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes transcription-render-edge
+// @discharges pipeline-first-line
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_first_line_edge() {
+    let mut slots = [None; 10];
+    for slot in &mut slots {
+        *slot = kani::any::<bool>().then(kani::any);
+    }
+    let net = NetSide {
+        scan: NetScan {
+            start_scan: kani::any(),
+            anel: kani::any(),
+            scanning: kani::any(),
+            ceno: kani::any(),
+            index: kani::any(),
+            byba: kani::any(),
+            doba: kani::any(),
+            not_saving: kani::any(),
+            count: kani::any(),
+        },
+        latches: NetOamLatches {
+            first: kani::any(),
+            second: kani::any(),
+        },
+        scanned: kani::any(),
+        slots,
+    };
+    let p = any_pipeline();
+    let h: i32 = kani::any();
+    let shaped = first_side_at(&net, h) & first_pipe_at(&p, h);
+    kani::cover!(shaped & (h == 0), "the reset's fall");
+    kani::cover!(shaped & (h == 157), "mode 3's rise");
+    kani::cover!(shaped & (h == 165), "mode 3's start");
+    assert!(first_agrees(
+        net,
+        NetOamLatches {
+            first: kani::any(),
+            second: kani::any(),
+        },
+        p,
+        kani::any(),
+        h,
+        Line {
+            ly: kani::any(),
+            tall: kani::any(),
+        },
         kani::any(),
         kani::any()
     ));

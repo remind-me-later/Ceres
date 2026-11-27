@@ -153,7 +153,7 @@ how = "Ceres's writes at h = 8m + 6 (temporary prints over six late_sizechange r
 rests_on = ["readable-model-is-dmg-sim"]
 
 [mapping-lcd-switch-dot]
-title = "The LCDC write that turns the DMG's LCD on or off reaches the line at a dot's start, the same dot on both sides: ceres's PPU resets as the write lands (Ppu::write_lcdc, 2 half dots before its access, mapping-lcdc-write), the netlist's as LCDC's latch gives render the reset; the line takes it as a bit of each dot's input, which the M-cycle's dots give (the outline's hDots)"
+title = "The LCDC write that turns the DMG's LCD on or off reaches the line as a bit of each dot's input, the same on both sides, which the M-cycle's dots give (the outline's hDots): ceres's PPU takes it as the write lands (Ppu::write_lcdc, 2 half dots before its access, mapping-lcdc-write), at the dot's start; the netlist's reset follows LCDC's latch a dot later, so that turning the LCD on, its line 0 starts the dot after the write's, where ceres's LCD timing restarts (its clock a dot ahead of the netlist's through line 0, which puts ceres's mode 3 loop, 84 dots on, at the netlist's h = 167, after its pipeline is as before_start has it); turning it off, the netlist's extra dot before the reset leaves the reset's shapes as they would be"
 evidence = "open"
 how = "The line's dot takes the bit (lean/Sketch/DmgLcd.lean); which of an M-cycle's four dots it changes in, on each side, is the mapping of an M-cycle onto its dots (lean/Sketch/Dmg.lean's hDots), not measured."
 rests_on = ["mapping-lcdc-write"]
@@ -349,6 +349,16 @@ evidence = "proved"
 [pipeline-resets]
 title = "Under the LCD's reset the netlist's line, from any state, has its scan reset and render's pipeline as the reset holds it: the line's dot under the reset (background::relation::rest::off_dot, the scan's reset and render's edge with the reset and the line's start, as NetChip steps them) leaves rest::scan_reset and rest::reset_rest (out of mode 3, what the line's start clears clear, the window's latches and counters reset, the store's X empty), whatever LCDC, LY, hclk, VBlank and the CPU's bus give it"
 evidence = "proved"
+
+[pipeline-first-line]
+title = "On line 0 after the LCD is turned on, the netlist's line, from the reset's shapes, takes line 0's edge by edge: its scan does not scan (no line start came), its index counting from 0 to its stop at h = 158, which raises mode 3, the slots empty (objects::relation::first_scan, first_side_at); the pipeline as on a visible line's scan but from the reset, mode 3 rising four half dots later, as before_start has it at h = 166 (background::relation::rest::first_pipe_at); mode 3 not stopping"
+evidence = "proved"
+
+[mapping-first-line]
+title = "As the LCD's reset falls, the netlist's line starts at its half dot h = 1 (the line timing's dividers held at the reset, its first edge a rise), on line 0, and runs as the proofs' line does (NetLine's dot) from the reset's shapes"
+evidence = "measured"
+how = "ceres-netlist's tests/first_line.rs, over NetChip's runs of hdl/tests.txt's ROMs (58 resets' falls, each line 0 the same): vclk rises 903 edges after the fall (h = 904 from h = 1), the dividers are the line's at h = 1 + k but at the first two edges (where the reset held them, which the scan's edge does not read: the scan stepped as the proofs' line steps it from the reset, on the dividers of h = 1 + k, is NetChip's at every edge to vclk), the first edge a rise, the scan never scanning, its stop and mode 3's rise at h = 158, and the pipeline at h = 166 as before_start has it; at each h the pipeline and the scan are one shape over the runs, which rest::first_pipe_at and objects::relation::first_scan take."
+rests_on = ["readable-model-is-dmg-sim", "transcription-net-line"]
 
 [ceres-drawn-rests]
 title = "Mode 3 leaves ceres's background as the next line's first dot takes it: from every pair related where ceres has drawn the line, with mode3_done's end_line, at the lead-in's start, no blank pixel inserted, the FIFO sound, no object fetch aborted"

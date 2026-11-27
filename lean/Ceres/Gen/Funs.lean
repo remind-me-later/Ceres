@@ -1503,6 +1503,42 @@ def ceres_netlist.oam_scan.LAST : Std.U8 := 39#u8
 @[global_simps, irreducible, rust_const "ceres_netlist::oam_scan::SLOTS"]
 def ceres_netlist.oam_scan.SLOTS : Std.U8 := 10#u8
 
+/-- [ceres_netlist::oam_scan::{impl core::cmp::PartialEq<ceres_netlist::oam_scan::NetScan> for ceres_netlist::oam_scan::NetScan}::eq]:
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 37:22-37:31
+    Name pattern: [ceres_netlist::oam_scan::{core::cmp::PartialEq<ceres_netlist::oam_scan::NetScan, ceres_netlist::oam_scan::NetScan>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::oam_scan::{core::cmp::PartialEq<ceres_netlist::oam_scan::NetScan, ceres_netlist::oam_scan::NetScan>}::eq"]
+def ceres_netlist.oam_scan.NetScan.Insts.CoreCmpPartialEqNetScan.eq
+  (self : ceres_netlist.oam_scan.NetScan)
+  (other : ceres_netlist.oam_scan.NetScan) :
+  Result Bool
+  := do
+  if self.start_scan = other.start_scan
+  then
+    if self.anel = other.anel
+    then
+      if self.scanning = other.scanning
+      then
+        if self.ceno = other.ceno
+        then
+          if self.index = other.index
+          then
+            if self.byba = other.byba
+            then
+              if self.doba = other.doba
+              then
+                if self.not_saving = other.not_saving
+                then ok (self.count = other.count)
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::y_match]:
     Source: 'ceres-netlist/src/oam_scan.rs', lines 76:4-76:59
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::y_match]
@@ -12541,12 +12577,12 @@ def ppu.display.background.relation.related_runs
   ok ((¬ b) || ((¬ b1) && net.mode3))
 
 /-- [ceres_core::ppu::display::background::relation::rest::COUNT_MAX]
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 50:0-50:24 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 49:0-49:24 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.rest.COUNT_MAX : Std.U8 := 7#u8
 
 /-- [ceres_core::ppu::display::background::relation::rest::out_of_mode3]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 56:0-74:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 55:0-73:1 -/
 def ppu.display.background.relation.rest.out_of_mode3
   (p : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   ok ((((((((((((((((¬ p.mode3) && (p.fetcher.count <=
@@ -12558,21 +12594,21 @@ def ppu.display.background.relation.rest.out_of_mode3
     p.sprite.vonu))
 
 /-- [ceres_core::ppu::display::background::relation::rest::idle_inputs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 78:0-80:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 77:0-79:1 -/
 def ppu.display.background.relation.rest.idle_inputs
   (i : ceres_netlist.render_edge.EdgeInputs) : Result Bool := do
   ok ((((¬ i.ppu_reset) && (¬ i.hard_reset)) && (¬ i.line_start)) && (¬
     i.stop_scan))
 
 /-- [ceres_core::ppu::display::background::relation::rest::window_rests]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 85:0-87:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 84:0-86:1 -/
 def ppu.display.background.relation.rest.window_rests
   (p : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   ok (((((¬ p.pyco) && (¬ p.nunu)) && (¬ p.rydy)) && (¬ p.sovy)) && ((¬
     p.in_window) || p.nopa))
 
 /-- [ceres_core::ppu::display::background::relation::rest::hblank_rest]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 91:0-93:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 90:0-92:1 -/
 def ppu.display.background.relation.rest.hblank_rest
   (p : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let b ← ppu.display.background.relation.rest.out_of_mode3 p
@@ -12581,7 +12617,7 @@ def ppu.display.background.relation.rest.hblank_rest
   ok ((b && b1) && b2)
 
 /-- [ceres_core::ppu::display::background::relation::rest::line_cleared]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 98:0-108:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 97:0-107:1 -/
 def ppu.display.background.relation.rest.line_cleared
   (p : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   ok (((((((((¬ p.voga) && (p.px = 0#u8)) && (¬ p.pyco)) && (¬ p.nunu)) &&
@@ -12589,7 +12625,7 @@ def ppu.display.background.relation.rest.line_cleared
     (p.fetched = 0#u16))
 
 /-- [ceres_core::ppu::display::background::relation::rest::lead_step]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 118:0-126:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 117:0-125:1 -/
 def ppu.display.background.relation.rest.lead_step
   (h : Std.I32) : Result Std.U8 := do
   if h <= (-4)#i32
@@ -12602,7 +12638,7 @@ def ppu.display.background.relation.rest.lead_step
          ok (IScalar.hcast .U8 i1)
 
 /-- [ceres_core::ppu::display::background::relation::rest::scan_inputs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 131:0-147:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 130:0-146:1 -/
 def ppu.display.background.relation.rest.scan_inputs
   (h : Std.I32) (free : ppu.display.background.relation.rest.Free) :
   Result ceres_netlist.render_edge.EdgeInputs
@@ -12626,7 +12662,7 @@ def ppu.display.background.relation.rest.scan_inputs
     }
 
 /-- [ceres_core::ppu::display::background::relation::rest::inputs_at]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 150:0-167:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 149:0-166:1 -/
 def ppu.display.background.relation.rest.inputs_at
   (i : ceres_netlist.render_edge.EdgeInputs) (h : Std.I32) : Result Bool := do
   let want ←
@@ -12645,7 +12681,7 @@ def ppu.display.background.relation.rest.inputs_at
     (i.stop_scan = want.stop_scan)) && (i.ceno = want.ceno))
 
 /-- [ceres_core::ppu::display::background::relation::rest::rise_count]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 177:0-179:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 176:0-178:1 -/
 def ppu.display.background.relation.rest.rise_count
   (h : Std.I32) : Result Std.U8 := do
   let i ← h - 154#i32
@@ -12653,13 +12689,13 @@ def ppu.display.background.relation.rest.rise_count
   ok (IScalar.hcast .U8 i1)
 
 /-- [ceres_core::ppu::display::background::relation::rest::rise_lyzu]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 181:0-183:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 180:0-182:1 -/
 def ppu.display.background.relation.rest.rise_lyzu
   (h : Std.I32) : Result Bool := do
   ok ((((h = 157#i32) || (h = 158#i32)) || (h = 161#i32)) || (h = 162#i32))
 
 /-- [ceres_core::ppu::display::background::relation::rest::pipe_at]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 187:0-231:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 186:0-230:1 -/
 def ppu.display.background.relation.rest.pipe_at
   (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32) : Result Bool := do
   if h <= (-7)#i32
@@ -12691,7 +12727,7 @@ def ppu.display.background.relation.rest.pipe_at
         p.sprite.tyfo)
 
 /-- [ceres_core::ppu::display::background::relation::rest::hblank_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 235:0-242:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 234:0-241:1 -/
 def ppu.display.background.relation.rest.hblank_agrees
   (p : ceres_netlist.render_edge.NetPipeline)
   (i : ceres_netlist.render_edge.EdgeInputs) :
@@ -12706,7 +12742,7 @@ def ppu.display.background.relation.rest.hblank_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::reset_inputs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 248:0-264:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 247:0-263:1 -/
 def ppu.display.background.relation.rest.reset_inputs
   (clk : Bool) (free : ppu.display.background.relation.rest.Free) :
   Result ceres_netlist.render_edge.EdgeInputs
@@ -12729,7 +12765,7 @@ def ppu.display.background.relation.rest.reset_inputs
     }
 
 /-- [ceres_core::ppu::display::background::relation::rest::xs_empty]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 270:4-273:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 269:4-272:5 -/
 @[rust_loop_body]
 def ppu.display.background.relation.rest.xs_empty_loop.body
   (xs : Array Std.U8 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -12743,7 +12779,7 @@ def ppu.display.background.relation.rest.xs_empty_loop.body
   else ok (done empty)
 
 /-- [ceres_core::ppu::display::background::relation::rest::xs_empty]: loop 0:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 270:4-273:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 269:4-272:5 -/
 @[rust_loop]
 def ppu.display.background.relation.rest.xs_empty_loop
   (xs : Array Std.U8 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -12755,76 +12791,27 @@ def ppu.display.background.relation.rest.xs_empty_loop
     (empty, slot)
 
 /-- [ceres_core::ppu::display::background::relation::rest::xs_empty]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 267:0-275:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 266:0-274:1 -/
 @[reducible]
 def ppu.display.background.relation.rest.xs_empty
   (xs : Array Std.U8 10#usize) : Result Bool := do
   ppu.display.background.relation.rest.xs_empty_loop xs true 0#usize
 
 /-- [ceres_core::ppu::display::background::relation::rest::reset_rest]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 282:0-294:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 283:0-300:1 -/
 def ppu.display.background.relation.rest.reset_rest
   (p : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let b ← ppu.display.background.relation.rest.out_of_mode3 p
   let b1 ← ppu.display.background.relation.rest.line_cleared p
   let b2 ← ppu.display.background.relation.rest.xs_empty p.xs
-  ok ((((((((((b && b1) && (¬ p.sary)) && (¬ p.wy_latch)) && (p.win_y =
-    0#u8)) && (¬ p.nopa)) && b2) && p.inputs.ppu_reset) &&
+  ok (((((((((((((((b && b1) && (¬ p.sary)) && (¬ p.wy_latch)) && (
+    p.win_y = 0#u8)) && (¬ p.nopa)) && b2) && p.inputs.ppu_reset) &&
     p.inputs.line_start) && (¬ p.inputs.hard_reset)) && (¬
-    p.inputs.stop_scan))
-
-/-- [ceres_core::ppu::display::background::relation::rest::scan_reset]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 298:0-308:1 -/
-def ppu.display.background.relation.rest.scan_reset
-  (s : ceres_netlist.oam_scan.NetScan) : Result Bool := do
-  ok (((((((((¬ s.start_scan) && (¬ s.anel)) && (¬ s.scanning)) && (¬
-    s.ceno)) && (s.index = 0#u8)) && (¬ s.byba)) && (¬ s.doba)) && (¬
-    s.not_saving)) && (s.count = 0#u8))
-
-/-- [ceres_core::ppu::display::background::relation::rest::off_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 314:0-329:1 -/
-def ppu.display.background.relation.rest.off_dot
-  (scan : ceres_netlist.oam_scan.NetScan)
-  (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
-  (first : ppu.display.background.relation.rest.Free)
-  (second : ppu.display.background.relation.rest.Free) :
-  Result (ceres_netlist.oam_scan.NetScan ×
-    ceres_netlist.render_edge.NetPipeline)
-  := do
-  let i ← h % 2#i32
-  let scan1 ← ceres_netlist.oam_scan.NetScan.reset scan
-  let ei ←
-    ppu.display.background.relation.rest.reset_inputs (i != 0#i32) first
-  let pipe1 ← ceres_netlist.render_edge.NetPipeline.edge pipe ei
-  let scan2 ← ceres_netlist.oam_scan.NetScan.reset scan1
-  let ei1 ←
-    ppu.display.background.relation.rest.reset_inputs (¬ (i != 0#i32)) second
-  let pipe2 ← ceres_netlist.render_edge.NetPipeline.edge pipe1 ei1
-  ok (scan2, pipe2)
-
-/-- [ceres_core::ppu::display::background::relation::rest::off_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 336:0-349:1 -/
-def ppu.display.background.relation.rest.off_agrees
-  (scan : ceres_netlist.oam_scan.NetScan)
-  (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
-  («at» : Std.I32) (first : ppu.display.background.relation.rest.Free)
-  (second : ppu.display.background.relation.rest.Free) :
-  Result Bool
-  := do
-  let b ← ppu.display.background.relation.rest.hblank_rest pipe
-  let b1 ← ppu.display.background.relation.rest.pipe_at pipe «at»
-  let b2 ← ppu.display.background.relation.rest.reset_rest pipe
-  if (¬ pipe.mode3) && ((b || b1) || b2)
-  then
-    let (scan1, pipe1) ←
-      ppu.display.background.relation.rest.off_dot scan pipe h first second
-    let b3 ← ppu.display.background.relation.rest.scan_reset scan1
-    let b4 ← ppu.display.background.relation.rest.reset_rest pipe1
-    ok (b3 && b4)
-  else ok true
+    p.inputs.stop_scan)) && (¬ p.inputs.clk)) && (p.sprite.step = 0#u8)) &&
+    p.sprite.busy) && (¬ p.sprite.seba)) && (¬ p.sprite.tyfo))
 
 /-- [ceres_core::ppu::display::background::relation::rest::end_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 356:0-388:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 307:0-339:1 -/
 def ppu.display.background.relation.rest.end_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -12856,7 +12843,7 @@ def ppu.display.background.relation.rest.end_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::scan_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 393:0-400:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 344:0-351:1 -/
 def ppu.display.background.relation.rest.scan_agrees
   (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free) :
@@ -12877,7 +12864,7 @@ def ppu.display.background.relation.rest.scan_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::drawn_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 408:0-419:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 359:0-370:1 -/
 def ppu.display.background.relation.rest.drawn_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -12898,7 +12885,7 @@ def ppu.display.background.relation.rest.drawn_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::rest::scan_keeps_xs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 428:0-443:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 379:0-394:1 -/
 def ppu.display.background.relation.rest.scan_keeps_xs
   (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free)
@@ -12929,6 +12916,75 @@ def ppu.display.background.relation.rest.scan_keeps_xs
       core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 after.xs kept
     ok ((b1 && (b2 = b3)) && (((h <= (-8)#i32) || (h = 162#i32)) || b4))
   else ok true
+
+/-- [ceres_core::ppu::display::background::relation::rest::first_step]:
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 601:0-609:1 -/
+def ppu.display.background.relation.rest.first_step
+  (h : Std.I32) : Result Std.U8 := do
+  if h <= 2#i32
+  then ok 0#u8
+  else
+    if h >= 11#i32
+    then ok ppu.display.background.relation.SPRITE_DONE
+    else let i ← h - 1#i32
+         let i1 ← i / 2#i32
+         ok (IScalar.hcast .U8 i1)
+
+/-- [ceres_core::ppu::display::background::relation::rest::first_tyfo]:
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 612:0-614:1 -/
+def ppu.display.background.relation.rest.first_tyfo
+  (h : Std.I32) : Result Bool := do
+  let i ← lift (h &&& 1#i32)
+  let i1 ← h - i
+  let i2 ← ppu.display.background.relation.rest.first_step i1
+  let i3 ← lift (i2 &&& 1#u8)
+  ok ((h >= 4#i32) && (i3 != 0#u8))
+
+/-- [ceres_core::ppu::display::background::relation::rest::first_inputs_at]:
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 638:0-645:1 -/
+def ppu.display.background.relation.rest.first_inputs_at
+  (i : ceres_netlist.render_edge.EdgeInputs) (h : Std.I32) : Result Bool := do
+  let i1 ← h % 2#i32
+  ok ((((((i.clk = (i1 != 0#i32)) && (¬ i.ppu_reset)) && (¬ i.hard_reset)) &&
+    (¬ i.line_start)) && (i.stop_scan = (h = 158#i32))) && (¬ i.ceno))
+
+/-- [ceres_core::ppu::display::background::relation::rest::first_pipe_at]:
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 655:0-699:1 -/
+def ppu.display.background.relation.rest.first_pipe_at
+  (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32) : Result Bool := do
+  if h <= 0#i32
+  then ppu.display.background.relation.rest.reset_rest p
+  else
+    if h <= 157#i32
+    then
+      let b ← ppu.display.background.relation.rest.out_of_mode3 p
+      let b1 ← ppu.display.background.relation.rest.line_cleared p
+      let b2 ← ppu.display.background.relation.rest.xs_empty p.xs
+      let b3 ←
+        ppu.display.background.relation.rest.first_inputs_at p.inputs h
+      let i ← ppu.display.background.relation.rest.first_step h
+      let b4 ← ppu.display.background.relation.rest.first_tyfo h
+      ok ((((((((((b && b1) && (¬ p.nopa)) && b2) && b3) && (¬
+        p.sprite.sobu)) && ((h = 1#i32) || (¬ p.sprite.suda))) &&
+        p.sprite.busy) && (p.sprite.step = i)) && (¬ p.sprite.seba)) &&
+        (p.sprite.tyfo = b4))
+    else
+      let b ← ppu.display.background.relation.rest.line_cleared p
+      let b1 ← ppu.display.background.relation.rest.xs_empty p.xs
+      let b2 ←
+        ppu.display.background.relation.rest.first_inputs_at p.inputs h
+      let i ← h - 4#i32
+      let i1 ← ppu.display.background.relation.rest.rise_count i
+      let b3 ← ppu.display.background.relation.rest.rise_lyzu i
+      ok ((((((((((((((((((((((((p.mode3 && b) && (¬ p.nopa)) && b1) && b2) &&
+        (p.fetcher.count = i1)) && (p.fetcher.lyzu = b3)) && (¬
+        p.fetcher.nyka)) && (¬ p.fetcher.pory)) && (¬ p.fetcher.pygo)) && (¬
+        p.fetcher.started)) && (p.fine = 0#u8)) && (¬ p.puxa)) && (¬ 
+        p.nyze)) && p.discard) && (¬ p.ryfa)) && (¬ p.rene)) && (¬
+        p.sprite.sobu)) && (¬ p.sprite.suda)) && (p.sprite.step =
+        ppu.display.background.relation.SPRITE_DONE)) && p.sprite.busy) && (¬
+        p.sprite.tobu)) && (¬ p.sprite.vonu)) && (¬ p.sprite.seba)) &&
+        p.sprite.tyfo)
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::display::bus::CpuAccess}::unlock_oam_vram]:
     Source: 'ceres-core/src/ppu/display/bus.rs', lines 94:4-99:5 -/
@@ -19955,7 +20011,7 @@ def ppu.display.glue.hblank.hblank_agrees
   ok (ok1 && ((b1 && (pc1.d.oam_latches.y = pc.d.oam_latches.y)) && b2), dmg2)
 
 /-- [ceres_core::ppu::display::glue::lcd::dmg_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 34:0-36:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 44:0-46:1 -/
 def ppu.display.glue.lcd.dmg_frame (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
@@ -19967,64 +20023,115 @@ def ppu.display.glue.lcd.dmg_frame (dmg : ppu.Ppu) : Result Bool := do
   ok ((b && b1) && (¬ pc.double_speed))
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_off_from]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 40:0-42:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 50:0-52:1 -/
 def ppu.display.glue.lcd.lcd_off_from (dmg : ppu.Ppu) : Result Bool := do
-  let b ← ppu.display.glue.lcd.dmg_frame dmg
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-  let i ← lift (pc.lcdc &&& ppu.LCDC_ON_B)
-  let b1 ← ppu.display.timing.LcdTiming.sound pc.d.timing
-  ok ((b && (i != 0#u8)) && b1)
+  ppu.display.glue.scan.frame_ok dmg
 
 /-- [ceres_core::ppu::display::glue::lcd::off_at]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 46:0-51:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 58:0-71:1 -/
 def ppu.display.glue.lcd.off_at (dmg : ppu.Ppu) : Result Bool := do
-  let b ← ppu.display.glue.lcd.dmg_frame dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let b ← ppu.display.glue.lcd.dmg_frame dmg
   let i ← lift (pc.lcdc &&& ppu.LCDC_ON_B)
-  let b1 ←
+  let (s, b1) ←
     match dmg.pace.state with
-    | ppu.display.state.State.LcdOn => ok true
-    | ppu.display.state.State.FirstLine => ok false
-    | ppu.display.state.State.FirstLineOamLock => ok false
-    | ppu.display.state.State.FirstLineMode3 => ok false
-    | ppu.display.state.State.FirstLinePalettesLock => ok false
-    | ppu.display.state.State.FirstLineVramLock => ok false
-    | ppu.display.state.State.LineOamWriteLock => ok false
-    | ppu.display.state.State.LineLy => ok false
-    | ppu.display.state.State.OamScanStart => ok false
-    | ppu.display.state.State.OamScanNext => ok false
-    | ppu.display.state.State.OamScanObject => ok false
-    | ppu.display.state.State.Mode3PalettesLock => ok false
-    | ppu.display.state.State.Mode3Start => ok false
-    | ppu.display.state.State.Mode3 => ok false
-    | ppu.display.state.State.Mode3WindowDelay => ok false
-    | ppu.display.state.State.Mode3ObjectWait => ok false
-    | ppu.display.state.State.Mode3ObjectFetch => ok false
-    | ppu.display.state.State.Mode3ObjectAttributes => ok false
-    | ppu.display.state.State.Mode3ObjectLow => ok false
-    | ppu.display.state.State.Mode3ObjectHigh => ok false
-    | ppu.display.state.State.Mode3Pixel => ok false
-    | ppu.display.state.State.HBlankStart => ok false
-    | ppu.display.state.State.HBlankHdma => ok false
-    | ppu.display.state.State.HBlankPalettesUnlock => ok false
-    | ppu.display.state.State.LineEnd => ok false
-    | ppu.display.state.State.NextLine => ok false
-    | ppu.display.state.State.Mode3Abort => ok false
-    | ppu.display.state.State.LongLineEnd => ok false
-    | ppu.display.state.State.AbortedLineStart => ok false
-    | ppu.display.state.State.VBlankLine => ok false
-    | ppu.display.state.State.VBlankLy => ok false
-    | ppu.display.state.State.VBlankLyCompare => ok false
-    | ppu.display.state.State.VBlankLineRest => ok false
-    | ppu.display.state.State.VBlankLineEnd => ok false
-    | ppu.display.state.State.Line153 => ok false
-    | ppu.display.state.State.Line153Ly => ok false
-    | ppu.display.state.State.Line153LyZero => ok false
-    | ppu.display.state.State.Line153Compare => ok false
-    | ppu.display.state.State.Line153CompareZero => ok false
-    | ppu.display.state.State.Line153LycGlitch => ok false
-    | ppu.display.state.State.FrameEnd => ok false
-  ok (((b && (i = 0#u8)) && b1) && (dmg.pace.wait = 0#i32))
+    | ppu.display.state.State.LcdOn => ok (ppu.display.state.State.LcdOn, true)
+    | ppu.display.state.State.FirstLine =>
+      ok (ppu.display.state.State.FirstLine, false)
+    | ppu.display.state.State.FirstLineOamLock =>
+      ok (ppu.display.state.State.FirstLineOamLock, false)
+    | ppu.display.state.State.FirstLineMode3 =>
+      ok (ppu.display.state.State.FirstLineMode3, false)
+    | ppu.display.state.State.FirstLinePalettesLock =>
+      ok (ppu.display.state.State.FirstLinePalettesLock, false)
+    | ppu.display.state.State.FirstLineVramLock =>
+      ok (ppu.display.state.State.FirstLineVramLock, false)
+    | ppu.display.state.State.LineOamWriteLock =>
+      ok (ppu.display.state.State.LineOamWriteLock, false)
+    | ppu.display.state.State.LineLy =>
+      ok (ppu.display.state.State.LineLy, false)
+    | ppu.display.state.State.OamScanStart =>
+      ok (ppu.display.state.State.OamScanStart, false)
+    | ppu.display.state.State.OamScanNext =>
+      ok (ppu.display.state.State.OamScanNext, false)
+    | ppu.display.state.State.OamScanObject =>
+      ok (ppu.display.state.State.OamScanObject, false)
+    | ppu.display.state.State.Mode3PalettesLock =>
+      ok (ppu.display.state.State.Mode3PalettesLock, false)
+    | ppu.display.state.State.Mode3Start =>
+      ok (ppu.display.state.State.Mode3Start, false)
+    | ppu.display.state.State.Mode3 =>
+      ok (ppu.display.state.State.Mode3, false)
+    | ppu.display.state.State.Mode3WindowDelay =>
+      ok (ppu.display.state.State.Mode3WindowDelay, false)
+    | ppu.display.state.State.Mode3ObjectWait =>
+      ok (ppu.display.state.State.Mode3ObjectWait, false)
+    | ppu.display.state.State.Mode3ObjectFetch =>
+      ok (ppu.display.state.State.Mode3ObjectFetch, false)
+    | ppu.display.state.State.Mode3ObjectAttributes =>
+      ok (ppu.display.state.State.Mode3ObjectAttributes, false)
+    | ppu.display.state.State.Mode3ObjectLow =>
+      ok (ppu.display.state.State.Mode3ObjectLow, false)
+    | ppu.display.state.State.Mode3ObjectHigh =>
+      ok (ppu.display.state.State.Mode3ObjectHigh, false)
+    | ppu.display.state.State.Mode3Pixel =>
+      ok (ppu.display.state.State.Mode3Pixel, false)
+    | ppu.display.state.State.HBlankStart =>
+      ok (ppu.display.state.State.HBlankStart, false)
+    | ppu.display.state.State.HBlankHdma =>
+      ok (ppu.display.state.State.HBlankHdma, false)
+    | ppu.display.state.State.HBlankPalettesUnlock =>
+      ok (ppu.display.state.State.HBlankPalettesUnlock, false)
+    | ppu.display.state.State.LineEnd =>
+      ok (ppu.display.state.State.LineEnd, false)
+    | ppu.display.state.State.NextLine =>
+      ok (ppu.display.state.State.NextLine, false)
+    | ppu.display.state.State.Mode3Abort =>
+      ok (ppu.display.state.State.Mode3Abort, false)
+    | ppu.display.state.State.LongLineEnd =>
+      ok (ppu.display.state.State.LongLineEnd, false)
+    | ppu.display.state.State.AbortedLineStart =>
+      ok (ppu.display.state.State.AbortedLineStart, false)
+    | ppu.display.state.State.VBlankLine =>
+      ok (ppu.display.state.State.VBlankLine, false)
+    | ppu.display.state.State.VBlankLy =>
+      ok (ppu.display.state.State.VBlankLy, false)
+    | ppu.display.state.State.VBlankLyCompare =>
+      ok (ppu.display.state.State.VBlankLyCompare, false)
+    | ppu.display.state.State.VBlankLineRest =>
+      ok (ppu.display.state.State.VBlankLineRest, false)
+    | ppu.display.state.State.VBlankLineEnd =>
+      ok (ppu.display.state.State.VBlankLineEnd, false)
+    | ppu.display.state.State.Line153 =>
+      ok (ppu.display.state.State.Line153, false)
+    | ppu.display.state.State.Line153Ly =>
+      ok (ppu.display.state.State.Line153Ly, false)
+    | ppu.display.state.State.Line153LyZero =>
+      ok (ppu.display.state.State.Line153LyZero, false)
+    | ppu.display.state.State.Line153Compare =>
+      ok (ppu.display.state.State.Line153Compare, false)
+    | ppu.display.state.State.Line153CompareZero =>
+      ok (ppu.display.state.State.Line153CompareZero, false)
+    | ppu.display.state.State.Line153LycGlitch =>
+      ok (ppu.display.state.State.Line153LycGlitch, false)
+    | ppu.display.state.State.FrameEnd =>
+      ok (ppu.display.state.State.FrameEnd, false)
+  let pc1 ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+      { dmg with pace := { dmg.pace with state := s } }
+  let b2 ←
+    match pc.d.bus.dma_phase with
+    | memory.dma.DmaPhase.Idle => ok true
+    | memory.dma.DmaPhase.StartUp => ok false
+    | memory.dma.DmaPhase.Copy _ => ok false
+    | memory.dma.DmaPhase.Last => ok false
+  let b3 ←
+    ppu.display.glue.scan.line_ready
+      { dmg with pace := { dmg.pace with state := s } }
+  ok ((((((((((b && (i = 0#u8)) && b1) && (dmg.pace.wait = 0#i32)) &&
+    (pc1.d.current_line = 0#u8)) && (¬ pc1.d.line153_compare_pending)) && (¬
+    pc.d.bus.oam_ppu_blocked)) && b2) && (¬ pc.d.bus.dma_runs)) && (¬
+    pc.d.bus.hdma_in_progress)) && b3)
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::Ppu}::cancel_window_start]:
     Source: 'ceres-core/src/ppu/display/window.rs', lines 146:4-159:5 -/
@@ -20467,24 +20574,540 @@ def ppu.Ppu.write_lcdc
   ok ({ self6 with pace := p }, ints1)
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_off_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 55:0-59:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 76:0-87:1 -/
 def ppu.display.glue.lcd.lcd_off_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
   Result (Bool × ppu.Ppu)
   := do
-  let byte ← ppu.display.glue.oam_byte dmg k
+  let was ← ppu.display.glue.kept_of dmg k
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let i ← lift (~~~ ppu.LCDC_ON_B)
   let i1 ← lift (pc.lcdc &&& i)
   let (dmg1, _) ← ppu.Ppu.write_lcdc dmg i1 ints
   let b ← ppu.display.glue.lcd.off_at dmg1
-  let i2 ← ppu.display.glue.oam_byte dmg1 k
-  ok (b && (i2 = byte), dmg1)
+  let b1 ←
+    ppu.display.glue.keeps dmg1
+      { was with line := { was.line with ly := 0#u8 } } k
+  ok (b && b1, dmg1)
 
-/-- [ceres_core::ppu::display::glue::MOST_SLEPT]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 157:0-157:38 -/
+/-- [ceres_core::ppu::display::glue::lcd::first_run]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 95:0-104:1 -/
+def ppu.display.glue.lcd.first_run
+  (state : ppu.display.state.State) : Result (Std.I32 × Std.I32) := do
+  match state with
+  | ppu.display.state.State.LcdOn => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLine => ok (1#i32, 1#i32)
+  | ppu.display.state.State.FirstLineOamLock =>
+    let i ← ppu.display.MODE2_LENGTH - 3#i32
+    let i1 ← ppu.display.MODE2_LENGTH - 4#i32
+    ok (i, i1)
+  | ppu.display.state.State.FirstLineMode3 =>
+    let i ← ppu.display.MODE2_LENGTH - 1#i32
+    ok (i, 2#i32)
+  | ppu.display.state.State.FirstLinePalettesLock =>
+    let i ← ppu.display.MODE2_LENGTH + 1#i32
+    ok (i, 2#i32)
+  | ppu.display.state.State.FirstLineVramLock =>
+    let i ← ppu.display.MODE2_LENGTH + 4#i32
+    ok (i, 3#i32)
+  | ppu.display.state.State.LineOamWriteLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LineLy => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanNext => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanObject => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3PalettesLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Start => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3 => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3WindowDelay => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectWait => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectFetch => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectAttributes => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectLow => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectHigh => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Pixel => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankHdma => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankPalettesUnlock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LineEnd => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.NextLine => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Abort => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LongLineEnd => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.AbortedLineStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLine => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLy => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLyCompare => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLineRest => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLineEnd => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153 => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153Ly => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153LyZero => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153Compare => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153CompareZero => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153LycGlitch => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FrameEnd => ok ((-1)#i32, 0#i32)
+
+/-- [ceres_core::ppu::display::glue::lcd::first_cfl]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 109:0-117:1 -/
+def ppu.display.glue.lcd.first_cfl
+  (state : ppu.display.state.State) : Result Std.I32 := do
+  match state with
+  | ppu.display.state.State.LcdOn => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.FirstLine => ok 0#i32
+  | ppu.display.state.State.FirstLineOamLock =>
+    ppu.display.MODE2_LENGTH - 4#i32
+  | ppu.display.state.State.FirstLineMode3 => ppu.display.MODE2_LENGTH - 2#i32
+  | ppu.display.state.State.FirstLinePalettesLock =>
+    ppu.display.MODE2_LENGTH + 8#i32
+  | ppu.display.state.State.FirstLineVramLock =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.LineOamWriteLock =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.LineLy => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.OamScanStart => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.OamScanNext => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.OamScanObject => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3PalettesLock =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3Start => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3 => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3WindowDelay =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3ObjectWait =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3ObjectFetch =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3ObjectAttributes =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3ObjectLow => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3ObjectHigh =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3Pixel => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.HBlankStart => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.HBlankHdma => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.HBlankPalettesUnlock =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.LineEnd => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.NextLine => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Mode3Abort => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.LongLineEnd => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.AbortedLineStart =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.VBlankLine => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.VBlankLy => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.VBlankLyCompare =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.VBlankLineRest => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.VBlankLineEnd => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153 => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153Ly => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153LyZero => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153Compare => ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153CompareZero =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.Line153LycGlitch =>
+    ppu.display.MODE2_LENGTH + 11#i32
+  | ppu.display.state.State.FrameEnd => ppu.display.MODE2_LENGTH + 11#i32
+
+/-- [ceres_core::ppu::display::glue::lcd::first_dot_of]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 121:0-127:1 -/
+def ppu.display.glue.lcd.first_dot_of (dmg : ppu.Ppu) : Result Std.I32 := do
+  let (run, most) ← ppu.display.glue.lcd.first_run dmg.pace.state
+  if ((run < 0#i32) || (dmg.pace.wait < 1#i32)) || (dmg.pace.wait > most)
+  then ok (-1)#i32
+  else let i ← dmg.pace.wait - 1#i32
+       run - i
+
+/-- [ceres_core::ppu::display::glue::lcd::first_at]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 135:0-148:1 -/
+def ppu.display.glue.lcd.first_at (dmg : ppu.Ppu) : Result Bool := do
+  let b ← ppu.display.glue.scan.frame_ok dmg
+  if b
+  then
+    let (run, most) ← ppu.display.glue.lcd.first_run dmg.pace.state
+    if ((run < 0#i32) || (dmg.pace.wait < 1#i32)) || (dmg.pace.wait > most)
+    then ok false
+    else
+      let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+      let i ← ppu.display.glue.lcd.first_cfl dmg.pace.state
+      let cp ← ppu.display.timing.LcdTiming.position pc.d.timing
+      let i1 ← ppu.display.glue.lcd.first_dot_of dmg
+      let i2 ← 2#i32 * i1
+      ok ((((pc.d.current_line = 0#u8) && (dmg.pace.cfl = i)) && (cp.half_dot =
+        i2)) && (¬ pc.d.half_dot))
+  else ok false
+
+/-- [ceres_core::ppu::display::glue::lcd::first_from]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 152:0-154:1 -/
+def ppu.display.glue.lcd.first_from (dmg : ppu.Ppu) : Result Bool := do
+  let b ← ppu.display.glue.lcd.first_at dmg
+  let i ← ppu.display.glue.lcd.first_dot_of dmg
+  let i1 ← ppu.display.MODE2_LENGTH + 4#i32
+  ok (b && (i < i1))
+
+/-- [ceres_core::ppu::display::glue::lcd::first_agrees]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 159:0-166:1 -/
+def ppu.display.glue.lcd.first_agrees
+  (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
+  Result (Bool × ppu.Ppu)
+  := do
+  let dot ← ppu.display.glue.lcd.first_dot_of dmg
+  let was ← ppu.display.glue.kept_of dmg k
+  let (dmg1, ints1) ← ppu.display.Ppu.run_display dmg ints
+  let (dmg2, _) ← ppu.display.Ppu.run_display dmg1 ints1
+  let b ← ppu.display.glue.lcd.first_at dmg2
+  let i ← ppu.display.glue.lcd.first_dot_of dmg2
+  let i1 ← dot + 1#i32
+  let b1 ← ppu.display.glue.keeps dmg2 was k
+  ok ((b && (i = i1)) && b1, dmg2)
+
+/-- [ceres_core::ppu::display::glue::lcd::lcd_on_from]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 169:0-171:1 -/
+def ppu.display.glue.lcd.lcd_on_from (dmg : ppu.Ppu) : Result Bool := do
+  ppu.display.glue.lcd.off_at dmg
+
+/-- [ceres_core::ppu::display::glue::lcd::lcd_on_agrees]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 176:0-183:1 -/
+def ppu.display.glue.lcd.lcd_on_agrees
+  (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
+  Result (Bool × ppu.Ppu)
+  := do
+  let was ← ppu.display.glue.kept_of dmg k
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let i ← lift (pc.lcdc ||| ppu.LCDC_ON_B)
+  let (dmg1, ints1) ← ppu.Ppu.write_lcdc dmg i ints
+  let (dmg2, ints2) ← ppu.display.Ppu.run_display dmg1 ints1
+  let (dmg3, _) ← ppu.display.Ppu.run_display dmg2 ints2
+  let b ← ppu.display.glue.lcd.first_at dmg3
+  let i1 ← ppu.display.glue.lcd.first_dot_of dmg3
+  let b1 ← ppu.display.glue.keeps dmg3 was k
+  ok ((b && (i1 = 1#i32)) && b1, dmg3)
+
+/-- [ceres_core::ppu::display::glue::lcd::scan_states]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 187:0-192:1 -/
+def ppu.display.glue.lcd.scan_states
+  (state : ppu.display.state.State) : Result Bool := do
+  match state with
+  | ppu.display.state.State.LcdOn => ok false
+  | ppu.display.state.State.FirstLine => ok false
+  | ppu.display.state.State.FirstLineOamLock => ok false
+  | ppu.display.state.State.FirstLineMode3 => ok false
+  | ppu.display.state.State.FirstLinePalettesLock => ok false
+  | ppu.display.state.State.FirstLineVramLock => ok false
+  | ppu.display.state.State.LineOamWriteLock => ok false
+  | ppu.display.state.State.LineLy => ok false
+  | ppu.display.state.State.OamScanStart => ok false
+  | ppu.display.state.State.OamScanNext => ok false
+  | ppu.display.state.State.OamScanObject => ok true
+  | ppu.display.state.State.Mode3PalettesLock => ok true
+  | ppu.display.state.State.Mode3Start => ok true
+  | ppu.display.state.State.Mode3 => ok false
+  | ppu.display.state.State.Mode3WindowDelay => ok false
+  | ppu.display.state.State.Mode3ObjectWait => ok false
+  | ppu.display.state.State.Mode3ObjectFetch => ok false
+  | ppu.display.state.State.Mode3ObjectAttributes => ok false
+  | ppu.display.state.State.Mode3ObjectLow => ok false
+  | ppu.display.state.State.Mode3ObjectHigh => ok false
+  | ppu.display.state.State.Mode3Pixel => ok false
+  | ppu.display.state.State.HBlankStart => ok false
+  | ppu.display.state.State.HBlankHdma => ok false
+  | ppu.display.state.State.HBlankPalettesUnlock => ok false
+  | ppu.display.state.State.LineEnd => ok false
+  | ppu.display.state.State.NextLine => ok false
+  | ppu.display.state.State.Mode3Abort => ok false
+  | ppu.display.state.State.LongLineEnd => ok false
+  | ppu.display.state.State.AbortedLineStart => ok false
+  | ppu.display.state.State.VBlankLine => ok false
+  | ppu.display.state.State.VBlankLy => ok false
+  | ppu.display.state.State.VBlankLyCompare => ok false
+  | ppu.display.state.State.VBlankLineRest => ok false
+  | ppu.display.state.State.VBlankLineEnd => ok false
+  | ppu.display.state.State.Line153 => ok false
+  | ppu.display.state.State.Line153Ly => ok false
+  | ppu.display.state.State.Line153LyZero => ok false
+  | ppu.display.state.State.Line153Compare => ok false
+  | ppu.display.state.State.Line153CompareZero => ok false
+  | ppu.display.state.State.Line153LycGlitch => ok false
+  | ppu.display.state.State.FrameEnd => ok false
+
+/-- [ceres_core::ppu::display::glue::vblank::lines_of]:
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 72:0-79:1 -/
+def ppu.display.glue.vblank.lines_of
+  (state : ppu.display.state.State) : Result (Std.U8 × Std.U8) := do
+  match state with
+  | ppu.display.state.State.LcdOn =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FirstLine =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FirstLineOamLock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FirstLineMode3 =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FirstLinePalettesLock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FirstLineVramLock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.LineOamWriteLock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.LineLy =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.OamScanStart =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.OamScanNext =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.OamScanObject =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3PalettesLock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3Start =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3 =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3WindowDelay =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3ObjectWait =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3ObjectFetch =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3ObjectAttributes =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3ObjectLow =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3ObjectHigh =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3Pixel =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.HBlankStart =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.HBlankHdma =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.HBlankPalettesUnlock =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.LineEnd =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.NextLine =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Mode3Abort =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.LongLineEnd =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.AbortedLineStart =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.VBlankLine =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.VBlankLy =>
+    let i ← ppu.display.LAST_LINE - 1#u8
+    ok (ppu.display.LINES, i)
+  | ppu.display.state.State.VBlankLyCompare =>
+    let i ← ppu.display.LAST_LINE - 1#u8
+    ok (ppu.display.LINES, i)
+  | ppu.display.state.State.VBlankLineRest =>
+    let i ← ppu.display.LAST_LINE - 1#u8
+    ok (ppu.display.LINES, i)
+  | ppu.display.state.State.VBlankLineEnd =>
+    let i ← ppu.display.LAST_LINE - 1#u8
+    ok (ppu.display.LINES, i)
+  | ppu.display.state.State.Line153 =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Line153Ly =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Line153LyZero =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Line153Compare =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Line153CompareZero =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.Line153LycGlitch =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+  | ppu.display.state.State.FrameEnd =>
+    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
+
+/-- [ceres_core::ppu::display::glue::vblank::LINE_H]
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 49:0-49:36 -/
 @[global_simps, irreducible]
-def ppu.display.glue.MOST_SLEPT : Std.I32 := 12#i32
+def ppu.display.glue.vblank.LINE_H : Result Std.I32 :=
+  2#i32 * ppu.display.LINE_LENGTH
+
+/-- [ceres_core::ppu::display::glue::vblank::run_of]:
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 55:0-68:1 -/
+def ppu.display.glue.vblank.run_of
+  (state : ppu.display.state.State) : Result (Std.I32 × Std.I32) := do
+  match state with
+  | ppu.display.state.State.LcdOn => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLine => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLineOamLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLineMode3 => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLinePalettesLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.FirstLineVramLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LineOamWriteLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LineLy => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanNext => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.OamScanObject => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3PalettesLock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Start => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3 => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3WindowDelay => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectWait => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectFetch => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectAttributes => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectLow => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3ObjectHigh => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Pixel => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankHdma => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.HBlankPalettesUnlock => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LineEnd => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.NextLine => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Mode3Abort => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.LongLineEnd => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.AbortedLineStart => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLine => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.VBlankLy =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i - 12#i32
+    ok (i1, 2#i32)
+  | ppu.display.state.State.VBlankLyCompare =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i - 8#i32
+    ok (i1, 2#i32)
+  | ppu.display.state.State.VBlankLineRest =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i - 6#i32
+    ok (i1, 1#i32)
+  | ppu.display.state.State.VBlankLineEnd =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← 2#i32 * i
+    let i2 ← i1 - 16#i32
+    let i3 ← ppu.display.LINE_LENGTH - 5#i32
+    ok (i2, i3)
+  | ppu.display.state.State.Line153 => ok ((-1)#i32, 0#i32)
+  | ppu.display.state.State.Line153Ly =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i - 12#i32
+    ok (i1, 2#i32)
+  | ppu.display.state.State.Line153LyZero =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i - 4#i32
+    ok (i1, 4#i32)
+  | ppu.display.state.State.Line153Compare =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    ok (i, 2#i32)
+  | ppu.display.state.State.Line153CompareZero =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i + 10#i32
+    ok (i1, 5#i32)
+  | ppu.display.state.State.Line153LycGlitch =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← i + 32#i32
+    ok (i1, 11#i32)
+  | ppu.display.state.State.FrameEnd =>
+    let i ← ppu.display.glue.vblank.LINE_H
+    let i1 ← 2#i32 * i
+    let i2 ← i1 - 16#i32
+    let i3 ← ppu.display.LINE_LENGTH - 24#i32
+    ok (i2, i3)
+
+/-- [ceres_core::ppu::display::glue::vblank::vblank_at]:
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 84:0-106:1 -/
+def ppu.display.glue.vblank.vblank_at (dmg : ppu.Ppu) : Result Bool := do
+  let b ← ppu.display.glue.scan.frame_ok dmg
+  if b
+  then
+    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+    let b1 ← ppu.display.glue.hblank.ends_line dmg.pace.state
+    if b1
+    then
+      let i ← ppu.display.LINES - 1#u8
+      let i1 ← ppu.display.LINES - 2#u8
+      let b2 ← ppu.display.glue.hblank.hblank_line_at dmg i1
+      ok ((pc.d.current_line = i) && b2)
+    else
+      let (run, most) ← ppu.display.glue.vblank.run_of dmg.pace.state
+      if ((run < 0#i32) || (dmg.pace.wait < 1#i32)) || (dmg.pace.wait > most)
+      then ok false
+      else
+        let (first, last) ← ppu.display.glue.vblank.lines_of dmg.pace.state
+        let i ← dmg.pace.wait - 1#i32
+        let i1 ← 2#i32 * i
+        let «at» ← run - i1
+        let i2 ← ppu.display.glue.vblank.LINE_H
+        let at1 ← if «at» >= i2
+                    then «at» - i2
+                    else ok «at»
+        let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+        let cp ← ppu.display.timing.LcdTiming.position pc1.d.timing
+        ok (((((dmg.pace.cfl = 0#i32) && (pc.d.current_line >= first)) &&
+          (pc.d.current_line <= last)) && (cp.half_dot = at1)) && (¬
+          pc1.d.half_dot))
+  else ok false
+
+/-- [ceres_core::ppu::display::glue::clock_at]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 648:0-656:1 -/
+def ppu.display.glue.clock_at (dmg : ppu.Ppu) (ran : Bool) : Result Bool := do
+  if (((dmg.pace.cfl < 0#i32) || (dmg.pace.cfl > ppu.display.LINE_LENGTH)) ||
+    (dmg.pace.wait < 0#i32)) || (dmg.pace.wait > ppu.display.LINE_LENGTH)
+  then ok false
+  else
+    let slept ← if ran
+                  then ok dmg.pace.wait
+                  else dmg.pace.wait - 1#i32
+    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+    let half ← lift (IScalar.cast_fromBool .I32 pc.d.half_dot)
+    let cp ← ppu.display.timing.LcdTiming.position pc.d.timing
+    let i ← 2#i32 * dmg.pace.cfl
+    let i1 ← i - 16#i32
+    let i2 ← 2#i32 * slept
+    let i3 ← i1 - i2
+    let i4 ← i3 + half
+    ok (cp.half_dot = i4)
+
+/-- [ceres_core::ppu::display::glue::object_ready]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 391:0-401:1 -/
+def ppu.display.glue.object_ready (pace : ppu.display.Pace) : Result Bool := do
+  let fetching ←
+    match pace.state with
+    | ppu.display.state.State.LcdOn => ok false
+    | ppu.display.state.State.FirstLine => ok false
+    | ppu.display.state.State.FirstLineOamLock => ok false
+    | ppu.display.state.State.FirstLineMode3 => ok false
+    | ppu.display.state.State.FirstLinePalettesLock => ok false
+    | ppu.display.state.State.FirstLineVramLock => ok false
+    | ppu.display.state.State.LineOamWriteLock => ok false
+    | ppu.display.state.State.LineLy => ok false
+    | ppu.display.state.State.OamScanStart => ok false
+    | ppu.display.state.State.OamScanNext => ok false
+    | ppu.display.state.State.OamScanObject => ok false
+    | ppu.display.state.State.Mode3PalettesLock => ok false
+    | ppu.display.state.State.Mode3Start => ok false
+    | ppu.display.state.State.Mode3 => ok false
+    | ppu.display.state.State.Mode3WindowDelay => ok false
+    | ppu.display.state.State.Mode3ObjectWait => ok true
+    | ppu.display.state.State.Mode3ObjectFetch => ok true
+    | ppu.display.state.State.Mode3ObjectAttributes => ok true
+    | ppu.display.state.State.Mode3ObjectLow => ok true
+    | ppu.display.state.State.Mode3ObjectHigh => ok true
+    | ppu.display.state.State.Mode3Pixel => ok false
+    | ppu.display.state.State.HBlankStart => ok false
+    | ppu.display.state.State.HBlankHdma => ok false
+    | ppu.display.state.State.HBlankPalettesUnlock => ok false
+    | ppu.display.state.State.LineEnd => ok false
+    | ppu.display.state.State.NextLine => ok false
+    | ppu.display.state.State.Mode3Abort => ok false
+    | ppu.display.state.State.LongLineEnd => ok false
+    | ppu.display.state.State.AbortedLineStart => ok false
+    | ppu.display.state.State.VBlankLine => ok false
+    | ppu.display.state.State.VBlankLy => ok false
+    | ppu.display.state.State.VBlankLyCompare => ok false
+    | ppu.display.state.State.VBlankLineRest => ok false
+    | ppu.display.state.State.VBlankLineEnd => ok false
+    | ppu.display.state.State.Line153 => ok false
+    | ppu.display.state.State.Line153Ly => ok false
+    | ppu.display.state.State.Line153LyZero => ok false
+    | ppu.display.state.State.Line153Compare => ok false
+    | ppu.display.state.State.Line153CompareZero => ok false
+    | ppu.display.state.State.Line153LycGlitch => ok false
+    | ppu.display.state.State.FrameEnd => ok false
+  ok ((¬ fetching) || (pace.objs.count >= 1#usize))
 
 /-- [ceres_core::ppu::display::glue::copy_pace]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 162:0-181:1 -/
@@ -20500,6 +21123,196 @@ def ppu.display.glue.copy_pace
       ok (some (fifo, step, f))
   let b ← ppu.display.background.Background.Insts.CoreCloneClone.clone p.bg
   ok { p with bg := b, window := { p.window with saved } }
+
+/-- [ceres_core::ppu::display::glue::loop_of]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 241:0-254:1 -/
+def ppu.display.glue.loop_of
+  (dmg : ppu.Ppu) : Result ppu.display.background.relation.Mode3Loop := do
+  let pace ← ppu.display.glue.copy_pace dmg.pace
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let f ← ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone pc.d.fetcher
+  let i ←
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx dmg.core
+  let b ←
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled
+      dmg.core
+  let b1 ←
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled dmg.core
+  let i1 ← ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx dmg.core
+  ok
+    {
+      pace :=
+        {
+          pace
+            with
+            window :=
+              {
+                pace.window
+                  with
+                  wy_check_scheduled := false,
+                  line0_wy_countdown := 0#u8,
+                  wy_units := 0#u8
+              }
+        },
+      fetcher := f,
+      mixer_scx := i,
+      objects_enabled := b,
+      window_enabled := b1,
+      wx := i1
+    }
+
+/-- [ceres_core::ppu::display::glue::in_frame]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 349:0-387:1 -/
+def ppu.display.glue.in_frame (dmg : ppu.Ppu) : Result Bool := do
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
+  let b1 ←
+    match pc.cgb_mode with
+    | CgbMode.Cgb => ok false
+    | CgbMode.Compat => ok false
+    | CgbMode.Dmg => ok true
+  let i ← lift (pc.lcdc &&& 128#u8)
+  let b2 ← ppu.display.timing.LcdTiming.sound pc.d.timing
+  let i1 ← lift (pc.lcdc &&& ppu.LCDC_WIN_EN_B)
+  let b3 ←
+    match pc.d.bus.dma_phase with
+    | memory.dma.DmaPhase.Idle => ok true
+    | memory.dma.DmaPhase.StartUp => ok false
+    | memory.dma.DmaPhase.Copy _ => ok false
+    | memory.dma.DmaPhase.Last => ok false
+  let b4 ← ppu.display.fifo.Fifo.sound dmg.pace.bg.fifo
+  let ml ← ppu.display.glue.loop_of dmg
+  let b5 ← ppu.display.background.relation.objects_fit ml
+  ok (((((((((((((((((((((((((b && b1) && (¬ pc.double_speed)) && (i != 0#u8))
+    && (pc.d.current_line < ppu.display.LINES)) && b2) && (¬
+    pc.d.line153_compare_pending)) && (¬ dmg.pace.object_fetch_aborted)) &&
+    (¬ dmg.pace.window.started_after_line)) && (¬
+    dmg.pace.window.wx_166_interrupt_glitch)) && (¬
+    dmg.pace.window.enable_pending)) && (¬ dmg.pace.window.wy_just_checked))
+    && (¬ dmg.pace.window.wx_just_changed)) && (¬
+    dmg.pace.window.cgb_wx_glitch)) && (dmg.pace.cfl >=
+    ppu.display.MODE2_LENGTH)) && (dmg.pace.window.wy_units <= 7#u8)) &&
+    (dmg.pace.window.tile_x <= 31#u8)) && ((i1 = 0#u8) || (pc.wx <=
+    ppu.display.background.relation.LAST_WX))) && (pc.wx != 166#u8)) && (¬
+    dmg.pace.window.no_pixel_insertion_glitch)) && (¬
+    pc.d.bus.oam_ppu_blocked)) && b3) && (¬ pc.d.bus.dma_runs)) && (¬
+    pc.d.bus.hdma_in_progress)) && b4) && b5)
+
+/-- [ceres_core::ppu::display::glue::dot_done]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 540:0-547:1 -/
+def ppu.display.glue.dot_done (dmg : ppu.Ppu) : Result Bool := do
+  let (s, drawn) ←
+    match dmg.pace.state with
+    | ppu.display.state.State.LcdOn =>
+      ok (ppu.display.state.State.LcdOn, false)
+    | ppu.display.state.State.FirstLine =>
+      ok (ppu.display.state.State.FirstLine, false)
+    | ppu.display.state.State.FirstLineOamLock =>
+      ok (ppu.display.state.State.FirstLineOamLock, false)
+    | ppu.display.state.State.FirstLineMode3 =>
+      ok (ppu.display.state.State.FirstLineMode3, false)
+    | ppu.display.state.State.FirstLinePalettesLock =>
+      ok (ppu.display.state.State.FirstLinePalettesLock, false)
+    | ppu.display.state.State.FirstLineVramLock =>
+      ok (ppu.display.state.State.FirstLineVramLock, false)
+    | ppu.display.state.State.LineOamWriteLock =>
+      ok (ppu.display.state.State.LineOamWriteLock, false)
+    | ppu.display.state.State.LineLy =>
+      ok (ppu.display.state.State.LineLy, false)
+    | ppu.display.state.State.OamScanStart =>
+      ok (ppu.display.state.State.OamScanStart, false)
+    | ppu.display.state.State.OamScanNext =>
+      ok (ppu.display.state.State.OamScanNext, false)
+    | ppu.display.state.State.OamScanObject =>
+      ok (ppu.display.state.State.OamScanObject, false)
+    | ppu.display.state.State.Mode3PalettesLock =>
+      ok (ppu.display.state.State.Mode3PalettesLock, false)
+    | ppu.display.state.State.Mode3Start =>
+      ok (ppu.display.state.State.Mode3Start, false)
+    | ppu.display.state.State.Mode3 =>
+      ok (ppu.display.state.State.Mode3, false)
+    | ppu.display.state.State.Mode3WindowDelay =>
+      ok (ppu.display.state.State.Mode3WindowDelay, false)
+    | ppu.display.state.State.Mode3ObjectWait =>
+      ok (ppu.display.state.State.Mode3ObjectWait, false)
+    | ppu.display.state.State.Mode3ObjectFetch =>
+      ok (ppu.display.state.State.Mode3ObjectFetch, false)
+    | ppu.display.state.State.Mode3ObjectAttributes =>
+      ok (ppu.display.state.State.Mode3ObjectAttributes, false)
+    | ppu.display.state.State.Mode3ObjectLow =>
+      ok (ppu.display.state.State.Mode3ObjectLow, false)
+    | ppu.display.state.State.Mode3ObjectHigh =>
+      ok (ppu.display.state.State.Mode3ObjectHigh, false)
+    | ppu.display.state.State.Mode3Pixel =>
+      ok (ppu.display.state.State.Mode3Pixel, false)
+    | ppu.display.state.State.HBlankStart =>
+      ok (ppu.display.state.State.HBlankStart, true)
+    | ppu.display.state.State.HBlankHdma =>
+      ok (ppu.display.state.State.HBlankHdma, false)
+    | ppu.display.state.State.HBlankPalettesUnlock =>
+      ok (ppu.display.state.State.HBlankPalettesUnlock, false)
+    | ppu.display.state.State.LineEnd =>
+      ok (ppu.display.state.State.LineEnd, false)
+    | ppu.display.state.State.NextLine =>
+      ok (ppu.display.state.State.NextLine, false)
+    | ppu.display.state.State.Mode3Abort =>
+      ok (ppu.display.state.State.Mode3Abort, false)
+    | ppu.display.state.State.LongLineEnd =>
+      ok (ppu.display.state.State.LongLineEnd, false)
+    | ppu.display.state.State.AbortedLineStart =>
+      ok (ppu.display.state.State.AbortedLineStart, false)
+    | ppu.display.state.State.VBlankLine =>
+      ok (ppu.display.state.State.VBlankLine, false)
+    | ppu.display.state.State.VBlankLy =>
+      ok (ppu.display.state.State.VBlankLy, false)
+    | ppu.display.state.State.VBlankLyCompare =>
+      ok (ppu.display.state.State.VBlankLyCompare, false)
+    | ppu.display.state.State.VBlankLineRest =>
+      ok (ppu.display.state.State.VBlankLineRest, false)
+    | ppu.display.state.State.VBlankLineEnd =>
+      ok (ppu.display.state.State.VBlankLineEnd, false)
+    | ppu.display.state.State.Line153 =>
+      ok (ppu.display.state.State.Line153, false)
+    | ppu.display.state.State.Line153Ly =>
+      ok (ppu.display.state.State.Line153Ly, false)
+    | ppu.display.state.State.Line153LyZero =>
+      ok (ppu.display.state.State.Line153LyZero, false)
+    | ppu.display.state.State.Line153Compare =>
+      ok (ppu.display.state.State.Line153Compare, false)
+    | ppu.display.state.State.Line153CompareZero =>
+      ok (ppu.display.state.State.Line153CompareZero, false)
+    | ppu.display.state.State.Line153LycGlitch =>
+      ok (ppu.display.state.State.Line153LycGlitch, false)
+    | ppu.display.state.State.FrameEnd =>
+      ok (ppu.display.state.State.FrameEnd, false)
+  let b ←
+    ppu.display.glue.in_frame { dmg with pace := { dmg.pace with state := s } }
+  let b1 ← ppu.display.glue.object_ready { dmg.pace with state := s }
+  let pc ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+      { dmg with pace := { dmg.pace with state := s } }
+  let b2 ←
+    ppu.display.glue.clock_at { dmg with pace := { dmg.pace with state := s } }
+      false
+  let b3 ←
+    ppu.display.glue.scan.ended_ready
+      { dmg with pace := { dmg.pace with state := s } }
+  ok ((((b && b1) && (¬ pc.d.half_dot)) && b2) && ((¬ drawn) || b3))
+
+/-- [ceres_core::ppu::display::glue::lcd::first_excludes]:
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 197:0-200:1 -/
+def ppu.display.glue.lcd.first_excludes (dmg : ppu.Ppu) : Result Bool := do
+  let b ← ppu.display.glue.lcd.scan_states dmg.pace.state
+  let b1 ← ppu.display.glue.dot_done dmg
+  let b2 ← ppu.display.glue.hblank.hblank_at dmg
+  let b3 ← ppu.display.glue.vblank.vblank_at dmg
+  let b4 ← ppu.display.glue.lcd.first_from dmg
+  ok (¬ (b4 && (((b || b1) || b2) || b3)))
+
+/-- [ceres_core::ppu::display::glue::MOST_SLEPT]
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 157:0-157:38 -/
+@[global_simps, irreducible]
+def ppu.display.glue.MOST_SLEPT : Std.I32 := 12#i32
 
 /-- [ceres_core::ppu::display::glue::same_window]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 183:0-210:1 -/
@@ -20616,43 +21429,6 @@ def ppu.display.glue.same_pace
   ok (((((((b1 && (a.wait = b.wait)) && (a.cfl = b.cfl)) && b2) && b3) &&
     (a.fetching_object = b.fetching_object)) && (a.object_fetch_aborted =
     b.object_fetch_aborted)) && b4)
-
-/-- [ceres_core::ppu::display::glue::loop_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 241:0-254:1 -/
-def ppu.display.glue.loop_of
-  (dmg : ppu.Ppu) : Result ppu.display.background.relation.Mode3Loop := do
-  let pace ← ppu.display.glue.copy_pace dmg.pace
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-  let f ← ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone pc.d.fetcher
-  let i ←
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx dmg.core
-  let b ←
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled
-      dmg.core
-  let b1 ←
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled dmg.core
-  let i1 ← ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx dmg.core
-  ok
-    {
-      pace :=
-        {
-          pace
-            with
-            window :=
-              {
-                pace.window
-                  with
-                  wy_check_scheduled := false,
-                  line0_wy_countdown := 0#u8,
-                  wy_units := 0#u8
-              }
-        },
-      fetcher := f,
-      mixer_scx := i,
-      objects_enabled := b,
-      window_enabled := b1,
-      wx := i1
-    }
 
 /-- [ceres_core::ppu::display::glue::same]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 256:0-263:1 -/
@@ -20841,97 +21617,12 @@ def ppu.display.glue.after_step (pace : ppu.display.Pace) : Result Bool := do
   ok ((sleeps && (pace.wait >= 1#i32)) && (pace.wait <=
     ppu.display.glue.MOST_SLEPT))
 
-/-- [ceres_core::ppu::display::glue::in_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 349:0-387:1 -/
-def ppu.display.glue.in_frame (dmg : ppu.Ppu) : Result Bool := do
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-  let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
-  let b1 ←
-    match pc.cgb_mode with
-    | CgbMode.Cgb => ok false
-    | CgbMode.Compat => ok false
-    | CgbMode.Dmg => ok true
-  let i ← lift (pc.lcdc &&& 128#u8)
-  let b2 ← ppu.display.timing.LcdTiming.sound pc.d.timing
-  let i1 ← lift (pc.lcdc &&& ppu.LCDC_WIN_EN_B)
-  let b3 ←
-    match pc.d.bus.dma_phase with
-    | memory.dma.DmaPhase.Idle => ok true
-    | memory.dma.DmaPhase.StartUp => ok false
-    | memory.dma.DmaPhase.Copy _ => ok false
-    | memory.dma.DmaPhase.Last => ok false
-  let b4 ← ppu.display.fifo.Fifo.sound dmg.pace.bg.fifo
-  let ml ← ppu.display.glue.loop_of dmg
-  let b5 ← ppu.display.background.relation.objects_fit ml
-  ok (((((((((((((((((((((((((b && b1) && (¬ pc.double_speed)) && (i != 0#u8))
-    && (pc.d.current_line < ppu.display.LINES)) && b2) && (¬
-    pc.d.line153_compare_pending)) && (¬ dmg.pace.object_fetch_aborted)) &&
-    (¬ dmg.pace.window.started_after_line)) && (¬
-    dmg.pace.window.wx_166_interrupt_glitch)) && (¬
-    dmg.pace.window.enable_pending)) && (¬ dmg.pace.window.wy_just_checked))
-    && (¬ dmg.pace.window.wx_just_changed)) && (¬
-    dmg.pace.window.cgb_wx_glitch)) && (dmg.pace.cfl >=
-    ppu.display.MODE2_LENGTH)) && (dmg.pace.window.wy_units <= 7#u8)) &&
-    (dmg.pace.window.tile_x <= 31#u8)) && ((i1 = 0#u8) || (pc.wx <=
-    ppu.display.background.relation.LAST_WX))) && (pc.wx != 166#u8)) && (¬
-    dmg.pace.window.no_pixel_insertion_glitch)) && (¬
-    pc.d.bus.oam_ppu_blocked)) && b3) && (¬ pc.d.bus.dma_runs)) && (¬
-    pc.d.bus.hdma_in_progress)) && b4) && b5)
-
 /-- [ceres_core::ppu::display::glue::in_line]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 337:0-339:1 -/
 def ppu.display.glue.in_line
   (dmg : ppu.Ppu) (longest : Std.I32) : Result Bool := do
   let b ← ppu.display.glue.in_frame dmg
   ok (b && (dmg.pace.cfl <= longest))
-
-/-- [ceres_core::ppu::display::glue::object_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 391:0-401:1 -/
-def ppu.display.glue.object_ready (pace : ppu.display.Pace) : Result Bool := do
-  let fetching ←
-    match pace.state with
-    | ppu.display.state.State.LcdOn => ok false
-    | ppu.display.state.State.FirstLine => ok false
-    | ppu.display.state.State.FirstLineOamLock => ok false
-    | ppu.display.state.State.FirstLineMode3 => ok false
-    | ppu.display.state.State.FirstLinePalettesLock => ok false
-    | ppu.display.state.State.FirstLineVramLock => ok false
-    | ppu.display.state.State.LineOamWriteLock => ok false
-    | ppu.display.state.State.LineLy => ok false
-    | ppu.display.state.State.OamScanStart => ok false
-    | ppu.display.state.State.OamScanNext => ok false
-    | ppu.display.state.State.OamScanObject => ok false
-    | ppu.display.state.State.Mode3PalettesLock => ok false
-    | ppu.display.state.State.Mode3Start => ok false
-    | ppu.display.state.State.Mode3 => ok false
-    | ppu.display.state.State.Mode3WindowDelay => ok false
-    | ppu.display.state.State.Mode3ObjectWait => ok true
-    | ppu.display.state.State.Mode3ObjectFetch => ok true
-    | ppu.display.state.State.Mode3ObjectAttributes => ok true
-    | ppu.display.state.State.Mode3ObjectLow => ok true
-    | ppu.display.state.State.Mode3ObjectHigh => ok true
-    | ppu.display.state.State.Mode3Pixel => ok false
-    | ppu.display.state.State.HBlankStart => ok false
-    | ppu.display.state.State.HBlankHdma => ok false
-    | ppu.display.state.State.HBlankPalettesUnlock => ok false
-    | ppu.display.state.State.LineEnd => ok false
-    | ppu.display.state.State.NextLine => ok false
-    | ppu.display.state.State.Mode3Abort => ok false
-    | ppu.display.state.State.LongLineEnd => ok false
-    | ppu.display.state.State.AbortedLineStart => ok false
-    | ppu.display.state.State.VBlankLine => ok false
-    | ppu.display.state.State.VBlankLy => ok false
-    | ppu.display.state.State.VBlankLyCompare => ok false
-    | ppu.display.state.State.VBlankLineRest => ok false
-    | ppu.display.state.State.VBlankLineEnd => ok false
-    | ppu.display.state.State.Line153 => ok false
-    | ppu.display.state.State.Line153Ly => ok false
-    | ppu.display.state.State.Line153LyZero => ok false
-    | ppu.display.state.State.Line153Compare => ok false
-    | ppu.display.state.State.Line153CompareZero => ok false
-    | ppu.display.state.State.Line153LycGlitch => ok false
-    | ppu.display.state.State.FrameEnd => ok false
-  ok ((¬ fetching) || (pace.objs.count >= 1#usize))
 
 /-- [ceres_core::ppu::display::glue::at_dot]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 405:0-408:1 -/
@@ -20942,26 +21633,6 @@ def ppu.display.glue.at_dot (dmg : ppu.Ppu) : Result Bool := do
   let b2 ← ppu.display.glue.in_line dmg i
   let b3 ← ppu.display.glue.first_dot dmg
   ok (b2 && ((b && b1) || b3))
-
-/-- [ceres_core::ppu::display::glue::clock_at]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 648:0-656:1 -/
-def ppu.display.glue.clock_at (dmg : ppu.Ppu) (ran : Bool) : Result Bool := do
-  if (((dmg.pace.cfl < 0#i32) || (dmg.pace.cfl > ppu.display.LINE_LENGTH)) ||
-    (dmg.pace.wait < 0#i32)) || (dmg.pace.wait > ppu.display.LINE_LENGTH)
-  then ok false
-  else
-    let slept ← if ran
-                  then ok dmg.pace.wait
-                  else dmg.pace.wait - 1#i32
-    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-    let half ← lift (IScalar.cast_fromBool .I32 pc.d.half_dot)
-    let cp ← ppu.display.timing.LcdTiming.position pc.d.timing
-    let i ← 2#i32 * dmg.pace.cfl
-    let i1 ← i - 16#i32
-    let i2 ← 2#i32 * slept
-    let i3 ← i1 - i2
-    let i4 ← i3 + half
-    ok (cp.half_dot = i4)
 
 /-- [ceres_core::ppu::display::glue::unit_start_from]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 411:0-413:1 -/
@@ -21357,107 +22028,6 @@ def ppu.display.glue.machine_agrees
        ok (i <= dmg.pace.cfl, dmg1)
   else ok (false, dmg1)
 
-/-- [ceres_core::ppu::display::glue::dot_done]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 540:0-547:1 -/
-def ppu.display.glue.dot_done (dmg : ppu.Ppu) : Result Bool := do
-  let (s, drawn) ←
-    match dmg.pace.state with
-    | ppu.display.state.State.LcdOn =>
-      ok (ppu.display.state.State.LcdOn, false)
-    | ppu.display.state.State.FirstLine =>
-      ok (ppu.display.state.State.FirstLine, false)
-    | ppu.display.state.State.FirstLineOamLock =>
-      ok (ppu.display.state.State.FirstLineOamLock, false)
-    | ppu.display.state.State.FirstLineMode3 =>
-      ok (ppu.display.state.State.FirstLineMode3, false)
-    | ppu.display.state.State.FirstLinePalettesLock =>
-      ok (ppu.display.state.State.FirstLinePalettesLock, false)
-    | ppu.display.state.State.FirstLineVramLock =>
-      ok (ppu.display.state.State.FirstLineVramLock, false)
-    | ppu.display.state.State.LineOamWriteLock =>
-      ok (ppu.display.state.State.LineOamWriteLock, false)
-    | ppu.display.state.State.LineLy =>
-      ok (ppu.display.state.State.LineLy, false)
-    | ppu.display.state.State.OamScanStart =>
-      ok (ppu.display.state.State.OamScanStart, false)
-    | ppu.display.state.State.OamScanNext =>
-      ok (ppu.display.state.State.OamScanNext, false)
-    | ppu.display.state.State.OamScanObject =>
-      ok (ppu.display.state.State.OamScanObject, false)
-    | ppu.display.state.State.Mode3PalettesLock =>
-      ok (ppu.display.state.State.Mode3PalettesLock, false)
-    | ppu.display.state.State.Mode3Start =>
-      ok (ppu.display.state.State.Mode3Start, false)
-    | ppu.display.state.State.Mode3 =>
-      ok (ppu.display.state.State.Mode3, false)
-    | ppu.display.state.State.Mode3WindowDelay =>
-      ok (ppu.display.state.State.Mode3WindowDelay, false)
-    | ppu.display.state.State.Mode3ObjectWait =>
-      ok (ppu.display.state.State.Mode3ObjectWait, false)
-    | ppu.display.state.State.Mode3ObjectFetch =>
-      ok (ppu.display.state.State.Mode3ObjectFetch, false)
-    | ppu.display.state.State.Mode3ObjectAttributes =>
-      ok (ppu.display.state.State.Mode3ObjectAttributes, false)
-    | ppu.display.state.State.Mode3ObjectLow =>
-      ok (ppu.display.state.State.Mode3ObjectLow, false)
-    | ppu.display.state.State.Mode3ObjectHigh =>
-      ok (ppu.display.state.State.Mode3ObjectHigh, false)
-    | ppu.display.state.State.Mode3Pixel =>
-      ok (ppu.display.state.State.Mode3Pixel, false)
-    | ppu.display.state.State.HBlankStart =>
-      ok (ppu.display.state.State.HBlankStart, true)
-    | ppu.display.state.State.HBlankHdma =>
-      ok (ppu.display.state.State.HBlankHdma, false)
-    | ppu.display.state.State.HBlankPalettesUnlock =>
-      ok (ppu.display.state.State.HBlankPalettesUnlock, false)
-    | ppu.display.state.State.LineEnd =>
-      ok (ppu.display.state.State.LineEnd, false)
-    | ppu.display.state.State.NextLine =>
-      ok (ppu.display.state.State.NextLine, false)
-    | ppu.display.state.State.Mode3Abort =>
-      ok (ppu.display.state.State.Mode3Abort, false)
-    | ppu.display.state.State.LongLineEnd =>
-      ok (ppu.display.state.State.LongLineEnd, false)
-    | ppu.display.state.State.AbortedLineStart =>
-      ok (ppu.display.state.State.AbortedLineStart, false)
-    | ppu.display.state.State.VBlankLine =>
-      ok (ppu.display.state.State.VBlankLine, false)
-    | ppu.display.state.State.VBlankLy =>
-      ok (ppu.display.state.State.VBlankLy, false)
-    | ppu.display.state.State.VBlankLyCompare =>
-      ok (ppu.display.state.State.VBlankLyCompare, false)
-    | ppu.display.state.State.VBlankLineRest =>
-      ok (ppu.display.state.State.VBlankLineRest, false)
-    | ppu.display.state.State.VBlankLineEnd =>
-      ok (ppu.display.state.State.VBlankLineEnd, false)
-    | ppu.display.state.State.Line153 =>
-      ok (ppu.display.state.State.Line153, false)
-    | ppu.display.state.State.Line153Ly =>
-      ok (ppu.display.state.State.Line153Ly, false)
-    | ppu.display.state.State.Line153LyZero =>
-      ok (ppu.display.state.State.Line153LyZero, false)
-    | ppu.display.state.State.Line153Compare =>
-      ok (ppu.display.state.State.Line153Compare, false)
-    | ppu.display.state.State.Line153CompareZero =>
-      ok (ppu.display.state.State.Line153CompareZero, false)
-    | ppu.display.state.State.Line153LycGlitch =>
-      ok (ppu.display.state.State.Line153LycGlitch, false)
-    | ppu.display.state.State.FrameEnd =>
-      ok (ppu.display.state.State.FrameEnd, false)
-  let b ←
-    ppu.display.glue.in_frame { dmg with pace := { dmg.pace with state := s } }
-  let b1 ← ppu.display.glue.object_ready { dmg.pace with state := s }
-  let pc ←
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
-      { dmg with pace := { dmg.pace with state := s } }
-  let b2 ←
-    ppu.display.glue.clock_at { dmg with pace := { dmg.pace with state := s } }
-      false
-  let b3 ←
-    ppu.display.glue.scan.ended_ready
-      { dmg with pace := { dmg.pace with state := s } }
-  ok ((((b && b1) && (¬ pc.d.half_dot)) && b2) && ((¬ drawn) || b3))
-
 /-- [ceres_core::ppu::display::glue::unit_rest_agrees]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 520:0-534:1 -/
 def ppu.display.glue.unit_rest_agrees
@@ -21812,218 +22382,6 @@ def ppu.display.glue.drawn_machine_agrees
   let b1 ← ppu.display.glue.ticked dmg1 cp.half_dot
   let b2 ← ppu.display.glue.keeps dmg1 was k
   ok ((b && b1) && b2, dmg1)
-
-/-- [ceres_core::ppu::display::glue::vblank::lines_of]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 72:0-79:1 -/
-def ppu.display.glue.vblank.lines_of
-  (state : ppu.display.state.State) : Result (Std.U8 × Std.U8) := do
-  match state with
-  | ppu.display.state.State.LcdOn =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FirstLine =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FirstLineOamLock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FirstLineMode3 =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FirstLinePalettesLock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FirstLineVramLock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.LineOamWriteLock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.LineLy =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.OamScanStart =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.OamScanNext =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.OamScanObject =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3PalettesLock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3Start =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3 =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3WindowDelay =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3ObjectWait =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3ObjectFetch =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3ObjectAttributes =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3ObjectLow =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3ObjectHigh =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3Pixel =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.HBlankStart =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.HBlankHdma =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.HBlankPalettesUnlock =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.LineEnd =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.NextLine =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Mode3Abort =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.LongLineEnd =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.AbortedLineStart =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.VBlankLine =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.VBlankLy =>
-    let i ← ppu.display.LAST_LINE - 1#u8
-    ok (ppu.display.LINES, i)
-  | ppu.display.state.State.VBlankLyCompare =>
-    let i ← ppu.display.LAST_LINE - 1#u8
-    ok (ppu.display.LINES, i)
-  | ppu.display.state.State.VBlankLineRest =>
-    let i ← ppu.display.LAST_LINE - 1#u8
-    ok (ppu.display.LINES, i)
-  | ppu.display.state.State.VBlankLineEnd =>
-    let i ← ppu.display.LAST_LINE - 1#u8
-    ok (ppu.display.LINES, i)
-  | ppu.display.state.State.Line153 =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Line153Ly =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Line153LyZero =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Line153Compare =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Line153CompareZero =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.Line153LycGlitch =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-  | ppu.display.state.State.FrameEnd =>
-    ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
-
-/-- [ceres_core::ppu::display::glue::vblank::LINE_H]
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 49:0-49:36 -/
-@[global_simps, irreducible]
-def ppu.display.glue.vblank.LINE_H : Result Std.I32 :=
-  2#i32 * ppu.display.LINE_LENGTH
-
-/-- [ceres_core::ppu::display::glue::vblank::run_of]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 55:0-68:1 -/
-def ppu.display.glue.vblank.run_of
-  (state : ppu.display.state.State) : Result (Std.I32 × Std.I32) := do
-  match state with
-  | ppu.display.state.State.LcdOn => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.FirstLine => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.FirstLineOamLock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.FirstLineMode3 => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.FirstLinePalettesLock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.FirstLineVramLock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.LineOamWriteLock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.LineLy => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.OamScanStart => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.OamScanNext => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.OamScanObject => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3PalettesLock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3Start => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3 => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3WindowDelay => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3ObjectWait => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3ObjectFetch => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3ObjectAttributes => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3ObjectLow => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3ObjectHigh => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3Pixel => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.HBlankStart => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.HBlankHdma => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.HBlankPalettesUnlock => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.LineEnd => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.NextLine => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Mode3Abort => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.LongLineEnd => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.AbortedLineStart => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.VBlankLine => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.VBlankLy =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i - 12#i32
-    ok (i1, 2#i32)
-  | ppu.display.state.State.VBlankLyCompare =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i - 8#i32
-    ok (i1, 2#i32)
-  | ppu.display.state.State.VBlankLineRest =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i - 6#i32
-    ok (i1, 1#i32)
-  | ppu.display.state.State.VBlankLineEnd =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← 2#i32 * i
-    let i2 ← i1 - 16#i32
-    let i3 ← ppu.display.LINE_LENGTH - 5#i32
-    ok (i2, i3)
-  | ppu.display.state.State.Line153 => ok ((-1)#i32, 0#i32)
-  | ppu.display.state.State.Line153Ly =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i - 12#i32
-    ok (i1, 2#i32)
-  | ppu.display.state.State.Line153LyZero =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i - 4#i32
-    ok (i1, 4#i32)
-  | ppu.display.state.State.Line153Compare =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    ok (i, 2#i32)
-  | ppu.display.state.State.Line153CompareZero =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i + 10#i32
-    ok (i1, 5#i32)
-  | ppu.display.state.State.Line153LycGlitch =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← i + 32#i32
-    ok (i1, 11#i32)
-  | ppu.display.state.State.FrameEnd =>
-    let i ← ppu.display.glue.vblank.LINE_H
-    let i1 ← 2#i32 * i
-    let i2 ← i1 - 16#i32
-    let i3 ← ppu.display.LINE_LENGTH - 24#i32
-    ok (i2, i3)
-
-/-- [ceres_core::ppu::display::glue::vblank::vblank_at]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 84:0-106:1 -/
-def ppu.display.glue.vblank.vblank_at (dmg : ppu.Ppu) : Result Bool := do
-  let b ← ppu.display.glue.scan.frame_ok dmg
-  if b
-  then
-    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-    let b1 ← ppu.display.glue.hblank.ends_line dmg.pace.state
-    if b1
-    then
-      let i ← ppu.display.LINES - 1#u8
-      let i1 ← ppu.display.LINES - 2#u8
-      let b2 ← ppu.display.glue.hblank.hblank_line_at dmg i1
-      ok ((pc.d.current_line = i) && b2)
-    else
-      let (run, most) ← ppu.display.glue.vblank.run_of dmg.pace.state
-      if ((run < 0#i32) || (dmg.pace.wait < 1#i32)) || (dmg.pace.wait > most)
-      then ok false
-      else
-        let (first, last) ← ppu.display.glue.vblank.lines_of dmg.pace.state
-        let i ← dmg.pace.wait - 1#i32
-        let i1 ← 2#i32 * i
-        let «at» ← run - i1
-        let i2 ← ppu.display.glue.vblank.LINE_H
-        let at1 ← if «at» >= i2
-                    then «at» - i2
-                    else ok «at»
-        let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-        let cp ← ppu.display.timing.LcdTiming.position pc1.d.timing
-        ok (((((dmg.pace.cfl = 0#i32) && (pc.d.current_line >= first)) &&
-          (pc.d.current_line <= last)) && (cp.half_dot = at1)) && (¬
-          pc1.d.half_dot))
-  else ok false
 
 /-- [ceres_core::ppu::display::glue::drawn_rest_agrees]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 622:0-637:1 -/
@@ -23312,6 +23670,193 @@ def ppu.display.objects.relation.store_agrees
         ppu.display.objects.relation.store_edge edge_xs odd net1 i line x
       ppu.display.objects.relation.store_at net1 odd1 edge_xs1 oam_x i
     else ok true
+  else ok true
+
+/-- [ceres_core::ppu::display::objects::relation::first_scan]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1005:0-1017:1 -/
+def ppu.display.objects.relation.first_scan
+  (h : Std.I32) : Result ceres_netlist.oam_scan.NetScan := do
+  let i ←
+    if h >= 154#i32
+    then ok 39#u8
+    else
+      do
+      let i1 ← h + 2#i32
+      let i2 ← i1 / 4#i32
+      ok (IScalar.hcast .U8 i2)
+  if h >= 2#i32
+  then
+    ok
+      {
+        start_scan := false,
+        anel := false,
+        scanning := false,
+        ceno := false,
+        index := i,
+        byba := (h >= 158#i32),
+        doba := (h >= 159#i32),
+        not_saving := (h >= 2#i32),
+        count := 1#u8
+      }
+  else
+    ok
+      {
+        start_scan := false,
+        anel := false,
+        scanning := false,
+        ceno := false,
+        index := i,
+        byba := (h >= 158#i32),
+        doba := (h >= 159#i32),
+        not_saving := (h >= 2#i32),
+        count := 0#u8
+      }
+
+/-- [ceres_core::ppu::display::objects::relation::no_slots]: loop body 0:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1023:4-1026:5 -/
+@[rust_loop_body]
+def ppu.display.objects.relation.no_slots_loop.body
+  (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if slot < 10#usize
+  then
+    let o ← Array.index_usize slots slot
+    let b := core.option.Option.is_none o
+    let slot1 ← slot + 1#usize
+    ok (cont (empty && b, slot1))
+  else ok (done empty)
+
+/-- [ceres_core::ppu::display::objects::relation::no_slots]: loop 0:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1023:4-1026:5 -/
+@[rust_loop]
+def ppu.display.objects.relation.no_slots_loop
+  (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (empty1, slot1) => ppu.display.objects.relation.no_slots_loop.body
+      slots empty1 slot1)
+    (empty, slot)
+
+/-- [ceres_core::ppu::display::objects::relation::no_slots]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1020:0-1028:1 -/
+@[reducible]
+def ppu.display.objects.relation.no_slots
+  (slots : Array (Option Std.U8) 10#usize) : Result Bool := do
+  ppu.display.objects.relation.no_slots_loop slots true 0#usize
+
+/-- [ceres_core::ppu::display::objects::relation::first_side_at]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1033:0-1035:1 -/
+def ppu.display.objects.relation.first_side_at
+  (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
+  Result Bool
+  := do
+  let ns ← ppu.display.objects.relation.first_scan h
+  let b ←
+    ceres_netlist.oam_scan.NetScan.Insts.CoreCmpPartialEqNetScan.eq net.scan ns
+  let b1 ← ppu.display.objects.relation.no_slots net.slots
+  ok ((b && b1) && ((h < 158#i32) || (net.scanned = 39#u8)))
+
+/-- [ceres_core::ppu::display::objects::relation::out_inputs]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1040:0-1048:1 -/
+def ppu.display.objects.relation.out_inputs
+  (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
+  (free : ppu.display.background.relation.rest.Free) :
+  Result ceres_netlist.render_edge.EdgeInputs
+  := do
+  let line_start ← ceres_netlist.oam_scan.NetScan.line_start scan
+  let stop_scan ← ceres_netlist.oam_scan.NetScan.stop_scan scan
+  let inputs ← ppu.display.background.relation.rest.scan_inputs h free
+  ok
+    {
+      inputs
+        with
+        line_start,
+        stop_scan := (stop_scan && (¬ line_start)),
+        ceno := scan.ceno
+    }
+
+/-- [ceres_core::ppu::display::objects::relation::first_agrees]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1060:0-1086:1 -/
+def ppu.display.objects.relation.first_agrees
+  (net : ppu.display.objects.relation.NetSide)
+  (odd : ceres_netlist.oam.NetOamLatches)
+  (pipe : ceres_netlist.render_edge.NetPipeline)
+  (oam_x : Array Std.U8 40#usize) (h : Std.I32)
+  (line : ppu.display.objects.relation.Line) (y : Std.U8)
+  (free : ppu.display.background.relation.rest.Free) :
+  Result Bool
+  := do
+  let b ← ppu.display.objects.relation.first_side_at net h
+  let b1 ← ppu.display.background.relation.rest.first_pipe_at pipe h
+  if (((h >= 0#i32) && (h <= 165#i32)) && b) && b1
+  then
+    let «at» ← h + 1#i32
+    let net1 ← ppu.display.objects.relation.net_edge net «at» line y
+    let ei ← ppu.display.objects.relation.out_inputs net1.scan «at» free
+    let pipe1 ← ceres_netlist.render_edge.NetPipeline.edge pipe ei
+    let stops ← ceres_netlist.render_edge.NetPipeline.stop_mode3 pipe1
+    let x ← ppu.display.objects.relation.x_of oam_x net1.scan.index
+    let (a, _) ←
+      ppu.display.objects.relation.store_edge pipe1.xs odd net1 «at» line x
+    let b2 ← ppu.display.objects.relation.first_side_at net1 «at»
+    let b3 ←
+      ppu.display.background.relation.rest.first_pipe_at { pipe1 with xs := a }
+        «at»
+    let np ←
+      ppu.display.background.relation.pipeline.before_start
+        { pipe1 with xs := a }
+    let b4 ←
+      ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq
+        { pipe1 with xs := a } np
+    ok ((((¬ stops) && b2) && b3) && ((«at» != 166#i32) || b4))
+  else ok true
+
+/-- [ceres_core::ppu::display::objects::relation::off_dot]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1093:0-1109:1 -/
+def ppu.display.objects.relation.off_dot
+  (net : ppu.display.objects.relation.NetSide)
+  (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
+  (first : ppu.display.background.relation.rest.Free)
+  (second : ppu.display.background.relation.rest.Free) :
+  Result (ppu.display.objects.relation.NetSide ×
+    ceres_netlist.render_edge.NetPipeline)
+  := do
+  let i ← h % 2#i32
+  let ns ← ceres_netlist.oam_scan.NetScan.reset net.scan
+  let ei ←
+    ppu.display.background.relation.rest.reset_inputs (i != 0#i32) first
+  let pipe1 ← ceres_netlist.render_edge.NetPipeline.edge pipe ei
+  let ns1 ← ceres_netlist.oam_scan.NetScan.reset ns
+  let ei1 ←
+    ppu.display.background.relation.rest.reset_inputs (¬ (i != 0#i32)) second
+  let pipe2 ← ceres_netlist.render_edge.NetPipeline.edge pipe1 ei1
+  ok
+    ({ net with scan := ns1, slots := ppu.display.objects.relation.NO_SPRITES },
+    pipe2)
+
+/-- [ceres_core::ppu::display::objects::relation::off_agrees]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1118:0-1133:1 -/
+def ppu.display.objects.relation.off_agrees
+  (net : ppu.display.objects.relation.NetSide)
+  (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
+  («at» : Std.I32) (first : ppu.display.background.relation.rest.Free)
+  (second : ppu.display.background.relation.rest.Free) :
+  Result Bool
+  := do
+  let b ← ppu.display.background.relation.rest.hblank_rest pipe
+  let b1 ← ppu.display.background.relation.rest.pipe_at pipe «at»
+  let b2 ← ppu.display.background.relation.rest.first_pipe_at pipe «at»
+  let b3 ← ppu.display.background.relation.rest.reset_rest pipe
+  let i ← h % 2#i32
+  if ((i != 0#i32) && (¬ pipe.mode3)) && (((b || b1) || b2) || b3)
+  then
+    let (net1, pipe1) ←
+      ppu.display.objects.relation.off_dot net pipe h first second
+    let b4 ← ppu.display.objects.relation.first_side_at net1 0#i32
+    let b5 ← ppu.display.background.relation.rest.reset_rest pipe1
+    ok (b4 && b5)
   else ok true
 
 /-- [ceres_core::ppu::display::timing::STAT_ENABLES]

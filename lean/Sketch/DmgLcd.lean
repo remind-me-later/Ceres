@@ -1,5 +1,6 @@
 import Sketch.DmgLineInst
 import Ceres.Bisim.LcdGlue
+import Ceres.Bisim.FirstLine
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -32,10 +33,14 @@ whose first line (`first`) has no relation yet.
 
 namespace ceres_core.sketch.dmg.line
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
-open ceres_core.ppu.display.background.relation.rest (off_dot reset_rest scan_reset hblank_rest
-  pipe_at)
-open ceres_core.ppu.display.glue.lcd (off_at)
+open ceres_core.ppu.display.background.relation.rest (reset_rest hblank_rest pipe_at
+  first_pipe_at)
+open ceres_core.ppu.display.objects.relation (off_dot first_side_at)
+open ceres_core.ppu.display.glue.lcd (off_at first_at first_from first_dot_of lcd_on_from
+  lcd_off_from)
+open ceres_core.ppu.display.glue.scan (line_of)
 open ceres_core.mode3 (Stops)
+open ceres_core.ppu.display.objects.relation (Line)
 
 /-- The netlist's line with its LCD's switch: the line, and whether the LCD
 is on (LCDC's bit 7, which holds the line's blocks in reset). -/
@@ -48,57 +53,93 @@ the dot, and the line's input. -/
 abbrev LcdIn := Bool × LineIn
 abbrev CerLcdIn := Bool × U8
 
-/-- The netlist's line with the scan and the pipeline as the reset leaves
-them, LY 0 (the line timing's reset), the rest held. -/
-def offLine (n : NetLine) (s : ceres_netlist.oam_scan.NetScan)
+/-- The netlist's line under the LCD's reset: the scan's side and the
+pipeline as the reset leaves them, LY 0, the line held at its half dot `1`
+(where line 0 starts as the reset falls), OAM's latches held. -/
+def offLine (n : NetLine) (s : ppu.display.objects.relation.NetSide)
     (p : ceres_netlist.render_edge.NetPipeline) : NetLine :=
-  { n with side := { n.side with scan := s }, pipe := p, line := { n.line with ly := 0#u8 } }
+  { n with side := s, pipe := p, h := 1#i32, line := { n.line with ly := 0#u8 } }
 
-/-- The netlist's line's dot under the LCD's reset: the scan reset and the
-pipeline's edges on the reset's inputs (`off_dot`), LY 0 (the line
-timing's reset), OAM's latches, the store's slots and the line's half dot
-held. -/
+/-- The netlist's line's dot under the LCD's reset: the scan reset, its
+slots' record emptied, and the pipeline's edges on the reset's inputs
+(`off_dot`), then the line held (`offLine`). -/
 def offDot (n : NetLine) (i : LineIn) : Result NetLine := do
-  let (s, p) ← off_dot n.side.scan n.pipe n.h i.2.1.1 i.2.1.2
+  let (s, p) ← off_dot n.side n.pipe n.h i.2.1.1 i.2.1.2
   ok (offLine n s p)
 
-/-- The netlist's dot with the LCD's switch: the line's with the LCD on,
-the reset's with it off. -/
+/-- The netlist's dot with the LCD's switch: the line's with the LCD on and
+the bit set; else the reset's, its LCD on after it as the bit has it. The
+reset falls a dot after the bit sets: after ceres's LCDC write lands
+(`mapping-lcd-switch-dot`). -/
 def netLcdDot (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
-  if i.1 then do
+  if i.1 && n.on then do
     let (o, l) ← lineDot n.blocks i.2
     ok (o, ⟨l, true⟩)
   else do
     let l ← offDot n.blocks i.2
-    ok (false, ⟨l, false⟩)
+    ok (false, ⟨l, i.1⟩)
 
-/-- Ceres's dot with the LCD's switch: the line's with the LCD on and the
-bit set; the CPU's LCDC write where the bit changes it (clearing bit 7,
-or setting it and then the PPU's dot); with the LCD off and the bit clear,
-nothing (the display does not run). -/
+/-- Line 0's first half dot, where the netlist's line starts as the reset
+falls. -/
+def firstH : I32 := 1#i32
+
+/-- Ceres's dot with the LCD's switch: with the LCD on and the bit set, line
+0's before mode 3's loop (the PPU's dot), else the line's; the CPU's LCDC
+write where the bit changes it (clearing bit 7; or setting it, then the
+PPU's dot on the write's interrupts, line 0's first, the line's half dot
+`1`); with the LCD off and the bit clear, nothing (the display does not
+run). -/
 noncomputable def cerLcdDot (c : CerFull) (i : CerLcdIn) : Result (Bool × CerFull) :=
+  haveI := Classical.propDecidable
   if lcdOn c.ppu then
-    if i.1 then cerFullDot c i.2
+    if i.1 then
+      if first_from c.ppu = ok true then do
+        let (p, _) ← ppuDot c.ppu noInts
+        ok (false, { c with ppu := p, mh := nextHOr c.mh })
+      else cerFullDot c i.2
     else do
       let (p, _) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc &&& ~~~ ppu.LCDC_ON_B) noInts
       ok (false, { c with ppu := p })
   else if i.1 then do
-    let (p, _) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc ||| ppu.LCDC_ON_B) noInts
-    let (p', _) ← ppuDot p noInts
-    ok (false, { c with ppu := p' })
+    let (p, i1) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc ||| ppu.LCDC_ON_B) noInts
+    let (p', _) ← ppuDot p i1
+    ok (false, { c with ppu := p', mh := firstH })
   else ok (false, c)
 
-/-- The netlist's line under the LCD's reset: the scan reset, the pipeline
-as the reset holds it, LY 0. -/
+/-- The netlist's line under the LCD's reset: the scan's side as line 0's
+starts, the pipeline as the reset holds it, LY 0, the line at its half dot
+`1`. -/
 def OffN (n : NetLine) : Prop :=
-  scan_reset n.side.scan = ok true ∧ reset_rest n.pipe = ok true ∧ n.line.ly = 0#u8
+  first_side_at n.side 0#i32 = ok true ∧ reset_rest n.pipe = ok true ∧ n.line.ly = 0#u8 ∧
+    n.h = 1#i32
+
+/-- The netlist's line 0 after the LCD is turned on, at its half dot `h`
+(`1` to `167`, odd), up to mode 3's loop: the scan's side and the pipeline
+in line 0's shapes after the edge before (`first_side_at`,
+`first_pipe_at`), LY 0. -/
+def FirstN (n : NetLine) : Prop :=
+  1 ≤ n.h.val ∧ n.h.val ≤ 167 ∧ n.h.val % 2 = 1 ∧
+    (∃ hp : I32, hp.val = n.h.val - 1 ∧ first_side_at n.side hp = ok true ∧
+      first_pipe_at n.pipe hp = ok true) ∧
+    n.line.ly = 0#u8
+
+/-- Ceres's line 0 beside it: the line's half dot the netlist's; the PPU at
+line 0's dot (`first_at`) whose index puts it there (dot `d` at
+`2 d - 1`, the netlist's reset a dot behind the write); the line drawn the
+netlist's; OAM's X as in the scan. -/
+def FirstC (n : NetLine) (c : CerFull) : Prop :=
+  c.mh = n.h ∧ first_at c.ppu = ok true ∧
+    (∃ d : I32, first_dot_of c.ppu = ok d ∧ n.h.val = 2 * d.val - 1) ∧
+    line_of c.ppu = ok n.line ∧ OamXs c.ppu n.oamX
 
 /-- The line's relation with the LCD's switch: the line's, with the LCD on;
-the LCD off's (`OffN`, `off_at`, OAM's X as in the scan); the first line's
-after it is turned on, none yet. -/
+the LCD off's (`OffN`, `off_at`, the line drawn the netlist's, OAM's X as
+in the scan); line 0's after it is turned on, up to mode 3's loop (`FirstN`,
+`FirstC`). -/
 def RLcd : Phase → NetLcdLine → CerFull → Prop
-  | .off, n, c => n.on = false ∧ OffN n.blocks ∧ off_at c.ppu = ok true ∧ OamXs c.ppu n.blocks.oamX
-  | .first, _, _ => False
+  | .off, n, c => n.on = false ∧ OffN n.blocks ∧ off_at c.ppu = ok true ∧
+      line_of c.ppu = ok n.blocks.line ∧ OamXs c.ppu n.blocks.oamX
+  | .first, n, c => n.on = true ∧ FirstN n.blocks ∧ FirstC n.blocks c
   | .scan, n, c => n.on = true ∧ RL .scan n.blocks c
   | .start, n, c => n.on = true ∧ RL .start n.blocks c
   | .mode3, n, c => n.on = true ∧ RL .mode3 n.blocks c
@@ -111,12 +152,14 @@ def RDILcd (i : LcdIn) (j : CerLcdIn) : Prop := i.1 = j.1 ∧ RDI i.2 j.2
 /-- The line's known differences with the LCD's switch: the line's, with
 the LCD on; the LCD turned off in mode 3 (`lcd-off-in-mode3`: the
 netlist's mode 3 latch set, the dot of its stop, ceres in mode 3's
-states); the LCD turned on (its first line has no relation yet). -/
+states); line 0's mode 3 after the LCD is turned on, its loop's first dot
+on (ceres's clock a dot ahead of its line's length: the glue's mode 3 and
+HBlank take it next). -/
 def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
   (i.1 = true ∧ n.on = true ∧ KDot n.blocks c i.2 j.2) ∨
   (i.1 = false ∧ n.on = true ∧
     (n.blocks.pipe.mode3 = true ∨ Stops n.blocks.pipe ∨ cerMode3.M3 c)) ∨
-  (i.1 = true ∧ n.on = false)
+  (i.1 = true ∧ RLcd .first n c ∧ n.blocks.h.val = 167)
 
 /-! ### What the line's relation holds of ceres's PPU -/
 
@@ -210,38 +253,144 @@ theorem reset_rest_mode3 {p : ceres_netlist.render_edge.NetPipeline}
 /-- With the LCD off, ceres's LCD bit is clear. -/
 theorem off_at_lcd {p : ppu.Ppu} (h : off_at p = ok true) : lcdOn p = false := by
   unfold off_at at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  simp only [lcdOn, ppu.LCDC_ON_B] at h ⊢
-  simp [h.1.1.2]
+  have h0 : (p.core.lcdc &&& ppu.LCDC_ON_B) = 0#u8 := by tauto
+  simp only [lcdOn, ppu.LCDC_ON_B] at h0 ⊢
+  simp [h0]
 
 /-- The line's relation, the LCD on, is the line's with it. -/
 theorem rlcd_of {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
     RLcd k ⟨n, true⟩ c := by
   cases k <;> first | exact ⟨rfl, hr⟩ | exact hr.elim
 
+/-- A line of LY 0 is itself with LY 0. -/
+theorem line_ly0 {L : Line} (h : L.ly = 0#u8) : { L with ly := 0#u8 } = L := by
+  cases L
+  simp_all
+
+/-- Line 0's pipeline at the reset's edge (`0`) is the reset's. -/
+theorem first_pipe_at_zero {p : ceres_netlist.render_edge.NetPipeline}
+    (h : reset_rest p = ok true) : first_pipe_at p 0#i32 = ok true := by
+  unfold first_pipe_at
+  simp [h]
+
 /-- The netlist's line's dot under the reset, from the shapes the reset's
-claim takes: it goes through, to the LCD off's. -/
+claim takes, from an odd half dot: it goes through, to the LCD off's, LY 0,
+OAM's X kept. -/
 -- @assumes pipeline-resets
 theorem off_dot_line (kOff : KaniOff) {n : NetLine} {i : LineIn} {pat : I32}
-    (hm : n.pipe.mode3 = false)
+    (hodd : n.h.val % 2 = 1) (hm : n.pipe.mode3 = false)
     (hp : hblank_rest n.pipe = ok true ∨ pipe_at n.pipe pat = ok true ∨
-      reset_rest n.pipe = ok true) :
-    ∃ l, offDot n i = ok l ∧ OffN l ∧ l.oamX = n.oamX := by
-  obtain ⟨s, p, hd, hs, hrr⟩ := off_dot_rest kOff (first := i.2.1.1) (second := i.2.1.2)
-    (scan := n.side.scan) (h := n.h) hm hp
-  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl⟩, rfl⟩
+      first_pipe_at n.pipe pat = ok true ∨ reset_rest n.pipe = ok true) :
+    ∃ l, offDot n i = ok l ∧ OffN l ∧ l.oamX = n.oamX ∧ l.line = { n.line with ly := 0#u8 } := by
+  obtain ⟨s, p, hd, hs, hrr⟩ := off_dot_rest kOff (net := n.side) (first := i.2.1.1)
+    (second := i.2.1.2) (h := n.h) hodd hm hp
+  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl, rfl⟩, rfl, rfl⟩
+
+/-- Out of mode 3, the line's relation holds the line ceres's PPU draws:
+the netlist's objects' height. -/
+theorem rl_line {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c)
+    (hk : k = .scan ∨ k = .hblank ∨ k = .vblank) :
+    ∃ L, line_of c.ppu = ok L ∧ L.tall = n.line.tall := by
+  rcases hk with rfl | rfl | rfl
+  · exact ⟨n.line, hr.2.2.2.2.1, rfl⟩
+  · obtain ⟨-, -, -, -, -, -, ⟨L, hL, ht, -⟩, -, -⟩ := hr
+    exact ⟨L, hL, ht⟩
+  · obtain ⟨-, -, -, -, -, ⟨L, hL, ht, -⟩, -, -⟩ := hr
+    exact ⟨L, hL, ht⟩
+
+/-- Out of mode 3, the line's dots start at odd half dots. -/
+theorem rl_odd {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c)
+    (hk : k = .scan ∨ k = .hblank ∨ k = .vblank) : n.h.val % 2 = 1 := by
+  rcases hk with rfl | rfl | rfl
+  · exact scan_rel_odd hr.1
+  · exact hr.2.1.2.1
+  · exact hr.2.1.2.1
+
+/-- In the line's phases, ceres's PPU is not at line 0's dots before mode
+3's loop. -/
+theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull}
+    (hr : RL k n c) : first_from c.ppu ≠ ok true := by
+  cases k
+  · obtain ⟨-, -, -, -, -, -, hp, -⟩ := hr
+    rcases hp with ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, h, -⟩
+    · exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
+    · exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
+    · exact first_excl kX (Or.inl (scan_glue_state (Or.inl h)))
+    · exact first_excl kX (Or.inl (scan_glue_state (Or.inr (Or.inl h))))
+    · exact first_excl kX (Or.inl (scan_glue_state (h := c.mh) (Or.inr (Or.inr h))))
+  · obtain ⟨-, -, -, -, -, hst, -⟩ := hr.2.2
+    exact first_excl kX (Or.inr (Or.inl (hst hr.2.1.2).1))
+  · obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hr.2.2
+    by_cases h163 : n.h.val = 163
+    · exact first_excl kX (Or.inr (Or.inl (hst h163).1))
+    · exact first_excl kX (Or.inr (Or.inl (hinv h163).1))
+  · obtain ⟨-, -, -, h, -⟩ := hr
+    exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
+  · obtain ⟨-, -, -, h, -⟩ := hr
+    rcases h with h | ⟨-, -, h⟩
+    · exact first_excl kX (Or.inr (Or.inr (Or.inr h)))
+    · exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
+  · exact hr.elim
+  · exact hr.elim
+
+/-- Line 0's dot's start short of mode 3's loop (dot 84) is where line 0's
+dots start from. -/
+theorem first_from_of {p : ppu.Ppu} {d : I32} (hf : first_at p = ok true)
+    (hd : first_dot_of p = ok d) (hlt : d.val < 84) : first_from p = ok true := by
+  have e : ppu.display.MODE2_LENGTH + 4#i32 = ok 84#i32 := by
+    simp only [ppu.display.MODE2_LENGTH]
+    exact ceres_core.mode3.i32_add_eq (by simp)
+  simp only [first_from, hf, hd, e, bind_ok, Bool.true_and, Result.ok.injEq,
+    decide_eq_true_eq]
+  scalar_tac
+
+/-- A dot of the netlist's line 0 short of mode 3's loop: from line 0's
+shapes at its half dot `h` (to `165`), the line's dot is the two edges
+`first_line_edge` takes, ends nothing, and leaves line 0's shapes at
+`h + 2`, the line and OAM's X as they were. -/
+-- @assumes pipeline-first-line
+theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : LineIn}
+    (hf : FirstN n) (h165 : n.h.val ≤ 165) :
+    ∃ n', lineDot n i = ok (false, n') ∧ FirstN n' ∧ n'.h.val = n.h.val + 2 ∧
+      n'.line = n.line ∧ n'.oamX = n.oamX := by
+  obtain ⟨hlo, -, hodd, ⟨hp, hpv, hs, hpa⟩, hly⟩ := hf
+  obtain ⟨h1, n1, e1, p1, x1, r1, hh1, hn1, he1, hp1, hs1, hx1, hr1, hf1, hpa1, -⟩ :=
+    ceres_core.rest.first_line_edge kE (o := n.odd) (line := n.line) n.oamX i.1.1 i.2.1.1
+      (by omega) (by omega) hs hpa
+  have hv1 : h1.val = n.h.val := by
+    have := ceres_core.mode3.i32_add_val hh1; simp at this; omega
+  have e1' : h1 = n.h := IScalar.eq_of_val_eq hv1
+  subst e1'
+  obtain ⟨h2, n2, e2, p2, x2, r2, hh2, hn2, he2, hp2, hs2, hx2, hr2, hf2, hpa2, -⟩ :=
+    ceres_core.rest.first_line_edge kE (o := r1.2) (line := n.line) n.oamX i.1.2 i.2.1.2
+      (by omega) h165 hf1 hpa1
+  obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := n.h) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hv2 : h2.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val hh2; simpa using this
+  refine ⟨{ n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 }, ?_, ?_,
+    by simpa using hbv, rfl, rfl⟩
+  · have hne : b ≠ 905#i32 := fun e => by rw [e] at hbv; simp at hbv; omega
+    unfold lineDot
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hh2, hn2, he2, hp2, hs2, hx2, hr2, hb, bind_ok,
+      Bool.and_false, endLine, hne, ↓reduceIte]
+  · have hbv' : b.val = n.h.val + 2 := by simpa using hbv
+    refine ⟨?_, ?_, ?_, ⟨h2, ?_, hf2, hpa2⟩, hly⟩ <;> simp only <;> omega
 
 /-! ### The line with the LCD's switch -/
 
 /-- The line's phases with the LCD's switch: the line's with the LCD on and
 the bit set (`line_phases`); from the scan, HBlank and VBlank, the bit
 clear, the LCD off (Kani's `netlist_rest_reset`, `glue_lcd_off`); the LCD
-off held while the bit stays clear; and the known differences, the LCD
-turned off in mode 3 and turned on. -/
+off held while the bit stays clear; turned on, line 0 up to mode 3's loop
+(Kani's `glue_lcd_on`, `glue_first_*`, `netlist_first_line_edge`), and
+from it turned off; the known differences, the LCD turned off in mode 3
+and line 0's mode 3. -/
 -- @assumes pipeline-resets
+-- @assumes pipeline-first-line
 -- @assumes lcd-off-clears-frame
 -- @assumes lcd-off-in-mode3
 -- @assumes mapping-lcd-switch-dot
@@ -255,34 +404,89 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
     (kHB : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
     (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) :
+    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) :
     ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   have hL := line_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kRD
     kHB kSG kST kSS kV hStart
   intro k n c hr i j hij
   obtain ⟨hb, hrdi⟩ := hij
-  -- The LCD off: the bit set is the LCD turned on (a known difference);
-  -- clear, the line holds it off.
+  -- The LCD off: held off while the bit stays clear, turned on else.
   by_cases hk : k = .off
   · subst hk
-    obtain ⟨hon, hoff, hat, hxs⟩ := hr
+    obtain ⟨hon, ⟨hs0, hrr, hly, hh1⟩, hat, hline, hxs⟩ := hr
+    have hodd : n.blocks.h.val % 2 = 1 := by rw [hh1]; rfl
+    obtain ⟨l, hd, hl, hx, hll⟩ := off_dot_line kOff (i := i.2) (pat := 0#i32) hodd
+      (reset_rest_mode3 hrr) (Or.inr (Or.inr (Or.inr hrr)))
+    have hnet : netLcdDot n i = ok (false, ⟨l, i.1⟩) := by simp [netLcdDot, hon, hd]
+    have hll' : l.line = n.blocks.line := by rw [hll, line_ly0 hly]
     cases hi : i.1
     · have hj : j.1 = false := hb ▸ hi
-      obtain ⟨l, hd, hl, hx⟩ := off_dot_line kOff (i := i.2) (pat := 0#i32)
-        (reset_rest_mode3 hoff.2.1) (Or.inr (Or.inr hoff.2.1))
-      refine Or.inr ⟨false, ⟨l, false⟩, false, c, ?_, ?_, rfl, .off, rfl, hl, hat, hx ▸ hxs⟩
-      · simp [netLcdDot, hi, hd]
-      · simp [cerLcdDot, off_at_lcd hat, hj]
-    · exact Or.inl (Or.inr (Or.inr ⟨hi, hon⟩))
+      refine Or.inr ⟨false, ⟨l, false⟩, false, c, by rw [hnet, hi], ?_, rfl, .off, rfl, hl, hat,
+        hll' ▸ hline, hx ▸ hxs⟩
+      simp [cerLcdDot, off_at_lcd hat, hj]
+    · have hj : j.1 = true := hb ▸ hi
+      have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
+      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, hline2⟩ := lcd_on_dot kOn hfrom
+      obtain ⟨hl0, hlr, hlly, hlh⟩ := hl
+      refine Or.inr ⟨false, ⟨l, true⟩, false, { c with ppu := p2, mh := firstH },
+        by rw [hnet, hi], by simp [cerLcdDot, off_at_lcd hat, hj, hw, hdot], rfl, .first, rfl,
+        ⟨by simp [hlh], by simp [hlh], by simp [hlh], ⟨0#i32, by simp [hlh], hl0,
+          first_pipe_at_zero hlr⟩, hlly⟩,
+        ⟨by simp [firstH, hlh], hfa, ⟨1#i32, hdo, by simp [hlh]⟩, ?_, ?_⟩⟩
+      · show line_of p2 = ok l.line
+        rw [hline2, hll']
+        exact hline
+      · show OamXs p2 l.oamX
+        rw [hx]
+        exact hxs.kept hkept
   by_cases hk' : k = .first
   · subst hk'
-    exact hr.elim
+    obtain ⟨hon, hfn, hfc⟩ := hr
+    cases hi : i.1
+    · -- The LCD turned off on line 0, but in mode 3.
+      have hj : j.1 = false := hb ▸ hi
+      by_cases hm3 : n.blocks.pipe.mode3 = true
+      · exact Or.inl (Or.inr (Or.inl ⟨hi, hon, Or.inl hm3⟩))
+      obtain ⟨-, -, hodd, ⟨hp, -, -, hpa⟩, hly⟩ := hfn
+      obtain ⟨-, hfa, -, hline, hxs⟩ := hfc
+      obtain ⟨l, hd, hl, hx, hll⟩ := off_dot_line kOff (i := i.2) (pat := hp) hodd
+        (by simpa using hm3) (Or.inr (Or.inr (Or.inl hpa)))
+      have hframe := first_at_frame hfa
+      have hlcd := (frame_lcd_off_from hframe).2
+      obtain ⟨p', i', hw, hoff, hkept, hline'⟩ := lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, hframe])
+      refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' },
+        by simp [netLcdDot, hi, hd], by simp [cerLcdDot, hlcd, hj, hw], rfl, .off, rfl, hl,
+        hoff, ?_, hx ▸ hxs.kept hkept⟩
+      rw [hll, line_ly0 hly]
+      have := hline' _ hline
+      rwa [line_ly0 hly] at this
+    · -- A dot of line 0, but its last, mode 3's loop's.
+      have hj : j.1 = true := hb ▸ hi
+      by_cases h167 : n.blocks.h.val = 167
+      · exact Or.inl (Or.inr (Or.inr ⟨hi, ⟨hon, hfn, hfc⟩, h167⟩))
+      have h165 : n.blocks.h.val ≤ 165 := by obtain ⟨-, h2, h3, -⟩ := hfn; omega
+      obtain ⟨l, hd, hl, hlh, hll, hlx⟩ := first_dot_line kEdge (i := i.2) hfn h165
+      obtain ⟨hmh, hfa, ⟨d, hdo, hdv⟩, hline, hxs⟩ := hfc
+      have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
+      obtain ⟨p', i', hdot, hfa', hdo', hkept, hline'⟩ := first_dot_step kFirst hff
+      obtain ⟨d', hd'v, hdo''⟩ := hdo' d hdo
+      have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
+      have hlo : 1 ≤ n.blocks.h.val := hfn.1
+      have hmh' : nextHOr c.mh = l.h := by
+        apply IScalar.eq_of_val_eq
+        rw [hmh, nextHOr_val (by omega) (by omega), hlh]
+      refine Or.inr ⟨false, ⟨l, true⟩, false, { c with ppu := p', mh := nextHOr c.mh },
+        by simp [netLcdDot, hi, hon, hd], by simp [cerLcdDot, hlcd, hj, hff, hdot], rfl, .first,
+        rfl, hl, hmh', hfa', ⟨d', hdo'', by simp only; omega⟩, by rw [hline', hll]; exact hline,
+        hlx ▸ hxs.kept hkept⟩
   -- The LCD on.
   have hon : n.on = true ∧ RL k n.blocks c := by
     cases k <;> first | exact hr | exact absurd rfl hk | exact absurd rfl hk'
   obtain ⟨hon, hrl⟩ := hon
   have hlcd := rl_lcd_on hrl
+  have hnf := rl_not_first kExcl hrl
   cases hi : i.1
   · -- The bit clear: the LCD turned off, but in mode 3.
     have hj : j.1 = false := hb ▸ hi
@@ -300,23 +504,28 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       · exact absurd rfl hk
       · exact absurd rfl hk'
     obtain ⟨pat, hp⟩ := rl_pipe hrl hk3 hst
-    obtain ⟨l, hd, hl, hx⟩ := off_dot_line kOff (i := i.2) (pat := pat) hm
+    obtain ⟨l, hd, hl, hx, hll⟩ := off_dot_line kOff (i := i.2) (pat := pat) (rl_odd hrl hk3) hm
       (by rcases hp with hp | hp
           · exact Or.inl hp
           · exact Or.inr (Or.inl hp))
-    obtain ⟨p', i', hw, hoff, hkept⟩ :=
-      lcd_off_write kLcd (frame_lcd_off_from (rl_frame hrl hk3)).1
+    obtain ⟨p', i', hw, hoff, hkept, hline'⟩ :=
+      lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
+    obtain ⟨L, hL, hLt⟩ := rl_line hrl hk3
     refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' }, ?_, ?_, rfl, .off, rfl, hl,
-      hoff, hx ▸ (rl_xs hrl hk3).kept hkept⟩
+      hoff, ?_, hx ▸ (rl_xs hrl hk3).kept hkept⟩
     · simp [netLcdDot, hi, hd]
     · simp [cerLcdDot, hlcd, hj, hw]
+    · rw [hline' L hL, hll]
+      congr 1
+      cases L
+      simp_all
   · -- The bit set: the line's dot.
     have hj : j.1 = true := hb ▸ hi
-    rcases hL k n.blocks c hrl i.2 j.2 hrdi with hkd | ⟨o, n', p, c', hn, hc, ho, k', hk'⟩
+    rcases hL k n.blocks c hrl i.2 j.2 hrdi with hkd | ⟨o, n', p, c', hn, hc, ho, k', hk''⟩
     · exact Or.inl (Or.inl ⟨hi, hon, hkd⟩)
-    · refine Or.inr ⟨o, ⟨n', true⟩, p, c', ?_, ?_, ho, k', rlcd_of hk'⟩
-      · simp [netLcdDot, hi, hn]
-      · simp [cerLcdDot, hlcd, hj, hc]
+    · refine Or.inr ⟨o, ⟨n', true⟩, p, c', ?_, ?_, ho, k', rlcd_of hk''⟩
+      · simp [netLcdDot, hi, hon, hn]
+      · simp [cerLcdDot, hlcd, hj, hnf, hc]
 
 section
 
@@ -366,7 +575,8 @@ theorem dmg_agrees_lcd (kStep : ceres_core.scan.KaniScanStep)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
     (kHB : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
     (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff)
+    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDILcd (dotsN a) (dotsC b))
@@ -392,7 +602,7 @@ theorem dmg_agrees_lcd (kStep : ceres_core.scan.KaniScanStep)
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
   dmg_agrees
     (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kRD kHB kSG
-      kST kSS kV hStart kOff kLcd)
+      kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

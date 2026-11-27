@@ -343,9 +343,16 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     turned off in mode 3 (the netlist's latch set, its stop's dot, or
     ceres in mode 3's states) is a known difference, the transcription not
     render's where the reset rises in mode 3 (`lcd-off-in-mode3`).
-  - `first` (line 0 after the LCD is turned on): no claim for the PPU (the
-    LCD timing's is in `hPer`); turning the LCD on is a known difference
-    of `lcd_phases`.
+  - `first` (line 0 after the LCD is turned on): plugged in up to mode 3's
+    loop, `lcd_phases` (`DmgLcd.lean`): the netlist's reset falls a dot
+    after ceres's LCDC write lands (`mapping-lcd-switch-dot`), its line 0
+    starting at `h = 1` (`mapping-first-line`) without a scan, mode 3
+    rising four half dots after a visible line's (Kani's
+    `netlist_first_line_edge`, `FirstLine.lean`), beside ceres's line 0
+    states, its clock a dot ahead (`glue_lcd_on`, `glue_first_*`); turned
+    off from there as from the scan. Line 0's mode 3, from its loop's first
+    dot (`h = 167`), is a known difference: ceres's clock a dot ahead of
+    its line's length, which the glue's mode 3 and HBlank take next.
   - On the real lines: `DmgLineInst.lean` builds the three structures on
     the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
     (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the

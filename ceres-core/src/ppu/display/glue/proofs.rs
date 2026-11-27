@@ -26,7 +26,10 @@ use {
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
         hblank::{hblank_agrees, hblank_from},
-        lcd::{lcd_off_agrees, lcd_off_from},
+        lcd::{
+            first_agrees, first_excludes, first_from, lcd_off_agrees, lcd_off_from, lcd_on_agrees,
+            lcd_on_from,
+        },
         machine_agrees, machine_from,
         scan::{
             scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
@@ -906,4 +909,108 @@ fn glue_lcd_off() {
     kani::cover!(true, "the LCD turned off");
     let (ok, _) = lcd_off_agrees(ppu, kani::any(), kani::any());
     assert!(ok, "the write leaves the PPU on");
+}
+
+/// What line 0's dots after the LCD is turned on must not reach, short of
+/// mode 3's loop: the loop and its end, a cut line's fill, the frame's
+/// presentation; line 0's own states run (`first_line`).
+macro_rules! first_stubs {
+    ($(#[$attr:meta])* fn $name:ident() $body:block) => {
+        $(#[$attr])*
+        #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
+        #[kani::stub(PpuCore::present_frame, no_present)]
+        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
+        #[kani::stub(RgbaBuf::clear, no_clear)]
+        fn $name() $body
+    };
+}
+
+/// A dot of line 0 after the LCD is turned on, short of mode 3's loop, the
+/// state machine in `state` (set: CBMC would otherwise run its other arms).
+fn first_in(state: State) {
+    let mut ppu = any_scan_dmg();
+    ppu.pace.state = state;
+    kani::assume(first_from(&ppu));
+    kani::cover!(true, "a dot of line 0");
+    let (ok, _) = first_agrees(ppu, kani::any(), kani::any());
+    assert!(ok, "the dot leaves another state");
+}
+
+first_stubs! {
+    /// The LCD turned on (`lcd::lcd_on_agrees`): from the LCD off, the
+    /// CPU's LCDC write setting bit 7 and the dot after it leave line 0's
+    /// first dot's start.
+    // @assumes glue-memories-through-hooks
+    // @assumes lcd-off-clears-frame
+    // @assumes mapping-lcd-switch-dot
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_lcd_on() {
+        let ppu = any_scan_dmg();
+        kani::assume(lcd_on_from(&ppu));
+        kani::cover!(true, "the LCD turned on");
+        let (ok, _) = lcd_on_agrees(ppu, kani::any(), kani::any());
+        assert!(ok, "the write leaves another state");
+    }
+}
+
+first_stubs! {
+    /// Line 0's `FirstLine`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_first_line() {
+        first_in(State::FirstLine);
+    }
+}
+
+first_stubs! {
+    /// Line 0's `FirstLineOamLock`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_first_oam_lock() {
+        first_in(State::FirstLineOamLock);
+    }
+}
+
+first_stubs! {
+    /// Line 0's `FirstLineMode3`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_first_mode3() {
+        first_in(State::FirstLineMode3);
+    }
+}
+
+first_stubs! {
+    /// Line 0's `FirstLinePalettesLock`.
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_first_palettes_lock() {
+        first_in(State::FirstLinePalettesLock);
+    }
+}
+
+first_stubs! {
+    /// Line 0's `FirstLineVramLock`, short of its run (mode 3's loop).
+    // @assumes glue-memories-through-hooks
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn glue_first_vram_lock() {
+        first_in(State::FirstLineVramLock);
+    }
+}
+
+/// Line 0's dots before mode 3's loop are no other phase's
+/// (`lcd::first_excludes`): no PPU is at both.
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_first_excludes() {
+    let ppu = any_scan_dmg();
+    kani::cover!(first_from(&ppu), "a dot of line 0");
+    assert!(first_excludes(&ppu));
 }

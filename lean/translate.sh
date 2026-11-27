@@ -51,8 +51,6 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::background::relation::step_agrees \
 	--start-from crate::ppu::display::background::relation::start_agrees \
 	--start-from crate::ppu::display::background::relation::rest::hblank_agrees \
-	--start-from crate::ppu::display::background::relation::rest::off_dot \
-	--start-from crate::ppu::display::background::relation::rest::off_agrees \
 	--start-from crate::ppu::display::background::relation::rest::end_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_agrees \
 	--start-from crate::ppu::display::objects::relation::lead_in_outputs \
@@ -62,6 +60,9 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::flags_agrees \
 	--start-from crate::ppu::display::objects::relation::store_starts \
 	--start-from crate::ppu::display::objects::relation::store_agrees \
+	--start-from crate::ppu::display::objects::relation::first_agrees \
+	--start-from crate::ppu::display::objects::relation::off_dot \
+	--start-from crate::ppu::display::objects::relation::off_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
 	--start-from crate::ppu::display::background::relation::related_runs \
 	--start-from crate::ppu::display::background::relation::rest::drawn_agrees \
@@ -94,6 +95,11 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::vblank::vblank_agrees \
 	--start-from crate::ppu::display::glue::lcd::lcd_off_from \
 	--start-from crate::ppu::display::glue::lcd::lcd_off_agrees \
+	--start-from crate::ppu::display::glue::lcd::lcd_on_from \
+	--start-from crate::ppu::display::glue::lcd::lcd_on_agrees \
+	--start-from crate::ppu::display::glue::lcd::first_from \
+	--start-from crate::ppu::display::glue::lcd::first_agrees \
+	--start-from crate::ppu::display::glue::lcd::first_excludes \
 	--start-from crate::ppu::Ppu::run_display \
 	--include ceres_netlist \
 	--dest-file "$work/ceres.llbc" -- -p ceres-core --features verify >"$work/charon.log" 2>&1 || {

@@ -30,7 +30,6 @@
     expect(clippy::wildcard_imports, reason = "the check's parts share its items")
 )]
 use super::*;
-use ceres_netlist::oam_scan::NetScan;
 
 /// What the pipeline takes in an edge besides the scan and the clock: LCDC,
 /// LY, hclk, VBlank and the CPU's bus.
@@ -274,11 +273,13 @@ const fn xs_empty(xs: &[u8; SLOTS]) -> bool {
     empty
 }
 
-/// The pipeline as the LCD's reset holds it, from any: out of mode 3, what
-/// the line's start clears clear, the window's latches and counters reset
-/// (SARY, REJO and its line, NOPA), the store's X empty, the last edge's
-/// inputs the reset's. SCX, WY and WX, the fetcher's count and the sprite
-/// fetch's flip-flops but its steps are left as they are.
+/// The pipeline as the LCD's reset holds it, from the line's shapes: out of
+/// mode 3, what the line's start clears clear, the window's latches and
+/// counters reset (SARY, REJO and its line, NOPA), the store's X empty, the
+/// last edge the reset's and a fall; the sprite fetch's steps reset, TAKA
+/// set, SEBA and TYFO clear. SOBU, clocked at a rise from the edge before,
+/// clears at the next rise (TAKA set), and SUDA at the fall after it; SCX,
+/// WY and WX and the fetcher's count are left as they are.
 pub(crate) const fn reset_rest(p: &NetPipeline) -> bool {
     out_of_mode3(p)
         & line_cleared(p)
@@ -291,61 +292,11 @@ pub(crate) const fn reset_rest(p: &NetPipeline) -> bool {
         & p.inputs.line_start
         & !p.inputs.hard_reset
         & !p.inputs.stop_scan
-}
-
-/// The OAM scan as the LCD's reset leaves it (`NetScan::reset`): all 0, as
-/// at power-on.
-pub(crate) const fn scan_reset(s: &NetScan) -> bool {
-    !s.start_scan
-        & !s.anel
-        & !s.scanning
-        & !s.ceno
-        & (s.index == 0)
-        & !s.byba
-        & !s.doba
-        & !s.not_saving
-        & (s.count == 0)
-}
-
-/// The line's dot under the LCD's reset, from the line's half dot `h`: at
-/// each of its two edges, the scan reset (`NetChip::step_scan`) and the
-/// pipeline's edge on the reset's inputs (`NetChip::step_render`), the
-/// clock high at odd `h` and low after.
-pub(crate) const fn off_dot(
-    scan: NetScan,
-    pipe: NetPipeline,
-    h: i32,
-    first: Free,
-    second: Free,
-) -> (NetScan, NetPipeline) {
-    let clk = h % 2 != 0;
-    let mut scan = scan;
-    let mut pipe = pipe;
-    scan.reset();
-    pipe.edge(reset_inputs(clk, first));
-    scan.reset();
-    pipe.edge(reset_inputs(!clk, second));
-    (scan, pipe)
-}
-
-/// The LCD off: from any scan, and the pipeline out of mode 3 in a shape
-/// the line has (the scan's, `pipe_at` at the pipeline's last edge `at`;
-/// HBlank's and VBlank's, `hblank_rest`; the reset's), the line's dot
-/// from `h` under the reset leaves the scan reset and the pipeline as the
-/// reset holds it.
-pub(crate) const fn off_agrees(
-    scan: NetScan,
-    pipe: NetPipeline,
-    h: i32,
-    at: i32,
-    first: Free,
-    second: Free,
-) -> bool {
-    if !(!pipe.mode3 & (hblank_rest(&pipe) | pipe_at(&pipe, at) | reset_rest(&pipe))) {
-        return true;
-    }
-    let (scan, pipe) = off_dot(scan, pipe, h, first, second);
-    scan_reset(&scan) & reset_rest(&pipe)
+        & !p.inputs.clk
+        & (p.sprite.step == 0)
+        & p.sprite.busy
+        & !p.sprite.seba
+        & !p.sprite.tyfo
 }
 
 /// Mode 3's end: from a pair related where ceres has drawn the line (its
@@ -637,4 +588,112 @@ pub(crate) fn unmatched_edge_agrees(net: NetPipeline, i: EdgeInputs) -> bool {
         ..on
     };
     (on_cleared == off) & net_window_unmatched(&on)
+}
+
+/// The sprite fetch's steps on line 0 after the LCD is turned on, after its
+/// edge `h`: they count at each rise once the reset has fallen (its first
+/// rise, `1`, still takes the reset), up to their last at `11`.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "between 3 and 10, `(h - 1) / 2` is 1 to 4"
+)]
+const fn first_step(h: i32) -> u8 {
+    if h <= 2 {
+        0
+    } else if h >= 11 {
+        SPRITE_DONE
+    } else {
+        ((h - 1) / 2) as u8
+    }
+}
+
+/// TYFO on line 0 after its edge `h`: the steps' low bit at the last fall.
+const fn first_tyfo(h: i32) -> bool {
+    (h >= 4) & (first_step(h - (h & 1)) & 1 != 0)
+}
+
+/// The scan's outputs and the clock at the edge `h` of line 0 after the
+/// LCD is turned on (`objects::relation::first_scan`'s): no line start, no
+/// CENO, the stop at `158`; the clock high at odd `h`.
+pub(crate) const fn first_inputs(h: i32, free: Free) -> EdgeInputs {
+    EdgeInputs {
+        clk: h % 2 != 0,
+        ppu_reset: false,
+        hard_reset: false,
+        lcdc: free.lcdc,
+        ly: free.ly,
+        hclk: free.hclk,
+        mode1: free.mode1,
+        line_start: false,
+        stop_scan: h == 158,
+        ceno: false,
+        cpu_wr_sync: free.cpu_wr_sync,
+        addr: free.addr,
+        data: free.data,
+    }
+}
+
+/// `i` is as `first_inputs` has it at `h`, whatever is free.
+const fn first_inputs_at(i: &EdgeInputs, h: i32) -> bool {
+    (i.clk == (h % 2 != 0))
+        & !i.ppu_reset
+        & !i.hard_reset
+        & !i.line_start
+        & (i.stop_scan == (h == 158))
+        & !i.ceno
+}
+
+/// The pipeline on line 0 after the LCD is turned on, after its edge `h`,
+/// from the reset's (`0`, `reset_rest`) to `before_start` (`166`): as on a
+/// visible line's scan (`pipe_at`), but from the reset rather than the
+/// line's start, which clears the same, and with no line start, the steps
+/// counting from the reset's fall and mode 3 rising at the scan's stop four
+/// half dots later (`158`); the store's X empty (the scan saves nothing).
+/// Measured on `NetChip`'s runs (ceres-netlist's `tests/first_line.rs`) and
+/// proved edge by edge (`objects::relation::first_agrees`).
+pub(crate) const fn first_pipe_at(p: &NetPipeline, h: i32) -> bool {
+    let s = &p.sprite;
+    if h <= 0 {
+        reset_rest(p)
+    } else if h <= 157 {
+        out_of_mode3(p)
+            & line_cleared(p)
+            & !p.nopa
+            & xs_empty(&p.xs)
+            & first_inputs_at(&p.inputs, h)
+            & !s.sobu
+            & ((h == 1) | !s.suda)
+            & s.busy
+            & (s.step == first_step(h))
+            & !s.seba
+            & (s.tyfo == first_tyfo(h))
+    } else {
+        let f = &p.fetcher;
+        p.mode3
+            & line_cleared(p)
+            & !p.nopa
+            & xs_empty(&p.xs)
+            & first_inputs_at(&p.inputs, h)
+            & (f.count == rise_count(h - 4))
+            & (f.lyzu == rise_lyzu(h - 4))
+            & !f.nyka
+            & !f.pory
+            & !f.pygo
+            & !f.started
+            & (p.fine == 0)
+            & !p.puxa
+            & !p.nyze
+            & p.discard
+            & !p.ryfa
+            & !p.rene
+            & !s.sobu
+            & !s.suda
+            & (s.step == SPRITE_DONE)
+            & s.busy
+            & !s.tobu
+            & !s.vonu
+            & !s.seba
+            & s.tyfo
+    }
 }
