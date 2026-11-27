@@ -157,13 +157,15 @@ theorem fed_rest {n : NetLine} {i : LineIn} {b : Bool} {side' odd'}
   subst hsc hl
   rfl
 
-/-- Mode 3's first dot as the line's: from the scan ended at `163`, where
+/-- Mode 3's first dot as the line's: from the scan ended at `163` (or, on
+line 0 after the LCD is turned on, `167`), where
 the fed dot goes through, ceres's first dot draws nothing, and the outputs
 agree, the line's dot is the fed dot, ending nothing. -/
 -- @assumes scan-outputs
 theorem mode3_start_line (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn}
     {l j o s p t}
-    (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true) (h163 : n.h.val = 163)
+    (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true) (hlo : 163 ≤ n.h.val)
+    (h167 : n.h.val ≤ 167)
     (hf : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
     (hc : ceres_core.mode3.cerStart l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by

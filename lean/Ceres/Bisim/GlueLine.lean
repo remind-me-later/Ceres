@@ -296,16 +296,18 @@ theorem readsOr_eq {p : ppu.Ppu} {r} (h : dotReads p noInts = ok r) : readsOr p 
   rw [dite_eq_left_of_eq_true (eq_true he)]
   exact Result.ok_injective (he.choose_spec.symm.trans h)
 
-open ceres_core.mode3 (DotIn CerIn cerStep KaniLength)
+open ceres_core.mode3 (DotIn CerIn cerStep KaniLength KaniFirstLength)
 
 /-- What the line gives the mode 3 loop's dot: the dot's input, and the
 reads the PPU makes in it, its mixer's SCX the dot's. -/
 noncomputable def cerIn (c : CerLine) (i : DotIn) : CerIn := (i, readsOr (withMixer c.ppu i.1))
 
-/-- The loop at its first dot. -/
+/-- The loop at its first dot: from the scan's last sleep, or line 0's last
+lock after the LCD is turned on. -/
 def isStart (l : Mode3Loop) : Bool :=
   match l.pace.state with
   | .Mode3Start => true
+  | .FirstLineVramLock => true
   | _ => false
 
 /-- The loop's dot as the line takes it: its first at `Mode3Start`
@@ -368,7 +370,8 @@ theorem in_loop_not_start {p : ppu.display.Pace} (h : in_loop p = ok true) :
 /-- Between two dots of mode 3's relation, the loop is not at its first. -/
 theorem between_not_start {p : ppu.display.Pace}
     (h : ppu.display.background.relation.between_dots p = ok true) :
-    (match p.state with | .Mode3Start => true | _ => false) = false := by
+    (match p.state with | .Mode3Start => true | .FirstLineVramLock => true | _ => false) =
+      false := by
   unfold ppu.display.background.relation.between_dots at h
   revert h
   generalize p.state = st
@@ -539,11 +542,14 @@ theorem next_first {c : ppu.Ppu} (hd : dot_done c = ok true) (hf : first_dot c =
 
 /-- What the line holds of ceres at mode 3's start, as the scan leaves it:
 what a dot leaves, the loop the PPU holds the line's, at its first dot
-(`first_dot`, from the scan's last sleep, `Mode3Start`), the line 89 dots
-long, no restart of the lead-in yet. -/
+(`first_dot`): from the scan's last sleep (`Mode3Start`), the line 89 dots
+long, no restart of the lead-in yet; or, on line 0 after the LCD is turned
+on, from its last lock (`FirstLineVramLock`), the line 91 dots long, its
+two dots more counted as a restart (eight dots of the budget). -/
 def CerStartInv (c : CerLine) : Prop :=
   dot_done c.ppu = ok true ∧ loop_of c.ppu = ok c.loop ∧ first_dot c.ppu = ok true ∧
-  c.loop.pace.cfl = 89#i32 ∧ c.restarts = 0#u8 ∧ c.ppu.pace.state = .Mode3Start
+  ((c.loop.pace.cfl = 89#i32 ∧ c.restarts = 0#u8 ∧ c.ppu.pace.state = .Mode3Start) ∨
+    (c.loop.pace.cfl = 91#i32 ∧ c.restarts = 1#u8 ∧ c.ppu.pace.state = .FirstLineVramLock))
 
 /-- Ceres's first dot of mode 3 in the line: from the scan's end, the loop
 as `start_before` has it, where the loop's first dot gives `(p, t)`, the
@@ -551,14 +557,21 @@ line's dot is left out (WY matched in it), or gives `p` too, the loop `t`
 beside the PPU after it, and leaves the line as the next dot takes it. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
+theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength)
+    {c : CerLine} {net}
     (hinv : CerStartInv c) (hsb : ppu.display.background.relation.start_before c.loop net = ok true)
     {i : DotIn} {p t} (hs : ceres_core.mode3.cerStart c.loop (cerIn c i) = ok (p, t)) :
     CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ CerInv c' ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
       OamKept c.ppu c'.ppu ∧
-      t.pace.cfl.val - t.pace.wait.val = 89 := by
-  obtain ⟨hdd, hL, hfd, hc, hr0, hst⟩ := hinv
+      t.pace.cfl.val - t.pace.wait.val = c.loop.pace.cfl.val := by
+  obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
+  have hst : c.ppu.pace.state = .Mode3Start ∨ c.ppu.pace.state = .FirstLineVramLock := by
+    rcases hcase with ⟨-, -, h⟩ | ⟨-, -, h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  have hc443 : c.loop.pace.cfl ≤ 443#i32 := by
+    rcases hcase with ⟨h, -, -⟩ | ⟨h, -, -⟩ <;> rw [h] <;> decide
   have hs0 := hs
   unfold ceres_core.mode3.cerStart at hs
   simp only [show (cerIn c i).1.1 = i.1 from rfl] at hs
@@ -569,9 +582,9 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL i.1 hdd
   have hfP : first_dot (withMixer c.ppu i.1) = ok true := hfd
   obtain ⟨hs1, -, hc1⟩ := loop_of_sleep hL
-  have hstart := next_first hdP hfP (by
-    simp only [withMixer]; rw [← hc1, hc]; decide)
-  have hns : isStart c.loop = true := by simp [isStart, hs1, hst]
+  have hstart := next_first hdP hfP (by simp only [withMixer]; rw [← hc1]; exact hc443)
+  have hns : isStart c.loop = true := by
+    rcases hst with h | h <;> simp [isStart, hs1, h]
   have hstep : loopStep c.loop (cerIn c i) = ceres_core.mode3.cerStart c.loop (cerIn c i) := by
     simp [loopStep, hns]
   rcases ppu_dot kani hstart noInts with hwy | ⟨c', ints', l, regs', first, reads, l', hdot, hl,
@@ -579,7 +592,7 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   · exact Or.inl (Or.inl hwy)
   rw [hLP] at hl
   obtain rfl := Result.ok_injective hl.symm
-  have hfirst : first = true := hf.2 (Or.inl hst)
+  have hfirst : first = true := hf.2 hst
   subst hfirst
   have hreads : (cerIn c i).2 = reads := readsOr_eq (dotReads_of hrd)
   rw [hreads] at hl1
@@ -587,11 +600,17 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) {c : CerLine} {net}
   obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
   rw [hl1] at ht1
   obtain rfl := Result.ok_injective ht1
-  obtain ⟨hw', hck⟩ := ceres_core.mode3.start_budget kL hsb hc hl1
+  have hbud : ppu.display.background.relation.length.within_budget l1 c.restarts = ok true ∧
+      c.restarts.val ≤ 7 ∧ l1.pace.cfl.val - l1.pace.wait.val = c.loop.pace.cfl.val := by
+    rcases hcase with ⟨hc, hr0, -⟩ | ⟨hc, hr0, -⟩
+    · obtain ⟨hw', hck⟩ := ceres_core.mode3.start_budget kL hsb hc hl1
+      exact ⟨hr0 ▸ hw', by rw [hr0]; decide, by rw [hc]; exact hck⟩
+    · obtain ⟨hw', hck⟩ := ceres_core.mode3.first_start_budget kFL hsb hc hl1
+      exact ⟨hr0 ▸ hw', by rw [hr0]; decide, by rw [hc]; exact hck⟩
   right
   refine ⟨⟨c', l1, c.restarts⟩, ?_, rfl,
-    ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hr0 ▸ hw', by rw [hr0]; decide⟩,
-    hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, hck⟩
+    ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hbud.1, hbud.2.1⟩,
+    hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, hbud.2.2⟩
   unfold cerLineDot
   rw [hstep, hs0]
   simp [hdot, hns]

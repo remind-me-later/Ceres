@@ -837,6 +837,16 @@ pub(crate) fn first_side_at(net: &NetSide, h: i32) -> bool {
     (net.scan == first_scan(h)) & no_slots(&net.slots) & ((h < 158) | (net.scanned == 39))
 }
 
+/// Line 0's scan's side after its edge `166`, mode 3's start, is the ended
+/// scan's, its last sprite scanned the last (as mode 3's relation takes it).
+#[cfg_attr(
+    test,
+    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
+)]
+pub(crate) fn first_side_ends(net: &NetSide) -> bool {
+    !first_side_at(net, 166) | (scan_ended(&net.scan) & (net.scanned == 39))
+}
+
 /// Render's inputs at the edge `h`: the scan's outputs after it (its line
 /// start, its stop but at a line start, CENO), the clock and the rest
 /// (lean/Ceres/Bisim/LineRest.lean's `outInputs`).

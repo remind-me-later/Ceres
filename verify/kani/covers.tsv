@@ -20,16 +20,18 @@ ppu::display::background::bisim::ceres_drawn_window_off	9acb012c9b2617a4	ppu::di
 ppu::display::background::bisim::ceres_drawn_window_on	309118f4fca82e19	ppu::display::background::bisim::ceres_drawn_window_on	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_armed	42e870077aae66f4	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_armed	42e870077aae66f4	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_first_line	0fe12f383dbc815c	ppu::display::background::bisim::ceres_mode3_length_first_line	line 0's start	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_inside	47194241be10219c	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_inside	47194241be10219c	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_off	c6a34f481a03ebea	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_off	c6a34f481a03ebea	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_start	956480b2ee5a728d	ppu::display::background::bisim::ceres_mode3_length_start	a start	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_start	89b24d89bfbe36d9	ppu::display::background::bisim::ceres_mode3_length_start	a start	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_window	b7f60f2811e000f1	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
 ppu::display::background::bisim::ceres_mode3_length_window	b7f60f2811e000f1	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	cec15039b100569f	ppu::display::background::bisim::netlist_first_line_edge	mode 3's rise	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	cec15039b100569f	ppu::display::background::bisim::netlist_first_line_edge	mode 3's start	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	cec15039b100569f	ppu::display::background::bisim::netlist_first_line_edge	the reset's fall	SATISFIED
+ppu::display::background::bisim::netlist_first_side_ends	42ad94f009c14efc	ppu::display::background::bisim::netlist_first_side_ends	line 0's side at mode 3's start	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_attributes	0732f6099c6a0f88	ppu::display::background::bisim::dot_from	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_fetch	c648da40738d7bfb	ppu::display::background::bisim::dot_from	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_armed_fetch_after_push	127edf33c56b10e8	ppu::display::background::bisim::dot_from	a related pair	SATISFIED
@@ -108,7 +110,7 @@ ppu::display::background::bisim::netlist_window_unmatched	ab016b363b829115	ppu::
 ppu::display::glue::proofs::glue_drawn_machine	9522b72c0959fa53	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
 ppu::display::glue::proofs::glue_drawn_rest	1c31ccdc9f13fd0c	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
 ppu::display::glue::proofs::glue_drawn_start	37add067d8532c4d	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
-ppu::display::glue::proofs::glue_first_enters	56816b2011154345	ppu::display::glue::proofs::glue_first_enters	line 0's dot 84	SATISFIED
+ppu::display::glue::proofs::glue_first_enters	d6fcb5d96b08d864	ppu::display::glue::proofs::glue_first_enters	line 0's dot 84	SATISFIED
 ppu::display::glue::proofs::glue_first_excludes	4b0818be681cb0c8	ppu::display::glue::proofs::glue_first_excludes	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_line	c677351c155dfabf	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_mode3	dc89d32313dd2097	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED

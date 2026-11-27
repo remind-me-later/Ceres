@@ -74,7 +74,8 @@ theorem nextHOr_val {h : I32} (h0 : -7 ≤ h.val) (h1 : h.val ≤ 901) :
 drawn line's (`HBlankStart`). -/
 def m3State : ppu.display.state.State → Bool
   | .Mode3Start | .Mode3Pixel | .Mode3ObjectWait | .Mode3ObjectFetch | .Mode3ObjectHigh
-  | .Mode3WindowDelay | .Mode3ObjectAttributes | .Mode3ObjectLow | .HBlankStart => true
+  | .Mode3WindowDelay | .Mode3ObjectAttributes | .Mode3ObjectLow | .HBlankStart
+  | .FirstLineVramLock => true
   | _ => false
 
 /-- The line's half dot in the scan, from its first edge to its last dot. -/

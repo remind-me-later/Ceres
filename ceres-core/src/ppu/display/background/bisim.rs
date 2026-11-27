@@ -1119,7 +1119,7 @@ use {
         end_agrees, first_pipe_at, hblank_agrees, hblank_rest, pipe_at, reset_rest, scan_agrees,
     },
     crate::ppu::display::objects::relation::{
-        Line, NetSide, first_agrees, first_side_at, off_agrees,
+        Line, NetSide, first_agrees, first_side_at, first_side_ends, off_agrees,
     },
     ceres_netlist::{oam::NetOamLatches, oam_scan::NetScan},
 };
@@ -1189,6 +1189,39 @@ fn netlist_rest_reset() {
         kani::any(),
         kani::any()
     ));
+}
+
+/// Line 0's scan's side at mode 3's start is the ended scan's
+/// (`objects::relation::first_side_ends`).
+// @discharges pipeline-first-line
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_first_side_ends() {
+    let mut slots = [None; 10];
+    for slot in &mut slots {
+        *slot = kani::any::<bool>().then(kani::any);
+    }
+    let net = NetSide {
+        scan: NetScan {
+            start_scan: kani::any(),
+            anel: kani::any(),
+            scanning: kani::any(),
+            ceno: kani::any(),
+            index: kani::any(),
+            byba: kani::any(),
+            doba: kani::any(),
+            not_saving: kani::any(),
+            count: kani::any(),
+        },
+        latches: NetOamLatches {
+            first: kani::any(),
+            second: kani::any(),
+        },
+        scanned: kani::any(),
+        slots,
+    };
+    kani::cover!(first_side_at(&net, 166), "line 0's side at mode 3's start");
+    assert!(first_side_ends(&net));
 }
 
 /// Line 0 after the LCD is turned on, edge by edge
@@ -1640,6 +1673,27 @@ fn ceres_mode3_length_start() {
         "a start"
     );
     assert!(super::relation::length::start_keeps_budget(
+        l,
+        &net,
+        kani::any(),
+        kani::any()
+    ));
+}
+
+/// The line's length through line 0's first dot after the LCD is turned on.
+// @assumes transcription-render-edge
+// @discharges dmg-lines-not-cut
+#[kani::proof]
+#[kani::unwind(12)]
+fn ceres_mode3_length_first_line() {
+    let l = any_loop();
+    let net = any_pipeline();
+    kani::cover!(
+        super::relation::start_before(&l, &net)
+            & (l.pace.cfl == super::relation::length::START + 2),
+        "line 0's start"
+    );
+    assert!(super::relation::length::first_start_keeps_budget(
         l,
         &net,
         kani::any(),

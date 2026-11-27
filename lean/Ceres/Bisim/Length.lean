@@ -219,6 +219,30 @@ theorem start_budget (k : KaniLength) {l net mixer reads l1}
   have := i32_sub_val hi1
   simpa using this.symm
 
+/-- What Kani's `ceres_mode3_length_first_line` proves. -/
+def KaniFirstLength : Prop :=
+  ∀ l net mixer reads, length.first_start_keeps_budget l net mixer reads = ok true
+
+/-- Line 0's first dot after the LCD is turned on, from `start_before` and
+the line 91 dots long, leaves the line within the budget of one restart of
+the lead-in (its two dots more), and its dots 91. -/
+theorem first_start_budget (k : KaniFirstLength) {l net mixer reads l1}
+    (hs : start_before l net = ok true) (hc : l.pace.cfl = 91#i32)
+    (hl1 : ceres_first_dot { l with mixer_scx := mixer } reads = ok l1) :
+    length.within_budget l1 1#u8 = ok true ∧ l1.pace.cfl.val - l1.pace.wait.val = 91 := by
+  have hb := k l net mixer reads
+  unfold length.first_start_keeps_budget at hb
+  simp only [hs, start_val, hc, hl1, bind_ok,
+    i32_add_eq (x := 89#i32) (y := 2#i32) (z := 91#i32) (by simp), decide_true, Bool.and_self,
+    ↓reduceIte] at hb
+  obtain ⟨b1, hb1, hb⟩ := bind_eq_ok hb
+  obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨rfl, rfl⟩ := hb
+  refine ⟨hb1, ?_⟩
+  have := i32_sub_val hi1
+  simpa using this.symm
+
 /-- What the length harnesses also prove (`related_runs`, asserted beside
 the budget): a related pair's netlist is in mode 3, its mode 3 latch set
 and not stopped. -/

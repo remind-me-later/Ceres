@@ -44,8 +44,8 @@ blocks (`Mode3InLine`):
   scan's Ys are the netlist's alone, ceres's reads its own).
 - `hRS`, `hRL`: the phases' relations are the blocks' (`Starting`: the scan's
   end as `start_before` has it; `Related`) and the scan's (`ScanIdle`, at
-  `163` for the first dot) with the rest of the line's (`F`), which a mode
-  3 dot keeps (`hFrame`, told the netlist's step, `netFed`, and the pair
+  `163` for the first dot, `167` on line 0 after the LCD is turned on) with
+  the rest of the line's (`F`), which a mode 3 dot keeps (`hFrame`, told the netlist's step, `netFed`, and the pair
   after it, the scan idle, as `hStep` and `hEnd` are). `after` is told ceres's output, whether
   the line was drawn before the dot: a dot into related states did not end
   mode 3 (a related pair's netlist has not stopped, Kani's `KaniRuns`, and
@@ -97,7 +97,7 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   hGetN : ∀ n s, pn (setN n s) = s
   hI : ∀ c i j, RDI i j → FedRel (inN i) (inC c j)
   hRS : ∀ n c, RL .start n c ↔ Starting (pn n).1 (pc c) ∧
-    (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val = 163) ∧ F n c
+    (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val ≤ 167) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hFrame : ∀ n c i o s t c', F n c → netFed (pn n) (inN i) = ok (o, s) → after c false t c' →
     Related s.1 t → ceres_core.rest.ScanIdle s.2 → F (setN (restN n i) s) c'

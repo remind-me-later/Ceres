@@ -352,8 +352,9 @@ pub(crate) fn start_agrees(
 pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
     objects_fit(l) & l.pace.bg.fifo.sound()
         && (!net.inputs.clk
-            // The scan's end sleeps two dots into the loop's first.
-            & matches!(l.pace.state, State::Mode3Start)
+            // The scan's end sleeps two dots into the loop's first (or, on
+            // line 0 after the LCD is turned on, its last lock does).
+            & matches!(l.pace.state, State::Mode3Start | State::FirstLineVramLock)
             & (l.pace.wait == 1)
             & quiet(&net.inputs, l)
             & latch_holds(net)

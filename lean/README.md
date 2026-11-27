@@ -403,13 +403,17 @@ emulator's types yet.
   starts, its pipeline as the reset holds it, LY 0, the line held at
   `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X as
   in the scan), and the known differences (`KLcd`: the line's, the
-  LCD turned off in mode 3, `lcd-off-in-mode3`, and line 0's mode 3 after
-  it is turned on). Line 0 after the LCD is turned on (`RLcd .first`: the
-  netlist's line from `h = 1`, its reset a dot behind ceres's write, beside
-  ceres's line 0 states) to mode 3's loop. `lcd_phases` is the line's
-  `hPhase` with the switch: `line_phases` with the LCD on, the LCD turned
-  off from the scan, HBlank, VBlank and line 0 and held off, and turned on
-  to line 0's mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
+  LCD turned off in mode 3, `lcd-off-in-mode3`). Line 0 after the LCD is
+  turned on (`RLcd .first`: the netlist's line from `h = 1`, its reset a
+  dot behind ceres's write, beside ceres's line 0 states) to its dot 83;
+  from there mode 3's start, the line's own (`RL .start` at `h = 167`:
+  ceres's loop from line 0's last lock, the line 91 dots long, its two dots
+  more counted as a restart of the lead-in; the start's mapping
+  `FirstStartMap`, `mapping-first-line-start`, measured as
+  `mapping-mode3-start` is). `lcd_phases` is the line's `hPhase` with the
+  switch: `line_phases` with the LCD on, the LCD turned off from the scan,
+  HBlank, VBlank and line 0 and held off, and turned on into line 0 and its
+  mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

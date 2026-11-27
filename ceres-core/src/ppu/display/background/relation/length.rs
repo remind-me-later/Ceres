@@ -185,3 +185,23 @@ pub(crate) fn start_keeps_budget(
     ceres_first_dot(&mut l, reads);
     within_budget(&l, 0) & (l.pace.cfl - l.pace.wait == START)
 }
+
+/// Line 0's first dot after the LCD is turned on, which starts the loop two
+/// dots further into the line (`FirstLineMode3`'s shorter mode 0): from the
+/// pairs `start_agrees` takes with the line `START + 2` dots long, the length
+/// is within the budget of one restart of the lead-in (eight dots, the two
+/// with room to spare), and the dots it has run `START + 2`.
+pub(crate) fn first_start_keeps_budget(
+    l: Mode3Loop,
+    net: &NetPipeline,
+    mixer_scx: u8,
+    reads: Reads,
+) -> bool {
+    if !(start_before(&l, net) & (l.pace.cfl == START + 2)) {
+        return true;
+    }
+    let mut l = l;
+    l.mixer_scx = mixer_scx;
+    ceres_first_dot(&mut l, reads);
+    within_budget(&l, 1) & (l.pace.cfl - l.pace.wait == START + 2)
+}

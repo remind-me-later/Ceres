@@ -23,7 +23,7 @@
 
 use {
     super::{
-        Kept,
+        Kept, dot_done, first_dot,
         hblank::hblank_at,
         keeps, kept_of,
         scan::{frame_ok, line_ready},
@@ -178,13 +178,18 @@ pub(crate) fn first_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, 
 
 /// Mode 3's loop's first dot on line 0 (`84`), where line 0's last lock
 /// runs (`FirstLineVramLock`), is the mode 3 glue's first dot's start
-/// (`unit_start_from`, with `first_dot`), the clock two half dots ahead of
-/// the line's length (`clock_lead`).
+/// (`unit_start_from`), what a dot leaves (`dot_done`) at the loop's first
+/// (`first_dot`), the line 91 dots long, the clock two half dots ahead of the
+/// line's length (`clock_lead`).
 pub(crate) fn first_enters(dmg: &Ppu) -> bool {
     if !(first_at(dmg) & (first_dot_of(dmg) == MODE2_LENGTH + 4)) {
         return true;
     }
     unit_start_from(dmg)
+        & dot_done(dmg)
+        & first_dot(dmg)
+        & matches!(dmg.pace.state, State::FirstLineVramLock)
+        & (dmg.pace.cfl == MODE2_LENGTH + 11)
 }
 
 /// What turning the LCD on starts from: the LCD off (`off_at`).

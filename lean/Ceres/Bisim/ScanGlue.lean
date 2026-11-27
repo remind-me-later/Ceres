@@ -317,7 +317,7 @@ theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = 
     rcases tail_at_state hb with h1 | h1
     · exact h1
     · rcases first_dot_start hf with h2 | h2 <;> rw [h1] at h2 <;> cases h2
-  refine ⟨l, hl, hd, hl, hf, ?_, rfl, hst⟩
+  refine ⟨l, hl, hd, hl, hf, Or.inl ⟨?_, rfl, hst⟩⟩
   rw [(loop_of_sleep hl).2.2]
   exact hc
 

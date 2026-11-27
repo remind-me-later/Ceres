@@ -272,3 +272,15 @@ info: 'ceres_core.sketch.dmg.line.rl_not_first' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.rl_not_first
+
+/--
+info: 'ceres_core.sketch.dmg.line.start_before_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.start_before_at
+
+/--
+info: 'ceres_core.sketch.dmg.line.vram_lock_not_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.vram_lock_not_first

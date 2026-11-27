@@ -109,16 +109,18 @@ theorem cerStart_mixer (l : Mode3Loop) (j j' : CerIn) (h : j.1.1 = j'.1.1) (hr :
   simp [cerStart, h, hr]
 
 /-- Mode 3's first dot fed by the scan, from Kani's start harness: from the
-scan's end as `start_before` has it, the scan ended at `163`, the dot leaves
-the pair related, the scan still ended. -/
+scan's end as `start_before` has it, the scan ended (at `163`, or on line 0
+after the LCD is turned on at `167`), the dot leaves the pair related, the
+scan still ended. -/
+-- @assumes mapping-first-line-start
 -- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
     StepsInto netFed cerStart FedRel DotOut FedStartK
-      (fun x l => Starting x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val = 163)
+      (fun x l => Starting x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val ≤ 167)
       (fun x l => Related x.1 l ∧ ScanIdle x.2) := by
-  rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, h163⟩ i j hij
-  simp only at he hodd hlo hhi h163
+  rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, h167⟩ i j hij
+  simp only at he hodd hlo hhi h167
   obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=
     ended_edge (line := line) kE i.2.2.1 he (Or.inl hlo) (by omega) i.2.1.1
   obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac)

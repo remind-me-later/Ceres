@@ -100,18 +100,19 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
 the loop's first, or the line leaves it out (WY matched in it). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (m : CerMode3 dotC)
+theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m : CerMode3 dotC)
     {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Starting net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerStartInv (m.cl c))
     (hs : cerStart (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
     CerK (m.cl c) (m.inD j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   have hd := m.hDot c j hm3 (Or.inr hinv)
-  have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val = 88 := by
-    obtain ⟨-, hL, hfd, hc, -⟩ := hinv
+  have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val =
+      (m.cl c).loop.pace.cfl.val - 1 := by
+    obtain ⟨-, hL, hfd, -⟩ := hinv
     obtain ⟨-, hw, -⟩ := loop_of_sleep hL
-    rw [hc, hw, first_dot_wait hfd]
-    rfl
-  rcases cer_line_start kG kL hinv hr hs with hk | ⟨l, hl, hlt, hi, hln, hok, hck⟩
+    rw [hw, first_dot_wait hfd]
+    simp
+  rcases cer_line_start kG kL kFL hinv hr hs with hk | ⟨l, hl, hlt, hi, hln, hok, hck⟩
   · exact Or.inl hk
   · have hp : p = false := by
       unfold cerStart at hs

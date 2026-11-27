@@ -407,14 +407,28 @@ theorem first_at_frame {p : ppu.Ppu} (h : first_at p = ok true) : frame_ok p = o
 def KaniFirstEnter : Prop := ∀ ppu, first_enters ppu = ok true
 
 /-- Line 0's dot 84, where its last lock runs and mode 3's loop starts, is
-the mode 3 glue's first dot's start (`unit_start_from`), the clock two half
-dots ahead of the line's length. -/
+the mode 3 glue's first dot's start (`unit_start_from`), what a dot leaves
+(`dot_done`) at the loop's first (`first_dot`), its last lock's, the line
+91 dots long, the clock two half dots ahead of the line's length. -/
 theorem first_enter (k : KaniFirstEnter) {p : ppu.Ppu} (h : first_at p = ok true)
-    (hd : first_dot_of p = ok 84#i32) : ppu.display.glue.unit_start_from p = ok true := by
+    (hd : first_dot_of p = ok 84#i32) :
+    ppu.display.glue.unit_start_from p = ok true ∧ dot_done p = ok true ∧
+      ppu.display.glue.first_dot p = ok true ∧ p.pace.state = .FirstLineVramLock ∧
+      p.pace.cfl = 91#i32 := by
   have h0 := k p
   unfold first_enters at h0
   simp only [h, hd, bind_ok, ppu.display.MODE2_LENGTH,
-    ceres_core.mode3.i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp)] at h0
-  simpa using h0
+    ceres_core.mode3.i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp),
+    ceres_core.mode3.i32_add_eq (x := 80#i32) (y := 11#i32) (z := 91#i32) (by simp)] at h0
+  simp only [decide_true, Bool.and_self, ↓reduceIte] at h0
+  obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
+  obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
+  obtain ⟨b3, hb3, h0⟩ := bind_eq_ok h0
+  obtain ⟨b4, hb4, h0⟩ := bind_eq_ok h0
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, hc⟩ := h0
+  refine ⟨hb1, hb2, hb3, ?_, hc⟩
+  revert hb4
+  cases p.pace.state <;> simp
 
 end ceres_core.glue

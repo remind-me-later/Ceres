@@ -83,4 +83,20 @@ theorem first_line_edge (k : KaniFirstEdge) {n : NetSide} {h : I32} {p : NetPipe
     simp only [Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
     exact ⟨by scalar_tac, by scalar_tac⟩
 
+/-- What Kani's `netlist_first_side_ends` proves. -/
+def KaniFirstSideEnds : Prop := ∀ net, first_side_ends net = ok true
+
+/-- Line 0's scan's side after its edge `166`, mode 3's start, is the ended
+scan's, its last sprite scanned the last. -/
+theorem first_side_ended (k : KaniFirstSideEnds) {n : NetSide}
+    (h : first_side_at n 166#i32 = ok true) : scan_ended n.scan = ok true ∧ n.scanned = 39#u8 := by
+  have h0 := k n
+  unfold first_side_ends at h0
+  rw [h, bind_ok] at h0
+  obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
+  cases b
+  · simp at h0
+  · simp only [Result.ok.injEq] at h0
+    exact ⟨hb, by simpa using h0⟩
+
 end ceres_core.rest

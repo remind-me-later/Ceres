@@ -61,6 +61,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::objects::relation::store_starts \
 	--start-from crate::ppu::display::objects::relation::store_agrees \
 	--start-from crate::ppu::display::objects::relation::first_agrees \
+	--start-from crate::ppu::display::objects::relation::first_side_ends \
 	--start-from crate::ppu::display::objects::relation::off_dot \
 	--start-from crate::ppu::display::objects::relation::off_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
@@ -69,6 +70,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::background::relation::length::budget_bounds \
 	--start-from crate::ppu::display::background::relation::length::dot_keeps_budget \
 	--start-from crate::ppu::display::background::relation::length::start_keeps_budget \
+	--start-from crate::ppu::display::background::relation::length::first_start_keeps_budget \
 	--start-from crate::ppu::display::glue::unit_start_from \
 	--start-from crate::ppu::display::glue::unit_start_agrees \
 	--start-from crate::ppu::display::glue::machine_from \

@@ -530,3 +530,15 @@ info: 'ceres_core.glue.tail_at_state' depends on axioms: [propext, Classical.cho
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.tail_at_state
+
+/--
+info: 'ceres_core.rest.first_side_ended' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.rest.first_side_ended
+
+/--
+info: 'ceres_core.mode3.first_start_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.mode3.first_start_budget
