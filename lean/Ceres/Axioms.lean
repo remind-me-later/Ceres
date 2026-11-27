@@ -12,6 +12,7 @@ import Ceres.Bisim.Store
 import Ceres.Bisim.GlueLine
 import Ceres.Bisim.HBlankGlue
 import Ceres.Bisim.VBlankGlue
+import Ceres.Bisim.LcdGlue
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
 
@@ -444,3 +445,27 @@ info: 'ceres_core.glue.vblank_dot' depends on axioms: [propext, Classical.choice
 -/
 #guard_msgs in
 #print axioms ceres_core.glue.vblank_dot
+
+/--
+info: 'ceres_core.glue.frame_lcd_off_from' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.frame_lcd_off_from
+
+/--
+info: 'ceres_core.glue.in_frame_lcd' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.in_frame_lcd
+
+/--
+info: 'ceres_core.glue.lcd_off_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.lcd_off_write
+
+/--
+info: 'ceres_core.glue.off_dot_rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.off_dot_rest

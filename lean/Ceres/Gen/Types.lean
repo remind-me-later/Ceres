@@ -912,7 +912,7 @@ inductive ppu.display.background.relation.pipeline.SpritePhase where
 | High : ppu.display.background.relation.pipeline.SpritePhase
 
 /-- [ceres_core::ppu::display::background::relation::rest::Free]
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 38:0-46:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 39:0-47:1 -/
 structure ppu.display.background.relation.rest.Free where
   lcdc : Std.U8
   ly : Std.U8
@@ -1037,7 +1037,7 @@ structure ppu.display.cgb_c.LateReg where
   pending : Array (Option ppu.display.cgb_c.Pending) 4#usize
 
 /-- [ceres_core::ppu::display::cgb_c::CgbC]
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 88:0-104:1 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 91:0-107:1 -/
 structure ppu.display.cgb_c.CgbC where
   now : Std.U64
   wy : ppu.display.cgb_c.LateReg
@@ -1155,13 +1155,13 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 133:0-136:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 135:0-138:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 264:0-269:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 266:0-271:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

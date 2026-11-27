@@ -1114,7 +1114,12 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
         & ((g.window != 0) | (g.window_fine == 0) & ((p + 7 == i16::from(l.wx)) | delay))
 }
 
-use super::relation::rest::{end_agrees, hblank_agrees, hblank_rest, pipe_at, scan_agrees};
+use {
+    super::relation::rest::{
+        end_agrees, hblank_agrees, hblank_rest, off_agrees, pipe_at, reset_rest, scan_agrees,
+    },
+    ceres_netlist::oam_scan::NetScan,
+};
 
 /// An edge of HBlank or VBlank (`relation::hblank_agrees`): out of mode 3,
 /// with no line start and no stop, the pipeline rests.
@@ -1131,6 +1136,43 @@ fn netlist_rest_hblank() {
         "HBlank after mode 3"
     );
     assert!(hblank_agrees(p, i));
+}
+
+/// The LCD off (`relation::rest::off_agrees`): from any scan, the pipeline
+/// out of mode 3 in the scan's, HBlank's, VBlank's or the reset's shape,
+/// the line's dot under the LCD's reset leaves the scan reset and the
+/// pipeline as the reset holds it, at every dot it stays off.
+// @assumes transcription-render-edge
+// @discharges pipeline-resets
+// @assumes lcd-off-in-mode3
+// @assumes mapping-lcd-switch-dot
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_rest_reset() {
+    let p = any_pipeline();
+    let scan = NetScan {
+        start_scan: kani::any(),
+        anel: kani::any(),
+        scanning: kani::any(),
+        ceno: kani::any(),
+        index: kani::any(),
+        byba: kani::any(),
+        doba: kani::any(),
+        not_saving: kani::any(),
+        count: kani::any(),
+    };
+    let at = kani::any();
+    kani::cover!(hblank_rest(&p), "turned off in HBlank or VBlank");
+    kani::cover!(pipe_at(&p, at) & !p.mode3, "turned off in the scan");
+    kani::cover!(reset_rest(&p), "held off");
+    assert!(off_agrees(
+        scan,
+        p,
+        kani::any(),
+        at,
+        kani::any(),
+        kani::any()
+    ));
 }
 
 /// Mode 3's end with the window off (`relation::end_agrees`): from every

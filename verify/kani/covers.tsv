@@ -86,6 +86,9 @@ ppu::display::background::bisim::netlist_rest_end	7c4d7951f5a7af2b	ppu::display:
 ppu::display::background::bisim::netlist_rest_end_window	046a0f7b369673ff	ppu::display::background::bisim::netlist_rest_end_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::netlist_rest_hblank	0e2f0fdb6731cddf	ppu::display::background::bisim::netlist_rest_hblank	HBlank after mode 3	SATISFIED
 ppu::display::background::bisim::netlist_rest_hblank	0e2f0fdb6731cddf	ppu::display::background::bisim::netlist_rest_hblank	VBlank	SATISFIED
+ppu::display::background::bisim::netlist_rest_reset	2739fe4d1717e658	ppu::display::background::bisim::netlist_rest_reset	held off	SATISFIED
+ppu::display::background::bisim::netlist_rest_reset	2739fe4d1717e658	ppu::display::background::bisim::netlist_rest_reset	turned off in HBlank or VBlank	SATISFIED
+ppu::display::background::bisim::netlist_rest_reset	2739fe4d1717e658	ppu::display::background::bisim::netlist_rest_reset	turned off in the scan	SATISFIED
 ppu::display::background::bisim::netlist_rest_scan	d7f27d5c7507b8ed	ppu::display::background::bisim::netlist_rest_scan	before_start next	SATISFIED
 ppu::display::background::bisim::netlist_rest_scan	d7f27d5c7507b8ed	ppu::display::background::bisim::netlist_rest_scan	the line starts	SATISFIED
 ppu::display::background::bisim::netlist_rest_scan	d7f27d5c7507b8ed	ppu::display::background::bisim::netlist_rest_scan	the scan	SATISFIED
@@ -110,6 +113,7 @@ ppu::display::glue::proofs::glue_hblank_next_line	4a8a9fa52f4b0900	ppu::display:
 ppu::display::glue::proofs::glue_hblank_oam_lock	9a4006edbd106d3b	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_hblank_scan_start	4302a28e65b6b83f	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_hblank_unlock	35ef426ef781e907	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_lcd_off	498efc75655d502c	ppu::display::glue::proofs::glue_lcd_off	the LCD turned off	SATISFIED
 ppu::display::glue::proofs::glue_line153_compare	75b31fbf27b64374	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED
 ppu::display::glue::proofs::glue_line153_compare_zero	35453913b1312f2c	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED
 ppu::display::glue::proofs::glue_line153_glitch	802929bd8f38a6d0	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED

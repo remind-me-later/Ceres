@@ -252,6 +252,17 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   clock around the line's end), the dot leaves the next such start or,
   from `FrameEnd`'s run, line 0's start as HBlank's glue has it
   (`vblank_dot`), the line stepped at `896`.
+- `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
+  Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
+  `glue_lcd_off`, `KaniLcdOff`): from the frame the glue takes, the CPU's
+  LCDC write clearing bit 7 leaves the PPU at `LcdOn` (`off_at`), OAM as
+  it was (`lcd_off_write`). The netlist's
+  (`ceres-core/src/ppu/display/background/relation/rest.rs`, Kani's
+  `netlist_rest_reset`, `KaniOff`): from the pipeline out of mode 3 in the
+  scan's, HBlank's, VBlank's or the reset's shape, the line's dot under the
+  reset leaves the scan reset and the pipeline as the reset holds it
+  (`off_dot_rest`). Where the line's relation holds ceres's PPU, it is in
+  the glue's frame, the LCD on (`frame_lcd_off_from`, `in_frame_lcd`).
 - `Ceres/Bisim/Line.lean`: a line's start, the OAM scan before mode 3. The
   scan is the proved one (`scan_agrees`), and mode 3's start a hypothesis
   (`hStart`: from the scan's end, ceres's first ten sprites in the
@@ -356,9 +367,10 @@ emulator's types yet.
   the relation by phase (`RL`: the scan's, mode 3's and HBlank's, with
   ceres's PPU at the glue's states, its clock a half dot behind the
   netlist's, its line and OAM's X the netlist's; VBlank's from line
-  143's mode 3 end to line 153's end; none with the LCD off or on line 0
-  after the LCD is turned on), the known differences (`KDot`: the scan's
-  and mode 3's, and ceres's model reading a Y other than the netlist's,
+  143's mode 3 end to line 153's end; none with the LCD off, which
+  `DmgLcd.lean` adds, or on line 0 after the LCD is turned on), the known
+  differences (`KDot`: the scan's and mode 3's, and ceres's model reading
+  a Y other than the netlist's,
   which stands for the memory's relation), and the four phases'
   structures built on them (`scanInLine`, `mode3InLine`, `hblankInLine`,
   `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
@@ -366,6 +378,19 @@ emulator's types yet.
   as it is, the store's mapping onto mode 3's loop at its start
   (`StartMap`, `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees`
   on those two lines, `hPhase` discharged.
+- `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
+  dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
+  holds whether its LCD is on (`NetLcdLine`), its dot the line's or, the
+  bit clear, the dot under the reset (`offDot`); ceres's is the line's,
+  or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
+  The LCD off's relation (`RLcd .off`: the netlist's scan reset and its
+  pipeline as the reset holds it, LY 0; ceres's PPU at `LcdOn`; OAM's X
+  as in the scan), and the known differences (`KLcd`: the line's, the
+  LCD turned off in mode 3, `lcd-off-in-mode3`, and turned on, whose first
+  line has no relation yet). `lcd_phases` is the line's `hPhase` with the
+  switch: `line_phases` with the LCD on, and the LCD turned off from the
+  scan, HBlank and VBlank and held off; `dmg_agrees_lcd` is `dmg_agrees`
+  on those lines.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

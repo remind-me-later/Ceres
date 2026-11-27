@@ -9,6 +9,7 @@ import Sketch.DmgVBlank
 import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
+import Sketch.DmgLcd
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -235,3 +236,27 @@ info: 'ceres_core.sketch.dmg.line.vblankInLine' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.vblankInLine
+
+/--
+info: 'ceres_core.sketch.dmg.line.rl_lcd_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rl_lcd_on
+
+/--
+info: 'ceres_core.sketch.dmg.line.off_dot_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.off_dot_line
+
+/--
+info: 'ceres_core.sketch.dmg.line.lcd_phases' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.lcd_phases
+
+/--
+info: 'ceres_core.sketch.dmg.line.dmg_agrees_lcd' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dmg_agrees_lcd

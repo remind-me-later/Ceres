@@ -30,6 +30,7 @@
     expect(clippy::wildcard_imports, reason = "the check's parts share its items")
 )]
 use super::*;
+use ceres_netlist::oam_scan::NetScan;
 
 /// What the pipeline takes in an edge besides the scan and the clock: LCDC,
 /// LY, hclk, VBlank and the CPU's bus.
@@ -238,6 +239,113 @@ pub(crate) const fn hblank_agrees(p: NetPipeline, i: EdgeInputs) -> bool {
     let mut p = p;
     p.edge(i);
     hblank_rest(&p)
+}
+
+/// The pipeline's inputs under the LCD's reset (LCDC's bit 7 clear), the
+/// clock at `clk`: the reset, and the line's start, which the chip gives
+/// render as the scan's or the reset's (`NetChip::step_render`); the scan,
+/// reset, not stopping and out of CENO.
+pub(crate) const fn reset_inputs(clk: bool, free: Free) -> EdgeInputs {
+    EdgeInputs {
+        clk,
+        ppu_reset: true,
+        hard_reset: false,
+        lcdc: free.lcdc,
+        ly: free.ly,
+        hclk: free.hclk,
+        mode1: free.mode1,
+        line_start: true,
+        stop_scan: false,
+        ceno: false,
+        cpu_wr_sync: free.cpu_wr_sync,
+        addr: free.addr,
+        data: free.data,
+    }
+}
+
+/// The store's X latches all empty.
+const fn xs_empty(xs: &[u8; SLOTS]) -> bool {
+    let mut empty = true;
+    let mut slot = 0;
+    while slot < SLOTS {
+        empty &= xs[slot] == NO_X;
+        slot += 1;
+    }
+    empty
+}
+
+/// The pipeline as the LCD's reset holds it, from any: out of mode 3, what
+/// the line's start clears clear, the window's latches and counters reset
+/// (SARY, REJO and its line, NOPA), the store's X empty, the last edge's
+/// inputs the reset's. SCX, WY and WX, the fetcher's count and the sprite
+/// fetch's flip-flops but its steps are left as they are.
+pub(crate) const fn reset_rest(p: &NetPipeline) -> bool {
+    out_of_mode3(p)
+        & line_cleared(p)
+        & !p.sary
+        & !p.wy_latch
+        & (p.win_y == 0)
+        & !p.nopa
+        & xs_empty(&p.xs)
+        & p.inputs.ppu_reset
+        & p.inputs.line_start
+        & !p.inputs.hard_reset
+        & !p.inputs.stop_scan
+}
+
+/// The OAM scan as the LCD's reset leaves it (`NetScan::reset`): all 0, as
+/// at power-on.
+pub(crate) const fn scan_reset(s: &NetScan) -> bool {
+    !s.start_scan
+        & !s.anel
+        & !s.scanning
+        & !s.ceno
+        & (s.index == 0)
+        & !s.byba
+        & !s.doba
+        & !s.not_saving
+        & (s.count == 0)
+}
+
+/// The line's dot under the LCD's reset, from the line's half dot `h`: at
+/// each of its two edges, the scan reset (`NetChip::step_scan`) and the
+/// pipeline's edge on the reset's inputs (`NetChip::step_render`), the
+/// clock high at odd `h` and low after.
+pub(crate) const fn off_dot(
+    scan: NetScan,
+    pipe: NetPipeline,
+    h: i32,
+    first: Free,
+    second: Free,
+) -> (NetScan, NetPipeline) {
+    let clk = h % 2 != 0;
+    let mut scan = scan;
+    let mut pipe = pipe;
+    scan.reset();
+    pipe.edge(reset_inputs(clk, first));
+    scan.reset();
+    pipe.edge(reset_inputs(!clk, second));
+    (scan, pipe)
+}
+
+/// The LCD off: from any scan, and the pipeline out of mode 3 in a shape
+/// the line has (the scan's, `pipe_at` at the pipeline's last edge `at`;
+/// HBlank's and VBlank's, `hblank_rest`; the reset's), the line's dot
+/// from `h` under the reset leaves the scan reset and the pipeline as the
+/// reset holds it.
+pub(crate) const fn off_agrees(
+    scan: NetScan,
+    pipe: NetPipeline,
+    h: i32,
+    at: i32,
+    first: Free,
+    second: Free,
+) -> bool {
+    if !(!pipe.mode3 & (hblank_rest(&pipe) | pipe_at(&pipe, at) | reset_rest(&pipe))) {
+        return true;
+    }
+    let (scan, pipe) = off_dot(scan, pipe, h, first, second);
+    scan_reset(&scan) & reset_rest(&pipe)
 }
 
 /// Mode 3's end: from a pair related where ceres has drawn the line (its

@@ -26,6 +26,7 @@ use {
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
         hblank::{hblank_agrees, hblank_from},
+        lcd::{lcd_off_agrees, lcd_off_from},
         machine_agrees, machine_from,
         scan::{
             scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
@@ -45,6 +46,7 @@ use {
                 objects::{OamLatches, relation::CeresSide},
                 pos,
             },
+            rgba_buf::RgbaBuf,
         },
     },
 };
@@ -883,4 +885,25 @@ vblank_stubs! {
     fn glue_frame_end() {
         vblank_in(State::FrameEnd);
     }
+}
+
+/// The frame buffer's clear (`RgbaBuf::clear`), left out of the LCD's
+/// turning off: it writes the frame buffer alone, which no claim reads, and
+/// CBMC would otherwise clear it symbolically (`lcd-off-clears-frame`).
+fn no_clear(_: &mut RgbaBuf) {}
+
+/// The LCD turned off (`lcd::lcd_off_agrees`): from any DMG-B's PPU in DMG
+/// mode at single speed with the LCD on, the CPU's LCDC write clearing bit
+/// 7 leaves it off, at `LcdOn`, OAM as it was.
+// @assumes mapping-lcd-switch-dot
+// @assumes lcd-off-clears-frame
+#[kani::proof]
+#[kani::unwind(12)]
+#[kani::stub(RgbaBuf::clear, no_clear)]
+fn glue_lcd_off() {
+    let ppu = any_dmg();
+    kani::assume(lcd_off_from(&ppu));
+    kani::cover!(true, "the LCD turned off");
+    let (ok, _) = lcd_off_agrees(ppu, kani::any(), kani::any());
+    assert!(ok, "the write leaves the PPU on");
 }

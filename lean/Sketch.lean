@@ -10,4 +10,5 @@ import Sketch.DmgVBlank
 import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
+import Sketch.DmgLcd
 import Sketch.Axioms

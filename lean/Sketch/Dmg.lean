@@ -333,9 +333,19 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     starting (`netlist_scan_ended`); what stands for it (`VBlankInLine`) is
     the rest of the line in VBlank, and the line's end into VBlank's next
     line or line 0's scan (`hEnd`).
-  - `off`: no claim.
+  - `off`: plugged in, `lcd_phases` (`DmgLcd.lean`), the line's dot taking
+    the LCD's switch as a bit of its input, the same on both sides
+    (`mapping-lcd-switch-dot`, which `hDots` gives): from the scan, HBlank
+    and VBlank, the bit clear, ceres's LCDC write leaves its PPU at
+    `LcdOn` (Kani's `glue_lcd_off`) and the netlist's line under the reset
+    its scan reset and its pipeline as the reset holds it (Kani's
+    `netlist_rest_reset`), which the line keeps while the bit stays clear;
+    turned off in mode 3 (the netlist's latch set, its stop's dot, or
+    ceres in mode 3's states) is a known difference, the transcription not
+    render's where the reset rises in mode 3 (`lcd-off-in-mode3`).
   - `first` (line 0 after the LCD is turned on): no claim for the PPU (the
-    LCD timing's is in `hPer`).
+    LCD timing's is in `hPer`); turning the LCD on is a known difference
+    of `lcd_phases`.
   - On the real lines: `DmgLineInst.lean` builds the three structures on
     the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
     (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the
@@ -350,6 +360,7 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     model reading a Y other than the netlist's is a known difference
     (`KDot`), which stands for `hMem`. `dmg_agrees_line` is `dmg_agrees`
     on those two lines, `hPhase` discharged.
+    `dmg_agrees_lcd` (`DmgLcd.lean`) is it with the LCD's switch.
   - The pixel each dot gives: nothing compares the colours (the background's
     and window's tiles, the objects' rows and priority, the palettes).
 - `hLocks`: ceres's locks are proved from its own code against measured
@@ -360,7 +371,8 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
   of it (its source address is a Moore output: `Steps.feedback` again),
   where `hPer` now gives its OAM write out.
 - `hDots`: the clock between an M-cycle and its four dots (the measured
-  `mapping-*` assumptions), and `Instance.lean`'s two: mode 3 ends at a
+  `mapping-*` assumptions), which of them the LCD's switch reaches
+  (`mapping-lcd-switch-dot`), and `Instance.lean`'s two: mode 3 ends at a
   dot's second edge, at most once in an M-cycle.
 - `hBusSide`: plugged in for any CPU access that names its bus-side part,
   `hBusSide_real` (`Instance.lean`), on Kani's `netlist_bus_side` through

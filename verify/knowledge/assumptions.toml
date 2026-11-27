@@ -87,7 +87,7 @@ how = "ceres-netlist's tests/render_edge.rs steps it from NetRender's state at e
 rests_on = ["readable-model-is-dmg-sim"]
 
 [transcription-net-line]
-title = "NetLine, the netlist's line as the Lean proofs take it (lean/Ceres/Bisim/LineDot.lean: the scan's side, OAM's even latches as the scan's comparator takes them, the store's index and slots, the pipeline, OAM's odd latches, LY and LCDC's object size, OAM's X; lineDot, two edges a dot, each the scan's edge, the pipeline's fed the scan's outputs and the inputs render takes that the scan does not drive, and the store's), is NetChip's OAM scan, OAM latches and render over a visible line, its LY stepping at the line's end as render's does at h = 904 (mapping-line-inputs) and LCDC's object size held, but for OAM's latches outside the scan, where the chip's latch the sprite fetch's reads and NetLine's run the scan's latch logic, and for line 153, where render's LY goes to 0 at h = 4 and NetLine's at the line's end"
+title = "NetLine, the netlist's line as the Lean proofs take it (lean/Ceres/Bisim/LineDot.lean: the scan's side, OAM's even latches as the scan's comparator takes them, the store's index and slots, the pipeline, OAM's odd latches, LY and LCDC's object size, OAM's X; lineDot, two edges a dot, each the scan's edge, the pipeline's fed the scan's outputs and the inputs render takes that the scan does not drive, and the store's), is NetChip's OAM scan, OAM latches and render over a visible line, its LY stepping at the line's end as render's does at h = 904 (mapping-line-inputs) and LCDC's object size held, but for OAM's latches outside the scan, where the chip's latch the sprite fetch's reads and NetLine's run the scan's latch logic, and for line 153, where render's LY goes to 0 at h = 4 and NetLine's at the line's end; and, under the LCD's reset (lean/Sketch/DmgLcd.lean's off dot), NetChip's scan, reset at each edge, and render, its edges taking the reset and the line's start (background::relation::rest::off_dot), LY 0 as the line timing's reset has it, OAM's latches, the store's slots and the line's half dot held"
 evidence = "open"
 how = "Its blocks are replayed one edge at a time from the chip's state (transcription-render-edge, transcription-oam-latches, transcription-scan) and the scan's outputs are render's inputs as rest::scan_inputs has them (scan-outputs); NetLine itself, the blocks composed, is not replayed against NetChip. Outside the scan, no proof reads OAM's latches (from an ended scan the line's dot is the pipeline fed by the idle scan, whatever Y the latches give it: LineDot.lean's lineStore_idle), and the scan's start takes them as any, apart from ceres's (netlist_scan_lead_in)."
 rests_on = ["transcription-render-edge", "transcription-oam-latches", "transcription-scan", "scan-outputs"]
@@ -151,6 +151,12 @@ title = "Ceres lands a DMG LCDC write 2 half dots before its access (OBJ_SIZE wi
 evidence = "measured"
 how = "Ceres's writes at h = 8m + 6 (temporary prints over six late_sizechange runs); all 46 changes of LCDC bit 2 in the model's traces in E."
 rests_on = ["readable-model-is-dmg-sim"]
+
+[mapping-lcd-switch-dot]
+title = "The LCDC write that turns the DMG's LCD on or off reaches the line at a dot's start, the same dot on both sides: ceres's PPU resets as the write lands (Ppu::write_lcdc, 2 half dots before its access, mapping-lcdc-write), the netlist's as LCDC's latch gives render the reset; the line takes it as a bit of each dot's input, which the M-cycle's dots give (the outline's hDots)"
+evidence = "open"
+how = "The line's dot takes the bit (lean/Sketch/DmgLcd.lean); which of an M-cycle's four dots it changes in, on each side, is the mapping of an M-cycle onto its dots (lean/Sketch/Dmg.lean's hDots), not measured."
+rests_on = ["mapping-lcdc-write"]
 
 [mapping-scan-reads]
 title = "Ceres's object search reads sprite i at half dot 4i - 3 of the line"
@@ -230,11 +236,22 @@ title = "The frame's presentation at VBlank's start (PpuCore::present_frame), wh
 evidence = "open"
 how = "Read off the code: present_frame swaps the two buffers (mem::swap) and clears the one it swaps in; neither vblank_at, hblank_at nor keeps reads either, and the harnesses would otherwise copy and clear two frame buffers symbolically."
 
+[lcd-off-clears-frame]
+title = "The frame buffer's clear as the LCD turns off (RgbaBuf::clear in Ppu::write_lcdc), which ppu::display::glue's LCD harness leaves out, writes the frame buffer alone (rgba_buf_present), which no glue claim reads; and the write, which the harness runs with the memories at power-on, writes no other memory, so that its claim that OAM is kept holds of any"
+evidence = "open"
+how = "Read off the code: clear fills the buffer's pixels; write_lcdc's other calls (lcd_off, timing_lcd_off, the CGB-C's LCDC, the object fetch's abort, the WY check's schedule) write the PPU's registers and state, none of VRAM, OAM, the palettes or the frame buffers; neither off_at nor oam_byte reads the frame buffer, and the harness would otherwise clear it symbolically."
+
 [glue-stubs-cover-hooks]
 title = "Each stub ppu::display::glue's harnesses put in place of a mode 3 hook can leave whatever the hook leaves, of what the loop and the claims read: VRAM's byte and OAM's any, the fetcher's read any fetcher, the object's push any object FIFO and any sel_glitch_data, an object's row address any in VRAM; and the pixel's mixing and the line's fill write nothing the claims read"
 evidence = "open"
 how = "Read off the hooks: `read_tile` writes the fetcher alone, `overlay_object_row` the object FIFO and `sel_glitch_data` alone (a byte of VRAM, or 0xFF), `current_object_line_address` gives an address under 0x4000, `mixed_pixel` and `fill_desynced_line` write the LCD's column and the frame buffer, which neither `loop_of` nor the registers the claims compare take. A stub that left less than its hook would make the claims too strong: the push's did, until 8088aa7c."
 rests_on = ["mode3-hooks-keep-pace"]
+
+[lcd-off-in-mode3]
+title = "The line's proofs take the LCD turned off in mode 3 as a known difference: while the netlist's mode 3 latch (XYMU) is set, NetPipeline is not render at the edge the LCD's reset rises (transcription-render-edge); the difference takes in the dot after mode 3's stop, whose latch falls at the edge after, and ceres's mode 3 states"
+evidence = "open"
+how = "render_edge_free.rs found render's fetcher restart seeing mode 3 in the delta before the reset clears it, at 56 of 1000 such edges (transcription-render-edge). The line's known differences (lean/Sketch/DmgLcd.lean's KLcd) take the LCD turned off from the netlist's latch set (from the scan's h = 154 to mode 3's stop), its stop's dot (Mode3.lean's Stops, where end_agrees has the latch set past the dot's first edge) or ceres in mode 3's states (cerMode3.M3); elsewhere the line takes it (netlist_rest_reset, glue_lcd_off)."
+rests_on = ["transcription-render-edge"]
 
 [window-armed-in-mode3]
 title = "No WY match lands in mode 3 on a DMG line the mode 3 proofs take: a scheduled WY check after a write to WY or LCDC, or line 0's decided afresh, that arms the window as the loop runs"
@@ -327,6 +344,10 @@ evidence = "proved"
 
 [pipeline-rests]
 title = "Render's pipeline outside mode 3 rests: the rise after mode 3's stop drops it into background::relation::rest::hblank_rest, which every HBlank and VBlank edge keeps; from the line's end it takes, edge by edge, the shapes rest::pipe_at has, whatever LCDC, LY, hclk, VBlank and the CPU's bus give it, to before_start at h = 162 (the netlist's half of mapping-mode3-start)"
+evidence = "proved"
+
+[pipeline-resets]
+title = "Under the LCD's reset the netlist's line, from any state, has its scan reset and render's pipeline as the reset holds it: the line's dot under the reset (background::relation::rest::off_dot, the scan's reset and render's edge with the reset and the line's start, as NetChip steps them) leaves rest::scan_reset and rest::reset_rest (out of mode 3, what the line's start clears clear, the window's latches and counters reset, the store's X empty), whatever LCDC, LY, hclk, VBlank and the CPU's bus give it"
 evidence = "proved"
 
 [ceres-drawn-rests]
