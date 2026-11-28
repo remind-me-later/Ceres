@@ -327,3 +327,81 @@ info: 'ceres_core.sketch.dmg.line.idle_first_free' depends on axioms: [propext, 
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.idle_first_free
+
+/--
+info: 'ceres_core.sketch.dmg.line.mode3_frees' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.mode3_frees
+
+/--
+info: 'ceres_core.sketch.dmg.line.first_first_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.first_first_free
+
+/--
+info: 'ceres_core.sketch.dmg.line.write_lock' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.write_lock
+
+/--
+info: 'ceres_core.sketch.dmg.line.hblank_unlocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.hblank_unlocked
+
+/--
+info: 'ceres_core.sketch.dmg.line.vblank_unlocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.vblank_unlocked
+
+/--
+info: 'ceres_core.sketch.dmg.line.off_unlocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.off_unlocked
+
+/--
+info: 'ceres_core.sketch.dmg.line.first_unlocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.first_unlocked
+
+/--
+info: 'ceres_core.sketch.dmg.line.mode3_locked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.mode3_locked
+
+/--
+info: 'ceres_core.sketch.dmg.line.scan_write_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.scan_write_state
+
+/--
+info: 'ceres_core.sketch.dmg.line.plain_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.plain_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.held_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.held_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.oam_phases' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.oam_phases
+
+/--
+info: 'ceres_core.sketch.dmg.line.dmg_agrees_oam' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dmg_agrees_oam

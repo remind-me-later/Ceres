@@ -428,22 +428,30 @@ emulator's types yet.
   switch: `line_phases` with the LCD on, the LCD turned off from the scan,
   HBlank, VBlank and line 0 and held off, and turned on into line 0 and its
   mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
-- `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, in progress
-  (`mapping-oam-write`): the write is part of the dot that starts at the
-  netlist's E. Ceres's is its own, at the dot's start (`cerWDot`); the
-  netlist's lands where OAM is free (`oamFree`: the scan's BESU and
-  render's XYMU low) as E or F ends, the dot's edges (`lineFrees`,
-  `netFrees`), else it waits for G, the next dot's first edge (`netWDot`,
-  `NetW`'s `pend`). Proved so far: the same write on both sides keeps OAM's
-  X and Y (`oamXY_write`) and the relation where writes land (`rlcd_write`:
-  the LCD off, line 0, HBlank, VBlank, on Kani's `glue_oam_write_keeps`);
-  ceres's locks as the state has them in the glue's frames
-  (`frame_locks`); OAM free as HBlank's and VBlank's first edges end
-  (`idle_first_free`). The writes it leaves out (`WriteK`): the scan's
-  (the OAM bug and the moment between the scan and mode 3), ceres's
-  glitches (`CerOdd`), mode 3's last dot, where the netlist's write waits
-  for G and ceres's lands. Mode 3's held edges and the line's steps with
-  the writes are next.
+- `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
+  compared there (`mapping-oam-write`): the write is part of the dot that
+  starts at the netlist's E, on both sides. Ceres's is its own, at the
+  dot's start (`cerWDot`); the netlist's lands where OAM is free
+  (`oamFree`: the scan's BESU and render's XYMU low) as E, F or G ends,
+  E and F the dot's edges (`lineFrees`, `netFrees`), G the next dot's
+  first, where XYMU falls if the dot ends mode 3, and is taken at the
+  dot's start (`netWDot`). `oam_phases` is the line's `hPhase` with the
+  writes, on `lcd_phases`: where writes land (the LCD off, line 0 before
+  its OAM lock, HBlank, VBlank) ceres's lock is off (`hblank_unlocked`,
+  `vblank_unlocked`, `off_unlocked`, `first_unlocked`, from the locks as
+  the state has them, `frame_locks`, `write_lock`) and OAM is free as the
+  dot's first edge ends (`idle_first_free`, `first_first_free`), and the
+  same byte set on both sides keeps the relation (`plain_step`:
+  `oamXY_write`, `rlcd_write` on Kani's `glue_oam_write_keeps`); in mode
+  3, ceres's lock on (`mode3_locked`), the netlist's OAM held as E, F and
+  G end (`mode3_frees`, on `step_agrees`'s mode 3 latch past the first
+  edge), both lose it (`held_step`). The writes it leaves out (`WriteK`):
+  the scan's (`scan_write_state`: the OAM bug and the moment between the
+  scan and mode 3), ceres's glitches (`CerOdd`), mode 3's last dot, line 0
+  from its OAM lock, and the LCD's line's known differences on the
+  written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. OAM's
+  tiles and attributes are not held (only the pixels read them); the OAM
+  DMA's writes and the CPU's reads are next.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

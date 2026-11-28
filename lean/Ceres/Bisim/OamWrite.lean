@@ -28,6 +28,7 @@ def setOam (p : ppu.Ppu) (k : Nat) (v : U8) : ppu.Ppu :=
 
 /-- The DMG's CPU write to OAM's byte `addr - FE00`, its lock off, the search's
 row not one of the write's glitches': OAM's byte is set, the rest kept. -/
+-- @assumes mapping-oam-write
 theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
     (hlo : 65024 ≤ addr.val) (hhi : addr.val < 65184) (hm : p.core.model = .DmgB)
     (hw : p.core.d.cpu.oam_write_blocked = false)
@@ -130,6 +131,7 @@ def KaniWriteKeeps : Prop := ∀ p a v, ppu.display.glue.oam.write_keeps p a v =
 
 /-- A CPU write to OAM, from HBlank's, VBlank's, the LCD off's or line 0's
 states, keeps them (`glue::oam::write_keeps`). -/
+-- @assumes mapping-oam-write
 -- @assumes glue-memories-through-hooks
 theorem write_keeps_of (k : KaniWriteKeeps) {p p' : ppu.Ppu} {a : U16} {v : U8}
     (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
