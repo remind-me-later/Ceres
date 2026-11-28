@@ -25,18 +25,19 @@ use {
     super::{
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
-        hblank::{hblank_agrees, hblank_from},
+        hblank::{hblank_agrees, hblank_at, hblank_from},
         lcd::{
-            first_agrees, first_enters, first_excludes, first_from, lcd_off_agrees, lcd_off_from,
-            lcd_on_agrees, lcd_on_from,
+            first_agrees, first_at, first_enters, first_excludes, first_from, lcd_off_agrees,
+            lcd_off_from, lcd_on_agrees, lcd_on_from, off_at,
         },
         machine_agrees, machine_from,
+        oam::write_keeps,
         scan::{
             model_reads_oam, scan_at, scan_machine_agrees, scan_machine_from, scan_rest_agrees,
             scan_rest_from, scan_start_agrees, scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
-        vblank::{vblank_agrees, vblank_from},
+        vblank::{vblank_agrees, vblank_at, vblank_from},
     },
     crate::{
         CgbMode, Model,
@@ -532,6 +533,24 @@ fn glue_scan_model_reads() {
         "the scan's last read"
     );
     assert!(model_reads_oam(ppu, &model, h, kani::any()));
+}
+
+/// A CPU write to OAM keeps what the glue takes of the PPU where writes
+/// get through (`oam::write_keeps`), any write, the lock on or off.
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_oam_write_keeps() {
+    let ppu = any_dmg();
+    let addr: u16 = kani::any();
+    kani::cover!(
+        hblank_at(&ppu) & !ppu.d.cpu.oam_write_blocked & (addr >= 0xFE00) & (addr < 0xFEA0),
+        "a write in HBlank"
+    );
+    kani::cover!(vblank_at(&ppu), "a write in VBlank");
+    kani::cover!(off_at(&ppu), "a write with the LCD off");
+    kani::cover!(first_at(&ppu), "a write on line 0");
+    assert!(write_keeps(ppu, addr, kani::any()));
 }
 
 /// What the scan's step must not reach: mode 3's loop and end, HBlank,

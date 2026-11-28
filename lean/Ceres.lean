@@ -6,6 +6,7 @@ import Ceres.Bisim.BusSide
 import Ceres.Bisim.Lcd
 import Ceres.Bisim.Scan
 import Ceres.Bisim.OamYs
+import Ceres.Bisim.OamWrite
 import Ceres.Bisim.Line
 import Ceres.Bisim.Feedback
 import Ceres.Bisim.Mode3

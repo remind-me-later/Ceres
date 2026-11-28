@@ -407,7 +407,9 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
 /// in this one (the loop has the last dot's) and any reads of the PPU's:
 /// both stay related, and mode 3 goes on; or, once ceres has drawn the
 /// line (its `HBlankStart` runs in this dot's first half dot), the
-/// netlist's mode 3 stops at the dot's second edge.
+/// netlist's mode 3 stops at the dot's second edge. Either way the
+/// netlist's mode 3 latch (XYMU) is still set past the dot's first edge:
+/// OAM stays mode 3's there (`mapping-oam-write`).
 pub(crate) fn step_agrees(
     l: &mut Mode3Loop,
     net: &mut NetPipeline,
@@ -435,11 +437,12 @@ pub(crate) fn step_agrees(
     }
     net.edge(rising);
     let stopped_early = net.stop_mode3();
+    let held = net.mode3;
     net.edge(falling);
     if drawn {
-        !stopped_early & net.stop_mode3()
+        held & !stopped_early & net.stop_mode3()
     } else {
-        !stopped_early & !net.stop_mode3() & related(l, net, g.after(before, &l.pace))
+        held & !stopped_early & !net.stop_mode3() & related(l, net, g.after(before, &l.pace))
     }
 }
 

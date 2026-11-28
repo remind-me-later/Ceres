@@ -111,6 +111,8 @@ pub(crate) mod hblank;
 
 pub(crate) mod lcd;
 
+pub(crate) mod oam;
+
 pub(crate) mod vblank;
 
 use scan::{ended_ready, line_of, line_ready};

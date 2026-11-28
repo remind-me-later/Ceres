@@ -75,7 +75,8 @@ def cerDot (l : Mode3Loop) (mixer : U8) (reads : Reads) : Result (Bool × Mode3L
 /-- A dot from a related pair, on inputs the guard lets through: both
 sides step; then either ceres had drawn the line and the netlist's mode 3
 stops at the dot's second edge, not before, or neither had and the pair
-is related again, with the ghost moved on. -/
+is related again, with the ghost moved on; either way the netlist's mode 3
+latch (XYMU) is still set past the dot's first edge. -/
 -- @assumes mode3-end-background
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
@@ -84,7 +85,8 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
     ∃ s1 s2 net' d l', netDot net rising falling = ok ((s1, s2), net') ∧
       cerDot l mixer reads = ok (d, l') ∧
       ((d = true ∧ s1 = false ∧ s2 = true) ∨
-        (d = false ∧ s1 = false ∧ s2 = false ∧ ∃ g', related l' net' g' = ok true)) := by
+        (d = false ∧ s1 = false ∧ s2 = false ∧ ∃ g', related l' net' g' = ok true)) ∧
+      ∃ net1, NetPipeline.edge net rising = ok net1 ∧ net1.mode3 = true := by
   obtain ⟨l', net', k⟩ := kani l net g mixer reads rising falling hr
   unfold step_agrees at k
   unfold guard at hg
@@ -111,7 +113,8 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
     rw [Result.ok.injEq] at hl1
     subst hl1
     simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hk
-    refine ⟨s1, s2, net2, true, { l with mixer_scx := mixer }, ?_, ?_, Or.inl ⟨rfl, hk.1, hk.2⟩⟩
+    refine ⟨s1, s2, net2, true, { l with mixer_scx := mixer }, ?_, ?_,
+      Or.inl ⟨rfl, hk.1.2, hk.2⟩, net1, hnet1, hk.1.1⟩
     · simp [netDot, hnet1, hs1, hnet2, hs2]
     · simp [cerDot, hd]
   | false =>
@@ -122,9 +125,9 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
     simp only [Result.ok.injEq, Prod.mk.injEq] at k
     obtain ⟨hk, rfl, rfl⟩ := k
     simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hk
-    obtain ⟨⟨h1, h2⟩, h7⟩ := hk
+    obtain ⟨⟨⟨h0, h1⟩, h2⟩, h7⟩ := hk
     subst h7
-    refine ⟨s1, s2, net2, false, l1, ?_, ?_, Or.inr ⟨rfl, h1, h2, g1, hb7⟩⟩
+    refine ⟨s1, s2, net2, false, l1, ?_, ?_, Or.inr ⟨rfl, h1, h2, g1, hb7⟩, net1, hnet1, h0⟩
     · simp [netDot, hnet1, hs1, hnet2, hs2]
     · simp [cerDot, hd, hl1]
 
@@ -219,7 +222,7 @@ theorem mode3_dot_steps (kani : KaniMode3Dot) :
   | false => exact Or.inl hb
   | true =>
     right
-    obtain ⟨s1, s2, net2, d, l2, hn, hc, h⟩ := mode3_dot kani (reads := reads) hr hb
+    obtain ⟨s1, s2, net2, d, l2, hn, hc, h, -⟩ := mode3_dot kani (reads := reads) hr hb
     refine ⟨(s1, s2), net2, d, l2, hn, hc, ?_, ?_⟩
     · rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, -⟩
       · exact Or.inl ⟨h1, h2, h3⟩

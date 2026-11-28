@@ -68,6 +68,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   framework's form (`scan_steps`, the netlist's window and ceres's read
   apart, a window past 38 a known difference), and `Steps.iterate` runs it
   over windows (`scan_windows`).
+- `Ceres/Bisim/OamWrite.lean`: ceres's CPU write to OAM on the DMG
+  (`Ppu::cpu_write_oam_area`): its lock off, the search's row not one the
+  write's glitches take, it sets the byte alone (`write_plain`,
+  `oam_byte_set`); its lock on, the search on no row, nothing
+  (`write_blocked`); and, on Kani's `glue_oam_write_keeps`, it keeps what
+  the glue takes of the PPU where writes land (`write_keeps_of`).
 - `Ceres/Bisim/OamYs.lean`: which sprite's Y the scan reads at a half dot
   (`spriteOf`: window `j` reads sprite `j + 1`'s, the lead-in sprite 39's
   and the first three), and the Y a copy of OAM's Ys gives there (`yAt`).
@@ -422,6 +428,22 @@ emulator's types yet.
   switch: `line_phases` with the LCD on, the LCD turned off from the scan,
   HBlank, VBlank and line 0 and held off, and turned on into line 0 and its
   mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
+- `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, in progress
+  (`mapping-oam-write`): the write is part of the dot that starts at the
+  netlist's E. Ceres's is its own, at the dot's start (`cerWDot`); the
+  netlist's lands where OAM is free (`oamFree`: the scan's BESU and
+  render's XYMU low) as E or F ends, the dot's edges (`lineFrees`,
+  `netFrees`), else it waits for G, the next dot's first edge (`netWDot`,
+  `NetW`'s `pend`). Proved so far: the same write on both sides keeps OAM's
+  X and Y (`oamXY_write`) and the relation where writes land (`rlcd_write`:
+  the LCD off, line 0, HBlank, VBlank, on Kani's `glue_oam_write_keeps`);
+  ceres's locks as the state has them in the glue's frames
+  (`frame_locks`); OAM free as HBlank's and VBlank's first edges end
+  (`idle_first_free`). The writes it leaves out (`WriteK`): the scan's
+  (the OAM bug and the moment between the scan and mode 3), ceres's
+  glitches (`CerOdd`), mode 3's last dot, where the netlist's write waits
+  for G and ceres's lands. Mode 3's held edges and the line's steps with
+  the writes are next.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

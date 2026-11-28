@@ -16,6 +16,7 @@ import Ceres.Bisim.LcdGlue
 import Ceres.Bisim.FirstLine
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
+import Ceres.Bisim.OamWrite
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -554,3 +555,27 @@ info: 'ceres_core.mode3.first_start_budget' depends on axioms: [propext, Classic
 -/
 #guard_msgs in
 #print axioms ceres_core.mode3.first_start_budget
+
+/--
+info: 'ceres_core.oam_write.write_plain' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.oam_write.write_plain
+
+/--
+info: 'ceres_core.oam_write.write_blocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.oam_write.write_blocked
+
+/--
+info: 'ceres_core.oam_write.oam_byte_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.oam_write.oam_byte_set
+
+/--
+info: 'ceres_core.oam_write.write_keeps_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.oam_write.write_keeps_of

@@ -10,6 +10,7 @@ import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
 import Sketch.DmgLcd
+import Sketch.DmgOam
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -296,3 +297,33 @@ info: 'ceres_core.sketch.dmg.line.vram_lock_not_first' depends on axioms: [prope
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.vram_lock_not_first
+
+/--
+info: 'ceres_core.sketch.dmg.line.oamXY_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.oamXY_write
+
+/--
+info: 'ceres_core.sketch.dmg.line.rlcd_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rlcd_write
+
+/--
+info: 'ceres_core.sketch.dmg.line.frame_locks' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.frame_locks
+
+/--
+info: 'ceres_core.sketch.dmg.line.lineFrees_of_lineDot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.lineFrees_of_lineDot
+
+/--
+info: 'ceres_core.sketch.dmg.line.idle_first_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.idle_first_free

@@ -384,10 +384,13 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
 - `hLocks`: ceres's locks are proved from its own code against measured
   positions (`cpu_locks_*`, `dmg-lines-not-cut` and
   `locks-with-wx-166-glitch` open), not against the netlist's.
-- `hMem`: nothing. VRAM, OAM, work RAM and the cartridge under the locks;
-  the OAM DMA's reads and writes reach it only once the DMA is wired in front
+- `hMem`: nothing. VRAM, work RAM and the cartridge under the locks; the
+  OAM DMA's reads and writes reach it only once the DMA is wired in front
   of it (its source address is a Moore output: `Steps.feedback` again),
-  where `hPer` now gives its OAM write out.
+  where `hPer` now gives its OAM write out. OAM moves into the line, its
+  locks compared there (`DmgOam.lean`, in progress): the CPU's writes as
+  part of the dot that starts at E (`mapping-oam-write`), on both sides;
+  the OAM DMA's and the CPU's reads are next.
 - `hDots`: the clock between an M-cycle and its four dots (the measured
   `mapping-*` assumptions), which of them the LCD's switch reaches
   (`mapping-lcd-switch-dot`), and `Instance.lean`'s two: mode 3 ends at a
