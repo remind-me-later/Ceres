@@ -98,7 +98,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_WIN_EN_B, Oam, Ppu},
+        ppu::{LCDC_WIN_EN_B, Oam, Ppu, oam_bug::NO_ROW},
     },
 };
 
@@ -148,6 +148,66 @@ pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
 /// The PPU holds `kept`.
 pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
     on_line(dmg, kept.line) & (oam_byte(dmg, k) == kept.byte)
+}
+
+/// The CPU's OAM locks, read and write, as the DMG's state machine leaves
+/// them in a state it sleeps in (`proofs`' table, by state).
+const fn oam_locks_of(state: State, index: u8) -> (bool, bool) {
+    match state {
+        // The read lock from `LineLy`'s step, the write lock from
+        // `OamScanStart`'s, up to sprite 37's step, and both from the scan's
+        // end, through mode 3 (line 0 after the LCD is turned on: the write
+        // lock from `FirstLineOamLock`'s step, both from `FirstLineMode3`'s),
+        // to its end (`mode3_done`).
+        State::OamScanStart => (true, false),
+        State::OamScanNext | State::OamScanObject => (true, index <= 37),
+        State::FirstLineMode3 => (false, true),
+        State::FirstLinePalettesLock
+        | State::FirstLineVramLock
+        | State::Mode3PalettesLock
+        | State::Mode3Start
+        | State::Mode3
+        | State::Mode3WindowDelay
+        | State::Mode3ObjectWait
+        | State::Mode3ObjectFetch
+        | State::Mode3ObjectAttributes
+        | State::Mode3ObjectLow
+        | State::Mode3ObjectHigh
+        | State::Mode3Pixel => (true, true),
+        _ => (false, false),
+    }
+}
+
+/// The OAM row the DMG's search accessed last, as its state machine leaves
+/// it in a state it sleeps in: from the line's start (`line_start`) row 0,
+/// the step for each sprite the row of its pair, none after the scan's end
+/// nor with the LCD turned off (`lcd_off`). Wide, for any index.
+fn oam_row_of(state: State, index: u8) -> u16 {
+    match state {
+        State::LineOamWriteLock | State::LineLy | State::OamScanStart => 0,
+        State::OamScanNext | State::OamScanObject => {
+            if index == 0 {
+                0
+            } else {
+                ((u16::from(index) - 1) & !1) * 4 + 8
+            }
+        }
+        _ => u16::from(NO_ROW),
+    }
+}
+
+/// The DMG's OAM locks and the row its search accessed are as its state
+/// machine's state and the search's index have them (`oam_locks_of`,
+/// `oam_row_of`): where the CPU's OAM writes and reads get through, and the
+/// OAM bug's row, which the line takes from the state.
+pub(crate) fn oam_locks_at(dmg: &Ppu) -> bool {
+    let cpu = &dmg.d.cpu;
+    let objs = &dmg.pace.objs;
+    let (read, write) = oam_locks_of(dmg.pace.state, objs.index);
+    (cpu.oam_read_blocked == read)
+        & (cpu.oam_write_blocked == write)
+        & (objs.index <= 40)
+        & (u16::from(objs.accessed_oam_row) == oam_row_of(dmg.pace.state, objs.index))
 }
 
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`): the
@@ -394,6 +454,7 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & !dmg.d.bus.hdma_in_progress
         & pace.bg.fifo.sound()
         & objects_fit(&loop_of(dmg))
+        & oam_locks_at(dmg)
 }
 
 /// An object's fetch is of an object left (`relation::objects_ok` has it

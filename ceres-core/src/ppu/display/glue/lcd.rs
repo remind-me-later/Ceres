@@ -25,7 +25,7 @@ use {
     super::{
         Kept, dot_done, first_dot,
         hblank::hblank_at,
-        keeps, kept_of,
+        keeps, kept_of, oam_locks_at,
         scan::{frame_ok, line_ready},
         unit_start_from,
         vblank::vblank_at,
@@ -71,6 +71,7 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & !bus.dma_runs
         & !bus.hdma_in_progress
         & line_ready(dmg)
+        & oam_locks_at(dmg)
 }
 
 /// The LCD turned off: the CPU's LCDC write clearing bit 7 alone leaves the

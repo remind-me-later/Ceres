@@ -77,8 +77,12 @@ theorem in_frame_mixer {p : ppu.Ppu} {l} (hl : loop_of p = ok l) (m : U8) :
     in_frame (withMixer p m) = in_frame p := by
   have hof : ppu.display.background.relation.objects_fit { l with mixer_scx := m } =
       ppu.display.background.relation.objects_fit l := rfl
+  have hlk : ppu.display.glue.oam_locks_at (withMixer p m) = ppu.display.glue.oam_locks_at p := by
+    simp only [ppu.display.glue.oam_locks_at, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+      withMixer, bind_ok]
+    rfl
   unfold in_frame
-  rw [loop_of_mixer hl m, hl]
+  rw [loop_of_mixer hl m, hl, hlk]
   simp only [bind_ok, hof, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, withMixer]
   rfl
 

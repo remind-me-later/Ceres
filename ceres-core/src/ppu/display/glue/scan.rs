@@ -56,7 +56,7 @@ use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
         background::relation::{LAST_WX, length},
-        glue::{dot_done, first_dot, keeps, kept_of, oam_byte},
+        glue::{dot_done, first_dot, keeps, kept_of, oam_byte, oam_locks_at},
         objects::relation::{CeresSide, Line, ceres_read},
         pos,
     },
@@ -147,6 +147,7 @@ pub(crate) fn frame_ok(dmg: &Ppu) -> bool {
         & !dmg.d.bus.dma_runs
         & !dmg.d.bus.hdma_in_progress
         & line_ready(dmg)
+        & oam_locks_at(dmg)
 }
 
 /// A sprite of the model's list, if there is one, and its index: an

@@ -69,13 +69,7 @@ theorem frame_lcd_off_from {p : ppu.Ppu} (h : frame_ok p = ok true) :
 theorem in_frame_lcd {p : ppu.Ppu} (h : in_frame p = ok true) : lcdOn p = true := by
   unfold in_frame at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   simp only [Result.ok.injEq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
   simp only [lcdOn, bne_iff_ne, ne_eq]
   tauto

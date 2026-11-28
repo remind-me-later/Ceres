@@ -43,6 +43,12 @@
 //!   they fall as on the other lines; with the loop at h = 169 there
 //!   (`mapping-mode3-start`), h = 155 and 159.
 //!
+//! - `tests::oam_locks_follow_the_state` (feature `verify`): OAM's two locks
+//!   and the row the search accessed are, at every unit of a DMG's frames,
+//!   as the state machine's state and the search's index have them
+//!   (`glue::oam_locks_at`), which the glue's frames take, so that each glue
+//!   claim proves them kept.
+//!
 //! With the loop's first dot at h = 163 (`mapping-mode3-start`), unit 0 is
 //! h = 897 of the line before, so units 6, 8, 160 and 168 are h = 903, 905,
 //! 145 and 153; mode 3's end is where the timing unit has it
@@ -535,6 +541,43 @@ mod tests {
             x ^= x >> 17;
             x ^= x << 5;
             *byte = x as u8;
+        }
+    }
+
+    /// The glue's OAM locks (`glue::oam_locks_at`) hold at every unit of a
+    /// DMG's frames, from the LCD turned on, OAMs of each kind and every
+    /// LCDC, and again after the LCD is turned off and on mid-frame.
+    #[test]
+    #[cfg(feature = "verify")]
+    fn oam_locks_follow_the_state() {
+        let units = 2 * 70_224 * 3;
+        for lcdc in (0x80..=0xFF_u8).step_by(3) {
+            let mut ppu = Ppu::new(Model::DmgB);
+            bytes(u32::from(lcdc) * 6151, ppu.oam_mut().bytes_mut());
+            ppu.scx = lcdc;
+            ppu.wy = lcdc / 3;
+            ppu.wx = lcdc.wrapping_mul(7) % 160;
+            let mut ints = Interrupts::default();
+            ppu.write_lcdc(lcdc, &mut ints);
+            for unit in 0..units {
+                if unit == units / 2 + u32::from(lcdc) * 37 {
+                    ppu.write_lcdc(lcdc & 0x7F, &mut ints);
+                    assert!(
+                        super::super::glue::oam_locks_at(&ppu),
+                        "LCDC {lcdc:02X}, off"
+                    );
+                    ppu.write_lcdc(lcdc, &mut ints);
+                }
+                assert!(
+                    super::super::glue::oam_locks_at(&ppu),
+                    "LCDC {lcdc:02X}, unit {unit}: {:?} index {} row {}, {:?}",
+                    ppu.pace.state(),
+                    ppu.pace.objs.index,
+                    ppu.pace.objs.accessed_oam_row,
+                    Locks::of(&ppu),
+                );
+                ppu.run_display(&mut ints);
+            }
         }
     }
 

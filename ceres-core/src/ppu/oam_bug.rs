@@ -21,6 +21,12 @@ use crate::{
 /// `accessed_oam_row` value used when the PPU is not walking OAM.
 pub(super) const NO_ROW: u8 = 0xFF;
 
+/// An address in OAM's range, 0xFE00 to 0xFEFF (Aeneas, lean/, takes no
+/// ranges).
+const fn in_oam_range(addr: u16) -> bool {
+    OAM_START <= addr && addr < IO_START
+}
+
 const fn glitch(a: u16, b: u16, c: u16) -> u16 {
     ((a ^ c) & (b ^ c)) ^ c
 }
@@ -87,8 +93,10 @@ impl PpuCore {
     /// OAM byte; the corruption can touch the row right after OAM (row
     /// 0xA0), which is memory outside OAM (unobservable on the DMG): reads
     /// there yield 0 and writes are dropped.
-    fn oam_byte(&self, index: usize) -> u8 {
-        self.oam.bytes().get(index).copied().unwrap_or(0)
+    const fn oam_byte(&self, index: usize) -> u8 {
+        // Bounds checked by hand: Aeneas (lean/) takes no Option methods.
+        let bytes = self.oam.bytes();
+        if index < bytes.len() { bytes[index] } else { 0 }
     }
 
     fn set_oam_byte(&mut self, index: usize, value: u8) {
@@ -97,7 +105,7 @@ impl PpuCore {
         }
     }
 
-    fn oam_word(&self, index: usize) -> u16 {
+    const fn oam_word(&self, index: usize) -> u16 {
         u16::from_le_bytes([self.oam_byte(index * 2), self.oam_byte(index * 2 + 1)])
     }
 
@@ -105,6 +113,16 @@ impl PpuCore {
         let [lo, hi] = value.to_le_bytes();
         self.set_oam_byte(index * 2, lo);
         self.set_oam_byte(index * 2 + 1, hi);
+    }
+
+    /// Copies `len` bytes inside OAM from `src` down to `dst` (`dst <= src`,
+    /// so a forward copy is `copy_within`'s; Aeneas, lean/, takes no
+    /// `copy_within`).
+    fn copy_oam_bytes(&mut self, dst: usize, src: usize, len: usize) {
+        for i in 0..len {
+            let byte = self.oam.bytes()[src + i];
+            self.oam.bytes_mut()[dst + i] = byte;
+        }
     }
 
     /// Copies `len` bytes inside OAM.
@@ -203,15 +221,20 @@ impl PpuCore {
 
 impl Ppu {
     /// The row the PPU is accessing, if the bug applies to it.
+    #[expect(clippy::if_then_some_else_none, reason = "Aeneas takes no closures")]
     fn bug_row(&self) -> Option<usize> {
         let row = self.pace.accessed_oam_row();
-        (row != NO_ROW && row >= 8).then_some(usize::from(row))
+        if row != NO_ROW && row >= 8 {
+            Some(usize::from(row))
+        } else {
+            None
+        }
     }
 
     /// The "write" corruption: an address in OAM range was put on the bus
     /// (writes, `inc rr`, `push`, ...).
     pub(crate) fn trigger_oam_bug(&mut self, addr: u16) {
-        if self.is_cgb_hardware() || !(OAM_START..IO_START).contains(&addr) {
+        if self.is_cgb_hardware() || !in_oam_range(addr) {
             return;
         }
         let Some(row) = self.bug_row() else {
@@ -232,7 +255,7 @@ impl Ppu {
 
     /// The "read" corruption: a CPU read of OAM while the PPU owns it.
     pub(crate) fn trigger_oam_bug_read(&mut self, addr: u16) {
-        if self.is_cgb_hardware() || !(OAM_START..IO_START).contains(&addr) {
+        if self.is_cgb_hardware() || !in_oam_range(addr) {
             return;
         }
         let Some(row) = self.bug_row() else {
@@ -296,7 +319,7 @@ impl Ppu {
                 );
                 self.oam_word_pair(0, (low & 0xF8) >> 1, value);
                 let base = low & 0xF8;
-                self.oam.bytes_mut().copy_within(base + 2..base + 8, 2);
+                self.copy_oam_bytes(2, base + 2, 6);
             }
             0xA0 => {
                 let target = (low & 7) | 0x98;
@@ -321,7 +344,7 @@ impl Ppu {
                     4 | 5 => {}
                     _ => self.set_oam_word(target >> 1, glitch_read(a, b, c)),
                 }
-                self.oam.bytes_mut().copy_within(0x98..0xA0, low & 0xF8);
+                self.copy_oam_bytes(low & 0xF8, 0x98, 8);
             }
             _ => {}
         }
@@ -396,7 +419,7 @@ impl Ppu {
                     self.oam.bytes_mut()[i] = glitch(a, b, c).to_le_bytes()[0];
                 }
                 let base = low & 0xF8;
-                self.oam.bytes_mut().copy_within(base + 2..base + 8, 2);
+                self.copy_oam_bytes(2, base + 2, 6);
             }
         } else if self.pace.accessed_oam_row() == 0 {
             self.oam.bytes_mut()[low & 7] = val;

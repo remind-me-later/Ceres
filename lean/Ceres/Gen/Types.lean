@@ -1161,7 +1161,7 @@ structure ppu.display.glue.Kept where
   byte : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 268:0-273:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 328:0-333:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8
