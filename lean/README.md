@@ -553,7 +553,8 @@ branch), so write such a value without `!`. The same goes for a lazy `||`
 or `&&` whose last operand is a comparison, kept in a variable: Aeneas
 makes it a branch whose last arm is the comparison, a proposition, so
 write it with `|` or `&`. Aeneas has no `Option::clone`: a struct with
-`Option` fields that the steps copy derives `Copy`.
+`Option` fields that the steps copy derives `Copy`, and an array of
+`Option`s is written out rather than repeated (`[None; N]`).
 A comparison as the last expression of an `if`'s arm, or alone in a
 tuple, is a proposition too: mode 3's relation wraps it in `bit`
 (`relation::pipeline`), whose argument Lean takes as a bool. Nor does Aeneas
@@ -570,3 +571,37 @@ To move to a newer Aeneas: change the `rev` in `lakefile.toml`, run
 `lake update aeneas`, build Charon at that Aeneas's `charon-pin` and the
 Aeneas itself, rerun `translate.sh`, and update the versions here and in
 `translate.sh`.
+
+## Writing proofs on the translation
+
+What has worked on Aeneas's Lean, and what has not:
+
+- A Kani claim is a `Result Bool` function; take its do-block apart a bind
+  at a time with `bind_eq_ok` (`Compose.lean`), and an `ok (... && ...)` at
+  its end with `simp only [Result.ok.injEq, Bool.and_eq_true]` and then
+  `tauto`, rather than counting projections by hand. `spec_ok_exists`
+  (`Scan.lean`) turns an Aeneas spec lemma (`IScalar.rem_spec` and the
+  like) into a value and its equation.
+- Literal arithmetic on scalars: `i32_add_eq`, `i32_sub_eq`, `i32_mul_eq`
+  and `i32_add_val` (`ScanDots.lean`, `VBlankGlue.lean`, `Length.lean`)
+  give the value; `scalar_tac` and `simp` slow down to time-outs in big
+  contexts, so `clear * -` what they do not need first.
+- A tuple bind, `let (a, b) ← f x`, leaves `let (a, b) := (a, b); …` once
+  `f x` is rewritten, and `split` and `simp` do not see the `if` behind
+  it: restate the hypothesis without it (`have h' : (if … then … else …) =
+  _ := h`, which holds by definition), or apply a lemma whose unification
+  reduces it (`if_false_ok`, `VBlankGlue.lean`).
+- Each definition's `match` is its own matcher: derive a field's value
+  from the state's case (`cases hs : p.pace.state`, 41 cases, after `clear
+  - -`) rather than rewrite one `match` with another's.
+- `{ l with blocks := … }` on the line's structures (`NetLine`,
+  `NetLcdLine`) can recurse without limit under definitional unfolding
+  (`rfl`, `show`, `exact` of a projection): state the projections as
+  lemmas, proved by `cases l; simp only [def]`, and rewrite with them
+  (`DmgOam.lean`'s `netWrite_blocks`, `netWrite_on`).
+- `if_pos` and `if_neg` are deprecated in this Mathlib; `DmgOam.lean`'s
+  `ite_t` and `ite_f` rewrite an `if` on a condition that holds or not.
+- A structure literal over several lines does not parse in some contexts:
+  use an anonymous constructor. `at` is a keyword (Aeneas writes `«at»`).
+  Name hypotheses apart rather than shadow them across `subst` and `rfl`
+  patterns, which bring a shadowed one back.

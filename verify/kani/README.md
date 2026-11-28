@@ -74,3 +74,52 @@ mode 3 loop and `NetPipeline` on whole lines, at every dot, and ceres's CPU
 and the core (`NetCore`) on every opcode from random states, where each
 instruction ends. A new rule is fitted there, and Kani then takes every
 related state.
+
+## Writing a claim
+
+A claim is a Rust function that Kani proves and Aeneas translates (the
+Lean proofs take it as a hypothesis, `lean/README.md`): a predicate over
+the states (a relation's `related`, the glue's `X_from`) and a function
+that runs the step and returns whether it holds (`step_agrees`,
+`X_agrees`), `true` where the predicate does not hold. A harness takes
+every state the predicate lets through, so:
+
+- Guard before computing. The claims combine with `&`, which Aeneas takes
+  as a plain boolean and Kani evaluates whole: an operand that indexes by a
+  field, or adds to one, panics or overflows on states the other operands
+  would have excluded. Return early instead (`if !(…) { return true; }`),
+  bound a value before its arithmetic, and compute a value only under the
+  predicate that bounds it (`glue::oam::write_keeps` reads the line's
+  clock only in HBlank's and VBlank's states).
+- State an exclusion on what Lean can take apart (the state machine's
+  `pace.state` rather than a predicate that indexes the objects), so that
+  the proofs can recover it (`scan_glue_state`).
+- Give a harness covers (`kani::cover!`): a relation that holds of no
+  state passes every harness, and `run` records a harness that satisfies
+  none of its covers as vacuous. A relation proved only against itself can
+  be vacuous too: join it to a neighbour's.
+- Write each harness out, its tags in the comment before its `fn`
+  (`@assumes`, `@discharges`): the knowledge base reads them there, not
+  through a macro's expansion.
+- A new top-level claim needs a `--start-from` line in `lean/translate.sh`.
+  Items only the harnesses use need `#[cfg_attr(test, expect(dead_code))]`
+  where the module's tests run the rest (`objects::relation`), and the
+  glue's code is linted with `cargo clippy -p ceres-core --features
+  verify`, which compiles it.
+
+## Memory and the worktree
+
+Two jobs use about 5 GB; four mode 3 harnesses together reached 8.8 GB,
+and on a 15 GB machine a four-job run was killed for memory, so long runs
+go with `KANI_JOBS=2`. A harness that reaches the cap is better split (by a
+symbolic input's range, as mode 3's dot harnesses are) than given more
+memory. A Lean build beside a run does not fit; `lean/translate.sh` does.
+
+The worktree takes the tracked files and their changes: stage a new file
+(`git add`) before a run. The workspace's `Cargo.toml` is hashed whole, so
+adding a crate to the workspace makes every verdict stale.
+
+A fault patch drifts when the code it patches changes: `faults` reports it
+`stale` and goes on. Regenerate it by making the fault by hand, `git diff`
+into the patch (its two header lines kept), and restoring the code; check
+that its harness still reaches the patched function.
