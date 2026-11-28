@@ -277,6 +277,26 @@ Game Boy as well; they pass on dmg-sim, the model and ceres
 into `hdl/build/blocks/power-on/`, for the clocks' reset and wait; the replay
 takes only the clocks there, as the other blocks are held in reset.
 
+What the proofs against the netlist take as measured (ceres-core's Kani
+proofs and the Lean proofs on them, `verify/knowledge/assumptions.toml`)
+is measured on `NetChip`'s runs of the test ROMs, by tests that run with
+`--ignored` (each file's header says what it compares, and on which ROMs):
+
+- `tests/render_edge.rs`: `NetPipeline`, the pixel pipeline as the proofs
+  step it, against render edge by edge, and where its line's inputs
+  change on the line's timing (`transcription-render-edge`,
+  `mapping-line-inputs`, `mapping-mode3-start`); `tests/render_edge_free.rs`
+  the same from states no ROM run reaches.
+- `tests/first_line.rs`: line 0 after the LCD is turned on, where its line
+  timing, OAM scan and mode 3 are edge by edge (`mapping-first-line`).
+- `tests/vram_gate.rs` and `tests/oam_gate.rs`: whether a CPU access to
+  VRAM or OAM gets through, tallied by what held the memory in each phase
+  of its M-cycle (`mapping-oam-write`, `locks-with-mode-0-pulse`);
+  `ceres-test-runner`'s tests of the same names hold ceres's locks to the
+  rules they find.
+- `tests/mode0_pulse.rs`: render's mode 3 latch where a sprite at X 167
+  pulses mode 0 (`sprite-at-167-mode-0-pulse`).
+
 A request that rises and falls within a phase (the STAT write's glitch)
 counts as a rise in that phase: the trace notes every rising edge of the
 request lines, not only their values at the phase's end. The results are in

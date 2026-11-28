@@ -337,10 +337,11 @@ own. -/
 def ysOf (n : NetLine) : U8 × U8 := 
   (ceres_core.oam_ys.yAt n.oamY n.h.val, ceres_core.oam_ys.yAt n.oamY (n.h.val + 1))
 
-/-- The line's dot's input: a slot the CPU's OAM access will take (the
-Ys OAM gives the scan are the line's own now, `ysOf`), the inputs render
-takes that the scan does not drive, and the mixer's SCX (ceres's, which the
-netlist's dot does not read). -/
+/-- The line's dot's input: a slot no proof reads (the Ys OAM gives the
+scan are the line's own now, `ysOf`; the CPU's OAM write is an input beside
+it, `Sketch/DmgOam.lean`'s `WIn`), the inputs render takes that the scan
+does not drive, and the mixer's SCX (ceres's, which the netlist's dot does
+not read). -/
 abbrev LineIn := (U8 × U8) × ((Free × Free) × U8)
 
 /-- The next line's LY: one more, back to 0 after line 153. -/

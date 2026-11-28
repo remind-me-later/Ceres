@@ -147,7 +147,8 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   pair and every input the guard lets through. The block's known difference
   is the guard (quiet inputs, WX held, the lead-in matched) failing on the
   pair: the framework's known differences read both sides' states and
-  inputs.
+  inputs. Through every dot the netlist's mode 3 latch (XYMU) is still set
+  past the first edge (`mode3_dot`), so OAM stays mode 3's there.
 - `Ceres/Bisim/Mode3Fed.lean`: mode 3 as the line runs it, the pipeline's
   edges fed by the scan's, ended (`netFed`), as in HBlank and the scan, and
   ceres's dot related by the mixer's SCX alone (`FedRel`):
@@ -159,7 +160,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   scan the Y the line's OAM latches give it is any. From an ended scan the
   line's dot is HBlank's (`lineStore_idle`: the idle scan feeding the
   pipeline, `lineIdle`; the slots kept, the store's X kept), and mode 3's
-  fed dot is that too (`fed_idle`). The netlist's line (`NetLine`) and its
+  fed dot is that too (`fed_idle`). The netlist's line (`NetLine`: the
+  scan's side, the pipeline, OAM's odd latches, the line, and OAM's X and
+  Y, from which the scan reads its Ys, `ysOf`) and its
   dot (`lineDot`: `lineStore`'s, `lineDot_store`, with whether mode 3's
   stop rose at its second edge, the mode 3 latch still set past the first)
   are, in mode 3, the fed dot's (`lineDot_fed`), and end mode 3 where it
@@ -192,7 +195,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   match in a unit is the known difference. The harnesses take the PPU's
   memories at power-on and mode 3's hooks stubbed
   (`glue-memories-through-hooks`, `glue-stubs-cover-hooks`); it is what
-  `Sketch/DmgMode3.lean`'s `Mode3InLine` takes of ceres's dot.
+  `Sketch/DmgMode3.lean`'s `Mode3InLine` takes of ceres's dot. The
+  glue's frames (`frame_ok`, `in_frame`, `off_at`) also hold ceres's OAM
+  locks and the row its search accessed as its state and the search's index
+  have them (`oam_locks_at`), so every glue claim proves them kept.
 - `Ceres/Bisim/GlueEq.lean`: the glue's comparisons (`same`, `same_registers`,
   and the derived `PartialEq`s under them, arrays and enums included) hold
   only of equal values, so what Kani's claims compare is equality.
@@ -202,8 +208,7 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   either matches WY (`WyMatched`, the known difference) or leaves the loop
   the PPU holds as `loop_dot` leaves it, on the reads the PPU made
   (`DotReads`), with the registers the loop reads as they were (`ppu_dot`).
-  This is ceres's side of `Mode3InLine`'s `hC` and `hCs`; the netlist's
-  line is still open.
+  This is ceres's side of `Mode3InLine`'s `hC` and `hCs`.
 - `Ceres/Bisim/GlueNext.lean`: one dot after another. The dot leaves the PPU
   as the next dot takes it but for the loop's place in the line
   (`dot_done`, which Kani checks of the dot's rest); mode 3's relation
@@ -229,8 +234,7 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   gives and leaves the line as the next dot takes it, or is left out
   (`CerK`: WY matched, or an eighth restart of the lead-in):
   `cer_line_start` and `cer_line_dot`, ceres's side of `Mode3InLine`'s
-  `hCs` and `hC`. Wiring them into `Mode3InLine` waits for the line's
-  state across its phases (HBlank's `hC` takes the same dot).
+  `hCs` and `hC` (`Sketch/DmgLineInst.lean` wires them in).
 - `Ceres/Bisim/ScanGlue.lean`: the PPU's dot in the OAM scan against the
   scan's model (`ceres-core/src/ppu/display/glue/scan.rs`): Kani's
   `glue_scan_*` harnesses together (`KaniScanGlue`) give that, from a dot's
@@ -243,7 +247,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   its last read and the tail's four dots lead to mode 3's start, where
   ceres's line is as mode 3's first dot takes it (`mode3_start_inv`,
   `CerStartInv`). What the line holds ready for mode 3 the scan keeps
-  (`line_ready`). The scan's start, from the line's end, is not taken yet.
+  (`line_ready`); the scan's first two dots are HBlank's glue's. At each
+  dot that reads, the model reads OAM's Y of the search's sprite as OAM held
+  it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`).
 - `Ceres/Bisim/HBlankGlue.lean`: the PPU from mode 3's end to the scan's
   first read (`ceres-core/src/ppu/display/glue/hblank.rs`): Kani's
   `glue_hblank_*` harnesses together (`KaniHBlank`) give that, from a dot's
@@ -308,8 +314,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
 
 `Sketch/` is the whole chip's proof in outline, kept apart from `Ceres/`
 (it is not a default target): how the blocks would compose, with each
-block's claim as a hypothesis rather than a proof. Nothing in it names the
-emulator's types yet.
+block's claim as a hypothesis rather than a proof. Its first files take the
+blocks abstractly; from `DmgLine.lean` on, the PPU's line is the real
+one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 
 - `Sketch/Chip.lean`: mode 3's dots wired in front of the M-cycle blocks, the
   CPU closed around both (`Steps.close`), and `chip_agrees`: the two closed
@@ -372,8 +379,7 @@ emulator's types yet.
   pipeline, the scan beside it, and the rest in HBlank (`HBlankInLine`:
   the rest of the line's dot left open, as ceres's HBlank), and the line's
   end into the scan's start (`hEnd`). With these files the netlist's line
-  steps both its scan and its pipeline in the scan, mode 3 and HBlank; the
-  rest of the line is still a hypothesis.
+  steps both its scan and its pipeline in the scan, mode 3 and HBlank.
 - `Sketch/DmgVBlank.lean`: VBlank's phase (`vblank_phase`, from line 143's
   mode 3 end to line 153's end, the pipeline at rest beside the scan,
   ended, which LY keeps from starting on VBlank's lines), and
@@ -415,8 +421,8 @@ emulator's types yet.
   or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
   The LCD off's relation (`RLcd .off`: the netlist's scan's side as line 0
   starts, its pipeline as the reset holds it, LY 0, the line held at
-  `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X as
-  in the scan), and the known differences (`KLcd`: the line's, the
+  `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X
+  and Y as in the scan), and the known differences (`KLcd`: the line's, the
   LCD turned off in mode 3, `lcd-off-in-mode3`). Line 0 after the LCD is
   turned on (`RLcd .first`: the netlist's line from `h = 1`, its reset a
   dot behind ceres's write, beside ceres's line 0 states) to its dot 83;
@@ -520,8 +526,8 @@ names, and downloads its built files when that release has them.
 tools. After a change to the `relation` modules, or to what they call
 (ceres-core's timer, IF, OAM DMA, bus side, line timing, OAM scan and mode 3
 loop, ceres-netlist's transcriptions of them), or to ceres's PPU (its unit,
-`ppu::Ppu::run_display`, and all it calls, translated for the line's glue
-though no proof uses it yet), run
+`ppu::Ppu::run_display`, and all it calls, which the line's glue takes,
+and its CPU write to OAM, `Ppu::cpu_write_oam_area`), run
 
 ```sh
 CHARON=.../charon AENEAS=.../aeneas lean/translate.sh
@@ -554,11 +560,11 @@ tuple, is a proposition too: mode 3's relation wraps it in `bit`
 take a `return` inside a loop (mode 3's loop runs while `running`),
 `i16::from`, `i32::from` or `i64::from` of a byte (`wide`, `crate::widen`),
 `trailing_zeros`, a range's `contains`, `mem::take`, `bool::then_some`,
-`Option::map_or`, iterators, a slice's `copy_within` or `fill`, floats (the
-CGB's colour correction mixes green from a table, `color_palette`), a let
-chain, a match on an array's element in place (copy it out first), or a
-struct holding a `&mut` whose trait methods change it (mode 3's hooks own a
-copy of the fetcher).
+`Option::map_or` or `copied`, iterators, a slice's `copy_within` or
+`fill`, floats (the CGB's colour correction mixes green from a table,
+`color_palette`), a let chain, a match on an array's element in place
+(copy it out first), or a struct holding a `&mut` whose trait methods
+change it (mode 3's hooks own a copy of the fetcher).
 
 To move to a newer Aeneas: change the `rev` in `lakefile.toml`, run
 `lake update aeneas`, build Charon at that Aeneas's `charon-pin` and the

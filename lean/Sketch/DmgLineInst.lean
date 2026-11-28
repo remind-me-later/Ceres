@@ -350,7 +350,7 @@ theorem start_before_at {net : ceres_netlist.render_edge.NetPipeline}
 /-- The rest of mode 3's relation: the line's half dot the netlist's, two
 per dot of ceres's loop from mode 3's start; ceres's PPU in mode 3's
 states, at its first dot (`CerStartInv`, the half dot `163`) or between
-two (`CerInv`); the line and OAM's X as in the scan; the netlist's scan ended,
+two (`CerInv`); the line and OAM's X and Y as in the scan; the netlist's scan ended,
 its record of the last sprite scanned the last, short of mode 3's longest
 (`873`, `dmg-lines-not-cut`). -/
 def M3F (n : NetLine) (c : CerFull) : Prop :=
@@ -371,7 +371,7 @@ def afterM (c : CerFull) (p : Bool) (t : Mode3Loop) (c' : CerFull) : Prop :=
 clock (`lineClock`: on line 0 after the LCD is turned on, the clock less
 its lead up to the line end's resync) a half dot behind the netlist's, its LY the netlist's but one more once
 `NextLine` ran (from `898`), its objects' height the netlist's; short of
-line 143; OAM's X as in the scan; the netlist's record of the last sprite
+line 143; OAM's X and Y as in the scan; the netlist's record of the last sprite
 scanned the last. -/
 def HBlankG (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧ hblank_at c.ppu = ok true ∧ ceres_core.glue.lineClock c.ppu = n.h.val - 1 ∧
@@ -384,7 +384,7 @@ def HBlankG (n : NetLine) (c : CerFull) : Prop :=
 end: ceres's PPU at VBlank's glue, or, past line 153's `FrameEnd` (from
 `899`), at line 0's start as HBlank's glue has it; its clock a half dot
 behind the netlist's, around the line's end; its line the netlist's, but
-the next once its step ran (from `899`); OAM's X as in the scan; the
+the next once its step ran (from `899`); OAM's X and Y as in the scan; the
 netlist's record of the last sprite scanned the last. -/
 def VBlankG (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧
@@ -908,7 +908,7 @@ theorem lineIdle_h {line s i r} (h : ceres_core.rest.lineIdle line s i = ok ((),
   simpa using ceres_core.mode3.i32_add_val hb
 
 /-- Mode 3's fed dot, as the line's: the line kept, two half dots on,
-OAM's X kept, the scan's record of the last sprite scanned the last. -/
+OAM's X and Y kept, the scan's record of the last sprite scanned the last. -/
 -- @assumes scan-outputs
 theorem fed_next (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)

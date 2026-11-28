@@ -156,6 +156,29 @@ tree and diffs the two (about four minutes on 12 cores):
 CARGO_BUILD_JOBS=4 ceres-test-runner/avhash.sh [REV] -- --jobs 12
 ```
 
+#### The proofs
+
+ceres-core is held to the netlist's transcriptions by Kani proofs, and Lean
+proves on them that the blocks agree for ever and wired together
+([doc/verification.md](doc/verification.md)). A change to ceres-core or
+ceres-netlist that reaches a proof's program makes its verdict stale; a
+change to the code Aeneas translates makes the Lean translation stale:
+
+```sh
+verify/kani/kani.sh status        # which verdicts the change made stale
+verify/kani/kani.sh run           # rerun those (KANI_JOBS=2 fits 12 GB)
+lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
+lean/translate.sh                 # retranslate
+(cd lean && lake build && lake build Sketch)
+verify/knowledge/knowledge.sh check   # the assumptions and facts hold together
+```
+
+Edits to comments and docs leave the verdicts verified
+([verify/kani/README.md](verify/kani/README.md)). A proof's claims are
+written for Aeneas: [lean/README.md](lean/README.md#translating-the-rust)
+says what it takes. Don't run a Lean build beside a Kani run: together they
+exceed the memory cap.
+
 ### CI/CD Pipeline
 
 GitHub Actions runs the tests on pushes and pull requests to `main`. It

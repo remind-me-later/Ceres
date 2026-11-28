@@ -69,10 +69,13 @@ difference the facts record, or a case left out. Each is an entry of
 [assumptions.toml](assumptions.toml), with its evidence:
 proved, replayed, measured, fact or open. A harness names what it rests on
 with `@assumes` tags before its `fn`, and what it proves for the others
-with `@discharges` tags. The knowledge base follows them recursively:
-`netlist_scan_dma` assumes `dma-runs-is-netlist-run`, which
-`netlist_dma_bisimulation` discharges, so the scan's proof also rests on
-what the DMA's assumes, such as the open `dma-one-run-per-m-cycle`.
+with `@discharges` tags; a Lean theorem in `lean/Ceres` names what it
+rests on the same way, before it (the outline, `lean/Sketch`, is not read:
+what only it assumes is tagged on the `lean/Ceres` lemmas it uses). The
+knowledge base follows them recursively: `netlist_scan_dma` assumes
+`dma-runs-is-netlist-run`, which `netlist_dma_bisimulation` discharges, so
+the scan's proof also rests on what the DMA's assumes, such as the open
+`dma-one-run-per-m-cycle`.
 
 ```sh
 ./knowledge.sh assumptions        # what each proof rests on, and the evidence

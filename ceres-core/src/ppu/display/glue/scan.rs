@@ -132,8 +132,9 @@ pub(crate) fn scan_frame(dmg: &Ppu) -> bool {
 }
 
 /// A DMG's PPU, the LCD on, at single speed, its LCD timing sound, no DMA
-/// nor HDMA, the line held ready for mode 3 (`line_ready`): the frame the
-/// glue takes, on any line (VBlank's too, `vblank`).
+/// nor HDMA, the line held ready for mode 3 (`line_ready`), OAM's locks as
+/// the state has them (`oam_locks_at`): the frame the glue takes, on any
+/// line (VBlank's too, `vblank`).
 pub(crate) fn frame_ok(dmg: &Ppu) -> bool {
     (dmg.model == Model::DmgB)
         & matches!(dmg.cgb_mode, CgbMode::Dmg)

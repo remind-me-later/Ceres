@@ -23,7 +23,7 @@ where the CPU's LCDC write lands in an M-cycle is the M-cycle's dots'):
 
 The LCD off's relation (`RLcd .off`): the netlist's scan reset and its
 pipeline as the reset holds it (`OffN`), LY 0; ceres's PPU at `LcdOn`
-(`off_at`); OAM's X as in the scan. The line's dot keeps it while the bit
+(`off_at`); OAM's X and Y as in the scan. The line's dot keeps it while the bit
 stays clear, and reaches it from the scan, HBlank and VBlank
 (`lcd_phases`). The known differences (`KLcd`): the line's, the LCD
 turned off in mode 3 (`lcd-off-in-mode3`: the netlist's mode 3 latch set,
@@ -133,14 +133,14 @@ def FirstN (n : NetLine) : Prop :=
 line 0's dot (`first_at`) whose index puts it there (dot `d` at
 `2 d - 1`, the netlist's reset a dot behind the write), short of mode 3's
 loop (dot 84); the line drawn the
-netlist's; OAM's X as in the scan. -/
+netlist's; OAM's X and Y as in the scan. -/
 def FirstC (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧ first_at c.ppu = ok true ∧
     (∃ d : I32, first_dot_of c.ppu = ok d ∧ n.h.val = 2 * d.val - 1 ∧ d.val ≤ 83) ∧
     line_of c.ppu = ok n.line ∧ OamXY c.ppu n.oamX n.oamY
 
 /-- The line's relation with the LCD's switch: the line's, with the LCD on;
-the LCD off's (`OffN`, `off_at`, the line drawn the netlist's, OAM's X as
+the LCD off's (`OffN`, `off_at`, the line drawn the netlist's, OAM's X and Y as
 in the scan); line 0's after it is turned on, up to mode 3's loop (`FirstN`,
 `FirstC`). -/
 def RLcd : Phase → NetLcdLine → CerFull → Prop
@@ -170,7 +170,7 @@ def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
 pipeline as `before_start` has it after the edge `166` and its scan's side
 line 0's there (no sprites), beside ceres's PPU at line 0's dot 84 (its last
 lock, `first_at`) holding the loop `l`, the line drawn the netlist's and
-OAM's X as in the scan: the two start mode 3 as `start_before` has it, as on
+OAM's X and Y as in the scan: the two start mode 3 as `start_before` has it, as on
 a visible line (`StartMap`). -/
 def FirstStartMap : Prop :=
   ∀ (n : NetLine) (q : ppu.Ppu) (l : ppu.display.background.relation.Mode3Loop),
@@ -232,7 +232,7 @@ theorem rl_lcd_on {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
   · exact hr.elim
   · exact hr.elim
 
-/-- Out of mode 3, the line's relation holds OAM's X as in the scan. -/
+/-- Out of mode 3, the line's relation holds OAM's X and Y as in the scan. -/
 theorem rl_xs {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c)
     (hk : k = .scan ∨ k = .hblank ∨ k = .vblank) : OamXY c.ppu n.oamX n.oamY := by
   rcases hk with rfl | rfl | rfl
@@ -404,7 +404,7 @@ theorem first_from_of {p : ppu.Ppu} {d : I32} (hf : first_at p = ok true)
 /-- A dot of the netlist's line 0 short of mode 3's loop: from line 0's
 shapes at its half dot `h` (to `165`), the line's dot is the two edges
 `first_line_edge` takes, ends nothing, and leaves line 0's shapes at
-`h + 2`, the line and OAM's X as they were; at `167` (the edge `166` run),
+`h + 2`, the line and OAM's X and Y as they were; at `167` (the edge `166` run),
 the pipeline as `before_start` has it. -/
 -- @assumes pipeline-first-line
 theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : LineIn}

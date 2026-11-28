@@ -22,6 +22,15 @@ Each layer checks the next against something more trusted:
    the blocks agree forever and when wired together
    ([lean/README.md](../lean/README.md)).
 
+How far the Lean side reaches: `lean/Sketch/Dmg.lean` composes the whole
+DMG from one hypothesis a block, and its closing section, "What is open",
+says what stands for each. The PPU's line is proved on the real lines
+(ceres's PPU against the netlist's transcriptions, a dot at a time) for the
+whole frame, with the LCD turned off and on and the CPU's writes to OAM
+(`dmg_agrees_oam`, `lean/Sketch/DmgOam.lean`), but for the known
+differences each step names; the pixels' colours, VRAM and the CPU's other
+memories, and the SM83 closed over whole instructions are open.
+
 What each proof assumes, and the evidence for it, is in the knowledge
 base ([verify/knowledge/README.md](../verify/knowledge/README.md)), with
 the facts about the hardware where the evidence is missing or

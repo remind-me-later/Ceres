@@ -62,7 +62,9 @@
 //! the CPU's nor an OAM DMA's or an HDMA's (the scan's model takes none on
 //! the line), and the LCD timing's clock where the line's length puts the
 //! state machine's next run (`clock_at`, so that HBlank's glue takes the
-//! dot that ends mode 3, `hblank`); its other registers and display state
+//! dot that ends mode 3, `hblank`), and OAM's locks and the row the search
+//! accessed as the state machine's state has them (`oam_locks_at`, which
+//! every glue claim so proves kept); its other registers and display state
 //! any. Its memories, which only mode 3's hooks read
 //! (`glue-memories-through-hooks`), are Kani's at power-on; Kani's state
 //! machine's step has the hooks stubbed (`glue-stubs-cover-hooks`).
@@ -417,7 +419,8 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
 /// flags the mode 3 relation holds clear (`window_agrees`,
 /// `related_but_pipeline`, as `background::bisim::any_loop` takes them), and
 /// the objects and the FIFO in the shapes the loop takes
-/// (`relation::shaped`).
+/// (`relation::shaped`), and OAM's locks as the state has them
+/// (`oam_locks_at`).
 pub(crate) fn in_frame(dmg: &Ppu) -> bool {
     let pace = &dmg.pace;
     let w = &pace.window;

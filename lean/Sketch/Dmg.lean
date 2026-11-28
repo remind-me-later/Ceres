@@ -324,8 +324,7 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     also by Kani, `background_rests_between_lines`; its window's WY match too,
     `ceres_drawn_window_*` and `window_rests_between_lines`, and the netlist's,
     `netlist_window_*`, with LY and hclk on the line's timing, measured,
-    `mapping-line-inputs`; ceres's `Ppu` is not translated) and the line's end into
-    the scan's start (`hEnd`: the scan's lead-in from there is Kani's,
+    `mapping-line-inputs`) and the line's end into the scan's start (`hEnd`: the scan's lead-in from there is Kani's,
     `netlist_scan_lead_in`, and the pipeline at rest is where the scan's
     dot takes it from).
   - `vblank`: plugged in, `vblank_phase` in `phases_with_vblank`
@@ -369,21 +368,25 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     empty.
     The one claim it takes as it is is the store's mapping onto mode 3's
     loop at its start (`StartMap`, `mapping-mode3-start`, measured). Its
-    dot input is the netlist's line's (a slot for the CPU's OAM access,
-    the inputs render takes, the mixer's SCX); the line holds all of OAM
-    as it holds OAM's X (`NetLine`'s `oamX`, `oamY`), and its scan reads
-    the Ys from it. Ceres's dot takes the mixer's SCX alone; its OAM is
-    the line's (`OamXY`), so its model reads the line's Ys
-    (`scan_model_eq`); the known differences are mode 3's (`KDot`).
-    OAM is kept by the line's dots; the CPU's and DMA's accesses entering
-    the line as dot inputs are next. `dmg_agrees_line` is `dmg_agrees`
-    on those two lines, `hPhase` discharged.
-    `dmg_agrees_lcd` (`DmgLcd.lean`) is it with the LCD's switch.
+    dot input is the netlist's line's (the inputs render takes, the
+    mixer's SCX); the line holds OAM's X and Y (`NetLine`'s `oamX`,
+    `oamY`), and its scan reads the Ys from them. Ceres's dot takes the
+    mixer's SCX alone; its OAM is the line's (`OamXY`), so its model reads
+    the line's Ys (`scan_model_eq`); the known differences are mode 3's
+    (`KDot`). `dmg_agrees_line` is `dmg_agrees` on those two lines,
+    `hPhase` discharged. `dmg_agrees_lcd` (`DmgLcd.lean`) is it with the
+    LCD's switch, and `dmg_agrees_oam` (`DmgOam.lean`) with the CPU's OAM
+    writes too, part of the dot that starts at E on both sides
+    (`mapping-oam-write`), OAM's write lock compared in the line.
   - The pixel each dot gives: nothing compares the colours (the background's
     and window's tiles, the objects' rows and priority, the palettes).
 - `hLocks`: ceres's locks are proved from its own code against measured
   positions (`cpu_locks_*`, `dmg-lines-not-cut` and
-  `locks-with-wx-166-glitch` open), not against the netlist's.
+  `locks-with-wx-166-glitch` open), not against the netlist's, but for
+  OAM's write lock, which `dmg_agrees_oam` compares in the line: the
+  glue's frames hold the locks as ceres's state has them (`oam_locks_at`),
+  and where ceres's write gets through the netlist's OAM is free as E, F
+  or G ends, where it is blocked the netlist's is held.
 - `hMem`: nothing. VRAM, work RAM and the cartridge under the locks; the
   OAM DMA's reads and writes reach it only once the DMA is wired in front
   of it (its source address is a Moore output: `Steps.feedback` again),
@@ -394,7 +397,8 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
   CPU's reads are next.
 - `hDots`: the clock between an M-cycle and its four dots (the measured
   `mapping-*` assumptions), which of them the LCD's switch reaches
-  (`mapping-lcd-switch-dot`), and `Instance.lean`'s two: mode 3 ends at a
+  (`mapping-lcd-switch-dot`) and the CPU's OAM write (the dot that starts
+  at E, `mapping-oam-write`), and `Instance.lean`'s two: mode 3 ends at a
   dot's second edge, at most once in an M-cycle.
 - `hBusSide`: plugged in for any CPU access that names its bus-side part,
   `hBusSide_real` (`Instance.lean`), on Kani's `netlist_bus_side` through
