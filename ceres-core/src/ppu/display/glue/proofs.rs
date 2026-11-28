@@ -32,8 +32,8 @@ use {
         },
         machine_agrees, machine_from,
         scan::{
-            scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
-            scan_start_agrees, scan_start_from, tail_agrees, tail_from,
+            model_reads_oam, scan_at, scan_machine_agrees, scan_machine_from, scan_rest_agrees,
+            scan_rest_from, scan_start_agrees, scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
         vblank::{vblank_agrees, vblank_from},
@@ -512,6 +512,26 @@ fn scan_rest_with(n: usize) {
 #[kani::unwind(12)]
 fn glue_scan_start() {
     scan_start_with(any_count());
+}
+
+/// What ceres's model reads at a read dot of the scan (`scan::model_reads_oam`):
+/// OAM's Y of the search's sprite, as it was at the dot's start.
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_model_reads() {
+    let mut ppu = any_scan_dmg();
+    let mut model = any_model();
+    let n = any_count();
+    ppu.pace.objs.count = n;
+    model.found = n;
+    let h: i32 = kani::any();
+    kani::cover!(scan_at(&ppu, &model, h) & (h % 4 == 1), "a dot that reads");
+    kani::cover!(
+        scan_at(&ppu, &model, h) & (h == 153),
+        "the scan's last read"
+    );
+    assert!(model_reads_oam(ppu, &model, h, kani::any()));
 }
 
 /// What the scan's step must not reach: mode 3's loop and end, HBlank,

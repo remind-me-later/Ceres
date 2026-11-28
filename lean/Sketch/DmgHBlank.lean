@@ -46,7 +46,7 @@ structure HBlankInLine {Ln Lc DIn DIc DO : Type}
     (RDI : DIn → DIc → Prop) (RL : Phase → Ln → Lc → Prop) where
   ph : Ln → ppu.display.objects.relation.Line × ((NetScan × I32) × NetPipeline)
   setH : Ln → ppu.display.objects.relation.Line × ((NetScan × I32) × NetPipeline) → Ln
-  idleN : DIn → (U8 × U8) × (Free × Free)
+  idleN : Ln → DIn → (U8 × U8) × (Free × Free)
   restN : Ln → DIn → Ln
   restC : Lc → DIc → Lc
   out : DO
@@ -54,14 +54,14 @@ structure HBlankInLine {Ln Lc DIn DIc DO : Type}
   hGetH : ∀ n x, x.2.1.2.val ≤ 903 → ph (setH n x) = x
   hRH : ∀ n c, RL .hblank n c ↔
     HRest (ph n).2.2 ∧ ScanIdle ((ph n).1, (ph n).2.1) ∧ G n c
-  hN : ∀ n c i r, RL .hblank n c → lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) →
+  hN : ∀ n c i r, RL .hblank n c → lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) →
     dotN n i = ok (out, setH (restN n i) ((ph n).1, r))
   hC : ∀ n c j, RL .hblank n c → dotC c j = ok (out, restC c j)
   hStay : ∀ n c i j r, RDI i j → RL .hblank n c →
-    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val ≤ 903 →
+    lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) → r.1.2.val ≤ 903 →
     G (setH (restN n i) ((ph n).1, r)) (restC c j)
   hEnd : ∀ n c i j r, RDI i j → RL .hblank n c →
-    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val = 905 →
+    lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) → r.1.2.val = 905 →
     ppu.display.objects.relation.scan_ended r.1.1 = ok true → hblank_rest r.2 = ok true →
     RL .scan (setH (restN n i) ((ph n).1, r)) (restC c j)
 
@@ -126,7 +126,7 @@ theorem hblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   intro n c hr i j hij
   obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, -⟩ := (m.hRH n c).1 hr
   simp only at he hodd hlo hhi
-  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd (Or.inl hlo) hhi hp
+  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN n i) he hodd (Or.inl hlo) hhi hp
   refine Or.inr ⟨m.out, m.setH (m.restN n i) ((m.ph n).1, r), m.out, m.restC c j, ?_,
     m.hC n c j hr, rfl, ?_⟩
   · exact m.hN n c i r hr hl

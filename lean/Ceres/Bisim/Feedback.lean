@@ -162,8 +162,10 @@ theorem StepsInto.embedRel {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
 
 /-- `embedRel`, the larger step's `after` told the block's ceres output,
 the block's state put back with the dot's input (`setN`: the rest of the
-larger state may move in the dot), and `Q'` taken with the block's
-netlist step and both outputs: what a
+larger state may move in the dot), the netlist's block input made from its
+larger state too (`inN`: the line's OAM, say, which the pair's relation
+relates, `hI`), and `Q'` taken with the block's netlist step and both
+outputs: what a
 block's outputs say of its states (mode 3's end, say) reaches the larger
 states. -/
 theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
@@ -172,24 +174,26 @@ theorem StepsInto.embedRelOut {Sn Sc In Ic On Oc Ln Lc DIn DIc DOn DOc : Type}
     {R R' : Sn → Sc → Prop} (h : StepsInto net cer RI RO K R R')
     {dotN : Ln → DIn → Result (DOn × Ln)} {dotC : Lc → DIc → Result (DOc × Lc)}
     (pn : Ln → Sn) (pc : Lc → Sc) (setN : Ln → DIn → Sn → Ln)
-    (inN : DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
+    (inN : Ln → DIn → In) (inC : Lc → DIc → Ic) (outN : On → DOn) (outC : Oc → DOc)
     (F Q' : Ln → Lc → Prop) (after : Lc → Oc → Sc → Lc → Prop) (KC : Ln → Lc → DIc → Prop)
-    (hN : ∀ n c i j o s p t, R (pn n) (pc c) → F n c → ¬ K (pn n) (pc c) (inN i) (inC c j) →
-      net (pn n) (inN i) = ok (o, s) → cer (pc c) (inC c j) = ok (p, t) → RO o p →
+    (hN : ∀ n c i j o s p t, R (pn n) (pc c) → F n c → ¬ K (pn n) (pc c) (inN n i) (inC c j) →
+      net (pn n) (inN n i) = ok (o, s) → cer (pc c) (inC c j) = ok (p, t) → RO o p →
       dotN n i = ok (outN o, setN n i s))
     (hC : ∀ n c j p t, R (pn n) (pc c) → F n c → cer (pc c) (inC c j) = ok (p, t) →
       KC n c j ∨ ∃ c', dotC c j = ok (outC p, c') ∧ after c p t c')
-    {RI' : DIn → DIc → Prop} (hI : ∀ c i j, RI' i j → RI (inN i) (inC c j))
+    {RI' : DIn → DIc → Prop}
+    (hI : ∀ n c i j, R (pn n) (pc c) → F n c → RI' i j → RI (inN n i) (inC c j))
     {RO' : DOn → DOc → Prop} (hO : ∀ o p, RO o p → RO' (outN o) (outC p))
-    (hQ' : ∀ n c i s t c' o p, F n c → net (pn n) (inN i) = ok (o, s) → RO o p → R' s t →
+    (hQ' : ∀ n c i s t c' o p, F n c → net (pn n) (inN n i) = ok (o, s) → RO o p → R' s t →
       after c p t c' → Q' (setN n i s) c') :
     StepsInto dotN dotC RI' RO'
-      (fun n c i j => K (pn n) (pc c) (inN i) (inC c j) ∨ KC n c j)
+      (fun n c i j => K (pn n) (pc c) (inN n i) (inC c j) ∨ KC n c j)
       (fun n c => R (pn n) (pc c) ∧ F n c) Q' := by
   rintro n c ⟨hr, hf⟩ i j hij
-  by_cases hk : K (pn n) (pc c) (inN i) (inC c j)
+  by_cases hk : K (pn n) (pc c) (inN n i) (inC c j)
   · exact Or.inl (Or.inl hk)
-  rcases h (pn n) (pc c) hr (inN i) (inC c j) (hI c i j hij) with k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
+  rcases h (pn n) (pc c) hr (inN n i) (inC c j) (hI n c i j hr hf hij) with
+    k | ⟨o, s, p, t, hn, hc, ho, hr'⟩
   · exact absurd k hk
   · rcases hC n c j p t hr hf hc with kc | ⟨c', hc', ha⟩
     · exact Or.inl (Or.inr kc)

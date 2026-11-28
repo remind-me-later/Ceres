@@ -68,6 +68,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   framework's form (`scan_steps`, the netlist's window and ceres's read
   apart, a window past 38 a known difference), and `Steps.iterate` runs it
   over windows (`scan_windows`).
+- `Ceres/Bisim/OamYs.lean`: which sprite's Y the scan reads at a half dot
+  (`spriteOf`: window `j` reads sprite `j + 1`'s, the lead-in sprite 39's
+  and the first three), and the Y a copy of OAM's Ys gives there (`yAt`).
 - `Ceres/Bisim/ScanDots.lean`: the scan a dot at a time, the outline's
   step: the netlist's two edges with OAM's Y at each, ceres's read at the
   dots that have one (`netScan`, `cerScan`). A dot ends inside a window,
@@ -77,7 +80,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   give that those runs go through and where they lead: `scan_dot_steps`,
   from the line's end to the scan's last edge (`162`), where the netlist's
   slots hold ceres's first ten sprites (`scan_end_saves`). OAM giving a dot
-  a Y other than its window's is the known difference.
+  a Y other than its window's is the known difference. With the Ys pinned
+  to a copy of OAM's (`ScanRelY`: each window's Y the one OAM holds for
+  its sprite, `yAt`, `Ceres/Bisim/OamYs.lean`), it does not arise
+  (`scan_dot_pinned`, `scan_starts_pinned`).
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and
@@ -351,7 +357,9 @@ emulator's types yet.
   being scanned, its state taken apart and put back; the pipeline fed the
   scan's outputs as `scan_inputs` has them) and, at the scan's end, the
   store's mapping onto mode 3's start (`hEnd`, which is given the
-  pipeline as `before_start` has it).
+  pipeline as `before_start` has it). The line's dot input gives the scan
+  the Ys of the line's copy of OAM (`oamY`, `hIn`), so the scan's relation
+  is the pinned one (`ScanRelY`) and the scan has no known difference.
 - `Sketch/DmgHBlank.lean`: `dmg_agrees_hblank`, the same with HBlank's
   phase too (`hblank_phase`, the pipeline from mode 3's stop at rest, on
   `pipe_hblank_dot`): what stands for it is how the line holds the
@@ -382,12 +390,12 @@ emulator's types yet.
 - `Sketch/DmgLineInst.lean`: the line, the netlist's against ceres's:
   the relation by phase (`RL`: the scan's, mode 3's and HBlank's, with
   ceres's PPU at the glue's states, its clock a half dot behind the
-  netlist's, its line and OAM's X the netlist's; VBlank's from line
-  143's mode 3 end to line 153's end; none with the LCD off, which
-  `DmgLcd.lean` adds, or on line 0 after the LCD is turned on), the known
-  differences (`KDot`: the scan's and mode 3's, and ceres's model reading
-  a Y other than the netlist's,
-  which stands for the memory's relation), and the four phases'
+  netlist's, its line and OAM's X and Y the netlist's line's, `OamXY`;
+  VBlank's from line 143's mode 3 end to line 153's end; none with the
+  LCD off, which `DmgLcd.lean` adds, or on line 0 after the LCD is turned
+  on), the known differences (`KDot`: mode 3's; ceres's model reads the
+  Y the line's OAM holds, `cer_model_reads` on Kani's
+  `glue_scan_model_reads`, `scan_model_eq`), and the four phases'
   structures built on them (`scanInLine`, `mode3InLine`, `hblankInLine`,
   `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
   for the whole frame, from the Kani claims and one measured claim taken

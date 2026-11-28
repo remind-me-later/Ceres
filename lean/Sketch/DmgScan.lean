@@ -23,10 +23,9 @@ holds the scan's blocks (`ScanInLine`):
   `pc`) and, the netlist's, put back (`setN`: `hGetN`, which keeps the
   line, `hKeepN`); ceres's dot is the model's on the netlist's Ys
   (`inN`), into a state `after` relates to the model's (`hAfter`: its
-  model and its line), or a known difference of the line's (`KDot`: on
-  the PPU, ceres's OAM giving its search a Y other than the netlist's,
-  which stands for the memory's relation, `hMem`: ceres's OAM is in its
-  PPU, the netlist's in the memory its dots read); the rest left alone
+  model and its line), or a known difference of the line's (`KDot`; the
+  instance has none in the scan: ceres's model reads the Y the line's
+  copy of OAM holds); the rest left alone
   (`hFrame`); the dot draws
   nothing and mode 3 does not end in it (`out`): where `lineStore` goes
   through and leaves the pipeline as `pipe_at` has it (its pixel counter
@@ -43,8 +42,11 @@ holds the scan's blocks (`ScanInLine`):
   the X of the sprites in them: `line_store_dot`), the line is at mode 3's
   start, as `RL start` has it: the store's mapping onto mode 3's loop,
   ceres's objects (`scan_into_mode3`'s `hStart`).
-- `hK`: the line's known difference takes the scan's (`ScanDotK`: OAM gives
-  a dot a Y that is not its window's).
+- `oamY`, `hIn`: the line holds a copy of OAM's Ys, and the scan's dot
+  input is the Ys it holds for the dot's sprites (`ysAt`), so the scan's
+  relation is the pinned one (`ScanRelY`, `scan_dot_pinned`) and OAM
+  never gives a dot a Y other than its window's (the scan's known
+  difference, `ScanDotK`, does not arise).
 
 Where the scan starts, the line's end (`scan_starts`; the store as
 `store_at` has it there, `netlist_store_start`), is HBlank's or VBlank's
@@ -66,7 +68,7 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
   pc : Lc → CeresSide × I32
   setN : Ln → NetSide × I32 → Ln
   after : Lc → CeresSide × I32 → Lc → Prop
-  inN : DIn → ScanIn
+  inN : Ln → DIn → ScanIn
   out : DO
   pp : Ln → ceres_netlist.render_edge.NetPipeline
   setP : Ln → ceres_netlist.render_edge.NetPipeline → Ln
@@ -75,6 +77,7 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
   po : Ln → ceres_netlist.oam.NetOamLatches
   setO : Ln → ceres_netlist.oam.NetOamLatches → Ln
   oamX : Ln → Std.Array U8 40#usize
+  oamY : Ln → Std.Array U8 40#usize
   F : Ln → Lc → Prop
   hGetN : ∀ n s, pn (setN n s) = s
   hGetP : ∀ n p, pp (setP n p) = p
@@ -89,19 +92,23 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
   hXN : ∀ n s, oamX (setN n s) = oamX n
   hXP : ∀ n p, oamX (setP n p) = oamX n
   hXO : ∀ n o, oamX (setO n o) = oamX n
+  hYN : ∀ n s, oamY (setN n s) = oamY n
+  hYP : ∀ n p, oamY (setP n p) = oamY n
+  hYO : ∀ n o, oamY (setO n o) = oamY n
+  hIn : ∀ n i, inN n i = ysAt (oamY n) (pn n).2
   hAfter : ∀ c t c', after c t c' → pc c' = t ∧ lineC c' = lineC c
   hKeepN : ∀ n s, lineN (setN n s) = lineN n
   hLine : ∀ n c, F n c → lineN n = lineC c
   hRS : ∀ n c, RL .scan n c ↔
-    ScanRel (lineN n) (pn n) (pc c) ∧ (ceres_core.rest.FlagsAt (pn n) ∧ (lineN n).ly < 144#u8) ∧
+    ScanRelY (oamY n) (lineN n) (pn n) (pc c) ∧ (ceres_core.rest.FlagsAt (pn n) ∧ (lineN n).ly < 144#u8) ∧
       ceres_core.rest.PipeAt (pp n, (pn n).2) ∧
       ceres_core.rest.StoreAt (oamX n) (pn n) (pp n) (po n) ∧ F n c
   hFrame : ∀ n c s t c', F n c → after c t c' → F (setN n s) c'
   hN : ∀ n c i r, RL .scan n c →
-    ceres_core.rest.lineStore (lineN n) (oamX n) ((pn n, pp n), po n) (inN i, freeN i) =
+    ceres_core.rest.lineStore (lineN n) (oamX n) ((pn n, pp n), po n) (inN n i, freeN i) =
       ok ((), r) → ceres_core.rest.PipeAt (r.1.2, r.1.1.2) →
     dotN n i = ok (out, setO (setP (setN n r.1.1) r.1.2) r.2)
-  hC : ∀ n c i j t, RL .scan n c → cerScan (lineC c) (pc c) (inN i) = ok ((), t) →
+  hC : ∀ n c i j t, RL .scan n c → cerScan (lineC c) (pc c) (inN n i) = ok ((), t) →
     KDot n c i j ∨ ∃ c', dotC c j = ok (out, c') ∧ after c t c'
   hEnd : ∀ n c s t p o c', F n c → after c t c' → ScanEnd (lineN n) s t →
     ppu.display.objects.relation.scan_ended s.1.scan = ok true →
@@ -109,7 +116,6 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
       ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p q = ok true) →
     ceres_core.rest.StoreAt (oamX n) s p o →
     RL .start (setO (setP (setN n s) p) o) c'
-  hK : ∀ n c i j, ScanDotK (lineN n) (pn n) (pc c) (inN i) (inN i) → KDot n c i j
 
 section
 
@@ -176,12 +182,23 @@ theorem scan_phase (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : Kani
       (fun n c => ∃ k', RL k' n c) := by
   intro n c hr i j _
   obtain ⟨hs, ⟨hfl, hly⟩, hp, hst, hf⟩ := (m.hRS n c).1 hr
-  have hrange := ceres_core.rest.scan_rel_range hs
-  rcases scan_dot_steps kStep kLead kTail (m.lineN n) (m.pn n) (m.pc c) hs (m.inN i) (m.inN i)
-      rfl with k | ⟨o, s, p, t, hn, hc, -, hr'⟩
-  · exact Or.inl (m.hK n c i j k)
-  · rw [m.hLine n c hf] at hc
-    rcases m.hC n c i j t hr hc with k | ⟨c', hdc, ha⟩
+  have hrange := ceres_core.rest.scan_rel_range hs.rel
+  have hpc0 : m.pc c = ((m.pc c).1, (m.pn n).2) := Prod.ext rfl hs.1.symm
+  have hs' : ScanRelY (m.oamY n) (m.lineN n) ((m.pn n).1, (m.pn n).2)
+      ((m.pc c).1, (m.pn n).2) := by
+    rw [← hpc0]
+    exact hs
+  obtain ⟨n1, c1, b, hn0, hc0, hr'⟩ :=
+    scan_dot_pinned kStep kLead kTail (m.oamY n) (m.lineN n) hs'
+  have hn : netScan (m.lineN n) (m.pn n) (m.inN n i) = ok ((), (n1, b)) := by
+    rw [m.hIn n i]
+    exact hn0
+  have hc : cerScan (m.lineC c) (m.pc c) (m.inN n i) = ok ((), (c1, b)) := by
+    rw [m.hIn n i, ← m.hLine n c hf, hpc0]
+    exact hc0
+  generalize hs2 : ((n1, b) : NetSide × I32) = s at hn hr'
+  generalize ht2 : ((c1, b) : CeresSide × I32) = t at hc hr'
+  · rcases m.hC n c i j t hr hc with k | ⟨c', hdc, ha⟩
     · exact Or.inl k
     obtain ⟨hpc, -⟩ := m.hAfter c t c' ha
     obtain ⟨q, o', hl, hfl', hqp, hst', hq163⟩ := ceres_core.rest.line_store_dot kF kRest kX kS
@@ -191,7 +208,7 @@ theorem scan_phase (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : Kani
     · rcases hr' with hr' | he
       · refine ⟨.scan, (m.hRS _ _).2 ⟨?_, ⟨?_, ?_⟩, ?_, ?_,
           m.hFrameO _ _ _ (m.hFrameP _ _ _ (m.hFrame n c s t c' hf ha))⟩⟩
-        · rw [m.hLO, m.hLP, m.hON, m.hPN, m.hGetN, hpc, m.hKeepN]
+        · rw [m.hYO, m.hYP, m.hYN, m.hLO, m.hLP, m.hON, m.hPN, m.hGetN, hpc, m.hKeepN]
           exact hr'
         · rw [m.hON, m.hPN, m.hGetN]
           exact hfl'

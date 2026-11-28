@@ -54,7 +54,7 @@ structure VBlankInLine {Ln Lc DIn DIc DO : Type}
     (RDI : DIn → DIc → Prop) (RL : Phase → Ln → Lc → Prop) where
   ph : Ln → ppu.display.objects.relation.Line × ((NetScan × I32) × NetPipeline)
   setH : Ln → ppu.display.objects.relation.Line × ((NetScan × I32) × NetPipeline) → Ln
-  idleN : DIn → (U8 × U8) × (Free × Free)
+  idleN : Ln → DIn → (U8 × U8) × (Free × Free)
   restN : Ln → DIn → Ln
   restC : Lc → DIc → Lc
   out : DO
@@ -62,14 +62,14 @@ structure VBlankInLine {Ln Lc DIn DIc DO : Type}
   hGetH : ∀ n x, x.2.1.2.val ≤ 903 → ph (setH n x) = x
   hRV : ∀ n c, RL .vblank n c ↔
     HRest (ph n).2.2 ∧ VIdle ((ph n).1, (ph n).2.1) ∧ G n c
-  hN : ∀ n c i r, RL .vblank n c → lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) →
+  hN : ∀ n c i r, RL .vblank n c → lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) →
     dotN n i = ok (out, setH (restN n i) ((ph n).1, r))
   hC : ∀ n c j, RL .vblank n c → dotC c j = ok (out, restC c j)
   hStay : ∀ n c i j r, RDI i j → RL .vblank n c →
-    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val ≤ 903 →
+    lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) → r.1.2.val ≤ 903 →
     G (setH (restN n i) ((ph n).1, r)) (restC c j)
   hEnd : ∀ n c i j r, RDI i j → RL .vblank n c →
-    lineIdle (ph n).1 (ph n).2 (idleN i) = ok ((), r) → r.1.2.val = 905 →
+    lineIdle (ph n).1 (ph n).2 (idleN n i) = ok ((), r) → r.1.2.val = 905 →
     ppu.display.objects.relation.scan_ended r.1.1 = ok true → hblank_rest r.2 = ok true →
     ∃ k, RL k (setH (restN n i) ((ph n).1, r)) (restC c j)
 
@@ -93,7 +93,7 @@ theorem vblank_phase (kE : KaniScanEnded) (kEnd : KaniRestEnd) (kH : KaniRestHBl
   have hat := hv.ended_at
   obtain ⟨he, hodd, hhi, hly⟩ := hv
   simp only at he hodd hhi hly hat
-  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN i) he hodd hat hhi hp
+  obtain ⟨r, hl, hrv, hre, hrr⟩ := line_idle_dot kE kEnd kH (m.idleN n i) he hodd hat hhi hp
   refine Or.inr ⟨m.out, m.setH (m.restN n i) ((m.ph n).1, r), m.out, m.restC c j,
     m.hN n c i r hr hl, m.hC n c j hr, rfl, ?_⟩
   by_cases hcut : (m.ph n).2.1.2.val ≤ 901

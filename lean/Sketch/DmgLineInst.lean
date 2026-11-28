@@ -15,13 +15,14 @@ the dot is a known difference of the line's (`KDot`).
 The relation, by phase:
 
 - the scan (`-7` to `161`): the scan's, the pipeline's and the store's
-  relations, with the line ceres's PPU draws the netlist's, ceres's PPU at
-  the scan's glue where the line's half dot has it (`ScanPpu`: HBlank's
-  glue at the line's first two dots, `scan_at` through the reads,
-  `tail_from` in the tail), and OAM's X the netlist's line holds ceres's
-  (`OamXs`);
-- mode 3 (`163` on): mode 3's relation, the line and OAM's X as in the
-  scan, ceres's line at mode 3's start or between two of its dots
+  relations, the scan's Ys pinned to OAM's the line holds (`ScanRelY`:
+  each window's Y is the one the line reads), with the line ceres's PPU
+  draws the netlist's, ceres's PPU at the scan's glue where the line's
+  half dot has it (`ScanPpu`: HBlank's glue at the line's first two dots,
+  `scan_at` through the reads, `tail_from` in the tail), and OAM's X and Y
+  the netlist's line holds ceres's (`OamXY`);
+- mode 3 (`163` on): mode 3's relation, the line and OAM's X and Y as in
+  the scan, ceres's line at mode 3's start or between two of its dots
   (`CerStartInv`, `CerInv`), the netlist's half dot two per dot of
   ceres's loop (`2 (cfl - wait) - 13`), short of mode 3's longest;
 - HBlank, lines 0 to 142: the pipeline at rest, ceres's PPU at HBlank's
@@ -36,12 +37,12 @@ The relation, by phase:
 - the LCD off and line 0 after the LCD is turned on: none. The relation
   covers the frame from line 0's scan to line 153's end, round and round.
 
-The known differences (`KDot`): the scan's (`ScanDotK`); ceres's model's
-read of a Y other than the netlist's (ceres's OAM is in its PPU, the
-netlist's in the memory its dots read: this stands for the memory's
-relation), which can only hold at a dot the model reads
-(`scan_yk_reads`); mode 3's (`FedStartK`, `FedK`, the lead-in not
-matching the mixer's SCX, `CerK`).
+The scan has no known difference: the line reads its Ys from its own
+copy of OAM, which holds ceres's (`OamXY`), so the scan's dots take the
+Y of their window (`scan_dot_pinned`), and ceres's model reads the same Y
+(`cer_model_reads`, Kani's `glue_scan_model_reads`; `scan_model_eq`).
+The known differences (`KDot`) are mode 3's (`FedStartK`, `FedK`, the
+lead-in not matching the mixer's SCX, `CerK`).
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -80,6 +81,17 @@ def OamXs (p : ppu.Ppu) (xs : Std.Array U8 40#usize) : Prop :=
 
 theorem OamXs.kept {p p' : ppu.Ppu} {xs} (h : OamXs p xs) (hk : OamKept p p') : OamXs p' xs :=
   fun k hk' => (hk _).trans (h k hk')
+
+/-- OAM's Ys as the netlist's line holds them: each sprite's byte 0. -/
+def OamYs (p : ppu.Ppu) (ys : Std.Array U8 40#usize) : Prop :=
+  ∀ k : Nat, k < 40 → oam_byte p ⟨BitVec.ofNat 8 (4 * k)⟩ = ok ys.val[k]!
+
+/-- OAM as the netlist's line holds it: each sprite's X and Y. -/
+def OamXY (p : ppu.Ppu) (xs ys : Std.Array U8 40#usize) : Prop := OamXs p xs ∧ OamYs p ys
+
+theorem OamXY.kept {p p' : ppu.Ppu} {xs ys} (h : OamXY p xs ys) (hk : OamKept p p') :
+    OamXY p' xs ys :=
+  ⟨h.1.kept hk, fun k hk' => (hk _).trans (h.2 k hk')⟩
 
 /-- The store's check of its slots, a slot at a time. -/
 theorem store_at_loop_step (net : NetSide) xs oamX h ok1 i :
@@ -303,7 +315,7 @@ def ScanPpu (c : CerFull) : Prop :=
 netlist's, a visible one, ceres's PPU at the scan's glue, OAM's X the
 netlist's line holds ceres's. -/
 def ScanF (n : NetLine) (c : CerFull) : Prop :=
-  line_of c.ppu = ok n.line ∧ n.line.ly < 144#u8 ∧ ScanPpu c ∧ OamXs c.ppu n.oamX
+  line_of c.ppu = ok n.line ∧ n.line.ly < 144#u8 ∧ ScanPpu c ∧ OamXY c.ppu n.oamX n.oamY
 
 /-- Ceres's state after a dot of the scan: the model's `t`, the line drawn
 and OAM as they were, the PPU at the scan's glue. -/
@@ -347,7 +359,7 @@ def M3F (n : NetLine) (c : CerFull) : Prop :=
     n.h.val = 2 * (c.loop.pace.cfl.val - c.loop.pace.wait.val) - 13 ∧
     (AtStart c.loop.pace.state → CerStartInv (toLine c)) ∧
     (¬ AtStart c.loop.pace.state → CerInv (toLine c)) ∧
-    OamXs c.ppu n.oamX ∧ ppu.display.objects.relation.scan_ended n.side.scan = ok true ∧
+    OamXY c.ppu n.oamX n.oamY ∧ ppu.display.objects.relation.scan_ended n.side.scan = ok true ∧
     163 ≤ n.h.val ∧ n.h.val ≤ 873 ∧ n.side.scanned = 39#u8
 
 /-- Ceres's state after a dot of mode 3: its line's (`afterC`), the rest
@@ -366,7 +378,7 @@ def HBlankG (n : NetLine) (c : CerFull) : Prop :=
     n.line.ly < 143#u8 ∧
     (∃ L, line_of c.ppu = ok L ∧ L.tall = n.line.tall ∧
       L.ly.val = n.line.ly.val + (if 898 ≤ ceres_core.glue.lineClock c.ppu then 1 else 0)) ∧
-    OamXs c.ppu n.oamX ∧ n.side.scanned = 39#u8
+    OamXY c.ppu n.oamX n.oamY ∧ n.side.scanned = 39#u8
 
 /-- The rest of VBlank's relation, from line 143's mode 3 end to line 153's
 end: ceres's PPU at VBlank's glue, or, past line 153's `FrameEnd` (from
@@ -381,11 +393,11 @@ def VBlankG (n : NetLine) (c : CerFull) : Prop :=
     ceres_core.glue.lineClock c.ppu = (n.h.val - 1) % 912 ∧
     (∃ L, line_of c.ppu = ok L ∧ L.tall = n.line.tall ∧
       L.ly = if 899 ≤ n.h.val then nextLy n.line.ly else n.line.ly) ∧
-    OamXs c.ppu n.oamX ∧ n.side.scanned = 39#u8
+    OamXY c.ppu n.oamX n.oamY ∧ n.side.scanned = 39#u8
 
 /-- The line's relation, by phase. -/
 def RL : Phase → NetLine → CerFull → Prop
-  | .scan, n, c => ceres_core.scan.ScanRel n.line (scanSide n) (c.model, c.mh) ∧
+  | .scan, n, c => ceres_core.scan.ScanRelY n.oamY n.line (scanSide n) (c.model, c.mh) ∧
       (FlagsAt (scanSide n) ∧ n.line.ly < 144#u8) ∧ PipeAt (pipeOf n, (scanSide n).2) ∧
       StoreAt n.oamX (scanSide n) (pipeOf n) (oddOf n) ∧ ScanF n c
   | .start, n, c => Starting (fedOf n).1 c.loop ∧
@@ -403,16 +415,11 @@ def RDI (i : LineIn) (j : U8) : Prop := i.2.2 = j
 noncomputable def inC (c : CerFull) (j : U8) : ceres_core.mode3.CerIn :=
   cerIn (toLine c) (dotIn j)
 
-/-- The line's known differences: the scan's; ceres's model reading a Y
-other than the netlist's; mode 3's (the guards', the lead-in not matching
-the mixer's SCX, `CerK`). -/
+/-- The line's known differences, mode 3's: the guards', the lead-in not
+matching the mixer's SCX, `CerK`. -/
 def KDot (n : NetLine) (c : CerFull) (i : LineIn) (j : U8) : Prop :=
-  ceres_core.scan.ScanDotK n.line (scanSide n) (c.model, c.mh) (scanYs i) (scanYs i) ∨
-  (inScan c.mh = true ∧ ∃ m, cerModel c = ok m ∧
-    ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs i) ≠
-      ok ((), (m, nextHOr c.mh))) ∨
-  FedStartK (fedOf n) c.loop (fedIn i) (inC c j) ∨
-  FedK (fedOf n) c.loop (fedIn i) (inC c j) ∨
+  FedStartK (fedOf n) c.loop (fedIn n i) (inC c j) ∨
+  FedK (fedOf n) c.loop (fedIn n i) (inC c j) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop j = ok false ∨
       CerK (toLine c) (dotIn j)))
@@ -427,41 +434,239 @@ theorem line_eq_of {L L' : Line} (ht : L'.tall = L.tall) (hl : L'.ly.val = L.ly.
   subst ht
   rw [UScalar.eq_of_val_eq hl]
 
-/-- Ceres's model's dot on the netlist's Ys is ceres's own, or the line's
-known difference (ceres's OAM giving a Y other than the netlist's). -/
-theorem scan_t_or_k {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} {t m}
-    (hin : inScan c.mh = true) (hm : cerModel c = ok m)
-    (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs i) = ok ((), t)) :
-    KDot n c i j ∨ t = (m, nextHOr c.mh) := by
+/-! ### The model's reads -/
+
+/-- At a dot it does not read, the scan's model's dot keeps the model. -/
+theorem model_dot_no_read {p : ppu.Ppu} {c c' : CeresSide} {h : I32}
+    (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hn : ceres_core.scan.reads h = false)
+    (hm : ppu.display.glue.scan.model_dot p c h = ok c') : c' = c := by
+  unfold ppu.display.glue.scan.model_dot at hm
+  obtain ⟨i, hi, hm⟩ := bind_eq_ok hm
+  obtain ⟨i1, hi1, hm⟩ := bind_eq_ok hm
+  have vi := ceres_core.mode3.i32_add_val hi
+  obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  rw [hi1] at hz
+  obtain rfl := Result.ok_injective hz
+  simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv vi
+  have hc : ¬ (i1 = 1#i32 ∧ h ≤ 153#i32) := by
+    rintro ⟨h1, h2⟩
+    have e1 := congrArg IScalar.val h1
+    simp only [show ((1#i32 : I32).val) = 1 from rfl] at e1
+    have hle : h.val ≤ 153 := by scalar_tac
+    simp only [ceres_core.scan.reads, decide_eq_false_iff_not, not_and, not_le] at hn
+    by_cases hneg : 0 ≤ i.val
+    · rw [Int.tmod_eq_emod_of_nonneg hneg] at hzv
+      have := hn (by omega)
+      omega
+    · have : i.val = -3 ∨ i.val = -2 ∨ i.val = -1 := by omega
+      rcases this with e | e | e <;> rw [e] at hzv <;> rw [hzv] at e1 <;> simp at e1
+  have hdf : (decide (i1 = 1#i32) && decide (h ≤ 153#i32)) = false := by
+    simpa [Bool.and_eq_true] using hc
+  simp only [hdf, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hm
+  exact hm.symm
+
+/-- In the scan's relation, ceres's model reading a Y other than the
+netlist's is a known difference only at the dots the model reads: at the
+others, its dot on any Ys is its own. -/
+theorem scan_yk_reads {n : NetLine} {c : CerFull} (hr : RL .scan n c) {m}
+    (hm : cerModel c = ok m)
+    (hne : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs n) ≠
+      ok ((), (m, nextHOr c.mh))) :
+    ceres_core.scan.reads c.mh = true := by
+  obtain ⟨hs, -⟩ := hr
+  have hmh : n.h = c.mh := hs.1
+  have hrange := ceres_core.rest.scan_rel_range hs.rel
+  simp only [scanSide] at hrange
+  rw [hmh] at hrange
+  by_contra hnr
+  simp only [Bool.not_eq_true] at hnr
+  apply hne
+  have hm' : m = c.model := by
+    unfold cerModel at hm
+    split at hm
+    · obtain ⟨⟨_, p1, _⟩, -, hm⟩ := bind_eq_ok hm
+      exact model_dot_no_read hrange hnr hm
+    · exact model_dot_no_read hrange hnr hm
+  subst hm'
+  obtain ⟨h2, hh2, hv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hn2 : nextHOr c.mh = h2 :=
+    IScalar.eq_of_val_eq (by rw [nextHOr_val (by omega) (by omega)]; simpa using hv.symm)
+  unfold ceres_core.scan.cerScan
+  simp [hnr, hh2, hn2]
+
+/-- What Kani's `glue_scan_model_reads` proves. -/
+def KaniModelReads : Prop :=
+  ∀ p c h ints, ppu.display.glue.scan.model_reads_oam p c h ints = ok true
+
+/-- At a read dot of the scan, ceres's model's dot (`cerModel`) reads OAM's Y
+of sprite `(h + 3) / 4` as OAM held it at the dot's start, on the line the
+PPU draws. -/
+-- @assumes glue-memories-through-hooks
+theorem cer_model_reads (k : KaniModelReads) {c : CerFull} {m : CeresSide}
+    (hs : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true)
+    (hrd : ceres_core.scan.reads c.mh = true) (hm : cerModel c = ok m) :
+    ∃ y L, ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ =
+      ok y ∧ line_of c.ppu = ok L ∧ ppu.display.objects.relation.ceres_read c.model L y = ok m := by
+  simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd
+  obtain ⟨hmod, hlo, hhi⟩ := hrd
+  obtain ⟨i, hi, hiv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 4#i32) (by scalar_tac)
+    (by scalar_tac)
+  obtain ⟨i1, hi1, hi1v⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec i (y := 4#i32) (by simp))
+  have hone : i1 = 1#i32 := by
+    apply IScalar.eq_of_val_eq
+    rw [hi1v]
+    simp only [show ((4#i32 : I32)).val = 4 from rfl] at hiv ⊢
+    rw [hiv, Int.tmod_eq_emod_of_nonneg (by omega)]
+    simp only [show ((1#i32 : I32)).val = 1 from rfl]
+    omega
+  have h0 := k c.ppu c.model c.mh noInts
+  unfold ppu.display.glue.scan.model_reads_oam at h0
+  simp only [hs, ↓reduceIte, bind_ok, hi, hi1, hone, bne_self_eq_false, Bool.false_eq_true] at h0
+  obtain ⟨i2, hi2, h0⟩ := bind_eq_ok h0
+  obtain ⟨i3, hi3, h0⟩ := bind_eq_ok h0
+  obtain ⟨i4, hi4, h0⟩ := bind_eq_ok h0
+  obtain ⟨i5, hi5, h0⟩ := bind_eq_ok h0
+  obtain ⟨y, hy, h0⟩ := bind_eq_ok h0
+  obtain ⟨line, hline, h0⟩ := bind_eq_ok h0
+  obtain ⟨p, hp, h0⟩ := bind_eq_ok h0
+  obtain ⟨pc, hpc, h0⟩ := bind_eq_ok h0
+  obtain ⟨i6, hi6, h0⟩ := bind_eq_ok h0
+  obtain ⟨i7, hi7, h0⟩ := bind_eq_ok h0
+  obtain ⟨i8, hi8, h0⟩ := bind_eq_ok h0
+  obtain ⟨rd, hrd', h0⟩ := bind_eq_ok h0
+  obtain ⟨after, haft, h0⟩ := bind_eq_ok h0
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
+  obtain ⟨⟨hry, hly⟩, htall⟩ := h0
+  have hL : after = line := by
+    obtain ⟨_, _⟩ := after
+    obtain ⟨_, _⟩ := line
+    simp_all
+  -- The byte's index, `(h + 3) / 4` four times.
+  have v2 := ceres_core.mode3.i32_add_val hi2
+  simp only [show ((3#i32 : I32)).val = 3 from rfl] at v2
+  obtain ⟨z3, hz3, hz3v⟩ := IScalar.div_spec (x := i2) (y := 4#i32) (by simp) (by simp)
+  rw [hi3] at hz3
+  obtain rfl := Result.ok_injective hz3
+  have v3 : i3.val = (c.mh.val + 3) / 4 := by
+    rw [hz3v, v2, Int.tdiv_eq_ediv_of_nonneg (by omega)]
+    rfl
+  obtain ⟨z4, hz4, hz4v⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.hcast_inBounds_spec .U8 i3 (by constructor <;> scalar_tac))
+  rw [hi4] at hz4
+  obtain rfl := Result.ok_injective hz4
+  obtain ⟨z5, hz5, hz5v⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.mul_spec (x := i4) (y := 4#u8) (by scalar_tac))
+  rw [hi5] at hz5
+  obtain rfl := Result.ok_injective hz5
+  have hidx : i5 = ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ := by
+    apply UScalar.eq_of_val_eq
+    have h4 : (i4.val : Int) = (c.mh.val + 3) / 4 := by rw [hz4v, v3]
+    have hlt : 4 * ((c.mh.val + 3) / 4).toNat < 256 := by omega
+    simp only [show ((4#u8 : U8)).val = 4 from rfl] at hz5v
+    rw [hz5v]
+    show i4.val * 4 = (BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)).toNat
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+    omega
+  refine ⟨y, line, hidx ▸ hy, hline, ?_⟩
+  -- `cerModel`'s read is the claim's.
+  have hmd : ppu.display.glue.scan.model_dot p c.model c.mh =
+      ppu.display.objects.relation.ceres_read c.model line y := by
+    unfold ppu.display.glue.scan.model_dot
+    have h153 : c.mh ≤ 153#i32 := by scalar_tac
+    simp only [hi, hi1, hone, bind_ok, h153, decide_true, Bool.and_self, ↓reduceIte, hpc, hi6,
+      hi7, hi8, hrd', haft, hL, hry]
+  unfold cerModel at hm
+  by_cases h151 : c.mh.val ≤ 151
+  · simp only [h151, ↓reduceIte] at hm
+    have h151' : c.mh ≤ 151#i32 := by scalar_tac
+    simp only [h151', ↓reduceIte] at hp
+    obtain ⟨⟨r, p1, j1⟩, hu, hp⟩ := bind_eq_ok hp
+    obtain rfl := Result.ok_injective hp
+    simp only [hu, bind_ok] at hm
+    rw [← hm]
+    exact hmd.symm
+  · simp only [h151, ↓reduceIte] at hm
+    have h151' : ¬ (c.mh ≤ 151#i32) := by scalar_tac
+    simp only [h151', ↓reduceIte, Result.ok.injEq] at hp
+    subst hp
+    rw [← hm, hmd]
+
+/-- In the scan's relation, ceres's model's dot on the line's Ys is ceres's
+own: at the dots the model reads, it reads OAM's Y of the search's sprite
+(`cer_model_reads`), which the line's copy of OAM holds (`OamXY`); at the
+others it reads nothing (`scan_yk_reads`). -/
+-- @assumes glue-memories-through-hooks
+theorem scan_model_eq (kMR : KaniModelReads) {n : NetLine} {c : CerFull} {t m}
+    (hr : RL .scan n c) (hm : cerModel c = ok m)
+    (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs n) = ok ((), t)) :
+    t = (m, nextHOr c.mh) := by
   by_cases ht : t = (m, nextHOr c.mh)
-  · exact Or.inr ht
-  · refine Or.inl (Or.inr (Or.inl ⟨hin, m, hm, fun e => ht ?_⟩))
+  · exact ht
+  exfalso
+  have hrd := scan_yk_reads hr hm (fun e => ht (by
     rw [hc] at e
-    exact (Prod.mk.inj (Result.ok_injective e)).2
+    exact (Prod.mk.inj (Result.ok_injective e)).2))
+  obtain ⟨hs, -, -, -, hL, -, hp, hox⟩ := hr
+  have hmh : n.h = c.mh := hs.1
+  have hrd' := hrd
+  simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd'
+  obtain ⟨hmod, hlo, hhi⟩ := hrd'
+  have hsa : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true := by
+    rcases hp with ⟨h7, -⟩ | ⟨h5, -⟩ | ⟨-, -, h⟩ | ⟨h153, -, h⟩ | ⟨h163, -⟩
+    · omega
+    · omega
+    · exact h
+    · have e : c.mh = 153#i32 := IScalar.eq_of_val_eq (by simp; omega)
+      rw [e] at h ⊢
+      unfold ppu.display.glue.scan.tail_from at h
+      simpa using h
+    · omega
+  obtain ⟨y, L, hy, hLl, hcr⟩ := cer_model_reads kMR hsa hrd hm
+  have hk : ((c.mh.val + 3) / 4).toNat < 40 := by omega
+  have hyx := hox.2 _ hk
+  rw [hy, Result.ok.injEq] at hyx
+  have hsp : ceres_core.oam_ys.spriteOf n.h.val = ((c.mh.val + 3) / 4).toNat := by
+    unfold ceres_core.oam_ys.spriteOf
+    rw [hmh]
+    split
+    · omega
+    · omega
+  have hye : (scanYs n).1 = y := by
+    simp only [scanYs, ysOf, ceres_core.oam_ys.yAt, hsp]
+    exact hyx.symm
+  unfold ceres_core.scan.cerScan at hc
+  simp only [hrd, ↓reduceIte, lineOr_eq hLl, hye, hcr, bind_ok] at hc
+  obtain ⟨h2, hh2, hc⟩ := bind_eq_ok hc
+  simp only [Result.ok.injEq, Prod.mk.injEq, true_and] at hc
+  have hv2 := ceres_core.mode3.i32_add_val hh2
+  apply ht
+  rw [← hc, nextHOr_of hh2 (by simp at hv2; omega)]
 
 /-- `ScanInLine`'s `hC`, ceres's side: from the scan's relation, where
 ceres's model's dot on the netlist's Ys gives `t`, the line's dot draws
 nothing into a state `afterS` relates to it, or is the line's known
 difference. -/
 -- @assumes glue-memories-through-hooks
-theorem scan_hC (kH : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
+theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
+    (kST : ceres_core.glue.KaniScanTail)
     {n : NetLine} {c : CerFull} {i : LineIn} (j : U8) {t} (hr : RL .scan n c)
-    (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs i) = ok ((), t)) :
+    (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs n) = ok ((), t)) :
     KDot n c i j ∨ ∃ c', cerFullDot c j = ok (false, c') ∧ afterS c t c' := by
+  have hr0 := hr
   obtain ⟨hs, -, -, -, -, -, hp, -⟩ := hr
   have hmh : n.h = c.mh := hs.1
-  have hrange := ceres_core.rest.scan_rel_range hs
-  have hodd := scan_rel_odd hs
+  have hrange := ceres_core.rest.scan_rel_range hs.rel
+  have hodd := scan_rel_odd hs.rel
   simp only [scanSide] at hrange hodd
   rw [hmh] at hrange hodd
-  have hin : inScan c.mh = true := by simp [inScan]; omega
   rcases hp with ⟨h7, hb, htm, hmd⟩ | ⟨h5, hb, htm, hmd⟩ | ⟨hlo, hhi, hsa⟩ | ⟨hlo, hhi, htf⟩ |
     ⟨h163, -⟩
   · -- The line's first dot: HBlank's glue, the search's first wait next.
     obtain ⟨p', ints', -, hmodel, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', he, -, htall,
       hlv⟩ := cer_scan_lead kH j (Or.inl h7) hb
-    rcases scan_t_or_k hin hmodel hc with k | rfl
-    · exact Or.inl k
+    obtain rfl := scan_model_eq kMR hr0 hmodel hc
     have hf := hblank_facts hb
     have hst : c.ppu.pace.state ≠ .OamScanObject := fun e => by have := hf.2.2.1.2 e; omega
     have he0 : e = false := by
@@ -480,8 +685,7 @@ theorem scan_hC (kH : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.Ka
   · -- The search's first wait: HBlank's glue, the scan's first read next.
     obtain ⟨p', ints', -, hmodel, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', he, -, htall,
       hlv⟩ := cer_scan_lead kH j (Or.inr h5) hb
-    rcases scan_t_or_k hin hmodel hc with k | rfl
-    · exact Or.inl k
+    obtain rfl := scan_model_eq kMR hr0 hmodel hc
     have hf := hblank_facts hb
     have hst : c.ppu.pace.state = .OamScanObject := hf.2.2.1.1 htm
     have he0 : e = false := by
@@ -501,8 +705,7 @@ theorem scan_hC (kH : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.Ka
       · exact absurd hst hs'
   · -- The scan's reads.
     obtain ⟨m, p', ints', hmodel, -, hdot, hsa', hl', hok', -⟩ := cer_scan_mid kSG j ⟨hlo, hhi⟩ hsa
-    rcases scan_t_or_k hin hmodel hc with k | rfl
-    · exact Or.inl k
+    obtain rfl := scan_model_eq kMR hr0 hmodel hc
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
     refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_⟩
     by_cases h151 : c.mh.val ≤ 149
@@ -512,8 +715,7 @@ theorem scan_hC (kH : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.Ka
   · -- The scan's tail.
     obtain ⟨m, p', ints', hmodel, -, -, hdot, hcase, hl', hok'⟩ :=
       cer_scan_tail kST j ⟨hlo, hhi⟩ htf
-    rcases scan_t_or_k hin hmodel hc with k | rfl
-    · exact Or.inl k
+    obtain rfl := scan_model_eq kMR hr0 hmodel hc
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
     refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_⟩
     rcases hcase with ⟨h161e, hm3⟩ | ⟨h161, hta⟩
@@ -579,7 +781,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
   have hox' := hox.kept hok
   obtain ⟨hp, hpv, hsa⟩ := hst
   have hsc := store_at_scanned hsa (by omega)
-  refine ⟨hStart n.line s t p o n.oamX c'.ppu c'.loop he hbs ⟨hp, hpv, hsa⟩ (hmod ▸ hm3) hlp hox',
+  refine ⟨hStart n.line s t p o n.oamX c'.ppu c'.loop he hbs ⟨hp, hpv, hsa⟩ (hmod ▸ hm3) hlp hox'.1,
     ⟨⟨hse, by simp only [fedOf, setOdd, setPipe, setScanSide]; omega,
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega,
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega⟩,
@@ -596,7 +798,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
 /-- How the line holds the scan's blocks. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes mapping-mode3-start
-noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue)
+noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
     (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap) :
     ScanInLine lineDot cerFullDot RDI KDot RL where
   lineN n := n.line
@@ -605,7 +807,7 @@ noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue)
   pc c := (c.model, c.mh)
   setN := setScanSide
   after := afterS
-  inN := scanYs
+  inN n _ := scanYs n
   out := false
   pp := pipeOf
   setP := setPipe
@@ -613,6 +815,7 @@ noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue)
   po := oddOf
   setO := setOdd
   oamX n := n.oamX
+  oamY n := n.oamY
   F := ScanF
   hGetN _ _ := rfl
   hGetP _ _ := rfl
@@ -627,16 +830,19 @@ noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue)
   hXN _ _ := rfl
   hXP _ _ := rfl
   hXO _ _ := rfl
+  hYN _ _ := rfl
+  hYP _ _ := rfl
+  hYO _ _ := rfl
+  hIn _ _ := rfl
   hAfter _ _ _ ha := ⟨Prod.ext ha.1 ha.2.1, lineOr_congr ha.2.2.1⟩
   hKeepN _ _ := rfl
   hLine _ _ hf := (lineOr_eq hf.1).symm
   hRS _ _ := Iff.rfl
   hFrame _ _ _ _ _ hf ha :=
     ⟨ha.2.2.1.trans hf.1, hf.2.1, ha.2.2.2.2, hf.2.2.2.kept ha.2.2.2.1⟩
-  hN _ _ _ _ hr hl hp := scan_dot_line hr.1 hl hp
-  hC _ _ _ j _ hr hc := scan_hC kH kSG kST j hr hc
+  hN _ _ _ _ hr hl hp := scan_dot_line hr.1.rel hl hp
+  hC _ _ _ j _ hr hc := scan_hC kMR kH kSG kST j hr hc
   hEnd _ _ _ _ _ _ _ hf ha he hse hbs hst := scan_hEnd hStart hf ha he hse hbs hst
-  hK _ _ _ _ k := Or.inl k
 
 /-! ### Mode 3 -/
 
@@ -707,12 +913,13 @@ OAM's X kept, the scan's record of the last sprite scanned the last. -/
 theorem fed_next (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
-    (hn : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s)) :
+    (hn : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s)) :
     s.2.1 = n.line ∧ s.2.2.2.val = n.h.val + 2 ∧ (lineRest n i).oamX = n.oamX ∧
+      (lineRest n i).oamY = n.oamY ∧
       (n.side.scanned = 39#u8 → (lineRest n i).side.scanned = 39#u8) := by
   obtain ⟨e, q1, side', odd', -, -, hd, -, -, hl, hsc⟩ := lineDot_fed kE he hlo hhi hn
   rw [lineRest_eq hd]
-  refine ⟨hl, ?_, rfl, hsc⟩
+  refine ⟨hl, ?_, rfl, rfl, hsc⟩
   have := lineIdle_h (fed_idle hn)
   simpa [fedOf] using this
 
@@ -741,11 +948,11 @@ keeps mode 3's relation's rest. -/
 -- @assumes scan-outputs
 theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.KaniLength)
     {n : NetLine} {c : CerFull} {i o s t c'} (hf : M3F n c)
-    (hn : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s)) (ha : afterM c false t c')
+    (hn : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s)) (ha : afterM c false t c')
     (hr : Related s.1 t) (hs : ScanIdle s.2) : M3F (setFed (lineRest n i) s) c' := by
   obtain ⟨hmh, -, hl, hly, hclk, -, -, hox, hse, hlo, hhi, hsc⟩ := hf
   obtain ⟨l, rfl, ⟨hlt, hinv, hln, hok, hck, -⟩⟩ := ha
-  obtain ⟨hline, hh2, hox', hsc'⟩ := fed_next kE hse hlo (by omega) hn
+  obtain ⟨hline, hh2, hox', hoy', hsc'⟩ := fed_next kE hse hlo (by omega) hn
   have hI := hinv rfl
   have hck := hck rfl
   simp only [cerMode3, toLine] at hlt hI hln hok hck
@@ -784,7 +991,7 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
     rw [hlt]
     exact hI
   · simp only [cerMode3, setFed]
-    rw [hox']
+    rw [hox', hoy']
     exact hox.kept hok
   · simp only [setFed]
     omega
@@ -815,13 +1022,13 @@ netlist's mode 3 stopped, the line is in HBlank, or, on line 143, whose
 HBlank runs into VBlank, in VBlank's phase. -/
 -- @assumes scan-outputs
 theorem m3_end (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {c : CerFull} {i o s t c'}
-    (hf : M3F n c) (hn : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
+    (hf : M3F n c) (hn : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s))
     (ha : afterM c true t c') (he : ceres_core.mode3.Ended s.1 t) (hs : ScanIdle s.2) :
     ∃ k, RL k (setFed (lineRest n i) s) c' := by
   have hclk := m3_clock hf
   obtain ⟨hmh, -, hl, hly, -, -, -, hox, hse, hlo, hhi, hsc⟩ := hf
   obtain ⟨l, rfl, ⟨-, -, hln, hok, -, hdr⟩⟩ := ha
-  obtain ⟨hline, hh2, hox', hsc'⟩ := fed_next kE hse hlo (by omega) hn
+  obtain ⟨hline, hh2, hox', hoy', hsc'⟩ := fed_next kE hse hlo (by omega) hn
   obtain ⟨hcase, htk⟩ := hdr rfl
   simp only [cerMode3, toLine] at hln hok hcase htk
   have htk := htk (by omega) (by omega)
@@ -832,9 +1039,10 @@ theorem m3_end (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {c : CerFull} 
     apply IScalar.eq_of_val_eq
     simp only [cerMode3, setFed]
     rw [hn2, hh2, hmh]
-  have hox'' : OamXs (cerMode3.put c l).ppu (setFed (lineRest n i) s).oamX := by
+  have hox'' : OamXY (cerMode3.put c l).ppu (setFed (lineRest n i) s).oamX
+      (setFed (lineRest n i) s).oamY := by
     simp only [cerMode3, setFed]
-    rw [hox']
+    rw [hox', hoy']
     exact hox.kept hok
   rcases hcase with ⟨h143, hv⟩ | ⟨h143, hb⟩
   · have hly143 : (setFed (lineRest n i) s).line.ly.val = 143 := by
@@ -883,7 +1091,7 @@ theorem m3_hC (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniD
   have hm3 := m3_of hf
   have hinv := m3_inv hrel hf
   rcases hC_ceres kani kG kD kL kR cerMode3 j hrel hm3 hinv hc with k | ⟨l, hdot, haft⟩
-  · refine Or.inl fun _ => Or.inr (Or.inr (Or.inr (Or.inr ⟨hm3, ?_⟩)))
+  · refine Or.inl fun _ => Or.inr (Or.inr ⟨hm3, ?_⟩)
     rcases k with k | k
     · exact Or.inl k
     · exact Or.inr k
@@ -902,7 +1110,7 @@ theorem m3_hCs (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
   have hm3 := m3_of hf
   have hinv := hf.2.2.2.2.2.1 (start_before_at hst)
   rcases hCs_ceres kG kL kFL cerMode3 j hst hm3 hinv hc with k | ⟨l, hdot, haft⟩
-  · exact Or.inl fun _ => Or.inr (Or.inr (Or.inr (Or.inr ⟨hm3, Or.inr k⟩)))
+  · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr k⟩)
   · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
 
 /-- How the line holds mode 3's blocks. -/
@@ -927,7 +1135,7 @@ noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
   outN := fedOut
   F := M3F
   hGetN _ _ := rfl
-  hI _ _ _ h := h
+  hI _ _ _ _ h := h
   hRS _ _ := Iff.rfl
   hRL _ _ := Iff.rfl
   hFrame _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
@@ -950,8 +1158,8 @@ noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
   hCut _ _ hr := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hr
     exact le_trans hhi (by decide)
-  hKs _ _ _ _ k := Or.inr (Or.inr (Or.inl k))
-  hK _ _ _ _ k := Or.inr (Or.inr (Or.inr (Or.inl k)))
+  hKs _ _ _ _ k := Or.inl k
+  hK _ _ _ _ k := Or.inr (Or.inl k)
 
 /-! ### HBlank -/
 
@@ -1021,7 +1229,7 @@ keeps HBlank's relation's rest. -/
 theorem hb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) {n : NetLine} {c : CerFull}
     {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
-    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r))
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
     (h903 : r.1.2.val ≤ 903) :
     HBlankG (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
   obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, hmh, hb, htm, hly, ⟨L0, hL0, ht0, hly0⟩, hox, hsc⟩ := hr
@@ -1069,15 +1277,15 @@ HBlank's glue at `904`, its line the next line's, the model where the next
 scan starts from. -/
 theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     {r : (ceres_netlist.oam_scan.NetScan × I32) × ceres_netlist.render_edge.NetPipeline}
-    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX : Std.Array U8 40#usize}
+    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX oamY : Std.Array U8 40#usize}
     {c : CerFull} {p' : ppu.Ppu}
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
     (hsc : side'.scanned = 39#u8) (hly : line.ly.val < 144)
     (hb : hblank_at p' = ok true) (ht : ceres_core.glue.lineClock p' = 904)
-    (hL : line_of p' = ok line) (hox : OamXs p' oamX) :
+    (hL : line_of p' = ok line) (hox : OamXY p' oamX oamY) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', line, oamX⟩
+        (-7)#i32, r.2, odd', line, oamX, oamY⟩
       { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by
   have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
       ok true := hre
@@ -1087,7 +1295,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     ceres_core.rest.rest_pipe_at hrr (by simp [scanSide]), store_start kS hn _ _ _ (by simp),
     ⟨hL, hlyu, Or.inl ⟨by simp, hb, ht, rfl⟩, hox⟩⟩
   · simp only [scanSide]
-    exact ceres_core.scan.scan_starts ⟨0#u8, 0#u8, 0#u8, 0#u8⟩ hcount hlyu hn (modelStart_end p')
+    exact ceres_core.scan.scan_starts_pinned oamY hcount hlyu hn (modelStart_end p')
       (by simp)
   · unfold ppu.display.objects.relation.flags_at
     simp [scanSide, hre]
@@ -1100,7 +1308,7 @@ the scan's start. -/
 theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kS : ceres_core.rest.KaniStoreStart)
     {n : NetLine} {c : CerFull} {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
-    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r))
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
     (h905 : r.1.2.val = 905)
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true) :
@@ -1142,9 +1350,9 @@ theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
     rw [hlv, hly0, htm]
     have : 898 ≤ n.h.val - 1 := by omega
     simp [this]
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY⟩ := by
     simp [setIdle, endLine, hend]
   simp only [idleOf]
   rw [hN, h7]
@@ -1232,7 +1440,7 @@ VBlank's relation's rest. -/
 theorem vb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank) (kHB : KaniHBlank) {n : NetLine}
     {c : CerFull} {i : LineIn} (j : U8) {r} (hr : RL .vblank n c)
-    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r))
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
     (h903 : r.1.2.val ≤ 903) :
     VBlankG (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
   obtain ⟨hp, hvi, hmh, hat, htm, ⟨L, hL, ht0, hLy⟩, hox, hsc⟩ := hr
@@ -1327,7 +1535,7 @@ theorem vb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
     (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank) (kHB : KaniHBlank)
     (kS : ceres_core.rest.KaniStoreStart) {n : NetLine} {c : CerFull} {i : LineIn} (j : U8) {r}
     (hr : RL .vblank n c)
-    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r))
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
     (h905 : r.1.2.val = 905)
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true) :
@@ -1343,9 +1551,9 @@ theorem vb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
   have h903 : n.h.val = 903 := by omega
   have hend : r.1.2 = 905#i32 := IScalar.eq_of_val_eq (by simp [h905])
   have h7 : nextHOr c.mh = (-7)#i32 := nextHOr_903 (by rw [hmh]; exact h903)
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY⟩ := by
     simp [setIdle, endLine, hend]
   rw [lineRest_eq hd]
   simp only [idleOf]
@@ -1447,67 +1655,6 @@ noncomputable def vblankInLine (kE : ceres_core.rest.KaniScanEnded)
   hStay _ _ _ j _ _ hr hl h903 := vb_stay kE kEnd kH kV kHB j hr hl h903
   hEnd _ _ _ j _ _ hr hl h905 hre hrr := vb_end kE kEnd kH kV kHB kS j hr hl h905 hre hrr
 
-/-! ### The model's known difference reads -/
-
-/-- At a dot it does not read, the scan's model's dot keeps the model. -/
-theorem model_dot_no_read {p : ppu.Ppu} {c c' : CeresSide} {h : I32}
-    (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hn : ceres_core.scan.reads h = false)
-    (hm : ppu.display.glue.scan.model_dot p c h = ok c') : c' = c := by
-  unfold ppu.display.glue.scan.model_dot at hm
-  obtain ⟨i, hi, hm⟩ := bind_eq_ok hm
-  obtain ⟨i1, hi1, hm⟩ := bind_eq_ok hm
-  have vi := ceres_core.mode3.i32_add_val hi
-  obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
-  rw [hi1] at hz
-  obtain rfl := Result.ok_injective hz
-  simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv vi
-  have hc : ¬ (i1 = 1#i32 ∧ h ≤ 153#i32) := by
-    rintro ⟨h1, h2⟩
-    have e1 := congrArg IScalar.val h1
-    simp only [show ((1#i32 : I32).val) = 1 from rfl] at e1
-    have hle : h.val ≤ 153 := by scalar_tac
-    simp only [ceres_core.scan.reads, decide_eq_false_iff_not, not_and, not_le] at hn
-    by_cases hneg : 0 ≤ i.val
-    · rw [Int.tmod_eq_emod_of_nonneg hneg] at hzv
-      have := hn (by omega)
-      omega
-    · have : i.val = -3 ∨ i.val = -2 ∨ i.val = -1 := by omega
-      rcases this with e | e | e <;> rw [e] at hzv <;> rw [hzv] at e1 <;> simp at e1
-  have hdf : (decide (i1 = 1#i32) && decide (h ≤ 153#i32)) = false := by
-    simpa [Bool.and_eq_true] using hc
-  simp only [hdf, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hm
-  exact hm.symm
-
-/-- In the scan's relation, ceres's model reading a Y other than the
-netlist's is a known difference only at the dots the model reads: at the
-others, its dot on any Ys is its own. -/
-theorem scan_yk_reads {n : NetLine} {c : CerFull} {i : LineIn} (hr : RL .scan n c) {m}
-    (hm : cerModel c = ok m)
-    (hne : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs i) ≠
-      ok ((), (m, nextHOr c.mh))) :
-    ceres_core.scan.reads c.mh = true := by
-  obtain ⟨hs, -⟩ := hr
-  have hmh : n.h = c.mh := hs.1
-  have hrange := ceres_core.rest.scan_rel_range hs
-  simp only [scanSide] at hrange
-  rw [hmh] at hrange
-  by_contra hnr
-  simp only [Bool.not_eq_true] at hnr
-  apply hne
-  have hm' : m = c.model := by
-    unfold cerModel at hm
-    split at hm
-    · obtain ⟨⟨_, p1, _⟩, -, hm⟩ := bind_eq_ok hm
-      exact model_dot_no_read hrange hnr hm
-    · exact model_dot_no_read hrange hnr hm
-  subst hm'
-  obtain ⟨h2, hh2, hv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 2#i32) (by scalar_tac)
-    (by scalar_tac)
-  have hn2 : nextHOr c.mh = h2 :=
-    IScalar.eq_of_val_eq (by rw [nextHOr_val (by omega) (by omega)]; simpa using hv.symm)
-  unfold ceres_core.scan.cerScan
-  simp [hnr, hh2, hn2]
-
 /-! ### The line -/
 
 /-- The netlist's line against ceres's, a dot at a time: from any pair the
@@ -1528,12 +1675,12 @@ theorem line_phases (kStep : ceres_core.scan.KaniScanStep) (kLead : ceres_core.s
     (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests) (kHB : KaniHBlank)
-    (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
+    (kSG : KaniScanGlue) (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail)
     (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap) :
     ∀ k, StepsInto lineDot cerFullDot RDI (fun o p => o = p) KDot (RL k)
       (fun n c => ∃ k', RL k' n c) :=
   phases_with_vblank kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR
-    (scanInLine kHB kSG kST hStart) (mode3InLine kE kEnd kani kG kD kL kFL kRD)
+    (scanInLine kHB kSG kMR kST hStart) (mode3InLine kE kEnd kani kG kD kL kFL kRD)
     (hblankInLine kE kEnd kH kHB kSS) (vblankInLine kE kEnd kH kV kHB kSS)
     fun k h1 h2 h3 h4 h5 => by
       cases k
@@ -1594,7 +1741,8 @@ theorem dmg_agrees_line (kStep : ceres_core.scan.KaniScanStep)
     (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
+    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
+    (kST : ceres_core.glue.KaniScanTail)
     (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
     (hLocks : ∀ n c, (∃ k, RL k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
@@ -1621,7 +1769,7 @@ theorem dmg_agrees_line (kStep : ceres_core.scan.KaniScanStep)
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
   dmg_agrees
     (line_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG
-      kST kSS kV hStart)
+      kMR kST kSS kV hStart)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

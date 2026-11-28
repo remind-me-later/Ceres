@@ -1,4 +1,5 @@
 import Ceres.Bisim.Scan
+import Ceres.Bisim.OamYs
 import Ceres.Bisim.Feedback
 open Aeneas Aeneas.Std Result ceres_core.bisim
 
@@ -495,10 +496,10 @@ theorem lead_dot (kLead : KaniScanLeadIn) {line k n c ys} {h : I32} (i : ScanIn)
     (hw : LeadW line k n c ys) (hh : h.val = 2 * (k : Int) - 7) (hf : leadFits k ys i) :
     ∃ n' c' b ys', netScan line (n, h) i = ok ((), (n', b)) ∧
       cerScan line (c, h) i = ok ((), (c', b)) ∧ b.val = 2 * ((k + 1 : Nat) : Int) - 7 ∧
-      LeadW line (k + 1) n' c' ys' := by
+      LeadW line (k + 1) n' c' ys' ∧ ys' = ysNext k ys i := by
   have hw' := ysNext_same i hk hw
   have hi := ysNext_fits hk hf
-  generalize ysNext k ys i = ys' at hw' hi
+  generalize hy : ysNext k ys i = ys' at hw' hi
   obtain ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw'
   obtain ⟨N, -, C, -, hN6, -, hC6, -, -⟩ := lead_ok kLead ys' hc hl hn hce
   obtain ⟨n', hn'⟩ := leadNet_prefix hN6 (k := k + 1) (by omega)
@@ -509,7 +510,7 @@ theorem lead_dot (kLead : KaniScanLeadIn) {line k n c ys} {h : I32} (i : ScanIn)
   rw [leadNet, hN, bind_ok, hi] at hn'
   rw [leadCer_succ line c0 ys' k hk, hC, bind_ok, hi] at hc'
   refine ⟨n', c', b, ys', ?_, ?_, by rw [hbv, leadH_val k hk]; push_cast; omega,
-    count, ns, latches, held, n0, c0, hc, hl, hn, hce, ?_, ?_⟩
+    ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, ?_, ?_⟩, rfl⟩
   · unfold netScan
     rw [hn', bind_ok, i32_add_eq _ 2#i32 b hbv (by scalar_tac) (by scalar_tac)]
     simp
@@ -587,7 +588,7 @@ theorem scan_dot_steps (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : 
   · by_cases hf : leadFits k ys i
     · right
       rcases Nat.lt_or_eq_of_le hk with hk6 | rfl
-      · obtain ⟨n', c', b, ys', hn, hc, hb, hw'⟩ := lead_dot kLead i hk6 hw hh hf
+      · obtain ⟨n', c', b, ys', hn, hc, hb, hw', -⟩ := lead_dot kLead i hk6 hw hh hf
         exact ⟨(), (n', b), (), (c', b), hn, hc, trivial,
           Or.inl ⟨rfl, Or.inl ⟨k + 1, ys', hk6, hb, hw'⟩⟩⟩
       · obtain ⟨n', c', b, hn, hc, hb, hm'⟩ := lead_last kLead kStep i hw (by simpa using hh) hf
@@ -626,5 +627,130 @@ theorem scan_end_saves (kTail : KaniScanTail) {line s t} (he : ScanEnd line s t)
   have hs := tail_saves kTail hr
   rw [ht, WP.spec_ok] at hs
   exact hs
+
+/-! ### The scan on OAM's Ys
+
+The netlist's line gives its scan the Ys of its copy of OAM (`ysAt`), and
+OAM is not written in the scan: each window is given one sprite's Y, the
+lead-in the Ys of sprites 39 and 0 to 2. Pinned to them (`ScanRelY`), the
+scan's dot always steps: the Ys fit each window by construction, and the
+known difference (`ScanDotK`) does not arise. -/
+
+open ceres_core.oam_ys (yAt spriteOf)
+
+/-- OAM's Ys as the lead-in takes them: sprite 39's (OAM's address still the
+last line's last index), then sprites 0 to 2's. -/
+def pinYs (Y : Std.Array U8 40#usize) : LeadYs := ⟨Y.val[39]!, Y.val[0]!, Y.val[1]!, Y.val[2]!⟩
+
+/-- Window `j`'s Y: sprite `j + 1`'s, sprite 39's from window 38 on. -/
+def winY (Y : Std.Array U8 40#usize) (j : U8) : U8 := Y.val[min 39 (j.val + 1)]!
+
+/-- The Ys OAM gives the scan's dot from `h`. -/
+def ysAt (Y : Std.Array U8 40#usize) (h : I32) : ScanIn := (yAt Y h.val, yAt Y (h.val + 1))
+
+/-- The scan's relation with OAM's Ys `Y`: `ScanRel`'s, each window given
+its sprite's Y and the lead-in its sprites'. -/
+def ScanRelY (Y : Std.Array U8 40#usize) (line : Line) (s : NetSide × I32)
+    (t : CeresSide × I32) : Prop :=
+  s.2 = t.2 ∧
+    ((∃ k : Nat, k ≤ 6 ∧ s.2.val = 2 * (k : Int) - 7 ∧ LeadW line k s.1 t.1 (pinYs Y)) ∨
+      (∃ j, s.2.val = 4 * (j.val : Int) - 1 ∧ Mid1 line j s.1 t.1 (winY Y j)) ∨
+      (∃ j, s.2.val = 4 * (j.val : Int) + 1 ∧ Mid3 line j s.1 t.1 (winY Y j)))
+
+theorem ScanRelY.rel {Y line s t} (h : ScanRelY Y line s t) : ScanRel line s t := by
+  obtain ⟨hh, h⟩ := h
+  refine ⟨hh, ?_⟩
+  rcases h with ⟨k, hk, hs, hw⟩ | ⟨j, hs, hm⟩ | ⟨j, hs, hm⟩
+  · exact Or.inl ⟨k, pinYs Y, hk, hs, hw⟩
+  · exact Or.inr (Or.inl ⟨j, winY Y j, hs, hm⟩)
+  · exact Or.inr (Or.inr ⟨j, winY Y j, hs, hm⟩)
+
+/-- In a window `j` (its edges `4j - 2` to `4j + 1`), OAM gives sprite
+`j + 1`'s Y, up to 39. -/
+theorem spriteOf_win {h : Int} {j : Nat} (hlo : 4 * (j : Int) - 2 ≤ h) (hhi : h ≤ 4 * (j : Int) + 1)
+    (hj : 1 ≤ j) : spriteOf h = min 39 (j + 1) := by
+  unfold spriteOf
+  have hq : (h + 6) / 4 = ((j + 1 : Nat) : Int) := by omega
+  split
+  · omega
+  · rw [hq, Int.toNat_natCast]
+
+theorem yAt_win {Y : Std.Array U8 40#usize} {h : Int} {j : U8} (hlo : 4 * (j.val : Int) - 2 ≤ h)
+    (hhi : h ≤ 4 * (j.val : Int) + 1) (hj : 1 ≤ j.val) : yAt Y h = winY Y j := by
+  unfold yAt winY
+  rw [spriteOf_win hlo hhi hj]
+
+/-- The lead-in's dots `k` (from `2k - 7`) are given its Ys. -/
+theorem lead_pinned {Y : Std.Array U8 40#usize} {k : Nat} {h : I32} (hk : k < 6)
+    (hh : h.val = 2 * (k : Int) - 7) :
+    leadFits k (pinYs Y) (ysAt Y h) ∧ ysNext k (pinYs Y) (ysAt Y h) = pinYs Y := by
+  unfold ysAt
+  rw [hh]
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ =>
+    refine ⟨?_, ?_⟩ <;> simp [leadFits, leadYs, ysNext, pinYs, yAt, spriteOf]
+
+/-- The scan's dot on OAM's Ys: from the pairs `ScanRelY` relates, it leaves
+them so related, or, at the scan's end, ended. -/
+-- @assumes scan-lead-in-agrees
+-- @assumes scan-step-agrees
+-- @assumes scan-tail-agrees
+theorem scan_dot_pinned (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)
+    (Y : Std.Array U8 40#usize) (line : Line) {n : NetSide} {c : CeresSide} {h : I32}
+    (hr : ScanRelY Y line (n, h) (c, h)) :
+    ∃ n' c' b, netScan line (n, h) (ysAt Y h) = ok ((), (n', b)) ∧
+      cerScan line (c, h) (ysAt Y h) = ok ((), (c', b)) ∧
+      (ScanRelY Y line (n', b) (c', b) ∨ ScanEnd line (n', b) (c', b)) := by
+  obtain ⟨-, hr⟩ := hr
+  simp only at hr
+  rcases hr with ⟨k, hk, hh, hw⟩ | ⟨j, hh, hm⟩ | ⟨j, hh, hm⟩
+  · rcases Nat.lt_or_eq_of_le hk with hk6 | rfl
+    · obtain ⟨hf, hy⟩ := lead_pinned (Y := Y) hk6 hh
+      obtain ⟨n', c', b, ys', hn, hc, hb, hw', hys⟩ := lead_dot kLead (ysAt Y h) hk6 hw hh hf
+      rw [hys, hy] at hw'
+      exact ⟨n', c', b, hn, hc, Or.inl ⟨rfl, Or.inl ⟨k + 1, hk6, hb, hw'⟩⟩⟩
+    · have hh5 : h.val = 5 := by simpa using hh
+      have hf : (ysAt Y h).1 = (pinYs Y).y2 := by
+        simp [ysAt, hh5, pinYs, yAt, spriteOf]
+      obtain ⟨n', c', b, hn, hc, hb, hm'⟩ := lead_last kLead kStep (ysAt Y h) hw (by simpa using hh) hf
+      have h2 : (ysAt Y h).2 = winY Y 2#u8 := by
+        simp [ysAt, hh5, winY, yAt, spriteOf]
+      rw [h2] at hm'
+      exact ⟨n', c', b, hn, hc, Or.inl ⟨rfl, Or.inr (Or.inl ⟨2#u8, by simp [hb], hm'⟩)⟩⟩
+  · have hj := anchor_range hm.choose_spec.choose_spec.1
+    have hi : ysAt Y h = (winY Y j, winY Y j) := by
+      unfold ysAt
+      rw [yAt_win (j := j) (by omega) (by omega) (by omega),
+        yAt_win (j := j) (by omega) (by omega) (by omega)]
+    rw [hi]
+    obtain ⟨n', c', b, hn, hc, rfl, hb, hm'⟩ := mid1_dot kStep kTail hm hh
+    exact ⟨n', c', b, hn, hc, Or.inl ⟨rfl, Or.inr (Or.inr ⟨j, hb, hm'⟩)⟩⟩
+  · have hj := anchor_range hm.choose_spec.choose_spec.choose_spec.1
+    have h1 : (ysAt Y h).1 = winY Y j := yAt_win (j := j) (by omega) (by omega) (by omega)
+    have h2 : 38 ≤ j.val → (ysAt Y h).2 = winY Y j := by
+      intro h38
+      unfold ysAt winY yAt
+      rw [show spriteOf (h.val + 1) = 39 by unfold spriteOf; split <;> omega,
+        show min 39 (j.val + 1) = 39 by omega]
+    have hi : ysAt Y h = (winY Y j, (ysAt Y h).2) := by rw [← h1]
+    rw [hi]
+    obtain ⟨n', c', b, hn, hc, hb, hnext⟩ := mid3_dot kStep kTail hm hh (ysAt Y h).2
+      (fun h38 => h2 h38)
+    refine ⟨n', c', b, hn, hc, ?_⟩
+    rcases hnext with ⟨j'', hj'', hm'⟩ | ⟨h40, he⟩
+    · have h3 : (ysAt Y h).2 = winY Y j'' := by
+        have hv : h.val + 1 = 4 * (j''.val : Int) - 2 := by omega
+        exact yAt_win (j := j'') (by omega) (by omega) (by omega)
+      rw [h3] at hm'
+      exact Or.inl ⟨rfl, Or.inr (Or.inl ⟨j'', by rw [hb, hj'']; push_cast; ring, hm'⟩)⟩
+    · exact Or.inr ⟨rfl, by rw [hb, h40]; rfl, he⟩
+
+/-- The scan's start on OAM's Ys: from the line's end, at half dot `-7`. -/
+theorem scan_starts_pinned {count ns latches held line n0 c0} {h : I32} (Y : Std.Array U8 40#usize)
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns latches = ok n0) (hce : ceres_at_line_end held = ok c0)
+    (hh : h.val = -7) : ScanRelY Y line (n0, h) (c0, h) :=
+  ⟨rfl, Or.inl ⟨0, by omega, by simp [hh], count, ns, latches, held, n0, c0, hc, hl, hn, hce, rfl,
+    rfl⟩⟩
 
 end ceres_core.scan

@@ -112,6 +112,18 @@ info: 'ceres_core.scan.scan_dot_steps' depends on axioms: [propext, Classical.ch
 #print axioms ceres_core.scan.scan_dot_steps
 
 /--
+info: 'ceres_core.scan.scan_dot_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.scan.scan_dot_pinned
+
+/--
+info: 'ceres_core.scan.scan_starts_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.scan.scan_starts_pinned
+
+/--
 info: 'ceres_core.scan.scan_end_saves' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

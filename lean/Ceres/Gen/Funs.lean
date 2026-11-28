@@ -22611,8 +22611,45 @@ def ppu.display.glue.drawn_rest_agrees
   let b1 ← ppu.display.glue.keeps dmg3 was k
   ok ((((¬ runs) && next) && b) && b1, dmg3)
 
+/-- [ceres_core::ppu::display::glue::scan::model_reads_oam]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 260:0-277:1 -/
+def ppu.display.glue.scan.model_reads_oam
+  (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
+  (ints : interrupts.Interrupts) :
+  Result Bool
+  := do
+  let b ← ppu.display.glue.scan.scan_at dmg c h
+  if b
+  then
+    let i ← h + 4#i32
+    let i1 ← i % 4#i32
+    if i1 != 1#i32
+    then ok true
+    else
+      let i2 ← h + 3#i32
+      let i3 ← i2 / 4#i32
+      let i4 ← lift (IScalar.hcast .U8 i3)
+      let i5 ← i4 * 4#u8
+      let y ← ppu.display.glue.oam_byte dmg i5
+      let line ← ppu.display.glue.scan.line_of dmg
+      let p ←
+        if h <= 151#i32
+        then
+          do
+          let (_, dmg1, _) ← ppu.display.Ppu.unit_start dmg ints
+          ok dmg1
+        else ok dmg
+      let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref p
+      let i6 ← lift (core.convert.num.FromU16U8.from p.pace.objs.index)
+      let i7 ← i6 * ppu.oam.Oam.ENTRY_SIZE
+      let i8 ← i7 + ppu.oam.Oam.ENTRY_Y
+      let read ← ppu.display.objects.PpuCore.oam_read pc i8
+      let after ← ppu.display.glue.scan.line_of p
+      ok (((read = y) && (after.ly = line.ly)) && (after.tall = line.tall))
+  else ok true
+
 /-- [ceres_core::ppu::display::glue::scan::scan_start_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 252:0-254:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 281:0-283:1 -/
 def ppu.display.glue.scan.scan_start_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -22621,7 +22658,7 @@ def ppu.display.glue.scan.scan_start_from
   ok (b && (h <= 151#i32))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 274:0-282:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 303:0-311:1 -/
 def ppu.display.glue.scan.scan_machine_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -22640,7 +22677,7 @@ def ppu.display.glue.scan.scan_machine_from
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::scan_start_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 258:0-271:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 287:0-300:1 -/
 def ppu.display.glue.scan.scan_start_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8) :
@@ -22653,7 +22690,7 @@ def ppu.display.glue.scan.scan_start_agrees
   ok ((runs && b) && b1, dmg1)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 314:0-322:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 343:0-351:1 -/
 def ppu.display.glue.scan.scan_rest_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32) :
   Result Bool
@@ -22693,7 +22730,7 @@ def ppu.display.objects.relation.ceres_read
   ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::glue::scan::model_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 303:0-310:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 332:0-339:1 -/
 def ppu.display.glue.scan.model_dot
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result ppu.display.objects.relation.CeresSide
@@ -22712,7 +22749,7 @@ def ppu.display.glue.scan.model_dot
   else ok c
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 287:0-299:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 316:0-328:1 -/
 def ppu.display.glue.scan.scan_machine_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8) :
@@ -22727,7 +22764,7 @@ def ppu.display.glue.scan.scan_machine_agrees
   ok (b && b1, dmg1, c1)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 326:0-338:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 355:0-367:1 -/
 def ppu.display.glue.scan.scan_rest_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8) :
@@ -22742,7 +22779,7 @@ def ppu.display.glue.scan.scan_rest_agrees
   ok (((¬ runs) && b) && b1, dmg3)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 344:0-372:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 373:0-401:1 -/
 def ppu.display.glue.scan.tail_pace
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -22865,7 +22902,7 @@ def ppu.display.glue.scan.tail_pace
     (pc.d.oam_latches.y = c.latches.y)) && no_size_change) && b)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 375:0-383:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 404:0-412:1 -/
 def ppu.display.glue.scan.tail_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -22883,7 +22920,7 @@ def ppu.display.glue.scan.tail_at
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::mode3_start_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 388:0-393:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 417:0-422:1 -/
 def ppu.display.glue.scan.mode3_start_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) :
   Result Bool
@@ -22898,7 +22935,7 @@ def ppu.display.glue.scan.mode3_start_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 397:0-403:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 426:0-432:1 -/
 def ppu.display.glue.scan.tail_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -22910,7 +22947,7 @@ def ppu.display.glue.scan.tail_from
        else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 408:0-425:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 437:0-454:1 -/
 def ppu.display.glue.scan.tail_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8) :

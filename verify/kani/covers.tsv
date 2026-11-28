@@ -167,6 +167,8 @@ ppu::display::glue::proofs::glue_machine_window	6246ab5f9e0b0a4d	ppu::display::g
 ppu::display::glue::proofs::glue_machine_window	6246ab5f9e0b0a4d	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	6246ab5f9e0b0a4d	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine	7dd2c87de992ecd0	ppu::display::glue::proofs::scan_machine_with	a read with room for one more	SATISFIED
+ppu::display::glue::proofs::glue_scan_model_reads	54ef494ed31f579a	ppu::display::glue::proofs::glue_scan_model_reads	a dot that reads	SATISFIED
+ppu::display::glue::proofs::glue_scan_model_reads	54ef494ed31f579a	ppu::display::glue::proofs::glue_scan_model_reads	the scan's last read	SATISFIED
 ppu::display::glue::proofs::glue_scan_rest	c5efe21042e9258b	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
 ppu::display::glue::proofs::glue_scan_start	6d07dcca5ca87f00	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
 ppu::display::glue::proofs::glue_scan_start	6d07dcca5ca87f00	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED

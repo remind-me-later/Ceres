@@ -85,6 +85,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::drawn_rest_agrees \
 	--start-from crate::ppu::display::glue::scan::scan_start_from \
 	--start-from crate::ppu::display::glue::scan::scan_start_agrees \
+	--start-from crate::ppu::display::glue::scan::model_reads_oam \
 	--start-from crate::ppu::display::glue::scan::scan_machine_from \
 	--start-from crate::ppu::display::glue::scan::scan_machine_agrees \
 	--start-from crate::ppu::display::glue::scan::scan_rest_from \

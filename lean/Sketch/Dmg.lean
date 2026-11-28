@@ -277,10 +277,12 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     its last edge, `162` (`ScanEnd`, where the netlist's slots hold ceres's
     first ten sprites). What stands for it (`ScanInLine`): the line's state
     as the scan's blocks for the line being scanned (`hN`, `hC`, `hFrame`,
-    the get-put laws), ceres's model stepping on the netlist's Ys (ceres's
-    OAM giving its PPU another Y a known difference of the instance's,
-    standing for the memory's relation, `hMem`), and the known
-    difference, OAM giving a dot a Y other than its window's (`hK`).
+    the get-put laws), ceres's model stepping on the netlist's Ys, which
+    the line reads from its copy of OAM (`oamY`, `hIn`: the scan's
+    relation pinned to it, `ScanRelY`, so OAM never gives a dot a Y other
+    than its window's). The instance proves ceres's model reads the same
+    Ys (`DmgLineInst.lean`'s `scan_model_eq`, the line's OAM holding
+    ceres's, `OamXY`).
   - `scan` into `start`: `hEnd` in `ScanInLine`, the store's mapping onto
     mode 3's loop, ceres's objects (`Starting`), given the pipeline as
     `before_start` has it and the store's slots holding the X of the
@@ -367,10 +369,14 @@ Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`, `KaniSeq`,
     empty.
     The one claim it takes as it is is the store's mapping onto mode 3's
     loop at its start (`StartMap`, `mapping-mode3-start`, measured). Its
-    dot input is the netlist's line's (OAM's Ys, the inputs render takes,
-    the mixer's SCX); ceres's dot takes the mixer's SCX alone, and its
-    model reading a Y other than the netlist's is a known difference
-    (`KDot`), which stands for `hMem`. `dmg_agrees_line` is `dmg_agrees`
+    dot input is the netlist's line's (a slot for the CPU's OAM access,
+    the inputs render takes, the mixer's SCX); the line holds all of OAM
+    as it holds OAM's X (`NetLine`'s `oamX`, `oamY`), and its scan reads
+    the Ys from it. Ceres's dot takes the mixer's SCX alone; its OAM is
+    the line's (`OamXY`), so its model reads the line's Ys
+    (`scan_model_eq`); the known differences are mode 3's (`KDot`).
+    OAM is kept by the line's dots; the CPU's and DMA's accesses entering
+    the line as dot inputs are next. `dmg_agrees_line` is `dmg_agrees`
     on those two lines, `hPhase` discharged.
     `dmg_agrees_lcd` (`DmgLcd.lean`) is it with the LCD's switch.
   - The pixel each dot gives: nothing compares the colours (the background's

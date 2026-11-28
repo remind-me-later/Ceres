@@ -214,6 +214,18 @@ info: 'ceres_core.sketch.dmg.line.scan_yk_reads' depends on axioms: [propext, Cl
 #print axioms ceres_core.sketch.dmg.line.scan_yk_reads
 
 /--
+info: 'ceres_core.sketch.dmg.line.cer_model_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.cer_model_reads
+
+/--
+info: 'ceres_core.sketch.dmg.line.scan_model_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.scan_model_eq
+
+/--
 info: 'ceres_core.sketch.dmg.line.dmg_agrees_line' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

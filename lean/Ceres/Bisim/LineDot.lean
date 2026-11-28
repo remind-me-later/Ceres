@@ -1,4 +1,5 @@
 import Ceres.Bisim.Store
+import Ceres.Bisim.OamYs
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.Length
 import Ceres.Bisim.Rest
@@ -329,10 +330,17 @@ structure NetLine where
   odd : ceres_netlist.oam.NetOamLatches
   line : ppu.display.objects.relation.Line
   oamX : Std.Array U8 40#usize
+  oamY : Std.Array U8 40#usize
 
-/-- The line's dot's input: the Ys OAM gives the scan at the two edges, the
-inputs render takes that the scan does not drive, and the mixer's SCX
-(ceres's, which the netlist's dot does not read). -/
+/-- The Ys OAM gives the line's dot from `n.h`: its two edges', the line's
+own. -/
+def ysOf (n : NetLine) : U8 × U8 := 
+  (ceres_core.oam_ys.yAt n.oamY n.h.val, ceres_core.oam_ys.yAt n.oamY (n.h.val + 1))
+
+/-- The line's dot's input: a slot the CPU's OAM access will take (the
+Ys OAM gives the scan are the line's own now, `ysOf`), the inputs render
+takes that the scan does not drive, and the mixer's SCX (ceres's, which the
+netlist's dot does not read). -/
 abbrev LineIn := (U8 × U8) × ((Free × Free) × U8)
 
 /-- The next line's LY: one more, back to 0 after line 153. -/
@@ -367,14 +375,14 @@ whether mode 3 stopped in it: its stop risen at the second edge, the mode 3
 latch (XYMU) set past the first (in HBlank the stop pulses for a sprite at
 X 167, the latch fallen by then: at HBlank's first edge, `end_agrees`). -/
 def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
-  let n1 ← ppu.display.objects.relation.net_edge n.side n.h n.line i.1.1
+  let n1 ← ppu.display.objects.relation.net_edge n.side n.h n.line (ysOf n).1
   let e1 ← ceres_core.rest.outInputs n1.scan n.h i.2.1.1
   let p1 ← NetPipeline.edge n.pipe e1
   let s1 ← NetPipeline.stop_mode3 p1
   let x1 ← ppu.display.objects.relation.x_of n.oamX n1.scan.index
   let r1 ← ppu.display.objects.relation.store_edge p1.xs n.odd n1 n.h n.line x1
   let a ← n.h + 1#i32
-  let n2 ← ppu.display.objects.relation.net_edge n1 a n.line i.1.2
+  let n2 ← ppu.display.objects.relation.net_edge n1 a n.line (ysOf n).2
   let e2 ← ceres_core.rest.outInputs n2.scan a i.2.1.2
   let p2 ← NetPipeline.edge { p1 with xs := r1.1 } e2
   let s2 ← NetPipeline.stop_mode3 p2
@@ -388,7 +396,7 @@ def lineDot (n : NetLine) (i : LineIn) : Result (Bool × NetLine) := do
 the line's end the next line's (`endLine`). -/
 theorem lineDot_store {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o, n')) :
     ∃ m, n' = endLine m ∧
-    ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
+    ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (ysOf n, i.2.1) =
       ok ((), (((m.side, m.h), m.pipe), m.odd)) ∧ m.line = n.line ∧ m.oamX = n.oamX := by
   unfold lineDot at h
   obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
@@ -414,11 +422,11 @@ line and OAM's Xs kept; where it ends mode 3, the pipeline's first edge
 left the latch (XYMU) set and the pixel counter is at the stop's. -/
 -- @assumes transcription-net-line
 theorem lineDot_of_store {n : NetLine} {i : LineIn} {s}
-    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
+    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (ysOf n, i.2.1) =
       ok ((), s)) :
     ∃ o, lineDot n i =
         ok (o, endLine { n with side := s.1.1.1, h := s.1.1.2, pipe := s.1.2, odd := s.2 }) ∧
-      (o = true → ∃ n1 e1 p1, ppu.display.objects.relation.net_edge n.side n.h n.line i.1.1 =
+      (o = true → ∃ n1 e1 p1, ppu.display.objects.relation.net_edge n.side n.h n.line (ysOf n).1 =
           ok n1 ∧ ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 ∧
         NetPipeline.edge n.pipe e1 = ok p1 ∧ p1.mode3 = true ∧
         s.1.2.px = ceres_netlist.render_edge.STOP_PX) := by
@@ -460,10 +468,10 @@ kept. -/
 theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
-    (hf : ceres_core.mode3.netFed (n.pipe, (n.line, (n.side.scan, n.h))) (i.2.2, (i.2.1, i.1)) =
+    (hf : ceres_core.mode3.netFed (n.pipe, (n.line, (n.side.scan, n.h))) (i.2.2, (i.2.1, ysOf n)) =
       ok (o, s)) :
     ∃ e q1 side' odd', ceres_core.mode3.fedEdges (n.line, (n.side.scan, n.h))
-        (i.2.2, (i.2.1, i.1)) = ok (e, (s.2.2.1, s.2.2.2)) ∧ NetPipeline.edge n.pipe e.1 = ok q1 ∧
+        (i.2.2, (i.2.1, ysOf n)) = ok (e, (s.2.2.1, s.2.2.2)) ∧ NetPipeline.edge n.pipe e.1 = ok q1 ∧
       lineDot n i = ok (q1.mode3 && !o.1 && o.2,
         { n with side := side', h := s.2.2.2, pipe := s.1, odd := odd' }) ∧
       side'.scan = s.2.2.1 ∧ side'.slots = n.side.slots ∧ s.2.1 = n.line ∧
@@ -489,24 +497,24 @@ theorem lineDot_fed (kE : KaniScanEnded) {n : NetLine} {i : LineIn} {o s}
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
   have hav := ceres_core.mode3.i32_add_val ha
   obtain ⟨s1', -, hs1', hend1, -⟩ :=
-    ended_edge (line := n.line) kE i.1.1 he (Or.inl hlo) (by omega) i.2.1.1
+    ended_edge (line := n.line) kE (ysOf n).1 he (Or.inl hlo) (by omega) i.2.1.1
   rw [hs1] at hs1'
   obtain rfl := Result.ok_injective hs1'
-  obtain ⟨t2', -, ht2', hend2, -⟩ := ended_edge (line := n.line) (h := a) kE i.1.2 hend1
+  obtain ⟨t2', -, ht2', hend2, -⟩ := ended_edge (line := n.line) (h := a) kE (ysOf n).2 hend1
     (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
   rw [ht2] at ht2'
   obtain rfl := Result.ok_injective ht2'
   have hr1 : -8 ≤ n.h.val ∧ n.h.val ≤ 1000 := ⟨by omega, by omega⟩
   have hr2 : -8 ≤ a.val ∧ a.val ≤ 1000 := by simp at hav; constructor <;> omega
   obtain ⟨nol1, i1, hn1, hsc1⟩ :=
-    net_edge_idle (y := i.1.1) (ended_ceno he) hr1 hs1 (ended_ceno hend1)
+    net_edge_idle (y := (ysOf n).1) (ended_ceno he) hr1 hs1 (ended_ceno hend1)
   obtain ⟨x1, hx1⟩ := x_of_ok n.oamX s1.index
   obtain ⟨odd1, hodd1⟩ := store_edge_idle (xs := q1.xs) (odd := n.odd)
     (net := { n.side with scan := s1, latches := nol1, scanned := i1 }) (line := n.line) x1
     (ended_ceno hend1) hr1
   obtain ⟨nol2, i2, hn2, hsc2⟩ :=
     net_edge_idle (side := { n.side with scan := s1, latches := nol1, scanned := i1 })
-      (y := i.1.2) (ended_ceno hend1) hr2 ht2 (ended_ceno hend2)
+      (y := (ysOf n).2) (ended_ceno hend1) hr2 ht2 (ended_ceno hend2)
   obtain ⟨x2, hx2⟩ := x_of_ok n.oamX t2.index
   obtain ⟨odd2, hodd2⟩ := store_edge_idle (xs := q2.xs) (odd := odd1)
     (net := { n.side with scan := t2, latches := nol2, scanned := i2 }) (line := n.line) x2
@@ -619,7 +627,7 @@ theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
       (n.side.scanned = 39#u8 → side'.scanned = 39#u8) := by
   obtain ⟨⟨s2, b⟩, p2⟩ := r
   obtain ⟨side', odd', hst, hsc, hsl, hscn⟩ :=
-    lineStore_idle (oamX := n.oamX) (odd := n.odd) (ys := i.1) kE he hlo hhi hid
+    lineStore_idle (oamX := n.oamX) (odd := n.odd) (ys := ysOf n) kE he hlo hhi hid
   obtain ⟨o, hd, ho⟩ := lineDot_of_store (n := n) (i := i) hst
   refine ⟨side', odd', ?_, hsc, hsl, hscn⟩
   suffices o = false by subst this; exact hd
@@ -627,9 +635,9 @@ theorem lineDot_hblank (kE : KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
   · rfl
   obtain ⟨n1, e1, p1, hn1, he1, hp1, hm, -⟩ := ho rfl
   have hlo8 : -8 ≤ n.h.val := by rcases hlo with h1 | h1 <;> omega
-  obtain ⟨s1, e, hs1, hend1, hoi, hie, hce⟩ := ended_edge (line := n.line) kE i.1.1 he hlo
+  obtain ⟨s1, e, hs1, hend1, hoi, hie, hce⟩ := ended_edge (line := n.line) kE (ysOf n).1 he hlo
     (by omega) i.2.1.1
-  obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := i.1.1) (ended_ceno he) ⟨by omega, by omega⟩ hs1
+  obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := (ysOf n).1) (ended_ceno he) ⟨by omega, by omega⟩ hs1
     (ended_ceno hend1)
   rw [hn1] at hn1'
   obtain rfl := Result.ok_injective hn1'
@@ -674,7 +682,7 @@ dot ends nothing (the pixel counter cleared, the stop does not rise), its
 state `lineStore`'s. -/
 -- @assumes transcription-net-line
 theorem lineDot_scan {n : NetLine} {i : LineIn} {s}
-    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (i.1, i.2.1) =
+    (h : ceres_core.rest.lineStore n.line n.oamX (((n.side, n.h), n.pipe), n.odd) (ysOf n, i.2.1) =
       ok ((), s))
     (hp : ceres_core.rest.PipeAt (s.1.2, s.1.1.2)) (hlo : -5 ≤ s.1.1.2.val)
     (hhi : s.1.1.2.val ≤ 163) :

@@ -74,20 +74,22 @@ theorem idleOf_setIdle (n : NetLine) (x : Line × ((NetScan × I32) × NetPipeli
   rw [setIdle, endLine_of_ne (by simp only; omega)]
   rfl
 
-/-- What the scan takes of the dot's input: OAM's Ys at the two edges. -/
-def scanYs (i : LineIn) : ceres_core.scan.ScanIn := i.1
+/-- What the scan takes at the line's dot: OAM's Ys at the two edges, the
+line's own (`ysOf`). -/
+def scanYs (n : NetLine) : ceres_core.scan.ScanIn := ysOf n
 
 /-- The inputs render takes that the scan does not drive. -/
 def freeOf (i : LineIn) : ceres_core.ppu.display.background.relation.rest.Free ×
     ceres_core.ppu.display.background.relation.rest.Free := i.2.1
 
-/-- What mode 3's fed dot takes: the mixer's SCX, the free inputs, the Ys. -/
-def fedIn (i : LineIn) : ceres_core.mode3.FedIn := (i.2.2, (i.2.1, i.1))
+/-- What mode 3's fed dot takes: the mixer's SCX, the free inputs, the line's
+Ys. -/
+def fedIn (n : NetLine) (i : LineIn) : ceres_core.mode3.FedIn := (i.2.2, (i.2.1, ysOf n))
 
-/-- What HBlank's dot takes: the Ys (which the ended scan ignores) and the
-free inputs. -/
-def idleIn (i : LineIn) : (U8 × U8) × (ceres_core.ppu.display.background.relation.rest.Free ×
-    ceres_core.ppu.display.background.relation.rest.Free) := (i.1, i.2.1)
+/-- What HBlank's dot takes: the line's Ys (which the ended scan ignores) and
+the free inputs. -/
+def idleIn (n : NetLine) (i : LineIn) : (U8 × U8) × (ceres_core.ppu.display.background.relation.rest.Free ×
+    ceres_core.ppu.display.background.relation.rest.Free) := (ysOf n, i.2.1)
 
 /-- Mode 3's output from its fed dot's stops: the stop risen at the second
 edge, not at the first. -/
@@ -134,7 +136,7 @@ through and leaves the pipeline as `pipe_at` has it, the line's dot is
 theorem scan_dot_line {n : NetLine} {i : LineIn} {t r}
     (hs : ceres_core.scan.ScanRel n.line (scanSide n) t)
     (hl : ceres_core.rest.lineStore n.line n.oamX ((scanSide n, pipeOf n), oddOf n)
-      (scanYs i, freeOf i) = ok ((), r))
+      (scanYs n, freeOf i) = ok ((), r))
     (hp : ceres_core.rest.PipeAt (r.1.2, r.1.1.2)) :
     lineDot n i = ok (false, setOdd (setPipe (setScanSide n r.1.1) r.1.2) r.2) := by
   have hr := ceres_core.rest.scan_rel_range hs
@@ -166,7 +168,7 @@ theorem mode3_start_line (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i :
     {l j o s p t}
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true) (hlo : 163 ≤ n.h.val)
     (h167 : n.h.val ≤ 167)
-    (hf : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
+    (hf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s))
     (hc : ceres_core.mode3.cerStart l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by
   obtain ⟨e, q1, side', odd', -, -, hd, hsc, -, hl, -⟩ :=
@@ -193,8 +195,8 @@ theorem mode3_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.r
     (hr : ppu.display.background.relation.related l n.pipe g = ok true)
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 901)
-    (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn i) j)
-    (hf : ceres_core.mode3.netFed (fedOf n) (fedIn i) = ok (o, s))
+    (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j)
+    (hf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s))
     (hc : ceres_core.mode3.cerStep l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by
   obtain ⟨e, q1, side', odd', he', hq, hd, hsc, -, hl, -⟩ :=
@@ -213,7 +215,7 @@ theorem hblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {r}
     (hp : ceres_core.rest.HRest (idleOf n).2.2)
     (hs : ceres_core.rest.ScanIdle ((idleOf n).1, (idleOf n).2.1))
-    (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r)) :
+    (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r)) :
     lineDot n i = ok (false, setIdle (lineRest n i) ((idleOf n).1, r)) := by
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
   obtain ⟨side', odd', hd, hsc, -, -⟩ :=
@@ -235,7 +237,7 @@ theorem vblank_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {i : LineIn} {r}
     (hp : ceres_core.rest.HRest (idleOf n).2.2)
     (hs : VIdle ((idleOf n).1, (idleOf n).2.1))
-    (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn i) = ok ((), r)) :
+    (hid : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r)) :
     lineDot n i = ok (false, setIdle (lineRest n i) ((idleOf n).1, r)) := by
   have hat := hs.ended_at
   obtain ⟨he, hodd, hhi, -⟩ := hs

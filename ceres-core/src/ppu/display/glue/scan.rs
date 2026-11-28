@@ -56,7 +56,7 @@ use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
         background::relation::{LAST_WX, length},
-        glue::{dot_done, first_dot, keeps, kept_of},
+        glue::{dot_done, first_dot, keeps, kept_of, oam_byte},
         objects::relation::{CeresSide, Line, ceres_read},
         pos,
     },
@@ -245,6 +245,35 @@ pub(crate) fn scan_at(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         return false;
     }
     scan_pace(dmg, c, h) & timing_at(dmg, h) & !dmg.d.half_dot
+}
+
+/// At a read dot of the scan (`h` 1 mod 4), ceres's model reads OAM's Y of
+/// sprite `(h + 3) / 4`, the search's index, as OAM held it at the dot's
+/// start: where `model_dot` reads the PPU, after the dot's first unit (at
+/// `153`, the scan's last read, before it, as Lean's `cerModel` takes it),
+/// that is the byte its read takes, on the line it drew.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "from -3 to 153 (`scan_at`), `(h + 3) / 4` is 0 to 39"
+)]
+pub(crate) fn model_reads_oam(dmg: Ppu, c: &CeresSide, h: i32, mut ints: Interrupts) -> bool {
+    if !scan_at(&dmg, c, h) {
+        return true;
+    }
+    // A read dot, as `model_dot` tells it.
+    if (h + 4) % 4 != 1 {
+        return true;
+    }
+    let y = oam_byte(&dmg, ((h + 3) / 4) as u8 * 4);
+    let line = line_of(&dmg);
+    let mut p = dmg;
+    if h <= 151 {
+        _ = p.unit_start(&mut ints);
+    }
+    let read = p.oam_read(u16::from(p.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
+    let after = line_of(&p);
+    (read == y) & (after.ly == line.ly) & (after.tall == line.tall)
 }
 
 /// What a dot's first unit starts from: a dot's start, the model reading
