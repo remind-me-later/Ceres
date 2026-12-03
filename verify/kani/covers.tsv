@@ -1,11 +1,11 @@
 # Kani's covers, written by verify/kani/kani.sh: the harness, the hash of its
 # program (as results.tsv has it), the cover's function and description, and
 # its status in the harness (see kani.sh).
-interrupts::bisim::if_reads_before_the_last_dot	135ec31582fdde3e	interrupts::bisim::if_reads_before_the_last_dot	an entry beside a rise at the last edge	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	a rise in H survives the write	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
+interrupts::bisim::if_reads_before_the_last_dot	bd6be1b65fb8804e	interrupts::bisim::if_reads_before_the_last_dot	an acknowledge beside a rise at the last edge	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	0321265a168b1052	interrupts::relation::step_agrees	a rise in H survives the write	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	0321265a168b1052	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	0321265a168b1052	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	0321265a168b1052	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
 memory::bisim::netlist_bus_side	54deec8aedbe1f24	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
 memory::bisim::netlist_bus_side	54deec8aedbe1f24	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
 memory::bisim::netlist_bus_side	54deec8aedbe1f24	memory::bisim::netlist_bus_side	a vector is the cartridge's once the boot ROM is unmapped	SATISFIED
@@ -287,9 +287,9 @@ sm83::bisim::interrupts::netlist_sm83_halted_from_halt	b0fe31f6d2100966	sm83::bi
 sm83::bisim::interrupts::netlist_sm83_halted_from_halt	b0fe31f6d2100966	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_interrupt_entry	fdafe571fa046085	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_wake	33edac6b8d30eecf	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
-timer_if::bisim::netlist_timer_and_if	db9a31fa262b2343	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
-timer_if::bisim::netlist_timer_and_if	db9a31fa262b2343	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the entry takes it	SATISFIED
-timer_if::bisim::netlist_timer_and_if	db9a31fa262b2343	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
+timer_if::bisim::netlist_timer_and_if	fabbb31d1d6e0bc9	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
+timer_if::bisim::netlist_timer_and_if	fabbb31d1d6e0bc9	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
+timer_if::bisim::netlist_timer_and_if	fabbb31d1d6e0bc9	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
 timing::bisim::netlist_timer_bisimulation	1bc3105cb5fd3f83	timing::relation::step_agrees	DIV write then interrupt	SATISFIED
 timing::bisim::netlist_timer_bisimulation	1bc3105cb5fd3f83	timing::relation::step_agrees	TAC write then interrupt	SATISFIED
 timing::bisim::netlist_timer_bisimulation	1bc3105cb5fd3f83	timing::relation::step_agrees	TIMA write ignored	SATISFIED

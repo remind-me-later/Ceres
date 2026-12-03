@@ -21,12 +21,12 @@ abbrev CeresDma := memory.dma.relation.CeresDma
 
 /-- The netlist's M-cycle: a read of FF46, the OAM write, and the run
 before and after the A edge. -/
-def netDma (n : NetDma) (x : NetIn × ((Option Std.U8 × Bool) × (Option Std.U8 × Option Std.U8))) :
+def netDma (n : NetDma) (x : NetIn × ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))) :
     Result ((Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool) × NetDma) :=
   memory.dma.relation.net_m_cycle n x.1.dma
 
 /-- Ceres's M-cycle: what it shows (`CeresOut`). -/
-def ceresDma (c : CeresDma) (y : CeresIn × (Option Std.U8 × Option Std.U8 × Option Std.U8)) :
+def ceresDma (c : CeresDma) (y : CeresIn × (Option Std.U8 × Option Std.U8 × Std.U8)) :
     Result (memory.dma.relation.CeresOut × CeresDma) :=
   memory.dma.relation.ceres_m_cycle c y.1.dma
 
@@ -80,7 +80,7 @@ theorem dma_steps (kani : KaniDma) :
   exact hc
 
 /-- The timer, IF and the OAM DMA, as ceres runs them: from related states,
-every M-cycle gives the same timer read, IF read, interrupt taken, FF46
+every M-cycle gives the same timer read, IF read, IF as H ends, FF46
 read and OAM write, and the DMA's run and OAM blocking alike, unless it is
 one of the timer's known differences. -/
 -- @assumes timer-step-agrees

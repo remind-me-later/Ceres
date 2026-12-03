@@ -28,7 +28,7 @@ use crate::{
 };
 
 /// From any related pair, an M-cycle with any access to the timer or to IF
-/// gives the same reads and interrupt taken, and leaves the pair related.
+/// gives the same reads and IF as H ends, and leaves the pair related.
 // @assumes transcription-timer
 // @assumes transcription-if
 // @assumes mapping-m-cycle-at-e
@@ -75,9 +75,9 @@ fn netlist_timer_and_if() {
     if net_irq {
         net_rises[A] |= TIMER;
     }
-    let (net_if_read, net_taken) = net_if.m_cycle(if_access, net_rises);
+    let (net_if_read, net_mid) = net_if.m_cycle(if_access, net_rises);
 
-    let (ceres_timer_read, ceres_if_read, ceres_taken) = ceres_m_cycle_joint(
+    let (ceres_timer_read, ceres_if_read, ceres_mid) = ceres_m_cycle_joint(
         &mut clock,
         &mut host,
         timer_access,
@@ -91,7 +91,7 @@ fn netlist_timer_and_if() {
         "the timer's read differs"
     );
     assert!(net_if_read == ceres_if_read, "IF's read differs");
-    assert!(net_taken == ceres_taken, "the interrupt taken differs");
+    assert!(net_mid == ceres_mid, "IF as H ends differs");
     assert!(
         net_if.flags == host.ints().read_if() & crate::interrupts::INT_MASK,
         "IF parts"
@@ -103,8 +103,8 @@ fn netlist_timer_and_if() {
         "the timer's interrupt survives a write of IF that clears it"
     );
     kani::cover!(
-        net_irq && matches!(if_access, if_proof::Access::Entry) && net_taken == Some(TIMER),
-        "the timer's interrupt rises again as the entry takes it"
+        net_irq && matches!(if_access, if_proof::Access::Ack(TIMER)),
+        "the timer's interrupt rises again as the CPU acknowledges it"
     );
 }
 

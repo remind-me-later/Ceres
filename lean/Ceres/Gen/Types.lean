@@ -179,7 +179,7 @@ structure ceres_netlist.dma.NetDma where
   run : Bool
 
 /-- [ceres_netlist::interrupts::Access]
-    Source: 'ceres-netlist/src/interrupts.rs', lines 52:0-52:15
+    Source: 'ceres-netlist/src/interrupts.rs', lines 51:0-51:15
     Name pattern: [ceres_netlist::interrupts::Access]
     Visibility: public -/
 @[discriminant isize, rust_type "ceres_netlist::interrupts::Access"]
@@ -187,10 +187,10 @@ inductive ceres_netlist.interrupts.Access where
 | None : ceres_netlist.interrupts.Access
 | ReadIf : ceres_netlist.interrupts.Access
 | WriteIf : Std.U8 → ceres_netlist.interrupts.Access
-| Entry : ceres_netlist.interrupts.Access
+| Ack : Std.U8 → ceres_netlist.interrupts.Access
 
 /-- [ceres_netlist::interrupts::NetIf]
-    Source: 'ceres-netlist/src/interrupts.rs', lines 69:0-69:16
+    Source: 'ceres-netlist/src/interrupts.rs', lines 70:0-70:16
     Name pattern: [ceres_netlist::interrupts::NetIf]
     Visibility: public -/
 @[rust_type "ceres_netlist::interrupts::NetIf"]
@@ -1927,7 +1927,7 @@ inductive sm83.Reg8 where
 | A : sm83.Reg8
 
 /-- [ceres_core::timer_if::relation::JointHost]
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 36:0-39:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 40:0-43:1 -/
 structure timer_if.relation.JointHost where
   serial_div_mask : Std.U16
   ints : interrupts.Interrupts

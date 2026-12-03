@@ -83,29 +83,29 @@ def TimerK (n : NetTimer) (_ : CeresTimer) (i : NetIn) (_ : CeresIn) : Prop :=
   timing.relation.known_difference n i.timer = ok true
 
 /-! IF: its access, the other sources' rises, the STAT line's and the
-timer's interrupt; the read and the interrupt taken. -/
+timer's interrupt; the read and IF as H ends. -/
 
 def netIf (n : NetIf) (x : NetIn × (Option Std.U8 × Bool)) :
-    Result ((Option Std.U8 × Option Std.U8) × NetIf) :=
+    Result ((Option Std.U8 × Std.U8) × NetIf) :=
   interrupts.relation.net_step n x.1.ifAccess x.1.rises x.2.2 x.1.stat
 
 def ceresIf (c : CeresIf) (x : CeresIn × (Option Std.U8 × Option Std.U8 × Bool)) :
-    Result ((Option Std.U8 × Option Std.U8) × CeresIf) :=
+    Result ((Option Std.U8 × Std.U8) × CeresIf) :=
   interrupts.relation.ceres_step c x.1.ifAccess x.1.rises x.2.2.1 x.1.stat
 
 /-! Ceres's M-cycle of the two, as it runs them: the timer's read, IF's
-read and the interrupt taken. -/
+read and IF as H ends. -/
 
 def ceresJoint (s : CeresTimer × CeresIf) (j : CeresIn) :
-    Result ((Option Std.U8 × Option Std.U8 × Option Std.U8) × (CeresTimer × CeresIf)) := do
+    Result ((Option Std.U8 × Option Std.U8 × Std.U8) × (CeresTimer × CeresIf)) := do
   let host ← timer_if.relation.JointHost.new j.mask s.2
   let (o, c', h') ← timer_if.relation.ceres_m_cycle_joint s.1 host j.timer j.ifAccess j.rises j.stat
   ok (o, (c', h'.ints))
 
-/-- The pair's outputs alike: the timer's read, IF's read, the interrupt
-taken (the timer's interrupt itself goes into IF). -/
-def JointOut (o : (Option Std.U8 × Bool) × (Option Std.U8 × Option Std.U8))
-    (p : Option Std.U8 × Option Std.U8 × Option Std.U8) : Prop :=
+/-- The pair's outputs alike: the timer's read, IF's read, IF as H ends
+(the timer's interrupt itself goes into IF). -/
+def JointOut (o : (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))
+    (p : Option Std.U8 × Option Std.U8 × Std.U8) : Prop :=
   o.1.1 = p.1 ∧ o.2.1 = p.2.1 ∧ o.2.2 = p.2.2
 
 /-- What Kani proves. -/
@@ -212,22 +212,21 @@ theorem if_steps (kani : KaniIf) :
   obtain ⟨⟨⟨nr, nt⟩, n'⟩, hn, k⟩ := bind_eq_ok k
   obtain ⟨⟨⟨cr, ct⟩, c'⟩, hc, k⟩ := bind_eq_ok k
   obtain ⟨s1, hs1, k⟩ := bind_eq_ok k
-  obtain ⟨s2, hs2, k⟩ := bind_eq_ok k
   obtain ⟨r, hr', k⟩ := bind_eq_ok k
-  simp only [Result.ok.injEq, Bool.and_eq_true] at k
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at k
   obtain ⟨⟨e1, e2⟩, e3⟩ := k
   subst e1 e2 e3
-  refine ⟨(nr, nt), n', (cr, ct), c', hn, ?_, ?_, hr'⟩
+  refine ⟨(nr, nt), n', (cr, nt), c', hn, ?_, ?_, hr'⟩
   · simp only [ceresIf]
     rw [← ha, ← hr]
     exact hc
-  · rw [same_read_true hs1, same_read_true hs2]
+  · rw [same_read_true hs1]
 
 /-- Ceres's M-cycle of the two is the timer's and then IF's. -/
 -- @assumes blocks-in-sequence
 theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
     (cif cif' : CeresIf) (j : CeresIn) (p : Option Std.U8 × Option Std.U8 × Bool)
-    (p2 : Option Std.U8 × Option Std.U8)
+    (p2 : Option Std.U8 × Std.U8)
     (h : timing.relation.related n c = ok true) (hc : ceresTimer c j = ok (p, c'))
     (hc2 : ceresIf cif (j, p) = ok (p2, cif')) (htw : p.2.2 = false) :
     ceresJoint (c, cif) j = ok ((p.1, p2.1, p2.2), (c', cif')) := by
@@ -269,19 +268,17 @@ theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
   obtain ⟨⟨⟨jr, ji, jt⟩, cj, hj⟩, hjm, k⟩ := bind_eq_ok k
   obtain ⟨s3, hs3, k⟩ := bind_eq_ok k
   obtain ⟨s4, hs4, k⟩ := bind_eq_ok k
-  obtain ⟨s5, hs5, k⟩ := bind_eq_ok k
   obtain ⟨s6, hs6, k⟩ := bind_eq_ok k
   obtain ⟨s7, hs7, k⟩ := bind_eq_ok k
-  simp only [Result.ok.injEq, Bool.false_or, Bool.and_eq_true] at k
+  simp only [Result.ok.injEq, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at k
   obtain ⟨⟨⟨⟨e3, e4⟩, e5⟩, e6⟩, e7⟩ := k
   subst e3 e4 e5 e6 e7
-  rw [same_read_true hs3, same_read_true hs4, same_read_true hs5, same_clock_eq hs6,
-    same_ints_eq hs7]
+  rw [same_read_true hs3, same_read_true hs4, same_clock_eq hs6, same_ints_eq hs7]
   simp [ceresJoint, hjh, hjm]
 
 /-- The two blocks wired together, as ceres runs them, T-cycle by T-cycle:
 from every related pair, the M-cycle gives the same timer read, IF read
-and interrupt taken, and related states, but for the timer's known
+and IF as H ends, and related states, but for the timer's known
 differences. -/
 -- @assumes timer-step-agrees
 -- @assumes if-step-agrees
@@ -300,7 +297,7 @@ theorem timer_and_if_steps (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) :
 
 /-- ceres's timer and IF agree with the netlist's from any related states,
 as ceres runs them, T-cycle by T-cycle: every M-cycle gives the same timer
-read, the same IF read and the same interrupt taken, unless it is one of
+read, the same IF read and the same IF as H ends, unless it is one of
 the timer's known differences. -/
 -- @assumes timer-step-agrees
 -- @assumes if-step-agrees

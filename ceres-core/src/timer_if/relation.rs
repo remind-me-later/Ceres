@@ -13,10 +13,14 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
+#![expect(
+    clippy::needless_bitwise_bool,
+    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
+)]
 
 use crate::{
     interrupts::{
-        Interrupts,
+        INT_MASK, Interrupts,
         relation::{ceres_boundary, ceres_step, ceres_t_cycle, requests, same_ints, with_stat},
     },
     timing::{
@@ -27,7 +31,7 @@ use crate::{
     },
 };
 use ceres_netlist::{
-    interrupts::{Access as IfAccess, lowest},
+    interrupts::Access as IfAccess,
     timer::{Access as TimerAccess, NetTimer},
 };
 
@@ -87,8 +91,8 @@ impl TimerHost for JointHost {
 /// four T-cycles, in each of which the timer runs (and may request its
 /// interrupt in IF) and then IF takes the other requests (the STAT line's,
 /// which the line timing's M-cycle gives by T-cycle, among them), the write
-/// and the acknowledge. The timer's read, IF's read and the interrupt an
-/// entry takes.
+/// and the acknowledge. The timer's read, IF's read and IF as the second
+/// T-cycle ends (H's end).
 pub(crate) fn ceres_m_cycle_joint(
     clock: &mut Clock,
     host: &mut JointHost,
@@ -96,28 +100,28 @@ pub(crate) fn ceres_m_cycle_joint(
     if_access: IfAccess,
     rises: [u8; 8],
     stat: [bool; 4],
-) -> (Option<u8>, Option<u8>, Option<u8>) {
+) -> (Option<u8>, Option<u8>, u8) {
     let timer_read = ceres_access(clock, host, timer_access);
-    let (if_read, queue) = ceres_boundary(&host.ints, if_access);
-    let taken = match if_access {
-        IfAccess::Entry => Some(lowest(queue)),
-        IfAccess::None | IfAccess::ReadIf | IfAccess::WriteIf(_) => None,
-    };
+    let if_read = ceres_boundary(&host.ints, if_access);
     let other = with_stat(requests(rises), stat);
+    let mut mid = 0;
     let mut t = 0;
     while t < 4 {
         clock.run(host, 1);
-        ceres_t_cycle(&mut host.ints, if_access, t, other[t], queue);
+        ceres_t_cycle(&mut host.ints, if_access, t, other[t]);
+        if t == 1 {
+            mid = host.ints.read_if() & INT_MASK;
+        }
         t += 1;
     }
-    (timer_read, if_read, taken)
+    (timer_read, if_read, mid)
 }
 
 /// From two equal timers related to a netlist's (`timing::relation::related`:
 /// so in a state ceres can be in) and two equal IFs, the M-cycle run T-cycle by
 /// T-cycle gives what the timer's M-cycle and then IF's give, the timer's
-/// request in the T-cycle it came in: the same reads, the same interrupt
-/// taken, equal timers and equal IFs; unless the timer requests twice,
+/// request in the T-cycle it came in: the same reads, the same IF as H ends,
+/// equal timers and equal IFs; unless the timer requests twice,
 /// which its step rules out. True for every argument (Kani's
 /// `ceres_timer_and_if_in_sequence`).
 #[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
@@ -140,11 +144,11 @@ pub(crate) fn in_sequence(
     let mut host = CheckHost::new(serial_div_mask);
     let (timer_read, timer_irq, twice) = ceres_m_cycle(&mut clock, &mut host, timer_access);
     let mut ints = ints;
-    let (if_read, taken) = ceres_step(&mut ints, if_access, rises, timer_irq, stat);
+    let (if_read, mid) = ceres_step(&mut ints, if_access, rises, timer_irq, stat);
 
     let mut clock_joint = clock_joint;
     let mut joint = JointHost::new(serial_div_mask, ints_joint);
-    let (joint_timer_read, joint_if_read, joint_taken) = ceres_m_cycle_joint(
+    let (joint_timer_read, joint_if_read, joint_mid) = ceres_m_cycle_joint(
         &mut clock_joint,
         &mut joint,
         timer_access,
@@ -155,7 +159,7 @@ pub(crate) fn in_sequence(
     twice
         | (same_read(timer_read, joint_timer_read)
             & same_read(if_read, joint_if_read)
-            & same_read(taken, joint_taken)
+            & (mid == joint_mid)
             & same_clock(&clock, &clock_joint)
             & same_ints(&ints, &joint.ints))
 }

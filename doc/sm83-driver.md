@@ -111,14 +111,14 @@ step `k`.
    That it is the access made on any byte is `reads_ahead_free` for ceres's
    instructions; the agreement does not need it, that the machine is the one
    meant does.
-3. IF is not an output. The IF block's step gives its flags after it as well,
-   alike by `related`: no new claim.
+3. IF is not an output. The IF block's step now gives IF as H ends beside
+   its read (done); IF as the step ends is its state, alike by `related`.
 4. IE is held twice, by the CPU and by the IF block, where nothing writes it.
-   The choice of interrupt goes to the CPU alone: the block's `Access::Entry`
-   becomes the acknowledge the CPU makes, a byte, and the block loses `ie`.
-   The claims compare the acknowledges already (`core_follows`); `cpu_steps`
-   has to give them out beside the access. The harnesses of `interrupts` and
-   `timer_if` run again.
+   The choice of interrupt goes to the CPU alone (done): the block takes
+   `Access::Ack(bits)`, the acknowledge the CPU makes, in place of `Entry`,
+   and `related` no longer compares IE, which only the CPU reads and writes
+   on both sides. The claims compare the acknowledges already
+   (`core_follows`); `cpu_steps` has to give them out beside the access.
 5. IF's address. The claims no longer stop where an access reaches it
    (below).
 6. A source that rises again in the M-cycle of its acknowledge. `netCpu` drops
@@ -156,7 +156,7 @@ a write to IF is a change of the lines to them, like any other.
 ### Order
 
 1. The two values of IF, and `reaches_if` out of every claim.
-2. The acknowledge as the IF block's access, its flags as outputs.
+2. The acknowledge as the IF block's access, its flags as outputs (done).
 3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
 4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.
 

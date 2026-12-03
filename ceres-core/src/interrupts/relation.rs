@@ -29,11 +29,12 @@
 
 use super::{INT_LCD_B, INT_MASK, Interrupts};
 use crate::timing::relation::{same_interrupt, same_read};
-use ceres_netlist::interrupts::{A, Access, NetIf, PHASES, TIMER, lowest, t_cycle};
+use ceres_netlist::interrupts::{A, Access, NetIf, PHASES, TIMER, t_cycle};
 
-/// IF and IE match.
+/// IF matches. IE is the CPU's on both sides (the core's register, which
+/// `NetChip` copies into `NetIf`; ceres's CPU alone reads and writes it).
 pub(crate) const fn related(net: NetIf, ints: &Interrupts) -> bool {
-    (net.flags & !INT_MASK == 0) & (ints.ifr == net.flags) & (ints.ie == net.ie)
+    (net.flags & !INT_MASK == 0) & (ints.ifr == net.flags)
 }
 
 /// Two IFs alike, IE and IF.
@@ -77,26 +78,17 @@ pub(crate) const fn requests(rises: [u8; 8]) -> [u8; 4] {
     requests
 }
 
-/// What ceres does at its M-cycle boundary: what a read of IF reads, and
-/// the requests that are enabled, which an entry chooses from.
-pub(crate) const fn ceres_boundary(ints: &Interrupts, access: Access) -> (Option<u8>, u8) {
-    let read = match access {
+/// What ceres does at its M-cycle boundary: what a read of IF reads.
+pub(crate) const fn ceres_boundary(ints: &Interrupts, access: Access) -> Option<u8> {
+    match access {
         Access::ReadIf => Some(ints.read_if()),
-        Access::None | Access::WriteIf(_) | Access::Entry => None,
-    };
-    let queue = ints.read_ie() & INT_MASK & ints.read_if() & INT_MASK;
-    (read, queue)
+        Access::None | Access::WriteIf(_) | Access::Ack(_) => None,
+    }
 }
 
 /// Ceres's T-cycle `t` (0 to 3): its requests, then an IF write (in the
-/// first) or the entry's acknowledge (in the second).
-pub(crate) const fn ceres_t_cycle(
-    ints: &mut Interrupts,
-    access: Access,
-    t: usize,
-    request: u8,
-    queue: u8,
-) {
+/// first) or the CPU's acknowledge (in the second).
+pub(crate) const fn ceres_t_cycle(ints: &mut Interrupts, access: Access, t: usize, request: u8) {
     ints.ifr |= request;
     match access {
         Access::WriteIf(val) => {
@@ -104,9 +96,9 @@ pub(crate) const fn ceres_t_cycle(
                 ints.write_if(val);
             }
         }
-        Access::Entry => {
-            if (t == 1) & (queue != 0) {
-                ints.acknowledge_interrupt(lowest(queue));
+        Access::Ack(bits) => {
+            if t == 1 {
+                ints.acknowledge_interrupt(bits);
             }
         }
         Access::None | Access::ReadIf => {}
@@ -114,15 +106,14 @@ pub(crate) const fn ceres_t_cycle(
 }
 
 /// The netlist's M-cycle, from E, with the other sources' rises, the
-/// timer's and the STAT line's: what a read reads, and the interrupt an
-/// entry takes.
+/// timer's and the STAT line's: what a read reads, and the flags as H ends.
 pub(crate) fn net_step(
     net: &mut NetIf,
     access: Access,
     rises: [u8; 8],
     timer: bool,
     stat: [bool; 8],
-) -> (Option<u8>, Option<u8>) {
+) -> (Option<u8>, u8) {
     let mut rises = rises;
     if timer {
         rises[A] |= TIMER;
@@ -138,34 +129,35 @@ pub(crate) fn net_step(
 }
 
 /// Ceres's M-cycle: the boundary, then four T-cycles, the timer's request
-/// and the STAT line's in their own.
+/// and the STAT line's in their own: what a read reads, and IF after the
+/// second T-cycle (H's end).
 pub(crate) fn ceres_step(
     ints: &mut Interrupts,
     access: Access,
     rises: [u8; 8],
     timer: Option<u8>,
     stat: [bool; 4],
-) -> (Option<u8>, Option<u8>) {
+) -> (Option<u8>, u8) {
     let mut requests = with_stat(requests(rises), stat);
     if let Some(t) = timer {
         requests[usize::from(t & 3)] |= TIMER;
     }
-    let (read, queue) = ceres_boundary(ints, access);
-    let taken = match access {
-        Access::Entry => Some(lowest(queue)),
-        Access::None | Access::ReadIf | Access::WriteIf(_) => None,
-    };
+    let read = ceres_boundary(ints, access);
+    let mut mid = 0;
     let mut t = 0;
     while t < 4 {
-        ceres_t_cycle(ints, access, t, requests[t], queue);
+        ceres_t_cycle(ints, access, t, requests[t]);
+        if t == 1 {
+            mid = ints.ifr & INT_MASK;
+        }
         t += 1;
     }
-    (read, taken)
+    (read, mid)
 }
 
 /// The step: from a related pair, an M-cycle with any access, any rises of
 /// the sources, and the timer's interrupt and the STAT line's rises alike
-/// on both sides gives the same read and the same interrupt taken, and a
+/// on both sides gives the same read, the same flags as H ends, and a
 /// related pair. True for every argument (Kani's
 /// `netlist_if_bisimulation`).
 #[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
@@ -185,8 +177,8 @@ pub(crate) fn step_agrees(
     {
         return true;
     }
-    let (net_read, net_taken) = net_step(&mut net, access, rises, net_timer, net_stat);
-    let (ceres_read, ceres_taken) = ceres_step(&mut ints, access, rises, ceres_timer, ceres_stat);
+    let (net_read, net_mid) = net_step(&mut net, access, rises, net_timer, net_stat);
+    let (ceres_read, ceres_mid) = ceres_step(&mut ints, access, rises, ceres_timer, ceres_stat);
     #[cfg(kani)]
     {
         kani::cover!(
@@ -194,16 +186,11 @@ pub(crate) fn step_agrees(
             "a rise in H survives the write"
         );
         kani::cover!(
-            matches!(access, Access::Entry)
-                && net_taken != Some(0)
-                && net.flags & net_taken.unwrap_or(0) != 0,
+            matches!(access, Access::Ack(bits) if bits != 0 && net.flags & bits != 0),
             "the source rises again after the acknowledge"
         );
         kani::cover!(
-            ceres_timer.is_some()
-                && matches!(access, Access::Entry)
-                && net_taken == Some(TIMER)
-                && net.flags & TIMER != 0,
+            ceres_timer.is_some() && matches!(access, Access::Ack(TIMER)) && net.flags & TIMER != 0,
             "the timer's interrupt rises again as the entry takes it"
         );
         kani::cover!(
@@ -211,5 +198,5 @@ pub(crate) fn step_agrees(
             "the STAT line rises in another of the last two T-cycles"
         );
     }
-    same_read(net_read, ceres_read) & same_read(net_taken, ceres_taken) & related(net, &ints)
+    same_read(net_read, ceres_read) & (net_mid == ceres_mid) & related(net, &ints)
 }

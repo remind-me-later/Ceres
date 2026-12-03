@@ -56,10 +56,10 @@ def RAccReal (i : NetIn) (j : CeresIn) : Prop :=
 abbrev Pn := (NetLcd × (NetTimer × NetIf)) × NetDma
 abbrev Pc := (CeresLcd × (CeresTimer × CeresIf)) × CeresDma
 abbrev SeenN := ((Option Std.U8 × Array Bool 8#usize) ×
-    ((Option Std.U8 × Bool) × (Option Std.U8 × Option Std.U8))) ×
+    ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))) ×
   (Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool)
 abbrev SeenC := ((Option Std.U8 × Array Bool 4#usize) ×
-    (Option Std.U8 × Option Std.U8 × Option Std.U8)) × memory.dma.relation.CeresOut
+    (Option Std.U8 × Option Std.U8 × Std.U8)) × memory.dma.relation.CeresOut
 
 /-- The netlist's M-cycle, with the flags' mode-3 end. -/
 def perNetReal (s : Pn) (x : NetIn × List Bool) : Result (SeenN × Pn) :=

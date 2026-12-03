@@ -7,7 +7,7 @@
 //!
 //! Ceres's M-cycle boundary is the start of the netlist's E: a read there
 //! sees the four T-cycles before it, an IF write lands after the first
-//! T-cycle (`ConflictType::WriteCpu`), and the entry acknowledges after the
+//! T-cycle (`ConflictType::WriteCpu`), and the CPU acknowledges after the
 //! second (`bus.defer(2)` in `dispatch_interrupt`). So the T-cycle in which
 //! a source rises in ceres stands for these phases of the netlist:
 //!
@@ -17,9 +17,10 @@
 //! | 2       | H                 |
 //! | 3, 4    | A to D (the next) |
 //!
-//! and the proof is a bisimulation under that mapping: from equal IF and IE,
-//! an M-cycle with any access and any rises of the sources gives the same
-//! read, the same interrupt taken, and equal IF after (`relation::step_agrees`,
+//! and the proof is a bisimulation under that mapping: from equal IF, an
+//! M-cycle with any access (an acknowledge the CPU chose among them) and any
+//! rises of the sources gives the same read, the same IF as H ends, and equal
+//! IF after (`relation::step_agrees`,
 //! which also takes the timer's interrupt and the STAT line's rises, by
 //! T-cycle on ceres's side, `relation::same_stat`).
 
@@ -43,13 +44,13 @@ pub(crate) fn any_access() -> Access {
         0 => Access::None,
         1 => Access::ReadIf,
         2 => Access::WriteIf(kani::any()),
-        _ => Access::Entry,
+        _ => Access::Ack(kani::any::<u8>() & crate::interrupts::INT_MASK),
     }
 }
 
-/// The step, for every argument: from equal IF and IE, an M-cycle with any
-/// access, any rises of the sources and the timer's interrupt gives the
-/// same read, the same interrupt taken, and equal IF. Lean (`lean/`) takes
+/// The step, for every argument: from equal IF, an M-cycle with any access,
+/// any rises of the sources and the timer's interrupt gives the same read,
+/// the same IF as H ends, and equal IF. Lean (`lean/`) takes
 /// it as given.
 // @assumes transcription-if
 // @assumes mapping-m-cycle-at-e
@@ -74,8 +75,8 @@ fn netlist_if_bisimulation() {
     ));
 }
 
-/// What a read of IF gives and the interrupt an entry takes do not depend on
-/// the STAT line rising at the M-cycle's last edge (D; ceres's last
+/// What a read of IF gives and IF as H ends do not depend on the STAT line
+/// rising at the M-cycle's last edge (D; ceres's last
 /// T-cycle): on both sides, from any states.
 // @discharges reads-before-the-last-dot
 #[kani::proof]
@@ -97,8 +98,8 @@ fn if_reads_before_the_last_dot() {
     let out = net_step(&mut a, access, rises, timer, stat);
     assert!(out == net_step(&mut b, access, rises, timer, later));
     kani::cover!(
-        matches!(access, Access::Entry) && out.1 != Some(0) && a.flags != b.flags,
-        "an entry beside a rise at the last edge"
+        matches!(access, Access::Ack(bits) if bits != 0) && a.flags != b.flags,
+        "an acknowledge beside a rise at the last edge"
     );
     let (ie, ifr): (u8, u8) = (kani::any(), kani::any());
     let ints = || Interrupts {

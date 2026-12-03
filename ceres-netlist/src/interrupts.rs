@@ -8,9 +8,8 @@
 //!
 //! Each flag is set by a rise of its source, forced to the data bus while
 //! the CPU writes IF (E to G), and cleared by the acknowledge (G and H of
-//! the interrupt entry's last M-cycle); clearing wins. A read of IF, and the
-//! entry's choice of interrupt, take the flags as they were at the start of
-//! E.
+//! the M-cycle in which the CPU makes it, which chose the interrupt); clearing
+//! wins. A read of IF takes the flags as they were at the start of E.
 
 use crate::Phase;
 
@@ -53,8 +52,9 @@ pub enum Access {
     None,
     ReadIf,
     WriteIf(u8),
-    /// The interrupt entry's last M-cycle: its push goes to RAM.
-    Entry,
+    /// The CPU acknowledges these requests (in an interrupt's entry, G and H
+    /// of its last push): it chose them, from IE and the flags its latch held.
+    Ack(u8),
 }
 
 /// The lowest interrupt that is requested and enabled, as a bit (in
@@ -64,7 +64,8 @@ pub const fn lowest(requested: u8) -> u8 {
     requested & (!requested).wrapping_add(1)
 }
 
-/// The netlist's IF, and IE.
+/// The netlist's IF, and IE, which is the core's (`NetChip` copies it here;
+/// the M-cycle does not take it).
 #[derive(Clone, Copy)]
 pub struct NetIf {
     pub flags: u8,
@@ -89,19 +90,16 @@ impl NetIf {
     }
 
     /// An M-cycle from E to D, with the CPU's access and the sources that
-    /// rise in each phase. Returns what a read reads and the interrupt the
-    /// entry takes.
-    pub fn m_cycle(&mut self, access: Access, rises: [u8; 8]) -> (Option<u8>, Option<u8>) {
-        // The read's latch, and the requests' latch, close at the start of E.
+    /// rise in each phase. Returns what a read reads, and the flags as H ends
+    /// (which a halted core's open latch takes in the M-cycle; the flags after
+    /// it, the next M-cycle's latch takes).
+    pub fn m_cycle(&mut self, access: Access, rises: [u8; 8]) -> (Option<u8>, u8) {
+        // The read's latch closes at the start of E.
         let read = match access {
             Access::ReadIf => Some(self.flags | !INT_MASK),
             _ => None,
         };
-        let selected = lowest(self.ie & self.flags);
-        let taken = match access {
-            Access::Entry => Some(selected),
-            _ => None,
-        };
+        let mut mid = 0;
         for i in 0..PHASES.len() {
             let (phase, rise) = (PHASES[i], rises[i]);
             let write = match access {
@@ -111,11 +109,14 @@ impl NetIf {
                 _ => None,
             };
             let ack = match access {
-                Access::Entry if matches!(phase, Phase::G | Phase::H) => selected,
+                Access::Ack(bits) if matches!(phase, Phase::G | Phase::H) => bits,
                 _ => 0,
             };
             self.phase(rise, write, ack);
+            if matches!(phase, Phase::H) {
+                mid = self.flags;
+            }
         }
-        (read, taken)
+        (read, mid)
     }
 }
