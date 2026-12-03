@@ -155,7 +155,7 @@ rests_on = ["readable-model-is-dmg-sim"]
 [mapping-lcd-switch-dot]
 title = "The LCDC write that turns the DMG's LCD on or off reaches the line as a bit of each dot's input, the same on both sides, which the M-cycle's dots give (the outline's hDots): ceres's PPU takes it as the write lands (Ppu::write_lcdc, 2 half dots before its access, mapping-lcdc-write), at the dot's start; the netlist's reset follows LCDC's latch a dot later, so that turning the LCD on, its line 0 starts the dot after the write's, where ceres's LCD timing restarts (its clock a dot ahead of the netlist's through line 0, which puts ceres's mode 3 loop, 84 dots on, at the netlist's h = 167, after its pipeline is as before_start has it); turning it off, the netlist's extra dot before the reset leaves the reset's shapes as they would be"
 evidence = "open"
-how = "The line's dot takes the bit (lean/Sketch/DmgLcd.lean); which of an M-cycle's four dots it changes in, on each side, is the mapping of an M-cycle onto its dots (lean/Sketch/Dmg.lean's hDots), not measured."
+how = "The line's dot takes the bit (lean/Sketch/DmgLcd.lean), and the line's M-cycle changes it in its last dot (lean/Sketch/DmgMcycle.lean). Turning the LCD on there is measured on both sides: ceres's write lands at h = 6 (mod 8), the last dot's (mapping-lcdc-write), and the netlist's reset falls as E starts, the next M-cycle's first edge, at all 58 falls of mapping-first-line's runs (ceres-netlist's tests/first_line.rs, phase0). Not measured: turning it off, where the netlist's reset rises in E too and its line is taken as reset a dot sooner."
 rests_on = ["mapping-lcdc-write"]
 
 [mapping-scan-reads]
@@ -364,7 +364,7 @@ evidence = "proved"
 [mapping-first-line]
 title = "As the LCD's reset falls, the netlist's line starts at its half dot h = 1 (the line timing's dividers held at the reset, its first edge a rise), on line 0, and runs as the proofs' line does (NetLine's dot) from the reset's shapes"
 evidence = "measured"
-how = "ceres-netlist's tests/first_line.rs, over NetChip's runs of hdl/tests.txt's ROMs (58 resets' falls, each line 0 the same): vclk rises 903 edges after the fall (h = 904 from h = 1), the dividers are the line's at h = 1 + k but at the first two edges (where the reset held them, which the scan's edge does not read: the scan stepped as the proofs' line steps it from the reset, on the dividers of h = 1 + k, is NetChip's at every edge to vclk), the first edge a rise, the scan never scanning, its stop and mode 3's rise at h = 158, and the pipeline at h = 166 as before_start has it; at each h the pipeline and the scan are one shape over the runs, which rest::first_pipe_at and objects::relation::first_scan take."
+how = "ceres-netlist's tests/first_line.rs, over NetChip's runs of hdl/tests.txt's ROMs (58 resets' falls, each line 0 the same): the reset falls as the M-cycle's E starts, vclk rises 903 edges after the fall (h = 904 from h = 1), the dividers are the line's at h = 1 + k but at the first two edges (where the reset held them, which the scan's edge does not read: the scan stepped as the proofs' line steps it from the reset, on the dividers of h = 1 + k, is NetChip's at every edge to vclk), the first edge a rise, the scan never scanning, its stop and mode 3's rise at h = 158, and the pipeline at h = 166 as before_start has it; at each h the pipeline and the scan are one shape over the runs, which rest::first_pipe_at and objects::relation::first_scan take."
 rests_on = ["readable-model-is-dmg-sim", "transcription-net-line"]
 
 [mapping-first-line-start]

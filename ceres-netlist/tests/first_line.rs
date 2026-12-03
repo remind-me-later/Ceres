@@ -123,8 +123,10 @@ struct Line0 {
     scanned: bool,
     /// The edges whose dividers are not `h0 + k`'s, `h0` from vclk.
     divider_misses: Vec<i64>,
-    /// The chip's clock at the line's first edge.
+    /// The chip's clock at the line's first edge, and the M-cycle's phase
+    /// that edge starts (0 to 7, A to H).
     clk0: bool,
+    phase0: u8,
     /// The edges where the scan is not the proofs' line's, stepped from
     /// the reset's on the dividers of `h = 1 + k` (to vclk).
     scan_misses: usize,
@@ -191,6 +193,7 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
         if reset_before {
             let first = Line0 {
                 clk0: chip.render.inputs.clk,
+                phase0: chip.clocks.phase() as u8,
                 ..Line0::default()
             };
             line = Some((0, first, Vec::new(), NetScan::POWER_ON));
