@@ -6,9 +6,14 @@
 use {
     super::{
         Hram,
-        relation::{Access, CeresBus, step_agrees},
+        region::{Region, region},
+        relation::{Access, CeresBus, Image, empty_board, inputs, leaves, step_agrees},
     },
-    ceres_netlist::bus::{Before, BusPins, NetBus},
+    ceres_netlist::{
+        Phase,
+        bus::{Before, BusPins, NetBus},
+        chip::{Driver, NetChip},
+    },
 };
 
 fn any_access() -> Access {
@@ -96,4 +101,97 @@ fn netlist_bus_side() {
         "a vector is the cartridge's once the boot ROM is unmapped"
     );
     assert!(step_agrees(net, ceres, kani::any(), access));
+}
+
+/// The netlist's block that drives the data bus in a read of `region`
+/// (`NetChip::drives`), if any: none for VRAM and OAM, whose reads are the
+/// memory's, nor where nothing decodes the address.
+const fn driver(region: Region) -> Option<Driver> {
+    match region {
+        Region::BootRom
+        | Region::Cartridge
+        | Region::WorkRam
+        | Region::Joypad
+        | Region::Serial
+        | Region::BootBank
+        | Region::Hram => Some(Driver::Bus),
+        Region::Timer | Region::If | Region::Ie => Some(Driver::TimerIf),
+        Region::Apu => Some(Driver::Apu),
+        Region::Lcdc => Some(Driver::Control),
+        Region::Lcd => Some(Driver::Lcd),
+        Region::Render => Some(Driver::Render),
+        Region::Dma => Some(Driver::Dma),
+        Region::Vram | Region::Oam | Region::Undecoded => None,
+    }
+}
+
+/// The chip decodes the CPU's reads as `memory::region` maps them: for every
+/// address, in each phase of the read (E to H), only the region's block
+/// drives the data bus, so the first that drives (`NetChip::drivers`) is the
+/// AND the bus takes; and in H, as the core takes the byte, it does drive,
+/// but for the APU's registers that read nothing (the precharge's FF).
+///
+/// The bus side is free but for what a read's M-cycle starts from (no write
+/// of FF50 or of the pins in the phase before) and the serial port's bit
+/// counter in its four bits, with any boot ROM. The other
+/// blocks drive by the address alone (a match on it) and are at power-on,
+/// but the APU, whose read takes its inputs, which have the read's address
+/// and strobe, and its wave channel's wire that decodes wave RAM from them.
+/// VRAM's and OAM's reads are the memory's claims (`doc/address-map.md`).
+// @assumes transcription-bus
+// @assumes transcription-lcd
+// @assumes transcription-lcd-control
+// @assumes transcription-timer
+// @assumes transcription-if
+// @assumes transcription-dma
+// @discharges netlist-drives-by-region
+#[kani::proof]
+#[kani::unwind(8)]
+fn netlist_drives_by_region() {
+    let addr: u16 = kani::any();
+    let mut bus = any_net();
+    kani::assume(!bus.before.write_ff50 & bus.before.pins.wr_n & (bus.count < 0x10));
+    let mapped = !bus.unmapped;
+    let access = Access::Read(addr);
+    let mreq = leaves(access, mapped);
+    let image: Image = kani::any();
+    let mut board = empty_board();
+    let mut chip = NetChip::unsettled();
+    chip.apu.inputs.addr = addr;
+    chip.apu.inputs.cpu_rd = true;
+    chip.apu.ch3.wires = chip
+        .apu
+        .ch3
+        .next_wires(&chip.apu.inputs, &chip.apu.control.wires);
+    let region = region(addr, mapped);
+    let owner = match driver(region) {
+        Some(d) => Some(d as usize),
+        None => None,
+    };
+    let (mode2, mode3) = (kani::any(), kani::any());
+    for phase in [Phase::E, Phase::F, Phase::G, Phase::H] {
+        let out = bus.phase(&inputs(phase, access, mreq), &mut board, &image);
+        let drives = chip.drives(mode2, mode3, addr, out);
+        for (k, driven) in drives.iter().enumerate() {
+            assert!(driven.is_none() | (owner == Some(k)));
+        }
+        if matches!(phase, Phase::H) {
+            if let Some(k) = owner {
+                assert!(drives[k].is_some() | matches!(region, Region::Apu));
+            }
+            kani::cover!(
+                matches!(region, Region::Cartridge) & drives[Driver::Bus as usize].is_some(),
+                "the cartridge's byte on the pins"
+            );
+            kani::cover!(matches!(region, Region::BootRom), "the boot ROM, mapped");
+            kani::cover!(
+                matches!(region, Region::Apu) & drives[Driver::Apu as usize].is_some(),
+                "wave RAM or an APU register"
+            );
+            kani::cover!(
+                matches!(region, Region::Ie) & drives[Driver::TimerIf as usize].is_some(),
+                "IE, the core's"
+            );
+        }
+    }
 }

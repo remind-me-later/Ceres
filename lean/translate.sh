@@ -2,7 +2,8 @@
 # Translates what ceres-core's Kani proofs prove for every argument,
 # timing::relation::step_agrees, interrupts::relation::step_agrees,
 # memory::dma::relation::step_agrees, memory::relation::step_agrees (the bus
-# side), ppu::display::timing::relation::step_agrees,
+# side), memory::region::region (the address map),
+# ppu::display::timing::relation::step_agrees,
 # ppu::display::objects::relation's step_agrees, lead_in_agrees, tail_agrees
 # and scan, ppu::display::background::relation::step_agrees and
 # start_agrees (mode 3), its line's length (relation::length) and that a
@@ -43,6 +44,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::timer_if::relation::in_sequence \
 	--start-from crate::memory::dma::relation::step_agrees \
 	--start-from crate::memory::relation::step_agrees \
+	--start-from crate::memory::region::region \
 	--start-from crate::ppu::display::timing::relation::step_agrees \
 	--start-from crate::ppu::display::objects::relation::step_agrees \
 	--start-from crate::ppu::display::objects::relation::lead_in_agrees \

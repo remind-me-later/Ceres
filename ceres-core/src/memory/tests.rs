@@ -1,7 +1,11 @@
 use crate::{
     AudioCallback, CgbMode, GbBuilder, Model, Sample,
     cartridge::{HEADER_LOGO, NINTENDO_LOGO},
-    memory::{BANK, Wram, undecoded},
+    memory::{
+        BANK, Wram,
+        region::{Region, region},
+        undecoded,
+    },
 };
 use alloc::{vec, vec::Vec};
 
@@ -121,6 +125,124 @@ fn dmg_map_is_the_netlists() {
             assert_eq!(gb.bootrom.is_enabled(), mapped);
             gb.write_mem(bank, 0x01);
             assert!(!gb.bootrom.is_enabled());
+        }
+    }
+}
+
+/// What the block `region` names reads at `addr`, through its own read.
+fn read_of(gb: &crate::Gb<Silent>, region: Region, addr: u16) -> Option<u8> {
+    let io = (addr & 0xFF) as u8;
+    Some(match region {
+        Region::BootRom => return gb.bootrom.read(addr),
+        Region::Cartridge => match addr {
+            0x0000..=0x7FFF => gb.read_cart_rom(addr),
+            0xA000..=0xBFFF => gb.cart.read_ram(addr),
+            _ => return None,
+        },
+        Region::Vram if addr >> 13 == 4 => gb.ppu.read_vram(addr),
+        Region::WorkRam => match addr {
+            0xC000..=0xCFFF | 0xE000..=0xEFFF => gb.wram.read_wram_lo(addr),
+            0xD000..=0xDFFF | 0xF000..=0xFDFF => gb.wram.read_wram_hi(addr),
+            _ => return None,
+        },
+        Region::Oam => match addr {
+            0xFE00..=0xFE9F if gb.dma.blocks_oam() => 0xFF,
+            0xFE00..=0xFE9F => gb.ppu.read_oam(addr),
+            0xFEA0..=0xFEFF => gb.ppu.peek_unusable(addr),
+            _ => return None,
+        },
+        Region::Joypad if addr == 0xFF00 => gb.joy.read_p1(),
+        Region::Serial if addr == 0xFF01 => gb.serial.read_sb(),
+        Region::Serial if addr == 0xFF02 => gb.serial.read_sc(),
+        Region::Timer => match addr {
+            0xFF04 => gb.read_div(),
+            0xFF05 => gb.clock.tima(),
+            0xFF06 => gb.clock.tma(),
+            0xFF07 => gb.read_tac(),
+            _ => return None,
+        },
+        Region::If if addr == 0xFF0F => gb.ints.read_if(),
+        Region::Apu if addr >> 6 == 0x3FC => gb.apu.read(usize::from(io)),
+        Region::Lcdc if addr == 0xFF40 => gb.ppu.read_lcdc(),
+        Region::Lcd => match addr {
+            0xFF41 => gb.ppu.cpu_read_stat(),
+            0xFF44 => gb.ppu.cpu_read_ly(),
+            0xFF45 => gb.ppu.read_lyc(),
+            _ => return None,
+        },
+        Region::Render => match addr {
+            0xFF42 => gb.ppu.read_scy(),
+            0xFF43 => gb.ppu.read_scx(),
+            0xFF47 => gb.ppu.read_bgp(),
+            0xFF48 => gb.ppu.read_obp0(),
+            0xFF49 => gb.ppu.read_obp1(),
+            0xFF4A => gb.ppu.read_wy(),
+            0xFF4B => gb.ppu.read_wx(),
+            _ => return None,
+        },
+        Region::Dma if addr == 0xFF46 => gb.dma.read(),
+        Region::BootBank if addr == 0xFF50 => gb.bootrom.read_bank(),
+        Region::Hram if (0xFF80..=0xFFFE).contains(&addr) => gb.hram.read(io),
+        Region::Undecoded if undecoded(addr) => 0xFF,
+        Region::Ie if addr == 0xFFFF => gb.ints.read_ie(),
+        _ => return None,
+    })
+}
+
+/// The memories a write can reach, each with the region it belongs to.
+fn memories(gb: &crate::Gb<Silent>) -> [(Region, Vec<u8>); 6] {
+    [
+        (Region::WorkRam, gb.wram.wram().to_vec()),
+        (Region::Vram, gb.ppu.vram().bytes().to_vec()),
+        (Region::Cartridge, gb.cart.ram().to_vec()),
+        (Region::Oam, gb.ppu.oam().bytes().to_vec()),
+        (Region::Hram, gb.hram.hram().to_vec()),
+        (Region::Ie, vec![gb.ints.read_ie()]),
+    ]
+}
+
+/// Ceres's DMG routes every address as the map has it
+/// (`memory::region`), with the boot ROM mapped and not, and as the PPU
+/// and the timer run: a read gives what the region's block reads, and a
+/// write reaches no memory but the region's own.
+#[test]
+fn dmg_regions_are_ceres_s() {
+    for (i, model) in [Model::Dmg0, Model::DmgB].into_iter().enumerate() {
+        for unmap in [false, true] {
+            for frames in [0, 1, 40] {
+                let mut gb = dmg_with_mbc1_ram(model);
+                if unmap {
+                    gb.write_mem(0xFF50, 0x01);
+                }
+                // The cartridge's RAM, enabled, so that its writes show.
+                gb.write_mem(0x0000, 0x0A);
+                for _ in 0..frames {
+                    gb.run_frame();
+                }
+                let mapped = gb.bootrom.is_enabled();
+                assert_eq!(mapped, !unmap);
+                for addr in 0..=0xFFFF {
+                    let region = region(addr, mapped);
+                    assert_eq!(
+                        Some(gb.read_mem(addr)),
+                        read_of(&gb, region, addr),
+                        "model {i}, frame {frames}: {addr:04X} ({region:?})"
+                    );
+                }
+                for addr in 0..=0xFFFF {
+                    let region = region(addr, gb.bootrom.is_enabled());
+                    let before = memories(&gb);
+                    for val in [0x00, 0x5A] {
+                        gb.write_mem(addr, val);
+                    }
+                    for ((owner, was), (_, now)) in before.into_iter().zip(memories(&gb)) {
+                        assert!(
+                            owner == region || was == now,
+                            "model {i}, frame {frames}: a write of {addr:04X} ({region:?}) reached {owner:?}"
+                        );
+                    }
+                }
+            }
         }
     }
 }

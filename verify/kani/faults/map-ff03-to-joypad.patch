@@ -1,0 +1,15 @@
+# The map gives FF03, which nothing decodes, to the joypad.
+# harness: netlist_drives_by_region
+diff --git a/ceres-core/src/memory/region.rs b/ceres-core/src/memory/region.rs
+index d619d058..3e615007 100644
+--- a/ceres-core/src/memory/region.rs
++++ b/ceres-core/src/memory/region.rs
+@@ -79,7 +79,7 @@ pub(crate) const fn region(addr: u16, mapped: bool) -> Region {
+         0x8000..=0x9FFF => Region::Vram,
+         0xC000..=0xFDFF => Region::WorkRam,
+         0xFE00..=0xFEFF => Region::Oam,
+-        0xFF00 => Region::Joypad,
++        0xFF00 | 0xFF03 => Region::Joypad,
+         0xFF01 | 0xFF02 => Region::Serial,
+         0xFF04..=0xFF07 => Region::Timer,
+         0xFF0F => Region::If,

@@ -4,6 +4,8 @@ mod dma;
 mod hdma;
 mod hram;
 mod key1;
+#[cfg(any(test, kani, feature = "verify"))]
+pub(crate) mod region;
 #[cfg(any(kani, feature = "verify"))]
 pub(crate) mod relation;
 mod svbk;

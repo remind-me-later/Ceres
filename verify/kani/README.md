@@ -41,7 +41,7 @@ harness needs it, for its counterexample. CBMC's SAT solver is Kissat tuned
 for unsatisfiable formulas (`kissat-unsat`, `KANI_SOLVER` for another): the
 mode 3 proofs end in one hard one, which took CBMC's own CaDiCaL up to five
 times as long. The CPU's harnesses against the netlist's core run last,
-`KANI_SOLO_JOBS` at a time (3). The 219 harnesses take about seven and a
+`KANI_SOLO_JOBS` at a time (3). The 223 harnesses take about seven and a
 half hours one after another: the PPU's glue (57) about four, mode 3's and
 the pixel pipeline's (56) two and a half, the CPU's against the netlist's
 core (62) under one, the longest under ten minutes each. Two at a time fit

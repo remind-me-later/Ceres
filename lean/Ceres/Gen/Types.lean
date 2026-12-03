@@ -1127,6 +1127,29 @@ structure memory.dma.relation.CeresOut where
 structure memory.hram.Hram where
   hram : Array Std.U8 127#usize
 
+/-- [ceres_core::memory::region::Region]
+    Source: 'ceres-core/src/memory/region.rs', lines 30:0-69:1 -/
+@[discriminant isize]
+inductive memory.region.Region where
+| BootRom : memory.region.Region
+| Cartridge : memory.region.Region
+| Vram : memory.region.Region
+| WorkRam : memory.region.Region
+| Oam : memory.region.Region
+| Joypad : memory.region.Region
+| Serial : memory.region.Region
+| Timer : memory.region.Region
+| If : memory.region.Region
+| Apu : memory.region.Region
+| Lcdc : memory.region.Region
+| Lcd : memory.region.Region
+| Render : memory.region.Region
+| Dma : memory.region.Region
+| BootBank : memory.region.Region
+| Hram : memory.region.Region
+| Undecoded : memory.region.Region
+| Ie : memory.region.Region
+
 /-- [ceres_core::memory::relation::Access]
     Source: 'ceres-core/src/memory/relation.rs', lines 54:0-58:1 -/
 @[discriminant isize]

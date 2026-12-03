@@ -1,0 +1,17 @@
+# The map gives LYC (FF45) to render, whose registers the line timing's are not.
+# harness: netlist_drives_by_region
+diff --git a/ceres-core/src/memory/region.rs b/ceres-core/src/memory/region.rs
+index d619d058..8119cf34 100644
+--- a/ceres-core/src/memory/region.rs
++++ b/ceres-core/src/memory/region.rs
+@@ -91,8 +91,8 @@ pub(crate) const fn region(addr: u16, mapped: bool) -> Region {
+             }
+         }
+         0xFF40 => Region::Lcdc,
+-        0xFF41 | 0xFF44 | 0xFF45 => Region::Lcd,
+-        0xFF42 | 0xFF43 | 0xFF47..=0xFF4B => Region::Render,
++        0xFF41 | 0xFF44 => Region::Lcd,
++        0xFF42 | 0xFF43 | 0xFF45 | 0xFF47..=0xFF4B => Region::Render,
+         0xFF46 => Region::Dma,
+         0xFF50 => Region::BootBank,
+         0xFF80..=0xFFFE => Region::Hram,

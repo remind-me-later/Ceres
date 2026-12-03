@@ -12780,23 +12780,23 @@ def memory.hram.Hram.write
   ok { hram := a }
 
 /-- [ceres_core::memory::VRAM_START]
-    Source: 'ceres-core/src/memory/mod.rs', lines 23:0-23:42 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 25:0-25:42 -/
 @[global_simps, irreducible] def memory.VRAM_START : Std.U16 := 32768#u16
 
 /-- [ceres_core::memory::OAM_START]
-    Source: 'ceres-core/src/memory/mod.rs', lines 30:0-30:41 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 32:0-32:41 -/
 @[global_simps, irreducible] def memory.OAM_START : Std.U16 := 65024#u16
 
 /-- [ceres_core::memory::UNUSABLE_START]
-    Source: 'ceres-core/src/memory/mod.rs', lines 32:0-32:46 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 34:0-34:46 -/
 @[global_simps, irreducible] def memory.UNUSABLE_START : Std.U16 := 65184#u16
 
 /-- [ceres_core::memory::IO_START]
-    Source: 'ceres-core/src/memory/mod.rs', lines 34:0-34:40 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 36:0-36:40 -/
 @[global_simps, irreducible] def memory.IO_START : Std.U16 := 65280#u16
 
 /-- [ceres_core::memory::undecoded]:
-    Source: 'ceres-core/src/memory/mod.rs', lines 47:0-58:1 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 49:0-60:1 -/
 def memory.undecoded (addr : Std.U16) : Result Bool := do
   match addr with
   | 65283#uscalar => ok true
@@ -12887,22 +12887,3833 @@ def memory.undecoded (addr : Std.U16) : Result Bool := do
           else ok false
 
 /-- [ceres_core::memory::io_addr]:
-    Source: 'ceres-core/src/memory/mod.rs', lines 62:0-64:1 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 64:0-66:1 -/
 def memory.io_addr (reg : Std.U8) : Result Std.U16 := do
   let i ← lift (UScalar.cast .U16 reg)
   ok (memory.IO_START ||| i)
 
 /-- [ceres_core::memory::P1]
-    Source: 'ceres-core/src/memory/mod.rs', lines 68:0-68:31 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 70:0-70:31 -/
 @[global_simps, irreducible] def memory.P1 : Std.U8 := 0#u8
 
 /-- [ceres_core::memory::IF]
-    Source: 'ceres-core/src/memory/mod.rs', lines 78:0-78:31 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 80:0-80:31 -/
 @[global_simps, irreducible] def memory.IF : Std.U8 := 15#u8
 
 /-- [ceres_core::memory::IE]
-    Source: 'ceres-core/src/memory/mod.rs', lines 134:0-134:31 -/
+    Source: 'ceres-core/src/memory/mod.rs', lines 136:0-136:31 -/
 @[global_simps, irreducible] def memory.IE : Std.U8 := 255#u8
+
+/-- [ceres_core::memory::region::region]:
+    Source: 'ceres-core/src/memory/region.rs', lines 73:0-102:1 -/
+def memory.region.region
+  (addr : Std.U16) (mapped : Bool) : Result memory.region.Region := do
+  let i ← addr >>> 8#i32
+  if mapped && (i = 0#u16)
+  then ok memory.region.Region.BootRom
+  else
+    if 0#u16 <= addr
+    then
+      if addr <= 32767#u16
+      then ok memory.region.Region.Cartridge
+      else
+        if 40960#u16 <= addr
+        then
+          if addr <= 49151#u16
+          then ok memory.region.Region.Cartridge
+          else
+            if 32768#u16 <= addr
+            then
+              if addr <= 40959#u16
+              then ok memory.region.Region.Vram
+              else
+                if 49152#u16 <= addr
+                then
+                  if addr <= 65023#u16
+                  then ok memory.region.Region.WorkRam
+                  else
+                    if 65024#u16 <= addr
+                    then
+                      if addr <= 65279#u16
+                      then ok memory.region.Region.Oam
+                      else
+                        match addr with
+                        | 65280#uscalar => ok memory.region.Region.Joypad
+                        | 65281#uscalar => ok memory.region.Region.Serial
+                        | 65282#uscalar => ok memory.region.Region.Serial
+                        | 65295#uscalar => ok memory.region.Region.If
+                        | 65344#uscalar => ok memory.region.Region.Lcdc
+                        | 65345#uscalar => ok memory.region.Region.Lcd
+                        | 65348#uscalar => ok memory.region.Region.Lcd
+                        | 65349#uscalar => ok memory.region.Region.Lcd
+                        | 65346#uscalar => ok memory.region.Region.Render
+                        | 65347#uscalar => ok memory.region.Region.Render
+                        | 65350#uscalar => ok memory.region.Region.Dma
+                        | 65360#uscalar => ok memory.region.Region.BootBank
+                        | 65535#uscalar => ok memory.region.Region.Ie
+                        | _ =>
+                          if 65284#u16 <= addr
+                          then
+                            if addr <= 65287#u16
+                            then ok memory.region.Region.Timer
+                            else
+                              if 65296#u16 <= addr
+                              then
+                                if addr <= 65343#u16
+                                then
+                                  let b ← memory.undecoded addr
+                                  if b
+                                  then ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Apu
+                                else
+                                  if 65351#u16 <= addr
+                                  then
+                                    if addr <= 65355#u16
+                                    then ok memory.region.Region.Render
+                                    else
+                                      if 65408#u16 <= addr
+                                      then
+                                        if addr <= 65534#u16
+                                        then ok memory.region.Region.Hram
+                                        else ok memory.region.Region.Undecoded
+                                      else ok memory.region.Region.Undecoded
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                    else
+                      match addr with
+                      | 65280#uscalar => ok memory.region.Region.Joypad
+                      | 65281#uscalar => ok memory.region.Region.Serial
+                      | 65282#uscalar => ok memory.region.Region.Serial
+                      | 65295#uscalar => ok memory.region.Region.If
+                      | 65344#uscalar => ok memory.region.Region.Lcdc
+                      | 65345#uscalar => ok memory.region.Region.Lcd
+                      | 65348#uscalar => ok memory.region.Region.Lcd
+                      | 65349#uscalar => ok memory.region.Region.Lcd
+                      | 65346#uscalar => ok memory.region.Region.Render
+                      | 65347#uscalar => ok memory.region.Region.Render
+                      | 65350#uscalar => ok memory.region.Region.Dma
+                      | 65360#uscalar => ok memory.region.Region.BootBank
+                      | 65535#uscalar => ok memory.region.Region.Ie
+                      | _ =>
+                        if 65284#u16 <= addr
+                        then
+                          if addr <= 65287#u16
+                          then ok memory.region.Region.Timer
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                else
+                  if 65024#u16 <= addr
+                  then
+                    if addr <= 65279#u16
+                    then ok memory.region.Region.Oam
+                    else
+                      match addr with
+                      | 65280#uscalar => ok memory.region.Region.Joypad
+                      | 65281#uscalar => ok memory.region.Region.Serial
+                      | 65282#uscalar => ok memory.region.Region.Serial
+                      | 65295#uscalar => ok memory.region.Region.If
+                      | 65344#uscalar => ok memory.region.Region.Lcdc
+                      | 65345#uscalar => ok memory.region.Region.Lcd
+                      | 65348#uscalar => ok memory.region.Region.Lcd
+                      | 65349#uscalar => ok memory.region.Region.Lcd
+                      | 65346#uscalar => ok memory.region.Region.Render
+                      | 65347#uscalar => ok memory.region.Region.Render
+                      | 65350#uscalar => ok memory.region.Region.Dma
+                      | 65360#uscalar => ok memory.region.Region.BootBank
+                      | 65535#uscalar => ok memory.region.Region.Ie
+                      | _ =>
+                        if 65284#u16 <= addr
+                        then
+                          if addr <= 65287#u16
+                          then ok memory.region.Region.Timer
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+            else
+              if 49152#u16 <= addr
+              then
+                if addr <= 65023#u16
+                then ok memory.region.Region.WorkRam
+                else
+                  if 65024#u16 <= addr
+                  then
+                    if addr <= 65279#u16
+                    then ok memory.region.Region.Oam
+                    else
+                      match addr with
+                      | 65280#uscalar => ok memory.region.Region.Joypad
+                      | 65281#uscalar => ok memory.region.Region.Serial
+                      | 65282#uscalar => ok memory.region.Region.Serial
+                      | 65295#uscalar => ok memory.region.Region.If
+                      | 65344#uscalar => ok memory.region.Region.Lcdc
+                      | 65345#uscalar => ok memory.region.Region.Lcd
+                      | 65348#uscalar => ok memory.region.Region.Lcd
+                      | 65349#uscalar => ok memory.region.Region.Lcd
+                      | 65346#uscalar => ok memory.region.Region.Render
+                      | 65347#uscalar => ok memory.region.Region.Render
+                      | 65350#uscalar => ok memory.region.Region.Dma
+                      | 65360#uscalar => ok memory.region.Region.BootBank
+                      | 65535#uscalar => ok memory.region.Region.Ie
+                      | _ =>
+                        if 65284#u16 <= addr
+                        then
+                          if addr <= 65287#u16
+                          then ok memory.region.Region.Timer
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+        else
+          if 32768#u16 <= addr
+          then
+            if addr <= 40959#u16
+            then ok memory.region.Region.Vram
+            else
+              if 49152#u16 <= addr
+              then
+                if addr <= 65023#u16
+                then ok memory.region.Region.WorkRam
+                else
+                  if 65024#u16 <= addr
+                  then
+                    if addr <= 65279#u16
+                    then ok memory.region.Region.Oam
+                    else
+                      match addr with
+                      | 65280#uscalar => ok memory.region.Region.Joypad
+                      | 65281#uscalar => ok memory.region.Region.Serial
+                      | 65282#uscalar => ok memory.region.Region.Serial
+                      | 65295#uscalar => ok memory.region.Region.If
+                      | 65344#uscalar => ok memory.region.Region.Lcdc
+                      | 65345#uscalar => ok memory.region.Region.Lcd
+                      | 65348#uscalar => ok memory.region.Region.Lcd
+                      | 65349#uscalar => ok memory.region.Region.Lcd
+                      | 65346#uscalar => ok memory.region.Region.Render
+                      | 65347#uscalar => ok memory.region.Region.Render
+                      | 65350#uscalar => ok memory.region.Region.Dma
+                      | 65360#uscalar => ok memory.region.Region.BootBank
+                      | 65535#uscalar => ok memory.region.Region.Ie
+                      | _ =>
+                        if 65284#u16 <= addr
+                        then
+                          if addr <= 65287#u16
+                          then ok memory.region.Region.Timer
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+          else
+            if 49152#u16 <= addr
+            then
+              if addr <= 65023#u16
+              then ok memory.region.Region.WorkRam
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+            else
+              if 65024#u16 <= addr
+              then
+                if addr <= 65279#u16
+                then ok memory.region.Region.Oam
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+              else
+                match addr with
+                | 65280#uscalar => ok memory.region.Region.Joypad
+                | 65281#uscalar => ok memory.region.Region.Serial
+                | 65282#uscalar => ok memory.region.Region.Serial
+                | 65295#uscalar => ok memory.region.Region.If
+                | 65344#uscalar => ok memory.region.Region.Lcdc
+                | 65345#uscalar => ok memory.region.Region.Lcd
+                | 65348#uscalar => ok memory.region.Region.Lcd
+                | 65349#uscalar => ok memory.region.Region.Lcd
+                | 65346#uscalar => ok memory.region.Region.Render
+                | 65347#uscalar => ok memory.region.Region.Render
+                | 65350#uscalar => ok memory.region.Region.Dma
+                | 65360#uscalar => ok memory.region.Region.BootBank
+                | 65535#uscalar => ok memory.region.Region.Ie
+                | _ =>
+                  if 65284#u16 <= addr
+                  then
+                    if addr <= 65287#u16
+                    then ok memory.region.Region.Timer
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+    else
+      if 40960#u16 <= addr
+      then
+        if addr <= 49151#u16
+        then ok memory.region.Region.Cartridge
+        else
+          if 32768#u16 <= addr
+          then
+            if addr <= 40959#u16
+            then ok memory.region.Region.Vram
+            else
+              if 49152#u16 <= addr
+              then
+                if addr <= 65023#u16
+                then ok memory.region.Region.WorkRam
+                else
+                  if 65024#u16 <= addr
+                  then
+                    if addr <= 65279#u16
+                    then ok memory.region.Region.Oam
+                    else
+                      match addr with
+                      | 65280#uscalar => ok memory.region.Region.Joypad
+                      | 65281#uscalar => ok memory.region.Region.Serial
+                      | 65282#uscalar => ok memory.region.Region.Serial
+                      | 65295#uscalar => ok memory.region.Region.If
+                      | 65344#uscalar => ok memory.region.Region.Lcdc
+                      | 65345#uscalar => ok memory.region.Region.Lcd
+                      | 65348#uscalar => ok memory.region.Region.Lcd
+                      | 65349#uscalar => ok memory.region.Region.Lcd
+                      | 65346#uscalar => ok memory.region.Region.Render
+                      | 65347#uscalar => ok memory.region.Region.Render
+                      | 65350#uscalar => ok memory.region.Region.Dma
+                      | 65360#uscalar => ok memory.region.Region.BootBank
+                      | 65535#uscalar => ok memory.region.Region.Ie
+                      | _ =>
+                        if 65284#u16 <= addr
+                        then
+                          if addr <= 65287#u16
+                          then ok memory.region.Region.Timer
+                          else
+                            if 65296#u16 <= addr
+                            then
+                              if addr <= 65343#u16
+                              then
+                                let b ← memory.undecoded addr
+                                if b
+                                then ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Apu
+                              else
+                                if 65351#u16 <= addr
+                                then
+                                  if addr <= 65355#u16
+                                  then ok memory.region.Region.Render
+                                  else
+                                    if 65408#u16 <= addr
+                                    then
+                                      if addr <= 65534#u16
+                                      then ok memory.region.Region.Hram
+                                      else ok memory.region.Region.Undecoded
+                                    else ok memory.region.Region.Undecoded
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+          else
+            if 49152#u16 <= addr
+            then
+              if addr <= 65023#u16
+              then ok memory.region.Region.WorkRam
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+            else
+              if 65024#u16 <= addr
+              then
+                if addr <= 65279#u16
+                then ok memory.region.Region.Oam
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+              else
+                match addr with
+                | 65280#uscalar => ok memory.region.Region.Joypad
+                | 65281#uscalar => ok memory.region.Region.Serial
+                | 65282#uscalar => ok memory.region.Region.Serial
+                | 65295#uscalar => ok memory.region.Region.If
+                | 65344#uscalar => ok memory.region.Region.Lcdc
+                | 65345#uscalar => ok memory.region.Region.Lcd
+                | 65348#uscalar => ok memory.region.Region.Lcd
+                | 65349#uscalar => ok memory.region.Region.Lcd
+                | 65346#uscalar => ok memory.region.Region.Render
+                | 65347#uscalar => ok memory.region.Region.Render
+                | 65350#uscalar => ok memory.region.Region.Dma
+                | 65360#uscalar => ok memory.region.Region.BootBank
+                | 65535#uscalar => ok memory.region.Region.Ie
+                | _ =>
+                  if 65284#u16 <= addr
+                  then
+                    if addr <= 65287#u16
+                    then ok memory.region.Region.Timer
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+      else
+        if 32768#u16 <= addr
+        then
+          if addr <= 40959#u16
+          then ok memory.region.Region.Vram
+          else
+            if 49152#u16 <= addr
+            then
+              if addr <= 65023#u16
+              then ok memory.region.Region.WorkRam
+              else
+                if 65024#u16 <= addr
+                then
+                  if addr <= 65279#u16
+                  then ok memory.region.Region.Oam
+                  else
+                    match addr with
+                    | 65280#uscalar => ok memory.region.Region.Joypad
+                    | 65281#uscalar => ok memory.region.Region.Serial
+                    | 65282#uscalar => ok memory.region.Region.Serial
+                    | 65295#uscalar => ok memory.region.Region.If
+                    | 65344#uscalar => ok memory.region.Region.Lcdc
+                    | 65345#uscalar => ok memory.region.Region.Lcd
+                    | 65348#uscalar => ok memory.region.Region.Lcd
+                    | 65349#uscalar => ok memory.region.Region.Lcd
+                    | 65346#uscalar => ok memory.region.Region.Render
+                    | 65347#uscalar => ok memory.region.Region.Render
+                    | 65350#uscalar => ok memory.region.Region.Dma
+                    | 65360#uscalar => ok memory.region.Region.BootBank
+                    | 65535#uscalar => ok memory.region.Region.Ie
+                    | _ =>
+                      if 65284#u16 <= addr
+                      then
+                        if addr <= 65287#u16
+                        then ok memory.region.Region.Timer
+                        else
+                          if 65296#u16 <= addr
+                          then
+                            if addr <= 65343#u16
+                            then
+                              let b ← memory.undecoded addr
+                              if b
+                              then ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Apu
+                            else
+                              if 65351#u16 <= addr
+                              then
+                                if addr <= 65355#u16
+                                then ok memory.region.Region.Render
+                                else
+                                  if 65408#u16 <= addr
+                                  then
+                                    if addr <= 65534#u16
+                                    then ok memory.region.Region.Hram
+                                    else ok memory.region.Region.Undecoded
+                                  else ok memory.region.Region.Undecoded
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+            else
+              if 65024#u16 <= addr
+              then
+                if addr <= 65279#u16
+                then ok memory.region.Region.Oam
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+              else
+                match addr with
+                | 65280#uscalar => ok memory.region.Region.Joypad
+                | 65281#uscalar => ok memory.region.Region.Serial
+                | 65282#uscalar => ok memory.region.Region.Serial
+                | 65295#uscalar => ok memory.region.Region.If
+                | 65344#uscalar => ok memory.region.Region.Lcdc
+                | 65345#uscalar => ok memory.region.Region.Lcd
+                | 65348#uscalar => ok memory.region.Region.Lcd
+                | 65349#uscalar => ok memory.region.Region.Lcd
+                | 65346#uscalar => ok memory.region.Region.Render
+                | 65347#uscalar => ok memory.region.Region.Render
+                | 65350#uscalar => ok memory.region.Region.Dma
+                | 65360#uscalar => ok memory.region.Region.BootBank
+                | 65535#uscalar => ok memory.region.Region.Ie
+                | _ =>
+                  if 65284#u16 <= addr
+                  then
+                    if addr <= 65287#u16
+                    then ok memory.region.Region.Timer
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+        else
+          if 49152#u16 <= addr
+          then
+            if addr <= 65023#u16
+            then ok memory.region.Region.WorkRam
+            else
+              if 65024#u16 <= addr
+              then
+                if addr <= 65279#u16
+                then ok memory.region.Region.Oam
+                else
+                  match addr with
+                  | 65280#uscalar => ok memory.region.Region.Joypad
+                  | 65281#uscalar => ok memory.region.Region.Serial
+                  | 65282#uscalar => ok memory.region.Region.Serial
+                  | 65295#uscalar => ok memory.region.Region.If
+                  | 65344#uscalar => ok memory.region.Region.Lcdc
+                  | 65345#uscalar => ok memory.region.Region.Lcd
+                  | 65348#uscalar => ok memory.region.Region.Lcd
+                  | 65349#uscalar => ok memory.region.Region.Lcd
+                  | 65346#uscalar => ok memory.region.Region.Render
+                  | 65347#uscalar => ok memory.region.Region.Render
+                  | 65350#uscalar => ok memory.region.Region.Dma
+                  | 65360#uscalar => ok memory.region.Region.BootBank
+                  | 65535#uscalar => ok memory.region.Region.Ie
+                  | _ =>
+                    if 65284#u16 <= addr
+                    then
+                      if addr <= 65287#u16
+                      then ok memory.region.Region.Timer
+                      else
+                        if 65296#u16 <= addr
+                        then
+                          if addr <= 65343#u16
+                          then
+                            let b ← memory.undecoded addr
+                            if b
+                            then ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Apu
+                          else
+                            if 65351#u16 <= addr
+                            then
+                              if addr <= 65355#u16
+                              then ok memory.region.Region.Render
+                              else
+                                if 65408#u16 <= addr
+                                then
+                                  if addr <= 65534#u16
+                                  then ok memory.region.Region.Hram
+                                  else ok memory.region.Region.Undecoded
+                                else ok memory.region.Region.Undecoded
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+              else
+                match addr with
+                | 65280#uscalar => ok memory.region.Region.Joypad
+                | 65281#uscalar => ok memory.region.Region.Serial
+                | 65282#uscalar => ok memory.region.Region.Serial
+                | 65295#uscalar => ok memory.region.Region.If
+                | 65344#uscalar => ok memory.region.Region.Lcdc
+                | 65345#uscalar => ok memory.region.Region.Lcd
+                | 65348#uscalar => ok memory.region.Region.Lcd
+                | 65349#uscalar => ok memory.region.Region.Lcd
+                | 65346#uscalar => ok memory.region.Region.Render
+                | 65347#uscalar => ok memory.region.Region.Render
+                | 65350#uscalar => ok memory.region.Region.Dma
+                | 65360#uscalar => ok memory.region.Region.BootBank
+                | 65535#uscalar => ok memory.region.Region.Ie
+                | _ =>
+                  if 65284#u16 <= addr
+                  then
+                    if addr <= 65287#u16
+                    then ok memory.region.Region.Timer
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+          else
+            if 65024#u16 <= addr
+            then
+              if addr <= 65279#u16
+              then ok memory.region.Region.Oam
+              else
+                match addr with
+                | 65280#uscalar => ok memory.region.Region.Joypad
+                | 65281#uscalar => ok memory.region.Region.Serial
+                | 65282#uscalar => ok memory.region.Region.Serial
+                | 65295#uscalar => ok memory.region.Region.If
+                | 65344#uscalar => ok memory.region.Region.Lcdc
+                | 65345#uscalar => ok memory.region.Region.Lcd
+                | 65348#uscalar => ok memory.region.Region.Lcd
+                | 65349#uscalar => ok memory.region.Region.Lcd
+                | 65346#uscalar => ok memory.region.Region.Render
+                | 65347#uscalar => ok memory.region.Region.Render
+                | 65350#uscalar => ok memory.region.Region.Dma
+                | 65360#uscalar => ok memory.region.Region.BootBank
+                | 65535#uscalar => ok memory.region.Region.Ie
+                | _ =>
+                  if 65284#u16 <= addr
+                  then
+                    if addr <= 65287#u16
+                    then ok memory.region.Region.Timer
+                    else
+                      if 65296#u16 <= addr
+                      then
+                        if addr <= 65343#u16
+                        then
+                          let b ← memory.undecoded addr
+                          if b
+                          then ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Apu
+                        else
+                          if 65351#u16 <= addr
+                          then
+                            if addr <= 65355#u16
+                            then ok memory.region.Region.Render
+                            else
+                              if 65408#u16 <= addr
+                              then
+                                if addr <= 65534#u16
+                                then ok memory.region.Region.Hram
+                                else ok memory.region.Region.Undecoded
+                              else ok memory.region.Region.Undecoded
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+            else
+              match addr with
+              | 65280#uscalar => ok memory.region.Region.Joypad
+              | 65281#uscalar => ok memory.region.Region.Serial
+              | 65282#uscalar => ok memory.region.Region.Serial
+              | 65295#uscalar => ok memory.region.Region.If
+              | 65344#uscalar => ok memory.region.Region.Lcdc
+              | 65345#uscalar => ok memory.region.Region.Lcd
+              | 65348#uscalar => ok memory.region.Region.Lcd
+              | 65349#uscalar => ok memory.region.Region.Lcd
+              | 65346#uscalar => ok memory.region.Region.Render
+              | 65347#uscalar => ok memory.region.Region.Render
+              | 65350#uscalar => ok memory.region.Region.Dma
+              | 65360#uscalar => ok memory.region.Region.BootBank
+              | 65535#uscalar => ok memory.region.Region.Ie
+              | _ =>
+                if 65284#u16 <= addr
+                then
+                  if addr <= 65287#u16
+                  then ok memory.region.Region.Timer
+                  else
+                    if 65296#u16 <= addr
+                    then
+                      if addr <= 65343#u16
+                      then
+                        let b ← memory.undecoded addr
+                        if b
+                        then ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Apu
+                      else
+                        if 65351#u16 <= addr
+                        then
+                          if addr <= 65355#u16
+                          then ok memory.region.Region.Render
+                          else
+                            if 65408#u16 <= addr
+                            then
+                              if addr <= 65534#u16
+                              then ok memory.region.Region.Hram
+                              else ok memory.region.Region.Undecoded
+                            else ok memory.region.Region.Undecoded
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+                else
+                  if 65296#u16 <= addr
+                  then
+                    if addr <= 65343#u16
+                    then
+                      let b ← memory.undecoded addr
+                      if b
+                      then ok memory.region.Region.Undecoded
+                      else ok memory.region.Region.Apu
+                    else
+                      if 65351#u16 <= addr
+                      then
+                        if addr <= 65355#u16
+                        then ok memory.region.Region.Render
+                        else
+                          if 65408#u16 <= addr
+                          then
+                            if addr <= 65534#u16
+                            then ok memory.region.Region.Hram
+                            else ok memory.region.Region.Undecoded
+                          else ok memory.region.Region.Undecoded
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+                  else
+                    if 65351#u16 <= addr
+                    then
+                      if addr <= 65355#u16
+                      then ok memory.region.Region.Render
+                      else
+                        if 65408#u16 <= addr
+                        then
+                          if addr <= 65534#u16
+                          then ok memory.region.Region.Hram
+                          else ok memory.region.Region.Undecoded
+                        else ok memory.region.Region.Undecoded
+                    else
+                      if 65408#u16 <= addr
+                      then
+                        if addr <= 65534#u16
+                        then ok memory.region.Region.Hram
+                        else ok memory.region.Region.Undecoded
+                      else ok memory.region.Region.Undecoded
 
 /-- [ceres_core::memory::relation::bus_side]:
     Source: 'ceres-core/src/memory/relation.rs', lines 78:0-81:1 -/

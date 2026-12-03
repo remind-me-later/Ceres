@@ -339,6 +339,10 @@ evidence = "proved"
 title = "What the M-cycle blocks give the CPU to read (STAT, LY, LYC, IF) and IF as H ends do not depend on the M-cycle's last dot: on mode 3 ending at its second edge, nor on the STAT line's rise there"
 evidence = "proved"
 
+[netlist-drives-by-region]
+title = "The netlist's chip decodes the CPU's reads as memory::region maps them: in each phase of a read, of any address, only the region's block drives the data bus (NetChip::drives, but VRAM and OAM), and in H it does, but for the APU's registers that read nothing"
+evidence = "proved"
+
 [cpu-reads-the-bus]
 title = "The byte the CPU reads in an M-cycle is one function of the bus's outputs on each side, alike where they are (dmg_agrees_cpu's hRead): the block at the access's address answers"
 evidence = "open"

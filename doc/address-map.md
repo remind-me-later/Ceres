@@ -83,18 +83,27 @@ Everything in the theorem that routes is defined from it:
 
 ## What holds it to each machine
 
-1. **Ceres:** for every address and both boot ROM mappings, a read through
-   `Gb::read_mem` gives what the region's block gives, and a write changes
-   that block's state alone. This extends `dmg_map_is_the_netlists` from the
-   undecoded I/O to every address. It's a test over all 65,536 addresses,
-   not Kani, which can't hold a whole `Gb`: evidence "measured".
-2. **The netlist:** for every address, `NetChip::drivers` with the bus and
-   render answering is driven by the region's block alone, or by nothing
-   where the region says FF.
-   - That makes `first_of` the AND, and the region the chip's decoder.
-   - It's another exhaustive test, a `NetChip` in a few states (the PPU
-     holding VRAM and OAM, the DMA on, the boot ROM mapped). Evidence
-     "measured".
+The map is `memory::region` (`ceres-core/src/memory/region.rs`), which the
+translation takes to Lean (`memory.region.region`).
+
+1. **Ceres** (`memory::tests::dmg_regions_are_ceres_s`): for every address,
+   with the boot ROM mapped and not, at power-on and after one and forty
+   frames, a read through `Gb::read_mem` gives what the region's block
+   reads, and a write through `Gb::write_mem` changes no memory (WRAM, VRAM,
+   the cartridge's RAM, OAM, HRAM, IE) but the region's own. A test, not
+   Kani, which can't hold a whole `Gb`.
+2. **The netlist** (Kani's `netlist_drives_by_region`, proved): for every
+   address, in each phase of a read, only the region's block drives the data
+   bus (`NetChip::drives`, the seven blocks but VRAM and OAM), so the first
+   that drives (`first_of`) is the AND the bus takes; in H the region's block
+   does drive, but for the APU's registers that read nothing.
+   - The bus side is free but for what a read starts from. The other blocks
+     drive by the address alone and are at power-on, but the APU, whose read
+     takes its inputs and its wave channel's wire that decodes wave RAM.
+   - VRAM's and OAM's drivers are left to the memory's claim: their selects
+     are wires of render's and OAM's settle (`cpu_vram`, `cpu_access`),
+     which the harness can't reach without them. OAM's decodes the whole
+     FExx page (`fexx`), as the region does.
 3. **The CPU's own reads:** the SM83 claims' memory (`Recorder`) answers IE
    itself, and answers every other address from the bytes given. The plug's
    input byte must therefore be `readOf` at every address but FFFF. That's a
@@ -110,20 +119,22 @@ Everything in the theorem that routes is defined from it:
   This belongs to the memory's claim (`hMem`'s slice 3 in the lean-loop
   plan), not to the region. The region names OAM, and the memory block's
   read already includes the DMA's effect.
-- **The unusable area** (FEA0 to FEFF): ceres's `peek_unusable` against the
-  netlist's FF from `step_read`. The test decides it, and a difference
-  becomes a fact in `verify/knowledge/facts.toml`.
+- **The unusable area** (FEA0 to FEFF) is OAM's on both sides: the
+  netlist's OAM decodes the whole FExx page, and ceres reads it through the
+  PPU's OAM (`peek_unusable`). What it reads is the memory's claim.
 - **The joypad's and the serial port's requests.** Wiring them into IF's
   rises is separate from the map; it comes with those blocks' claims.
 
 ## Order
 
-1. `region` in Rust, translated; `decodeN`, `decodeC`, `sideOf` and `readOf`
-   from it in Lean, and `dmg_agrees_cpu_map` with `hRead` reduced to the
-   abstract blocks' reads.
-2. The ceres test over every address, and its knowledge entry.
-3. The netlist test, with uniqueness of the driver, and its entry.
+1. `region` in Rust, translated (done); `decodeN`, `decodeC`, `sideOf` and
+   `readOf` from it in Lean, and `dmg_agrees_cpu_map` with `hRead` reduced
+   to the abstract blocks' reads.
+2. The ceres test over every address (done; its knowledge entry comes with
+   the theorem that rests on it).
+3. The netlist's, with uniqueness of the driver, by Kani
+   (`netlist-drives-by-region`, done).
 4. The boot ROM's mapping as the bus side's output.
 
-Steps 2 and 3 can run before step 1, against a `region` that only the tests
-use, so that the model is checked before the theorem depends on it.
+Steps 2 and 3 ran before the rest of step 1, so the map is checked before the
+theorem depends on it.

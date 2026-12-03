@@ -90,7 +90,7 @@ pub(crate) const fn in_scope(access: Access, mapped: bool) -> bool {
 
 /// The core's request for the access leaves the chip: its address is not
 /// FE00 to FFFF, nor the mapped boot ROM's (`NetChip::internal_access`).
-const fn leaves(access: Access, mapped: bool) -> bool {
+pub(crate) const fn leaves(access: Access, mapped: bool) -> bool {
     match access {
         Access::None => false,
         Access::Read(addr) | Access::Write(addr, _) => {
@@ -102,7 +102,7 @@ const fn leaves(access: Access, mapped: bool) -> bool {
 /// The bus side's inputs in `phase` of an M-cycle with `access`, whose
 /// request leaves the chip or not (`mreq`): no DMA on the cartridge bus, no
 /// reset.
-const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInputs {
+pub(crate) const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInputs {
     let (addr, read, write, data) = match access {
         Access::None => (0, false, false, 0xFF),
         Access::Read(addr) => (addr, true, false, 0xFF),
@@ -136,7 +136,7 @@ const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInputs {
 }
 
 /// A board with nothing on it: no access selects it.
-const fn empty_board() -> NetBoard {
+pub(crate) const fn empty_board() -> NetBoard {
     NetBoard {
         work_ram: Vec::new(),
         cartridge: Cartridge {

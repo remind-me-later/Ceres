@@ -203,6 +203,29 @@ pub struct NetChip {
     pub if_latch: u8,
 }
 
+/// The blocks that drive the data bus in a read, but VRAM and OAM
+/// (`NetChip::drives`), by their index there.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Driver {
+    /// LCDC (FF40).
+    Control,
+    /// The line timing: STAT, LY, LYC.
+    Lcd,
+    /// Render's registers: SCY, SCX, BGP, OBP0, OBP1, WY, WX.
+    Render,
+    /// The DMA's source (FF46).
+    Dma,
+    /// The bus side: the external bus, HRAM, the boot ROM and its mapping,
+    /// the joypad, the serial port.
+    Bus,
+    /// The divider, the timer, IF, and the core's IE.
+    TimerIf,
+    Apu,
+}
+
+/// How many blocks `NetChip::drives` lists.
+pub const DRIVERS: usize = 7;
+
 /// `first` if a block drives it, else `second`.
 const fn first_of(first: Option<u8>, second: Option<u8>) -> Option<u8> {
     match first {
@@ -250,7 +273,22 @@ impl NetChip {
     /// undefined is no edge. /RESET low sets ASOL at once.
     #[must_use]
     pub fn power_on(pins: ChipInputs, vram: &[u8; 0x2000]) -> Self {
-        let mut chip = Self {
+        let mut chip = Self::unsettled();
+        let clock_inputs = chip.clock_inputs(pins);
+        chip.clocks.step(clock_inputs);
+        let clock_out = chip.clocks.outputs(clock_inputs);
+        let core_inputs = chip.core_inputs(clock_out, pins, 0, 0);
+        chip.core.settle(&core_inputs);
+        chip.apu.settle_wires();
+        chip.render.settle_wires(vram);
+        chip
+    }
+
+    /// The chip at power-on before its wires and latches settle: the VHDL's
+    /// initial values.
+    #[must_use]
+    pub fn unsettled() -> Self {
+        Self {
             clocks: NetClocks::POWER_ON,
             timer: NetTimer::POWER_ON,
             interrupts: NetIf::POWER_ON,
@@ -279,15 +317,7 @@ impl NetChip {
             blocks_high_before: 0,
             read_bus: None,
             if_latch: 0,
-        };
-        let clock_inputs = chip.clock_inputs(pins);
-        chip.clocks.step(clock_inputs);
-        let clock_out = chip.clocks.outputs(clock_inputs);
-        let core_inputs = chip.core_inputs(clock_out, pins, 0, 0);
-        chip.core.settle(&core_inputs);
-        chip.apu.settle_wires();
-        chip.render.settle_wires(vram);
-        chip
+        }
     }
 
     /// An edge of the crystal and the phase it starts.
@@ -836,15 +866,40 @@ impl NetChip {
     /// STAT. Render's registers do not change in a read, so this holds
     /// before render steps.
     const fn drivers(&self, mode2: bool, mode3: bool, addr: u16, bus: BusOutputs) -> Option<u8> {
-        let mut shown = self.control.read(addr);
-        shown = first_of(shown, self.lcd.read(addr, mode2, mode3));
-        shown = first_of(shown, self.render.read(addr));
-        if addr == 0xFF46 {
-            shown = first_of(shown, Some(self.dma.source));
+        let drives = self.drives(mode2, mode3, addr, bus);
+        let mut shown = None;
+        let mut k = 0;
+        while k < DRIVERS {
+            shown = first_of(shown, drives[k]);
+            k += 1;
         }
-        shown = first_of(shown, bus.data_out);
-        shown = first_of(shown, self.read_timer_if(addr));
-        first_of(shown, self.apu.read())
+        shown
+    }
+
+    /// What each block of `drivers` drives, in its order (`Driver`): the
+    /// first that drives is what the bus takes. ceres-core's
+    /// `memory::region` proves that at most one drives at any address.
+    #[must_use]
+    pub const fn drives(
+        &self,
+        mode2: bool,
+        mode3: bool,
+        addr: u16,
+        bus: BusOutputs,
+    ) -> [Option<u8>; DRIVERS] {
+        [
+            self.control.read(addr),
+            self.lcd.read(addr, mode2, mode3),
+            self.render.read(addr),
+            if addr == 0xFF46 {
+                Some(self.dma.source)
+            } else {
+                None
+            },
+            bus.data_out,
+            self.read_timer_if(addr),
+            self.apu.read(),
+        ]
     }
 
     /// A read: the AND of what drives the bus from E to H, which the core
