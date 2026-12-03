@@ -285,7 +285,7 @@ sm83::bisim::interrupts::netlist_sm83_halted	89b31adaf200e0a3	sm83::bisim::inter
 sm83::bisim::interrupts::netlist_sm83_halted	89b31adaf200e0a3	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_halted_from_halt	cc9feeba020717ae	sm83::bisim::interrupts::halted_mcycle	a request in the halted M-cycle	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_halted_from_halt	cc9feeba020717ae	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_interrupt_entry	78c0fb9b08809be9	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_interrupt_entry	8cad8036c68eed7c	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_wake	b3774bf676e6297a	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
 timer_if::bisim::netlist_timer_and_if	db9a31fa262b2343	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
 timer_if::bisim::netlist_timer_and_if	db9a31fa262b2343	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the entry takes it	SATISFIED

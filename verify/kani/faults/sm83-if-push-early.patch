@@ -1,0 +1,15 @@
+# The dispatch takes IF before the M-cycle before its push has passed.
+# harness: netlist_sm83_interrupt_entry
+diff --git a/ceres-core/src/sm83/mod.rs b/ceres-core/src/sm83/mod.rs
+--- a/ceres-core/src/sm83/mod.rs
++++ b/ceres-core/src/sm83/mod.rs
+@@ -394,9 +394,6 @@
+         let (over_flags, over_enable) = (self.sp == io_addr(IF), self.sp == io_addr(IE));
+         // IF as this push starts, where the core's request latch closes: with
+         // the requests of the M-cycle before, whose time is still deferred.
+-        if over_flags {
+-            bus.defer(0);
+-        }
+         let old_flags = bus.read_if() & INT_MASK;
+         let old_enable = bus.read_ie() & INT_MASK;
+ 

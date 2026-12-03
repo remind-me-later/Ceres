@@ -392,6 +392,11 @@ impl Sm83 {
         self.sp = self.sp.wrapping_sub(1);
 
         let (over_flags, over_enable) = (self.sp == io_addr(IF), self.sp == io_addr(IE));
+        // IF as this push starts, where the core's request latch closes: with
+        // the requests of the M-cycle before, whose time is still deferred.
+        if over_flags {
+            bus.defer(0);
+        }
         let old_flags = bus.read_if() & INT_MASK;
         let old_enable = bus.read_ie() & INT_MASK;
 

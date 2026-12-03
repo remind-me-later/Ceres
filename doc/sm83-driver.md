@@ -84,9 +84,9 @@ about to wake. The claims of the last three (`entry_agrees`, `halted_agrees`,
 `wake_agrees`) start and end on the conditions the instructions' does
 (`enters`, `halts`, `wakes`), so that they follow one another (`left_rel`).
 
-What it leaves out (`KCpu`): an instruction or entry that, as far as its bytes
-are read, accesses IF; an interrupt acknowledged whose request is up again at
-the next E; STOP and the opcodes that are none.
+What it leaves out (`KCpu`): an instruction or wake-up that, as far as its
+bytes are read, accesses IF; an interrupt acknowledged whose request is up
+again at the next E; STOP and the opcodes that are none.
 
 ## The plug into the top theorem
 
@@ -121,9 +121,9 @@ step `k`.
    `timer_if` run again.
 5. IF's address. The claims stop where an access reaches it (`reaches_if`),
    though they take any lines in each M-cycle, which is what a write to IF is
-   to them. Without it, in a trial,
-   the wake, `ldh_c`, `push` and `ld_a16_a` held, and the entry but for one
-   case (below). The other harnesses have not been tried.
+   to them. The entry's no longer does (below). Without it, in a trial, the
+   wake, `ldh_c`, `push` and `ld_a16_a` held; the other harnesses have not
+   been tried.
 6. A source that rises again in the M-cycle of its acknowledge. `netCpu` drops
    the acknowledged bit from the lines, which would hide the new request.
    `KCpu` has the case of the entry's last M-cycle only; the plug has to have
@@ -131,13 +131,12 @@ step `k`.
 
 ### What the trial found
 
-The entry fails where the low byte's push lands on IF and IF's lines changed
-in the M-cycle before it: `dispatch_interrupt` takes `old_flags` before that
-M-cycle's time is flushed, where the core's request latch closes as the low
-push's E starts. With that case alone left out, `netlist_sm83_interrupt_entry`
-passes. It is a difference of ceres's from the netlist, as far as the
-claim's memory is ceres's bus: to fix in ceres (a flush before the read, with
-the A/V hashes and the test ROMs after it) or to keep as a known difference.
+The entry failed where the low byte's push lands on IF and IF's lines changed
+in the M-cycle before it: `dispatch_interrupt` took `old_flags` before that
+M-cycle's time had passed, where the core's request latch closes as the low
+push's E starts. Ceres now lets that time pass first, for that push alone, and
+`entry_agrees` holds for pushes anywhere, with no exception for IF. The fault
+`sm83-if-push-early` takes it back out.
 
 ### The open question: the halted CPU
 
@@ -163,7 +162,7 @@ HALT's own M-cycle.
 
 ### Order
 
-1. The late rise in the halted claims, and `reaches_if` out of every harness.
+1. The late rise in the halted claims, and `reaches_if` out of the other claims.
 2. The acknowledge as the IF block's access, its flags as outputs.
 3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
 4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.

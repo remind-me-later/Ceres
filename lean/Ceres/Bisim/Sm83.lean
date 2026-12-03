@@ -668,20 +668,19 @@ def withLines (mem : Rec) (l : Array U8 7#usize) : Rec := { mem with lines := l 
 /-- An interrupt's entry, on the six M-cycles the fetch it takes starts: the
 core's next five make the accesses of ceres's dispatch and its next fetch, the
 last with the request it acknowledged off the lines, and the vector's
-instruction begins; unless an access is at IF's address. -/
+instruction begins. -/
 theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : CpuIn}
     (hh : sm83.claim.enters net c.regs c.ie (f.2 &&& 31#u8) = ok true) :
     ∃ begun cpu' m1, sm83.claim.ceres_enters c.regs (memOf c [f, x1, x2, x3, x4, x5]) =
         ok (begun, cpu', m1) ∧
-      (sm83.claim.reaches_if (given (memOf c [f, x1, x2, x3, x4, x5]) m1) 6#usize = ok true ∨
-        ∃ a1 a2 a3 a4 a5 N1 N2 N3 N4 N5 op',
+      ∃ a1 a2 a3 a4 a5 N1 N2 N3 N4 N5 op',
           sm83.claim.access_at m1.trace 1#usize = ok a1 ∧ netCpu net x1 = ok (some a1, N1) ∧
           sm83.claim.access_at m1.trace 2#usize = ok a2 ∧ netCpu N1 x2 = ok (some a2, N2) ∧
           sm83.claim.access_at m1.trace 3#usize = ok a3 ∧ netCpu N2 x3 = ok (some a3, N3) ∧
           sm83.claim.access_at m1.trace 4#usize = ok a4 ∧ netCpu N3 x4 = ok (some a4, N4) ∧
           sm83.claim.access_at m1.trace 5#usize = ok a5 ∧
           netCpu N4 (x5.1, x5.2 &&& ~~~ m1.acked) = ok (some a5, N5) ∧
-          begun = .Fetched op' ∧ Begins N5 cpu' op' m1.ie ((x5.2 &&& ~~~ m1.acked) &&& 31#u8)) := by
+          begun = .Fetched op' ∧ Begins N5 cpu' op' m1.ie ((x5.2 &&& ~~~ m1.acked) &&& 31#u8) := by
   have kk := k net c.regs _ _ c.before c.ie 0#u8 _ (memOf_new c [f, x1, x2, x3, x4, x5])
   have hl0 : sm83.claim.Recorder.line (memOf c [f, x1, x2, x3, x4, x5]) 0#usize =
       ok (f.2 &&& 31#u8) := line_pad (l := [f.2, x1.2, x2.2, x3.2, x4.2, x5.2]) rfl (by simp) (by simp)
@@ -696,11 +695,6 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
   refine ⟨begun, cpu1, m1, hrun, ?_⟩
   simp only [entry_eq] at kk
   replace kk := rest_ok kk
-  obtain ⟨b1, hb1, kk⟩ := bind_eq_ok kk
-  cases b1
-  case true => exact Or.inl hb1
-  right
-  simp only [Bool.false_eq_true, ite_false] at kk
   obtain ⟨⟨s1, N1⟩, h1, kk⟩ := bind_eq_ok kk
   obtain ⟨⟨s2, N2⟩, h2, kk⟩ := bind_eq_ok kk
   obtain ⟨⟨s3, N3⟩, h3, kk⟩ := bind_eq_ok kk
@@ -930,16 +924,15 @@ def RCpu (n : Net) (c : CerCpu) : Prop :=
   | .waking => sm83.claim.wakes n c.regs c.ie c.before = ok true
 
 /-- What the step leaves out: an opcode the claim does not take (STOP and those
-that are none); a stage that, as far as its bytes are read, accesses IF (the IF
-block's); and an interrupt acknowledged whose request is up again at the next E,
+that are none); an instruction or a wake-up that, as far as its bytes are read,
+accesses IF (the IF block's); and an interrupt acknowledged whose request is up again at the next E,
 the entry's last. -/
 def KCpu (_ : Net) (c : CerCpu) (i _ : CpuIn) : Prop :=
   match c.stage with
   | .instr => ¬ Takes c.op ∨ ∃ r, sm83.claim.ceres_runs c.regs c.op (memOf c (c.ins ++ [i])) =
       ok r ∧ sm83.claim.reaches_if (quiet (memOf c (c.ins ++ [i])) r.2.2) r.2.2.count = ok true
   | .entry => ∃ r, sm83.claim.ceres_enters c.regs (memOf c (c.ins ++ [i])) = ok r ∧
-      (sm83.claim.reaches_if (given (memOf c (c.ins ++ [i])) r.2.2) 6#usize = ok true ∨
-        (c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2))
+      c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2
   | .halted => False
   | .waking => ∃ r, sm83.claim.ceres_wakes c.regs (memOf c [i]) = ok r ∧
       sm83.claim.reaches_if (quiet (memOf c [i]) r.2.2) 1#usize = ok true
@@ -1039,8 +1032,7 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
   have hz : ∀ m, memOf c ((c.ins ++ [i]) ++ List.replicate m z) = memOf c (c.ins ++ [i]) :=
     fun m => memOf_zeros c _ m
   have kK : ∀ {r}, sm83.claim.ceres_enters c.regs (memOf c (c.ins ++ [i])) = ok r →
-      (sm83.claim.reaches_if (given (memOf c (c.ins ++ [i])) r.2.2) 6#usize = ok true ∨
-        (c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2)) → KCpu n c i i := fun h1 h2 => by
+      c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2 → KCpu n c i i := fun h1 h2 => by
     simp only [KCpu, hst]
     exact ⟨_, h1, h2⟩
   have more : ∀ {begun cpu' m1 a n2},
@@ -1063,18 +1055,16 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
     have e : [f, i, z, z, z, z] = (c.ins ++ [i]) ++ List.replicate 4 z := by rw [hins]; rfl
     obtain ⟨begun, cpu', m1, hrun, h⟩ := entry_full k (x1 := i) (x2 := z) (x3 := z) (x4 := z)
       (x5 := z) hent
-    rw [e, hz] at hrun h
-    rcases h with h | ⟨a1, _, _, _, _, N1, _, _, _, _, _, ha, hn, -⟩
-    · exact Or.inl (kK hrun (Or.inl h))
+    rw [e, hz] at hrun
+    obtain ⟨a1, _, _, _, _, N1, _, _, _, _, _, ha, hn, -⟩ := h
     · obtain rfl := Result.ok_injective hp
       exact Or.inr (more hrun (by rw [hins]; exact ha) (by simp) hn)
   | [r1], _ =>
     have e : [f, r1, i, z, z, z] = (c.ins ++ [i]) ++ List.replicate 3 z := by rw [hins]; rfl
     obtain ⟨begun, cpu', m1, hrun, h⟩ := entry_full k (x1 := r1) (x2 := i) (x3 := z) (x4 := z)
       (x5 := z) hent
-    rw [e, hz] at hrun h
-    rcases h with h | ⟨_, a2, _, _, _, N1, N2, _, _, _, _, -, hn1, ha, hn, -⟩
-    · exact Or.inl (kK hrun (Or.inl h))
+    rw [e, hz] at hrun
+    obtain ⟨_, a2, _, _, _, N1, N2, _, _, _, _, -, hn1, ha, hn, -⟩ := h
     · have hp' : n = N1 := by simpa [netPath, hn1, eq_comm] using hp
       subst hp'
       exact Or.inr (more hrun (by rw [hins]; exact ha) (by simp) hn)
@@ -1082,9 +1072,8 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
     have e : [f, r1, r2, i, z, z] = (c.ins ++ [i]) ++ List.replicate 2 z := by rw [hins]; rfl
     obtain ⟨begun, cpu', m1, hrun, h⟩ := entry_full k (x1 := r1) (x2 := r2) (x3 := i) (x4 := z)
       (x5 := z) hent
-    rw [e, hz] at hrun h
-    rcases h with h | ⟨_, _, a3, _, _, N1, N2, N3, _, _, _, -, hn1, -, hn2, ha, hn, -⟩
-    · exact Or.inl (kK hrun (Or.inl h))
+    rw [e, hz] at hrun
+    obtain ⟨_, _, a3, _, _, N1, N2, N3, _, _, _, -, hn1, -, hn2, ha, hn, -⟩ := h
     · have hp' : n = N2 := by simpa [netPath, hn1, hn2, eq_comm] using hp
       subst hp'
       exact Or.inr (more hrun (by rw [hins]; exact ha) (by simp) hn)
@@ -1092,9 +1081,8 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
     have e : [f, r1, r2, r3, i, z] = (c.ins ++ [i]) ++ List.replicate 1 z := by rw [hins]; rfl
     obtain ⟨begun, cpu', m1, hrun, h⟩ := entry_full k (x1 := r1) (x2 := r2) (x3 := r3) (x4 := i)
       (x5 := z) hent
-    rw [e, hz] at hrun h
-    rcases h with h | ⟨_, _, _, a4, _, N1, N2, N3, N4, _, _, -, hn1, -, hn2, -, hn3, ha, hn, -⟩
-    · exact Or.inl (kK hrun (Or.inl h))
+    rw [e, hz] at hrun
+    obtain ⟨_, _, _, a4, _, N1, N2, N3, N4, _, _, -, hn1, -, hn2, -, hn3, ha, hn, -⟩ := h
     · have hp' : n = N3 := by simpa [netPath, hn1, hn2, hn3, eq_comm] using hp
       subst hp'
       exact Or.inr (more hrun (by rw [hins]; exact ha) (by simp) hn)
@@ -1102,10 +1090,9 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
     have e : [f, r1, r2, r3, r4, i] = c.ins ++ [i] := by rw [hins]; rfl
     obtain ⟨begun, cpu', m1, hrun, h⟩ := entry_full k (x1 := r1) (x2 := r2) (x3 := r3) (x4 := r4)
       (x5 := i) hent
-    rw [e] at hrun h
-    rcases h with h | ⟨_, _, _, _, a5, N1, N2, N3, N4, N5, op', -, hn1, -, hn2, -, hn3, -, hn4, ha, hn,
-      rfl, hb⟩
-    · exact Or.inl (kK hrun (Or.inl h))
+    rw [e] at hrun
+    obtain ⟨_, _, _, _, a5, N1, N2, N3, N4, N5, op', -, hn1, -, hn2, -, hn3, -, hn4, ha, hn,
+      rfl, hb⟩ := h
     · have hp' : n = N4 := by simpa [netPath, hn1, hn2, hn3, hn4, eq_comm] using hp
       subst hp'
       by_cases hack : i.2 &&& ~~~ m1.acked = i.2
@@ -1117,7 +1104,7 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
         simp only [cerCpu, hst]
         simp [hrun, ha']
         exact fun h => absurd (by simpa using h6) h
-      · exact Or.inl (kK hrun (Or.inr ⟨by rw [hins]; rfl, hack⟩))
+      · exact Or.inl (kK hrun ⟨by rw [hins]; rfl, hack⟩)
 
 /-- The two CPUs step together, an M-cycle each, with the same access: through
 instructions, interrupts' entries, HALT and the wake from it. -/

@@ -35922,7 +35922,7 @@ def sm83.instructions.Sm83.scf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::push]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 526:4-539:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 531:4-544:5 -/
 def sm83.Sm83.push
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (val : Std.U16) :
@@ -36007,7 +36007,7 @@ def sm83.instructions.Sm83.rla (self : sm83.Sm83) : Result sm83.Sm83 := do
   else ok { self with af := i6 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::pop]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 513:4-519:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 518:4-524:5 -/
 def sm83.Sm83.pop
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -36039,7 +36039,7 @@ def sm83.instructions.Sm83.reti
   ok ({ self1 with ime := true }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::satisfies_branch_condition]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 542:4-549:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 547:4-554:5 -/
 def sm83.Sm83.satisfies_branch_condition
   (self : sm83.Sm83) (op : Std.U8) : Result Bool := do
   let i ← op >>> 3#i32
@@ -36068,7 +36068,7 @@ def sm83.instructions.Sm83.ret_cc
   else ok (self, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 467:4-475:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 472:4-480:5 -/
 def sm83.Sm83.get_rr
   (self : sm83.Sm83) (pair : sm83.Pair) : Result Std.U16 := do
   match pair with
@@ -36112,7 +36112,7 @@ def sm83.instructions.Sm83.push_rr
   sm83.Sm83.push busBusInst self bus i
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 568:4-576:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 573:4-581:5 -/
 def sm83.Sm83.set_rr
   (self : sm83.Sm83) (pair : sm83.Pair) (val : Std.U16) :
   Result sm83.Sm83
@@ -36154,7 +36154,7 @@ def sm83.instructions.Sm83.ldh_dc_a
   busBusInst.write bus i1 i2
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 485:4-489:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 490:4-494:5 -/
 def sm83.Sm83.imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U8 × sm83.Sm83 × T0)
@@ -36183,7 +36183,7 @@ def sm83.with_high (pair : Std.U16) (val : Std.U8) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i, val ]))
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_a]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 551:4-553:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 556:4-558:5 -/
 def sm83.Sm83.set_a (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
   let i ← sm83.with_high self.af val
   ok { self with af := i }
@@ -36214,7 +36214,7 @@ def sm83.instructions.Sm83.ldh_a_da8
   ok (self2, bus2)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm16]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 478:4-482:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 483:4-487:5 -/
 def sm83.Sm83.imm16
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -36257,7 +36257,7 @@ def sm83.Reg8.from_op (op : Std.U8) : Result sm83.Reg8 := do
   | _ => ok sm83.Reg8.A
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 555:4-566:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 560:4-571:5 -/
 def sm83.Sm83.set_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) (val : Std.U8) :
@@ -36301,7 +36301,7 @@ def sm83.instructions.Sm83.ld_r_d8
   sm83.Sm83.set_r busBusInst self1 bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8_offset]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 493:4-495:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 498:4-500:5 -/
 def sm83.Sm83.imm8_offset
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -36313,7 +36313,7 @@ def sm83.Sm83.imm8_offset
   ok (i3, self1, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sp_plus_imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 499:4-510:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 504:4-515:5 -/
 def sm83.Sm83.sp_plus_imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -36468,7 +36468,7 @@ def sm83.instructions.Sm83.ld16_sp_hl
   ok ({ self with sp := self.hl }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 453:4-464:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 458:4-469:5 -/
 def sm83.Sm83.get_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) :
@@ -36504,7 +36504,7 @@ def sm83.instructions.Sm83.ld
   sm83.Sm83.set_r busBusInst self bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_relative]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 440:4-444:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 445:4-449:5 -/
 def sm83.Sm83.do_jump_relative
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -36542,7 +36542,7 @@ def sm83.instructions.Sm83.jp_hl (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with pc := self.hl }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_to_immediate]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 446:4-450:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 451:4-455:5 -/
 def sm83.Sm83.do_jump_to_immediate
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -36781,7 +36781,7 @@ def sm83.instructions.Sm83.ccf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_call]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 434:4-438:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 439:4-443:5 -/
 def sm83.Sm83.do_call
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -37527,7 +37527,7 @@ def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
                   else ok (1#usize, 1#usize)
 
 /-- [ceres_core::sm83::claim::legal]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 725:0-730:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 722:0-727:1 -/
 def sm83.claim.legal (op : Std.U8) : Result Bool := do
   let b ←
     match op with
@@ -37696,7 +37696,7 @@ def sm83.lowest_bit (queue : Std.U8) : Result Std.U8 := do
         else ok 4#u8
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::dispatch_interrupt]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 369:4-429:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 369:4-434:5 -/
 def sm83.Sm83.dispatch_interrupt
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (sm83.Sm83 × B)
@@ -37722,36 +37722,39 @@ def sm83.Sm83.dispatch_interrupt
   let i3 ← lift (core.num.U16.wrapping_sub i2 1#u16)
   let i4 ← memory.io_addr memory.IF
   let i5 ← memory.io_addr memory.IE
-  let i6 ← busBusInst.read_if bus6
+  let bus7 ← if i3 = i4
+               then busBusInst.defer bus6 0#i32
+               else ok bus6
+  let i6 ← busBusInst.read_if bus7
   let old_flags ← lift (i6 &&& interrupts.INT_MASK)
-  let i7 ← busBusInst.read_ie bus6
+  let i7 ← busBusInst.read_ie bus7
   let old_enable ← lift (i7 &&& interrupts.INT_MASK)
-  let bus7 ← busBusInst.write bus6 i3 lo
+  let bus8 ← busBusInst.write bus7 i3 lo
   let flags ←
     if i3 = i4
     then ok old_flags
     else do
-         let i8 ← busBusInst.read_if bus7
+         let i8 ← busBusInst.read_if bus8
          ok (i8 &&& interrupts.INT_MASK)
   let enable ←
     if i3 = i5
     then ok old_enable
     else do
-         let i8 ← busBusInst.read_ie bus7
+         let i8 ← busBusInst.read_ie bus8
          ok (i8 &&& interrupts.INT_MASK)
   let queue ← lift (enable &&& flags)
-  let bus8 ← busBusInst.defer bus7 2#i32
+  let bus9 ← busBusInst.defer bus8 2#i32
   if queue != 0#u8
   then
     let bit ← sm83.lowest_bit queue
     let i8 ← 1#u8 <<< bit
-    let bus9 ← busBusInst.ack_interrupt bus8 i8
+    let bus10 ← busBusInst.ack_interrupt bus9 i8
     let i9 ← lift (core.convert.num.FromU16U8.from bit)
     let i10 ← i9 <<< 3#i32
     let i11 ← lift (interrupts.INT_VECTOR_BASE ||| i10)
-    ok ({ self with ime := false, halt_bug := b, pc := i11, sp := i3 }, bus9)
+    ok ({ self with ime := false, halt_bug := b, pc := i11, sp := i3 }, bus10)
   else
-    ok ({ self with ime := false, halt_bug := b, pc := 0#u16, sp := i3 }, bus8)
+    ok ({ self with ime := false, halt_bug := b, pc := 0#u16, sp := i3 }, bus9)
 
 /-- [ceres_core::sm83::claim::ceres_enters]:
     Source: 'ceres-core/src/sm83/claim.rs', lines 603:0-607:1 -/
@@ -37770,7 +37773,7 @@ def sm83.claim.ceres_enters
 @[global_simps, irreducible] def sm83.claim.ENTRY : Std.Usize := 6#usize
 
 /-- [ceres_core::sm83::claim::entry_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 618:0-650:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 618:0-647:1 -/
 def sm83.claim.entry_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -37783,55 +37786,48 @@ def sm83.claim.entry_agrees
     if memory1.clash || (memory1.count != sm83.claim.ENTRY)
     then ok false
     else
-      let b1 ←
-        sm83.claim.reaches_if
-          { memory1 with bytes := memory.bytes, lines := memory.lines }
+      let (first, net1) ←
+        sm83.claim.core_follows_from net
+          { memory1 with bytes := memory.bytes, lines := memory.lines } 1#usize
+          2#usize
+      let (second, net2) ←
+        sm83.claim.core_follows_from net1
+          { memory1 with bytes := memory.bytes, lines := memory.lines } 2#usize
+          3#usize
+      let (third, net3) ←
+        sm83.claim.core_follows_from net2
+          { memory1 with bytes := memory.bytes, lines := memory.lines } 3#usize
+          4#usize
+      let (fourth, net4) ←
+        sm83.claim.core_follows_from net3
+          { memory1 with bytes := memory.bytes, lines := memory.lines } 4#usize
+          5#usize
+      let i1 ← lift (~~~ memory1.acked)
+      let i2 ← sm83.claim.ENTRY - 1#usize
+      let i3 ← Array.index_usize memory.lines i2
+      let i4 ← lift (i3 &&& i1)
+      let lines ← Array.update memory.lines i2 i4
+      let (last, net5) ←
+        sm83.claim.core_follows_from net4
+          { memory1 with bytes := memory.bytes, lines } 5#usize
           sm83.claim.ENTRY
-      if b1
-      then ok true
-      else
-        let (first, net1) ←
-          sm83.claim.core_follows_from net
-            { memory1 with bytes := memory.bytes, lines := memory.lines }
-            1#usize 2#usize
-        let (second, net2) ←
-          sm83.claim.core_follows_from net1
-            { memory1 with bytes := memory.bytes, lines := memory.lines }
-            2#usize 3#usize
-        let (third, net3) ←
-          sm83.claim.core_follows_from net2
-            { memory1 with bytes := memory.bytes, lines := memory.lines }
-            3#usize 4#usize
-        let (fourth, net4) ←
-          sm83.claim.core_follows_from net3
-            { memory1 with bytes := memory.bytes, lines := memory.lines }
-            4#usize 5#usize
-        let i1 ← lift (~~~ memory1.acked)
-        let i2 ← sm83.claim.ENTRY - 1#usize
-        let i3 ← Array.index_usize memory.lines i2
-        let i4 ← lift (i3 &&& i1)
-        let lines ← Array.update memory.lines i2 i4
-        let (last, net5) ←
-          sm83.claim.core_follows_from net4
-            { memory1 with bytes := memory.bytes, lines } 5#usize
-            sm83.claim.ENTRY
-        let line ←
-          sm83.claim.Recorder.line
-            { memory1 with bytes := memory.bytes, lines } i2
-        let vector ←
-          match begun with
-          | sm83.Begin.Halted => ok false
-          | sm83.Begin.Dispatch => ok false
-          | sm83.Begin.Fetched opcode =>
-            do
-            let b2 ← sm83.relation.boundary net5.core cpu1 opcode
-            let b3 ← sm83.claim.ready net5 cpu1 memory1.ie line
-            ok (b2 && b3)
-        ok (((((first && second) && third) && fourth) && last) && vector)
+      let line ←
+        sm83.claim.Recorder.line { memory1 with bytes := memory.bytes, lines }
+          i2
+      let vector ←
+        match begun with
+        | sm83.Begin.Halted => ok false
+        | sm83.Begin.Dispatch => ok false
+        | sm83.Begin.Fetched opcode =>
+          do
+          let b1 ← sm83.relation.boundary net5.core cpu1 opcode
+          let b2 ← sm83.claim.ready net5 cpu1 memory1.ie line
+          ok (b1 && b2)
+      ok (((((first && second) && third) && fourth) && last) && vector)
   else ok true
 
 /-- [ceres_core::sm83::claim::ceres_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 654:0-662:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 651:0-659:1 -/
 def sm83.claim.ceres_halted
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result ((Bool × Bool) × sm83.Sm83 × sm83.claim.Recorder)
@@ -37850,7 +37846,7 @@ def sm83.claim.ceres_halted
     | sm83.Begin.Fetched _ => ok ((false, false), cpu2, memory2)
 
 /-- [ceres_core::sm83::claim::halted_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 667:0-687:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 664:0-684:1 -/
 def sm83.claim.halted_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -37879,7 +37875,7 @@ def sm83.claim.halted_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::ceres_wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 691:0-697:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 688:0-694:1 -/
 def sm83.claim.ceres_wakes
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -37900,7 +37896,7 @@ def sm83.claim.ceres_wakes
   else ok (begun, cpu1, memory1)
 
 /-- [ceres_core::sm83::claim::wake_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 702:0-722:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 699:0-719:1 -/
 def sm83.claim.wake_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -37948,7 +37944,7 @@ def sm83.claim.wake_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::twin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 733:0-752:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 730:0-749:1 -/
 def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok
     {
@@ -37961,7 +37957,7 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
     }
 
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 759:0-780:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 756:0-777:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
   (byte : Std.U8) (line : Std.U8) (m : Std.Usize) :

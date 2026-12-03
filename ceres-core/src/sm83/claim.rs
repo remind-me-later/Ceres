@@ -614,7 +614,7 @@ pub(super) const ENTRY: usize = 6;
 /// takes, the memory's first M-cycle): the core's next five M-cycles make the
 /// same accesses and acknowledges, and the vector's instruction begins. The
 /// pushes may write IE, which can take the request away (neither acknowledges,
-/// both jump to 0), but not reach IF. True for every argument.
+/// both jump to 0). True for every argument.
 pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     let mut net = net;
     let mut cpu = cpu;
@@ -627,9 +627,6 @@ pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     (memory.bytes, memory.lines) = (bytes, lines);
     if memory.clash | (memory.count != ENTRY) {
         return false;
-    }
-    if reaches_if(&memory, ENTRY) {
-        return true;
     }
     // An M-cycle at a time: the acknowledge comes in the fifth, and takes its
     // request off the lines from the next.

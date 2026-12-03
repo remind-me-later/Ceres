@@ -22,8 +22,8 @@ fn net_of(core: NetCore, line: u8) -> Net {
 
 /// An interrupt's entry, from where it begins (`claim::entry_agrees`): ceres's
 /// dispatch after its first read, and the fetch of the vector's opcode,
-/// against the core's next five M-cycles, with any lines from IF and the
-/// pushes anywhere but IF.
+/// against the core's next five M-cycles, with any lines from IF and the pushes
+/// anywhere.
 // @assumes transcription-sm83
 // @assumes sm83-memory-as-the-chip-drives-it
 // @assumes sm83-requests-at-e
