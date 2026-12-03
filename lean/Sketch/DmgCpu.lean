@@ -127,6 +127,101 @@ theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH :
     · exact Or.inr ⟨n', c', by simp [cpuNextN, hn], by simp [cpuNextC, hc], hr'⟩
 
 
+
+/-! ### The CPU's access, split among the blocks
+
+The address map's I/O part, as the blocks of the theorem have it: the timer's
+registers (FF04 to FF07), IF (FF0F), the line timing's (LCDC FF40, STAT FF41,
+LY FF44, LYC FF45), the OAM DMA's (FF46); the bus side takes every access and
+answers at its own addresses (HRAM, the boot ROM, FF50, the undecoded I/O). The
+acknowledge is IF's. The same split on both sides, so alike accesses give
+alike parts (`decode_alike`). The other sources' rises (the joypad's, the
+serial port's) are not wired to IF: none rise. -/
+
+/-- The timer's register at `a`. -/
+def timerReg (a : U16) : Option ceres_netlist.timer.Reg :=
+  if a = 65284#u16 then some .Div
+  else if a = 65285#u16 then some .Tima
+  else if a = 65286#u16 then some .Tma
+  else if a = 65287#u16 then some .Tac
+  else none
+
+def timerOf : Option Acc → ceres_netlist.timer.Access
+  | some (.Read a _) => match timerReg a with | some r => .Read r | none => .None
+  | some (.Write a v) => match timerReg a with | some r => .Write r v | none => .None
+  | _ => .None
+
+def ifOf : Option Acc → ceres_netlist.interrupts.Access
+  | some (.Read a _) => if a = 65295#u16 then .ReadIf else .None
+  | some (.Write a v) => if a = 65295#u16 then .WriteIf v else .None
+  | _ => .None
+
+def dmaOf : Option Acc → memory.dma.relation.Access
+  | some (.Read a _) => if a = 65350#u16 then .Read else .None
+  | some (.Write a v) => if a = 65350#u16 then .Write v else .None
+  | _ => .None
+
+def lcdOf : Option Acc → ppu.display.timing.relation.Access
+  | some (.Read a _) =>
+    if a = 65345#u16 then .ReadStat
+    else if a = 65348#u16 then .ReadLy
+    else if a = 65349#u16 then .ReadLyc
+    else .None
+  | some (.Write a v) =>
+    if a = 65344#u16 then .WriteLcdc v
+    else if a = 65345#u16 then .WriteStat v
+    else if a = 65349#u16 then .WriteLyc v
+    else .None
+  | _ => .None
+
+/-- The bus side's: the whole access. -/
+def sideOf (o : CpuOut) : bus_side.Access :=
+  match o.1 with
+  | some (.Read a _) => .Read a
+  | some (.Write a v) => .Write a v
+  | _ => .None
+
+/-- What the access writes of LCDC's bit 7 and of SCX (FF43). -/
+def aheadOf (o : CpuOut) : Ahead :=
+  match o.1 with
+  | some (.Write a v) =>
+    ⟨if a = 65344#u16 then some (v &&& 128#u8 != 0#u8) else none,
+      if a = 65347#u16 then some v else none⟩
+  | _ => Ahead.hold
+
+/-- The M-cycle blocks' parts of the netlist's access. -/
+def decodeN (o : CpuOut) : NetIn :=
+  { timer := timerOf o.1, ifAccess := ifOf o.1, ack := o.2, dma := dmaOf o.1,
+    rises := Array.repeat 8#usize 0#u8, lcd := lcdOf o.1, stat := Array.repeat 8#usize false,
+    mode3End := none }
+
+/-- Ceres's, with the serial port's DIV mask `mask`. -/
+def decodeC (mask : U16) (o : CpuOut) : CeresIn :=
+  { timer := timerOf o.1, mask := mask, ifAccess := ifOf o.1, ack := o.2, dma := dmaOf o.1,
+    rises := Array.repeat 8#usize 0#u8, lcd := lcdOf o.1, stat := Array.repeat 4#usize false,
+    mode3End := none }
+
+theorem decode_alike (mask : U16) (i j : CpuOut) (h : i = j) :
+    RAccReal (decodeN i) (decodeC mask j) ∧ sideOf i = sideOf j := by
+  subst h
+  refine ⟨⟨rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩, rfl⟩
+  have r8 : ∀ k : Usize, k.val < 8 → Array.index_usize (Array.repeat 8#usize false) k = ok false :=
+    fun k hk => by
+      unfold Array.index_usize
+      simp [Array.getElem?_Usize_eq, hk]
+      generalize (k : Nat) = m at hk ⊢
+      match m, hk with
+      | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ => rfl
+  have r4 : ∀ k : Usize, k.val < 4 → Array.index_usize (Array.repeat 4#usize false) k = ok false :=
+    fun k hk => by
+      unfold Array.index_usize
+      simp [Array.getElem?_Usize_eq, hk]
+      generalize (k : Nat) = m at hk ⊢
+      match m, hk with
+      | 0, _ | 1, _ | 2, _ | 3, _ => rfl
+  unfold interrupts.relation.same_stat
+  simp [decodeN, decodeC, r8, r4]
+
 section
 
 variable {Lk : Type} {locksN : NetLcdLine × U8 → Lk} {locksC : CerFull × U8 → Lk}
@@ -232,6 +327,85 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     image perAccN perAccC sideN sideC hPart hLocks hMem hLine hAhead hJoySerial hApu
     (fun dn dc x hr => (hO dn dc x hr).imp id (fun (h : cpuOutN dn x = cpuOutC dc x) => h ▸ hRefl _))
     hN
+
+
+/-- Two accesses of the CPU alike: the same. -/
+abbrev RAccEq (a b : CpuOut) : Prop := a = b
+
+/-- `dmg_agrees_cpu` with the CPU's access split among the blocks by the
+address map's I/O part (`decodeN`, `decodeC`, `sideOf`), and the registers its
+next access writes taken from it (`aheadOf`). -/
+-- @assumes mapping-mode3-start
+-- @assumes mapping-lcd-switch-dot
+-- @assumes mapping-oam-write
+-- @assumes sm83-instruction-agrees
+-- @assumes sm83-stages-agree
+-- @assumes sm83-reads-ahead-free
+theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
+    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
+    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
+    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
+    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
+    (kRD : KaniDrawnRests)
+    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
+    (kST : ceres_core.glue.KaniScanTail)
+    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
+    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
+    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
+    (kW : ceres_core.oam_write.KaniWriteKeeps)
+    (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
+    (kb : bus_side.KaniBusSide) (image : bus_side.Image)
+    (mask : U16)
+    (hLocks : ∀ n c, RS n c → locksN n = locksC c)
+    (hMem : Steps memN memC (fun i j => (RAccEq i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
+      RMO KMem RMem)
+    (hLine : ∀ a b, RAccEq a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
+      (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
+    (hJoySerial : Steps joyN joyC (fun i j => RAccEq i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
+    (hApu : Steps apuN apuC RAccEq RAO KApu RA)
+    (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
+    (readN : BusOutN Lk MON JON AON → U8) (readC : BusOutC Lk MOC JOC AOC → U8)
+    (hRead : ∀ o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p)
+      RJO RAO o p → readN o = readC p)
+    :
+    ∀ n c, RCpu n.1 c.1 →
+      (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
+        (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
+          RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
+        Blocks3Related n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
+        RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
+      Agree
+        (closeAhead cpuOutN aheadOf Ahead.hold (cpuNextN readN)
+          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN decodeN memN)
+            (per3N decodeN) (fun s i => bus_side.netBus image s (sideOf i)) joyN apuN))
+        (closeAhead cpuOutC aheadOf Ahead.hold (cpuNextC readC)
+          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC (decodeC mask) memC)
+            (per3C (decodeC mask)) (fun s j => bus_side.ceresBus image s (sideOf j)) joyC apuC))
+        (fun x y => x = y)
+        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
+        (closeAheadKD cpuOutN cpuOutC aheadOf aheadOf Ahead.hold Ahead.hold (cpuNextN readN)
+          (cpuNextC readC)
+          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN decodeN memN)
+            (per3N decodeN) (fun s i => bus_side.netBus image s (sideOf i)) joyN apuN)
+          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC (decodeC mask) memC)
+            (per3C (decodeC mask)) (fun s j => bus_side.ceresBus image s (sideOf j)) joyC apuC)
+          (busAheadK locksN locksC netS cerS (lineDmaN writeN freeN byteN)
+            (lineDmaC writeC byteC seenC) (dmaMemN decodeN memN) (dmaMemC (decodeC mask) memC)
+            (per3N decodeN) (per3C (decodeC mask))
+            (fun s i => bus_side.netBus image s (sideOf i))
+            (fun s j => bus_side.ceresBus image s (sideOf j)) joyN joyC
+            KS (dmaMemK decodeN (decodeC mask) KMem) (per3K decodeN (decodeC mask)) (fun _ _ _ _ => False)
+            KJoy KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
+          (fun dn dc _ o p => KCpu dn dc (cpuInN readN o) (cpuInC readC p))) n c := by
+  exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf)
+    kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
+    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kl kt ki ks kd kb
+    image decodeN (decodeC mask) sideOf sideOf (decode_alike mask) hLocks hMem hLine
+    (fun _ _ h => by rw [h]) hJoySerial hApu k kA kEn kHa kWa readN readC hRead (fun _ => rfl)
 
 end
 
