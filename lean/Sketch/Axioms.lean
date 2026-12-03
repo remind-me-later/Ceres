@@ -405,3 +405,9 @@ info: 'ceres_core.sketch.dmg.line.dmg_agrees_oam' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmg_agrees_oam
+
+/--
+info: 'ceres_core.sketch.dmg.dmgK_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.dmgK_none

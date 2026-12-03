@@ -32,13 +32,14 @@ def feedback {Sa Sb I Oa Pa Ob : Type} (outA : Sa → Oa)
   ok ((oa, ob, pa), (sa, sb))
 
 /-- The loop's known differences: B's on A's Moore outputs, or A's on the
-outputs B gives. -/
+outputs B gives, both sides' B stepping to them (a B that fails is no known
+difference). -/
 def feedbackK {Sa Sb Ta Tb I J Oa Pa Ob Qb : Type} (outA : Sa → Oa) (outC : Ta → Pa)
     (b : Sb → I × Oa → Result (Ob × Sb)) (cb : Tb → J × Pa → Result (Qb × Tb))
     (KA : Sa → Ta → I × Ob → J × Qb → Prop) (KB : Sb → Tb → I × Oa → J × Pa → Prop) :
     Sa × Sb → Ta × Tb → I → J → Prop :=
   fun s t i j => KB s.2 t.2 (i, outA s.1) (j, outC t.1) ∨
-    ∀ o s' p t', b s.2 (i, outA s.1) = ok (o, s') → cb t.2 (j, outC t.1) = ok (p, t') →
+    ∃ o s' p t', b s.2 (i, outA s.1) = ok (o, s') ∧ cb t.2 (j, outC t.1) = ok (p, t') ∧
       KA s.1 t.1 (i, o) (j, p)
 
 theorem Steps.feedback {Sna Snb Sca Scb In Ic Ona Oca Pna Pca Onb Ocb : Type}
@@ -63,13 +64,7 @@ theorem Steps.feedback {Sna Snb Sca Scb In Ic Ona Oca Pna Pca Onb Ocb : Type}
   · exact Or.inl (Or.inl kB)
   rcases hA sna sca hr1 (i, ob) (j, pb) ⟨hij, hrb⟩ with
     kA | ⟨oa, sna', pa, sca', hna, hca, hra, hr1'⟩
-  · refine Or.inl (Or.inr ?_)
-    intro o s' p t' h hc
-    rw [hnb, Result.ok.injEq] at h
-    rw [hcb, Result.ok.injEq] at hc
-    cases h
-    cases hc
-    exact kA
+  · exact Or.inl (Or.inr ⟨ob, snb', pb, scb', hnb, hcb, kA⟩)
   · refine Or.inr ⟨(outN sna, ob, oa), (sna', snb'), (outC sca, pb, pa), (sca', scb'), ?_, ?_,
       ⟨hm, hrb, hra⟩, hr1', hr2'⟩
     · simp [bisim.feedback, hna, hnb]

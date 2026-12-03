@@ -339,7 +339,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   every block its bus or the LCD reaches (the PPU's line a dot at a time in
   phases, around the memory and its locks; the M-cycle blocks; HRAM's side,
   the joypad and serial port, the APU), proved from one hypothesis a block,
-  `dmg_agrees`. Its closing section lists each hypothesis with what stands
+  `dmg_agrees`. Its known differences are named (`dmgK`, `busK`), made of
+  the blocks' alone (`dmgK_none`: where no block's hold, the whole's do
+  not): a claim for some `K` would hold of any two machines, `K` excusing
+  every step. Its closing section lists each hypothesis with what stands
   for it today: a proof to plug in, Kani's not yet translated, or nothing.
 - `Sketch/DmgReal.lean`: `dmg_agrees_real`, the same with the real M-cycle
   blocks (`hPer_real`), on Kani's five claims.

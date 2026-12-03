@@ -82,12 +82,13 @@ theorem wire_eq_ok {Sa Sb I Oa Ob : Type} {a : Sa → I → Result (Oa × Sa)}
   obtain ⟨rfl, rfl⟩ := h
   exact ⟨ha, hb⟩
 
-/-- The pair's known differences: A's, or B's on the outputs A gives. -/
+/-- The pair's known differences: A's, or B's on the outputs A gives, both
+sides' A stepping to them (an A that fails is no known difference). -/
 def wireK {Sa Sb Ta Tb I J Oa Pa : Type} (a : Sa → I → Result (Oa × Sa))
     (ca : Ta → J → Result (Pa × Ta)) (KA : Sa → Ta → I → J → Prop)
     (KB : Sb → Tb → I × Oa → J × Pa → Prop) : Sa × Sb → Ta × Tb → I → J → Prop :=
   fun s t i j => KA s.1 t.1 i j ∨
-    ∀ o s' p t', a s.1 i = ok (o, s') → ca t.1 j = ok (p, t') → KB s.2 t.2 (i, o) (j, p)
+    ∃ o s' p t', a s.1 i = ok (o, s') ∧ ca t.1 j = ok (p, t') ∧ KB s.2 t.2 (i, o) (j, p)
 
 theorem Steps.wire {Sna Snb Sca Scb In Ic Ona Onb Oca Ocb : Type}
     {na : Sna → In → Result (Ona × Sna)} {ca : Sca → Ic → Result (Oca × Sca)}
@@ -104,13 +105,7 @@ theorem Steps.wire {Sna Snb Sca Scb In Ic Ona Onb Oca Ocb : Type}
   · exact Or.inl (Or.inl kA)
   rcases hB snb scb hr2 (i, oa) (j, pa) ⟨hij, hra⟩ with
     kB | ⟨ob, snb', pb, scb', hnb, hcb, hrb, hr2'⟩
-  · refine Or.inl (Or.inr ?_)
-    intro o s' p t' h hc
-    rw [hna, Result.ok.injEq] at h
-    rw [hca, Result.ok.injEq] at hc
-    cases h
-    cases hc
-    exact kB
+  · exact Or.inl (Or.inr ⟨oa, sna', pa, sca', hna, hca, kB⟩)
   · refine Or.inr ⟨(oa, ob), (sna', snb'), (pa, pb), (sca', scb'), ?_, ?_, ⟨hra, hrb⟩,
       hr1', hr2'⟩
     · simp [bisim.wire, hna, hnb]

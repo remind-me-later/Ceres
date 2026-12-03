@@ -1068,7 +1068,7 @@ theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
     (hOut : ∀ dn dc x y, RC dn dc → x = y → RAcc (outN dn x) (outC dc y))
     (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y → BusOut RMO RSeen RBO RJO RAO o p →
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
-    ∃ K, ∀ n c, RC n.1 c.1 →
+    ∀ n c, RC n.1 c.1 →
       ((((((∃ k, RLcd k n.2.1.1.1.1.1 c.2.1.1.1.1.1) ∧ RM n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
         RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧ RJ n.2.1.2 c.2.1.2) ∧
         RA n.2.2 c.2.2) →
@@ -1077,7 +1077,10 @@ theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
           (bus locksN netWDot dotsN memN ended perN busN joyN apuN))
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC cerWDot dotsC memC ended perC busC joyC apuC))
-        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c :=
+        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO)
+        (dmgK outN outC
+          (busK locksN locksC netWDot cerWDot dotsN dotsC memN memC ended perN perC
+            busN busC joyN joyC KW KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
     (oam_phases
       (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB

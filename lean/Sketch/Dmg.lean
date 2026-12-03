@@ -120,6 +120,90 @@ def video {Ls Ms Lk Acc MO DI DO : Type} (locks : Ls → Lk) (dot : Ls → DI �
     Ls × Ms → Acc → Result ((Lk × MO × List DO) × (Ls × Ms)) :=
   feedback locks (fun s x => iterate dot s (dots x)) mem
 
+/-- The PPU: the video part, then the M-cycle blocks taking the dots' mode-3
+ends. -/
+def ppu {Ls Ms Ps Lk Acc MO DI DO Seen : Type} (locks : Ls → Lk) (dot : Ls → DI → Result (DO × Ls))
+    (dots : Acc × MO → List DI) (mem : Ms → Acc × Lk → Result (MO × Ms))
+    (ended : DO → Bool) (per : Ps → Acc × List Bool → Result (Seen × Ps)) :
+    (Ls × Ms) × Ps → Acc → Result (((Lk × MO × List DO) × Seen) × ((Ls × Ms) × Ps)) :=
+  wire (video locks dot dots mem) (fun s x => per s (x.1, x.2.2.2.map ended))
+
+/-! ### The known differences
+
+`Agree` takes a step where its `K` holds as excused, so the claim says as
+much as its `K` leaves out: each composition's is named here, from the
+blocks' (`dmgK_none`: where no block's holds, the whole's does not). -/
+
+/-- The video part's known differences: the memory's, on the locks, or one
+of the M-cycle's dots', on what the memory gave. -/
+def videoK {Ln Lc Mn Mc Lk AccN AccC MON MOC DIn DIc DOn DOc : Type}
+    (locksN : Ln → Lk) (locksC : Lc → Lk)
+    (dotN : Ln → DIn → Result (DOn × Ln)) (dotC : Lc → DIc → Result (DOc × Lc))
+    (dotsN : AccN × MON → List DIn) (dotsC : AccC × MOC → List DIc)
+    (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
+    (KDot : Ln → Lc → DIn → DIc → Prop) (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop) :
+    Ln × Mn → Lc × Mc → AccN → AccC → Prop :=
+  feedbackK locksN locksC memN memC
+    (fun s t x y => iterateK dotN dotC KDot s t (dotsN x) (dotsC y)) KMem
+
+/-- The PPU's known differences: the video part's, or the M-cycle blocks',
+on the dots' mode-3 ends. -/
+def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO : Type}
+    (locksN : Ln → Lk) (locksC : Lc → Lk)
+    (dotN : Ln → DIn → Result (DO × Ln)) (dotC : Lc → DIc → Result (DO × Lc))
+    (dotsN : AccN × MON → List DIn) (dotsC : AccC × MOC → List DIc)
+    (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
+    (ended : DO → Bool)
+    (KDot : Ln → Lc → DIn → DIc → Prop) (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop)
+    (KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop) :
+    (Ln × Mn) × Pn → (Lc × Mc) × Pc → AccN → AccC → Prop :=
+  wireK (video locksN dotN dotsN memN) (video locksC dotC dotsC memC)
+    (videoK locksN locksC dotN dotC dotsN dotsC memN memC KDot KMem)
+    (fun s t x y => KP s t (x.1, x.2.2.2.map ended) (y.1, y.2.2.2.map ended))
+
+/-- The bus's known differences: the PPU's, HRAM's side's, the joypad's and
+serial port's, or the APU's, each once the ones before have stepped. -/
+def busK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc DO SeenN SeenC
+      BON BOC JON JOC X : Type}
+    (locksN : Ln → Lk) (locksC : Lc → Lk)
+    (dotN : Ln → DIn → Result (DO × Ln)) (dotC : Lc → DIc → Result (DO × Lc))
+    (dotsN : AccN × MON → List DIn) (dotsC : AccC × MOC → List DIc)
+    (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
+    (ended : DO → Bool)
+    (perN : Pn → AccN × List Bool → Result (SeenN × Pn))
+    (perC : Pc → AccC × List Bool → Result (SeenC × Pc))
+    (busN : Bn → AccN → Result (BON × Bn)) (busC : Bc → AccC → Result (BOC × Bc))
+    (joyN : Jn → AccN × X → Result (JON × Jn)) (joyC : Jc → AccC × X → Result (JOC × Jc))
+    (KDot : Ln → Lc → DIn → DIc → Prop) (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop)
+    (KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop)
+    (KBus : Bn → Bc → AccN → AccC → Prop) (KJoy : Jn → Jc → AccN × X → AccC × X → Prop)
+    (KApu : An → Ac → AccN → AccC → Prop) :
+    ((((Ln × Mn) × Pn) × Bn) × Jn) × An → ((((Lc × Mc) × Pc) × Bc) × Jc) × Ac →
+      AccN × X → AccC × X → Prop :=
+  wireK
+    (wire (wire (fun s (x : AccN × X) => ppu locksN dotN dotsN memN ended perN s x.1)
+      (fun s x => busN s x.1.1)) (fun s x => joyN s x.1))
+    (wire (wire (fun s (x : AccC × X) => ppu locksC dotC dotsC memC ended perC s x.1)
+      (fun s x => busC s x.1.1)) (fun s x => joyC s x.1))
+    (wireK
+      (wire (fun s (x : AccN × X) => ppu locksN dotN dotsN memN ended perN s x.1)
+        (fun s x => busN s x.1.1))
+      (wire (fun s (x : AccC × X) => ppu locksC dotC dotsC memC ended perC s x.1)
+        (fun s x => busC s x.1.1))
+      (wireK (fun s (x : AccN × X) => ppu locksN dotN dotsN memN ended perN s x.1)
+        (fun s (x : AccC × X) => ppu locksC dotC dotsC memC ended perC s x.1)
+        (fun s t x y => ppuK locksN locksC dotN dotC dotsN dotsC
+          memN memC ended KDot KMem KP s t x.1 y.1)
+        (fun s t x y => KBus s t x.1.1 y.1.1))
+      (fun s t x y => KJoy s t x.1 y.1))
+    (fun s t x y => KApu s t x.1.1 y.1.1)
+
+/-- The closed machine's known differences: the bus's, on the access the
+CPU gives. -/
+def dmgK {Cn Cc Sn Sc AccN AccC X : Type} (outN : Cn → X → AccN) (outC : Cc → X → AccC)
+    (K : Sn → Sc → AccN × X → AccC × X → Prop) : Cn × Sn → Cc × Sc → X → X → Prop :=
+  fun s t x y => K s.2 t.2 (outN s.1 x, x) (outC t.1 y, y)
+
 /-- The video part steps: the line in phases, a dot at a time over the
 M-cycle's dots, around the memory. -/
 theorem video_steps
@@ -130,8 +214,7 @@ theorem video_steps
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDI (dotsN a) (dotsC b)) :
     Steps (video locksN dotN dotsN memN) (video locksC dotC dotsC memC) RAcc
       (fun o p => o.1 = p.1 ∧ RMO o.2.1 p.2.1 ∧ List.Forall₂ (fun a b => a = b) o.2.2 p.2.2)
-      (feedbackK locksN locksC memN memC
-        (fun s t x y => iterateK dotN dotC KDot s t (dotsN x) (dotsC y)) KMem)
+      (videoK locksN locksC dotN dotC dotsN dotsC memN memC KDot KMem)
       (fun n c => (∃ k, RL k n.1 c.1) ∧ RM n.2 c.2) :=
   Steps.feedback hLocks hMem
     (Steps.comap (Steps.iterate (Steps.phases hPhase)) dotsN dotsC hDots)
@@ -145,14 +228,6 @@ theorem forall2_map_eq {α β : Type} (f : α → β) : ∀ {l1 l2 : List α},
   | nil => exact List.Forall₂.nil
   | cons hab _ ih => exact List.Forall₂.cons (congrArg f hab) ih
 
-/-- The PPU: the video part, then the M-cycle blocks taking the dots' mode-3
-ends. -/
-def ppu {Ls Ms Ps Lk Acc MO DI DO Seen : Type} (locks : Ls → Lk) (dot : Ls → DI → Result (DO × Ls))
-    (dots : Acc × MO → List DI) (mem : Ms → Acc × Lk → Result (MO × Ms))
-    (ended : DO → Bool) (per : Ps → Acc × List Bool → Result (Seen × Ps)) :
-    (Ls × Ms) × Ps → Acc → Result (((Lk × MO × List DO) × Seen) × ((Ls × Ms) × Ps)) :=
-  wire (video locks dot dots mem) (fun s x => per s (x.1, x.2.2.2.map ended))
-
 theorem ppu_steps
     (hPhase : ∀ k, StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k)
       (fun n c => ∃ k', RL k' n c))
@@ -164,10 +239,7 @@ theorem ppu_steps
     Steps (ppu locksN dotN dotsN memN ended perN) (ppu locksC dotC dotsC memC ended perC) RAcc
       (fun o p => (o.1.1 = p.1.1 ∧ RMO o.1.2.1 p.1.2.1 ∧
         List.Forall₂ (fun a b => a = b) o.1.2.2 p.1.2.2) ∧ RSeen o.2 p.2)
-      (wireK (video locksN dotN dotsN memN) (video locksC dotC dotsC memC)
-        (feedbackK locksN locksC memN memC
-          (fun s t x y => iterateK dotN dotC KDot s t (dotsN x) (dotsC y)) KMem)
-        (fun s t x y => KP s t (x.1, x.2.2.2.map ended) (y.1, y.2.2.2.map ended)))
+      (ppuK locksN locksC dotN dotC dotsN dotsC memN memC ended KDot KMem KP)
       (fun n c => ((∃ k, RL k n.1.1 c.1.1) ∧ RM n.1.2 c.1.2) ∧ RP n.2 c.2) := by
   refine Steps.wire (video_steps hPhase hLocks hMem hDots) ?_
   refine Steps.comap hPer (fun x : AccN × (Lk × MON × List DO) => (x.1, x.2.2.2.map ended))
@@ -209,9 +281,11 @@ theorem bus_steps
     (hBusSide : Steps busN busC RAcc RBO KBus RB)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA) :
-    ∃ K, Steps (bus locksN dotN dotsN memN ended perN busN joyN apuN)
+    Steps (bus locksN dotN dotsN memN ended perN busN joyN apuN)
       (bus locksC dotC dotsC memC ended perC busC joyC apuC)
-      (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) (BusOut RMO RSeen RBO RJO RAO) K
+      (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) (BusOut RMO RSeen RBO RJO RAO)
+      (busK locksN locksC dotN dotC dotsN dotsC memN memC ended perN perC busN busC joyN joyC
+        KDot KMem KP KBus KJoy KApu)
       (fun n c => (((((∃ k, RL k n.1.1.1.1.1 c.1.1.1.1.1) ∧ RM n.1.1.1.1.2 c.1.1.1.1.2) ∧
         RP n.1.1.1.2 c.1.1.1.2) ∧ RB n.1.1.2 c.1.1.2) ∧ RJ n.1.2 c.1.2) ∧ RA n.2 c.2) := by
   have hP := ppu_steps (ended := ended) hPhase hLocks hMem hDots hPer
@@ -223,12 +297,38 @@ theorem bus_steps
     (Steps.comap hJoySerial (fun x : (AccN × X) × _ => x.1) (fun x : (AccC × X) × _ => x.1) (fun _ _ h => h.1))
   have h3 := Steps.wire h2
     (Steps.comap hApu (fun x : (AccN × X) × _ => x.1.1) (fun x : (AccC × X) × _ => x.1.1) (fun _ _ h => h.1.1))
-  exact ⟨_, h3⟩
+  exact h3
+
+/-- Where no block's known differences hold, the closed machine's do not:
+`dmgK` excuses nothing of its own, a block that fails among it. -/
+theorem dmgK_none
+    {perN : Pn → AccN × List Bool → Result (SeenN × Pn)}
+    {perC : Pc → AccC × List Bool → Result (SeenC × Pc)}
+    (n : Cn × ((((Ln × Mn) × Pn) × Bn) × Jn) × An) (c : Cc × ((((Lc × Mc) × Pc) × Bc) × Jc) × Ac)
+    (x y : X) :
+    ¬ dmgK outN outC (busK locksN locksC dotN dotC dotsN dotsC memN memC ended perN perC
+      busN busC joyN joyC (fun _ _ _ _ => False) (fun _ _ _ _ => False) (fun _ _ _ _ => False)
+      (fun _ _ _ _ => False) (fun _ _ _ _ => False) (fun _ _ _ _ => False)) n c x y := by
+  have hi : ∀ (is : List DIn) (js : List DIc) s t,
+      ¬ iterateK dotN dotC (fun _ _ _ _ => False) s t is js := by
+    intro is
+    induction is with
+    | nil => intro js s t h; simp [iterateK] at h
+    | cons i is ih =>
+      intro js s t h
+      cases js with
+      | nil => simp [iterateK] at h
+      | cons j js =>
+        simp only [iterateK, false_or] at h
+        obtain ⟨_, s', _, t', -, -, h⟩ := h
+        exact ih js s' t' h
+  simp [dmgK, busK, ppuK, videoK, wireK, feedbackK, hi]
 
 /-- The two DMGs, the netlist's and ceres's: the CPU closed around the bus.
 From states related block by block they agree for ever, every output
 compared (the CPU's reads and interrupts, the pixels, the APU's), but
-where a block's known difference comes up. -/
+where a block's known difference comes up (`dmgK`, made of the blocks'
+alone: `dmgK_none`). -/
 theorem dmg_agrees
     (hPhase : ∀ k, StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL k)
       (fun n c => ∃ k', RL k' n c))
@@ -245,7 +345,7 @@ theorem dmg_agrees
     (hOut : ∀ dn dc x y, RC dn dc → x = y → RAcc (outN dn x) (outC dc y))
     (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y → BusOut RMO RSeen RBO RJO RAO o p →
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
-    ∃ K, ∀ n c, RC n.1 c.1 →
+    ∀ n c, RC n.1 c.1 →
       ((((((∃ k, RL k n.2.1.1.1.1.1 c.2.1.1.1.1.1) ∧ RM n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
         RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧ RJ n.2.1.2 c.2.1.2) ∧
         RA n.2.2 c.2.2) →
@@ -254,10 +354,12 @@ theorem dmg_agrees
           (bus locksN dotN dotsN memN ended perN busN joyN apuN))
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC dotC dotsC memC ended perC busC joyC apuC))
-        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO) K n c := by
-  obtain ⟨K, hB⟩ := bus_steps (ended := ended) hPhase hLocks hMem hDots hPer hBusSide
-    hJoySerial hApu
-  refine ⟨_, fun n c hc hb => Steps.agree (Steps.close hB ?_ hNext) ⟨hc, hb⟩⟩
+        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO)
+        (dmgK outN outC
+          (busK locksN locksC dotN dotC dotsN dotsC memN memC ended perN perC
+            busN busC joyN joyC KDot KMem KP KBus KJoy KApu)) n c := by
+  have hB := bus_steps (ended := ended) hPhase hLocks hMem hDots hPer hBusSide hJoySerial hApu
+  refine fun n c hc hb => Steps.agree (Steps.close hB ?_ hNext) ⟨hc, hb⟩
   intro dn dc x y hd hxy
   exact ⟨hOut dn dc x y hd hxy, hxy⟩
 

@@ -45,7 +45,7 @@ theorem dmg_agrees_real
     (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y →
       BusOut RMO BlocksOut RBO RJO RAO o p →
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
-    ∃ K, ∀ n c, RC n.1 c.1 →
+    ∀ n c, RC n.1 c.1 →
       ((((((∃ k, RL k n.2.1.1.1.1.1 c.2.1.1.1.1.1) ∧ RM n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
         BlocksRelated n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
@@ -54,7 +54,10 @@ theorem dmg_agrees_real
           (bus locksN dotN dotsN memN ended perNetReal busN joyN apuN))
         (close (fun d x => (outC d x, x)) nextC
           (bus locksC dotC dotsC memC ended perCerReal busC joyC apuC))
-        (fun x y => x = y) (BusOut RMO BlocksOut RBO RJO RAO) K n c :=
+        (fun x y => x = y) (BusOut RMO BlocksOut RBO RJO RAO)
+        (dmgK outN outC
+          (busK locksN locksC dotN dotC dotsN dotsC memN memC ended perNetReal perCerReal
+            busN busC joyN joyC KDot KMem BlocksKReal KBus KJoy KApu)) n c :=
   dmg_agrees hPhase hLocks hMem hDots (hPer_real kl kt ki ks kd) hBusSide hJoySerial hApu
     hOut hNext
 

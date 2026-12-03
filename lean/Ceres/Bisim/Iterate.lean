@@ -25,12 +25,12 @@ def iterate {S I O : Type} (step : S → I → Result (O × S)) :
       ok (o :: os, s'')
 
 /-- A run's known differences: one of its steps is one, the two sides
-stepped to it. -/
+stepped to it (a step that fails before is no known difference). -/
 def iterateK {S T I J O P : Type} (step : S → I → Result (O × S))
     (cstep : T → J → Result (P × T)) (K : S → T → I → J → Prop) :
     S → T → List I → List J → Prop
   | s, t, i :: is, j :: js => K s t i j ∨
-      ∀ o s' p t', step s i = ok (o, s') → cstep t j = ok (p, t') →
+      ∃ o s' p t', step s i = ok (o, s') ∧ cstep t j = ok (p, t') ∧
         iterateK step cstep K s' t' is js
   | _, _, _, _ => False
 
@@ -52,13 +52,7 @@ theorem Steps.iterate {Sn Sc In Ic On Oc : Type}
     rcases h n c hr i j hab with hk | ⟨o, n', p, c', hn, hc, ho, hr'⟩
     · exact Or.inl (Or.inl hk)
     rcases ih n' c' hr' with hK | ⟨os, n'', ps, c'', hn2, hc2, hos, hr2⟩
-    · refine Or.inl (Or.inr ?_)
-      intro o2 s2 p2 t2 h2 hc2
-      simp only [hn, Result.ok.injEq, Prod.mk.injEq] at h2
-      simp only [hc, Result.ok.injEq, Prod.mk.injEq] at hc2
-      obtain ⟨-, rfl⟩ := h2
-      obtain ⟨-, rfl⟩ := hc2
-      exact hK
+    · exact Or.inl (Or.inr ⟨o, n', p, c', hn, hc, hK⟩)
     · refine Or.inr ⟨o :: os, n'', p :: ps, c'', ?_, ?_, List.Forall₂.cons ho hos, hr2⟩
       · unfold ceres_core.bisim.iterate
         simp [hn, hn2]
