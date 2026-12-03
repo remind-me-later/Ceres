@@ -158,7 +158,8 @@ a write to IF is a change of the lines to them, like any other.
 
 1. The two values of IF, and `reaches_if` out of every claim.
 2. The acknowledge as the IF block's access, its flags as outputs (done).
-3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
+3. `KD` in `closeAhead` (`Steps.closeAheadD`, done), the acknowledge in
+   `cpu_steps` (`netCpuA`, `cerCpuA`, done), and the request before the byte.
 4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.
 
 ## What is open in the design
