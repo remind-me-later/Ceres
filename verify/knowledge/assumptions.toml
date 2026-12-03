@@ -339,6 +339,11 @@ evidence = "proved"
 title = "What the M-cycle blocks give the CPU to read (STAT, LY, LYC, IF) and IF as H ends do not depend on the M-cycle's last dot: on mode 3 ending at its second edge, nor on the STAT line's rise there"
 evidence = "proved"
 
+[cpu-reads-the-bus]
+title = "The byte the CPU reads in an M-cycle is one function of the bus's outputs on each side, alike where they are (dmg_agrees_cpu's hRead): the block at the access's address answers"
+evidence = "open"
+how = "The read multiplexer, which the outline has not stated: each block's read is alike by its own claim (BusOut), so what remains is that both sides pick the same block for the same address."
+
 [next-access-from-reads]
 title = "The CPU's next access, as far as it writes LCDC or SCX, is decided by what the M-cycle before gave it but for its last dot, whose write of those registers it is: the outline finds it by a probe, the M-cycle stepped with nothing to come (lean/Ceres/Bisim/Close.lean's closeAhead), then steps the M-cycle with it"
 evidence = "open"

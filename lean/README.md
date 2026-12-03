@@ -507,6 +507,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   real M-cycle blocks, the OAM DMA's M-cycle first: its write reaches the
   memory, which reads the source's byte, and the line has the DMA's run and
   write from there (`dmaDots_rel`).
+- `Sketch/DmgCpu.lean`: `dmg_agrees_cpu`, `dmg_agrees_blocks` with the SM83 as
+  the CPU (`cpu_driver`): its access the M-cycle on an input of zeros, its
+  input the byte the bus answers (`hRead`, open) and IF as H ends and as the
+  M-cycle ends, which the IF block gives out; its known differences `KCpu`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

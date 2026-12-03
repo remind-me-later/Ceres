@@ -1248,6 +1248,21 @@ theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : 
     exact done (Or.inr ⟨some a, E, _, hn, by simp [cerCpu, hst, hrun, ha],
       by rw [hz, hack (by rw [hst]; simp)], left_rel hl⟩)
 
+/-- The CPU takes what the bus gives: where related outputs of the bus give it
+the same input (`hIn`: the byte the bus answers with, which the read
+multiplexer picks, and IF's lines), the two step together but for `KCpu`. -/
+-- @assumes cpu-reads-the-bus
+theorem cpu_takes (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
+    (kW : KaniWake) {O P : Type} {RO : O → P → Prop} (inN : O → CpuIn) (inC : P → CpuIn)
+    (hIn : ∀ o p, RO o p → inN o = inC p) (n : Net) (c : CerCpu) (o : O) (p : P)
+    (hr : RCpu n c) (ho : RO o p) :
+    KCpu n c (inN o) (inC p) ∨ ∃ a n' c', netCpuA n (inN o) = ok (a, n') ∧
+      cerCpuA c (inC p) = ok (a, c') ∧ RCpu n' c' := by
+  rw [hIn o p ho]
+  rcases cpu_steps k kA kE kH kW n c hr (inC p) (inC p) rfl with kk | ⟨a, n', b, c', hn, hc, rfl, hr'⟩
+  · exact Or.inl kk
+  · exact Or.inr ⟨a, n', c', hn, hc, hr'⟩
+
 /-! The claim takes instructions of each length: the step is not vacuous. -/
 
 /-- ADD A,B, in one M-cycle. -/

@@ -16,4 +16,5 @@ import Sketch.DmgDma
 import Sketch.DmgMcycle
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
+import Sketch.DmgCpu
 import Sketch.Axioms

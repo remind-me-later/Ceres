@@ -1,0 +1,238 @@
+import Sketch.DmgDmaWired
+import Ceres.Bisim.Sm83
+open Aeneas Aeneas.Std Result
+open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.lcd
+
+/-!
+# The whole DMG with its CPU
+
+`dmg_agrees_blocks` closes the bus around any CPU that gives related
+accesses and takes related outputs to related states, but for its known
+differences. The SM83's step (`ceres_core.cpu.cpu_steps`) is such a CPU, an
+M-cycle at a time:
+
+- Its access, made before the byte it reads, is its M-cycle on an input of
+  zeros (`cpuOutN`, `cpuOutC`): both sides make the same one, but for
+  `KCpu` there. That the access made on the real input is the same is
+  `reads_ahead_free` for ceres's instructions, which the agreement does not
+  need and the machine meant does (`next-access-from-reads`).
+- Its input is the byte the bus answers with (`readN`, `readC`, alike where
+  the bus outputs are, `hRead`: the read multiplexer, not yet a claim) and
+  IF's lines, as H ends and as the M-cycle ends, which the IF block gives
+  out (`ifOfN`, `ifOfC`), alike by its claim.
+- Its access is the access and the acknowledge (`CpuOut`), alike on both
+  sides; the blocks take their parts of it by `perAccN` and `perAccC`
+  (`hPart`), which name IF's part and the acknowledge among them.
+
+The theorem's known differences are the blocks', and the CPU's on the
+zeros' M-cycle and on the real one (`KCpu`).
+-/
+
+namespace ceres_core.sketch.dmg.line
+open ceres_core.sketch ceres_core.glue ceres_core.linedot ceres_core.cpu
+open ceres_core.ppu.display.glue.dma (DmaSeen)
+
+/-- What an M-cycle's run gave, taken out of its result (any value where it
+gave none, which the claims rule out where they hold). -/
+noncomputable def outOf {S O : Type} [Inhabited O] (r : Result (O × S)) : O :=
+  open Classical in if h : ∃ o s, r = ok (o, s) then h.choose else default
+
+theorem outOf_ok {S O : Type} [Inhabited O] {r : Result (O × S)} {o : O} {s : S}
+    (h : r = ok (o, s)) : outOf r = o := by
+  have he : ∃ o s, r = ok (o, s) := ⟨o, s, h⟩
+  unfold outOf
+  simp only [he, ↓reduceDIte]
+  obtain ⟨s', hs'⟩ := he.choose_spec
+  have e := hs'.symm.trans h
+  exact (Prod.mk.inj (Result.ok_injective e)).1
+
+/-- The CPU's access: the access and the acknowledge. -/
+abbrev CpuOut := Option Acc × U8
+
+/-- An M-cycle's input of zeros. -/
+def zeroIn : CpuIn := ⟨0#u8, 0#u8, 0#u8⟩
+
+/-- The netlist's core's access, from its state. -/
+noncomputable def cpuOutN {X : Type} (n : Net) (_ : X) : CpuOut := outOf (netCpuA n zeroIn)
+
+/-- Ceres's. -/
+noncomputable def cpuOutC {X : Type} (c : CerCpu) (_ : X) : CpuOut := outOf (cerCpuA c zeroIn)
+
+abbrev BusOutN (Lk MON JON AON : Type) :=
+  ((((Lk × (DmaNOut × MON) × List (List Bool)) × (LcdNetOut × JointNetOut)) × Option Std.U8) ×
+    JON) × AON
+
+abbrev BusOutC (Lk MOC JOC AOC : Type) :=
+  ((((Lk × (DmaCOut × MOC) × List (List Bool)) × (LcdCeresOut × JointCeresOut)) ×
+    Option Std.U8) × JOC) × AOC
+
+/-- IF's lines as H ends and as the M-cycle ends, from the IF block's output. -/
+def ifOfN {Lk MON JON AON : Type} (o : BusOutN Lk MON JON AON) : U8 × U8 := o.1.1.1.2.2.2.2
+
+def ifOfC {Lk MOC JOC AOC : Type} (p : BusOutC Lk MOC JOC AOC) : U8 × U8 := p.1.1.1.2.2.2.2
+
+/-- The CPU's input from the bus's outputs. -/
+def cpuInN {Lk MON JON AON : Type} (readN : BusOutN Lk MON JON AON → U8)
+    (o : BusOutN Lk MON JON AON) : CpuIn :=
+  ⟨readN o, (ifOfN o).2, (ifOfN o).1⟩
+
+def cpuInC {Lk MOC JOC AOC : Type} (readC : BusOutC Lk MOC JOC AOC → U8)
+    (p : BusOutC Lk MOC JOC AOC) : CpuIn :=
+  ⟨readC p, (ifOfC p).2, (ifOfC p).1⟩
+
+/-- The core's M-cycle on what the bus gave. -/
+def cpuNextN {Lk MON JON AON X : Type} (readN : BusOutN Lk MON JON AON → U8) (n : Net) (_ : X)
+    (o : BusOutN Lk MON JON AON) : Result Net := do
+  let (_, n') ← netCpuA n (cpuInN readN o)
+  ok n'
+
+/-- Ceres's. -/
+def cpuNextC {Lk MOC JOC AOC X : Type} (readC : BusOutC Lk MOC JOC AOC → U8) (c : CerCpu) (_ : X)
+    (p : BusOutC Lk MOC JOC AOC) : Result CerCpu := do
+  let (_, c') ← cerCpuA c (cpuInC readC p)
+  ok c'
+
+/-- The bus's outputs alike give the CPU the same lines. -/
+theorem if_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Prop}
+    {RJO : JON → JOC → Prop} {RAO : AON → AOC → Prop}
+    {o : BusOutN Lk MON JON AON} {p : BusOutC Lk MOC JOC AOC}
+    (h : BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p) :
+    ifOfN o = ifOfC p :=
+  h.1.1.1.2.2.2.2
+
+/-- The CPU closed around the bus steps: its access alike but for `KCpu` on the
+zeros' M-cycle, and what the bus gives it taken to related states but for
+`KCpu` on the real one. -/
+theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
+    (kW : KaniWake) {Lk MON MOC JON JOC AON AOC X : Type} {RMO : MON → MOC → Prop}
+    {RJO : JON → JOC → Prop} {RAO : AON → AOC → Prop}
+    {readN : BusOutN Lk MON JON AON → U8} {readC : BusOutC Lk MOC JOC AOC → U8}
+    (hRead : ∀ o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p)
+      RJO RAO o p → readN o = readC p) :
+    (∀ (dn : Net) (dc : CerCpu) (x : X), RCpu dn dc →
+      KCpu dn dc zeroIn zeroIn ∨ cpuOutN dn x = cpuOutC dc x) ∧
+    (∀ (dn : Net) (dc : CerCpu) (x : X) o p, RCpu dn dc →
+      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p →
+      KCpu dn dc (cpuInN readN o) (cpuInC readC p) ∨
+      ∃ dn' dc', cpuNextN readN dn x o = ok dn' ∧ cpuNextC readC dc x p = ok dc' ∧ RCpu dn' dc') := by
+  have hs := cpu_steps k kA kE kH kW
+  refine ⟨fun dn dc x hr => ?_, fun dn dc x o p hr hb => ?_⟩
+  · rcases hs dn dc hr zeroIn zeroIn rfl with kk | ⟨o, n', p, c', hn, hc, rfl, -⟩
+    · exact Or.inl kk
+    · exact Or.inr (by rw [cpuOutN, cpuOutC, outOf_ok hn, outOf_ok hc])
+  · rcases cpu_takes k kA kE kH kW (cpuInN readN) (cpuInC readC)
+        (fun o p hb => by unfold cpuInN cpuInC; rw [hRead o p hb, if_alike hb]) dn dc o p hr hb with
+      kk | ⟨a, n', c', hn, hc, hr'⟩
+    · exact Or.inl kk
+    · exact Or.inr ⟨n', c', by simp [cpuNextN, hn], by simp [cpuNextC, hc], hr'⟩
+
+
+section
+
+variable {Lk : Type} {locksN : NetLcdLine × U8 → Lk} {locksC : CerFull × U8 → Lk}
+variable {Mn Mc MON MOC : Type}
+variable {memN : Mn → (CpuOut × Lk) × DmaNOut → Result (MON × Mn)}
+variable {memC : Mc → (CpuOut × Lk) × DmaCOut → Result (MOC × Mc)}
+variable {RAcc : CpuOut → CpuOut → Prop} {RMO : MON → MOC → Prop}
+variable {KMem : Mn → Mc → (CpuOut × Lk) × DmaNOut → (CpuOut × Lk) × DmaCOut → Prop}
+variable {RMem : Mn → Mc → Prop}
+variable {writeN : CpuOut × MON → Option OamWr} {writeC : CpuOut × MOC → Option OamWr}
+variable {freeN : CpuOut × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
+  ceres_core.ppu.display.background.relation.rest.Free}
+variable {byteN : MON → U8} {byteC : MOC → U8}
+variable {seenC : CpuOut × (DmaCOut × MOC) → Fin 4 → DmaSeen}
+variable {aheadN : CpuOut → Ahead} {aheadC : CpuOut → Ahead}
+variable {Jn Jc JON JOC X : Type}
+variable {joyN : Jn → CpuOut × X → Result (JON × Jn)} {joyC : Jc → CpuOut × X → Result (JOC × Jc)}
+variable {RJO : JON → JOC → Prop} {KJoy : Jn → Jc → CpuOut × X → CpuOut × X → Prop} {RJ : Jn → Jc → Prop}
+variable {An Ac AON AOC : Type}
+variable {apuN : An → CpuOut → Result (AON × An)} {apuC : Ac → CpuOut → Result (AOC × Ac)}
+variable {RAO : AON → AOC → Prop} {KApu : An → Ac → CpuOut → CpuOut → Prop} {RA : An → Ac → Prop}
+
+/-- The whole DMG with its CPU: `dmg_agrees_blocks` with the SM83's step as the
+driver (`cpu_driver`), its known differences `KCpu` on the zeros' M-cycle and on
+the real one. -/
+-- @assumes mapping-mode3-start
+-- @assumes mapping-lcd-switch-dot
+-- @assumes mapping-oam-write
+-- @assumes sm83-instruction-agrees
+-- @assumes sm83-stages-agree
+-- @assumes sm83-reads-ahead-free
+theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
+    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
+    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
+    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
+    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
+    (kRD : KaniDrawnRests)
+    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
+    (kST : ceres_core.glue.KaniScanTail)
+    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
+    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
+    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
+    (kW : ceres_core.oam_write.KaniWriteKeeps)
+    (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
+    (kb : bus_side.KaniBusSide) (image : bus_side.Image)
+    (perAccN : CpuOut → NetIn) (perAccC : CpuOut → CeresIn)
+    (sideN : CpuOut → bus_side.Access) (sideC : CpuOut → bus_side.Access)
+    (hPart : ∀ i j, RAcc i j → RAccReal (perAccN i) (perAccC j) ∧ sideN i = sideC j)
+    (hLocks : ∀ n c, RS n c → locksN n = locksC c)
+    (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
+      RMO KMem RMem)
+    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
+      (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
+    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
+    (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
+    (hApu : Steps apuN apuC RAcc RAO KApu RA)
+    (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
+    (readN : BusOutN Lk MON JON AON → U8) (readC : BusOutC Lk MOC JOC AOC → U8)
+    (hRead : ∀ o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p)
+      RJO RAO o p → readN o = readC p)
+    (hRefl : ∀ a, RAcc a a) :
+    ∀ n c, RCpu n.1 c.1 →
+      (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
+        (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
+          RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
+        Blocks3Related n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
+        RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
+      Agree
+        (closeAhead cpuOutN aheadN Ahead.hold (cpuNextN readN)
+          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
+            (per3N perAccN) (fun s i => bus_side.netBus image s (sideN i)) joyN apuN))
+        (closeAhead cpuOutC aheadC Ahead.hold (cpuNextC readC)
+          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
+            (per3C perAccC) (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
+        (fun x y => x = y)
+        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
+        (closeAheadKD cpuOutN cpuOutC aheadN aheadC Ahead.hold Ahead.hold (cpuNextN readN)
+          (cpuNextC readC)
+          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
+            (per3N perAccN) (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
+          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
+            (per3C perAccC) (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC)
+          (busAheadK locksN locksC netS cerS (lineDmaN writeN freeN byteN)
+            (lineDmaC writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
+            (per3N perAccN) (per3C perAccC)
+            (fun s i => bus_side.netBus image s (sideN i))
+            (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
+            KS (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
+            KJoy KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
+          (fun dn dc _ o p => KCpu dn dc (cpuInN readN o) (cpuInC readC p))) n c := by
+  obtain ⟨hO, hN⟩ := cpu_driver k kA kEn kHa kWa (X := X) (RMO := RMO) (RJO := RJO) (RAO := RAO)
+    hRead
+  exact dmg_agrees_blocks (outN := cpuOutN) (outC := cpuOutC) (RC := RCpu)
+    (nextN := cpuNextN readN) (nextC := cpuNextC readC)
+    (KD := fun dn dc _ => KCpu dn dc zeroIn zeroIn)
+    (KN := fun dn dc _ o p => KCpu dn dc (cpuInN readN o) (cpuInC readC p))
+    kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
+    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kl kt ki ks kd kb
+    image perAccN perAccC sideN sideC hPart hLocks hMem hLine hAhead hJoySerial hApu
+    (fun dn dc x hr => (hO dn dc x hr).imp id (fun (h : cpuOutN dn x = cpuOutC dc x) => h ▸ hRefl _))
+    hN
+
+end
+
+end ceres_core.sketch.dmg.line
