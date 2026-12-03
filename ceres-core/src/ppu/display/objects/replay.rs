@@ -56,6 +56,9 @@ const SCAN_LAST: i32 = 153;
 /// Where LY steps on the chip (vclk), and where line 153's goes to 0.
 const VCLK_H: i32 = 904;
 const LY_ZERO_H: i32 = 4;
+/// The line VBlank starts with, and the edges in a line.
+const VBLANK_LY: u8 = 144;
+const EDGES_PER_LINE: u64 = 912;
 
 /// The Lean's `NetLine`.
 struct NetLine {
@@ -186,6 +189,11 @@ struct Found {
     starts: u64,
     restarts: u64,
     stops: BTreeMap<&'static str, u64>,
+    /// The edges followed while the OAM DMA runs, in mode 3, in VBlank and
+    /// elsewhere, and the scans that start within a line of one.
+    in_dma: [u64; 3],
+    scans_after_dma: u64,
+    last_dma: u64,
     /// The object size changed between the scans.
     tall_changes: u64,
     /// What differed, at which `h`, how often, and where first.
@@ -284,8 +292,22 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64) -> Found {
             continue;
         };
         let on_oam = (0xFE00..=0xFEFF).contains(&i.addr);
-        let stop = if chip.dma.run {
-            Some("the OAM DMA runs")
+        if chip.dma.run {
+            let place = if chip.render.mode3 {
+                0
+            } else if chip.lcd.ly >= VBLANK_LY {
+                1
+            } else {
+                2
+            };
+            found.in_dma[place] += 1;
+            found.last_dma = run.edge;
+        }
+        if h == LINE_START && !chip.dma.run && found.last_dma != 0 {
+            found.scans_after_dma += u64::from(run.edge - found.last_dma < EDGES_PER_LINE);
+        }
+        let stop = if chip.dma.run && chip.scan.scanning {
+            Some("the OAM DMA runs in the scan")
         } else if chip.scan.scanning && on_oam {
             Some("the CPU is on OAM in the scan")
         } else if chip.scan.scanning && chip.control.tall() != l.line.tall {
@@ -377,6 +399,10 @@ fn net_line_is_the_chips() {
         all.starts += found.starts;
         all.restarts += found.restarts;
         all.tall_changes += found.tall_changes;
+        for (sum, n) in all.in_dma.iter_mut().zip(found.in_dma) {
+            *sum += n;
+        }
+        all.scans_after_dma += found.scans_after_dma;
         for (what, n) in found.stops {
             *all.stops.entry(what).or_default() += n;
         }
@@ -389,13 +415,15 @@ fn net_line_is_the_chips() {
         }
     }
     std::eprintln!(
-        "{count} ROMs: {} edges, {} lines, {} frames' starts, {} starts from the reset, {} at a line, {} object sizes between scans, stops {:?}",
+        "{count} ROMs: {} edges, {} lines, {} frames' starts, {} starts from the reset, {} at a line, {} object sizes between scans, edges beside the DMA (mode 3, VBlank, else) {:?}, {} scans within a line of one, stops {:?}",
         all.edges,
         all.lines,
         all.frames,
         all.starts,
         all.restarts,
         all.tall_changes,
+        all.in_dma,
+        all.scans_after_dma,
         all.stops
     );
     for (&(what, h), &(n, ref first)) in &all.misses {

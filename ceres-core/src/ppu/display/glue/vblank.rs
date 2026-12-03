@@ -29,6 +29,7 @@
 )]
 
 use {
+    super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
         Kept,
         hblank::{ends_line, hblank_at, hblank_line_at},
@@ -124,12 +125,24 @@ const fn next_ly(ly: u8) -> u8 {
 /// (`hblank_at`); the LCD timing's clock two half dots on, the line drawn as
 /// it was but the next where the dot ran a line's step (the dot from 896:
 /// `NextLine`, `VBlankLineEnd`, `FrameEnd`), and OAM as it was (`Kept`).
-pub(crate) fn vblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+///
+/// It does so beside any OAM DMA the PPU sees (`dma`), which it leaves as it
+/// was: put in for the dot, what the PPU saw put back after it.
+pub(crate) fn vblank_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let starts = matches!(dmg.pace.state, State::FrameEnd) & (dmg.pace.wait == 1);
     let clock = line_clock(&dmg);
     let was = kept_of(&dmg, k);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let ok = if starts {
         hblank_at(&dmg)
     } else {
@@ -149,5 +162,5 @@ pub(crate) fn vblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool,
         byte: was.byte,
     };
     let kept = ticked(&dmg, clock + 2) & keeps(&dmg, next, k);
-    (ok & kept, dmg)
+    (ok & kept & left, dmg)
 }

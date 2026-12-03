@@ -263,6 +263,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   to the scan (through VBlank after line 143), the scan into mode 3, and
   mode 3 to its end. Lines with WX 166 or an OAM DMA
   are left out.
+- `Ceres/Bisim/DmaSeen.lean`: the OAM DMA as the PPU sees it, a get and a
+  put of its bus's fields (`seenDma`, `putDma`), and the claims' `same_dma`
+  as equality.
 - `Ceres/Bisim/VBlankGlue.lean`: the PPU from the last visible line's end
   to line 0's start (`ceres-core/src/ppu/display/glue/vblank.rs`): Kani's
   `glue_vblank_*`, `glue_line153_*` and `glue_frame_end` together
@@ -270,7 +273,8 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   143's end as HBlank's glue has it, VBlank's and line 153's states, the
   clock around the line's end), the dot leaves the next such start or,
   from `FrameEnd`'s run, line 0's start as HBlank's glue has it
-  (`vblank_dot`), the line stepped at `896`.
+  (`vblank_dot`), the line stepped at `896`; and the same beside any OAM
+  DMA the PPU sees (`vblank_beside`).
 - `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
   Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
   `glue_lcd_off`, `KaniLcdOff`): from the frame the glue takes, the CPU's
@@ -460,15 +464,25 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   scan and mode 3), ceres's glitches (`CerOdd`), mode 3's last dot, line 0
   from its OAM lock, and the LCD's line's known differences on the
   written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. OAM's
-  tiles and attributes are not held (only the pixels read them); the OAM
-  DMA's writes and the CPU's reads are next.
+  tiles and attributes are not held (only the pixels read them); the CPU's
+  reads are next, and the OAM DMA is `DmgDma.lean`'s.
+- `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`).
+  In VBlank and with the LCD off, where no dot reads OAM, the PPU's dot
+  beside any DMA it sees leaves the line's relation (`vb_beside`, on
+  `vblank_beside`), and the byte the DMA writes, ceres's own write
+  (`dma_write_eq`), keeps it on both sides (`dma_write_rel`): `dma_dot`.
+  Elsewhere a DMA is a known difference (`KDma`): on a visible line, whose
+  scan looks at it, and in whose mode 3 ceres's fetches beside a DMA from
+  VRAM write OAM; at line 153's end; beside a CPU's write to OAM or the
+  LCD's switch.
 - `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
   four dots from E, the CPU's OAM write in the first, the LCD's switch in
-  the last. `m_steps`: the relation holds, with the LCD on, the M-cycle's
-  start at `h = 1` (mod 8) (`Aligned`), so the OAM write is at E and the
-  known differences (`KM`) leave out `WriteK`'s clauses on the write's
-  address and dot (`WriteM`). On `iterate_at`, `Steps.iterate` with the
-  relations by the step's place. `s_steps` is it with the registers the
+  the last, an OAM DMA beside any of them. `m_steps`: the relation holds,
+  with the LCD on, the M-cycle's start at `h = 1` (mod 8) (`Aligned`), so
+  the OAM write is at E and the known differences (`KM`) leave out
+  `WriteK`'s clauses on the write's address and dot (`WriteM`). On
+  `iterate_at`, `Steps.iterate` with the relations by the step's place.
+  `s_steps` is it with the registers the
   CPU's next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in
   the last dot) and the mixer's SCX a register beside the line.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, the whole DMG on the line's
@@ -479,7 +493,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   writes of those registers is found by a probe, the M-cycle stepped with
   nothing to come. Its closing section says what the parts leave between
   them: the line's inputs from the access, the line timing held twice, and
-  the DMA's OAM write.
+  the DMA the line sees against the M-cycle blocks' own.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

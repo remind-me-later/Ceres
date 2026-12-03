@@ -1,4 +1,4 @@
-import Ceres.Bisim.HBlankGlue
+import Ceres.Bisim.DmaSeen
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -13,9 +13,10 @@ LCD timing's clock where the next run and its sleep put it around the
 line's end), the dot leaves the next such start, or, from `FrameEnd`'s
 run, line 0's start as HBlank's glue has it (`hblank_at`); the clock two
 half dots on, the line drawn as it was but the next where the dot from
-`896` ran a line's step, and OAM as it was. `KaniVBlank` is that claim;
-`vblank_dot` puts it in the PPU's dot, and `vblank_facts` takes
-`vblank_at` apart.
+`896` ran a line's step, and OAM as it was; and it does so beside any OAM
+DMA the PPU sees, which it leaves as it was (`DmaSeen.lean`). `KaniVBlank`
+is that claim; `vblank_dot` puts it in the PPU's dot, `vblank_beside` in
+its dot beside a DMA, and `vblank_facts` takes `vblank_at` apart.
 -/
 
 namespace ceres_core.glue
@@ -25,11 +26,13 @@ open ceres_core.ppu.display.glue.hblank (hblank_at hblank_line_at ends_line)
 open ceres_core.ppu.display.glue.scan (line_of)
 open ceres_core.ppu.display.glue (oam_byte)
 open ceres_core.bisim (bind_eq_ok)
+open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 
 /-- What Kani's harnesses of the dots from the last visible line's end to
 line 0's start prove. -/
 def KaniVBlank : Prop :=
-  ∀ ppu ints n, vblank_from ppu = ok true → ∃ p, vblank_agrees ppu ints n = ok (true, p)
+  ∀ ppu ints n dma, vblank_from ppu = ok true →
+    ∃ p, vblank_agrees ppu ints n dma = ok (true, p)
 
 /-- An `I32` difference with its value known. -/
 theorem i32_sub_eq {x y z : I32} (hz : z.val = x.val - y.val) : x - y = ok z := by
@@ -211,15 +214,19 @@ theorem vblank_facts {p : ppu.Ppu} (h : vblank_at p = ok true) :
     · rcases hst with h | h | h | h <;> simp [h]
     · rcases hst with h | h | h | h <;> rw [h] at hf <;> cases hf
 
-/-- A dot from the last visible line's end to line 0's start: it leaves
-the next such dot's start, or, from `FrameEnd`'s run, line 0's start as
+/-- A dot from the last visible line's end to line 0's start beside any OAM
+DMA the PPU sees (`dma`): the dot runs, leaves the DMA as it was, and leaves,
+what the PPU saw of it before put back, what a dot with no DMA does: the next
+such dot's start, or, from `FrameEnd`'s run, line 0's start as
 HBlank's glue has it; the line's clock (`lineClock`) two half dots on,
 around the line's end; OAM's byte `n` as it was; and the line drawn as it was, but
 the next (0 after 153) where the dot from `896` ran its step. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes vblank-present-frame
-theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints n) :
-    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints n)
+    (dma : ppu.display.glue.dma.DmaSeen) :
+    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ p', p' = putDma q (seenDma p) ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
@@ -227,7 +234,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
-  obtain ⟨_, hk⟩ := k p ints n (by unfold vblank_from; exact h)
+  obtain ⟨_, hk⟩ := k p ints n dma (by unfold vblank_from; exact h)
   unfold vblank_agrees at hk
   obtain ⟨⟨s, fe⟩, hm, hk⟩ := bind_eq_ok hk
   have hs : s = p.pace.state ∧ (fe = true ↔ p.pace.state = .FrameEnd) := by
@@ -240,8 +247,23 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
   have hclk' : ppu.display.glue.line_clock p = ok clk := hclk
   have v0 := line_clock_val hclk'
   obtain ⟨was, hwas, hk⟩ := bind_eq_ok hk
+  obtain ⟨held, hheld, hk⟩ := bind_eq_ok hk
+  have hheld' : seen_dma p = ok held := hheld
+  rw [seen_dma_eq] at hheld'
+  obtain rfl := Result.ok_injective hheld'
+  obtain ⟨d0, hd0, hk⟩ := bind_eq_ok hk
+  have hd0' : put_dma p dma = ok d0 := hd0
+  rw [put_dma_eq] at hd0'
+  obtain rfl := Result.ok_injective hd0'
   obtain ⟨⟨d1, i1⟩, hd1, hk⟩ := bind_eq_ok hk
-  obtain ⟨⟨d2, i2⟩, hd2, hk⟩ := bind_eq_ok hk
+  obtain ⟨⟨q, i2⟩, hd2, hk⟩ := bind_eq_ok hk
+  obtain ⟨ds, hds, hk⟩ := bind_eq_ok hk
+  rw [seen_dma_eq] at hds
+  obtain rfl := Result.ok_injective hds
+  obtain ⟨left, hleft, hk⟩ := bind_eq_ok hk
+  obtain ⟨d2, hput, hk⟩ := bind_eq_ok hk
+  rw [put_dma_eq] at hput
+  obtain hput := Result.ok_injective hput
   obtain ⟨o1, ho1, hk⟩ := bind_eq_ok hk
   obtain ⟨lh, hlh, hk⟩ := bind_eq_ok hk
   rw [vblank_line_h] at hlh
@@ -252,11 +274,11 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
   obtain ⟨b1, hb1, hk⟩ := bind_eq_ok hk
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hk
-  obtain ⟨⟨rfl, rfl, rfl⟩, -⟩ := hk
+  obtain ⟨⟨⟨rfl, rfl, rfl⟩, rfl⟩, -⟩ := hk
   have vi3 := ceres_core.mode3.i32_sub_val hi3
   simp only [show ((912#i32 : I32)).val = 912 from rfl, show ((16#i32 : I32)).val = 16 from rfl]
     at vi3
-  refine ⟨d2, i2, by simp [ppuDot, hd1, hd2], ?_, ?_, ?_, ?_⟩
+  refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, d2, hput.symm, ?_, ?_, ?_, ?_⟩
   · split at ho1
     · rename_i hc
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -298,6 +320,26 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       simp only [h896, ↓reduceIte]
       rw [← Result.ok_injective hly]
 
+/-- A dot from the last visible line's end to line 0's start: it leaves the
+next such dot's start, or, from `FrameEnd`'s run, line 0's start as HBlank's
+glue has it (`vblank_beside_at`, the DMA as it is). -/
+-- @assumes glue-memories-through-hooks
+-- @assumes vblank-present-frame
+theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints n) :
+    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+      ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
+        (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
+      (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
+      oam_byte p' n = oam_byte p n ∧
+      ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
+        L'.ly.val = (if lineClock p = 896 then
+          (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
+  obtain ⟨q, i', hd, hs, p', hp', hrest⟩ := vblank_beside_at k h ints n (seenDma p)
+  rw [putDma_seen] at hd
+  have : p' = q := by rw [hp', ← hs, putDma_seen]
+  subst this
+  exact ⟨_, i', hd, hrest⟩
+
 /-- A dot from the last visible line's end to line 0's start
 (`vblank_dot_at`), OAM as it was. -/
 -- @assumes glue-memories-through-hooks
@@ -316,5 +358,32 @@ theorem vblank_dot (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (i
   refine ⟨p', ints', hd, hcase, htk hf.1, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
   obtain ⟨q', j', hd', -, -, hn, -⟩ := vblank_dot_at k h ints n
   exact ⟨(q', j'), hd', hn⟩
+
+/-- A dot of VBlank beside an OAM DMA (`vblank_beside_at`), OAM as it was:
+the DMA left as it was, and, what the PPU saw before put back, all that
+`vblank_dot` has of a dot without one. -/
+-- @assumes dma-seen-is-input
+-- @assumes dma-outside-the-scan
+-- @assumes glue-memories-through-hooks
+-- @assumes vblank-present-frame
+theorem vblank_beside (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints)
+    (dma : ppu.display.glue.dma.DmaSeen) :
+    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ p', p' = putDma q (seenDma p) ∧
+      ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
+        (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
+      lineClock p' = (lineClock p + 2) % 912 ∧
+      OamKept p p' ∧
+      ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
+        L'.ly.val = (if lineClock p = 896 then
+          (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
+  have hf := vblank_facts h
+  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, -, hline⟩ := vblank_beside_at k h ints 0#u8 dma
+  refine ⟨q, i', hd, hs, p', hp', hcase, htk hf.1, ?_, hline⟩
+  rw [hp']
+  refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma p)) hd
+    fun n => ?_
+  obtain ⟨q2, j2, hd2, -, p2, hp2, -, -, hn, -⟩ := vblank_beside_at k h ints n dma
+  exact ⟨(q2, j2), hd2, by simp only [← hp2]; exact hn⟩
 
 end ceres_core.glue

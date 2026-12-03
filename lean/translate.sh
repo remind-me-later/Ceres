@@ -107,6 +107,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::lcd::first_enters \
 	--start-from crate::ppu::Ppu::run_display \
 	--start-from crate::ppu::Ppu::cpu_write_oam_area \
+	--start-from crate::ppu::PpuCore::write_oam_by_dma \
 	--include ceres_netlist \
 	--dest-file "$work/ceres.llbc" -- -p ceres-core --features verify >"$work/charon.log" 2>&1 || {
 	tail -n 30 "$work/charon.log" >&2

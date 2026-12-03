@@ -113,6 +113,8 @@ pub(crate) mod hblank;
 
 pub(crate) mod lcd;
 
+pub(crate) mod dma;
+
 pub(crate) mod oam;
 
 pub(crate) mod vblank;

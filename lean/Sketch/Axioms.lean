@@ -436,3 +436,21 @@ info: 'ceres_core.sketch.dmg.line.s_steps' depends on axioms: [propext, Classica
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.s_steps
+
+/--
+info: 'ceres_core.sketch.dmg.line.vb_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.vb_beside
+
+/--
+info: 'ceres_core.sketch.dmg.line.dma_write_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dma_write_eq
+
+/--
+info: 'ceres_core.sketch.dmg.line.dma_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dma_dot

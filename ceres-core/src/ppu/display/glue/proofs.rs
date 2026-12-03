@@ -23,6 +23,7 @@
 
 use {
     super::{
+        dma::DmaSeen,
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
         hblank::{hblank_agrees, hblank_at, hblank_from},
@@ -795,6 +796,21 @@ macro_rules! vblank_stubs {
     };
 }
 
+/// Any OAM DMA, as the PPU sees it.
+fn any_seen() -> DmaSeen {
+    DmaSeen {
+        phase: kani::any(),
+        runs: kani::any(),
+        byte: kani::any(),
+        phase_next: kani::any(),
+        runs_next: kani::any(),
+        byte_next: kani::any(),
+        chunk_left: kani::any(),
+        src: kani::any(),
+        modulo: kani::any(),
+    }
+}
+
 /// A dot from the last visible line's end to line 0's start, the state
 /// machine in `state` (set: CBMC would otherwise run its other arms).
 fn vblank_in(state: State) {
@@ -802,7 +818,9 @@ fn vblank_in(state: State) {
     ppu.pace.state = state;
     kani::assume(vblank_from(&ppu));
     kani::cover!(true, "a dot of VBlank");
-    let (ok, _) = vblank_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, _) = vblank_agrees(ppu, kani::any(), kani::any(), dma);
     assert!(ok, "the dot leaves another state");
 }
 

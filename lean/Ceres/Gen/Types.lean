@@ -1132,6 +1132,19 @@ structure ppu.display.fifo.PixelOut where
   bg_palette : Std.U8
   obj : Option ppu.display.fifo.ObjPixel
 
+/-- [ceres_core::ppu::display::glue::dma::DmaSeen]
+    Source: 'ceres-core/src/ppu/display/glue/dma.rs', lines 24:0-34:1 -/
+structure ppu.display.glue.dma.DmaSeen where
+  phase : memory.dma.DmaPhase
+  runs : Bool
+  byte : Std.U8
+  phase_next : memory.dma.DmaPhase
+  runs_next : Bool
+  byte_next : Option Std.U8
+  chunk_left : Std.I32
+  src : Std.U16
+  modulo : Bool
+
 /-- [ceres_core::ppu::display::objects::relation::CeresSide]
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 90:0-95:1 -/
 structure ppu.display.objects.relation.CeresSide where
@@ -1155,13 +1168,13 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 139:0-142:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 141:0-144:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 332:0-337:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 334:0-339:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

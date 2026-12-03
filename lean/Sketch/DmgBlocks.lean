@@ -30,7 +30,7 @@ variable {Mn Mc AccN AccC MON MOC : Type}
 variable {memN : Mn → AccN × Lk → Result (MON × Mn)} {memC : Mc → AccC × Lk → Result (MOC × Mc)}
 variable {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop}
 variable {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop} {RMem : Mn → Mc → Prop}
-variable {lineN : AccN × MON → LineAcc} {lineC : AccC × MOC → Option OamWr}
+variable {lineN : AccN × MON → LineAcc} {lineC : AccC × MOC → CerLineAcc}
 variable {aheadN : AccN → Ahead} {aheadC : AccC → Ahead}
 variable {Jn Jc JON JOC X : Type}
 variable {joyN : Jn → AccN × X → Result (JON × Jn)} {joyC : Jc → AccC × X → Result (JOC × Jc)}
@@ -124,8 +124,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kW : ceres_core.oam_write.KaniWriteKeeps)
     (hLocks : ∀ n c, RS n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
-    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → (lineN a).write = lineC b ∧
-      ∀ w, lineC b = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184)
+    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccS (lineN a) (lineC b))
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide) (image : bus_side.Image)
@@ -164,10 +163,10 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
             (fun s i => bus_side.netBus image s (sideN i))
             (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
             KS KMem (perOfK perAccN perAccC) (fun _ _ _ _ => False) KJoy KApu)) n c := by
-  have hP := s_steps (oam_phases
-    (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
-    kW kani kR kE kEnd kH kEdge)
+  have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
+      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
+  have hP := s_steps (oam_phases hL kW kani kR kE kEnd kH kEdge)
+    fun _ _ _ _ _ _ hr hi hx hK => dma_dot kW kE kEnd kH kV kHB kSS hL hr hi hx hK
   have hPer := (hPer_real kl kt ki ks kd).comap
     (fun x : (AccN × Ahead) × List (List Bool) => (perAccN x.1.1, x.2.flatten))
     (fun y : (AccC × Ahead) × List (List Bool) => (perAccC y.1.1, y.2.flatten))
@@ -223,8 +222,11 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says
   that the two copies on a side are one. The same goes for LCDC's enable.
-- The DMA's OAM write and its blocking come out of the M-cycle blocks,
-  after the line's dots, and do not reach the line's OAM.
+- The OAM DMA. The line takes one beside its dots, with its writes, in
+  VBlank and with the LCD off (`dma_dot`; elsewhere `KDma`), as an input:
+  which dots see it, and the byte it writes, come from the access and the
+  memory (`lineN`, `lineC`), not from the M-cycle blocks' own DMA, which
+  gives its write and its run after the line's dots.
 -/
 
 end ceres_core.sketch.dmg.line
