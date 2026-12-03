@@ -150,14 +150,20 @@ all through, so `sm83-requests-at-e` does not say the same for it as for a
 core that runs.
 
 So the IF block has to give its flags at H's end beside those after the step,
-and `halted_agrees` has to hold with a rise between the two. That is the first
-thing to try, in Kani alone: if it fails, the difference is ceres's or the
-relation's, and the rest of the plug waits on it.
+and `lines` of a halted M-cycle is the first. A trial in Kani let IF rise
+between the two, as the next M-cycle's A starts: on the core's lines in A to
+D, and on both sides' lines from E. `netlist_sm83_halted`,
+`netlist_sm83_halted_from_halt` and `netlist_sm83_wake` hold with it. A
+halted M-cycle from HALT's, and the wake-up, hold as well with the rise on the
+core's A to D alone. As a control, the rise on ceres's sample alone fails
+`netlist_sm83_halted_from_halt`. The claims need that late rise as an
+argument, since the relation has the core's lines before E as the last
+M-cycle's (`core_ready`). Not tried: a rise that starts in B, C or D, and
+HALT's own M-cycle.
 
 ### Order
 
-1. The halted M-cycle with a late rise, in Kani, then `reaches_if` out of
-   every harness.
+1. The late rise in the halted claims, and `reaches_if` out of every harness.
 2. The acknowledge as the IF block's access, its flags as outputs.
 3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
 4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.
