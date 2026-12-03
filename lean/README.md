@@ -43,8 +43,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   FF50 and the undecoded I/O, `ceres-core/src/memory/relation.rs`): Kani
   proves its M-cycle from every related pair and any boot ROM
   (`netlist_bus_side`, `KaniBusSide`), the netlist's other flip-flops free;
-  an access it does not decode is its known difference (`bus_side_steps`,
-  `bus_side_agrees`).
+  an access it does not decode leaves both sides' HRAM and mapping alike,
+  its read another block's (`bus_side_steps`, `bus_side_agrees`): the
+  block has no known difference.
 - `Ceres/Bisim/Lcd.lean`: the line timing's step (STAT, LY, LYC, LCDC's
   enable and the STAT line), wired in front of the timer and IF, its rises
   put in IF's input, and the DMA after them: from related states, every
@@ -465,10 +466,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   real M-cycle blocks (`hPer_real`) and the real bus side
   (`hBusSide_real`) too, the CPU's access any type that names each
   block's part alike on both sides (`hPart`). Its closing section says
-  what the parts leave between them: the bus side's access, which depends
-  on the boot ROM's mapping (`busK_vector`), the registers' writes that
-  land in the M-cycle before's last dot, the line's half dot against the
-  M-cycle, the line timing held twice, and the DMA's OAM write.
+  what the parts leave between them.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

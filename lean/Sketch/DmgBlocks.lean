@@ -13,8 +13,8 @@ I/O) in for `hPer` and `hBusSide`. The CPU's access is any type that names
 each block's part (`perAccN`, `perAccC`; `sideN`, `sideC`), alike where the
 accesses are related (`hPart`); a line's dot gives whether mode 3 ended in
 it, which is what the M-cycle blocks take of it. The known differences are
-the blocks' own: `KW`, `BlocksKReal`, `BusK`, and those the open blocks
-bring.
+the blocks' own: `KW` and `BlocksKReal` (the bus side has none), and those the open
+blocks bring.
 
 The closing section says what the parts leave between them.
 -/
@@ -109,7 +109,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
             (fun s i => bus_side.netBus image s (sideN i))
             (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
             KW KMem (perOfK perAccN perAccC)
-            (fun s t i j => bus_side.BusK s t (sideN i) (sideC j)) KJoy KApu)) n c :=
+            (fun _ _ _ _ => False) KJoy KApu)) n c :=
   dmg_agrees_oam kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB
     kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW
     hLocks hMem hDots
@@ -118,19 +118,6 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun _ _ h => ⟨(hPart _ _ h.1).1, h.2⟩))
     (hBusSide_real kb image sideN sideC (fun _ _ h => (hPart _ _ h).2))
     hJoySerial hApu hOut hNext
-
-/-- With the boot ROM unmapped, the bus side does not decode the RST and
-interrupt vectors: a read of one that reaches it is its known difference. -/
-theorem busK_vector (n : bus_side.NetBus) (c : bus_side.CeresBus) (hc : c.mapped = false)
-    (b : bus_side.Access) : bus_side.BusK n c (.Read 64#u16) b := by
-  unfold bus_side.BusK
-  rw [hc]
-  intro h
-  have h7 : (64#u16 >>> 7#i32 : Result U16) = ok 0#u16 := by rfl
-  have h8 : (64#u16 >>> 8#i32 : Result U16) = ok 0#u16 := by rfl
-  simp [memory.relation.in_scope, memory.relation.bus_side, memory.undecoded, h7, h8] at h
-  have h' : (ok false : Result Bool) = ok true := h
-  simp at h'
 
 end
 
@@ -141,12 +128,6 @@ M-cycle fits: the line's dots, the M-cycle blocks and the OAM write all
 count it from E, and mode 3's end, the line's at a dot's second edge, is at
 an even half dot, where `mode3_may_end` has it (`endOf`). What does not yet:
 
-- The bus side's access. Which addresses it decodes depends on its state:
-  0000 to 00FF are the boot ROM's while it is mapped, the cartridge's after.
-  The access's part (`sideN`, `sideC`) is made from the access alone, so a
-  read of a vector after the boot is `BusK` (`busK_vector`) if it names it,
-  and the boot ROM's own reads are lost if it does not. The part must take
-  the mapping too (a Moore output, as the locks).
 - The dots' inputs from the access (`hDots`). `dotsN` and `dotsC` see the
   M-cycle's access and what the memory gives, not the line's state, so the
   LCD's bit and the mixer's SCX, levels that hold between writes, must come

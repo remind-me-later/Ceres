@@ -96,17 +96,18 @@ theorem hPer_real (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (
 /-- The outline's bus-side hypothesis, instantiated by the real bus side
 (HRAM, the boot ROM's mapping, FF50, the undecoded I/O, `bus_side_steps`
 on Kani's `KaniBusSide`), for any CPU access that names its bus-side part
-on both sides (`accN`, `accC`) alike where the accesses are related. That
-part, the CPU's address and data as the bus side takes them, is what the
-CPU's access must give (`hOut`); an access the bus side does not decode is
-the block's known difference. -/
+on both sides (`accN`, `accC`) alike where the accesses are related. The
+CPU's address and data are what the CPU's access must give (`hOut`); an
+access the bus side does not decode, by the boot ROM's mapping it holds, is
+another block's (`bus_side_steps`), so the block has no known
+difference. -/
 -- @assumes bus-side-step-agrees
 theorem hBusSide_real {AccN AccC : Type} (kb : bus_side.KaniBusSide) (image : bus_side.Image)
     (accN : AccN → bus_side.Access) (accC : AccC → bus_side.Access)
     {RAcc : AccN → AccC → Prop} (hacc : ∀ i j, RAcc i j → accN i = accC j) :
     Steps (fun s i => bus_side.netBus image s (accN i))
       (fun s j => bus_side.ceresBus image s (accC j)) RAcc (fun o p => o = p)
-      (fun s t i j => bus_side.BusK s t (accN i) (accC j)) bus_side.BusRelated :=
+      (fun _ _ _ _ => False) bus_side.BusRelated :=
   (bus_side.bus_side_steps kb image).comap accN accC hacc
 
 end ceres_core.sketch

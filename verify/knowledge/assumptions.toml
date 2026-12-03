@@ -314,7 +314,7 @@ title = "memory::dma::relation::step_agrees holds for every argument: from every
 evidence = "proved"
 
 [bus-side-step-agrees]
-title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any access to HRAM, FF50, the mapped boot ROM or the undecoded I/O agrees and leaves them related"
+title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any CPU access leaves them related, and agrees on the read if it is of HRAM, FF50, the mapped boot ROM or the undecoded I/O"
 evidence = "proved"
 
 [lcd-step-agrees]

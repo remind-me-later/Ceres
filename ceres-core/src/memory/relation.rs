@@ -10,7 +10,7 @@
 //! and on the netlist it writes in E to G and reads what the bus holds in H
 //! (the core's read, `sm83::relation`).
 //!
-//! The accesses are those the chip decodes itself, whose request does not
+//! The reads compared are those the chip decodes itself, whose request does not
 //! leave it (`NetChip::internal_access`): HRAM (FF80 to FFFE), FF50, the
 //! boot ROM's 0000 to 00FF while it is mapped, and the addresses of FF00 to
 //! FF7F that no block of the chip decodes (`memory::undecoded`). The
@@ -88,9 +88,21 @@ pub(crate) const fn in_scope(access: Access, mapped: bool) -> bool {
     }
 }
 
-/// The bus side's inputs in `phase` of an M-cycle with `access`: a request
-/// the chip keeps (`mreq` low), no DMA on the cartridge bus, no reset.
-const fn inputs(phase: Phase, access: Access) -> BusInputs {
+/// The core's request for the access leaves the chip: its address is not
+/// FE00 to FFFF, nor the mapped boot ROM's (`NetChip::internal_access`).
+const fn leaves(access: Access, mapped: bool) -> bool {
+    match access {
+        Access::None => false,
+        Access::Read(addr) | Access::Write(addr, _) => {
+            (addr >> 9 != 0x7F) & !(mapped & (addr >> 8 == 0))
+        }
+    }
+}
+
+/// The bus side's inputs in `phase` of an M-cycle with `access`, whose
+/// request leaves the chip or not (`mreq`): no DMA on the cartridge bus, no
+/// reset.
+const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInputs {
     let (addr, read, write, data) = match access {
         Access::None => (0, false, false, 0xFF),
         Access::Read(addr) => (addr, true, false, 0xFF),
@@ -103,7 +115,7 @@ const fn inputs(phase: Phase, access: Access) -> BusInputs {
         addr: if ours { addr } else { 0 },
         read,
         write,
-        mreq: false,
+        mreq: mreq & ours,
         data,
         clk_t4: matches!(phase, Phase::G | Phase::H),
         exec_phase: !matches!(phase, Phase::A),
@@ -123,7 +135,7 @@ const fn inputs(phase: Phase, access: Access) -> BusInputs {
     }
 }
 
-/// A board with nothing on it: the accesses never select it.
+/// A board with nothing on it: no access selects it.
 const fn empty_board() -> NetBoard {
     NetBoard {
         work_ram: Vec::new(),
@@ -147,9 +159,10 @@ fn net_phase(
     board: &mut NetBoard,
     phase: Phase,
     access: Access,
+    mreq: bool,
     image: &Image,
 ) -> u8 {
-    net.phase(&inputs(phase, access), board, image)
+    net.phase(&inputs(phase, access, mreq), board, image)
         .data_out
         .unwrap_or(0xFF)
 }
@@ -157,14 +170,15 @@ fn net_phase(
 /// The netlist's M-cycle, from E to D, and the read as H has it.
 pub(crate) fn net_m_cycle(net: &mut NetBus, access: Access, image: &Image) -> Option<u8> {
     let mut board = empty_board();
-    net_phase(net, &mut board, Phase::E, access, image);
-    net_phase(net, &mut board, Phase::F, access, image);
-    net_phase(net, &mut board, Phase::G, access, image);
-    let held = net_phase(net, &mut board, Phase::H, access, image);
-    net_phase(net, &mut board, Phase::A, access, image);
-    net_phase(net, &mut board, Phase::B, access, image);
-    net_phase(net, &mut board, Phase::C, access, image);
-    net_phase(net, &mut board, Phase::D, access, image);
+    let mreq = leaves(access, !net.unmapped);
+    net_phase(net, &mut board, Phase::E, access, mreq, image);
+    net_phase(net, &mut board, Phase::F, access, mreq, image);
+    net_phase(net, &mut board, Phase::G, access, mreq, image);
+    let held = net_phase(net, &mut board, Phase::H, access, mreq, image);
+    net_phase(net, &mut board, Phase::A, access, mreq, image);
+    net_phase(net, &mut board, Phase::B, access, mreq, image);
+    net_phase(net, &mut board, Phase::C, access, mreq, image);
+    net_phase(net, &mut board, Phase::D, access, mreq, image);
     match access {
         Access::Read(_) => Some(held),
         Access::None | Access::Write(..) => None,
@@ -233,16 +247,17 @@ pub(crate) const fn related(net: &NetBus, ceres: &CeresBus) -> bool {
         & (net.count < 0x10)
 }
 
-/// From every related pair, an M-cycle with any access to the bus side
-/// gives the same read and leaves the pair related. Kani proves it true
+/// From every related pair, an M-cycle with any access leaves the pair
+/// related, and gives the same read if it is the bus side's. Kani proves it true
 /// for every argument (`memory::bisim::netlist_bus_side`).
 pub(crate) fn step_agrees(net: NetBus, ceres: CeresBus, image: Image, access: Access) -> bool {
-    if related(&net, &ceres) & in_scope(access, ceres.mapped) {
+    if related(&net, &ceres) {
+        let ours = in_scope(access, ceres.mapped);
         let mut net = net;
         let mut ceres = ceres;
         let net_read = net_m_cycle(&mut net, access, &image);
         let ceres_read = ceres_m_cycle(&mut ceres, access, &image);
-        same_read(net_read, ceres_read) & related(&net, &ceres)
+        (!ours | same_read(net_read, ceres_read)) & related(&net, &ceres)
     } else {
         true
     }

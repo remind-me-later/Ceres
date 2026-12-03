@@ -507,7 +507,8 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
 - `hBusSide`: plugged in for any CPU access that names its bus-side part,
   `hBusSide_real` (`Instance.lean`), on Kani's `netlist_bus_side` through
   `bus_side_steps` (HRAM, the boot ROM's mapping, FF50, the undecoded I/O,
-  with any boot ROM; an access it does not decode is the known difference).
+  with any boot ROM and any access: one it does not decode is another
+  block's read, and leaves its states related).
   What stands for it is that part of the access (`hOut`: the CPU's address
   and data, and which block answers the address,
   `memory::tests::dmg_map_is_the_netlists`).

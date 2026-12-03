@@ -66,9 +66,9 @@ fn any_ceres() -> CeresBus {
     CeresBus::new(hram, kani::any())
 }
 
-/// From every related pair and any boot ROM, an M-cycle with any access to
-/// the bus side gives the same read and leaves the pair related: the same
-/// HRAM and mapping.
+/// From every related pair and any boot ROM, an M-cycle with any CPU access
+/// leaves the pair related, the same HRAM and mapping, and gives the same
+/// read if the access is the bus side's.
 // @assumes transcription-bus
 // @assumes dmg-undecoded-io
 // @assumes mapping-m-cycle-at-e
@@ -87,6 +87,13 @@ fn netlist_bus_side() {
     kani::cover!(
         mapped & reads_ff50,
         "FF50 reads FE while the boot ROM is mapped"
+    );
+    let writes_rom = matches!(access, Access::Write(0x2000, _));
+    let reads_vector = matches!(access, Access::Read(0x0040));
+    kani::cover!(writes_rom, "a write leaves the chip for the cartridge");
+    kani::cover!(
+        !mapped & reads_vector,
+        "a vector is the cartridge's once the boot ROM is unmapped"
     );
     assert!(step_agrees(net, ceres, kani::any(), access));
 }
