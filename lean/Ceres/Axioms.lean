@@ -646,3 +646,9 @@ info: 'ceres_core.cpu.entry_steps' depends on axioms: [propext, Classical.choice
 -/
 #guard_msgs in
 #print axioms ceres_core.cpu.entry_steps
+
+/--
+info: 'ceres_core.bisim.Steps.closeAheadD' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.bisim.Steps.closeAheadD

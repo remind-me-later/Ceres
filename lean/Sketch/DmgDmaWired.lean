@@ -203,10 +203,15 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (LcdNetOut × JointNetOut)) × Option Std.U8) × JON) × AON → Result Cn}
     {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
       (LcdCeresOut × JointCeresOut)) × Option Std.U8) × JOC) × AOC → Result Cc}
-    (hOut : ∀ dn dc x y, RC dn dc → x = y → RAcc (outN dn x) (outC dc y))
-    (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y →
+    {KD : Cn → Cc → X → Prop}
+    {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
+      (LcdNetOut × JointNetOut)) × Option Std.U8) × JON) × AON →
+      ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
+      (LcdCeresOut × JointCeresOut)) × Option Std.U8) × JOC) × AOC → Prop}
+    (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
+    (hNext : ∀ dn dc (x : X) o p, RC dn dc →
       BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p →
-      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
+      KN dn dc x o p ∨ ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
       (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
@@ -222,7 +227,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
             (per3C perAccC) (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
-        (closeAheadK outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
+        (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
           (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
@@ -233,7 +238,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
             (fun s i => bus_side.netBus image s (sideN i))
             (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
             KS (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
-            KJoy KApu)) n c := by
+            KJoy KApu) KD KN) n c := by
   have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1))
       (fun s (y : AccC × Lk) => dmaC s (perAccC y.1))
       (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) DmaOut (fun _ _ _ _ => False)

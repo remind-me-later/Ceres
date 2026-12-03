@@ -141,4 +141,80 @@ theorem Steps.closeAhead {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
   · unfold ceres_core.bisim.closeAhead
     simp [hc0, he1, hc, hnc]
 
+/-! ### A driver with known differences of its own
+
+The CPU is such a driver, but its claims leave cases out (`KD` for the
+access it gives, `KN` for what it takes back). The closure's known
+differences are then the block's, as above, and the driver's: on its access
+in this step, on what it takes from the probe, on the access the probe leads
+it to, and on what it takes from the real step. -/
+
+/-- The closure's known differences with the driver's. -/
+def closeAheadKD {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    (outN : Sdn → X → In) (outC : Sdc → X → Ic)
+    (aheadN : In → Wn) (aheadC : Ic → Wc) (holdN : Wn) (holdC : Wc)
+    (nextN : Sdn → X → On → Result Sdn) (nextC : Sdc → X → Oc → Result Sdc)
+    (nb : Sbn → (In × Wn) × X → Result (On × Sbn)) (cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc))
+    (K : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop)
+    (KD : Sdn → Sdc → X → Prop) (KN : Sdn → Sdc → X → On → Oc → Prop) :
+    Sdn × Sbn → Sdc × Sbc → X → X → Prop :=
+  fun s t x y =>
+    KD s.1 t.1 x ∨
+    K s.2 t.2 ((outN s.1 x, holdN), x) ((outC t.1 y, holdC), y) ∨
+    ∃ o0 b0 p0 c0, nb s.2 ((outN s.1 x, holdN), x) = ok (o0, b0) ∧
+      cb t.2 ((outC t.1 y, holdC), y) = ok (p0, c0) ∧
+      (KN s.1 t.1 x o0 p0 ∨ ∃ d e, nextN s.1 x o0 = ok d ∧ nextC t.1 y p0 = ok e ∧
+        (KD d e x ∨
+          K s.2 t.2 ((outN s.1 x, aheadN (outN d x)), x) ((outC t.1 y, aheadC (outC e y)), y) ∨
+          ∃ o bn p bc, nb s.2 ((outN s.1 x, aheadN (outN d x)), x) = ok (o, bn) ∧
+            cb t.2 ((outC t.1 y, aheadC (outC e y)), y) = ok (p, bc) ∧ KN s.1 t.1 x o p))
+
+/-- `Steps.closeAhead` with a driver that has known differences: where it
+gives related accesses but on `KD`, and takes related outputs to related
+states but on `KN`. -/
+-- @assumes next-access-from-reads
+theorem Steps.closeAheadD {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    {outN : Sdn → X → In} {outC : Sdc → X → Ic}
+    {aheadN : In → Wn} {aheadC : Ic → Wc} {holdN : Wn} {holdC : Wc}
+    {nextN : Sdn → X → On → Result Sdn} {nextC : Sdc → X → Oc → Result Sdc}
+    {nb : Sbn → (In × Wn) × X → Result (On × Sbn)} {cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc)}
+    {RI : In → Ic → Prop} {RW : Wn → Wc → Prop} {RO : On → Oc → Prop}
+    {K : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop}
+    {KD : Sdn → Sdc → X → Prop} {KN : Sdn → Sdc → X → On → Oc → Prop}
+    {RD : Sdn → Sdc → Prop} {RB : Sbn → Sbc → Prop}
+    (hB : Steps nb cb (fun i j => (RI i.1.1 j.1.1 ∧ RW i.1.2 j.1.2) ∧ i.2 = j.2) RO K RB)
+    (hOut : ∀ dn dc x, RD dn dc → KD dn dc x ∨ RI (outN dn x) (outC dc x))
+    (hHold : RW holdN holdC) (hAhead : ∀ i j, RI i j → RW (aheadN i) (aheadC j))
+    (hNext : ∀ dn dc (x : X) o p, RD dn dc → RO o p → KN dn dc x o p ∨
+      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RD dn' dc') :
+    Steps (ceres_core.bisim.closeAhead outN aheadN holdN nextN nb)
+      (ceres_core.bisim.closeAhead outC aheadC holdC nextC cb)
+      (fun x y => x = y) RO
+      (closeAheadKD outN outC aheadN aheadC holdN holdC nextN nextC nb cb K KD KN)
+      (fun n c => RD n.1 c.1 ∧ RB n.2 c.2) := by
+  rintro ⟨dn, bn⟩ ⟨dc, bc⟩ ⟨hd, hb⟩ x y rfl
+  rcases hOut dn dc x hd with kd | hi
+  · exact Or.inl (Or.inl kd)
+  rcases hB bn bc hb ((outN dn x, holdN), x) ((outC dc x, holdC), x) ⟨⟨hi, hHold⟩, rfl⟩ with
+    k | ⟨o0, b0, p0, c0, hn0, hc0, ho0, -⟩
+  · exact Or.inl (Or.inr (Or.inl k))
+  rcases hNext dn dc x o0 p0 hd ho0 with kn | ⟨d, e, hd1, he1, hde⟩
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0, Or.inl kn⟩))
+  rcases hOut d e x hde with kd' | hi'
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inl kd'⟩⟩))
+  rcases hB bn bc hb ((outN dn x, aheadN (outN d x)), x) ((outC dc x, aheadC (outC e x)), x)
+      ⟨⟨hi, hAhead _ _ hi'⟩, rfl⟩ with
+    k | ⟨o, bn', p, bc', hn, hc, ho, hb'⟩
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inr (Or.inl k)⟩⟩))
+  rcases hNext dn dc x o p hd ho with kn | ⟨dn', dc', hnn, hnc, hd'⟩
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inr (Or.inr ⟨o, bn', p, bc', hn, hc, kn⟩)⟩⟩))
+  refine Or.inr ⟨o, (dn', bn'), p, (dc', bc'), ?_, ?_, ho, hd', hb'⟩
+  · unfold ceres_core.bisim.closeAhead
+    simp [hn0, hd1, hn, hnn]
+  · unfold ceres_core.bisim.closeAhead
+    simp [hc0, he1, hc, hnc]
+
 end ceres_core.bisim

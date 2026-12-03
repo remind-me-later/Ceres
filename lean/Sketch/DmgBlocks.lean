@@ -128,10 +128,13 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
       ((((Lk × MON × List (List Bool)) × SeenN) × Option Std.U8) × JON) × AON → Result Cn}
     {nextC : Cc → X →
       ((((Lk × MOC × List (List Bool)) × SeenC) × Option Std.U8) × JOC) × AOC → Result Cc}
-    (hOut : ∀ dn dc x y, RC dn dc → x = y → RAcc (outN dn x) (outC dc y))
-    (hNext : ∀ dn dc (x y : X) o p, RC dn dc → x = y →
-      BusOut RMO RSeen (fun o p => o = p) RJO RAO o p →
-      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
+    {KD : Cn → Cc → X → Prop}
+    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool)) × SeenN) × Option Std.U8) × JON) × AON →
+      ((((Lk × MOC × List (List Bool)) × SeenC) × Option Std.U8) × JOC) × AOC → Prop}
+    (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
+    (hNext : ∀ dn dc (x : X) o p, RC dn dc →
+      BusOut RMO RSeen (fun o p => o = p) RJO RAO o p → KN dn dc x o p ∨
+      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
       (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
         RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
@@ -144,7 +147,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
           (busAhead locksC cerS lineC memC perC
             (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen (fun o p => o = p) RJO RAO)
-        (closeAheadK outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
+        (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netS lineN memN perN
             (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
           (busAhead locksC cerS lineC memC perC
@@ -153,7 +156,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
             perN perC
             (fun s i => bus_side.netBus image s (sideN i))
             (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
-            KS KMem KP (fun _ _ _ _ => False) KJoy KApu)) n c := by
+            KS KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
   have hP := s_steps (oam_phases hL kW kani kR kE kEnd kH kEdge)
@@ -184,7 +187,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (hApu.comap (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC)
       (fun _ _ h => h.1))
   intro n c hc hb
-  refine Steps.agree (Steps.closeAhead hB hOut rfl hAhead hNext)
+  refine Steps.agree (Steps.closeAheadD hB hOut rfl hAhead hNext)
     ⟨hc, ⟨⟨⟨⟨⟨.scan, hb.1.1.1.1.1⟩, hb.1.1.1.1.2⟩, hb.1.1.1.2⟩, hb.1.1.2⟩, hb.1.2⟩, hb.2⟩
 
 end
@@ -205,8 +208,10 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   (`closeAhead`), which is the machine meant if the CPU decides its next
   access by what it has read before the M-cycle's last dot
   (`next-access-from-reads`). The probe's known differences are excused
-  too (`closeAheadK`): a difference of the M-cycle as it would be with
-  nothing written, where the real one writes.
+  too (`closeAheadKD`): a difference of the M-cycle as it would be with
+  nothing written, where the real one writes. So are the driver's own
+  (`KD` on the access it gives, `KN` on what it takes back), which a CPU
+  with cases its claims leave out has.
 - The line timing, twice. The M-cycle blocks hold the line timing
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says
