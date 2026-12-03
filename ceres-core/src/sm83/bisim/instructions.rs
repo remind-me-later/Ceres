@@ -457,22 +457,21 @@ fn netlist_sm83_ret_cc_5() {
 fn netlist_sm83_call_6() {
     instruction_agrees(|op, _| op == 0xCD || op & 0xE7 == 0xC4, &[3, 6], 6);
 }
-/// Ceres's access in an M-cycle depends on the bytes and IF's lines before it alone
-/// (`claim::reads_ahead_free`), in every instruction.
+/// Ceres's access in an M-cycle does not depend on the byte read in it, nor
+/// on IF's lines from its E on (`claim::reads_ahead_free`), in every
+/// instruction.
+// @discharges sm83-reads-ahead-free
 #[kani::proof]
 #[kani::unwind(9)]
 fn ceres_sm83_reads_ahead_free() {
     let bytes: [u8; MCYCLES] = kani::any();
-    let other: [u8; MCYCLES] = kani::any();
+    let (byte, line): (u8, u8) = (kani::any(), kani::any());
     let (op, m): (u8, usize) = (kani::any(), kani::any());
     kani::assume(m < MCYCLES);
     let memory = Recorder::new(bytes, kani::any(), kani::any(), kani::any(), kani::any());
-    kani::cover!(
-        m > 2 && bytes[m] != other[m],
-        "bytes apart from an M-cycle on"
-    );
+    kani::cover!(m > 2 && bytes[m] != byte, "another byte in an M-cycle");
     assert!(
-        claim::reads_ahead_free(any_cpu(), op, memory, other, kani::any(), m),
+        claim::reads_ahead_free(any_cpu(), op, memory, byte, line, m),
         "an access depends on a byte not read yet"
     );
 }

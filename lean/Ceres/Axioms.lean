@@ -600,19 +600,25 @@ info: 'ceres_core.lcd.blocks3_steps' depends on axioms: [propext, Classical.choi
 #print axioms ceres_core.lcd.blocks3_steps
 
 /--
-info: 'ceres_core.cpu.one_mcycle_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms ceres_core.cpu.one_mcycle_steps
-
-/--
 info: 'ceres_core.cpu.cpu_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms ceres_core.cpu.cpu_steps
 
 /--
-info: 'ceres_core.cpu.one_cycle_alu_a_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.cpu.claim_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.cpu.one_cycle_alu_a_r
+#print axioms ceres_core.cpu.claim_parts
+
+/--
+info: 'ceres_core.cpu.going_snoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.going_snoc
+
+/--
+info: 'ceres_core.cpu.takes_call' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.takes_call

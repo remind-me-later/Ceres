@@ -59,24 +59,27 @@ The translation is not the risk: the core, ceres's `exec`, `begin` and
 bus trait becoming a Lean structure. Four library calls were in the way
 (`trailing_zeros`, `then`, `then_some`, `unwrap_or_else`).
 
-## The pilot
+## What is done
 
-The instructions of one M-cycle (the arithmetic on A with a register and the
-like) are through, end to end (`lean/Ceres/Bisim/Sm83.lean`):
+`lean/Ceres/Bisim/Sm83.lean` steps the two CPUs together an M-cycle at a time
+(`cpu_steps`), over every instruction but HALT, STOP and the opcodes that are
+none. It began as a pilot of the instructions of one M-cycle; what that
+taught:
 
-- `sm83/claim.rs` holds the claim. It had to say more than the harnesses did:
-  that the pair is `ready` again where the next instruction begins (the core
-  settled, its decoded steps its inputs', IE alike, ceres running), or
-  instructions could not follow one another; and an instruction's M-cycles
-  exactly, by its opcode and the byte after the CB prefix.
-- `one_mcycle_steps` takes the claim apart, `cpu_steps` is it as the step of
-  two machines, the core's M-cycle and ceres's `exec` and `begin`, and
-  `one_cycle_alu_a_r` has it not vacuous.
-- `reads_ahead_free` holds of every instruction, which the classes of more
-  M-cycles need.
+- `sm83/claim.rs` had to say more than the harnesses did: that the pair is
+  `ready` again where the next instruction begins (the core settled, its
+  decoded steps its inputs', IE alike, ceres running), or instructions could
+  not follow one another; an instruction's M-cycles exactly, by its opcode
+  and the byte after the CB prefix; and that it acknowledges nothing and
+  leaves the memory's bytes, which Lean would else learn from `exec`.
+- The relation between M-cycles: the core is as many M-cycles from where the
+  instruction began (`netPath`), on what ceres's state holds; and ceres's
+  run on that, zeros after, has M-cycles to come (`Going`). The claim holds of
+  the memory with the zeros as of any. `reads_ahead_free` is needed once: the
+  instruction does not end for a byte not read yet.
 
-What it leaves out (`KCpu`) is the design's next steps: an instruction of more
-M-cycles, an access at IF's address, and a fetch that an interrupt takes.
+What it leaves out (`KCpu`): an instruction that, as far as its bytes are
+read, accesses IF; and a fetch that an interrupt takes.
 
 ## What is open in the design
 

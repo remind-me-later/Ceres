@@ -522,9 +522,12 @@ pub(super) fn instruction_agrees(
     }
     let (bytes, lines) = (memory.bytes, memory.lines);
     let begun = ceres_runs(&mut cpu, op, &mut memory);
-    // The run leaves them: Lean is told so here, rather than by `exec`.
+    // The run leaves them, and acknowledges nothing: Lean is told so here,
+    // rather than by `exec`.
     (memory.bytes, memory.lines) = (bytes, lines);
-    if memory.clash | !may_take(op, first_read(&memory), memory.count) {
+    let acked = memory.acked != 0;
+    memory.acks = [0; MCYCLES];
+    if memory.clash | acked | !may_take(op, first_read(&memory), memory.count) {
         return false;
     }
     if memory.count != mcycles {
@@ -575,31 +578,27 @@ const fn twin(cpu: &Sm83) -> Sm83 {
     }
 }
 
-/// Ceres's access in M-cycle `m` does not depend on the bytes the memory
-/// gives from `m` on, nor on IF's lines from its E on: two runs on memories
-/// alike before it reach it with the same request, and either both have ended
-/// before it or neither has.
+/// Ceres's access in M-cycle `m` does not depend on the byte the memory
+/// gives in it, nor on IF's lines from its E on: with another byte and other
+/// lines there it makes the same request, and either both runs have ended
+/// before it or neither has. (So an access depends on the bytes before it
+/// alone: those after it are changed one at a time.)
 pub(super) fn reads_ahead_free(
     cpu: Sm83,
     op: u8,
     memory: Recorder,
-    bytes: [u8; MCYCLES],
-    lines: [u8; MCYCLES],
+    byte: u8,
+    line: u8,
     m: usize,
 ) -> bool {
-    if !running(&cpu) | !legal(op) {
+    let takes = running(&cpu) & legal(op);
+    if !takes | (m >= MCYCLES) {
         return true;
     }
     let mut a = memory;
     let mut b = memory;
-    let mut k = 0;
-    while k < MCYCLES {
-        if k >= m {
-            b.bytes[k] = bytes[k];
-            b.lines[k] = lines[k];
-        }
-        k += 1;
-    }
+    b.bytes[m] = byte;
+    b.lines[m] = line;
     let mut cpu_b = twin(&cpu);
     let mut cpu_a = cpu;
     ceres_runs(&mut cpu_a, op, &mut a);

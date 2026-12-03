@@ -467,6 +467,10 @@ facts = ["oam-corruption-bug"]
 title = "sm83::claim::instruction_agrees holds for every argument on a memory as it starts: from every related pair where an instruction begins (HALT, STOP and the opcodes that are none apart), an M-cycle's access is the same in each, unless one reaches IF's address, and the pair is related where the next instruction or an interrupt's entry begins"
 evidence = "proved"
 
+[sm83-reads-ahead-free]
+title = "Ceres's access in an M-cycle of an instruction does not depend on the byte read in it, nor on IF's lines from its E on, and the instruction has not ended before it for another (sm83::claim::reads_ahead_free)"
+evidence = "proved"
+
 [sm83-settles-in-one-pass]
 title = "From a core settled in the phase before, with the NMI's latches at rest, a phase's edges and one pass of the core's latches and wires settle it, and so does one pass once the memory drives the bus: a second changes neither the core nor what it gives out; and a phase with the clocks and the bus of the phase before (C, D, F, H) finds the core settled for them"
 evidence = "proved"

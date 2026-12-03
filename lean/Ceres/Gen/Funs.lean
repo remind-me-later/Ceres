@@ -37286,7 +37286,7 @@ def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
                 else ok (1#usize, 1#usize)
 
 /-- [ceres_core::sm83::claim::legal]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 549:0-554:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 552:0-557:1 -/
 def sm83.claim.legal (op : Std.U8) : Result Bool := do
   let b ←
     match op with
@@ -37482,7 +37482,7 @@ def sm83.relation.boundary
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::instruction_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 507:0-546:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 507:0-549:1 -/
 def sm83.claim.instruction_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) (mcycles : Std.Usize) :
@@ -37496,11 +37496,13 @@ def sm83.claim.instruction_agrees
   then ok true
   else
     let (begun, cpu1, memory1) ← sm83.claim.ceres_runs cpu op memory
+    let a := Array.repeat 7#usize 0#u8
     let i1 ←
       sm83.claim.first_read
-        { memory1 with bytes := memory.bytes, lines := memory.lines }
+        { memory1 with bytes := memory.bytes, lines := memory.lines, acks := a
+        }
     let b3 ← sm83.claim.may_take op i1 memory1.count
-    if memory1.clash || (¬ b3)
+    if (memory1.clash || (memory1.acked != 0#u8)) || (¬ b3)
     then ok false
     else
       if memory1.count != mcycles
@@ -37508,19 +37510,29 @@ def sm83.claim.instruction_agrees
       else
         let b4 ←
           sm83.claim.reaches_if
-            { memory1 with bytes := memory.bytes, lines := memory.lines }
-            mcycles
+            {
+              memory1
+                with
+                bytes := memory.bytes, lines := memory.lines, acks := a
+            } mcycles
         if b4
         then ok true
         else
           let (same, net1) ←
             sm83.claim.core_follows net
-              { memory1 with bytes := memory.bytes, lines := memory.lines }
-              mcycles
+              {
+                memory1
+                  with
+                  bytes := memory.bytes, lines := memory.lines, acks := a
+              } mcycles
           let i2 ← mcycles - 1#usize
           let line ←
             sm83.claim.Recorder.line
-              { memory1 with bytes := memory.bytes, lines := memory.lines } i2
+              {
+                memory1
+                  with
+                  bytes := memory.bytes, lines := memory.lines, acks := a
+              } i2
           let related ←
             match begun with
             | sm83.Begin.Halted => ok false
@@ -37533,7 +37545,7 @@ def sm83.claim.instruction_agrees
           ok (same && related)
 
 /-- [ceres_core::sm83::claim::twin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 557:0-576:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 560:0-579:1 -/
 def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok
     {
@@ -37545,63 +37557,28 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
         is_halted := false
     }
 
-/-- [ceres_core::sm83::claim::reads_ahead_free]: loop body 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 596:4-602:5 -/
-@[rust_loop_body]
-def sm83.claim.reads_ahead_free_loop.body
-  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
-  (b : sm83.claim.Recorder) (k : Std.Usize) :
-  Result (ControlFlow (sm83.claim.Recorder × Std.Usize) sm83.claim.Recorder)
-  := do
-  if k < sm83.claim.MCYCLES
-  then
-    let b1 ←
-      if k >= m
-      then
-        do
-        let i ← Array.index_usize bytes k
-        let a ← Array.update b.bytes k i
-        let i1 ← Array.index_usize lines k
-        let a1 ← Array.update b.lines k i1
-        ok { b with bytes := a, lines := a1 }
-      else ok b
-    let k1 ← k + 1#usize
-    ok (cont (b1, k1))
-  else ok (done b)
-
-/-- [ceres_core::sm83::claim::reads_ahead_free]: loop 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 596:4-602:5 -/
-@[rust_loop]
-def sm83.claim.reads_ahead_free_loop
-  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
-  (b : sm83.claim.Recorder) (k : Std.Usize) :
-  Result sm83.claim.Recorder
-  := do
-  loop
-    (fun (b1, k1) => sm83.claim.reads_ahead_free_loop.body bytes lines m b1 k1)
-    (b, k)
-
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 582:0-608:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 586:0-607:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
-  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
-  :
+  (byte : Std.U8) (line : Std.U8) (m : Std.Usize) :
   Result Bool
   := do
   let b ← sm83.claim.running cpu
   let b1 ← sm83.claim.legal op
-  if (¬ b) || (¬ b1)
+  if (¬ (b && b1)) || (m >= sm83.claim.MCYCLES)
   then ok true
   else
-    let b2 ← sm83.claim.reads_ahead_free_loop bytes lines m memory 0#usize
+    let a ← Array.update memory.bytes m byte
+    let a1 ← Array.update memory.lines m line
     let cpu_b ← sm83.claim.twin cpu
-    let (_, _, a) ← sm83.claim.ceres_runs cpu op memory
-    let (_, _, b3) ← sm83.claim.ceres_runs cpu_b op b2
-    let a1 ← sm83.claim.access_at a.trace m
-    let a2 ← sm83.claim.access_at b3.trace m
-    let b4 ← sm83.claim.same_request a1 a2
-    ok (((m < a.count) = (m < b3.count)) && b4)
+    let (_, _, memory1) ← sm83.claim.ceres_runs cpu op memory
+    let (_, _, b2) ←
+      sm83.claim.ceres_runs cpu_b op { memory with bytes := a, lines := a1 }
+    let a2 ← sm83.claim.access_at memory1.trace m
+    let a3 ← sm83.claim.access_at b2.trace m
+    let b3 ← sm83.claim.same_request a2 a3
+    ok (((m < memory1.count) = (m < b2.count)) && b3)
 
 /-- [ceres_core::timer_if::relation::{ceres_core::timer_if::relation::JointHost}::new]:
     Source: 'ceres-core/src/timer_if/relation.rs', lines 42:4-47:5 -/

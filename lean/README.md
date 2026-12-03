@@ -275,11 +275,14 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   from `FrameEnd`'s run, line 0's start as HBlank's glue has it
   (`vblank_dot`), the line stepped at `896`; and the same beside any OAM
   DMA the PPU sees (`vblank_beside`).
-- `Ceres/Bisim/Sm83.lean`: the SM83, a pilot (`doc/sm83-driver.md`): the
-  instructions of one M-cycle, ceres's `exec` and `begin` against the
-  core's M-cycle, on Kani's `netlist_sm83_*` (`KaniInstruction`,
-  `ceres-core/src/sm83/claim.rs`), as a step of two machines (`cpu_steps`).
-  It is not in the whole DMG's theorem yet.
+- `Ceres/Bisim/Sm83.lean`: the SM83, an M-cycle at a time
+  (`doc/sm83-driver.md`): ceres's `exec` and `begin` against the core's
+  M-cycle, on Kani's `netlist_sm83_*` (`KaniInstruction`,
+  `ceres-core/src/sm83/claim.rs`). Ceres's CPU between M-cycles is where the
+  instruction began and what its M-cycles gave since, its next access found by
+  running `exec` on those (`cerCpu`); `cpu_steps`, over every instruction but
+  HALT, STOP and the opcodes that are none. It is not in the whole DMG's
+  theorem yet.
 - `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
   Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
   `glue_lcd_off`, `KaniLcdOff`): from the frame the glue takes, the CPU's
