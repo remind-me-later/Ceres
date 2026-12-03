@@ -91,8 +91,8 @@ impl TimerHost for JointHost {
 /// four T-cycles, in each of which the timer runs (and may request its
 /// interrupt in IF) and then IF takes the other requests (the STAT line's,
 /// which the line timing's M-cycle gives by T-cycle, among them), the write
-/// and the acknowledge. The timer's read, IF's read and IF as the second
-/// T-cycle ends (H's end).
+/// and the acknowledge. The timer's read, IF's read, IF as the second
+/// T-cycle ends (H's end), and IF as the M-cycle ends.
 pub(crate) fn ceres_m_cycle_joint(
     clock: &mut Clock,
     host: &mut JointHost,
@@ -101,7 +101,7 @@ pub(crate) fn ceres_m_cycle_joint(
     ack: u8,
     rises: [u8; 8],
     stat: [bool; 4],
-) -> (Option<u8>, Option<u8>, u8) {
+) -> (Option<u8>, Option<u8>, u8, u8) {
     let timer_read = ceres_access(clock, host, timer_access);
     let if_read = ceres_boundary(&host.ints, if_access);
     let other = with_stat(requests(rises), stat);
@@ -115,7 +115,7 @@ pub(crate) fn ceres_m_cycle_joint(
         }
         t += 1;
     }
-    (timer_read, if_read, mid)
+    (timer_read, if_read, mid, host.ints.read_if() & INT_MASK)
 }
 
 /// From two equal timers related to a netlist's (`timing::relation::related`:
@@ -146,11 +146,11 @@ pub(crate) fn in_sequence(
     let mut host = CheckHost::new(serial_div_mask);
     let (timer_read, timer_irq, twice) = ceres_m_cycle(&mut clock, &mut host, timer_access);
     let mut ints = ints;
-    let (if_read, mid) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat);
+    let (if_read, mid, end) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat);
 
     let mut clock_joint = clock_joint;
     let mut joint = JointHost::new(serial_div_mask, ints_joint);
-    let (joint_timer_read, joint_if_read, joint_mid) = ceres_m_cycle_joint(
+    let (joint_timer_read, joint_if_read, joint_mid, joint_end) = ceres_m_cycle_joint(
         &mut clock_joint,
         &mut joint,
         timer_access,
@@ -163,6 +163,7 @@ pub(crate) fn in_sequence(
         | (same_read(timer_read, joint_timer_read)
             & same_read(if_read, joint_if_read)
             & (mid == joint_mid)
+            & (end == joint_end)
             & same_clock(&clock, &clock_joint)
             & same_ints(&ints, &joint.ints))
 }

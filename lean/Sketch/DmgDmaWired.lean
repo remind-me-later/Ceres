@@ -32,11 +32,11 @@ abbrev DmaCOut := memory.dma.relation.CeresOut
 
 /-- The netlist's DMA's M-cycle on its part of the access. -/
 def dmaN (n : NetDma) (i : NetIn) : Result (DmaNOut × NetDma) :=
-  netDma n (i, ((none, false), (none, 0#u8)))
+  netDma n (i, ((none, false), (none, 0#u8, 0#u8)))
 
 /-- Ceres's. -/
 def dmaC (c : CeresDma) (j : CeresIn) : Result (DmaCOut × CeresDma) :=
-  ceresDma c (j, (none, none, 0#u8))
+  ceresDma c (j, (none, none, 0#u8, 0#u8))
 
 /-- The DMA's write to OAM, the byte `v` at its place (below 160: the
 transfer's bytes are, and a place past them would write none of OAM). -/
@@ -243,8 +243,8 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun s (y : AccC × Lk) => dmaC s (perAccC y.1))
       (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) DmaOut (fun _ _ _ _ => False)
       (fun n c => memory.dma.relation.related n c = ok true) :=
-    (dma_steps kd).comap (fun x : AccN × Lk => (perAccN x.1, ((none, false), (none, 0#u8))))
-      (fun y : AccC × Lk => (perAccC y.1, (none, none, 0#u8)))
+    (dma_steps kd).comap (fun x : AccN × Lk => (perAccN x.1, ((none, false), (none, 0#u8, 0#u8))))
+      (fun y : AccC × Lk => (perAccC y.1, (none, none, 0#u8, 0#u8)))
       (fun _ _ h => (hPart _ _ h.1).1.2.2.1)
   have hP : Steps (per3N perAccN) (per3C perAccC)
       (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)

@@ -97,7 +97,9 @@ fn if_reads_before_the_last_dot() {
     later[LAST_PHASE] = !stat[LAST_PHASE];
     let (mut a, mut b) = (net, net);
     let out = net_step(&mut a, access, ack, rises, timer, stat);
-    assert!(out == net_step(&mut b, access, ack, rises, timer, later));
+    let out_later = net_step(&mut b, access, ack, rises, timer, later);
+    // IF as the M-cycle ends takes the rise: the CPU takes it from the next E.
+    assert!((out.0, out.1) == (out_later.0, out_later.1));
     kani::cover!(
         ack != 0 && a.flags != b.flags,
         "an acknowledge beside a rise at the last edge"
@@ -113,8 +115,7 @@ fn if_reads_before_the_last_dot() {
     let mut later = stat;
     later[3] = !stat[3];
     let (mut a, mut b) = (ints(), ints());
-    assert!(
-        ceres_step(&mut a, access, ack, rises, ceres_timer, stat)
-            == ceres_step(&mut b, access, ack, rises, ceres_timer, later)
-    );
+    let out = ceres_step(&mut a, access, ack, rises, ceres_timer, stat);
+    let out_later = ceres_step(&mut b, access, ack, rises, ceres_timer, later);
+    assert!((out.0, out.1) == (out_later.0, out_later.1));
 }

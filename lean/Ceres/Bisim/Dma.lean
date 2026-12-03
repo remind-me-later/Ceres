@@ -21,12 +21,12 @@ abbrev CeresDma := memory.dma.relation.CeresDma
 
 /-- The netlist's M-cycle: a read of FF46, the OAM write, and the run
 before and after the A edge. -/
-def netDma (n : NetDma) (x : NetIn × ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))) :
+def netDma (n : NetDma) (x : NetIn × ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8 × Std.U8))) :
     Result ((Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool) × NetDma) :=
   memory.dma.relation.net_m_cycle n x.1.dma
 
 /-- Ceres's M-cycle: what it shows (`CeresOut`). -/
-def ceresDma (c : CeresDma) (y : CeresIn × (Option Std.U8 × Option Std.U8 × Std.U8)) :
+def ceresDma (c : CeresDma) (y : CeresIn × (Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8)) :
     Result (memory.dma.relation.CeresOut × CeresDma) :=
   memory.dma.relation.ceres_m_cycle c y.1.dma
 

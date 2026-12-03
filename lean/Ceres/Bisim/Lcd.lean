@@ -99,8 +99,8 @@ theorem lcd_steps (kani : KaniLcd) :
 
 abbrev LcdNetOut := Option Std.U8 × Array Bool 8#usize
 abbrev LcdCeresOut := Option Std.U8 × Array Bool 4#usize
-abbrev JointNetOut := (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8)
-abbrev JointCeresOut := Option Std.U8 × Option Std.U8 × Std.U8
+abbrev JointNetOut := (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8 × Std.U8)
+abbrev JointCeresOut := Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8
 
 /-- IF's input, with the STAT line's rises that the line timing gives. -/
 def withStat (x : NetIn × (Option Std.U8 × Array Bool 8#usize)) : NetIn :=
@@ -122,10 +122,10 @@ def ceresBlocks := wire (wire ceresLcd (fun s y => ceresJoint s (withStatC y)))
 /-- The outputs alike: the line timing's read, the timer's read, IF's read,
 IF as H ends, and the DMA's read, OAM write, run and blocking. -/
 def BlocksOut (o : ((Option Std.U8 × Array Bool 8#usize) ×
-      ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))) ×
+      ((Option Std.U8 × Bool) × (Option Std.U8 × Std.U8 × Std.U8))) ×
       (Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool))
     (p : ((Option Std.U8 × Array Bool 4#usize) ×
-      (Option Std.U8 × Option Std.U8 × Std.U8)) × memory.dma.relation.CeresOut) : Prop :=
+      (Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8)) × memory.dma.relation.CeresOut) : Prop :=
   (LcdOut o.1.1 p.1.1 ∧ JointOut o.1.2 p.1.2) ∧ DmaOut o.2 p.2
 
 /-- The known differences: the line timing's left-out STAT write, or the

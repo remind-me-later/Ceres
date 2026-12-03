@@ -88,18 +88,18 @@ def TimerK (n : NetTimer) (_ : CeresTimer) (i : NetIn) (_ : CeresIn) : Prop :=
 timer's interrupt; the read and IF as H ends. -/
 
 def netIf (n : NetIf) (x : NetIn × (Option Std.U8 × Bool)) :
-    Result ((Option Std.U8 × Std.U8) × NetIf) :=
+    Result ((Option Std.U8 × Std.U8 × Std.U8) × NetIf) :=
   interrupts.relation.net_step n x.1.ifAccess x.1.ack x.1.rises x.2.2 x.1.stat
 
 def ceresIf (c : CeresIf) (x : CeresIn × (Option Std.U8 × Option Std.U8 × Bool)) :
-    Result ((Option Std.U8 × Std.U8) × CeresIf) :=
+    Result ((Option Std.U8 × Std.U8 × Std.U8) × CeresIf) :=
   interrupts.relation.ceres_step c x.1.ifAccess x.1.ack x.1.rises x.2.2.1 x.1.stat
 
 /-! Ceres's M-cycle of the two, as it runs them: the timer's read, IF's
 read and IF as H ends. -/
 
 def ceresJoint (s : CeresTimer × CeresIf) (j : CeresIn) :
-    Result ((Option Std.U8 × Option Std.U8 × Std.U8) × (CeresTimer × CeresIf)) := do
+    Result ((Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8) × (CeresTimer × CeresIf)) := do
   let host ← timer_if.relation.JointHost.new j.mask s.2
   let (o, c', h') ← timer_if.relation.ceres_m_cycle_joint s.1 host j.timer j.ifAccess j.ack
     j.rises j.stat
@@ -107,8 +107,8 @@ def ceresJoint (s : CeresTimer × CeresIf) (j : CeresIn) :
 
 /-- The pair's outputs alike: the timer's read, IF's read, IF as H ends
 (the timer's interrupt itself goes into IF). -/
-def JointOut (o : (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8))
-    (p : Option Std.U8 × Option Std.U8 × Std.U8) : Prop :=
+def JointOut (o : (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8 × Std.U8))
+    (p : Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8) : Prop :=
   o.1.1 = p.1 ∧ o.2.1 = p.2.1 ∧ o.2.2 = p.2.2
 
 /-- What Kani proves. -/
@@ -213,14 +213,14 @@ theorem if_steps (kani : KaniIf) :
   subst hb2
   simp only [Bool.false_eq_true, ↓reduceIte, decide_false, not_true_eq_false,
     Bool.or_false] at k
-  obtain ⟨⟨⟨nr, nt⟩, n'⟩, hn, k⟩ := bind_eq_ok k
-  obtain ⟨⟨⟨cr, ct⟩, c'⟩, hc, k⟩ := bind_eq_ok k
+  obtain ⟨⟨⟨nr, nm, ne⟩, n'⟩, hn, k⟩ := bind_eq_ok k
+  obtain ⟨⟨⟨cr, cm, ce⟩, c'⟩, hc, k⟩ := bind_eq_ok k
   obtain ⟨s1, hs1, k⟩ := bind_eq_ok k
   obtain ⟨r, hr', k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at k
-  obtain ⟨⟨e1, e2⟩, e3⟩ := k
-  subst e1 e2 e3
-  refine ⟨(nr, nt), n', (cr, nt), c', hn, ?_, ?_, hr'⟩
+  obtain ⟨⟨⟨e1, e2⟩, e2'⟩, e3⟩ := k
+  subst e1 e2 e2' e3
+  refine ⟨(nr, nm, ne), n', (cr, nm, ne), c', hn, ?_, ?_, hr'⟩
   · simp only [ceresIf]
     rw [← ha, ← hr, ← hk]
     exact hc
@@ -230,12 +230,12 @@ theorem if_steps (kani : KaniIf) :
 -- @assumes blocks-in-sequence
 theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
     (cif cif' : CeresIf) (j : CeresIn) (p : Option Std.U8 × Option Std.U8 × Bool)
-    (p2 : Option Std.U8 × Std.U8)
+    (p2 : Option Std.U8 × Std.U8 × Std.U8)
     (h : timing.relation.related n c = ok true) (hc : ceresTimer c j = ok (p, c'))
     (hc2 : ceresIf cif (j, p) = ok (p2, cif')) (htw : p.2.2 = false) :
     ceresJoint (c, cif) j = ok ((p.1, p2.1, p2.2), (c', cif')) := by
   obtain ⟨r1, r2, r3⟩ := p
-  obtain ⟨q1, q2⟩ := p2
+  obtain ⟨q1, q2, q3⟩ := p2
   simp only at htw
   subst htw
   have k := kani n c c cif cif j.timer j.mask j.ifAccess j.ack j.rises j.stat
@@ -269,14 +269,14 @@ theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
   subst hx2
   -- The joint M-cycle.
   obtain ⟨jh, hjh, k⟩ := bind_eq_ok k
-  obtain ⟨⟨⟨jr, ji, jt⟩, cj, hj⟩, hjm, k⟩ := bind_eq_ok k
+  obtain ⟨⟨⟨jr, ji, jm, je⟩, cj, hj⟩, hjm, k⟩ := bind_eq_ok k
   obtain ⟨s3, hs3, k⟩ := bind_eq_ok k
   obtain ⟨s4, hs4, k⟩ := bind_eq_ok k
   obtain ⟨s6, hs6, k⟩ := bind_eq_ok k
   obtain ⟨s7, hs7, k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at k
-  obtain ⟨⟨⟨⟨e3, e4⟩, e5⟩, e6⟩, e7⟩ := k
-  subst e3 e4 e5 e6 e7
+  obtain ⟨⟨⟨⟨⟨e3, e4⟩, e5⟩, e5'⟩, e6⟩, e7⟩ := k
+  subst e3 e4 e5 e5' e6 e7
   rw [same_read_true hs3, same_read_true hs4, same_clock_eq hs6, same_ints_eq hs7]
   simp [ceresJoint, hjh, hjm]
 

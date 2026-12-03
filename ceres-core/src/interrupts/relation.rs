@@ -110,7 +110,8 @@ pub(crate) const fn ceres_t_cycle(
 }
 
 /// The netlist's M-cycle, from E, with the other sources' rises, the
-/// timer's and the STAT line's: what a read reads, and the flags as H ends.
+/// timer's and the STAT line's: what a read reads, the flags as H ends, and
+/// the flags as it ends (the CPU's lines from the next E).
 pub(crate) fn net_step(
     net: &mut NetIf,
     access: Access,
@@ -118,7 +119,7 @@ pub(crate) fn net_step(
     rises: [u8; 8],
     timer: bool,
     stat: [bool; 8],
-) -> (Option<u8>, u8) {
+) -> (Option<u8>, u8, u8) {
     let mut rises = rises;
     if timer {
         rises[A] |= TIMER;
@@ -130,12 +131,13 @@ pub(crate) fn net_step(
         }
         i += 1;
     }
-    net.m_cycle(access, ack, rises)
+    let (read, mid) = net.m_cycle(access, ack, rises);
+    (read, mid, net.flags)
 }
 
 /// Ceres's M-cycle: the boundary, then four T-cycles, the timer's request
-/// and the STAT line's in their own: what a read reads, and IF after the
-/// second T-cycle (H's end).
+/// and the STAT line's in their own: what a read reads, IF after the second
+/// T-cycle (H's end), and IF after the last.
 pub(crate) fn ceres_step(
     ints: &mut Interrupts,
     access: Access,
@@ -143,7 +145,7 @@ pub(crate) fn ceres_step(
     rises: [u8; 8],
     timer: Option<u8>,
     stat: [bool; 4],
-) -> (Option<u8>, u8) {
+) -> (Option<u8>, u8, u8) {
     let mut requests = with_stat(requests(rises), stat);
     if let Some(t) = timer {
         requests[usize::from(t & 3)] |= TIMER;
@@ -158,14 +160,14 @@ pub(crate) fn ceres_step(
         }
         t += 1;
     }
-    (read, mid)
+    (read, mid, ints.ifr & INT_MASK)
 }
 
 /// The step: from a related pair, an M-cycle with any access, any
 /// acknowledge, any rises of
 /// the sources, and the timer's interrupt and the STAT line's rises alike
-/// on both sides gives the same read, the same flags as H ends, and a
-/// related pair. True for every argument (Kani's
+/// on both sides gives the same read, the same flags as H ends and as it
+/// ends, and a related pair. True for every argument (Kani's
 /// `netlist_if_bisimulation`).
 #[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
 pub(crate) fn step_agrees(
@@ -185,8 +187,8 @@ pub(crate) fn step_agrees(
     {
         return true;
     }
-    let (net_read, net_mid) = net_step(&mut net, access, ack, rises, net_timer, net_stat);
-    let (ceres_read, ceres_mid) =
+    let (net_read, net_mid, net_end) = net_step(&mut net, access, ack, rises, net_timer, net_stat);
+    let (ceres_read, ceres_mid, ceres_end) =
         ceres_step(&mut ints, access, ack, rises, ceres_timer, ceres_stat);
     #[cfg(kani)]
     {
@@ -207,5 +209,8 @@ pub(crate) fn step_agrees(
             "the STAT line rises in another of the last two T-cycles"
         );
     }
-    same_read(net_read, ceres_read) & (net_mid == ceres_mid) & related(net, &ints)
+    same_read(net_read, ceres_read)
+        & (net_mid == ceres_mid)
+        & (net_end == ceres_end)
+        & related(net, &ints)
 }

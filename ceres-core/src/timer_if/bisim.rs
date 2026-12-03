@@ -79,7 +79,7 @@ fn netlist_timer_and_if() {
     }
     let (net_if_read, net_mid) = net_if.m_cycle(if_access, ack, net_rises);
 
-    let (ceres_timer_read, ceres_if_read, ceres_mid) = ceres_m_cycle_joint(
+    let (ceres_timer_read, ceres_if_read, ceres_mid, _) = ceres_m_cycle_joint(
         &mut clock,
         &mut host,
         timer_access,
