@@ -88,6 +88,80 @@ What it leaves out (`KCpu`): an instruction or entry that, as far as its bytes
 are read, accesses IF; an interrupt acknowledged whose request is up again at
 the next E; STOP and the opcodes that are none.
 
+## The plug into the top theorem
+
+A design, not done. `dmg_agrees_blocks` has a CPU as two machines with
+`outN`/`outC` (the access, from the state alone) and `nextN`/`nextC`, and the
+hypotheses `hOut` and `hNext`. `netCpu`, `cerCpu` and `RCpu` are to be those.
+
+### Time
+
+The core's M-cycle `k` runs from A to H, the blocks' step `k` from E to the
+next D. The access of M-cycle `k` is the one step `k` takes. The core's
+request latch is open from A to D, so what it holds from E of `k + 1` is IF as
+step `k` left it: while the CPU runs, `lines` of M-cycle `k` is IF after
+step `k`.
+
+### What is in the way
+
+1. `closeAhead` has no known differences of the driver's, and `cpu_steps` has
+   `KCpu`. `Steps.closeAhead` takes a `KD` beside `K`.
+2. `out` must give the access before its byte. It is the M-cycle run on zeros,
+   its byte dropped: `cpu_steps` on zeros says the two sides' are the same.
+   That it is the access made on any byte is `reads_ahead_free` for ceres's
+   instructions; the agreement does not need it, that the machine is the one
+   meant does.
+3. IF is not an output. The IF block's step gives its flags after it as well,
+   alike by `related`: no new claim.
+4. IE is held twice, by the CPU and by the IF block, where nothing writes it.
+   The choice of interrupt goes to the CPU alone: the block's `Access::Entry`
+   becomes the acknowledge the CPU makes, a byte, and the block loses `ie`.
+   The claims compare the acknowledges already (`core_follows`); `cpu_steps`
+   has to give them out beside the access. The harnesses of `interrupts` and
+   `timer_if` run again.
+5. IF's address. The claims stop where an access reaches it (`reaches_if`),
+   though they take any lines in each M-cycle, which is what a write to IF is
+   to them. Without it, in a trial,
+   the wake, `ldh_c`, `push` and `ld_a16_a` held, and the entry but for one
+   case (below). The other harnesses have not been tried.
+6. A source that rises again in the M-cycle of its acknowledge. `netCpu` drops
+   the acknowledged bit from the lines, which would hide the new request.
+   `KCpu` has the case of the entry's last M-cycle only; the plug has to have
+   the acknowledge's own.
+
+### What the trial found
+
+The entry fails where the low byte's push lands on IF and IF's lines changed
+in the M-cycle before it: `dispatch_interrupt` takes `old_flags` before that
+M-cycle's time is flushed, where the core's request latch closes as the low
+push's E starts. With that case alone left out, `netlist_sm83_interrupt_entry`
+passes. It is a difference of ceres's from the netlist, as far as the
+claim's memory is ceres's bus: to fix in ceres (a flush before the read, with
+the A/V hashes and the test ROMs after it) or to keep as a known difference.
+
+### The open question: the halted CPU
+
+Halted, ceres samples IF two dots into the M-cycle (`Sm83::sample`), after the
+rises of E to H and before those of A to D. The claims have one `lines` an
+M-cycle, and the flags after the step have the rises of A to D too. Given
+those, both machines would agree, and wake an M-cycle before the real one for
+a rise in A to D. The core's clocks are stopped then, and its latch is open
+all through, so `sm83-requests-at-e` does not say the same for it as for a
+core that runs.
+
+So the IF block has to give its flags at H's end beside those after the step,
+and `halted_agrees` has to hold with a rise between the two. That is the first
+thing to try, in Kani alone: if it fails, the difference is ceres's or the
+relation's, and the rest of the plug waits on it.
+
+### Order
+
+1. The halted M-cycle with a late rise, in Kani, then `reaches_if` out of
+   every harness.
+2. The acknowledge as the IF block's access, its flags as outputs.
+3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
+4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.
+
 ## What is open in the design
 
 - IF and IE. The core takes IF's lines at E, and A to D have the ones before
