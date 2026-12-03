@@ -461,6 +461,14 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. OAM's
   tiles and attributes are not held (only the pixels read them); the OAM
   DMA's writes and the CPU's reads are next.
+- `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, `dmg_agrees_oam` with the
+  real M-cycle blocks (`hPer_real`) and the real bus side
+  (`hBusSide_real`) too, the CPU's access any type that names each
+  block's part alike on both sides (`hPart`). Its closing section says
+  what the parts leave between them: the bus side's access, which depends
+  on the boot ROM's mapping (`busK_vector`), the registers' writes that
+  land in the M-cycle before's last dot, the line's half dot against the
+  M-cycle, the line timing held twice, and the DMA's OAM write.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

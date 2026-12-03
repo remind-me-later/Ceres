@@ -28,7 +28,9 @@ says what stands for each. The PPU's line is proved on the real lines
 (ceres's PPU against the netlist's transcriptions, a dot at a time) for the
 whole frame, with the LCD turned off and on and the CPU's writes to OAM
 (`dmg_agrees_oam`, `lean/Sketch/DmgOam.lean`), but for the known
-differences each step names; the pixels' colours, VRAM and the CPU's other
+differences each step names; `dmg_agrees_blocks` (`lean/Sketch/DmgBlocks.lean`)
+takes the M-cycle blocks and the bus side with it, and says what they still
+leave between them. The pixels' colours, VRAM and the CPU's other
 memories, and the SM83 closed over whole instructions are open.
 
 What each proof assumes, and the evidence for it, is in the knowledge

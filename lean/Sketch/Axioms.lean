@@ -11,6 +11,7 @@ import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
 import Sketch.DmgLcd
 import Sketch.DmgOam
+import Sketch.DmgBlocks
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -411,3 +412,15 @@ info: 'ceres_core.sketch.dmg.dmgK_none' depends on axioms: [propext, Classical.c
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.dmgK_none
+
+/--
+info: 'ceres_core.sketch.dmg.line.dmg_agrees_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dmg_agrees_blocks
+
+/--
+info: 'ceres_core.sketch.dmg.line.busK_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.busK_vector
