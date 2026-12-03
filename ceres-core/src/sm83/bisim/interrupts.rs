@@ -83,7 +83,7 @@ fn halted_mcycle(halted: bool) {
         "both are halted"
     );
     kani::cover!(
-        memory.line(0) & memory.ie != 0,
+        memory.mid(0) & memory.ie != 0,
         "a request in the halted M-cycle"
     );
     assert!(

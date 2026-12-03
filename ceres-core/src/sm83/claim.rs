@@ -34,9 +34,8 @@ use ceres_netlist::sm83::{NetCore, decode};
 
 /// The most M-cycles an instruction takes with the fetch that ends it.
 pub(super) const MCYCLES: usize = 7;
-/// IE's and IF's addresses.
+/// IE's address.
 pub(super) const IE_ADDR: u16 = 0xFFFF;
-pub(super) const IF_ADDR: u16 = 0xFF0F;
 /// IF's lines.
 const LINES: u8 = 0x1F;
 
@@ -71,15 +70,6 @@ const fn same_request(a: Access, b: Access) -> bool {
     }
 }
 
-/// The access reaches IF's address, which is the IF block's
-/// (`sm83-requests-at-e`).
-pub(super) const fn on_if(access: Access) -> bool {
-    match access {
-        Access::Idle => false,
-        Access::Read(addr, _) | Access::Write(addr, _) => addr == IF_ADDR,
-    }
-}
-
 /// A memory whose reads give `bytes`, one an M-cycle, and which remembers
 /// each M-cycle's access; with IE, and IF's `lines` in each M-cycle from its
 /// phase E on (and `before` the first). It keeps time as ceres's bus does
@@ -89,9 +79,11 @@ pub(super) const fn on_if(access: Access) -> bool {
 /// `drop_deferred` forgets what is deferred, and a step's end flushes it.
 /// Each access is in the M-cycle its time falls in, and two in one must be
 /// the same (HALT's read, whose time ceres drops, and the fetch after it;
-/// `clash` else). At an M-cycle's start ceres finds IF as the lines took it
-/// at the E edge before, and once into it, as they took it at its own; it
-/// acknowledges in the M-cycle under way.
+/// `clash` else). IF has two values an M-cycle: `mids`, from its E to its H,
+/// and `lines`, as it ends (the core's latch holds that from the next E, and
+/// takes the first only while the core is halted, its latch open). At an
+/// M-cycle's start ceres finds IF as the M-cycle before ended, and once into
+/// it, from its E to its H; it acknowledges in the M-cycle under way.
 #[derive(Clone, Copy)]
 pub(super) struct Recorder {
     pub bytes: [u8; MCYCLES],
@@ -99,6 +91,7 @@ pub(super) struct Recorder {
     /// The M-cycles that had an access, or the last's index and one.
     pub count: usize,
     pub lines: [u8; MCYCLES],
+    pub mids: [u8; MCYCLES],
     pub before: u8,
     pub ie: u8,
     pub acked: u8,
@@ -116,6 +109,7 @@ impl Recorder {
     pub(super) const fn new(
         bytes: [u8; MCYCLES],
         lines: [u8; MCYCLES],
+        mids: [u8; MCYCLES],
         before: u8,
         ie: u8,
         peeked: u8,
@@ -125,6 +119,7 @@ impl Recorder {
             trace: [Access::Idle; MCYCLES],
             count: 0,
             lines,
+            mids,
             before,
             ie,
             acked: 0,
@@ -136,9 +131,14 @@ impl Recorder {
         }
     }
 
-    /// IF's lines from phase E of M-cycle `m` on.
+    /// IF's lines as M-cycle `m` ends, at the next E.
     pub(super) const fn line(&self, m: usize) -> u8 {
         byte_at(&self.lines, m) & LINES
+    }
+
+    /// IF's lines in M-cycle `m`, from its E to its H.
+    pub(super) const fn mid(&self, m: usize) -> u8 {
+        byte_at(&self.mids, m) & LINES
     }
 
     /// The lines before the first M-cycle's E.
@@ -150,7 +150,7 @@ impl Recorder {
     const fn flags(&self) -> u8 {
         let now = self.time >> 2;
         let lines = if self.time & 3 != 0 {
-            self.line(now)
+            self.mid(now)
         } else if now == 0 {
             self.line_before()
         } else {
@@ -332,7 +332,7 @@ pub(super) fn core_follows_from(
     let mut m = first;
     while m < last {
         let byte = byte_at(&memory.bytes, m);
-        net.int = memory.line(m) & !acked;
+        net.int = memory.mid(m) & !acked;
         let access = net.mcycle(|addr| if addr == IE_ADDR { 0xFF } else { byte });
         same &= match access {
             // The bus repeats where the clocks do.
@@ -341,7 +341,7 @@ pub(super) fn core_follows_from(
         };
         same &= net.acks == byte_at(&memory.acks, m);
         acked |= net.acks;
-        net.int_before &= !net.acks;
+        net.int_before = memory.line(m) & !acked;
         m += 1;
     }
     same
@@ -374,12 +374,12 @@ pub(super) fn keyed(core: &NetCore) -> bool {
 }
 
 /// The core where an M-cycle ends, beside its control state: settled in the
-/// last phase with the bus as it was (`Net::d`, `Net::kept`) and `line` on
-/// IF's lines, its steps its own, its clocks running but while it is halted,
+/// last phase with the bus as it was (`Net::d`, `Net::kept`) and IF's lines as
+/// the M-cycle had them (`Net::int`), `line` the next, its steps its own, its clocks running but while it is halted,
 /// and IE `ie`.
 pub(super) fn core_ready(net: &Net, ie: u8, line: u8) -> bool {
     keyed(&net.core)
-        & settled_in(&net.core, PHASES - 1, net.d, net.kept, line, net.halt_n)
+        & settled_in(&net.core, PHASES - 1, net.d, net.kept, net.int, net.halt_n)
         & (ie == net.core.ints.ie)
         & (net.int_before == line)
         & (net.halt_n != net.core.seq.halt)
@@ -423,11 +423,12 @@ pub(super) fn halts(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
 
 /// The two where a halted M-cycle ended with a request: ceres's halted step
 /// sampled it, and the core's latch, open the whole M-cycle, took the lines as
-/// they were from its E edge on.
+/// they were from its E to its H; they are there still as it ends.
 pub(super) fn wakes(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
     waking(&net.core, cpu)
         & halted_after(cpu)
-        & (net.core.ints.pending == line & ie)
+        & (net.core.ints.pending == net.int & ie)
+        & (net.int & !line == 0)
         & core_ready(net, ie, line)
 }
 
@@ -544,17 +545,6 @@ const fn first_read(memory: &Recorder) -> u8 {
     }
 }
 
-/// One of ceres's first `mcycles` accesses is at IF's address.
-const fn reaches_if(memory: &Recorder, mcycles: usize) -> bool {
-    let mut reached = false;
-    let mut m = 0;
-    while m < mcycles {
-        reached |= on_if(access_at(&memory.trace, m));
-        m += 1;
-    }
-    reached
-}
-
 /// An instruction `op`, from every related pair whose run takes `mcycles`
 /// M-cycles: the accesses agree, and the pair is related again, at the next
 /// instruction (`boundary` and `ready`) or where an interrupt's entry begins
@@ -576,20 +566,17 @@ pub(super) fn instruction_agrees(
     {
         return true;
     }
-    let (bytes, lines) = (memory.bytes, memory.lines);
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
     let begun = ceres_runs(&mut cpu, op, &mut memory);
     // The run leaves them, and acknowledges nothing: Lean is told so here,
     // rather than by `exec`.
-    (memory.bytes, memory.lines) = (bytes, lines);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
     let acked = memory.acked != 0;
     memory.acks = [0; MCYCLES];
     if memory.clash | acked | !may_take(op, first_read(&memory), memory.count) {
         return false;
     }
     if memory.count != mcycles {
-        return true;
-    }
-    if reaches_if(&memory, mcycles) {
         return true;
     }
     let same = core_follows(&mut net, &memory, mcycles);
@@ -622,9 +609,9 @@ pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     if !enters(&net, &cpu, memory.ie, memory.line(0)) {
         return true;
     }
-    let (bytes, lines) = (memory.bytes, memory.lines);
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
     let begun = ceres_enters(&mut cpu, &mut memory);
-    (memory.bytes, memory.lines) = (bytes, lines);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
     if memory.clash | (memory.count != ENTRY) {
         return false;
     }
@@ -658,6 +645,12 @@ pub(super) fn ceres_halted(cpu: &mut Sm83, memory: &mut Recorder) -> (bool, bool
     }
 }
 
+/// The requests of the first M-cycle's E to H are there as it ends: nothing
+/// takes one away while the CPU is halted.
+const fn stays(memory: &Recorder) -> bool {
+    memory.mid(0) & !memory.line(0) == 0
+}
+
 /// A halted M-cycle, from both halted (`halts`): the core makes no access, and
 /// both are halted after it, or, where ceres sampled a request, about to wake
 /// (`wakes`). True for every argument.
@@ -665,12 +658,12 @@ pub(super) fn halted_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     let mut net = net;
     let mut cpu = cpu;
     let mut memory = memory;
-    if !halts(&net, &cpu, memory.ie, memory.line_before()) {
+    if !halts(&net, &cpu, memory.ie, memory.line_before()) | !stays(&memory) {
         return true;
     }
-    let (bytes, lines) = (memory.bytes, memory.lines);
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
     let (requested, halted) = ceres_halted(&mut cpu, &mut memory);
-    (memory.bytes, memory.lines) = (bytes, lines);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
     let quiet = !memory.clash & (memory.count == 0) & (memory.acked == 0);
     memory.acks = [0; MCYCLES];
     let same = core_follows(&mut net, &memory, 1);
@@ -703,16 +696,13 @@ pub(super) fn wake_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     if !wakes(&net, &cpu, memory.ie, memory.line_before()) {
         return true;
     }
-    let (bytes, lines) = (memory.bytes, memory.lines);
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
     let begun = ceres_wakes(&mut cpu, &mut memory);
-    (memory.bytes, memory.lines) = (bytes, lines);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
     if memory.clash | (memory.count != 1) | (memory.acked != 0) {
         return false;
     }
     memory.acks = [0; MCYCLES];
-    if reaches_if(&memory, 1) {
-        return true;
-    }
     let same = core_follows(&mut net, &memory, 1);
     let woken = !matches!(begun, Begin::Halted);
     woken & same & left(&net, &cpu, &begun, memory.ie, memory.line(0))
@@ -749,8 +739,8 @@ const fn twin(cpu: &Sm83) -> Sm83 {
 }
 
 /// Ceres's access in M-cycle `m` does not depend on the byte the memory
-/// gives in it, nor on IF's lines from its E on: with another byte and other
-/// lines there it makes the same request, and either both runs have ended
+/// gives in it, nor on IF's lines in it: with another byte and other lines
+/// there it makes the same request, and either both runs have ended
 /// before it or neither has. (So an access depends on the bytes before it
 /// alone: those after it are changed one at a time.)
 pub(super) fn reads_ahead_free(
@@ -759,6 +749,7 @@ pub(super) fn reads_ahead_free(
     memory: Recorder,
     byte: u8,
     line: u8,
+    mid: u8,
     m: usize,
 ) -> bool {
     let takes = running(&cpu) & legal(op);
@@ -769,6 +760,7 @@ pub(super) fn reads_ahead_free(
     let mut b = memory;
     b.bytes[m] = byte;
     b.lines[m] = line;
+    b.mids[m] = mid;
     let mut cpu_b = twin(&cpu);
     let mut cpu_a = cpu;
     ceres_runs(&mut cpu_a, op, &mut a);

@@ -32,24 +32,28 @@ abbrev Cpu := sm83.Sm83
 abbrev Acc := sm83.relation.Access
 abbrev Rec := sm83.claim.Recorder
 
-/-- What an M-cycle gives a CPU: the byte the memory answers, IF's lines from
-its E on. -/
-abbrev CpuIn := U8 × U8
+/-- What an M-cycle gives a CPU: the byte the memory answers, IF's lines as it
+ends (the core's from the next E), and from its E to its H (ceres's sample
+into it, and the core's while halted). -/
+structure CpuIn where
+  byte : U8
+  line : U8
+  mid : U8
 
 /-! ### The claims -/
 
 /-- What Kani's harnesses prove, a class of instructions and an M-cycle count
 each: on a memory as it starts (`Recorder.new`), whatever it gives. -/
 def KaniInstruction : Prop :=
-  ∀ (net : Net) (cpu : Cpu) op bytes lines before ie peeked mcycles mem,
-    sm83.claim.Recorder.new bytes lines before ie peeked = ok mem →
+  ∀ (net : Net) (cpu : Cpu) op bytes lines mids before ie peeked mcycles mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.instruction_agrees net cpu op mem mcycles = ok true
 
 /-- What `ceres_sm83_reads_ahead_free` proves. -/
 def KaniAhead : Prop :=
-  ∀ (cpu : Cpu) op bytes lines before ie peeked byte line m mem,
-    sm83.claim.Recorder.new bytes lines before ie peeked = ok mem →
-    sm83.claim.reads_ahead_free cpu op mem byte line m = ok true
+  ∀ (cpu : Cpu) op bytes lines mids before ie peeked byte line mid m mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
+    sm83.claim.reads_ahead_free cpu op mem byte line mid m = ok true
 
 /-- Where an instruction begins: ceres is about to execute `op`, which the
 core fetched, the core ready for its M-cycle, `line` on IF's lines since the E
@@ -120,6 +124,18 @@ theorem line_pad {mem : Rec} {l : List U8} {k : Usize} {v : U8} (hm : mem.lines 
   rw [hm, byte_at_pad hk hv, lines_eq]
   simp
 
+theorem mid_pad {mem : Rec} {l : List U8} {k : Usize} {v : U8} (hm : mem.mids = pad l)
+    (hk : k.val < 7) (hv : l[k.val]? = some v) :
+    sm83.claim.Recorder.mid mem k = ok (v &&& 31#u8) := by
+  unfold sm83.claim.Recorder.mid
+  rw [hm, byte_at_pad hk hv, lines_eq]
+  simp
+
+theorem zero_or_bv : ∀ b : BitVec 8, 0#8 ||| b = b := by
+  decide
+
+theorem zero_or (x : U8) : (0#u8 : U8) ||| x = x := u8_eq_of_bv (zero_or_bv x.bv)
+
 /-- A byte more is the pad with it in its place. -/
 theorem pad_set {l : List U8} {v : U8} (h : l.length < 7) :
     (pad (l ++ [v])).val = (pad l).val.set l.length v := by
@@ -143,17 +159,18 @@ theorem pad_set {l : List U8} {v : U8} (h : l.length < 7) :
 /-! ### The core's M-cycles -/
 
 /-- The core's M-cycle, the memory answering `byte` (but at IE's address,
-where its own register does), `line` on IF's lines from E on. -/
+where its own register does), `line` on IF's lines from E to H. -/
 def coreStep (net : Net) (byte line : U8) : Result (Option Acc × Net) := do
   let (a, n) ← sm83.relation.Net.mcycle
     sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8
     { net with int := line } byte
   ok (a, n)
 
-/-- The same on an M-cycle's input, the lines it acknowledged dropped. -/
+/-- The same on an M-cycle's input: IF's lines from E to H, then those it ends
+with, less what it acknowledged, for the next M-cycle's A to D. -/
 def netCpu (n : Net) (i : CpuIn) : Result (Option Acc × Net) := do
-  let (a, m) ← coreStep n i.1 (i.2 &&& 31#u8)
-  ok (a, { m with int_before := m.int_before &&& ~~~ m.acks })
+  let (a, m) ← coreStep n i.byte (i.mid &&& 31#u8)
+  ok (a, { m with int_before := (i.line &&& 31#u8) &&& ~~~ m.acks })
 
 /-- The core over several. -/
 def netPath : Net → List CpuIn → Result Net
@@ -207,24 +224,25 @@ theorem usize_add_one {m k : Usize} (h : m + 1#usize = ok k) : k.val = m.val + 1
 theorem core_body {net : Net} {mem : Rec} {last m : Usize} {acked : U8} {same : Bool} {r}
     (hlt : m.val < last.val)
     (hr : sm83.claim.core_follows_from_loop.body mem last net acked same m = ok r) :
-    ∃ byte ln acc mine b i3 k, sm83.claim.byte_at mem.bytes m = ok byte ∧
-      sm83.claim.Recorder.line mem m = ok ln ∧
+    ∃ byte md ln acc mine b i3 k, sm83.claim.byte_at mem.bytes m = ok byte ∧
+      sm83.claim.Recorder.mid mem m = ok md ∧
       sm83.relation.Net.mcycle
         sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8
-        { net with int := ln &&& ~~~ acked } byte = ok (acc, mine) ∧
+        { net with int := md &&& ~~~ acked } byte = ok (acc, mine) ∧
       (match acc with
         | none => ok false
         | some a => do
           let t ← sm83.claim.access_at mem.trace m
           sm83.claim.same_access a t) = ok b ∧
-      sm83.claim.byte_at mem.acks m = ok i3 ∧ k.val = m.val + 1 ∧
-      r = .cont ({ mine with int_before := mine.int_before &&& ~~~ mine.acks },
+      sm83.claim.byte_at mem.acks m = ok i3 ∧
+      sm83.claim.Recorder.line mem m = ok ln ∧ k.val = m.val + 1 ∧
+      r = .cont ({ mine with int_before := ln &&& ~~~ (acked ||| mine.acks) },
         acked ||| mine.acks, (same && b) && decide (mine.acks = i3), k) := by
   unfold sm83.claim.core_follows_from_loop.body at hr
   have h : m < last := by scalar_tac
   simp only [h, ite_true] at hr
   obtain ⟨byte, hby, hr⟩ := bind_eq_ok hr
-  obtain ⟨ln, hln, hr⟩ := bind_eq_ok hr
+  obtain ⟨md, hmd, hr⟩ := bind_eq_ok hr
   obtain ⟨i1, hi1, hr⟩ := bind_eq_ok hr
   obtain rfl := Result.ok_injective hi1
   obtain ⟨i2, hi2, hr⟩ := bind_eq_ok hr
@@ -233,13 +251,14 @@ theorem core_body {net : Net} {mem : Rec} {last m : Usize} {acked : U8} {same : 
   obtain ⟨b, hbb, hr⟩ := bind_eq_ok hr
   obtain ⟨i3, hi3, hr⟩ := bind_eq_ok hr
   obtain ⟨a1, ha1, hr⟩ := bind_eq_ok hr
-  obtain ⟨i4, hi4, hr⟩ := bind_eq_ok hr
-  obtain ⟨i5, hi5, hr⟩ := bind_eq_ok hr
-  obtain ⟨k, hk, hr⟩ := bind_eq_ok hr
   obtain rfl := Result.ok_injective ha1
-  obtain rfl := Result.ok_injective hi4
+  obtain ⟨ln, hln, hr⟩ := bind_eq_ok hr
+  obtain ⟨i5, hi5, hr⟩ := bind_eq_ok hr
   obtain rfl := Result.ok_injective hi5
-  exact ⟨byte, ln, acc, mine, b, i3, k, hby, hln, hm, hbb, hi3, usize_add_one hk,
+  obtain ⟨i6, hi6, hr⟩ := bind_eq_ok hr
+  obtain rfl := Result.ok_injective hi6
+  obtain ⟨k, hk, hr⟩ := bind_eq_ok hr
+  exact ⟨byte, md, ln, acc, mine, b, i3, k, hby, hmd, hm, hbb, hi3, hln, usize_add_one hk,
     (Result.ok_injective hr).symm⟩
 
 /-- Past the last, the loop is done. -/
@@ -265,7 +284,7 @@ theorem core_false {mem : Rec} {last : Usize} : ∀ (d : Nat) (net : Net) (m : U
     intro net m acked r hd h
     rw [core_follows_step] at h
     obtain ⟨x, hx, h⟩ := bind_eq_ok h
-    obtain ⟨_, _, _, mine, b, i3, k, -, -, -, -, -, hk, rfl⟩ := core_body (by omega) hx
+    obtain ⟨_, _, _, _, mine, b, i3, k, -, -, -, -, -, -, hk, rfl⟩ := core_body (by omega) hx
     simp only [Bool.false_and] at h
     exact ih _ k _ r (by omega) h
 
@@ -273,17 +292,21 @@ theorem core_false {mem : Rec} {last : Usize} : ∀ (d : Nat) (net : Net) (m : U
 acknowledged: the core's own, the access ceres's. -/
 theorem core_one {net E : Net} {mem : Rec} {last m : Usize} {i : CpuIn}
     (hacks : mem.acks = Array.repeat 7#usize 0#u8) (hm7 : m.val < 7) (hlt : m.val < last.val)
-    (hby : sm83.claim.byte_at mem.bytes m = ok i.1)
-    (hln : sm83.claim.Recorder.line mem m = ok (i.2 &&& 31#u8))
+    (hby : sm83.claim.byte_at mem.bytes m = ok i.byte)
+    (hmd : sm83.claim.Recorder.mid mem m = ok (i.mid &&& 31#u8))
+    (hln : sm83.claim.Recorder.line mem m = ok (i.line &&& 31#u8))
     (h : sm83.claim.core_follows_from_loop net mem last 0#u8 true m = ok (true, E)) :
     ∃ a net' k, sm83.claim.access_at mem.trace m = ok a ∧ netCpu net i = ok (some a, net') ∧
       k.val = m.val + 1 ∧
       sm83.claim.core_follows_from_loop net' mem last 0#u8 true k = ok (true, E) := by
   rw [core_follows_step] at h
   obtain ⟨x, hx, h⟩ := bind_eq_ok h
-  obtain ⟨byte, ln, acc, mine, b, i3, k, hb', hl', hmc, hbb, hi3, hk, rfl⟩ := core_body hlt hx
+  obtain ⟨byte, md, ln, acc, mine, b, i3, k, hb', hm', hmc, hbb, hi3, hl', hk, rfl⟩ :=
+    core_body hlt hx
   rw [hby] at hb'
   obtain rfl := Result.ok_injective hb'
+  rw [hmd] at hm'
+  obtain rfl := Result.ok_injective hm'
   rw [hln] at hl'
   obtain rfl := Result.ok_injective hl'
   simp only [Bool.true_and] at h
@@ -312,20 +335,20 @@ theorem core_one {net E : Net} {mem : Rec} {last m : Usize} {i : CpuIn}
   | some a =>
     obtain ⟨t, ht, hsa⟩ := bind_eq_ok hbb
     obtain rfl := same_access_eq hsa
-    have hint : (i.2 &&& 31#u8) &&& ~~~ (0#u8 : U8) = i.2 &&& 31#u8 :=
-      u8_eq_of_bv (mask_none (i.2 &&& 31#u8).bv)
+    have hint : (i.mid &&& 31#u8) &&& ~~~ (0#u8 : U8) = i.mid &&& 31#u8 :=
+      u8_eq_of_bv (mask_none (i.mid &&& 31#u8).bv)
     rw [hint] at hmc
-    refine ⟨a, { mine with int_before := mine.int_before &&& ~~~ mine.acks }, k, ht,
+    refine ⟨a, { mine with int_before := (i.line &&& 31#u8) &&& ~~~ mine.acks }, k, ht,
       by simp [netCpu, coreStep, hmc], hk, ?_⟩
-    have h0 : (0#u8 : U8) ||| mine.acks = 0#u8 := by rw [hma]; rfl
-    rw [h0] at h
+    rw [zero_or] at h
     simpa [hma, hack0] using h
 
 /-- The loop's M-cycles up to the `j`th are the core's path on what the
 memory gives. -/
 theorem core_path {net E : Net} {mem : Rec} {last : Usize} {is : List CpuIn}
     (hacks : mem.acks = Array.repeat 7#usize 0#u8) (h7 : is.length ≤ 7)
-    (hby : mem.bytes = pad (is.map Prod.fst)) (hln : mem.lines = pad (is.map Prod.snd))
+    (hby : mem.bytes = pad (is.map CpuIn.byte)) (hln : mem.lines = pad (is.map CpuIn.line))
+    (hmd : mem.mids = pad (is.map CpuIn.mid))
     (h : sm83.claim.core_follows_from_loop net mem last 0#u8 true 0#usize = ok (true, E)) :
     ∀ j, j ≤ is.length → j ≤ last.val → ∃ n k, netPath net (is.take j) = ok n ∧ k.val = j ∧
       sm83.claim.core_follows_from_loop n mem last 0#u8 true k = ok (true, E) := by
@@ -336,11 +359,12 @@ theorem core_path {net E : Net} {mem : Rec} {last : Usize} {is : List CpuIn}
     intro h1 h2
     obtain ⟨n, k, hp, hk, hl⟩ := ih (by omega) (by omega)
     have hj : j < is.length := by omega
-    have hb : sm83.claim.byte_at mem.bytes k = ok is[j].1 := by
+    have hb : sm83.claim.byte_at mem.bytes k = ok is[j].byte := by
       rw [hby]
       exact byte_at_pad (by omega) (by rw [hk]; simp [hj])
-    have hl' := line_pad (k := k) (v := is[j].2) hln (by omega) (by rw [hk]; simp [hj])
-    obtain ⟨a, n', k', -, hn, hk', hl2⟩ := core_one hacks (by omega) (by omega) hb hl' hl
+    have hl' := line_pad (k := k) (v := is[j].line) hln (by omega) (by rw [hk]; simp [hj])
+    have hm' := mid_pad (k := k) (v := is[j].mid) hmd (by omega) (by rw [hk]; simp [hj])
+    obtain ⟨a, n', k', -, hn, hk', hl2⟩ := core_one hacks (by omega) (by omega) hb hm' hl' hl
     refine ⟨n', k', ?_, by omega, hl2⟩
     rw [List.take_succ_eq_append_getElem hj, netPath_snoc hp, hn]
     simp
@@ -420,17 +444,18 @@ structure CerCpu where
 
 /-- The memory its stage runs on: what its M-cycles gave, zeros after. -/
 def memOf (c : CerCpu) (is : List CpuIn) : Rec :=
-  { bytes := pad (is.map Prod.fst), trace := Array.repeat 7#usize .Idle, count := 0#usize,
-    lines := pad (is.map Prod.snd), before := c.before, ie := c.ie, acked := 0#u8,
-    acks := Array.repeat 7#usize 0#u8, time := 0#usize, deferred := 0#usize, peeked := 0#u8,
-    clash := false }
+  { bytes := pad (is.map CpuIn.byte), trace := Array.repeat 7#usize .Idle, count := 0#usize,
+    lines := pad (is.map CpuIn.line), mids := pad (is.map CpuIn.mid), before := c.before,
+    ie := c.ie, acked := 0#u8, acks := Array.repeat 7#usize 0#u8, time := 0#usize,
+    deferred := 0#usize, peeked := 0#u8, clash := false }
 
 theorem memOf_new (c : CerCpu) (is : List CpuIn) :
-    sm83.claim.Recorder.new (pad (is.map Prod.fst)) (pad (is.map Prod.snd)) c.before c.ie 0#u8 =
-      ok (memOf c is) := rfl
+    sm83.claim.Recorder.new (pad (is.map CpuIn.byte)) (pad (is.map CpuIn.line))
+      (pad (is.map CpuIn.mid)) c.before c.ie 0#u8 = ok (memOf c is) := rfl
 
 /-- A run's memory, its bytes and lines those it was given. -/
-def given (mem m1 : Rec) : Rec := { m1 with bytes := mem.bytes, lines := mem.lines }
+def given (mem m1 : Rec) : Rec :=
+  { m1 with bytes := mem.bytes, lines := mem.lines, mids := mem.mids }
 
 /-- The same, nothing acknowledged. -/
 def quiet (mem m1 : Rec) : Rec := { given mem m1 with acks := Array.repeat 7#usize 0#u8 }
@@ -438,18 +463,18 @@ def quiet (mem m1 : Rec) : Rec := { given mem m1 with acks := Array.repeat 7#usi
 /-- What Kani proves of the other stages (`netlist_sm83_interrupt_entry`,
 `netlist_sm83_halted`, `netlist_sm83_halted_from_halt`, `netlist_sm83_wake`). -/
 def KaniEntry : Prop :=
-  ∀ (net : Net) (cpu : Cpu) bytes lines before ie peeked mem,
-    sm83.claim.Recorder.new bytes lines before ie peeked = ok mem →
+  ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.entry_agrees net cpu mem = ok true
 
 def KaniHalted : Prop :=
-  ∀ (net : Net) (cpu : Cpu) bytes lines before ie peeked mem,
-    sm83.claim.Recorder.new bytes lines before ie peeked = ok mem →
+  ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.halted_agrees net cpu mem = ok true
 
 def KaniWake : Prop :=
-  ∀ (net : Net) (cpu : Cpu) bytes lines before ie peeked mem,
-    sm83.claim.Recorder.new bytes lines before ie peeked = ok mem →
+  ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.wake_agrees net cpu mem = ok true
 
 theorem line_before_of {c : CerCpu} (hbl : c.before &&& 31#u8 = c.before) (is : List CpuIn) :
@@ -458,20 +483,20 @@ theorem line_before_of {c : CerCpu} (hbl : c.before &&& 31#u8 = c.before) (is : 
   rw [lines_eq, show (memOf c is).before = c.before from rfl, hbl]
 
 /-- The claim on ceres's instruction, taken apart: it runs, for M-cycles it
-may take; and, asked of those, unless an access is at IF's address, the core's
+may take; and, asked of those, the core's
 M-cycles make the same accesses, and the next stage begins (`left`). -/
 theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
     (hc : sm83.claim.could_take c.op m0 = ok true) (hb : Begins net c.regs c.op c.ie c.before)
     (hbl : c.before &&& 31#u8 = c.before) (is : List CpuIn) :
     ∃ begun cpu' m1, sm83.claim.ceres_runs c.regs c.op (memOf c is) = ok (begun, cpu', m1) ∧
       (∃ fr, sm83.claim.may_take c.op fr m1.count = ok true) ∧
-      (m1.count = m0 → sm83.claim.reaches_if (quiet (memOf c is) m1) m0 = ok true ∨
+      (m1.count = m0 →
         ∃ E i1 ln, sm83.claim.core_follows net (quiet (memOf c is) m1) m0 = ok (true, E) ∧
           m0 - 1#usize = ok i1 ∧
           sm83.claim.Recorder.line (quiet (memOf c is) m1) i1 = ok ln ∧
           sm83.claim.left E cpu' begun m1.ie ln = ok true) := by
   obtain ⟨hbd, hrd⟩ := hb
-  have kk := k net c.regs c.op _ _ c.before c.ie 0#u8 m0 _ (memOf_new c is)
+  have kk := k net c.regs c.op _ _ _ c.before c.ie 0#u8 m0 _ (memOf_new c is)
   have hlb := line_before_of hbl is
   unfold sm83.claim.instruction_agrees at kk
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
@@ -488,8 +513,6 @@ theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
   obtain ⟨b3, hb3, kk⟩ := bind_eq_ok kk
   have kk1 : (if (m1.clash || (m1.acked != 0#u8) || decide (¬ (b3 = true))) = true then ok false else
       (if (m1.count != m0) = true then ok true else do
-        let b4 ← sm83.claim.reaches_if (quiet (memOf c is) m1) m0
-        if b4 = true then ok true else do
           let (same, net1) ← sm83.claim.core_follows net (quiet (memOf c is) m1) m0
           let i1 ← m0 - 1#usize
           let line ← sm83.claim.Recorder.line (quiet (memOf c is) m1) i1
@@ -504,11 +527,6 @@ theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
   refine ⟨begun, cpu1, m1, hrun, ⟨fr, hb3⟩, fun hcnt => ?_⟩
   rw [hcnt] at kk1
   simp only [bne_self_eq_false, Bool.false_eq_true, ite_false] at kk1
-  obtain ⟨b4, hb4, kk1⟩ := bind_eq_ok kk1
-  cases b4
-  case true => exact Or.inl hb4
-  right
-  simp only [Bool.false_eq_true, ite_false] at kk1
   obtain ⟨⟨same, net1⟩, hfol, kk1⟩ := bind_eq_ok kk1
   obtain ⟨i1, hi1, kk1⟩ := bind_eq_ok kk1
   obtain ⟨ln, hln1, kk1⟩ := bind_eq_ok kk1
@@ -519,16 +537,20 @@ theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
 
 /-- One of the core's M-cycles against ceres's, whatever it acknowledges. -/
 theorem core_last {net E : Net} {mem : Rec} {m k : Usize} {i : CpuIn} (hk : k.val = m.val + 1)
-    (hby : sm83.claim.byte_at mem.bytes m = ok i.1)
-    (hln : sm83.claim.Recorder.line mem m = ok (i.2 &&& 31#u8))
+    (hby : sm83.claim.byte_at mem.bytes m = ok i.byte)
+    (hmd : sm83.claim.Recorder.mid mem m = ok (i.mid &&& 31#u8))
+    (hln : sm83.claim.Recorder.line mem m = ok (i.line &&& 31#u8))
     (h : sm83.claim.core_follows_from net mem m k = ok (true, E)) :
     ∃ a, sm83.claim.access_at mem.trace m = ok a ∧ netCpu net i = ok (some a, E) := by
   unfold sm83.claim.core_follows_from at h
   rw [core_follows_step] at h
   obtain ⟨x, hx, h⟩ := bind_eq_ok h
-  obtain ⟨byte, ln, acc, mine, b, i3, k', hb', hl', hmc, hbb, -, hk', rfl⟩ := core_body (by omega) hx
+  obtain ⟨byte, md, ln, acc, mine, b, i3, k', hb', hm', hmc, hbb, -, hl', hk', rfl⟩ :=
+    core_body (by omega) hx
   rw [hby] at hb'
   obtain rfl := Result.ok_injective hb'
+  rw [hmd] at hm'
+  obtain rfl := Result.ok_injective hm'
   rw [hln] at hl'
   obtain rfl := Result.ok_injective hl'
   simp only at h
@@ -541,8 +563,8 @@ theorem core_last {net E : Net} {mem : Rec} {m k : Usize} {i : CpuIn} (hk : k.va
   | some a =>
     obtain ⟨t, ht, hsa⟩ := bind_eq_ok hbb
     obtain rfl := same_access_eq hsa
-    have hint : (i.2 &&& 31#u8) &&& ~~~ (0#u8 : U8) = i.2 &&& 31#u8 :=
-      u8_eq_of_bv (mask_none (i.2 &&& 31#u8).bv)
+    have hint : (i.mid &&& 31#u8) &&& ~~~ (0#u8 : U8) = i.mid &&& 31#u8 :=
+      u8_eq_of_bv (mask_none (i.mid &&& 31#u8).bv)
     rw [hint] at hmc
     exact ⟨a, ht, by simp [netCpu, coreStep, hmc]⟩
 
@@ -564,29 +586,38 @@ theorem rest_ok {c : Bool} {x : Result Bool} (h : (if c = true then ok false els
   cases c <;> simp_all
 
 theorem byte_zero (c : CerCpu) (i : CpuIn) (m1 : Rec) :
-    sm83.claim.byte_at (quiet (memOf c [i]) m1).bytes 0#usize = ok i.1 :=
-  byte_at_pad (l := [i.1]) (by simp) (by simp)
+    sm83.claim.byte_at (quiet (memOf c [i]) m1).bytes 0#usize = ok i.byte :=
+  byte_at_pad (l := [i.byte]) (by simp) (by simp)
 
 theorem line_zero (c : CerCpu) (i : CpuIn) (m1 : Rec) :
-    sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok (i.2 &&& 31#u8) :=
-  line_pad (l := [i.2]) rfl (by simp) (by simp)
+    sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok (i.line &&& 31#u8) :=
+  line_pad (l := [i.line]) rfl (by simp) (by simp)
+
+theorem mid_zero (c : CerCpu) (i : CpuIn) (m1 : Rec) :
+    sm83.claim.Recorder.mid (quiet (memOf c [i]) m1) 0#usize = ok (i.mid &&& 31#u8) :=
+  mid_pad (l := [i.mid]) rfl (by simp) (by simp)
 
 /-- A halted M-cycle: ceres's halted step, beside the core's M-cycle, no access
-on either, and both halted after it or about to wake. -/
+on either, and both halted after it or about to wake; where the requests of its
+E to H are there still as it ends (`stays`), as nothing takes one away while
+the CPU is halted. -/
 theorem halted_step (k : KaniHalted) {net : Net} {c : CerCpu}
     (hh : sm83.claim.halts net c.regs c.ie c.before = ok true)
-    (hbl : c.before &&& 31#u8 = c.before) (i : CpuIn) :
+    (hbl : c.before &&& 31#u8 = c.before) {i : CpuIn}
+    (hs : sm83.claim.stays (memOf c [i]) = ok true) :
     ∃ req cpu' m1 a E, sm83.claim.ceres_halted c.regs (memOf c [i]) = ok ((req, true), cpu', m1) ∧
       sm83.claim.access_at m1.trace 0#usize = ok a ∧ netCpu net i = ok (some a, E) ∧
-      (if req then sm83.claim.wakes E cpu' m1.ie (i.2 &&& 31#u8)
-        else sm83.claim.halts E cpu' m1.ie (i.2 &&& 31#u8)) = ok true := by
-  have kk := k net c.regs _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
+      (if req then sm83.claim.wakes E cpu' m1.ie (i.line &&& 31#u8)
+        else sm83.claim.halts E cpu' m1.ie (i.line &&& 31#u8)) = ok true := by
+  have kk := k net c.regs _ _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
   unfold sm83.claim.halted_agrees at kk
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
   rw [line_before_of hbl] at h; obtain rfl := Result.ok_injective h
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
   rw [show (memOf c [i]).ie = c.ie from rfl, hh] at h; obtain rfl := Result.ok_injective h
-  simp only [ite_true] at kk
+  obtain ⟨b1, h1, kk⟩ := bind_eq_ok kk
+  rw [hs] at h1; obtain rfl := Result.ok_injective h1
+  simp only [Bool.not_true, Bool.or_self, Bool.false_eq_true, ite_false] at kk
   obtain ⟨⟨⟨req, hal⟩, cpu1, m1⟩, hrun, kk⟩ := bind_eq_ok kk
   obtain ⟨⟨same, E⟩, hfol, kk⟩ := bind_eq_ok kk
   obtain ⟨ln, hln, kk⟩ := bind_eq_ok kk
@@ -598,19 +629,19 @@ theorem halted_step (k : KaniHalted) {net : Net} {c : CerCpu}
   have hln' : sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok ln := hln
   rw [hl] at hln'
   obtain rfl := Result.ok_injective hln'
-  obtain ⟨a, ha, hn⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1) hl hfol
+  obtain ⟨a, ha, hn⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1)
+    (mid_zero c i m1) hl hfol
   exact ⟨req, cpu1, m1, a, E, hrun, ha, hn, haft⟩
 
 /-- The wake-up's M-cycle: ceres's step from the request it sampled, the same
-access as the core's, and the next stage, unless the access is at IF. -/
+access as the core's, and the next stage. -/
 theorem wake_step (k : KaniWake) {net : Net} {c : CerCpu}
     (hh : sm83.claim.wakes net c.regs c.ie c.before = ok true)
     (hbl : c.before &&& 31#u8 = c.before) (i : CpuIn) :
-    ∃ begun cpu' m1, sm83.claim.ceres_wakes c.regs (memOf c [i]) = ok (begun, cpu', m1) ∧
-      (sm83.claim.reaches_if (quiet (memOf c [i]) m1) 1#usize = ok true ∨
-        ∃ a E, sm83.claim.access_at m1.trace 0#usize = ok a ∧ netCpu net i = ok (some a, E) ∧
-          sm83.claim.left E cpu' begun m1.ie (i.2 &&& 31#u8) = ok true) := by
-  have kk := k net c.regs _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
+    ∃ begun cpu' m1 a E, sm83.claim.ceres_wakes c.regs (memOf c [i]) = ok (begun, cpu', m1) ∧
+      sm83.claim.access_at m1.trace 0#usize = ok a ∧ netCpu net i = ok (some a, E) ∧
+      sm83.claim.left E cpu' begun m1.ie (i.line &&& 31#u8) = ok true := by
+  have kk := k net c.regs _ _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
   unfold sm83.claim.wake_agrees at kk
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
   rw [line_before_of hbl] at h; obtain rfl := Result.ok_injective h
@@ -618,13 +649,7 @@ theorem wake_step (k : KaniWake) {net : Net} {c : CerCpu}
   rw [show (memOf c [i]).ie = c.ie from rfl, hh] at h; obtain rfl := Result.ok_injective h
   simp only [ite_true] at kk
   obtain ⟨⟨begun, cpu1, m1⟩, hrun, kk⟩ := bind_eq_ok kk
-  refine ⟨begun, cpu1, m1, hrun, ?_⟩
   replace kk := rest_ok kk
-  obtain ⟨b1, hb1, kk⟩ := bind_eq_ok kk
-  cases b1
-  case true => exact Or.inl hb1
-  right
-  simp only [Bool.false_eq_true, ite_false] at kk
   obtain ⟨⟨same, E⟩, hfol, kk⟩ := bind_eq_ok kk
   obtain ⟨b2, -, kk⟩ := bind_eq_ok kk
   obtain ⟨ln, hln, kk⟩ := bind_eq_ok kk
@@ -636,8 +661,9 @@ theorem wake_step (k : KaniWake) {net : Net} {c : CerCpu}
   have hln' : sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok ln := hln
   rw [hl] at hln'
   obtain rfl := Result.ok_injective hln'
-  obtain ⟨a, ha, hn⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1) hl hfol
-  exact ⟨a, E, ha, hn, hb3⟩
+  obtain ⟨a, ha, hn⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1)
+    (mid_zero c i m1) hl hfol
+  exact ⟨begun, cpu1, m1, a, E, hrun, ha, hn, hb3⟩
 
 /-- Zeros after the M-cycles are the memory's anyway. -/
 theorem pad_zeros (l : List U8) (z : Nat) : pad (l ++ List.replicate z 0#u8) = pad l := by
@@ -656,7 +682,7 @@ theorem pad_zeros (l : List U8) (z : Nat) : pad (l ++ List.replicate z 0#u8) = p
   · rw [List.getElem?_eq_none (by simp; omega), List.getElem?_eq_none (by simp; omega)]
 
 theorem memOf_zeros (c : CerCpu) (is : List CpuIn) (z : Nat) :
-    memOf c (is ++ List.replicate z (0#u8, 0#u8)) = memOf c is := by
+    memOf c (is ++ List.replicate z ⟨0#u8, 0#u8, 0#u8⟩) = memOf c is := by
   unfold memOf
   simp only [List.map_append, List.map_replicate, pad_zeros]
 
@@ -670,7 +696,7 @@ core's next five make the accesses of ceres's dispatch and its next fetch, the
 last with the request it acknowledged off the lines, and the vector's
 instruction begins. -/
 theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : CpuIn}
-    (hh : sm83.claim.enters net c.regs c.ie (f.2 &&& 31#u8) = ok true) :
+    (hh : sm83.claim.enters net c.regs c.ie (f.line &&& 31#u8) = ok true) :
     ∃ begun cpu' m1, sm83.claim.ceres_enters c.regs (memOf c [f, x1, x2, x3, x4, x5]) =
         ok (begun, cpu', m1) ∧
       ∃ a1 a2 a3 a4 a5 N1 N2 N3 N4 N5 op',
@@ -679,11 +705,11 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
           sm83.claim.access_at m1.trace 3#usize = ok a3 ∧ netCpu N2 x3 = ok (some a3, N3) ∧
           sm83.claim.access_at m1.trace 4#usize = ok a4 ∧ netCpu N3 x4 = ok (some a4, N4) ∧
           sm83.claim.access_at m1.trace 5#usize = ok a5 ∧
-          netCpu N4 (x5.1, x5.2 &&& ~~~ m1.acked) = ok (some a5, N5) ∧
-          begun = .Fetched op' ∧ Begins N5 cpu' op' m1.ie ((x5.2 &&& ~~~ m1.acked) &&& 31#u8) := by
-  have kk := k net c.regs _ _ c.before c.ie 0#u8 _ (memOf_new c [f, x1, x2, x3, x4, x5])
+          netCpu N4 { x5 with line := x5.line &&& ~~~ m1.acked } = ok (some a5, N5) ∧
+          begun = .Fetched op' ∧ Begins N5 cpu' op' m1.ie ((x5.line &&& ~~~ m1.acked) &&& 31#u8) := by
+  have kk := k net c.regs _ _ _ c.before c.ie 0#u8 _ (memOf_new c [f, x1, x2, x3, x4, x5])
   have hl0 : sm83.claim.Recorder.line (memOf c [f, x1, x2, x3, x4, x5]) 0#usize =
-      ok (f.2 &&& 31#u8) := line_pad (l := [f.2, x1.2, x2.2, x3.2, x4.2, x5.2]) rfl (by simp) (by simp)
+      ok (f.line &&& 31#u8) := line_pad (l := [f.line, x1.line, x2.line, x3.line, x4.line, x5.line]) rfl (by simp) (by simp)
   unfold sm83.claim.entry_agrees at kk
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
   rw [hl0] at h; obtain rfl := Result.ok_injective h
@@ -719,24 +745,26 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
     obtain rfl := Result.ok_injective hz
     exact UScalar.eq_of_val_eq (by simpa using hzv.1)
   subst hi2'
-  let ys := [f.1, x1.1, x2.1, x3.1, x4.1, x5.1]
-  let zs := [f.2, x1.2, x2.2, x3.2, x4.2, x5.2]
+  let ys := [f.byte, x1.byte, x2.byte, x3.byte, x4.byte, x5.byte]
+  let zs := [f.line, x1.line, x2.line, x3.line, x4.line, x5.line]
+  let ms := [f.mid, x1.mid, x2.mid, x3.mid, x4.mid, x5.mid]
   have gb : (given (memOf c [f, x1, x2, x3, x4, x5]) m1).bytes = pad ys := rfl
   have gl : (given (memOf c [f, x1, x2, x3, x4, x5]) m1).lines = pad zs := rfl
+  have gm : (given (memOf c [f, x1, x2, x3, x4, x5]) m1).mids = pad ms := rfl
   have byte : ∀ {m : Usize} {v : U8}, m.val < 7 → ys[m.val]? = some v →
       sm83.claim.byte_at (given (memOf c [f, x1, x2, x3, x4, x5]) m1).bytes m = ok v :=
     fun h hv => by rw [gb]; exact byte_at_pad h hv
   obtain ⟨a1, ha1, hn1⟩ := core_last (i := x1) (by simp) (byte (by simp) (by simp [ys]))
-    (line_pad gl (by simp) (by simp [zs])) h1
+    (mid_pad gm (by simp) (by simp [ms])) (line_pad gl (by simp) (by simp [zs])) h1
   obtain ⟨a2, ha2, hn2⟩ := core_last (i := x2) (by simp) (byte (by simp) (by simp [ys]))
-    (line_pad gl (by simp) (by simp [zs])) h2
+    (mid_pad gm (by simp) (by simp [ms])) (line_pad gl (by simp) (by simp [zs])) h2
   obtain ⟨a3, ha3, hn3⟩ := core_last (i := x3) (by simp) (byte (by simp) (by simp [ys]))
-    (line_pad gl (by simp) (by simp [zs])) h3
+    (mid_pad gm (by simp) (by simp [ms])) (line_pad gl (by simp) (by simp [zs])) h3
   obtain ⟨a4, ha4, hn4⟩ := core_last (i := x4) (by simp) (byte (by simp) (by simp [ys]))
-    (line_pad gl (by simp) (by simp [zs])) h4
+    (mid_pad gm (by simp) (by simp [ms])) (line_pad gl (by simp) (by simp [zs])) h4
   -- The last M-cycle's lines, the request acknowledged off them.
-  have hi3' : i3 = x5.2 := by
-    have hb5 : sm83.claim.byte_at (pad zs) 5#usize = ok x5.2 := byte_at_pad (by simp) (by simp [zs])
+  have hi3' : i3 = x5.line := by
+    have hb5 : sm83.claim.byte_at (pad zs) 5#usize = ok x5.line := byte_at_pad (by simp) (by simp [zs])
     unfold sm83.claim.byte_at at hb5
     have hlt : (5#usize : Usize) < sm83.claim.MCYCLES := by rw [mcycles_eq]; decide
     simp only [hlt, ite_true] at hb5
@@ -744,10 +772,10 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
     rw [hb5] at this
     exact (Result.ok_injective this).symm
   subst hi3'
-  have hls' : ls = pad [f.2, x1.2, x2.2, x3.2, x4.2, x5.2 &&& ~~~ m1.acked] := by
-    obtain ⟨b', hb', hv'⟩ := array_update (a := pad zs) (v := x5.2 &&& ~~~ m1.acked)
+  have hls' : ls = pad [f.line, x1.line, x2.line, x3.line, x4.line, x5.line &&& ~~~ m1.acked] := by
+    obtain ⟨b', hb', hv'⟩ := array_update (a := pad zs) (v := x5.line &&& ~~~ m1.acked)
       (m := 5#usize) (by simp)
-    have hls2 : Array.update (pad zs) 5#usize (x5.2 &&& ~~~ m1.acked) = ok ls := hls
+    have hls2 : Array.update (pad zs) 5#usize (x5.line &&& ~~~ m1.acked) = ok ls := hls
     rw [hb'] at hls2
     obtain rfl := Result.ok_injective hls2
     apply Aeneas.Std.Array.ext
@@ -755,16 +783,17 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
     simp [zs]
   subst hls'
   have hl5 := line_pad (mem := withLines (given (memOf c [f, x1, x2, x3, x4, x5]) m1)
-    (pad [f.2, x1.2, x2.2, x3.2, x4.2, x5.2 &&& ~~~ m1.acked])) (k := 5#usize)
-    (v := x5.2 &&& ~~~ m1.acked) rfl (by simp) (by simp)
+    (pad [f.line, x1.line, x2.line, x3.line, x4.line, x5.line &&& ~~~ m1.acked])) (k := 5#usize)
+    (v := x5.line &&& ~~~ m1.acked) rfl (by simp) (by simp)
   have hb5 : sm83.claim.byte_at (withLines (given (memOf c [f, x1, x2, x3, x4, x5]) m1)
-      (pad [f.2, x1.2, x2.2, x3.2, x4.2, x5.2 &&& ~~~ m1.acked])).bytes 5#usize = ok x5.1 :=
+      (pad [f.line, x1.line, x2.line, x3.line, x4.line, x5.line &&& ~~~ m1.acked])).bytes 5#usize = ok x5.byte :=
     byte (by simp) (by simp [ys])
   obtain ⟨a5, ha5, hn5⟩ := core_last (mem := withLines (given (memOf c [f, x1, x2, x3, x4, x5]) m1)
-    (pad [f.2, x1.2, x2.2, x3.2, x4.2, x5.2 &&& ~~~ m1.acked])) (m := 5#usize) (k := 6#usize)
-    (i := (x5.1, x5.2 &&& ~~~ m1.acked)) (by simp) hb5 hl5 h5
+    (pad [f.line, x1.line, x2.line, x3.line, x4.line, x5.line &&& ~~~ m1.acked])) (m := 5#usize) (k := 6#usize)
+    (i := { x5 with line := x5.line &&& ~~~ m1.acked }) (by simp) hb5
+    (mid_pad (l := ms) rfl (by simp) (by simp [ms])) hl5 h5
   have hln' : sm83.claim.Recorder.line (withLines (given (memOf c [f, x1, x2, x3, x4, x5]) m1)
-    (pad [f.2, x1.2, x2.2, x3.2, x4.2, x5.2 &&& ~~~ m1.acked])) 5#usize = ok ln := hln
+    (pad [f.line, x1.line, x2.line, x3.line, x4.line, x5.line &&& ~~~ m1.acked])) 5#usize = ok ln := hln
   rw [hl5] at hln'
   obtain rfl := Result.ok_injective hln'
   cases begun with
@@ -788,12 +817,15 @@ def Going (c : CerCpu) : Prop :=
 
 /-- A memory with the next M-cycle's byte and lines in their place. -/
 theorem memOf_snoc (c : CerCpu) (i : CpuIn) (h : c.ins.length < 7) :
-    (memOf c (c.ins ++ [i])).bytes.val = (memOf c c.ins).bytes.val.set c.ins.length i.1 ∧
-      (memOf c (c.ins ++ [i])).lines.val = (memOf c c.ins).lines.val.set c.ins.length i.2 := by
-  constructor
-  · have := pad_set (l := c.ins.map Prod.fst) (v := i.1) (by simpa using h)
+    (memOf c (c.ins ++ [i])).bytes.val = (memOf c c.ins).bytes.val.set c.ins.length i.byte ∧
+      (memOf c (c.ins ++ [i])).lines.val = (memOf c c.ins).lines.val.set c.ins.length i.line ∧
+      (memOf c (c.ins ++ [i])).mids.val = (memOf c c.ins).mids.val.set c.ins.length i.mid := by
+  refine ⟨?_, ?_, ?_⟩
+  · have := pad_set (l := c.ins.map CpuIn.byte) (v := i.byte) (by simpa using h)
     simpa [memOf] using this
-  · have := pad_set (l := c.ins.map Prod.snd) (v := i.2) (by simpa using h)
+  · have := pad_set (l := c.ins.map CpuIn.line) (v := i.line) (by simpa using h)
+    simpa [memOf] using this
+  · have := pad_set (l := c.ins.map CpuIn.mid) (v := i.mid) (by simpa using h)
     simpa [memOf] using this
 
 /-- A CPU that runs is its twin. -/
@@ -815,7 +847,8 @@ theorem going_snoc (kA : KaniAhead) {c : CerCpu} {i : CpuIn} (h7 : c.ins.length 
     {begun cpu' m1} (hr : sm83.claim.ceres_runs c.regs c.op (memOf c (c.ins ++ [i])) =
       ok (begun, cpu', m1)) : c.ins.length < m1.count.val := by
   obtain ⟨bg, cp, m2, hr2, hlt⟩ := hg
-  have kk := kA c.regs c.op _ _ c.before c.ie 0#u8 i.1 i.2 (idx c.ins.length) _ (memOf_new c c.ins)
+  have kk := kA c.regs c.op _ _ _ c.before c.ie 0#u8 i.byte i.line i.mid (idx c.ins.length) _
+    (memOf_new c c.ins)
   have hi := idx_val h7
   unfold sm83.claim.reads_ahead_free at kk
   obtain ⟨b, h, kk⟩ := bind_eq_ok kk
@@ -827,27 +860,35 @@ theorem going_snoc (kA : KaniAhead) {c : CerCpu} {i : CpuIn} (h7 : c.ins.length 
     ite_false] at kk
   obtain ⟨a, ha, kk⟩ := bind_eq_ok kk
   obtain ⟨a1, ha1, kk⟩ := bind_eq_ok kk
+  obtain ⟨a2, ha2, kk⟩ := bind_eq_ok kk
   obtain ⟨b2, hb2, kk⟩ := bind_eq_ok kk
   rw [twin_eq hrn] at hb2; obtain rfl := Result.ok_injective hb2
   obtain ⟨⟨_, _, x⟩, hx, kk⟩ := bind_eq_ok kk
   rw [hr2] at hx
   obtain ⟨-, e⟩ := Prod.mk.inj (Result.ok_injective hx)
   obtain ⟨-, rfl⟩ := Prod.mk.inj e
-  have hmem : ({ memOf c c.ins with bytes := a, lines := a1 } : Rec) = memOf c (c.ins ++ [i]) := by
-    obtain ⟨s1, s2⟩ := memOf_snoc c i h7
-    obtain ⟨b', hb', hv⟩ := array_update (a := (memOf c c.ins).bytes) (v := i.1)
+  have hmem : ({ memOf c c.ins with bytes := a, lines := a1, mids := a2 } : Rec) =
+      memOf c (c.ins ++ [i]) := by
+    obtain ⟨s1, s2, s3⟩ := memOf_snoc c i h7
+    obtain ⟨b', hb', hv⟩ := array_update (a := (memOf c c.ins).bytes) (v := i.byte)
       (m := idx c.ins.length) (by omega)
     rw [hb'] at ha; obtain rfl := Result.ok_injective ha
-    obtain ⟨l', hl', hv'⟩ := array_update (a := (memOf c c.ins).lines) (v := i.2)
+    obtain ⟨l', hl', hv'⟩ := array_update (a := (memOf c c.ins).lines) (v := i.line)
       (m := idx c.ins.length) (by omega)
     rw [hl'] at ha1; obtain rfl := Result.ok_injective ha1
+    obtain ⟨d', hd', hv''⟩ := array_update (a := (memOf c c.ins).mids) (v := i.mid)
+      (m := idx c.ins.length) (by omega)
+    rw [hd'] at ha2; obtain rfl := Result.ok_injective ha2
     have e1 : b' = (memOf c (c.ins ++ [i])).bytes := by
       apply Aeneas.Std.Array.ext
       exact hv.trans (by rw [s1, hi])
     have e2 : l' = (memOf c (c.ins ++ [i])).lines := by
       apply Aeneas.Std.Array.ext
       exact hv'.trans (by rw [s2, hi])
-    rw [e1, e2]
+    have e3 : d' = (memOf c (c.ins ++ [i])).mids := by
+      apply Aeneas.Std.Array.ext
+      exact hv''.trans (by rw [s3, hi])
+    rw [e1, e2, e3]
     rfl
   obtain ⟨⟨_, _, y⟩, hy, kk⟩ := bind_eq_ok kk
   rw [hmem, hr] at hy
@@ -879,9 +920,9 @@ the next instruction, an interrupt's entry (from the fetch it takes), or
 halted. -/
 def nextOf (begun : sm83.Begin) (cpu' : Cpu) (ie : U8) (i : CpuIn) : CerCpu :=
   match begun with
-  | .Fetched op' => ⟨.instr, cpu', op', ie, i.2 &&& 31#u8, []⟩
-  | .Dispatch => ⟨.entry, cpu', 0#u8, ie, i.2 &&& 31#u8, [i]⟩
-  | .Halted => ⟨.halted, cpu', 0#u8, ie, i.2 &&& 31#u8, []⟩
+  | .Fetched op' => ⟨.instr, cpu', op', ie, i.line &&& 31#u8, []⟩
+  | .Dispatch => ⟨.entry, cpu', 0#u8, ie, i.line &&& 31#u8, [i]⟩
+  | .Halted => ⟨.halted, cpu', 0#u8, ie, i.line &&& 31#u8, []⟩
 
 /-- Ceres's M-cycle, by its stage: an instruction's, on what its M-cycles gave
 and this one; an entry's; a halted step; the wake-up's. The access it makes in
@@ -903,7 +944,7 @@ def cerCpu (c : CerCpu) (i : CpuIn) : Result (Option Acc × CerCpu) :=
   | .halted => do
     let ((req, _), cpu', m1) ← sm83.claim.ceres_halted c.regs (memOf c [i])
     let a ← sm83.claim.access_at m1.trace 0#usize
-    ok (some a, ⟨if req then .waking else .halted, cpu', 0#u8, m1.ie, i.2 &&& 31#u8, []⟩)
+    ok (some a, ⟨if req then .waking else .halted, cpu', 0#u8, m1.ie, i.line &&& 31#u8, []⟩)
   | .waking => do
     let (begun, cpu', m1) ← sm83.claim.ceres_wakes c.regs (memOf c [i])
     let a ← sm83.claim.access_at m1.trace 0#usize
@@ -919,29 +960,27 @@ def RCpu (n : Net) (c : CerCpu) : Prop :=
   | .instr => (∃ net, Begins net c.regs c.op c.ie c.before ∧ netPath net c.ins = ok n) ∧
       c.ins.length < 7 ∧ (c.ins = [] ∨ (Takes c.op ∧ Going c))
   | .entry => ∃ f rest net, c.ins = f :: rest ∧ rest.length ≤ 4 ∧
-      sm83.claim.enters net c.regs c.ie (f.2 &&& 31#u8) = ok true ∧ netPath net rest = ok n
+      sm83.claim.enters net c.regs c.ie (f.line &&& 31#u8) = ok true ∧ netPath net rest = ok n
   | .halted => sm83.claim.halts n c.regs c.ie c.before = ok true
   | .waking => sm83.claim.wakes n c.regs c.ie c.before = ok true
 
 /-- What the step leaves out: an opcode the claim does not take (STOP and those
-that are none); an instruction or a wake-up that, as far as its bytes are read,
-accesses IF (the IF block's); and an interrupt acknowledged whose request is up again at the next E,
-the entry's last. -/
+that are none); an interrupt acknowledged whose request is up again as the
+entry's last M-cycle ends; and a halted M-cycle whose requests from E to H are
+not all there as it ends, which nothing makes while the CPU is halted. -/
 def KCpu (_ : Net) (c : CerCpu) (i _ : CpuIn) : Prop :=
   match c.stage with
-  | .instr => ¬ Takes c.op ∨ ∃ r, sm83.claim.ceres_runs c.regs c.op (memOf c (c.ins ++ [i])) =
-      ok r ∧ sm83.claim.reaches_if (quiet (memOf c (c.ins ++ [i])) r.2.2) r.2.2.count = ok true
+  | .instr => ¬ Takes c.op
   | .entry => ∃ r, sm83.claim.ceres_enters c.regs (memOf c (c.ins ++ [i])) = ok r ∧
-      c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2
-  | .halted => False
-  | .waking => ∃ r, sm83.claim.ceres_wakes c.regs (memOf c [i]) = ok r ∧
-      sm83.claim.reaches_if (quiet (memOf c [i]) r.2.2) 1#usize = ok true
+      c.ins.length = 5 ∧ i.line &&& ~~~ r.2.2.acked ≠ i.line
+  | .halted => sm83.claim.stays (memOf c [i]) ≠ ok true
+  | .waking => False
 
 theorem mask_of (x : U8) : (x &&& 31#u8) &&& 31#u8 = x &&& 31#u8 := u8_eq_of_bv (lines_mask x.bv)
 
 /-- Where the claims leave the two is where ceres's machine goes. -/
 theorem left_rel {E : Net} {cpu' : Cpu} {begun ie} {i : CpuIn}
-    (h : sm83.claim.left E cpu' begun ie (i.2 &&& 31#u8) = ok true) :
+    (h : sm83.claim.left E cpu' begun ie (i.line &&& 31#u8) = ok true) :
     RCpu E (nextOf begun cpu' ie i) := by
   unfold sm83.claim.left at h
   cases begun with
@@ -964,7 +1003,7 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
   obtain ⟨⟨net, hb, hp⟩, h7, hgo⟩ := hr
   by_cases hT : Takes c.op
   swap
-  · exact Or.inl (by simp only [KCpu, hst]; exact Or.inl hT)
+  · exact Or.inl (by simp only [KCpu, hst]; exact hT)
   obtain ⟨m0, hm0⟩ := hT
   -- Ceres runs, for M-cycles the claim is asked of.
   obtain ⟨begun, cpu', m1, hrun, ⟨fr, hfr⟩, -⟩ := claim_parts k hm0 hb hbl (c.ins ++ [i])
@@ -973,8 +1012,7 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
   rw [hrun] at hrun2
   obtain ⟨rfl, e2⟩ := Prod.mk.inj (Result.ok_injective hrun2)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj e2
-  rcases hfull rfl with hif | ⟨E, i1, ln, hfol, hi1, hln, hend⟩
-  · exact Or.inl (by simp only [KCpu, hst]; exact Or.inr ⟨_, hrun, hif⟩)
+  obtain ⟨E, i1, ln, hfol, hi1, hln, hend⟩ := hfull rfl
   right
   have hlt : c.ins.length < m1.count.val := by
     rcases hgo with h0 | ⟨hT, hg⟩
@@ -982,9 +1020,10 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
     · exact going_snoc kA h7 hT (begins_running hb) hg hrun
   -- The core's M-cycles are its path on what the memory gives.
   unfold sm83.claim.core_follows sm83.claim.core_follows_from at hfol
-  have hby : (quiet (memOf c (c.ins ++ [i])) m1).bytes = pad ((c.ins ++ [i]).map Prod.fst) := rfl
-  have hl : (quiet (memOf c (c.ins ++ [i])) m1).lines = pad ((c.ins ++ [i]).map Prod.snd) := rfl
-  obtain ⟨n', km, hpath, hkm, hloop⟩ := core_path rfl (by simp; omega) hby hl hfol c.ins.length
+  have hby : (quiet (memOf c (c.ins ++ [i])) m1).bytes = pad ((c.ins ++ [i]).map CpuIn.byte) := rfl
+  have hl : (quiet (memOf c (c.ins ++ [i])) m1).lines = pad ((c.ins ++ [i]).map CpuIn.line) := rfl
+  have hm : (quiet (memOf c (c.ins ++ [i])) m1).mids = pad ((c.ins ++ [i]).map CpuIn.mid) := rfl
+  obtain ⟨n', km, hpath, hkm, hloop⟩ := core_path rfl (by simp; omega) hby hl hm hfol c.ins.length
     (by simp) (by omega)
   rw [List.take_left] at hpath
   rw [hp] at hpath
@@ -992,14 +1031,14 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
   have hkidx : km = idx c.ins.length := UScalar.eq_of_val_eq (by rw [hkm, idx_val h7])
   obtain ⟨a, n2, k2, ha, hn, hk2, hloop2⟩ := core_one (i := i) rfl (by omega) (by omega)
     (by rw [hby]; exact byte_at_pad (by omega) (by rw [hkm]; simp))
-    (line_pad hl (by omega) (by rw [hkm]; simp)) hloop
+    (mid_pad hm (by omega) (by rw [hkm]; simp)) (line_pad hl (by omega) (by rw [hkm]; simp)) hloop
   have ha' : sm83.claim.access_at m1.trace (idx c.ins.length) = ok a := by rw [← hkidx]; exact ha
   have hpath2 : netPath net (c.ins ++ [i]) = ok n2 := by rw [netPath_snoc hp, hn]; simp
   by_cases hlast : m1.count.val = c.ins.length + 1
   · -- The instruction's last M-cycle.
     rw [core_done (by omega)] at hloop2
     obtain rfl := (Prod.mk.inj (Result.ok_injective hloop2)).2
-    have hln' : ln = i.2 &&& 31#u8 := by
+    have hln' : ln = i.line &&& 31#u8 := by
       have hi1v : i1.val = c.ins.length := by
         obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
           (UScalar.sub_spec (x := m1.count) (y := 1#usize) (by scalar_tac))
@@ -1008,7 +1047,7 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
         have := hzv.1
         simp at this
         omega
-      rw [line_pad (v := i.2) hl (by omega) (by rw [hi1v]; simp)] at hln
+      rw [line_pad (v := i.line) hl (by omega) (by rw [hi1v]; simp)] at hln
       exact (Result.ok_injective hln).symm
     subst hln'
     exact ⟨some a, n2, nextOf begun cpu' m1.ie i, hn, by simp [cerCpu, hst, hrun, ha', hlast],
@@ -1027,12 +1066,12 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
   obtain ⟨hbl, hr⟩ := hr
   simp only [hst] at hr
   obtain ⟨f, rest, net, hins, hlen, hent, hp⟩ := hr
-  let z : CpuIn := (0#u8, 0#u8)
+  let z : CpuIn := ⟨0#u8, 0#u8, 0#u8⟩
   -- What its M-cycles gave, zeros after, is the memory of the whole entry.
   have hz : ∀ m, memOf c ((c.ins ++ [i]) ++ List.replicate m z) = memOf c (c.ins ++ [i]) :=
     fun m => memOf_zeros c _ m
   have kK : ∀ {r}, sm83.claim.ceres_enters c.regs (memOf c (c.ins ++ [i])) = ok r →
-      c.ins.length = 5 ∧ i.2 &&& ~~~ r.2.2.acked ≠ i.2 → KCpu n c i i := fun h1 h2 => by
+      c.ins.length = 5 ∧ i.line &&& ~~~ r.2.2.acked ≠ i.line → KCpu n c i i := fun h1 h2 => by
     simp only [KCpu, hst]
     exact ⟨_, h1, h2⟩
   have more : ∀ {begun cpu' m1 a n2},
@@ -1095,8 +1134,10 @@ theorem entry_steps (k : KaniEntry) {n : Net} {c : CerCpu}
       rfl, hb⟩ := h
     · have hp' : n = N4 := by simpa [netPath, hn1, hn2, hn3, hn4, eq_comm] using hp
       subst hp'
-      by_cases hack : i.2 &&& ~~~ m1.acked = i.2
-      · rw [hack] at hn hb
+      by_cases hack : i.line &&& ~~~ m1.acked = i.line
+      · have hi : ({ i with line := i.line &&& ~~~ m1.acked } : CpuIn) = i := by rw [hack]
+        rw [hi] at hn
+        rw [hack] at hb
         refine Or.inr ⟨some a5, N5, nextOf (.Fetched op') cpu' m1.ie i, hn, ?_, mask_of _,
           ⟨N5, hb, rfl⟩, by simp [nextOf], Or.inl rfl⟩
         have ha' : sm83.claim.access_at m1.trace (idx c.ins.length) = ok a5 := by rw [hins]; exact ha
@@ -1125,7 +1166,10 @@ theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : 
   case halted =>
     obtain ⟨hbl, hr⟩ := hr
     simp only [hst] at hr
-    obtain ⟨req, cpu', m1, a, E, hrun, ha, hn, hnext⟩ := halted_step kH hr hbl i
+    by_cases hs : sm83.claim.stays (memOf c [i]) = ok true
+    swap
+    · exact done (Or.inl (by simp only [KCpu, hst]; exact hs))
+    obtain ⟨req, cpu', m1, a, E, hrun, ha, hn, hnext⟩ := halted_step kH hr hbl hs
     refine done (Or.inr ⟨some a, E, _, hn, by simp [cerCpu, hst, hrun, ha]; rfl, mask_of _, ?_⟩)
     cases req
     · simpa using hnext
@@ -1133,10 +1177,8 @@ theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : 
   case waking =>
     obtain ⟨hbl, hr⟩ := hr
     simp only [hst] at hr
-    obtain ⟨begun, cpu', m1, hrun, h⟩ := wake_step kW hr hbl i
-    rcases h with h | ⟨a, E, ha, hn, hl⟩
-    · exact done (Or.inl (by simp only [KCpu, hst]; exact ⟨_, hrun, h⟩))
-    · exact done (Or.inr ⟨some a, E, _, hn, by simp [cerCpu, hst, hrun, ha], left_rel hl⟩)
+    obtain ⟨begun, cpu', m1, a, E, hrun, ha, hn, hl⟩ := wake_step kW hr hbl i
+    exact done (Or.inr ⟨some a, E, _, hn, by simp [cerCpu, hst, hrun, ha], left_rel hl⟩)
 
 /-! The claim takes instructions of each length: the step is not vacuous. -/
 

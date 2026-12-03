@@ -464,11 +464,11 @@ facts = ["oam-corruption-bug"]
 # The CPU
 
 [sm83-instruction-agrees]
-title = "sm83::claim::instruction_agrees holds for every argument on a memory as it starts: from every related pair where an instruction begins (STOP and the opcodes that are none apart), an M-cycle's access is the same in each, unless one reaches IF's address, and the pair is related where the next instruction or an interrupt's entry begins, or where both halt"
+title = "sm83::claim::instruction_agrees holds for every argument on a memory as it starts: from every related pair where an instruction begins (STOP and the opcodes that are none apart), an M-cycle's access is the same in each, at any address, and the pair is related where the next instruction or an interrupt's entry begins, or where both halt"
 evidence = "proved"
 
 [sm83-stages-agree]
-title = "sm83::claim::entry_agrees, halted_agrees and wake_agrees hold for every argument on a memory as it starts: an interrupt's entry, from the fetch it takes to the vector's opcode, a halted M-cycle and the wake-up's make the same accesses and acknowledges on both CPUs, unless the wake-up's reaches IF's address, and leave them where the next stage begins"
+title = "sm83::claim::entry_agrees, halted_agrees and wake_agrees hold for every argument on a memory as it starts: an interrupt's entry, from the fetch it takes to the vector's opcode, a halted M-cycle and the wake-up's make the same accesses and acknowledges on both CPUs, at any address, and leave them where the next stage begins"
 evidence = "proved"
 
 [sm83-reads-ahead-free]
@@ -486,9 +486,9 @@ how = "ceres-core's sm83::cosim runs sm83::relation's M-cycle on a memory of ran
 rests_on = ["transcription-sm83"]
 
 [sm83-requests-at-e]
-title = "IF's lines change only as phase E starts, and the CPU's accesses compared do not reach IF's address, but for an interrupt's entry's"
+title = "To the core, IF's lines are two values an M-cycle: as they are from E to H, and as the M-cycle ends, which its request latch holds from the next E; and nothing takes a request away while the CPU is halted"
 evidence = "open"
-how = "The core takes IF's lines through its request latch, open in phases A to D, so a change anywhere in A to D acts as one at the E edge before, and one in E to H as one at the next. Ceres finds IF as the E edge before its step's fetch has it (mapping-m-cycle-at-e). An access to IF (FF0F) is the IF block's (if-step-agrees), which the composition takes. Co-simulated in interrupts_agree_with_the_core."
+how = "The core takes IF's lines through its request latch, open in phases A to D, so a change anywhere from E to the next D acts, on a core that runs, as one at the next E. Halted, its clocks stopped, the latch is open all through, and ceres samples IF two dots in: a change from E to H is the M-cycle's, one from A to D the next's. The claims take the two values free (sm83::claim::Recorder's mids and lines), and an access anywhere, IF's too. Co-simulated in interrupts_agree_with_the_core."
 
 [sm83-not-stopped]
 title = "The core is not stopped while the CPU is compared"

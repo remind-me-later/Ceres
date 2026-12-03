@@ -84,9 +84,9 @@ about to wake. The claims of the last three (`entry_agrees`, `halted_agrees`,
 `wake_agrees`) start and end on the conditions the instructions' does
 (`enters`, `halts`, `wakes`), so that they follow one another (`left_rel`).
 
-What it leaves out (`KCpu`): an instruction or wake-up that, as far as its
-bytes are read, accesses IF; an interrupt acknowledged whose request is up
-again at the next E; STOP and the opcodes that are none.
+What it leaves out (`KCpu`): an interrupt acknowledged whose request is up
+again as the entry's last M-cycle ends; a halted M-cycle whose requests from
+E to H are not all there as it ends; STOP and the opcodes that are none.
 
 ## The plug into the top theorem
 
@@ -119,11 +119,8 @@ step `k`.
    The claims compare the acknowledges already (`core_follows`); `cpu_steps`
    has to give them out beside the access. The harnesses of `interrupts` and
    `timer_if` run again.
-5. IF's address. The claims stop where an access reaches it (`reaches_if`),
-   though they take any lines in each M-cycle, which is what a write to IF is
-   to them. The entry's no longer does (below). Without it, in a trial, the
-   wake, `ldh_c`, `push` and `ld_a16_a` held; the other harnesses have not
-   been tried.
+5. IF's address. The claims no longer stop where an access reaches it
+   (below).
 6. A source that rises again in the M-cycle of its acknowledge. `netCpu` drops
    the acknowledged bit from the lines, which would hide the new request.
    `KCpu` has the case of the entry's last M-cycle only; the plug has to have
@@ -138,31 +135,27 @@ push's E starts. Ceres now lets that time pass first, for that push alone, and
 `entry_agrees` holds for pushes anywhere, with no exception for IF. The fault
 `sm83-if-push-early` takes it back out.
 
-### The open question: the halted CPU
+### Two values of IF an M-cycle
 
 Halted, ceres samples IF two dots into the M-cycle (`Sm83::sample`), after the
-rises of E to H and before those of A to D. The claims have one `lines` an
-M-cycle, and the flags after the step have the rises of A to D too. Given
-those, both machines would agree, and wake an M-cycle before the real one for
-a rise in A to D. The core's clocks are stopped then, and its latch is open
-all through, so `sm83-requests-at-e` does not say the same for it as for a
-core that runs.
+rises of E to H and before those of A to D; the core's clocks are stopped then,
+and its request latch is open all through. Running, the latch holds from E what
+IF was as the M-cycle before ended. One value an M-cycle cannot be both, so the
+claims take two, free (`Recorder::mids` and `lines`): IF from E to H, which
+ceres's sample into an M-cycle and the core's lines in it see, and IF as it
+ends, which the core's lines from the next A take and ceres's next M-cycle
+finds as it starts. A trial with a single late rise had held the halted
+M-cycle and the wake-up, and a control on ceres's sample alone had failed.
 
-So the IF block has to give its flags at H's end beside those after the step,
-and `lines` of a halted M-cycle is the first. A trial in Kani let IF rise
-between the two, as the next M-cycle's A starts: on the core's lines in A to
-D, and on both sides' lines from E. `netlist_sm83_halted`,
-`netlist_sm83_halted_from_halt` and `netlist_sm83_wake` hold with it. A
-halted M-cycle from HALT's, and the wake-up, hold as well with the rise on the
-core's A to D alone. As a control, the rise on ceres's sample alone fails
-`netlist_sm83_halted_from_halt`. The claims need that late rise as an
-argument, since the relation has the core's lines before E as the last
-M-cycle's (`core_ready`). Not tried: a rise that starts in B, C or D, and
-HALT's own M-cycle.
+The wake-up then needs the request it sampled to be there as the M-cycle ends
+(`wakes`), and the halted M-cycle has that of its input (`stays`): nothing
+takes a request away while the CPU is halted. `KCpu` has the rest. With the
+two values the claims no longer stop at IF's address (`reaches_if` is gone):
+a write to IF is a change of the lines to them, like any other.
 
 ### Order
 
-1. The late rise in the halted claims, and `reaches_if` out of the other claims.
+1. The two values of IF, and `reaches_if` out of every claim.
 2. The acknowledge as the IF block's access, its flags as outputs.
 3. `KD` in `closeAhead`, the acknowledge and the request in `cpu_steps`.
 4. The theorem, with `RC` as `RCpu`, and what `next-access-from-reads` is then.

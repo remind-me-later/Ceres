@@ -1860,12 +1860,13 @@ inductive sm83.relation.Access where
 | Write : Std.U16 → Std.U8 → sm83.relation.Access
 
 /-- [ceres_core::sm83::claim::Recorder]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 96:0-113:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 88:0-106:1 -/
 structure sm83.claim.Recorder where
   bytes : Array Std.U8 7#usize
   trace : Array sm83.relation.Access 7#usize
   count : Std.Usize
   lines : Array Std.U8 7#usize
+  mids : Array Std.U8 7#usize
   before : Std.U8
   ie : Std.U8
   acked : Std.U8

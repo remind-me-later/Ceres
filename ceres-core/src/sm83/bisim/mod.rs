@@ -6,7 +6,7 @@
 //! the next opcode, the core runs as many M-cycles, each M-cycle's access
 //! is the same (the memory gives any bytes, the same to both), and
 //! `boundary` holds again with the opcode read. IF's lines are anything in
-//! each M-cycle (changing as phase E starts): where ceres's next step
+//! each M-cycle (from E to H, and as it ends): where ceres's next step
 //! (`Sm83::begin`) dispatches an interrupt, the core's fetch has begun its
 //! entry instead (`relation::entry_from`), and `netlist_sm83_interrupt_entry`
 //! takes the entry from there to the vector's opcode. `netlist_sm83_halt`
@@ -52,9 +52,10 @@ const PHASE_E: u8 = 4;
 const HALT: u8 = 0x76;
 
 /// A memory whose reads give any bytes, with IF's lines any in each M-cycle
-/// and before the first; IE is the caller's to set.
+/// (from E to H, and as it ends) and before the first; IE is the caller's to set.
 fn any_memory() -> Recorder {
     Recorder::new(
+        kani::any(),
         kani::any(),
         kani::any(),
         kani::any(),
@@ -244,19 +245,6 @@ fn core_in_halt_any(cpu: &Sm83, halted: bool) -> NetCore {
     core
 }
 
-/// The core's M-cycles `mcycles` against ceres's in `memory` (`claim::core_follows`), none of them
-/// at IF's address.
-fn core_follows(net: &mut Net, memory: &Recorder, mcycles: core::ops::Range<usize>) {
-    for m in mcycles.clone() {
-        kani::assume(!claim::on_if(claim::access_at(&memory.trace, m)));
-    }
-    assert!(!memory.clash, "the accesses in one M-cycle are the same");
-    assert!(
-        claim::core_follows_from(net, memory, mcycles.start, mcycles.end),
-        "the same accesses and acknowledges"
-    );
-}
-
 /// An instruction of the class `in_class` (its opcode, and the byte after
 /// it, which only the CB prefix's classes look at), which ceres runs in one
 /// of `counts` M-cycles with the fetch that ends it: from every related
@@ -271,12 +259,19 @@ fn instruction_agrees(in_class: impl Fn(u8, u8) -> bool, counts: &[usize], mcycl
     kani::assume(in_class(op, bytes[0]));
     let cpu = any_cpu();
     let core = core_between_any(&cpu, op);
-    let memory = Recorder::new(bytes, kani::any(), kani::any(), core.ints.ie, kani::any());
+    let memory = Recorder::new(
+        bytes,
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        core.ints.ie,
+        kani::any(),
+    );
     let net = Net {
         core,
         low_before: kani::any(),
         confirm: false,
-        int: 0,
+        int: kani::any(),
         int_before: memory.line_before(),
         acks: 0,
         halt_n: true,
