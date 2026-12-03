@@ -28,7 +28,7 @@
 
 use super::{
     Begin, Bus, Sm83,
-    relation::{Access, Net, PHASES, boundary, entry_from, inputs},
+    relation::{Access, Net, PHASES, boundary, entry_from, in_halt, inputs, waking},
 };
 use ceres_netlist::sm83::{NetCore, decode};
 
@@ -373,19 +373,72 @@ pub(super) fn keyed(core: &NetCore) -> bool {
     (key >> 14 == 0) & (core.decoded == steps)
 }
 
-/// The two where an instruction's M-cycles begin or end, beside `boundary`:
-/// ceres runs, the core is settled in the last phase with the bus as it was
-/// (`Net::d`, `Net::kept`) and `line` on IF's lines, its steps its own, its
-/// clocks running, and IE the same.
-pub(super) fn ready(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
-    running(cpu)
-        & keyed(&net.core)
-        & settled_in(&net.core, PHASES - 1, net.d, net.kept, line, true)
+/// The core where an M-cycle ends, beside its control state: settled in the
+/// last phase with the bus as it was (`Net::d`, `Net::kept`) and `line` on
+/// IF's lines, its steps its own, its clocks running but while it is halted,
+/// and IE `ie`.
+pub(super) fn core_ready(net: &Net, ie: u8, line: u8) -> bool {
+    keyed(&net.core)
+        & settled_in(&net.core, PHASES - 1, net.d, net.kept, line, net.halt_n)
         & (ie == net.core.ints.ie)
         & (net.int_before == line)
-        & net.halt_n
-        & !net.may_halt
+        & (net.halt_n != net.core.seq.halt)
+        & net.may_halt
         & !net.confirm
+}
+
+/// The two where an instruction's M-cycles begin or end, beside `boundary`:
+/// ceres runs, and the core is ready.
+pub(super) fn ready(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
+    running(cpu) & core_ready(net, ie, line)
+}
+
+/// The two where an interrupt's entry begins: ceres is about to dispatch, EI's
+/// toggle taken, maybe after the HALT bug.
+pub(super) fn enters(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
+    entry_from(&net.core, cpu)
+        & (cpu.af << 12 == 0)
+        & !cpu.is_halted
+        & !cpu.just_halted
+        & !cpu.ime_toggle
+        & cpu.prefetched.is_none()
+        & core_ready(net, ie, line)
+}
+
+/// Ceres halted, past its first halted step (which shares HALT's M-cycle),
+/// EI's toggle taken, no HALT bug, no opcode read ahead.
+pub(super) const fn halted_after(cpu: &Sm83) -> bool {
+    (cpu.af << 12 == 0)
+        & cpu.is_halted
+        & !cpu.just_halted
+        & !cpu.ime_toggle
+        & !cpu.halt_bug
+        & cpu.prefetched.is_none()
+}
+
+/// The two where a halted M-cycle begins or ends, both still halted.
+pub(super) fn halts(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
+    in_halt(&net.core, cpu) & halted_after(cpu) & core_ready(net, ie, line)
+}
+
+/// The two where a halted M-cycle ended with a request: ceres's halted step
+/// sampled it, and the core's latch, open the whole M-cycle, took the lines as
+/// they were from its E edge on.
+pub(super) fn wakes(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
+    waking(&net.core, cpu)
+        & halted_after(cpu)
+        & (net.core.ints.pending == line & ie)
+        & core_ready(net, ie, line)
+}
+
+/// Where ceres's run leaves the two, by what its next step's `begin` chose: the
+/// next instruction begins, an interrupt's entry does, or both halt.
+fn left(net: &Net, cpu: &Sm83, begun: &Begin, ie: u8, line: u8) -> bool {
+    match *begun {
+        Begin::Fetched(opcode) => boundary(&net.core, cpu, opcode) & ready(net, cpu, ie, line),
+        Begin::Dispatch => enters(net, cpu, ie, line),
+        Begin::Halted => halts(net, cpu, ie, line),
+    }
 }
 
 /// Ceres's instruction `op` on `memory`, to where the next begins: its own
@@ -409,7 +462,10 @@ pub(super) fn ceres_runs(cpu: &mut Sm83, op: u8, memory: &mut Recorder) -> Begin
 /// those that are none apart.
 const fn counts(op: u8) -> (usize, usize) {
     let (low, pair, cc) = (op & 0xC7, op & 0xCF, op & 0xE7);
-    if (op == 0x18) | (cc == 0x20) {
+    if op == 0x76 {
+        // HALT, whose fetch is the next step's.
+        (1, 1)
+    } else if (op == 0x18) | (cc == 0x20) {
         (2, 3)
     } else if cc == 0xC0 {
         (2, 5)
@@ -451,7 +507,7 @@ const fn counts(op: u8) -> (usize, usize) {
 }
 
 /// The M-cycles instruction `op` may take with the fetch that ends it, the
-/// byte after it `cb` (which the CB prefix looks at); HALT, STOP and the
+/// byte after it `cb` (which the CB prefix looks at); STOP and the
 /// eleven that are not instructions take none of these.
 pub(super) const fn may_take(op: u8, cb: u8, count: usize) -> bool {
     if op == 0xCB {
@@ -538,21 +594,138 @@ pub(super) fn instruction_agrees(
     }
     let same = core_follows(&mut net, &memory, mcycles);
     let line = memory.line(mcycles - 1);
-    let related = match begun {
+    same & left(&net, &cpu, &begun, memory.ie, line)
+}
+
+/// An interrupt's entry on ceres: the dispatch, whose first read was the
+/// fetch's M-cycle (the memory's first), and the next step up to its
+/// instruction, the fetch at the vector.
+pub(super) fn ceres_enters(cpu: &mut Sm83, memory: &mut Recorder) -> Begin {
+    cpu.dispatch_interrupt(memory);
+    memory.end_step();
+    cpu.begin(memory)
+}
+
+/// The M-cycles of an interrupt's entry, with the fetch it takes, which is
+/// the instruction before's last.
+pub(super) const ENTRY: usize = 6;
+
+/// An interrupt's entry, from where it begins (`enters`, after the fetch it
+/// takes, the memory's first M-cycle): the core's next five M-cycles make the
+/// same accesses and acknowledges, and the vector's instruction begins. The
+/// pushes may write IE, which can take the request away (neither acknowledges,
+/// both jump to 0), but not reach IF. True for every argument.
+pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
+    let mut net = net;
+    let mut cpu = cpu;
+    let mut memory = memory;
+    if !enters(&net, &cpu, memory.ie, memory.line(0)) {
+        return true;
+    }
+    let (bytes, lines) = (memory.bytes, memory.lines);
+    let begun = ceres_enters(&mut cpu, &mut memory);
+    (memory.bytes, memory.lines) = (bytes, lines);
+    if memory.clash | (memory.count != ENTRY) {
+        return false;
+    }
+    if reaches_if(&memory, ENTRY) {
+        return true;
+    }
+    // An M-cycle at a time: the acknowledge comes in the fifth, and takes its
+    // request off the lines from the next.
+    let first = core_follows_from(&mut net, &memory, 1, 2);
+    let second = core_follows_from(&mut net, &memory, 2, 3);
+    let third = core_follows_from(&mut net, &memory, 3, 4);
+    let fourth = core_follows_from(&mut net, &memory, 4, 5);
+    memory.lines[ENTRY - 1] &= !memory.acked;
+    let last = core_follows_from(&mut net, &memory, 5, ENTRY);
+    let line = memory.line(ENTRY - 1);
+    let vector = match begun {
         Begin::Fetched(opcode) => {
             boundary(&net.core, &cpu, opcode) & ready(&net, &cpu, memory.ie, line)
         }
-        Begin::Dispatch => entry_from(&net.core, &cpu),
-        Begin::Halted => false,
+        Begin::Dispatch | Begin::Halted => false,
     };
-    same & related
+    first & second & third & fourth & last & vector
+}
+
+/// Ceres's halted step: whether it sampled a request, and, if not, its choice,
+/// to halt on.
+pub(super) fn ceres_halted(cpu: &mut Sm83, memory: &mut Recorder) -> (bool, bool) {
+    let requested = cpu.sample(memory);
+    if requested {
+        (true, true)
+    } else {
+        let begun = cpu.choose(memory, false);
+        (false, matches!(begun, Begin::Halted))
+    }
+}
+
+/// A halted M-cycle, from both halted (`halts`): the core makes no access, and
+/// both are halted after it, or, where ceres sampled a request, about to wake
+/// (`wakes`). True for every argument.
+pub(super) fn halted_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
+    let mut net = net;
+    let mut cpu = cpu;
+    let mut memory = memory;
+    if !halts(&net, &cpu, memory.ie, memory.line_before()) {
+        return true;
+    }
+    let (bytes, lines) = (memory.bytes, memory.lines);
+    let (requested, halted) = ceres_halted(&mut cpu, &mut memory);
+    (memory.bytes, memory.lines) = (bytes, lines);
+    let quiet = !memory.clash & (memory.count == 0) & (memory.acked == 0);
+    memory.acks = [0; MCYCLES];
+    let same = core_follows(&mut net, &memory, 1);
+    let line = memory.line(0);
+    let after = if requested {
+        wakes(&net, &cpu, memory.ie, line)
+    } else {
+        halts(&net, &cpu, memory.ie, line)
+    };
+    quiet & halted & same & after
+}
+
+/// Ceres's wake-up: its step goes on from the request it sampled, to the next
+/// instruction's fetch or a dispatch's first read.
+pub(super) fn ceres_wakes(cpu: &mut Sm83, memory: &mut Recorder) -> Begin {
+    let begun = cpu.choose(memory, true);
+    if matches!(begun, Begin::Dispatch) {
+        memory.read(cpu.pc);
+    }
+    begun
+}
+
+/// The wake-up's M-cycle, from where a halted M-cycle ended with a request
+/// (`wakes`): the same access, and the next instruction begins, or an
+/// interrupt's entry. True for every argument.
+pub(super) fn wake_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
+    let mut net = net;
+    let mut cpu = cpu;
+    let mut memory = memory;
+    if !wakes(&net, &cpu, memory.ie, memory.line_before()) {
+        return true;
+    }
+    let (bytes, lines) = (memory.bytes, memory.lines);
+    let begun = ceres_wakes(&mut cpu, &mut memory);
+    (memory.bytes, memory.lines) = (bytes, lines);
+    if memory.clash | (memory.count != 1) | (memory.acked != 0) {
+        return false;
+    }
+    memory.acks = [0; MCYCLES];
+    if reaches_if(&memory, 1) {
+        return true;
+    }
+    let same = core_follows(&mut net, &memory, 1);
+    let woken = !matches!(begun, Begin::Halted);
+    woken & same & left(&net, &cpu, &begun, memory.ie, memory.line(0))
 }
 
 /// `op` is an instruction the claim takes (`may_take`).
 const fn legal(op: u8) -> bool {
     !matches!(
         op,
-        0x10 | 0x76 | 0xD3 | 0xDB | 0xDD | 0xE3 | 0xE4 | 0xEB | 0xEC | 0xED | 0xF4 | 0xFC | 0xFD
+        0x10 | 0xD3 | 0xDB | 0xDD | 0xE3 | 0xE4 | 0xEB | 0xEC | 0xED | 0xF4 | 0xFC | 0xFD
     )
 }
 

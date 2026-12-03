@@ -45,8 +45,10 @@ times as long. The CPU's harnesses against the netlist's core run last,
 half hours one after another: the PPU's glue (57) about four, mode 3's and
 the pixel pipeline's (56) two and a half, the CPU's against the netlist's
 core (62) under one, the longest under ten minutes each. Two at a time fit
-in the memory cap (`KANI_JOBS=2`, about 5 GB); the run keeps every verdict
-whose program is unchanged, so a change runs only the harnesses it reaches.
+in the memory cap (`KANI_JOBS=2`, about 5 GB), but the CPU's, the longest
+of which take six to seven, go one at a time (`KANI_SOLO_JOBS=1`); the run
+keeps every verdict whose program is unchanged, so a change runs only the
+harnesses it reaches.
 
 A harness passes as well when its relation holds of no state, so the
 covers (`kani::cover!`) say which states it has. `covers.tsv` keeps each

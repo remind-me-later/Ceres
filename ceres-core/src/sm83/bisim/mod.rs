@@ -280,7 +280,7 @@ fn instruction_agrees(in_class: impl Fn(u8, u8) -> bool, counts: &[usize], mcycl
         int_before: memory.line_before(),
         acks: 0,
         halt_n: true,
-        may_halt: false,
+        may_halt: true,
         d: kani::any(),
         kept: kani::any(),
     };

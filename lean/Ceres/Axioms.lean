@@ -622,3 +622,27 @@ info: 'ceres_core.cpu.takes_call' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs in
 #print axioms ceres_core.cpu.takes_call
+
+/--
+info: 'ceres_core.cpu.entry_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.entry_full
+
+/--
+info: 'ceres_core.cpu.halted_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.halted_step
+
+/--
+info: 'ceres_core.cpu.wake_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.wake_step
+
+/--
+info: 'ceres_core.cpu.entry_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.entry_steps

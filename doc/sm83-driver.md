@@ -52,7 +52,7 @@ access depends on the bytes before it alone.
    is that M-cycle's access in the claim, and `hNext` one byte more, or the
    next `boundary`.
 3. HALT, the wake-up and an interrupt's entry have harnesses of the same
-   shape, and join it in the same way.
+   shape, and join it in the same way (done).
 
 The translation is not the risk: the core, ceres's `exec`, `begin` and
 `dispatch_interrupt`, and the M-cycle on a closure all go through Aeneas, the
@@ -62,8 +62,9 @@ bus trait becoming a Lean structure. Four library calls were in the way
 ## What is done
 
 `lean/Ceres/Bisim/Sm83.lean` steps the two CPUs together an M-cycle at a time
-(`cpu_steps`), over every instruction but HALT, STOP and the opcodes that are
-none. It began as a pilot of the instructions of one M-cycle; what that
+(`cpu_steps`): through every instruction but STOP and the opcodes that are
+none, HALT and its halted M-cycles, the wake from it, and interrupts'
+entries. It began as a pilot of the instructions of one M-cycle; what that
 taught:
 
 - `sm83/claim.rs` had to say more than the harnesses did: that the pair is
@@ -78,8 +79,14 @@ taught:
   the memory with the zeros as of any. `reads_ahead_free` is needed once: the
   instruction does not end for a byte not read yet.
 
-What it leaves out (`KCpu`): an instruction that, as far as its bytes are
-read, accesses IF; and a fetch that an interrupt takes.
+Ceres's state has a stage (`Stage`): in an instruction, in an entry, halted,
+about to wake. The claims of the last three (`entry_agrees`, `halted_agrees`,
+`wake_agrees`) start and end on the conditions the instructions' does
+(`enters`, `halts`, `wakes`), so that they follow one another (`left_rel`).
+
+What it leaves out (`KCpu`): an instruction or entry that, as far as its bytes
+are read, accesses IF; an interrupt acknowledged whose request is up again at
+the next E; STOP and the opcodes that are none.
 
 ## What is open in the design
 
@@ -87,10 +94,6 @@ read, accesses IF; and a fetch that an interrupt takes.
   (`sm83-requests-at-e`); ceres samples them between instructions. In the
   theorem they are the IF block's state, which its outputs do not give: they
   must be a Moore output of the block, as the PPU's locks are.
-- A fetch that an interrupt takes. Both sides read at PC, and the choice
-  shows in the state after; the claim has it (`entry_from`).
-- The core's decoded steps, a cache kept with the inputs they are for, must
-  be held as theirs through the M-cycles.
 - STOP, and the opcodes that are no instruction, have no claim
   (`sm83-not-stopped`): a known difference.
 

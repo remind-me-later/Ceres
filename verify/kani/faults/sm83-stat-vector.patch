@@ -1,0 +1,15 @@
+# The STAT interrupt's vector is the timer's.
+# harness: netlist_sm83_interrupt_entry
+diff --git a/ceres-core/src/sm83/mod.rs b/ceres-core/src/sm83/mod.rs
+index 8eabc8c4..8342e82f 100644
+--- a/ceres-core/src/sm83/mod.rs
++++ b/ceres-core/src/sm83/mod.rs
+@@ -125,7 +125,7 @@ const fn lowest_bit(queue: u8) -> u8 {
+     if queue & 1 != 0 {
+         0
+     } else if queue & 2 != 0 {
+-        1
++        2
+     } else if queue & 4 != 0 {
+         2
+     } else if queue & 8 != 0 {
