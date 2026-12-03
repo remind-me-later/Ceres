@@ -485,15 +485,19 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `s_steps` is it with the registers the
   CPU's next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in
   the last dot) and the mixer's SCX a register beside the line.
-- `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, the whole DMG on the line's
-  M-cycle, the real M-cycle blocks (`hPer_real`) and the real bus side
-  (`hBusSide_real`), the CPU's access any type that names each block's
-  part alike on both sides (`hPart`). The CPU is closed around them by
-  `Steps.closeAhead` (`Ceres/Bisim/Close.lean`): what its next access
-  writes of those registers is found by a probe, the M-cycle stepped with
-  nothing to come. Its closing section says what the parts leave between
-  them: the line's inputs from the access, the line timing held twice, and
-  the DMA the line sees against the M-cycle blocks' own.
+- `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
+  M-cycle and the real bus side (`hBusSide_real`), with any M-cycle blocks,
+  the CPU's access any type that names each block's part alike on both
+  sides. The CPU is closed around them by `Steps.closeAhead`
+  (`Ceres/Bisim/Close.lean`): what its next access writes of LCDC's bit 7
+  and SCX is found by a probe, the M-cycle stepped with nothing to come. Its
+  closing section says what the parts leave between them: the line's inputs
+  from the access, the line timing held twice, and the DMA as the PPU sees
+  it.
+- `Sketch/DmgDmaWired.lean`: `dmg_agrees_blocks`, `dmg_agrees_parts` with the
+  real M-cycle blocks, the OAM DMA's M-cycle first: its write reaches the
+  memory, which reads the source's byte, and the line has the DMA's run and
+  write from there (`dmaDots_rel`).
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

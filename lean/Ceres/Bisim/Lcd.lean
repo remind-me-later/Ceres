@@ -144,6 +144,41 @@ def BlocksRelated (n : (NetLcd × (NetTimer × NetIf)) × NetDma)
       interrupts.relation.related n.1.2.2 c.1.2.2 = ok true)) ∧
   memory.dma.relation.related n.2 c.2 = ok true
 
+/-- The blocks but the OAM DMA, the netlist's: the line timing, the timer and
+IF (the line's rises into IF). -/
+def netBlocks3 := wire netLcd (fun s x => wire netTimer netIf s (withStat x))
+
+/-- Ceres's. -/
+def ceresBlocks3 := wire ceresLcd (fun s y => ceresJoint s (withStatC y))
+
+/-- Their known differences. -/
+def Blocks3K := wireK netLcd ceresLcd LcdK
+  (fun (s : NetTimer × NetIf) (t : CeresTimer × CeresIf) x y =>
+  wireK netTimer ceresTimer TimerK (fun _ _ _ _ => False) s t (withStat x) (withStatC y))
+
+/-- Their outputs alike. -/
+def Blocks3Out (o : LcdNetOut × JointNetOut) (p : LcdCeresOut × JointCeresOut) : Prop :=
+  LcdOut o.1 p.1 ∧ JointOut o.2 p.2
+
+/-- Their states related. -/
+def Blocks3Related (n : NetLcd × (NetTimer × NetIf)) (c : CeresLcd × (CeresTimer × CeresIf)) :
+    Prop :=
+  ppu.display.timing.relation.related n.1 c.1 = ok true ∧
+    (timing.relation.related n.2.1 c.2.1 = ok true ∧
+      interrupts.relation.related n.2.2 c.2.2 = ok true)
+
+-- @assumes lcd-step-agrees
+-- @assumes timer-step-agrees
+-- @assumes if-step-agrees
+-- @assumes blocks-in-sequence
+theorem blocks3_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) :
+    Steps netBlocks3 ceresBlocks3 SameIn Blocks3Out Blocks3K Blocks3Related := by
+  have ti := (timer_and_if_steps kt ki ks).comap withStat withStatC
+    (RI' := fun x y => SameIn x.1 y.1 ∧ LcdOut x.2 y.2) (by
+      rintro ⟨i, o⟩ ⟨j, p⟩ ⟨⟨h1, h2, h3, h4, h5, -, h6⟩, -, h7⟩
+      exact ⟨h1, h2, h3, h4, h5, h7, h6⟩)
+  exact (lcd_steps kl).wire ti
+
 -- @assumes lcd-step-agrees
 -- @assumes timer-step-agrees
 -- @assumes if-step-agrees
