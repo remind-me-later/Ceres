@@ -165,6 +165,9 @@ a write to IF is a change of the lines to them, like any other.
    multiplexer is a hypothesis, `cpu-reads-the-bus`), and what
    `next-access-from-reads` is then.
 
+The address map, which splits the CPU's access among the blocks and reads
+the byte back, has a plan of its own: [address-map.md](address-map.md).
+
 ## What is open in the design
 
 - IF and IE. The core takes IF's lines at E, and A to D have the ones before
