@@ -62,7 +62,7 @@ section
 gives it (VRAM's and OAM's bytes it reads) and the CPU's writes of the PPU's
 registers; its output, the pixel it drew if any and whether mode 3 ended. -/
 
-variable {Ln Lc DIn DIc DO : Type}
+variable {Ln Lc DIn DIc DO E : Type}
 variable {dotN : Ln → DIn → Result (DO × Ln)} {dotC : Lc → DIc → Result (DO × Lc)}
 variable {RDI : DIn → DIc → Prop} {KDot : Ln → Lc → DIn → DIc → Prop}
 variable {RL : Phase → Ln → Lc → Prop}
@@ -81,14 +81,14 @@ variable {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop} {RM : Mn → 
 /-! ### The M-cycle's dots, from the access and what the memory gives. -/
 
 variable {dotsN : AccN × MON → List DIn} {dotsC : AccC × MOC → List DIc}
-variable {ended : DO → Bool}
+variable {ended : DO → E}
 
 /-! ### The M-cycle blocks: LCD timing, timer, IF, OAM DMA. -/
 
 variable {Pn Pc SeenN SeenC : Type}
-variable {perN : Pn → AccN × List Bool → Result (SeenN × Pn)}
-variable {perC : Pc → AccC × List Bool → Result (SeenC × Pc)}
-variable {RSeen : SeenN → SeenC → Prop} {KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop}
+variable {perN : Pn → AccN × List E → Result (SeenN × Pn)}
+variable {perC : Pc → AccC × List E → Result (SeenC × Pc)}
+variable {RSeen : SeenN → SeenC → Prop} {KP : Pn → Pc → AccN × List E → AccC × List E → Prop}
 variable {RP : Pn → Pc → Prop}
 
 /-! ### The rest of the bus: HRAM, boot ROM and undecoded I/O; the joypad
@@ -122,9 +122,9 @@ def video {Ls Ms Lk Acc MO DI DO : Type} (locks : Ls → Lk) (dot : Ls → DI �
 
 /-- The PPU: the video part, then the M-cycle blocks taking the dots' mode-3
 ends. -/
-def ppu {Ls Ms Ps Lk Acc MO DI DO Seen : Type} (locks : Ls → Lk) (dot : Ls → DI → Result (DO × Ls))
+def ppu {Ls Ms Ps Lk Acc MO DI DO E Seen : Type} (locks : Ls → Lk) (dot : Ls → DI → Result (DO × Ls))
     (dots : Acc × MO → List DI) (mem : Ms → Acc × Lk → Result (MO × Ms))
-    (ended : DO → Bool) (per : Ps → Acc × List Bool → Result (Seen × Ps)) :
+    (ended : DO → E) (per : Ps → Acc × List E → Result (Seen × Ps)) :
     (Ls × Ms) × Ps → Acc → Result (((Lk × MO × List DO) × Seen) × ((Ls × Ms) × Ps)) :=
   wire (video locks dot dots mem) (fun s x => per s (x.1, x.2.2.2.map ended))
 
@@ -148,14 +148,14 @@ def videoK {Ln Lc Mn Mc Lk AccN AccC MON MOC DIn DIc DOn DOc : Type}
 
 /-- The PPU's known differences: the video part's, or the M-cycle blocks',
 on the dots' mode-3 ends. -/
-def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO : Type}
+def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO E : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
     (dotN : Ln → DIn → Result (DO × Ln)) (dotC : Lc → DIc → Result (DO × Lc))
     (dotsN : AccN × MON → List DIn) (dotsC : AccC × MOC → List DIc)
     (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
-    (ended : DO → Bool)
+    (ended : DO → E)
     (KDot : Ln → Lc → DIn → DIc → Prop) (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop)
-    (KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop) :
+    (KP : Pn → Pc → AccN × List E → AccC × List E → Prop) :
     (Ln × Mn) × Pn → (Lc × Mc) × Pc → AccN → AccC → Prop :=
   wireK (video locksN dotN dotsN memN) (video locksC dotC dotsC memC)
     (videoK locksN locksC dotN dotC dotsN dotsC memN memC KDot KMem)
@@ -163,19 +163,19 @@ def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO : Type}
 
 /-- The bus's known differences: the PPU's, HRAM's side's, the joypad's and
 serial port's, or the APU's, each once the ones before have stepped. -/
-def busK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc DO SeenN SeenC
+def busK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc DO E SeenN SeenC
       BON BOC JON JOC X : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
     (dotN : Ln → DIn → Result (DO × Ln)) (dotC : Lc → DIc → Result (DO × Lc))
     (dotsN : AccN × MON → List DIn) (dotsC : AccC × MOC → List DIc)
     (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
-    (ended : DO → Bool)
-    (perN : Pn → AccN × List Bool → Result (SeenN × Pn))
-    (perC : Pc → AccC × List Bool → Result (SeenC × Pc))
+    (ended : DO → E)
+    (perN : Pn → AccN × List E → Result (SeenN × Pn))
+    (perC : Pc → AccC × List E → Result (SeenC × Pc))
     (busN : Bn → AccN → Result (BON × Bn)) (busC : Bc → AccC → Result (BOC × Bc))
     (joyN : Jn → AccN × X → Result (JON × Jn)) (joyC : Jc → AccC × X → Result (JOC × Jc))
     (KDot : Ln → Lc → DIn → DIc → Prop) (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop)
-    (KP : Pn → Pc → AccN × List Bool → AccC × List Bool → Prop)
+    (KP : Pn → Pc → AccN × List E → AccC × List E → Prop)
     (KBus : Bn → Bc → AccN → AccC → Prop) (KJoy : Jn → Jc → AccN × X → AccC × X → Prop)
     (KApu : An → Ac → AccN → AccC → Prop) :
     ((((Ln × Mn) × Pn) × Bn) × Jn) × An → ((((Lc × Mc) × Pc) × Bc) × Jc) × Ac →
@@ -250,10 +250,10 @@ theorem ppu_steps
 
 /-- The whole bus, on the CPU's access and the outside input: the PPU, then
 HRAM's side, the joypad and serial port, the APU. -/
-def bus {Ls Ms Ps Bs Js As Lk Acc MO DI DO Seen BO JO AO X : Type}
+def bus {Ls Ms Ps Bs Js As Lk Acc MO DI DO Seen BO JO AO X E : Type}
     (locks : Ls → Lk) (dot : Ls → DI → Result (DO × Ls))
     (dots : Acc × MO → List DI) (mem : Ms → Acc × Lk → Result (MO × Ms))
-    (ended : DO → Bool) (per : Ps → Acc × List Bool → Result (Seen × Ps))
+    (ended : DO → E) (per : Ps → Acc × List E → Result (Seen × Ps))
     (side : Bs → Acc → Result (BO × Bs)) (joy : Js → Acc × X → Result (JO × Js))
     (apu : As → Acc → Result (AO × As)) :=
   wire (wire (wire (fun s (x : Acc × X) => ppu locks dot dots mem ended per s x.1)
@@ -302,8 +302,8 @@ theorem bus_steps
 /-- Where no block's known differences hold, the closed machine's do not:
 `dmgK` excuses nothing of its own, a block that fails among it. -/
 theorem dmgK_none
-    {perN : Pn → AccN × List Bool → Result (SeenN × Pn)}
-    {perC : Pc → AccC × List Bool → Result (SeenC × Pc)}
+    {perN : Pn → AccN × List E → Result (SeenN × Pn)}
+    {perC : Pc → AccC × List E → Result (SeenC × Pc)}
     (n : Cn × ((((Ln × Mn) × Pn) × Bn) × Jn) × An) (c : Cc × ((((Lc × Mc) × Pc) × Bc) × Jc) × Ac)
     (x y : X) :
     ¬ dmgK outN outC (busK locksN locksC dotN dotC dotsN dotsC memN memC ended perN perC

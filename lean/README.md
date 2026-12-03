@@ -462,11 +462,20 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. OAM's
   tiles and attributes are not held (only the pixels read them); the OAM
   DMA's writes and the CPU's reads are next.
-- `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, `dmg_agrees_oam` with the
-  real M-cycle blocks (`hPer_real`) and the real bus side
-  (`hBusSide_real`) too, the CPU's access any type that names each
-  block's part alike on both sides (`hPart`). Its closing section says
-  what the parts leave between them.
+- `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
+  four dots from E, the CPU's OAM write in the first, the LCD's switch in
+  the last. `m_steps`: the relation holds, with the LCD on, the M-cycle's
+  start at `h = 1` (mod 8) (`Aligned`), so the OAM write is at E and the
+  known differences (`KM`) leave out `WriteK`'s clauses on the write's
+  address and dot (`WriteM`). On `iterate_at`, `Steps.iterate` with the
+  relations by the step's place.
+- `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, the whole DMG on the line's
+  M-cycle, the real M-cycle blocks (`hPer_real`) and the real bus side
+  (`hBusSide_real`), the CPU's access any type that names each block's
+  part alike on both sides (`hPart`). Its closing section says what the
+  parts leave between them: the registers' writes that land in the last
+  dot of the M-cycle before, the line timing held twice, and the DMA's OAM
+  write.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

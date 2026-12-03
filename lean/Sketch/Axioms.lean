@@ -418,3 +418,9 @@ info: 'ceres_core.sketch.dmg.line.dmg_agrees_blocks' depends on axioms: [propext
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmg_agrees_blocks
+
+/--
+info: 'ceres_core.sketch.dmg.line.m_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.m_steps
