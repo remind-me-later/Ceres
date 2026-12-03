@@ -1,0 +1,15 @@
+# The fetch moves PC on by two.
+# harness: netlist_sm83_ld_r_r
+diff --git a/ceres-core/src/sm83/mod.rs b/ceres-core/src/sm83/mod.rs
+index 8eabc8c4..b6833e4d 100644
+--- a/ceres-core/src/sm83/mod.rs
++++ b/ceres-core/src/sm83/mod.rs
+@@ -351,7 +351,7 @@ impl Sm83 {
+         }
+         let fetched = bus.read(self.pc);
+         let op = self.prefetched.take().unwrap_or(fetched);
+-        self.pc = self.pc.wrapping_add(1);
++        self.pc = self.pc.wrapping_add(2);
+ 
+         // A pending HDMA burst steals the bus right after the opcode
+         // fetch, while the fetch's M-cycle is still pending.

@@ -2,7 +2,7 @@
 
 use crate::memory::{IO_START, P1, io_addr};
 
-use super::{Bus, CF, HF, NF, Pair, Sm83, ZF};
+use super::{Bus, CF, HF, NF, Pair, Sm83, ZF, low};
 
 // Instructions. In the names, r is an 8-bit register or (HL) (see
 // `operand`) and rr a pair, dhl is (HL), d8 and d16 are immediates, a8 and
@@ -205,7 +205,7 @@ impl Sm83 {
 
         self.af &= !(0xFF00 | ZF | HF);
 
-        if a.trailing_zeros() >= 8 {
+        if low(a) == 0 {
             self.af |= ZF;
         }
 
@@ -293,7 +293,7 @@ impl Sm83 {
         let val = self.get_r(bus, r).wrapping_add(1);
         self.set_r(bus, r, val);
         self.af &= !(NF | ZF | HF);
-        if val.trailing_zeros() >= 4 {
+        if val << 4 == 0 {
             self.af |= HF;
         }
         if val == 0 {

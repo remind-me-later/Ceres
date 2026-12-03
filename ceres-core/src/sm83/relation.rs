@@ -98,6 +98,11 @@ pub(super) struct Net {
     /// it high, and the clocks run (which the proofs then fold).
     pub halt_n: bool,
     pub may_halt: bool,
+    /// The chip's data bus in the last phase, and what the core's keeper
+    /// held as it started: what the core is settled for where an M-cycle
+    /// ends (`claim::ready`).
+    pub d: u8,
+    pub kept: u8,
 }
 
 impl Net {
@@ -139,6 +144,7 @@ impl Net {
             self.core.edges(&stale);
             if repeats_clocks(phase) & (clk_ena == last.2) {
                 settled &= stale.d == last.0;
+                (self.d, self.kept) = (stale.d, kept);
                 let out = last.1;
                 if self.confirm {
                     let mut again = self.core;
@@ -174,6 +180,7 @@ impl Net {
                 true
             };
             last = (driven.d, out, clk_ena);
+            (self.d, self.kept) = (driven.d, kept);
             self.acks |= out.inta;
             if out.wr {
                 access = Access::Write(out.addr, out.db);
@@ -184,7 +191,11 @@ impl Net {
             }
         }
         self.int_before = self.int;
-        settled.then_some(access)
+        #[expect(
+            clippy::if_then_some_else_none,
+            reason = "Aeneas (Lean) does not model `then_some`"
+        )]
+        if settled { Some(access) } else { None }
     }
 }
 
@@ -363,9 +374,9 @@ pub(super) const fn entry_begins(core: &NetCore, cpu: &Sm83) -> bool {
 /// The same where ceres is about to dispatch (its step's `begin` chose
 /// to): PC is where its dispatch reads, one before the core's but after the
 /// HALT bug.
-pub(super) const fn entry_from(core: &NetCore, cpu: &Sm83) -> bool {
+pub(super) const fn entry_from(entering: &NetCore, cpu: &Sm83) -> bool {
     let pc = cpu.pc.wrapping_add(!cpu.halt_bug as u16);
-    core_entering(core) & registers_agree_at(core, cpu, pc)
+    core_entering(entering) & registers_agree_at(entering, cpu, pc)
 }
 
 /// The two where HALT's M-cycle ends and both halt: ceres has executed

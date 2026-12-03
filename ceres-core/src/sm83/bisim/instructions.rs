@@ -10,6 +10,7 @@ use super::*;
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_alu_a_r() {
@@ -22,6 +23,7 @@ fn netlist_sm83_alu_a_r() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_r_d8() {
@@ -33,6 +35,7 @@ fn netlist_sm83_ld_r_d8() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_r_r() {
@@ -48,6 +51,7 @@ fn netlist_sm83_ld_r_r() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_inc_dec_r() {
@@ -59,6 +63,7 @@ fn netlist_sm83_inc_dec_r() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_a_and_flags() {
@@ -70,6 +75,7 @@ fn netlist_sm83_a_and_flags() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_nop_jp_hl_di_ei() {
@@ -81,6 +87,7 @@ fn netlist_sm83_nop_jp_hl_di_ei() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_alu_a_d8() {
@@ -92,6 +99,7 @@ fn netlist_sm83_alu_a_d8() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_r_hl() {
@@ -103,6 +111,7 @@ fn netlist_sm83_ld_r_hl() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_hl_r() {
@@ -114,6 +123,7 @@ fn netlist_sm83_ld_hl_r() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_alu_a_hl() {
@@ -125,6 +135,7 @@ fn netlist_sm83_alu_a_hl() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_inc_dec_rr() {
@@ -136,6 +147,7 @@ fn netlist_sm83_inc_dec_rr() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_add_hl_rr() {
@@ -147,6 +159,7 @@ fn netlist_sm83_add_hl_rr() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_indirect_a() {
@@ -158,6 +171,7 @@ fn netlist_sm83_ld_indirect_a() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ldh_c() {
@@ -169,6 +183,7 @@ fn netlist_sm83_ldh_c() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_sp_hl() {
@@ -180,6 +195,7 @@ fn netlist_sm83_ld_sp_hl() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_rr_d16() {
@@ -191,6 +207,7 @@ fn netlist_sm83_ld_rr_d16() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_hl_mem() {
@@ -202,6 +219,7 @@ fn netlist_sm83_hl_mem() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_pop() {
@@ -213,6 +231,7 @@ fn netlist_sm83_pop() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ldh_a8() {
@@ -224,6 +243,7 @@ fn netlist_sm83_ldh_a8() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_hl_sp_e() {
@@ -235,6 +255,7 @@ fn netlist_sm83_ld_hl_sp_e() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_jr_2() {
@@ -246,6 +267,7 @@ fn netlist_sm83_jr_2() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_jr_3() {
@@ -257,6 +279,7 @@ fn netlist_sm83_jr_3() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ret_cc_2() {
@@ -268,6 +291,7 @@ fn netlist_sm83_ret_cc_2() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_jp_3() {
@@ -279,6 +303,7 @@ fn netlist_sm83_jp_3() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_call_3() {
@@ -290,10 +315,11 @@ fn netlist_sm83_call_3() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_cb_r() {
-    instruction_agrees(|op, cb| op == 0xCB && cb & 7 != 6, &[2, 3, 4], 2);
+    instruction_agrees(|op, cb| op == 0xCB && cb & 7 != 6, &[2], 2);
 }
 /// After the CB prefix, BIT b,(HL) (three M-cycles).
 // @assumes transcription-sm83
@@ -301,10 +327,11 @@ fn netlist_sm83_cb_r() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_cb_bit_hl() {
-    instruction_agrees(|op, cb| op == 0xCB && cb & 0xC7 == 0x46, &[2, 3, 4], 3);
+    instruction_agrees(|op, cb| op == 0xCB && cb & 0xC7 == 0x46, &[3], 3);
 }
 /// JP and JP cc, its condition true (four M-cycles).
 // @assumes transcription-sm83
@@ -312,6 +339,7 @@ fn netlist_sm83_cb_bit_hl() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_jp_4() {
@@ -323,6 +351,7 @@ fn netlist_sm83_jp_4() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_push() {
@@ -334,6 +363,7 @@ fn netlist_sm83_push() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_rst() {
@@ -345,6 +375,7 @@ fn netlist_sm83_rst() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ret_reti() {
@@ -356,6 +387,7 @@ fn netlist_sm83_ret_reti() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_a16_a() {
@@ -367,6 +399,7 @@ fn netlist_sm83_ld_a16_a() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_add_sp_e() {
@@ -378,12 +411,13 @@ fn netlist_sm83_add_sp_e() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_cb_hl() {
     instruction_agrees(
         |op, cb| op == 0xCB && cb & 7 == 6 && cb & 0xC0 != 0x40,
-        &[2, 3, 4],
+        &[4],
         4,
     );
 }
@@ -393,6 +427,7 @@ fn netlist_sm83_cb_hl() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ld_a16_sp() {
@@ -404,6 +439,7 @@ fn netlist_sm83_ld_a16_sp() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_ret_cc_5() {
@@ -415,8 +451,28 @@ fn netlist_sm83_ret_cc_5() {
 // @assumes sm83-requests-at-e
 // @assumes sm83-not-stopped
 // @assumes sm83-settles-in-one-pass
+// @discharges sm83-instruction-agrees
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_call_6() {
     instruction_agrees(|op, _| op == 0xCD || op & 0xE7 == 0xC4, &[3, 6], 6);
+}
+/// Ceres's access in an M-cycle depends on the bytes and IF's lines before it alone
+/// (`claim::reads_ahead_free`), in every instruction.
+#[kani::proof]
+#[kani::unwind(9)]
+fn ceres_sm83_reads_ahead_free() {
+    let bytes: [u8; MCYCLES] = kani::any();
+    let other: [u8; MCYCLES] = kani::any();
+    let (op, m): (u8, usize) = (kani::any(), kani::any());
+    kani::assume(m < MCYCLES);
+    let memory = Recorder::new(bytes, kani::any(), kani::any(), kani::any(), kani::any());
+    kani::cover!(
+        m > 2 && bytes[m] != other[m],
+        "bytes apart from an M-cycle on"
+    );
+    assert!(
+        claim::reads_ahead_free(any_cpu(), op, memory, other, kani::any(), m),
+        "an access depends on a byte not read yet"
+    );
 }

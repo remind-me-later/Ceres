@@ -433,6 +433,8 @@ fn run(op: u8, prefixed: bool, rng: &mut Rng, tally: &mut Tally) {
         acks: 0,
         halt_n: true,
         may_halt: false,
+        d: 0xFF,
+        kept: 0xFF,
     };
     let mut net_memory = memory.clone();
     // The core settles in every phase, in the passes `relation` gives it.
@@ -806,6 +808,8 @@ fn run_with_requests(rng: &mut Rng, tally: &mut IntTally) {
             acks: 0,
             halt_n: true,
             may_halt: true,
+            d: 0xFF,
+            kept: 0xFF,
         },
         memory: memory.clone(),
         trace: Vec::new(),

@@ -419,6 +419,582 @@ structure ceres_netlist.render_edge.Changes where
   win_y : Option Std.U8
   sovy : Option Bool
 
+/-- [ceres_netlist::sm83::alu::Flags]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 16:0-16:16
+    Name pattern: [ceres_netlist::sm83::alu::Flags]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::alu::Flags"]
+structure ceres_netlist.sm83.alu.Flags where
+  z : Bool
+  n : Bool
+  h : Bool
+  c : Bool
+
+/-- [ceres_netlist::sm83::alu::NetAlu]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 44:0-44:17
+    Name pattern: [ceres_netlist::sm83::alu::NetAlu]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::alu::NetAlu"]
+structure ceres_netlist.sm83.alu.NetAlu where
+  flags : ceres_netlist.sm83.alu.Flags
+  masters : ceres_netlist.sm83.alu.Flags
+  cond_fail : Bool
+  z7_master : Bool
+  z7_delayed : Bool
+
+/-- [ceres_netlist::sm83::alu::AluResult]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 57:0-57:20
+    Name pattern: [ceres_netlist::sm83::alu::AluResult]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::alu::AluResult"]
+structure ceres_netlist.sm83.alu.AluResult where
+  res : Std.U8
+  carry : Std.U8
+  new : ceres_netlist.sm83.alu.Flags
+
+/-- [ceres_netlist::sm83::alu::AluInputs]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 67:0-67:20
+    Name pattern: [ceres_netlist::sm83::alu::AluInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::alu::AluInputs"]
+structure ceres_netlist.sm83.alu.AluInputs where
+  op : Std.U8
+  op1 : Std.U8
+  op2 : Std.U8
+  reg_a : Std.U8
+  reg_z : Std.U8
+  exec_phase : Bool
+  write_phase : Bool
+
+/-- [ceres_netlist::sm83::decoder::Steps]
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 85:0-85:16
+    Name pattern: [ceres_netlist::sm83::decoder::Steps]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::decoder::Steps"]
+structure ceres_netlist.sm83.decoder.Steps where
+  nop_or_stop : Bool
+  halt : Bool
+  di_or_ei : Bool
+  cb_prefix : Bool
+  alu : Bool
+  alu_a_r : Bool
+  alu_a_hl_m0 : Bool
+  alu_a_n_m0 : Bool
+  rxxa : Bool
+  aux_alu_m0 : Bool
+  inc_or_dec_m : Bool
+  inc_or_dec_r : Bool
+  inc_or_dec_hl_m0 : Bool
+  inc_or_dec_hl_m1 : Bool
+  inc_ss_m0 : Bool
+  dec_ss_m0 : Bool
+  add_hl_ss_m0 : Bool
+  add_hl_ss_m1 : Bool
+  ld_dd_nn_m0 : Bool
+  ld_dd_nn_m1 : Bool
+  ld_dd_nn_m2 : Bool
+  ld_sp_hl_m0 : Bool
+  add_sp_e_m0 : Bool
+  add_sp_e_m1 : Bool
+  add_sp_e_m2 : Bool
+  add_sp_e_m3 : Bool
+  ldhl_sp_e_m0 : Bool
+  ldhl_sp_e_m1 : Bool
+  ldhl_sp_e_m2 : Bool
+  ld_or_halt : Bool
+  ld_r_r_m0 : Bool
+  ld_r_hl_m0 : Bool
+  ld_hl_r_m0 : Bool
+  ld_x_n : Bool
+  ld_x_n_m0 : Bool
+  ld_r_n_m2 : Bool
+  ld_hl_n_m1 : Bool
+  ld_xxx_a_m0 : Bool
+  ld_a_xxx_m0 : Bool
+  ld_a_xxx_m1 : Bool
+  ld_hli_m0 : Bool
+  ld_hld_m0 : Bool
+  ld_a_n : Bool
+  ld_n_a_m0 : Bool
+  ld_n_a_m1 : Bool
+  ld_a_n_m0 : Bool
+  ld_a_n_m1 : Bool
+  ld_c_a_m0 : Bool
+  ld_a_c_m0 : Bool
+  ldx_m0 : Bool
+  ldx_m1 : Bool
+  ldx_nn_a_m2 : Bool
+  ldx_a_nn_m2 : Bool
+  ldx_a_nn_m3 : Bool
+  ld_nn_sp_m0 : Bool
+  ld_nn_sp_m1 : Bool
+  ld_nn_sp_m2 : Bool
+  ld_nn_sp_m3 : Bool
+  push_qq_m0 : Bool
+  push_qq_m1 : Bool
+  push_qq_m2 : Bool
+  pop_qq_m0 : Bool
+  pop_qq_m1 : Bool
+  pop_qq_m2 : Bool
+  jr_cc_e_m0 : Bool
+  jr_m0 : Bool
+  jr_m1 : Bool
+  jr_m2 : Bool
+  jp_cc_nn_m1 : Bool
+  jp_m0 : Bool
+  jp_m1 : Bool
+  jp_m2 : Bool
+  jp_hl : Bool
+  call_cc_nn_m1 : Bool
+  call_m0 : Bool
+  call_m1 : Bool
+  call_m2 : Bool
+  call_m3 : Bool
+  call_m4 : Bool
+  ret_cc_m0 : Bool
+  ret_cc_m1 : Bool
+  ret_or_reti_m0 : Bool
+  retx_m2 : Bool
+  retx_m3 : Bool
+  rst_t_m0 : Bool
+  rst_t_m1 : Bool
+  rst_t_m2 : Bool
+  cb_r : Bool
+  cb_hl_m0 : Bool
+  cb_rxx_or_sxx_or_swap : Bool
+  bit_op : Bool
+  bit_b_hl_m1 : Bool
+  cb_rxx_or_sxx_or_swap_or_res_m1 : Bool
+  res_b_r_m0 : Bool
+  res_b_hl_m1 : Bool
+  set_b_r_m0 : Bool
+  set_b_hl_m1 : Bool
+  res_or_set_b_hl_m0 : Bool
+  int_entry_m0 : Bool
+  int_entry_m4 : Bool
+  int_entry_m5 : Bool
+  int_entry_m6 : Bool
+  m6 : Bool
+  m7 : Bool
+
+/-- [ceres_netlist::sm83::control::Controls]
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 19:0-19:19
+    Name pattern: [ceres_netlist::sm83::control::Controls]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::control::Controls"]
+structure ceres_netlist.sm83.control.Controls where
+  mreq : Bool
+  mread : Bool
+  mwrite : Bool
+  fetch : Bool
+  reg_gp_we_mask : Bool
+  reg_pc_to_idu_en : Bool
+  reg_pch_to_db_en : Bool
+  reg_pcl_to_db_en : Bool
+  reg_wz_to_reg_pc_en : Bool
+  idu_inc : Bool
+  idu_dec : Bool
+  push_or_pop_exec : Bool
+  any_cc : Bool
+  ld_nn_sp_exec : Bool
+  ld_nn_sp_or_ldx_exec : Bool
+  ldx_nn_a_or_ld_xxx_a_exec : Bool
+  ldx_a_nn_or_ld_a_xxx_exec : Bool
+  ld_xxx_a_or_ld_a_xxx_m0 : Bool
+  ld_n_a_or_ld_c_a_exec : Bool
+  ld_n_a_or_ld_a_n_m1 : Bool
+  ld_c_a_or_ld_a_c_m0 : Bool
+  inc_or_dec_ss_m0 : Bool
+  add_sp_e_or_ldhl_sp_e_m1 : Bool
+  add_sp_e_or_ldhl_sp_e_m2 : Bool
+  set_exec : Bool
+  res_exec : Bool
+  any_ind_hl_or_ld_sp_hl_or_jp_hl_exec : Bool
+  add_a_x_or_adc_a_x : Bool
+  sub_or_sbc : Bool
+  cp : Bool
+  sub_or_sbc_or_cp : Bool
+  add_or_adc_or_ldhl_exec : Bool
+  or_or_set_exec : Bool
+  rxx : Bool
+  sxx_or_swap : Bool
+  rlx_or_slx : Bool
+  rrx_or_srx : Bool
+  rlc : Bool
+  rl : Bool
+  rrc : Bool
+  rr : Bool
+  sra_op : Bool
+  swap : Bool
+  daa_m0 : Bool
+  cpl_m0 : Bool
+  scf_or_ccf_m0 : Bool
+  rxxa_or_daa_or_cpl_m0 : Bool
+  reti_m3 : Bool
+  add_sp_e_m1_buf : Bool
+  add_sp_e_m2_buf : Bool
+  ldhl_sp_e_m1_buf : Bool
+  ldhl_sp_e_m2_buf : Bool
+  inc_or_dec_ss_or_ld_dd_nn_or_pop_qq_exec : Bool
+  inc_or_dec_m_or_ld_or_halt : Bool
+  alu_or_alu_cb_or_ld_or_halt : Bool
+  cb_rxx_or_sxx_or_swap_or_set_or_res_exec : Bool
+  alu_add : Bool
+  alu_or : Bool
+  alu_xor : Bool
+  alu_and : Bool
+  alu_inv_op2 : Bool
+  alu_inv_cin : Bool
+  flags_c_we : Bool
+  flags_znh_we : Bool
+  reg_a_to_op2_en : Bool
+  reg_b_to_op2_en : Bool
+  reg_c_to_op2_en : Bool
+  reg_d_to_op2_en : Bool
+  reg_e_to_op2_en : Bool
+  reg_h_to_op2_en : Bool
+  reg_l_to_op2_en : Bool
+  reg_z_to_op2_en : Bool
+  ff_to_op1_en : Bool
+  reg_bc_to_idu_en : Bool
+  reg_de_to_idu_en : Bool
+  reg_hl_to_idu_en : Bool
+  reg_sp_to_idu_en : Bool
+  op2_to_db_en : Bool
+  alu_to_db_en : Bool
+  reg_a_we : Bool
+  reg_b_we : Bool
+  reg_c_we : Bool
+  reg_d_we : Bool
+  reg_e_we : Bool
+  reg_h_we : Bool
+  reg_l_we : Bool
+  dec3_y56 : Bool
+  dec3_y58 : Bool
+  reg_wz_to_reg_gp_en : Bool
+  reg_w_we : Bool
+  reg_z_we : Bool
+  reg_sp_we : Bool
+  idu_to_reg_sp_en : Bool
+  reg_wz_to_reg_sp_en : Bool
+  reg_pc_we : Bool
+  idu_to_reg_pc_en : Bool
+  next_mcyc : Std.U8
+  ff_to_op2_en : Bool
+  flags_to_op2_en : Bool
+  ld_nn_sp_or_jr_exec : Bool
+  idu_to_reg_gp_en : Bool
+  alu_to_reg_gp_en : Bool
+  stop : Bool
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#4}]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 182:16-182:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4"]
+def ceres_netlist.sm83.alu.NetAlu.compute.closure_4 := Std.U8
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#3}]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 134:16-134:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3"]
+def ceres_netlist.sm83.alu.NetAlu.compute.closure_3 := Std.U8
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#2}]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 116:19-116:29
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2"]
+def ceres_netlist.sm83.alu.NetAlu.compute.closure_2 := Unit
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#1}]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 94:16-94:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1"]
+def ceres_netlist.sm83.alu.NetAlu.compute.closure_1 := Std.U8
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure}]
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure"]
+def ceres_netlist.sm83.alu.NetAlu.compute.closure := Std.U8
+
+/-- [ceres_netlist::sm83::control::ControlInputs]
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 131:0-131:24
+    Name pattern: [ceres_netlist::sm83::control::ControlInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::control::ControlInputs"]
+structure ceres_netlist.sm83.control.ControlInputs where
+  op : Std.U8
+  table_cb : Bool
+  exec_phase : Bool
+  data_phase : Bool
+  write_phase : Bool
+  sel_reg_w : Bool
+  sel_reg_z : Bool
+  z7_delayed : Bool
+
+/-- [ceres_netlist::sm83::control::control::{closure}]
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 150:12-150:22
+    Name pattern: [ceres_netlist::sm83::control::control::closure] -/
+@[reducible, rust_type "ceres_netlist::sm83::control::control::closure"]
+def ceres_netlist.sm83.control.control.closure := Std.U8
+
+/-- [ceres_netlist::sm83::decoder::Pattern]
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 12:0-12:14
+    Name pattern: [ceres_netlist::sm83::decoder::Pattern] -/
+@[rust_type "ceres_netlist::sm83::decoder::Pattern"]
+structure ceres_netlist.sm83.decoder.Pattern where
+  mask : Std.U8
+  value : Std.U8
+
+/-- [ceres_netlist::sm83::decoder::Inputs]
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 44:0-44:13
+    Name pattern: [ceres_netlist::sm83::decoder::Inputs] -/
+@[rust_type "ceres_netlist::sm83::decoder::Inputs"]
+structure ceres_netlist.sm83.decoder.Inputs where
+  op : Std.U8
+  m : Std.U8
+  cb : Bool
+  int : Bool
+  exec : Bool
+
+/-- [ceres_netlist::sm83::decoder::Line]
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 56:0-56:11
+    Name pattern: [ceres_netlist::sm83::decoder::Line] -/
+@[rust_type "ceres_netlist::sm83::decoder::Line"]
+structure ceres_netlist.sm83.decoder.Line where
+  cb : ceres_netlist.sm83.decoder.Pattern
+  int : ceres_netlist.sm83.decoder.Pattern
+  m : ceres_netlist.sm83.decoder.Pattern
+  op : ceres_netlist.sm83.decoder.Pattern
+
+/-- [ceres_netlist::sm83::idu::idu::{closure}]
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 23:14-23:24
+    Name pattern: [ceres_netlist::sm83::idu::idu::closure] -/
+@[rust_type "ceres_netlist::sm83::idu::idu::closure"]
+def ceres_netlist.sm83.idu.idu.closure := Std.U16 × Bool × Bool
+
+/-- [ceres_netlist::sm83::interrupts::NetCoreInterrupts]
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 13:0-13:28
+    Name pattern: [ceres_netlist::sm83::interrupts::NetCoreInterrupts]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::interrupts::NetCoreInterrupts"]
+structure ceres_netlist.sm83.interrupts.NetCoreInterrupts where
+  ie_next : Std.U8
+  ie : Std.U8
+  pending : Std.U8
+
+/-- [ceres_netlist::sm83::interrupts::Selected]
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 25:0-25:19
+    Name pattern: [ceres_netlist::sm83::interrupts::Selected]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::interrupts::Selected"]
+structure ceres_netlist.sm83.interrupts.Selected where
+  int_pending : Bool
+  int_now : Bool
+  int_take : Bool
+  inta : Std.U8
+  int_vector : Std.U8
+
+/-- [ceres_netlist::sm83::CoreInputs]
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 49:0-49:21
+    Name pattern: [ceres_netlist::sm83::CoreInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::CoreInputs"]
+structure ceres_netlist.sm83.CoreInputs where
+  clk : Bool
+  exec_phase : Bool
+  data_phase : Bool
+  write_phase : Bool
+  pch_phase : Bool
+  sys_reset : Bool
+  pwron_reset : Bool
+  clk_ready : Bool
+  wake : Bool
+  oe_n : Bool
+  internal_access : Bool
+  shadow_access : Bool
+  shadow_override : Bool
+  int : Std.U8
+  d : Std.U8
+
+/-- [ceres_netlist::sm83::HighByte]
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 86:0-86:17
+    Name pattern: [ceres_netlist::sm83::HighByte]
+    Visibility: public -/
+@[discriminant isize, rust_type "ceres_netlist::sm83::HighByte"]
+inductive ceres_netlist.sm83.HighByte where
+| Precharged : ceres_netlist.sm83.HighByte
+| W : ceres_netlist.sm83.HighByte
+| Register : ceres_netlist.sm83.HighByte
+| RegisterLate : ceres_netlist.sm83.HighByte
+| Released : ceres_netlist.sm83.HighByte
+
+/-- [ceres_netlist::sm83::CoreOutputs]
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 119:0-119:22
+    Name pattern: [ceres_netlist::sm83::CoreOutputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::CoreOutputs"]
+structure ceres_netlist.sm83.CoreOutputs where
+  addr : Std.U16
+  high_byte : ceres_netlist.sm83.HighByte
+  ctl_mreq : Bool
+  mreq : Bool
+  rd : Bool
+  wr : Bool
+  m1 : Bool
+  halt_n : Bool
+  stop_n : Bool
+  inta : Std.U8
+  db : Std.U8
+
+/-- [ceres_netlist::sm83::sequencer::Sampled]
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 63:0-63:18
+    Name pattern: [ceres_netlist::sm83::sequencer::Sampled]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::sequencer::Sampled"]
+structure ceres_netlist.sm83.sequencer.Sampled where
+  next_mcyc : Std.U8
+  mread : Bool
+  halt_step : Bool
+  stop : Bool
+  int_pending : Bool
+  not_ready : Bool
+  nmi : Bool
+
+/-- [ceres_netlist::sm83::sequencer::NetSequencer]
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 17:0-17:23
+    Name pattern: [ceres_netlist::sm83::sequencer::NetSequencer]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::sequencer::NetSequencer"]
+structure ceres_netlist.sm83.sequencer.NetSequencer where
+  opcode : Std.U8
+  ir_next : Std.U8
+  mcyc : Std.U8
+  sel_reg_w : Bool
+  cb_next : Bool
+  cb_flag : Bool
+  halt : Bool
+  stop : Bool
+  halt_delayed : Bool
+  stop_delayed : Bool
+  pending_delayed : Bool
+  not_ready_1 : Bool
+  not_ready_2 : Bool
+  ime_state : Bool
+  ime : Bool
+  no_nmi : Bool
+  no_nmi_1 : Bool
+  entering : Bool
+  int_entry : Bool
+  nmi_low_1 : Bool
+  nmi_low_2 : Bool
+  nmi_req : Bool
+  nmi_entering : Bool
+  nmi_entry : Bool
+
+/-- [ceres_netlist::sm83::registers::Register]
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 22:0-22:19
+    Name pattern: [ceres_netlist::sm83::registers::Register]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::registers::Register"]
+structure ceres_netlist.sm83.registers.Register where
+  q : Std.U8
+  master : Std.U8
+
+/-- [ceres_netlist::sm83::registers::NetRegisters]
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 52:0-52:23
+    Name pattern: [ceres_netlist::sm83::registers::NetRegisters]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::registers::NetRegisters"]
+structure ceres_netlist.sm83.registers.NetRegisters where
+  a : ceres_netlist.sm83.registers.Register
+  b : ceres_netlist.sm83.registers.Register
+  c : ceres_netlist.sm83.registers.Register
+  d : ceres_netlist.sm83.registers.Register
+  e : ceres_netlist.sm83.registers.Register
+  h : ceres_netlist.sm83.registers.Register
+  l : ceres_netlist.sm83.registers.Register
+  w : ceres_netlist.sm83.registers.Register
+  z : ceres_netlist.sm83.registers.Register
+  sph : ceres_netlist.sm83.registers.Register
+  spl : ceres_netlist.sm83.registers.Register
+  pch : ceres_netlist.sm83.registers.Register
+  pcl : ceres_netlist.sm83.registers.Register
+
+/-- [ceres_netlist::sm83::NetCore]
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 140:0-140:18
+    Name pattern: [ceres_netlist::sm83::NetCore]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::NetCore"]
+structure ceres_netlist.sm83.NetCore where
+  seq : ceres_netlist.sm83.sequencer.NetSequencer
+  regs : ceres_netlist.sm83.registers.NetRegisters
+  alu : ceres_netlist.sm83.alu.NetAlu
+  ints : ceres_netlist.sm83.interrupts.NetCoreInterrupts
+  db : Std.U8
+  clk : Bool
+  exec_phase : Bool
+  fetch : Bool
+  sampled : ceres_netlist.sm83.sequencer.Sampled
+  decoded_key : Std.U16
+  decoded : ceres_netlist.sm83.decoder.Steps
+
+/-- [ceres_netlist::sm83::sequencer::SequencerInputs]
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 77:0-77:26
+    Name pattern: [ceres_netlist::sm83::sequencer::SequencerInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::sequencer::SequencerInputs"]
+structure ceres_netlist.sm83.sequencer.SequencerInputs where
+  clk : Bool
+  data_phase : Bool
+  write_phase : Bool
+  sys_reset : Bool
+  pwron_reset : Bool
+  wake : Bool
+  nmi : Bool
+  db : Std.U8
+  int_take : Bool
+
+/-- [ceres_netlist::sm83::registers::RegisterInputs]
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 86:0-86:25
+    Name pattern: [ceres_netlist::sm83::registers::RegisterInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::registers::RegisterInputs"]
+structure ceres_netlist.sm83.registers.RegisterInputs where
+  op : Std.U8
+  res : Std.U8
+  idu_out : Std.U16
+  db : Std.U8
+  int_vector : Std.U8
+  write_phase : Bool
+  sys_reset : Bool
+
+/-- [ceres_netlist::sm83::registers::Buses]
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 69:0-69:16
+    Name pattern: [ceres_netlist::sm83::registers::Buses]
+    Visibility: public -/
+@[rust_type "ceres_netlist::sm83::registers::Buses"]
+structure ceres_netlist.sm83.registers.Buses where
+  op1 : Std.U8
+  op2 : Std.U8
+  idu_in : Std.U16
+  addr_from_w : Bool
+  addr_late : Bool
+  addr_driven : Bool
+  db_pull : Std.U8
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{closure}]
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 333:19-333:29
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure] -/
+@[reducible, rust_type
+  "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure"]
+def ceres_netlist.sm83.NetCore.evaluate.closure := Unit
+
 /-- [ceres_netlist::timer::Reg]
     Source: 'ceres-netlist/src/timer.rs', lines 20:0-20:12
     Name pattern: [ceres_netlist::timer::Reg]
@@ -1224,6 +1800,130 @@ structure ppu.display.timing.relation.Net where
   lcd : ceres_netlist.lcd_timing.NetLcd
   control : ceres_netlist.lcd_control.NetLcdControl
   mode0 : Bool
+
+/-- [ceres_core::sm83::Sm83]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 140:0-159:1 -/
+structure sm83.Sm83 where
+  af : Std.U16
+  bc : Std.U16
+  de : Std.U16
+  ime_toggle : Bool
+  just_halted : Bool
+  hl : Std.U16
+  ime : Bool
+  halt_bug : Bool
+  prefetched : Option Std.U8
+  is_halted : Bool
+  pc : Std.U16
+  sp : Std.U16
+
+/-- Trait declaration: [ceres_core::sm83::bus::Bus]
+    Source: 'ceres-core/src/sm83/bus.rs', lines 17:0-128:1 -/
+structure sm83.bus.Bus (Self : Type _) where
+  tick : Self → Result Self
+  read : Self → Std.U16 → Result (Std.U8 × Self)
+  write : Self → Std.U16 → Std.U8 → Result Self
+  peek : Self → Std.U16 → Result Std.U8
+  flush : Self → Result Self
+  defer : Self → Std.I32 → Result Self
+  drop_deferred : Self → Result Self
+  advance : Self → Std.I32 → Result Self
+  is_cgb_hardware : Self → Result Bool
+  interrupts_pending : Self → Result Bool
+  read_if : Self → Result Std.U8
+  read_ie : Self → Result Std.U8
+  ack_interrupt : Self → Std.U8 → Result Self
+  clear_ie : Self → Result Self
+  tick_oam_bug : Self → Std.U16 → Result Self
+  trigger_oam_bug : Self → Std.U16 → Result Self
+  dma_run : Self → Bool → Result Self
+  dma_finish_before_halt : Self → Result Self
+  tick_hdma : Self → Result Self
+  hdma_request_pending : Self → Result Bool
+  note_halt_prefetch : Self → Result Self
+  set_halted : Self → Bool → Result Self
+  is_stopped : Self → Result Bool
+  enter_stop : Self → Bool → Result Self
+  wake_from_stop : Self → Result Self
+  leave_stop : Self → Result Self
+  speed_switch_requested : Self → Result Bool
+  begin_speed_switch : Self → Bool → Result Self
+  clear_speed_switch_halt : Self → Result Self
+  take_unhalt : Self → Result (Bool × Self)
+
+/-- [ceres_core::sm83::relation::Access]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 40:0-44:1 -/
+@[discriminant isize]
+inductive sm83.relation.Access where
+| Idle : sm83.relation.Access
+| Read : Std.U16 → Std.U8 → sm83.relation.Access
+| Write : Std.U16 → Std.U8 → sm83.relation.Access
+
+/-- [ceres_core::sm83::claim::Recorder]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 96:0-113:1 -/
+structure sm83.claim.Recorder where
+  bytes : Array Std.U8 7#usize
+  trace : Array sm83.relation.Access 7#usize
+  count : Std.Usize
+  lines : Array Std.U8 7#usize
+  before : Std.U8
+  ie : Std.U8
+  acked : Std.U8
+  acks : Array Std.U8 7#usize
+  time : Std.Usize
+  deferred : Std.Usize
+  peeked : Std.U8
+  clash : Bool
+
+/-- [ceres_core::sm83::relation::Net]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 79:0-106:1 -/
+structure sm83.relation.Net where
+  core : ceres_netlist.sm83.NetCore
+  low_before : Std.U8
+  confirm : Bool
+  int : Std.U8
+  int_before : Std.U8
+  acks : Std.U8
+  halt_n : Bool
+  may_halt : Bool
+  d : Std.U8
+  kept : Std.U8
+
+/-- [ceres_core::sm83::claim::core_follows_from::{closure}]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+@[reducible]
+def sm83.claim.core_follows_from.closure := Std.U8
+
+/-- [ceres_core::sm83::Begin]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 38:0-45:1 -/
+@[discriminant isize]
+inductive sm83.Begin where
+| Halted : sm83.Begin
+| Dispatch : sm83.Begin
+| Fetched : Std.U8 → sm83.Begin
+
+/-- [ceres_core::sm83::Pair]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 49:0-55:1 -/
+@[discriminant isize]
+inductive sm83.Pair where
+| Af : sm83.Pair
+| Bc : sm83.Pair
+| De : sm83.Pair
+| Hl : sm83.Pair
+| Sp : sm83.Pair
+
+/-- [ceres_core::sm83::Reg8]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 80:0-89:1 -/
+@[discriminant isize]
+inductive sm83.Reg8 where
+| B : sm83.Reg8
+| C : sm83.Reg8
+| D : sm83.Reg8
+| E : sm83.Reg8
+| H : sm83.Reg8
+| L : sm83.Reg8
+| HlIndirect : sm83.Reg8
+| A : sm83.Reg8
 
 /-- [ceres_core::timer_if::relation::JointHost]
     Source: 'ceres-core/src/timer_if/relation.rs', lines 36:0-39:1 -/

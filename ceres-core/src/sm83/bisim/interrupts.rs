@@ -17,7 +17,7 @@ use super::*;
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_interrupt_entry() {
-    let mut memory = AnyMemory::new();
+    let mut memory = any_memory();
     let mut cpu = any_cpu();
     // Where ceres's step chose to dispatch: EI's toggle taken, IME set, PC
     // where the dispatch reads, maybe after the HALT bug.
@@ -28,10 +28,12 @@ fn netlist_sm83_interrupt_entry() {
         low_before: kani::any(),
         confirm: false,
         int: 0,
-        int_before: memory.line(Some(0)),
+        int_before: memory.line(0),
         acks: 0,
         halt_n: true,
         may_halt: false,
+        d: kani::any(),
+        kept: kani::any(),
     };
     kani::assume(entry_from(&net.core, &cpu));
     memory.ie = net.core.ints.ie;
@@ -40,7 +42,7 @@ fn netlist_sm83_interrupt_entry() {
         PHASES - 1,
         kani::any(),
         kani::any(),
-        memory.line(Some(0)),
+        memory.line(0),
         true,
     ));
 
@@ -69,17 +71,19 @@ fn netlist_sm83_interrupt_entry() {
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_halt() {
-    let mut memory = AnyMemory::new();
+    let mut memory = any_memory();
     let mut cpu = any_cpu();
     let mut net = Net {
         core: core_between_any(&cpu, HALT),
         low_before: kani::any(),
         confirm: false,
         int: 0,
-        int_before: memory.line(None),
+        int_before: memory.line_before(),
         acks: 0,
         halt_n: true,
         may_halt: false,
+        d: kani::any(),
+        kept: kani::any(),
     };
     kani::assume(boundary(&net.core, &cpu, HALT));
     memory.ie = net.core.ints.ie;
@@ -88,7 +92,7 @@ fn netlist_sm83_halt() {
         PHASES - 1,
         kani::any(),
         kani::any(),
-        memory.line(None),
+        memory.line_before(),
         true,
     ));
 
@@ -125,7 +129,7 @@ pub(super) const fn halted_after(cpu: &Sm83) -> bool {
 /// Without a request both are still halted; with one, ceres has sampled it
 /// and the core latched it (`relation::waking`).
 pub(super) fn halted_mcycle(halted: bool) {
-    let mut memory = AnyMemory::new();
+    let mut memory = any_memory();
     let mut cpu = any_cpu();
     // Halted: EI's toggle was taken by the step that fetched HALT.
     cpu.is_halted = true;
@@ -135,10 +139,12 @@ pub(super) fn halted_mcycle(halted: bool) {
         low_before: kani::any(),
         confirm: false,
         int: 0,
-        int_before: memory.line(None),
+        int_before: memory.line_before(),
         acks: 0,
         halt_n: !halted,
         may_halt: true,
+        d: kani::any(),
+        kept: kani::any(),
     };
     kani::assume(in_halt(&net.core, &cpu));
     memory.ie = net.core.ints.ie;
@@ -147,7 +153,7 @@ pub(super) fn halted_mcycle(halted: bool) {
         PHASES - 1,
         kani::any(),
         kani::any(),
-        memory.line(None),
+        memory.line_before(),
         !halted,
     ));
 
@@ -157,7 +163,7 @@ pub(super) fn halted_mcycle(halted: bool) {
         assert!(waking(&net.core, &cpu), "a request latched: both wake");
         assert!(halted_after(&cpu), "ceres halted until its choice");
         assert!(
-            net.core.ints.pending == memory.line(Some(0)) & memory.ie,
+            net.core.ints.pending == memory.line(0) & memory.ie,
             "the latch holds the lines from the M-cycle's E edge, and IE"
         );
     } else {
@@ -206,7 +212,7 @@ fn netlist_sm83_halted() {
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_wake() {
-    let mut memory = AnyMemory::new();
+    let mut memory = any_memory();
     let mut cpu = any_cpu();
     // Halted: EI's toggle was taken by the step that fetched HALT.
     cpu.is_halted = true;
@@ -219,22 +225,24 @@ fn netlist_sm83_wake() {
         low_before: kani::any(),
         confirm: false,
         int: 0,
-        int_before: memory.line(None),
+        int_before: memory.line_before(),
         acks: 0,
         halt_n: false,
         may_halt: true,
+        d: kani::any(),
+        kept: kani::any(),
     };
     kani::assume(waking(&net.core, &cpu));
     memory.ie = net.core.ints.ie;
     // The latch, open the whole halted M-cycle, took the lines as they were
     // from its E edge on, which ceres's sample found a request in.
-    kani::assume(net.core.ints.pending == memory.line(None) & memory.ie);
+    kani::assume(net.core.ints.pending == memory.line_before() & memory.ie);
     kani::assume(settled_in(
         &net.core,
         PHASES - 1,
         kani::any(),
         kani::any(),
-        memory.line(None),
+        memory.line_before(),
         false,
     ));
 

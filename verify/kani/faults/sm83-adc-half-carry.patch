@@ -1,0 +1,15 @@
+# ADC's half carry leaves out the carry in.
+# harness: netlist_sm83_alu_a_r
+diff --git a/ceres-core/src/sm83/alu.rs b/ceres-core/src/sm83/alu.rs
+index 5288ac43..17b6cfa5 100644
+--- a/ceres-core/src/sm83/alu.rs
++++ b/ceres-core/src/sm83/alu.rs
+@@ -26,7 +26,7 @@ impl Sm83 {
+         if low(res) == 0 {
+             self.af |= ZF;
+         }
+-        if (a & 0xF) + (val & 0xF) + carry > 0x0F {
++        if (a & 0xF) + (val & 0xF) > 0x0F {
+             self.af |= HF;
+         }
+         if res > 0xFF {

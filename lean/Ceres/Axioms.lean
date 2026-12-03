@@ -17,6 +17,7 @@ import Ceres.Bisim.FirstLine
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
 import Ceres.Bisim.OamWrite
+import Ceres.Bisim.Sm83
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -597,3 +598,21 @@ info: 'ceres_core.lcd.blocks3_steps' depends on axioms: [propext, Classical.choi
 -/
 #guard_msgs in
 #print axioms ceres_core.lcd.blocks3_steps
+
+/--
+info: 'ceres_core.cpu.one_mcycle_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.one_mcycle_steps
+
+/--
+info: 'ceres_core.cpu.cpu_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.cpu_steps
+
+/--
+info: 'ceres_core.cpu.one_cycle_alu_a_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.one_cycle_alu_a_r

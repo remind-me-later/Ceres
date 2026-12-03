@@ -7,6 +7,8 @@ mod alu;
 #[cfg(kani)]
 mod bisim;
 mod bus;
+#[cfg(any(kani, feature = "verify"))]
+mod claim;
 pub(crate) mod conflict;
 #[cfg(test)]
 #[cfg(feature = "verify")]
@@ -115,6 +117,22 @@ const fn with_high(pair: u16, val: u8) -> u16 {
 
 const fn with_low(pair: u16, val: u8) -> u16 {
     u16::from_le_bytes([val, high(pair)])
+}
+
+/// The lowest interrupt requested in `queue` (0 to 4), which the CPU takes
+/// first: written out, as Aeneas (Lean) does not take `trailing_zeros`.
+const fn lowest_bit(queue: u8) -> u8 {
+    if queue & 1 != 0 {
+        0
+    } else if queue & 2 != 0 {
+        1
+    } else if queue & 4 != 0 {
+        2
+    } else if queue & 8 != 0 {
+        3
+    } else {
+        4
+    }
 }
 
 #[expect(clippy::struct_excessive_bools, reason = "Independent CPU state flags")]
@@ -373,13 +391,22 @@ impl Sm83 {
         // the value from BEFORE the write if it targets IF or IE.
         self.sp = self.sp.wrapping_sub(1);
 
-        let old_flags = (self.sp == io_addr(IF)).then(|| bus.read_if() & INT_MASK);
-        let old_enable = (self.sp == io_addr(IE)).then(|| bus.read_ie() & INT_MASK);
+        let (over_flags, over_enable) = (self.sp == io_addr(IF), self.sp == io_addr(IE));
+        let old_flags = bus.read_if() & INT_MASK;
+        let old_enable = bus.read_ie() & INT_MASK;
 
         bus.write(self.sp, lo);
 
-        let flags = old_flags.unwrap_or_else(|| bus.read_if() & INT_MASK);
-        let enable = old_enable.unwrap_or_else(|| bus.read_ie() & INT_MASK);
+        let flags = if over_flags {
+            old_flags
+        } else {
+            bus.read_if() & INT_MASK
+        };
+        let enable = if over_enable {
+            old_enable
+        } else {
+            bus.read_ie() & INT_MASK
+        };
 
         let queue = enable & flags;
 
@@ -389,7 +416,7 @@ impl Sm83 {
         bus.defer(2);
 
         if queue != 0 {
-            let bit = (queue.trailing_zeros() & 7) as u8;
+            let bit = lowest_bit(queue);
             bus.ack_interrupt(1 << bit);
             self.pc = INT_VECTOR_BASE | (u16::from(bit) << 3);
         } else {

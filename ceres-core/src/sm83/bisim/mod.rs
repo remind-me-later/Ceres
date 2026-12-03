@@ -32,7 +32,8 @@
 use {
     super::{
         Begin, Bus, Sm83,
-        relation::{Access, Net, PHASES, boundary, entry_from, in_halt, inputs, waking},
+        claim::{self, MCYCLES, Recorder, settled_in},
+        relation::{Net, PHASES, boundary, entry_from, in_halt, inputs, waking},
     },
     ceres_netlist::sm83::{
         CoreInputs, Flags, NetAlu, NetCore, NetCoreInterrupts, NetRegisters, NetSequencer,
@@ -43,11 +44,6 @@ use {
 mod instructions;
 mod interrupts;
 mod settles;
-/// The most M-cycles an instruction takes with the fetch that ends it.
-const MCYCLES: usize = 7;
-/// IE's and IF's addresses.
-const IE_ADDR: u16 = 0xFFFF;
-const IF_ADDR: u16 = 0xFF0F;
 /// Phase B, where the core's clocks take a `halt_n` changed in A, and
 /// phase E, where IF's lines change.
 const PHASE_B: u8 = 1;
@@ -55,192 +51,16 @@ const PHASE_E: u8 = 4;
 /// HALT.
 const HALT: u8 = 0x76;
 
-/// The address of an access, if it has one.
-const fn address(access: Access) -> Option<u16> {
-    match access {
-        Access::Idle => None,
-        Access::Read(addr, _) | Access::Write(addr, _) => Some(addr),
-    }
-}
-
-/// A memory whose reads give any bytes, one an M-cycle, and which
-/// remembers each M-cycle's access; with IE, and IF's lines, any in each
-/// M-cycle from its phase E on (and before the first). It keeps time as
-/// ceres's bus does (`cpu_bus`), as the co-simulation's does: an access
-/// flushes the time deferred, happens at its M-cycle's start and defers
-/// four dots; `tick` defers four more, `defer` flushes all but some,
-/// `advance` moves time on, `drop_deferred` forgets what is deferred, and a
-/// step's end flushes it. Each access is in the M-cycle its time falls in,
-/// and two in one must be the same (HALT's read, whose time ceres drops,
-/// and the fetch after it). At an M-cycle's start ceres finds IF as the
-/// lines took it at the E edge before, and once into it, as they took it
-/// at its own; it acknowledges in the M-cycle under way.
-struct AnyMemory {
-    bytes: [u8; MCYCLES],
-    trace: [Access; MCYCLES],
-    /// The M-cycles that had an access, or the last's index and one.
-    count: usize,
-    lines: [u8; MCYCLES],
-    before: u8,
-    ie: u8,
-    acked: u8,
-    acks: [u8; MCYCLES],
-    /// The time, in dots, and the dots deferred.
-    time: usize,
-    deferred: usize,
-}
-
-impl AnyMemory {
-    fn new() -> Self {
-        Self {
-            bytes: kani::any(),
-            trace: [Access::Idle; MCYCLES],
-            count: 0,
-            lines: kani::any(),
-            before: kani::any(),
-            ie: kani::any(),
-            acked: 0,
-            acks: [0; MCYCLES],
-            time: 0,
-            deferred: 0,
-        }
-    }
-
-    /// IF's lines from phase E of M-cycle `m` on (before the first if
-    /// `None`).
-    fn line(&self, m: Option<usize>) -> u8 {
-        m.map_or(self.before, |m| self.lines.get(m).copied().unwrap_or(0)) & 0x1F
-    }
-
-    /// IF where the time is (see the struct).
-    fn flags(&self) -> u8 {
-        let now = self.time >> 2;
-        let at = if self.time & 3 == 0 {
-            now.checked_sub(1)
-        } else {
-            Some(now)
-        };
-        self.line(at) & !self.acked
-    }
-
-    /// `access` in M-cycle `m`.
-    fn record(&mut self, m: usize, access: Access) {
-        if m < self.count {
-            let had = self.trace.get(m).copied().unwrap_or(Access::Idle);
-            assert!(had == access, "the accesses in one M-cycle are the same");
-        } else {
-            if let Some(slot) = self.trace.get_mut(m) {
-                *slot = access;
-            }
-            self.count = m + 1;
-        }
-    }
-
-    /// An access starts: the time deferred flushed, four dots deferred; its
-    /// M-cycle.
-    const fn start(&mut self) -> usize {
-        self.time += self.deferred;
-        self.deferred = 4;
-        self.time >> 2
-    }
-
-    /// A step's end: the time deferred flushed.
-    const fn end_step(&mut self) {
-        self.time += self.deferred;
-        self.deferred = 0;
-    }
-}
-
-impl Bus for AnyMemory {
-    fn tick(&mut self) {
-        let m = (self.time + self.deferred) >> 2;
-        self.deferred += 4;
-        self.record(m, Access::Idle);
-    }
-
-    fn read(&mut self, addr: u16) -> u8 {
-        let m = self.start();
-        // IE answers at its address, as the core's own register does.
-        let value = if addr == IE_ADDR {
-            self.ie
-        } else {
-            self.bytes.get(m).copied().unwrap_or(0)
-        };
-        self.record(m, Access::Read(addr, value));
-        value
-    }
-
-    fn write(&mut self, addr: u16, val: u8) {
-        if addr == IE_ADDR {
-            self.ie = val;
-        }
-        let m = self.start();
-        self.record(m, Access::Write(addr, val));
-    }
-
-    fn tick_oam_bug(&mut self, _: u16) {
-        let m = self.start();
-        self.record(m, Access::Idle);
-    }
-
-    fn peek(&self, _: u16) -> u8 {
-        kani::any()
-    }
-
-    fn flush(&mut self) {}
-    fn defer(&mut self, t_cycles: i32) {
-        let keep = usize::try_from(t_cycles).unwrap_or(0);
-        self.time += self.deferred.saturating_sub(keep);
-        self.deferred = keep;
-    }
-    fn drop_deferred(&mut self) {
-        self.deferred = 0;
-    }
-    fn advance(&mut self, t_cycles: i32) {
-        self.time += usize::try_from(t_cycles).unwrap_or(0);
-    }
-    fn is_cgb_hardware(&self) -> bool {
-        false
-    }
-    fn interrupts_pending(&self) -> bool {
-        self.flags() & self.ie & 0x1F != 0
-    }
-    fn read_if(&self) -> u8 {
-        0xE0 | self.flags()
-    }
-    fn read_ie(&self) -> u8 {
-        self.ie
-    }
-    fn ack_interrupt(&mut self, bit: u8) {
-        self.acked |= bit;
-        if let Some(slot) = self.acks.get_mut(self.time >> 2) {
-            *slot |= bit;
-        }
-    }
-    fn clear_ie(&mut self) {}
-    fn trigger_oam_bug(&mut self, _: u16) {}
-    fn dma_run(&mut self, _: bool) {}
-    fn dma_finish_before_halt(&mut self) {}
-    fn tick_hdma(&mut self) {}
-    fn hdma_request_pending(&self) -> bool {
-        false
-    }
-    fn note_halt_prefetch(&mut self) {}
-    fn set_halted(&mut self, _: bool) {}
-    fn is_stopped(&self) -> bool {
-        false
-    }
-    fn enter_stop(&mut self, _: bool) {}
-    fn wake_from_stop(&mut self) {}
-    fn leave_stop(&mut self) {}
-    fn speed_switch_requested(&self) -> bool {
-        false
-    }
-    fn begin_speed_switch(&mut self, _: bool) {}
-    fn clear_speed_switch_halt(&mut self) {}
-    fn take_unhalt(&mut self) -> bool {
-        false
-    }
+/// A memory whose reads give any bytes, with IF's lines any in each M-cycle
+/// and before the first; IE is the caller's to set.
+fn any_memory() -> Recorder {
+    Recorder::new(
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+    )
 }
 
 /// Any CPU state with the low nibble of F zero, not halted.
@@ -424,101 +244,58 @@ fn core_in_halt_any(cpu: &Sm83, halted: bool) -> NetCore {
     core
 }
 
-/// The core is settled in `phase` with `d` on the chip's data bus, its
-/// keeper holding `kept`, `int` on IF's lines and its clocks running if
-/// `clk_ena`: a pass changes nothing.
-fn settled_in(core: &NetCore, phase: u8, d: u8, kept: u8, int: u8, clk_ena: bool) -> bool {
-    let i = inputs(phase, d, int, clk_ena);
-    let mut again = *core;
-    _ = again.settle_once(&i, kept);
-    (core.clk == i.clk) & (core.exec_phase == i.exec_phase) & again.settled(core)
-}
-
-/// The core's M-cycles `mcycles` against ceres's accesses in `memory`,
-/// with IF's lines as `memory` has them, less what the core acknowledged:
-/// each the same, and the same acknowledge. IE's register drives the bus at
-/// its address, not the memory; an access at IF's is the IF block's.
-fn core_follows(net: &mut Net, memory: &AnyMemory, mcycles: core::ops::Range<usize>) {
-    let mut acked = 0;
-    for m in mcycles {
-        let byte = memory.bytes.get(m).copied().unwrap_or(0);
-        let ceres = memory.trace.get(m).copied().unwrap_or(Access::Idle);
-        kani::assume(address(ceres) != Some(IF_ADDR));
-        net.int = memory.line(Some(m)) & !acked;
-        // Settled in one pass a phase, unconfirmed, and the phases that
-        // repeat the clocks of the one before passed over: the bus must
-        // repeat too.
-        let access = net.mcycle(|addr| if addr == IE_ADDR { 0xFF } else { byte });
-        assert!(access.is_some(), "the bus repeats where the clocks do");
-        let access = access.unwrap_or(Access::Idle);
-        assert!(address(access) == address(ceres), "the same address");
-        assert!(access == ceres, "the same access");
-        let acks = memory.acks.get(m).copied().unwrap_or(0);
-        assert!(net.acks == acks, "the same acknowledge");
-        acked |= net.acks;
-        net.int_before &= !net.acks;
+/// The core's M-cycles `mcycles` against ceres's in `memory` (`claim::core_follows`), none of them
+/// at IF's address.
+fn core_follows(net: &mut Net, memory: &Recorder, mcycles: core::ops::Range<usize>) {
+    for m in mcycles.clone() {
+        kani::assume(!claim::on_if(claim::access_at(&memory.trace, m)));
     }
+    assert!(!memory.clash, "the accesses in one M-cycle are the same");
+    assert!(
+        claim::core_follows_from(net, memory, mcycles.start, mcycles.end),
+        "the same accesses and acknowledges"
+    );
 }
 
 /// An instruction of the class `in_class` (its opcode, and the byte after
 /// it, which only the CB prefix's classes look at), which ceres runs in one
 /// of `counts` M-cycles with the fetch that ends it: from every related
-/// pair whose run takes `mcycles`, the accesses agree, and the pair is
-/// related again. A class with one count takes one harness; a conditional
-/// one, a harness per count, which together take every run. (The count is
-/// given, not taken from ceres's run: the solver would run the core for
-/// every count it cannot rule out.)
+/// pair whose run takes `mcycles`, `claim::instruction_agrees`. A class with
+/// one count takes one harness; a conditional one, a harness per count,
+/// which together take every run. (The count is given, not taken from
+/// ceres's run: the solver would run the core for every count it cannot
+/// rule out.)
 fn instruction_agrees(in_class: impl Fn(u8, u8) -> bool, counts: &[usize], mcycles: usize) {
     let op: u8 = kani::any();
-    let mut memory = AnyMemory::new();
-    kani::assume(in_class(op, memory.bytes[0]));
-    let mut cpu = any_cpu();
-    let mut net = Net {
-        core: core_between_any(&cpu, op),
+    let bytes: [u8; MCYCLES] = kani::any();
+    kani::assume(in_class(op, bytes[0]));
+    let cpu = any_cpu();
+    let core = core_between_any(&cpu, op);
+    let memory = Recorder::new(bytes, kani::any(), kani::any(), core.ints.ie, kani::any());
+    let net = Net {
+        core,
         low_before: kani::any(),
         confirm: false,
         int: 0,
-        int_before: memory.line(None),
+        int_before: memory.line_before(),
         acks: 0,
         halt_n: true,
         may_halt: false,
+        d: kani::any(),
+        kept: kani::any(),
     };
-    kani::assume(boundary(&net.core, &cpu, op));
-    memory.ie = net.core.ints.ie;
-    // Settled in the instruction before's last phase.
-    kani::assume(settled_in(
-        &net.core,
-        PHASES - 1,
-        kani::any(),
-        kani::any(),
-        memory.line(None),
-        true,
-    ));
-
-    // As `run` does: an EI just before counts from here on (no interrupt is
-    // taken here: the core's fetch did not take one).
-    cpu.take_ime_toggle();
-    cpu.exec(&mut memory, op);
-    memory.end_step();
-    // Ceres's next step up to its instruction: the fetch, or the dispatch's
-    // first read, at PC; the core's fetch took the request, or fetched.
-    let begun = cpu.begin(&mut memory);
-    if begun == Begin::Dispatch {
-        _ = memory.read(cpu.pc);
-    }
-
-    assert!(
-        counts.contains(&memory.count),
-        "ceres takes one of the class's counts"
+    let related = boundary(&net.core, &cpu, op);
+    let line = memory.line_before();
+    kani::cover!(
+        related && claim::ready(&net, &cpu, memory.ie, line),
+        "an instruction of the class begins"
     );
-    kani::assume(memory.count == mcycles);
-    core_follows(&mut net, &memory, 0..mcycles);
-    match begun {
-        Begin::Fetched(next) => assert!(
-            boundary(&net.core, &cpu, next),
-            "the next instruction begins"
-        ),
-        Begin::Dispatch => assert!(entry_from(&net.core, &cpu), "an interrupt's entry begins"),
-        Begin::Halted => panic!("not halted"),
-    }
+    assert!(
+        (0..=MCYCLES).all(|m| claim::may_take(op, bytes[0], m) == counts.contains(&m)),
+        "the claim has the class's counts"
+    );
+    assert!(
+        claim::instruction_agrees(net, cpu, op, memory, mcycles),
+        "the instruction agrees"
+    );
 }

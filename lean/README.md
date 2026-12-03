@@ -275,6 +275,11 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   from `FrameEnd`'s run, line 0's start as HBlank's glue has it
   (`vblank_dot`), the line stepped at `896`; and the same beside any OAM
   DMA the PPU sees (`vblank_beside`).
+- `Ceres/Bisim/Sm83.lean`: the SM83, a pilot (`doc/sm83-driver.md`): the
+  instructions of one M-cycle, ceres's `exec` and `begin` against the
+  core's M-cycle, on Kani's `netlist_sm83_*` (`KaniInstruction`,
+  `ceres-core/src/sm83/claim.rs`), as a step of two machines (`cpu_steps`).
+  It is not in the whole DMG's theorem yet.
 - `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
   Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
   `glue_lcd_off`, `KaniLcdOff`): from the frame the glue takes, the CPU's
@@ -567,7 +572,9 @@ tools. After a change to the `relation` modules, or to what they call
 (ceres-core's timer, IF, OAM DMA, bus side, line timing, OAM scan and mode 3
 loop, ceres-netlist's transcriptions of them), or to ceres's PPU (its unit,
 `ppu::Ppu::run_display`, and all it calls, which the line's glue takes,
-and its CPU write to OAM, `Ppu::cpu_write_oam_area`), run
+its CPU write to OAM, `Ppu::cpu_write_oam_area`, and the DMA's,
+`PpuCore::write_oam_by_dma`), or to its CPU (`sm83::claim`, and the `exec` and
+`begin` it runs), run
 
 ```sh
 CHARON=.../charon AENEAS=.../aeneas lean/translate.sh

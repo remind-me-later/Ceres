@@ -3258,6 +3258,8271 @@ def ceres_netlist.render_edge.save_x
     let i ← lift (UScalar.cast .Usize slot1)
     Array.update xs i x
 
+/-- [ceres_netlist::sm83::alu::{impl core::cmp::PartialEq<ceres_netlist::sm83::alu::Flags> for ceres_netlist::sm83::alu::Flags}::eq]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 14:22-14:31
+    Name pattern: [ceres_netlist::sm83::alu::{core::cmp::PartialEq<ceres_netlist::sm83::alu::Flags, ceres_netlist::sm83::alu::Flags>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{core::cmp::PartialEq<ceres_netlist::sm83::alu::Flags, ceres_netlist::sm83::alu::Flags>}::eq"]
+def ceres_netlist.sm83.alu.Flags.Insts.CoreCmpPartialEqFlags.eq
+  (self : ceres_netlist.sm83.alu.Flags) (other : ceres_netlist.sm83.alu.Flags)
+  :
+  Result Bool
+  := do
+  if self.z = other.z
+  then
+    if self.n = other.n
+    then if self.h = other.h
+         then ok (self.c = other.c)
+         else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 26:4-26:33
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits"]
+def ceres_netlist.sm83.alu.Flags.bits
+  (self : ceres_netlist.sm83.alu.Flags) : Result Std.U8 := do
+  let i ← lift (UScalar.cast_fromBool .U8 self.z)
+  let i1 ← i <<< 7#i32
+  let i2 ← lift (UScalar.cast_fromBool .U8 self.n)
+  let i3 ← i2 <<< 6#i32
+  let i4 ← lift (i1 ||| i3)
+  let i5 ← lift (UScalar.cast_fromBool .U8 self.h)
+  let i6 ← i5 <<< 5#i32
+  let i7 ← lift (i4 ||| i6)
+  let i8 ← lift (UScalar.cast_fromBool .U8 self.c)
+  let i9 ← i8 <<< 4#i32
+  ok (i7 ||| i9)
+
+/-- [ceres_netlist::sm83::alu::{impl core::cmp::PartialEq<ceres_netlist::sm83::alu::NetAlu> for ceres_netlist::sm83::alu::NetAlu}::eq]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 43:22-43:31
+    Name pattern: [ceres_netlist::sm83::alu::{core::cmp::PartialEq<ceres_netlist::sm83::alu::NetAlu, ceres_netlist::sm83::alu::NetAlu>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{core::cmp::PartialEq<ceres_netlist::sm83::alu::NetAlu, ceres_netlist::sm83::alu::NetAlu>}::eq"]
+def ceres_netlist.sm83.alu.NetAlu.Insts.CoreCmpPartialEqNetAlu.eq
+  (self : ceres_netlist.sm83.alu.NetAlu)
+  (other : ceres_netlist.sm83.alu.NetAlu) :
+  Result Bool
+  := do
+  if self.cond_fail = other.cond_fail
+  then
+    if self.z7_master = other.z7_master
+    then
+      if self.z7_delayed = other.z7_delayed
+      then
+        let b ←
+          ceres_netlist.sm83.alu.Flags.Insts.CoreCmpPartialEqFlags.eq
+            self.flags other.flags
+        if b
+        then
+          ceres_netlist.sm83.alu.Flags.Insts.CoreCmpPartialEqFlags.eq
+            self.masters other.masters
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#4}<'_0>}::call]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 182:16-182:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4<'0>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4<'0>, (u32), bool>}::call"]
+def
+  ceres_netlist.sm83.alu.NetAlu.compute.closure_4.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.alu.NetAlu.compute.closure_4) (tupled_args : Std.U32)
+  :
+  Result Bool
+  := do
+  let i ← c >>> tupled_args
+  let i1 ← lift (i &&& 1#u8)
+  ok (i1 != 0#u8)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#3}<'_0>}::call]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 134:16-134:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3<'0>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3<'0>, (u32), bool>}::call"]
+def
+  ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.alu.NetAlu.compute.closure_3) (tupled_args : Std.U32)
+  :
+  Result Bool
+  := do
+  let i ← c >>> tupled_args
+  let i1 ← lift (i &&& 1#u8)
+  ok (i1 != 0#u8)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(bool,), u8> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#2}}::call]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 116:19-116:29
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2, (bool), u8>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2, (bool), u8>}::call"]
+def
+  ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+  (c : ceres_netlist.sm83.alu.NetAlu.compute.closure_2) (tupled_args : Bool) :
+  Result Std.U8
+  := do
+  if tupled_args
+  then ok 255#u8
+  else ok 0#u8
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#1}<'_0>}::call]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 94:16-94:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1<'0>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1<'0>, (u32), bool>}::call"]
+def
+  ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.alu.NetAlu.compute.closure_1) (tupled_args : Std.U32)
+  :
+  Result Bool
+  := do
+  let i ← c >>> tupled_args
+  let i1 ← lift (i &&& 1#u8)
+  ok (i1 != 0#u8)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure}<'_0>}::call]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure<'0>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure<'0>, (u32), bool>}::call"]
+def
+  ceres_netlist.sm83.alu.NetAlu.compute.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.alu.NetAlu.compute.closure) (tupled_args : Std.U32) :
+  Result Bool
+  := do
+  let i ← c >>> tupled_args
+  let i1 ← lift (i &&& 1#u8)
+  ok (i1 != 0#u8)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop body 0:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 150:8-152:9
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute"]
+def ceres_netlist.sm83.alu.NetAlu.compute_loop0.body
+  (exec : Bool) (shift_bits : Array Bool 8#usize)
+  (iter : core.ops.range.Range Std.Usize) (shift : Std.U8) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × Std.U8) Std.U8)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done shift)
+  | some bit =>
+    let b ← Array.index_usize shift_bits bit
+    let i ← lift (core.convert.num.FromU8Bool.from (exec && b))
+    let i1 ← i <<< bit
+    let shift1 ← lift (shift ||| i1)
+    ok (cont (iter1, shift1))
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop 0:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 150:8-152:9
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute"]
+def ceres_netlist.sm83.alu.NetAlu.compute_loop0
+  (iter : core.ops.range.Range Std.Usize) (exec : Bool)
+  (shift_bits : Array Bool 8#usize) (shift : Std.U8) :
+  Result Std.U8
+  := do
+  loop
+    (fun (iter1, shift1) => ceres_netlist.sm83.alu.NetAlu.compute_loop0.body
+      exec shift_bits iter1 shift1)
+    (iter, shift)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop body 1:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 164:8-174:9
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute"]
+def ceres_netlist.sm83.alu.NetAlu.compute_loop1.body
+  (b : Bool) (b1 : Bool) (generate : Std.U8) (propagate : Std.U8)
+  (half_sum : Std.U8) (logic : Std.U8) (iter : core.ops.range.Range Std.I32)
+  (carry : Std.U8) (cin : Bool) (res : Std.U8) :
+  Result (ControlFlow ((core.ops.range.Range Std.I32) × Std.U8 × Bool ×
+    Std.U8) (Std.U8 × Std.U8))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepI32 iter
+  match o with
+  | none => ok (done (carry, res))
+  | some bit =>
+    let i ← generate >>> bit
+    let i1 ← lift (i &&& 1#u8)
+    let i2 ← propagate >>> bit
+    let i3 ← lift (i2 &&& 1#u8)
+    let i4 ← half_sum >>> bit
+    let i5 ← lift (i4 &&& 1#u8)
+    let i6 ← logic >>> bit
+    let i7 ← lift (i6 &&& 1#u8)
+    let i8 ←
+      lift (core.convert.num.FromU8Bool.from ((((i5 != 0#u8) && b1) || (b &&
+        ((i5 != 0#u8) ^^ cin))) || (i7 != 0#u8)))
+    let i9 ← i8 <<< bit
+    let res1 ← lift (res ||| i9)
+    let i10 ←
+      lift (core.convert.num.FromU8Bool.from ((i1 != 0#u8) || ((i3 != 0#u8) &&
+        cin)))
+    let i11 ← i10 <<< bit
+    let carry1 ← lift (carry ||| i11)
+    ok (cont (iter1, carry1, (i1 != 0#u8) || ((i3 != 0#u8) && cin), res1))
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop 1:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 164:8-174:9
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute"]
+def ceres_netlist.sm83.alu.NetAlu.compute_loop1
+  (iter : core.ops.range.Range Std.I32) (b : Bool) (b1 : Bool)
+  (generate : Std.U8) (propagate : Std.U8) (half_sum : Std.U8) (logic : Std.U8)
+  (carry : Std.U8) (cin : Bool) (res : Std.U8) :
+  Result (Std.U8 × Std.U8)
+  := do
+  loop
+    (fun (iter1, carry1, cin1, res1) =>
+      ceres_netlist.sm83.alu.NetAlu.compute_loop1.body b b1 generate propagate
+      half_sum logic iter1 carry1 cin1 res1)
+    (iter, carry, cin, res)
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 92:4-92:77
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute"]
+def ceres_netlist.sm83.alu.NetAlu.compute
+  (self : ceres_netlist.sm83.alu.NetAlu) (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls)
+  (i : ceres_netlist.sm83.alu.AluInputs) :
+  Result ceres_netlist.sm83.alu.AluResult
+  := do
+  let b ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 1#u32
+  let b1 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 2#u32
+  let b2 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 3#u32
+  let b3 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 5#u32
+  let b4 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 6#u32
+  let b5 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 7#u32
+  let b6 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_1.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_a 4#u32
+  let i1 ← i.op >>> 3#i32
+  let i2 ← lift (i1 &&& 7#u8)
+  let bit_set ← 1#u8 <<< i2
+  let i3 ←
+    lift (core.convert.num.FromU8Bool.from (self.flags.h || (((b || b1) && b2)
+      && (¬ self.flags.n))))
+  let i4 ← i3 <<< 1#i32
+  let i5 ←
+    lift (core.convert.num.FromU8Bool.from ((¬ self.flags.n) && (self.flags.h
+      || ((b || b1) && b2))))
+  let i6 ← i5 <<< 2#i32
+  let i7 ← lift (i4 ||| i6)
+  let i8 ←
+    lift (core.convert.num.FromU8Bool.from (self.flags.h && self.flags.n))
+  let i9 ← i8 <<< 3#i32
+  let i10 ← lift (i7 ||| i9)
+  let i11 ←
+    lift (core.convert.num.FromU8Bool.from (self.flags.h && self.flags.n))
+  let i12 ← i11 <<< 4#i32
+  let i13 ← lift (i10 ||| i12)
+  let i14 ←
+    lift (core.convert.num.FromU8Bool.from ((self.flags.n && (self.flags.h ^^
+      self.flags.c)) || ((¬ self.flags.n) && ((((b3 || b4) && b5) ||
+      self.flags.c) || ((b5 && b6) && ((b || b1) && b2))))))
+  let i15 ← i14 <<< 5#i32
+  let i16 ← lift (i13 ||| i15)
+  let i17 ←
+    lift (core.convert.num.FromU8Bool.from (((self.flags.h && (¬
+      self.flags.c)) && self.flags.n) || ((¬ self.flags.n) && ((((b3 || b4) &&
+      b5) || self.flags.c) || ((b5 && b6) && ((b || b1) && b2))))))
+  let i18 ← i17 <<< 6#i32
+  let i19 ← lift (i16 ||| i18)
+  let i20 ←
+    lift (core.convert.num.FromU8Bool.from (self.flags.n && (self.flags.h ||
+      self.flags.c)))
+  let i21 ← i20 <<< 7#i32
+  let daa ← lift (i19 ||| i21)
+  let i22 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () i.exec_phase
+  let i23 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.set_exec
+  let i24 ← lift (i23 &&& bit_set)
+  let i25 ← lift (i.op1 ||| i24)
+  let i26 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.res_exec
+  let i27 ← lift (~~~ bit_set)
+  let i28 ← lift (i26 &&& i27)
+  let i29 ← lift (i25 ||| i28)
+  let i30 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.daa_m0
+  let i31 ← lift (i30 &&& daa)
+  let i32 ← lift (i29 ||| i31)
+  let op1dec ← lift (i22 &&& i32)
+  let b7 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 0#u32
+  let b8 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 3#u32
+  let b9 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 4#u32
+  let b10 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 1#u32
+  let b11 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 7#u32
+  let b12 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 5#u32
+  let b13 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 2#u32
+  let b14 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 0#u32
+  let b15 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 6#u32
+  let b16 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_3.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op2 3#u32
+  let shift ←
+    ceres_netlist.sm83.alu.NetAlu.compute_loop0
+      { start := 0#usize, «end» := 8#usize } i.exec_phase
+      (Array.make 8#usize [
+        (((self.flags.c && c.rl) || (b9 && c.swap)) || (b10 && c.rrx_or_srx))
+        || (b11 && c.rlc), ((b12 && c.swap) || (b13 && c.rrx_or_srx)) || (b14
+        && c.rlx_or_slx), ((b15 && c.swap) || (b16 && c.rrx_or_srx)) || (b10 &&
+        c.rlx_or_slx), ((b11 && c.swap) || (b9 && c.rrx_or_srx)) || (b13 &&
+        c.rlx_or_slx), ((b12 && c.rrx_or_srx) || (b14 && c.swap)) || (b16 &&
+        c.rlx_or_slx), ((b10 && c.swap) || (b15 && c.rrx_or_srx)) || (b9 &&
+        c.rlx_or_slx), ((b13 && c.swap) || (b12 && c.rlx_or_slx)) || (b11 &&
+        c.rrx_or_srx), ((((self.flags.c && c.rr) || (b11 && c.sra_op)) || (b14
+        && c.rrc)) || (b16 && c.swap)) || (b15 && c.rlx_or_slx)
+        ]) 0#u8
+  let i33 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.alu_inv_op2
+  let operand2 ← lift (i.op2 ^^^ i33)
+  let generate ← lift (operand2 &&& op1dec)
+  let propagate ← lift (operand2 ||| op1dec)
+  let i34 ← lift (~~~ generate)
+  let half_sum ← lift (propagate &&& i34)
+  let i35 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.alu_and
+  let i36 ← lift (generate &&& i35)
+  let i37 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_2.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.alu_or
+  let i38 ← lift (i37 &&& propagate)
+  let i39 ← lift (i36 ||| i38)
+  let logic ← lift (i39 ||| shift)
+  let (carry, res) ←
+    ceres_netlist.sm83.alu.NetAlu.compute_loop1
+      { start := 0#i32, «end» := 8#i32 } c.alu_add c.alu_xor generate
+      propagate half_sum logic 0#u8 (i.exec_phase && ((((c.cp || ((¬ b7) &&
+      s.inc_or_dec_m)) || (c.add_sp_e_or_ldhl_sp_e_m2 && self.flags.c)) ||
+      (c.sub_or_sbc && ((¬ self.flags.c) || (¬ b8)))) || (self.flags.c &&
+      (s.add_hl_ss_m1 || (c.add_a_x_or_adc_a_x && b8))))) 0#u8
+  let i40 ← lift (carry &&& 8#u8)
+  let i41 ← lift (carry &&& 128#u8)
+  let i42 ← lift (operand2 &&& bit_set)
+  let b17 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_4.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_z 7#u32
+  let b18 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_4.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_z 6#u32
+  let b19 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_4.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_z 5#u32
+  let b20 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 0#u32
+  let i43 ← lift (operand2 &&& 1#u8)
+  let i44 ← lift (operand2 &&& 128#u8)
+  let b21 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure_4.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.reg_z 4#u32
+  let b22 ←
+    ceres_netlist.sm83.alu.NetAlu.compute.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 3#u32
+  ok
+    {
+      res,
+      carry,
+      new :=
+        {
+          z :=
+            (i.write_phase
+              &&
+              ((((s.bit_op
+              &&
+              (i42
+              !=
+              0#u8))
+              ||
+              (s.pop_qq_m2
+              &&
+              b17))
+              ||
+              ((res
+              =
+              0#u8)
+              &&
+              (((s.cb_rxx_or_sxx_or_swap
+              ||
+              s.alu)
+              ||
+              s.inc_or_dec_m)
+              ||
+              c.daa_m0)))
+              ||
+              (self.flags.z
+              &&
+              (((c.cpl_m0
+              ||
+              s.add_hl_ss_m0)
+              ||
+              c.scf_or_ccf_m0)
+              ||
+              s.add_hl_ss_m1)))),
+          n :=
+            (i.write_phase
+              &&
+              (((c.cpl_m0
+              ||
+              c.alu_inv_cin)
+              ||
+              (s.pop_qq_m2
+              &&
+              b18))
+              ||
+              (self.flags.n
+              &&
+              c.daa_m0))),
+          h :=
+            (i.write_phase
+              &&
+              (((((c.alu_and
+              ||
+              s.bit_op)
+              ||
+              c.cpl_m0)
+              ||
+              (s.pop_qq_m2
+              &&
+              b19))
+              ||
+              ((¬
+              (i40
+              !=
+              0#u8))
+              &&
+              c.alu_inv_cin))
+              ||
+              ((i40
+              !=
+              0#u8)
+              &&
+              (c.add_or_adc_or_ldhl_exec
+              ||
+              ((¬
+              b20)
+              &&
+              s.inc_or_dec_m))))),
+          c :=
+            (i.write_phase
+              &&
+              (((((((((c.rrx_or_srx
+              &&
+              (i43
+              !=
+              0#u8))
+              ||
+              (c.rlx_or_slx
+              &&
+              (i44
+              !=
+              0#u8)))
+              ||
+              (s.pop_qq_m2
+              &&
+              b21))
+              ||
+              (c.sub_or_sbc_or_cp
+              &&
+              (¬
+              (i41
+              !=
+              0#u8))))
+              ||
+              (self.flags.c
+              &&
+              c.cpl_m0))
+              ||
+              ((¬
+              b22)
+              &&
+              c.scf_or_ccf_m0))
+              ||
+              (c.add_or_adc_or_ldhl_exec
+              &&
+              (i41
+              !=
+              0#u8)))
+              ||
+              ((c.scf_or_ccf_m0
+              &&
+              b22)
+              &&
+              (¬
+              self.flags.c)))
+              ||
+              (c.daa_m0
+              &&
+              (self.flags.c
+              ||
+              ((¬
+              self.flags.n)
+              &&
+              (i41
+              !=
+              0#u8))))))
+        }
+    }
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::show]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 210:4-210:46
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::show]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::show"]
+def ceres_netlist.sm83.alu.NetAlu.show
+  (self : ceres_netlist.sm83.alu.NetAlu)
+  (c : ceres_netlist.sm83.control.Controls) :
+  Result ceres_netlist.sm83.alu.NetAlu
+  := do
+  let self1 ←
+    if c.flags_znh_we
+    then ok self
+    else ok { self with flags := { self.masters with c := self.flags.c } }
+  if c.flags_c_we
+  then ok self1
+  else ok { self1 with flags := { self1.flags with c := self1.masters.c } }
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::take]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 223:4-223:77
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::take]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::take"]
+def ceres_netlist.sm83.alu.NetAlu.take
+  (self : ceres_netlist.sm83.alu.NetAlu)
+  (c : ceres_netlist.sm83.control.Controls) (write_phase : Bool)
+  (new : ceres_netlist.sm83.alu.Flags) :
+  Result ceres_netlist.sm83.alu.NetAlu
+  := do
+  if write_phase
+  then
+    let (self1, new1) ←
+      if c.flags_znh_we
+      then ok ({ self with masters := { new with c := self.masters.c } }, new)
+      else ok (self, new)
+    if c.flags_c_we
+    then ok { self1 with masters := { self1.masters with c := new1.c } }
+    else ok self1
+  else ok self
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_condition]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 239:4-245:5
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_condition]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_condition"]
+def ceres_netlist.sm83.alu.NetAlu.settle_condition
+  (self : ceres_netlist.sm83.alu.NetAlu)
+  (c : ceres_netlist.sm83.control.Controls) (op : Std.U8) (pch_phase : Bool)
+  (write_phase : Bool) :
+  Result ceres_netlist.sm83.alu.NetAlu
+  := do
+  let i ← lift (op &&& 8#u8)
+  let i1 ← lift (op &&& 16#u8)
+  if pch_phase
+  then ok { self with cond_fail := false }
+  else
+    if write_phase
+    then
+      ok
+        {
+          self
+            with
+            cond_fail :=
+              (c.any_cc
+                &&
+                ((((((¬
+                (i
+                !=
+                0#u8))
+                &&
+                (i1
+                !=
+                0#u8))
+                &&
+                self.flags.c)
+                ||
+                (((i
+                !=
+                0#u8)
+                &&
+                (i1
+                !=
+                0#u8))
+                &&
+                (¬
+                self.flags.c)))
+                ||
+                (((¬
+                self.flags.z)
+                &&
+                (i
+                !=
+                0#u8))
+                &&
+                (¬
+                (i1
+                !=
+                0#u8))))
+                ||
+                (((¬
+                (i
+                !=
+                0#u8))
+                &&
+                (¬
+                (i1
+                !=
+                0#u8)))
+                &&
+                self.flags.z)))
+        }
+    else ok self
+
+/-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_sign]:
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 261:4-261:87
+    Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_sign]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_sign"]
+def ceres_netlist.sm83.alu.NetAlu.settle_sign
+  (self : ceres_netlist.sm83.alu.NetAlu) (data_phase : Bool)
+  (write_phase : Bool) (reg_z : Std.U8) :
+  Result ceres_netlist.sm83.alu.NetAlu
+  := do
+  let self1 ←
+    if data_phase && write_phase
+    then
+      do
+      let i ← lift (reg_z &&& 128#u8)
+      ok { self with z7_master := (i != 0#u8) }
+    else ok self
+  if data_phase
+  then ok self1
+  else ok { self1 with z7_delayed := self1.z7_master }
+
+/-- [ceres_netlist::sm83::control::{impl core::default::Default for ceres_netlist::sm83::control::Controls}::default]:
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 17:9-17:16
+    Name pattern: [ceres_netlist::sm83::control::{core::default::Default<ceres_netlist::sm83::control::Controls>}::default]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::control::{core::default::Default<ceres_netlist::sm83::control::Controls>}::default"]
+def ceres_netlist.sm83.control.Controls.Insts.CoreDefaultDefault.default
+  : Result ceres_netlist.sm83.control.Controls := do
+  let b ← core.default.DefaultBool.default
+  ok
+    {
+      mreq := b,
+      mread := b,
+      mwrite := b,
+      fetch := b,
+      reg_gp_we_mask := b,
+      reg_pc_to_idu_en := b,
+      reg_pch_to_db_en := b,
+      reg_pcl_to_db_en := b,
+      reg_wz_to_reg_pc_en := b,
+      idu_inc := b,
+      idu_dec := b,
+      push_or_pop_exec := b,
+      any_cc := b,
+      ld_nn_sp_exec := b,
+      ld_nn_sp_or_ldx_exec := b,
+      ldx_nn_a_or_ld_xxx_a_exec := b,
+      ldx_a_nn_or_ld_a_xxx_exec := b,
+      ld_xxx_a_or_ld_a_xxx_m0 := b,
+      ld_n_a_or_ld_c_a_exec := b,
+      ld_n_a_or_ld_a_n_m1 := b,
+      ld_c_a_or_ld_a_c_m0 := b,
+      inc_or_dec_ss_m0 := b,
+      add_sp_e_or_ldhl_sp_e_m1 := b,
+      add_sp_e_or_ldhl_sp_e_m2 := b,
+      set_exec := b,
+      res_exec := b,
+      any_ind_hl_or_ld_sp_hl_or_jp_hl_exec := b,
+      add_a_x_or_adc_a_x := b,
+      sub_or_sbc := b,
+      cp := b,
+      sub_or_sbc_or_cp := b,
+      add_or_adc_or_ldhl_exec := b,
+      or_or_set_exec := b,
+      rxx := b,
+      sxx_or_swap := b,
+      rlx_or_slx := b,
+      rrx_or_srx := b,
+      rlc := b,
+      rl := b,
+      rrc := b,
+      rr := b,
+      sra_op := b,
+      swap := b,
+      daa_m0 := b,
+      cpl_m0 := b,
+      scf_or_ccf_m0 := b,
+      rxxa_or_daa_or_cpl_m0 := b,
+      reti_m3 := b,
+      add_sp_e_m1_buf := b,
+      add_sp_e_m2_buf := b,
+      ldhl_sp_e_m1_buf := b,
+      ldhl_sp_e_m2_buf := b,
+      inc_or_dec_ss_or_ld_dd_nn_or_pop_qq_exec := b,
+      inc_or_dec_m_or_ld_or_halt := b,
+      alu_or_alu_cb_or_ld_or_halt := b,
+      cb_rxx_or_sxx_or_swap_or_set_or_res_exec := b,
+      alu_add := b,
+      alu_or := b,
+      alu_xor := b,
+      alu_and := b,
+      alu_inv_op2 := b,
+      alu_inv_cin := b,
+      flags_c_we := b,
+      flags_znh_we := b,
+      reg_a_to_op2_en := b,
+      reg_b_to_op2_en := b,
+      reg_c_to_op2_en := b,
+      reg_d_to_op2_en := b,
+      reg_e_to_op2_en := b,
+      reg_h_to_op2_en := b,
+      reg_l_to_op2_en := b,
+      reg_z_to_op2_en := b,
+      ff_to_op1_en := b,
+      reg_bc_to_idu_en := b,
+      reg_de_to_idu_en := b,
+      reg_hl_to_idu_en := b,
+      reg_sp_to_idu_en := b,
+      op2_to_db_en := b,
+      alu_to_db_en := b,
+      reg_a_we := b,
+      reg_b_we := b,
+      reg_c_we := b,
+      reg_d_we := b,
+      reg_e_we := b,
+      reg_h_we := b,
+      reg_l_we := b,
+      dec3_y56 := b,
+      dec3_y58 := b,
+      reg_wz_to_reg_gp_en := b,
+      reg_w_we := b,
+      reg_z_we := b,
+      reg_sp_we := b,
+      idu_to_reg_sp_en := b,
+      reg_wz_to_reg_sp_en := b,
+      reg_pc_we := b,
+      idu_to_reg_pc_en := b,
+      next_mcyc := (core.default.DefaultU8.default),
+      ff_to_op2_en := b,
+      flags_to_op2_en := b,
+      ld_nn_sp_or_jr_exec := b,
+      idu_to_reg_gp_en := b,
+      alu_to_reg_gp_en := b,
+      stop := b
+    }
+
+/-- [ceres_netlist::sm83::control::control::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::control::control::{closure}<'_0>}::call]:
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 150:12-150:22
+    Name pattern: [ceres_netlist::sm83::control::control::{core::ops::function::Fn<ceres_netlist::sm83::control::control::closure<'0>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::control::control::{core::ops::function::Fn<ceres_netlist::sm83::control::control::closure<'0>, (u32), bool>}::call"]
+def
+  ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.control.control.closure) (tupled_args : Std.U32) :
+  Result Bool
+  := do
+  let i ← c >>> tupled_args
+  let i1 ← lift (i &&& 1#u8)
+  ok (i1 != 0#u8)
+
+/-- [ceres_netlist::sm83::control::control]:
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 149:0-149:55
+    Name pattern: [ceres_netlist::sm83::control::control]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::control::control"]
+def ceres_netlist.sm83.control.control
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (i : ceres_netlist.sm83.control.ControlInputs) :
+  Result ceres_netlist.sm83.control.Controls
+  := do
+  let _ ←
+    ceres_netlist.sm83.control.Controls.Insts.CoreDefaultDefault.default
+  let i1 ←
+    lift (core.convert.num.FromU8Bool.from
+      (((((((((((((((((((((((((((((((((((((((((((((s.add_hl_ss_m0 ||
+      s.push_qq_m2) || s.ld_nn_sp_m2) || s.ld_sp_hl_m0) || s.ld_nn_sp_m3) ||
+      s.retx_m3) || s.rst_t_m2) || s.int_entry_m6) || s.ldx_nn_a_m2) ||
+      s.ldx_a_nn_m2) || s.ret_cc_m0) || s.call_m0) || s.call_m2) || s.call_m4)
+      || s.ld_x_n_m0) || s.jr_m0) || s.add_sp_e_m2) || s.res_b_hl_m1) ||
+      s.ld_xxx_a_m0) || s.ld_a_xxx_m0) || s.ld_c_a_m0) || s.ld_n_a_m0) ||
+      s.ld_n_a_m1) || s.dec_ss_m0) || s.inc_ss_m0) || s.push_qq_m0) || 
+      s.jp_m0) || s.jp_m2) || s.ld_hl_n_m1) || s.pop_qq_m0) || s.set_b_hl_m1)
+      || s.res_or_set_b_hl_m0) || s.ld_nn_sp_m0) || s.add_sp_e_m0) ||
+      s.ldhl_sp_e_m0) || s.ld_hl_r_m0) || s.inc_or_dec_hl_m0) ||
+      s.inc_or_dec_hl_m1) || s.ld_a_n_m0) || s.rst_t_m0) || s.int_entry_m4) ||
+      s.retx_m2) || s.ld_dd_nn_m0) || s.cb_hl_m0) ||
+      s.cb_rxx_or_sxx_or_swap_or_res_m1) || s.ldx_m0))
+  let i2 ←
+    lift (core.convert.num.FromU8Bool.from
+      (((((((((((((((((((((((((((((((((((((((((((s.jr_m1 || s.push_qq_m1) ||
+      s.push_qq_m2) || s.ld_nn_sp_m2) || s.ld_sp_hl_m0) || s.ld_nn_sp_m3) ||
+      s.retx_m3) || s.rst_t_m2) || s.int_entry_m6) || s.ldx_nn_a_m2) ||
+      s.ldx_a_nn_m2) || s.call_m1) || s.call_m2) || s.call_m4) ||
+      s.add_sp_e_m2) || s.res_b_hl_m1) || s.ld_xxx_a_m0) || s.ld_c_a_m0) ||
+      s.ld_n_a_m1) || s.ld_r_hl_m0) || s.dec_ss_m0) || s.inc_ss_m0) || 
+      s.jp_m1) || s.jp_m2) || s.ld_hl_n_m1) || s.pop_qq_m1) || s.add_sp_e_m1)
+      || s.ldhl_sp_e_m1) || s.set_b_hl_m1) || s.ld_a_n_m1) || s.ld_nn_sp_m1) ||
+      s.ld_hl_r_m0) || s.inc_or_dec_hl_m1) || s.ld_a_c_m0) || s.rst_t_m1) ||
+      s.int_entry_m5) || s.ret_or_reti_m0) || s.ret_cc_m1) || s.retx_m2) ||
+      s.ld_dd_nn_m1) || s.alu_a_hl_m0) || s.alu_a_n_m0) ||
+      s.cb_rxx_or_sxx_or_swap_or_res_m1) || s.ldx_m1))
+  let i3 ← i2 <<< 1#i32
+  let i4 ← lift (i1 ||| i3)
+  let i5 ←
+    lift (core.convert.num.FromU8Bool.from
+      ((((((((((((((((((((((((((((s.push_qq_m2 || s.ld_sp_hl_m0) ||
+      s.ld_nn_sp_m3) || s.retx_m3) || s.rst_t_m2) || s.int_entry_m6) ||
+      s.ldx_nn_a_m2) || s.call_m3) || s.call_m4) || s.res_b_hl_m1) ||
+      s.ld_xxx_a_m0) || s.ld_c_a_m0) || s.ld_n_a_m1) || s.ld_r_hl_m0) ||
+      s.dec_ss_m0) || s.inc_ss_m0) || s.jp_m2) || s.ld_hl_n_m1) ||
+      s.set_b_hl_m1) || s.ld_a_n_m1) || s.ld_hl_r_m0) || s.inc_or_dec_hl_m1) ||
+      s.ld_a_c_m0) || s.int_entry_m5) || s.int_entry_m4) || s.int_entry_m0) ||
+      s.alu_a_hl_m0) || s.alu_a_n_m0) || s.cb_rxx_or_sxx_or_swap_or_res_m1))
+  let i6 ← i5 <<< 2#i32
+  let i7 ← lift (i4 ||| i6)
+  let b ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 5#u32
+  let b1 ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 4#u32
+  let b2 ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 3#u32
+  let b3 ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 0#u32
+  let b4 ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 2#u32
+  let b5 ←
+    ceres_netlist.sm83.control.control.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      i.op 1#u32
+  ok
+    {
+      mreq :=
+        ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((
+          s.jr_m2
+          ||
+          s.ld_a_xxx_m1)
+          ||
+          s.aux_alu_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.ld_nn_sp_m3)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_nn_a_m2)
+          ||
+          s.ldx_a_nn_m2)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.jr_m0)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.ld_c_a_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_n_a_m1)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_a_n_m1)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.ld_a_c_m0)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.rst_t_m1)
+          ||
+          s.int_entry_m5)
+          ||
+          s.alu_a_r)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_r)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1),
+      mread :=
+        ((((((((((((((((((((((((((((((s.ldx_a_nn_m2
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.jr_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_a_n_m1)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.ld_a_c_m0)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1),
+      mwrite :=
+        (((((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          s.ld_nn_sp_m3)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.ldx_nn_a_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_c_a_m0)
+          ||
+          s.ld_n_a_m1)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.int_entry_m5)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1),
+      fetch :=
+        (((((((((((((((((((((((s.jr_m2
+          ||
+          s.ld_a_xxx_m1)
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1),
+      reg_gp_we_mask :=
+        ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1),
+      reg_pc_to_idu_en :=
+        (((((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.jr_m0)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.int_entry_m0)
+          ||
+          s.alu_a_r)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1),
+      reg_pch_to_db_en := ((s.call_m3 || s.rst_t_m1) || s.int_entry_m5),
+      reg_pcl_to_db_en := ((s.rst_t_m2 || s.int_entry_m6) || s.call_m4),
+      reg_wz_to_reg_pc_en := ((s.retx_m3 || s.call_m4) || s.jp_m2),
+      idu_inc :=
+        (((((((((((((((((((((((((((((((((((((((((((((((s.jr_m2
+          ||
+          s.ld_a_xxx_m1)
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.di_or_ei)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.jr_m0)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.alu_a_r)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          s.ld_hli_m0)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1),
+      idu_dec :=
+        ((((((((((s.push_qq_m1
+          ||
+          s.call_m2)
+          ||
+          s.call_m3)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.push_qq_m0)
+          ||
+          s.rst_t_m1)
+          ||
+          s.rst_t_m0)
+          ||
+          s.int_entry_m5)
+          ||
+          s.int_entry_m4)
+          ||
+          s.int_entry_m0)
+          ||
+          s.ld_hld_m0),
+      push_or_pop_exec :=
+        ((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.call_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.push_qq_m0)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.rst_t_m0)
+          ||
+          s.int_entry_m5)
+          ||
+          s.int_entry_m4)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2),
+      any_cc :=
+        (((s.jp_cc_nn_m1 || s.call_cc_nn_m1) || s.ret_cc_m0) || s.jr_cc_e_m0),
+      ld_nn_sp_exec := (s.ld_nn_sp_m2 || s.ld_nn_sp_m3),
+      ld_nn_sp_or_ldx_exec :=
+        (((s.ld_nn_sp_m2 || s.ld_nn_sp_m3) || s.ldx_nn_a_m2) || s.ldx_a_nn_m2),
+      ldx_nn_a_or_ld_xxx_a_exec := (s.ldx_nn_a_m2 || s.ld_xxx_a_m0),
+      ldx_a_nn_or_ld_a_xxx_exec := (s.ld_a_xxx_m1 || s.ldx_a_nn_m3),
+      ld_xxx_a_or_ld_a_xxx_m0 := (s.ld_xxx_a_m0 || s.ld_a_xxx_m0),
+      ld_n_a_or_ld_c_a_exec := (s.ld_c_a_m0 || s.ld_n_a_m1),
+      ld_n_a_or_ld_a_n_m1 := (s.ld_n_a_m1 || s.ld_a_n_m1),
+      ld_c_a_or_ld_a_c_m0 := (s.ld_c_a_m0 || s.ld_a_c_m0),
+      inc_or_dec_ss_m0 := (s.dec_ss_m0 || s.inc_ss_m0),
+      add_sp_e_or_ldhl_sp_e_m1 := (s.add_sp_e_m1 || s.ldhl_sp_e_m1),
+      add_sp_e_or_ldhl_sp_e_m2 := (s.add_sp_e_m2 || s.ldhl_sp_e_m2),
+      set_exec := (s.set_b_r_m0 || s.set_b_hl_m1),
+      res_exec := (s.res_b_r_m0 || s.res_b_hl_m1),
+      any_ind_hl_or_ld_sp_hl_or_jp_hl_exec :=
+        ((((((((((((s.ld_sp_hl_m0
+          ||
+          s.jp_hl)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1),
+      add_a_x_or_adc_a_x := (((i.exec_phase && (¬ b)) && (¬ b1)) && s.alu),
+      sub_or_sbc := (((i.exec_phase && (¬ b)) && b1) && s.alu),
+      cp := ((((i.exec_phase && b) && b1) && b2) && s.alu),
+      sub_or_sbc_or_cp :=
+        (i.exec_phase
+          &&
+          ((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          b1)
+          &&
+          s.alu)
+          ||
+          ((((i.exec_phase
+          &&
+          b)
+          &&
+          b1)
+          &&
+          b2)
+          &&
+          s.alu))),
+      add_or_adc_or_ldhl_exec :=
+        (i.exec_phase
+          &&
+          ((((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))
+          &&
+          s.alu)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1))),
+      or_or_set_exec :=
+        (i.exec_phase
+          &&
+          ((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (((b
+          &&
+          b1)
+          &&
+          (¬
+          b2))
+          &&
+          s.alu))),
+      rxx := (i.exec_phase && (s.rxxa || ((¬ b) && s.cb_rxx_or_sxx_or_swap))),
+      sxx_or_swap := ((i.exec_phase && b) && s.cb_rxx_or_sxx_or_swap),
+      rlx_or_slx :=
+        ((i.exec_phase
+          &&
+          (¬
+          b2))
+          &&
+          ((i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((¬
+          b1)
+          &&
+          ((i.exec_phase
+          &&
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))),
+      rrx_or_srx :=
+        ((i.exec_phase
+          &&
+          b2)
+          &&
+          ((i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((i.exec_phase
+          &&
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap))),
+      rlc :=
+        (((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          (¬
+          b2))
+          &&
+          (i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))),
+      rl :=
+        (((i.exec_phase
+          &&
+          b1)
+          &&
+          (¬
+          b2))
+          &&
+          (i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))),
+      rrc :=
+        (((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          b2)
+          &&
+          (i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))),
+      rr :=
+        (((i.exec_phase
+          &&
+          b1)
+          &&
+          b2)
+          &&
+          (i.exec_phase
+          &&
+          (s.rxxa
+          ||
+          ((¬
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)))),
+      sra_op :=
+        (((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          b2)
+          &&
+          ((i.exec_phase
+          &&
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)),
+      swap :=
+        (((i.exec_phase
+          &&
+          b1)
+          &&
+          (¬
+          b2))
+          &&
+          ((i.exec_phase
+          &&
+          b)
+          &&
+          s.cb_rxx_or_sxx_or_swap)),
+      daa_m0 := ((((i.exec_phase && b) && (¬ b1)) && (¬ b2)) && s.aux_alu_m0),
+      cpl_m0 := ((((i.exec_phase && b) && (¬ b1)) && b2) && s.aux_alu_m0),
+      scf_or_ccf_m0 := (((i.exec_phase && b) && b1) && s.aux_alu_m0),
+      rxxa_or_daa_or_cpl_m0 :=
+        ((i.exec_phase && s.aux_alu_m0) && ((¬ b) || (¬ b1))),
+      reti_m3 := (((i.exec_phase && b1) && b3) && s.retx_m3),
+      add_sp_e_m1_buf :=
+        ((i.exec_phase && (¬ b1)) && (s.add_sp_e_m1 || s.ldhl_sp_e_m1)),
+      add_sp_e_m2_buf :=
+        ((i.exec_phase && (¬ b1)) && (s.add_sp_e_m2 || s.ldhl_sp_e_m2)),
+      ldhl_sp_e_m1_buf :=
+        ((i.exec_phase && b1) && (s.add_sp_e_m1 || s.ldhl_sp_e_m1)),
+      ldhl_sp_e_m2_buf :=
+        ((i.exec_phase && b1) && (s.add_sp_e_m2 || s.ldhl_sp_e_m2)),
+      inc_or_dec_ss_or_ld_dd_nn_or_pop_qq_exec :=
+        (i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0))),
+      inc_or_dec_m_or_ld_or_halt :=
+        (i.exec_phase && ((s.ld_x_n || s.ld_or_halt) || s.inc_or_dec_m)),
+      alu_or_alu_cb_or_ld_or_halt :=
+        (i.exec_phase && ((s.alu || s.ld_or_halt) || i.table_cb)),
+      cb_rxx_or_sxx_or_swap_or_set_or_res_exec :=
+        (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)),
+      alu_add :=
+        (i.exec_phase
+          &&
+          (((((((i.exec_phase
+          &&
+          ((((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))
+          &&
+          s.alu)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          s.inc_or_dec_m)
+          ||
+          (i.exec_phase
+          &&
+          ((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          b1)
+          &&
+          s.alu)
+          ||
+          ((((i.exec_phase
+          &&
+          b)
+          &&
+          b1)
+          &&
+          b2)
+          &&
+          s.alu))))
+          ||
+          s.jr_m1)
+          ||
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2))
+          ||
+          ((((i.exec_phase
+          &&
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          (¬
+          b2))
+          &&
+          s.aux_alu_m0))
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1))),
+      alu_or :=
+        (i.exec_phase
+          &&
+          (((((((((i.exec_phase
+          &&
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          b2)
+          &&
+          s.aux_alu_m0)
+          ||
+          s.ld_x_n)
+          ||
+          (i.exec_phase
+          &&
+          ((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (((b
+          &&
+          b1)
+          &&
+          (¬
+          b2))
+          &&
+          s.alu))))
+          ||
+          s.ld_or_halt)
+          ||
+          s.ld_a_n)
+          ||
+          (s.ld_a_xxx_m1
+          ||
+          s.ldx_a_nn_m3))),
+      alu_xor := ((((i.exec_phase && b) && (¬ b1)) && b2) && s.alu),
+      alu_and :=
+        (((((i.exec_phase
+          &&
+          s.alu)
+          &&
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          (¬
+          b2))
+          ||
+          (i.exec_phase
+          &&
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))),
+      alu_inv_op2 :=
+        (i.exec_phase
+          &&
+          (((((((i.exec_phase
+          &&
+          b)
+          &&
+          b1)
+          &&
+          b2)
+          &&
+          s.alu)
+          ||
+          ((((i.exec_phase
+          &&
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          b2)
+          &&
+          s.aux_alu_m0))
+          ||
+          (((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          b1)
+          &&
+          s.alu))
+          ||
+          s.bit_op)),
+      alu_inv_cin :=
+        (i.exec_phase
+          &&
+          ((((((i.exec_phase
+          &&
+          b)
+          &&
+          b1)
+          &&
+          b2)
+          &&
+          s.alu)
+          ||
+          (((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          b1)
+          &&
+          s.alu))
+          ||
+          (s.inc_or_dec_m
+          &&
+          b3))),
+      flags_c_we :=
+        ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((((i.exec_phase
+          &&
+          ((((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))
+          &&
+          s.alu)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          s.alu)
+          ||
+          s.cb_rxx_or_sxx_or_swap)
+          ||
+          s.aux_alu_m0)
+          ||
+          ((s.pop_qq_m2
+          &&
+          b)
+          &&
+          b1))),
+      flags_znh_we :=
+        ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          ((s.inc_or_dec_m
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((((i.exec_phase
+          &&
+          ((((((i.exec_phase
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))
+          &&
+          s.alu)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          s.alu)
+          ||
+          s.cb_rxx_or_sxx_or_swap)
+          ||
+          s.aux_alu_m0)
+          ||
+          ((s.pop_qq_m2
+          &&
+          b)
+          &&
+          b1))))
+          ||
+          s.bit_op)),
+      reg_a_to_op2_en :=
+        (((i.exec_phase
+          &&
+          ((i.exec_phase
+          &&
+          s.aux_alu_m0)
+          &&
+          ((¬
+          b)
+          ||
+          (¬
+          b1))))
+          ||
+          ((((i.exec_phase
+          &&
+          s.push_qq_m1)
+          ||
+          ((i.exec_phase
+          &&
+          s.inc_or_dec_m)
+          &&
+          b2))
+          &&
+          b)
+          &&
+          b1))
+          ||
+          (i.exec_phase
+          &&
+          (((s.ldx_nn_a_m2
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          (s.ld_c_a_m0
+          ||
+          s.ld_n_a_m1))
+          ||
+          (((b4
+          &&
+          b5)
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))))),
+      reg_b_to_op2_en :=
+        (i.exec_phase
+          &&
+          (((((¬
+          b4)
+          &&
+          (¬
+          b5))
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          (((¬
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          ((s.add_hl_ss_m1
+          ||
+          s.push_qq_m1)
+          ||
+          (s.inc_or_dec_m
+          &&
+          (¬
+          b2)))))),
+      reg_c_to_op2_en :=
+        (i.exec_phase
+          &&
+          (((((¬
+          b4)
+          &&
+          (¬
+          b5))
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          (((¬
+          b)
+          &&
+          (¬
+          b1))
+          &&
+          ((s.add_hl_ss_m0
+          ||
+          s.push_qq_m2)
+          ||
+          (s.inc_or_dec_m
+          &&
+          b2))))),
+      reg_d_to_op2_en :=
+        (i.exec_phase
+          &&
+          (((((¬
+          b4)
+          &&
+          b5)
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          (((¬
+          b)
+          &&
+          b1)
+          &&
+          ((s.add_hl_ss_m1
+          ||
+          s.push_qq_m1)
+          ||
+          (s.inc_or_dec_m
+          &&
+          (¬
+          b2)))))),
+      reg_e_to_op2_en :=
+        (i.exec_phase
+          &&
+          (((((¬
+          b4)
+          &&
+          b5)
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          (((¬
+          b)
+          &&
+          b1)
+          &&
+          ((s.add_hl_ss_m0
+          ||
+          s.push_qq_m2)
+          ||
+          (s.inc_or_dec_m
+          &&
+          b2))))),
+      reg_h_to_op2_en :=
+        (i.exec_phase
+          &&
+          ((((b4
+          &&
+          (¬
+          b5))
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          ((b
+          &&
+          (¬
+          b1))
+          &&
+          ((s.add_hl_ss_m1
+          ||
+          s.push_qq_m1)
+          ||
+          (s.inc_or_dec_m
+          &&
+          (¬
+          b2)))))),
+      reg_l_to_op2_en :=
+        (i.exec_phase
+          &&
+          ((((b4
+          &&
+          (¬
+          b5))
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))
+          ||
+          ((b
+          &&
+          (¬
+          b1))
+          &&
+          ((s.add_hl_ss_m0
+          ||
+          s.push_qq_m2)
+          ||
+          (s.inc_or_dec_m
+          &&
+          b2))))),
+      reg_z_to_op2_en :=
+        ((i.exec_phase
+          &&
+          ((((s.ld_x_n
+          ||
+          (s.ld_a_xxx_m1
+          ||
+          s.ldx_a_nn_m3))
+          ||
+          s.ld_a_n)
+          ||
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1))
+          ||
+          (((b4
+          &&
+          b5)
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          ((s.alu
+          ||
+          s.ld_or_halt)
+          ||
+          i.table_cb)))))
+          ||
+          (i.exec_phase
+          &&
+          (s.jr_m1
+          ||
+          (((s.inc_or_dec_m
+          &&
+          b)
+          &&
+          b1)
+          &&
+          (¬
+          b2))))),
+      ff_to_op1_en := ((i.exec_phase && s.inc_or_dec_m) && b3),
+      reg_bc_to_idu_en :=
+        ((i.exec_phase
+          &&
+          (s.ld_c_a_m0
+          ||
+          s.ld_a_c_m0))
+          ||
+          ((((i.exec_phase
+          &&
+          (s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0))
+          ||
+          (i.exec_phase
+          &&
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))
+          &&
+          (¬
+          b1))
+          &&
+          (¬
+          b))),
+      reg_de_to_idu_en :=
+        ((((i.exec_phase
+          &&
+          (s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0))
+          ||
+          (i.exec_phase
+          &&
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))
+          &&
+          (¬
+          b))
+          &&
+          b1),
+      reg_hl_to_idu_en :=
+        ((i.exec_phase
+          &&
+          (((s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0)
+          &&
+          b)
+          ||
+          (((s.dec_ss_m0
+          ||
+          s.inc_ss_m0)
+          &&
+          (¬
+          b1))
+          &&
+          b)))
+          ||
+          (i.exec_phase
+          &&
+          ((((((((((((s.ld_sp_hl_m0
+          ||
+          s.jp_hl)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))),
+      reg_sp_to_idu_en :=
+        (i.exec_phase
+          &&
+          (((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.call_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.push_qq_m0)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.rst_t_m0)
+          ||
+          s.int_entry_m5)
+          ||
+          s.int_entry_m4)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          ((b
+          &&
+          b1)
+          &&
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))),
+      op2_to_db_en :=
+        ((i.data_phase
+          &&
+          (((((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          s.ld_nn_sp_m3)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.ldx_nn_a_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_c_a_m0)
+          ||
+          s.ld_n_a_m1)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.int_entry_m5)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((((s.push_qq_m2
+          ||
+          (s.ld_c_a_m0
+          ||
+          s.ld_n_a_m1))
+          ||
+          s.push_qq_m1)
+          ||
+          s.ld_x_n)
+          ||
+          (s.ldx_nn_a_m2
+          ||
+          s.ld_xxx_a_m0))
+          ||
+          s.ld_or_halt)),
+      alu_to_db_en :=
+        ((i.data_phase
+          &&
+          s.jr_m1)
+          ||
+          (i.data_phase
+          &&
+          ((((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1))
+          ||
+          ((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2)))
+          ||
+          ((((((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          s.ld_nn_sp_m3)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.ldx_nn_a_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.res_b_hl_m1)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_c_a_m0)
+          ||
+          s.ld_n_a_m1)
+          ||
+          s.ld_hl_n_m1)
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.int_entry_m5)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1)
+          &&
+          ((((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          s.inc_or_dec_m)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap))))),
+      reg_a_we :=
+        (((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((i.exec_phase
+          &&
+          s.aux_alu_m0)
+          &&
+          ((¬
+          b)
+          ||
+          (¬
+          b1)))
+          ||
+          (s.alu
+          &&
+          (((¬
+          b)
+          ||
+          (¬
+          b1))
+          ||
+          (¬
+          b2)))))
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          ((((s.ld_a_xxx_m1
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.ld_a_n)
+          ||
+          (((s.pop_qq_m2
+          ||
+          ((i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m))
+          &&
+          b2))
+          &&
+          b1)
+          &&
+          b))
+          ||
+          (((b4
+          &&
+          b5)
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))))),
+      reg_b_we :=
+        ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (¬
+          b4))
+          &&
+          (¬
+          b5))
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          &&
+          (¬
+          b2))
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))))
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))),
+      reg_c_we :=
+        ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (¬
+          b4))
+          &&
+          (¬
+          b5))
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          &&
+          b2)
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))))
+          &&
+          (¬
+          b))
+          &&
+          (¬
+          b1))),
+      reg_d_we :=
+        ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (¬
+          b4))
+          &&
+          b5)
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          &&
+          (¬
+          b2))
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))))
+          &&
+          (¬
+          b))
+          &&
+          b1)),
+      reg_e_we :=
+        ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (¬
+          b4))
+          &&
+          b5)
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))
+          ||
+          ((((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          &&
+          b2)
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))))
+          &&
+          (¬
+          b))
+          &&
+          b1)),
+      reg_h_we :=
+        ((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0))
+          &&
+          b)
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2))
+          ||
+          s.add_hl_ss_m1)
+          ||
+          ((((i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))
+          ||
+          ((i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m))
+          &&
+          (¬
+          b2)))
+          &&
+          (¬
+          b1))
+          &&
+          b))
+          ||
+          (((b4
+          &&
+          (¬
+          b5))
+          &&
+          (¬
+          b3))
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))))),
+      reg_l_we :=
+        ((((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0))
+          &&
+          b)
+          ||
+          ((i.data_phase
+          &&
+          ((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.push_qq_m1)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.push_qq_m2)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.ld_sp_hl_m0)
+          ||
+          s.jp_hl)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m4)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_xxx_a_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.dec_ss_m0)
+          ||
+          s.inc_ss_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m2)
+          ||
+          s.add_sp_e_m1)
+          ||
+          s.ldhl_sp_e_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_hl_r_m0)
+          ||
+          s.inc_or_dec_hl_m1)
+          ||
+          s.alu_a_r)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.cb_rxx_or_sxx_or_swap_or_res_m1))
+          &&
+          (((s.add_hl_ss_m0
+          ||
+          ((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          ((((i.exec_phase
+          &&
+          ((s.pop_qq_m2
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))
+          ||
+          ((i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m))
+          &&
+          b2))
+          &&
+          (¬
+          b1))
+          &&
+          b))
+          ||
+          (((b4
+          &&
+          (¬
+          b5))
+          &&
+          b3)
+          &&
+          (i.exec_phase
+          &&
+          (((s.set_b_r_m0
+          ||
+          s.set_b_hl_m1)
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          s.cb_rxx_or_sxx_or_swap)))))),
+      dec3_y56 :=
+        (i.exec_phase
+          &&
+          ((s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0))),
+      dec3_y58 :=
+        (i.exec_phase
+          &&
+          (((((((((((s.alu
+          ||
+          ((i.exec_phase
+          &&
+          s.aux_alu_m0)
+          &&
+          ((¬
+          b)
+          ||
+          (¬
+          b1))))
+          ||
+          (s.set_b_r_m0
+          ||
+          s.set_b_hl_m1))
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.ld_a_n)
+          ||
+          (s.ld_a_xxx_m1
+          ||
+          s.ldx_a_nn_m3))
+          ||
+          ((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          ((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2)))
+          ||
+          s.cb_rxx_or_sxx_or_swap)),
+      reg_wz_to_reg_gp_en := (i.data_phase && (s.pop_qq_m2 || s.ld_dd_nn_m2)),
+      reg_w_we :=
+        (i.exec_phase
+          &&
+          (((s.jr_m1
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          ((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2)))
+          ||
+          (((((((((((((((((((((((((((((((s.ldx_a_nn_m2
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.jr_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_a_n_m1)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.ld_a_c_m0)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1)
+          &&
+          i.sel_reg_w))),
+      reg_z_we :=
+        (i.exec_phase
+          &&
+          ((((s.jr_m1
+          ||
+          (s.ld_n_a_m1
+          ||
+          s.ld_a_n_m1))
+          ||
+          s.ld_nn_sp_m2)
+          ||
+          ((i.exec_phase
+          &&
+          (¬
+          b1))
+          &&
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          (((((((((((((((((((((((((((((((s.ldx_a_nn_m2
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.jr_m0)
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_hl_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.res_or_set_b_hl_m0)
+          ||
+          s.ld_a_n_m1)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.inc_or_dec_hl_m0)
+          ||
+          s.ld_a_c_m0)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.alu_a_hl_m0)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_hl_m0)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1)
+          &&
+          i.sel_reg_z))),
+      reg_sp_we :=
+        (i.exec_phase
+          &&
+          ((i.exec_phase
+          &&
+          ((s.ld_sp_hl_m0
+          ||
+          ((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.call_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.push_qq_m0)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.rst_t_m0)
+          ||
+          s.int_entry_m5)
+          ||
+          s.int_entry_m4)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2))
+          ||
+          ((b
+          &&
+          b1)
+          &&
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0))))
+          ||
+          (i.exec_phase
+          &&
+          (s.add_sp_e_m3
+          ||
+          ((b
+          &&
+          b1)
+          &&
+          s.ld_dd_nn_m2))))),
+      idu_to_reg_sp_en :=
+        (i.exec_phase
+          &&
+          ((s.ld_sp_hl_m0
+          ||
+          ((((((((((((((((s.push_qq_m1
+          ||
+          s.push_qq_m2)
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)
+          ||
+          s.call_m2)
+          ||
+          s.call_m3)
+          ||
+          s.call_m4)
+          ||
+          s.push_qq_m0)
+          ||
+          s.pop_qq_m0)
+          ||
+          s.pop_qq_m1)
+          ||
+          s.rst_t_m1)
+          ||
+          s.rst_t_m0)
+          ||
+          s.int_entry_m5)
+          ||
+          s.int_entry_m4)
+          ||
+          s.ret_or_reti_m0)
+          ||
+          s.ret_cc_m1)
+          ||
+          s.retx_m2))
+          ||
+          ((b
+          &&
+          b1)
+          &&
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))),
+      reg_wz_to_reg_sp_en :=
+        (i.exec_phase && (s.add_sp_e_m3 || ((b && b1) && s.ld_dd_nn_m2))),
+      reg_pc_we :=
+        (i.exec_phase
+          &&
+          ((((i.exec_phase
+          &&
+          ((s.jr_m2
+          ||
+          (((((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.jr_m0)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.int_entry_m0)
+          ||
+          s.alu_a_r)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1))
+          ||
+          s.jp_hl))
+          ||
+          ((s.retx_m3
+          ||
+          s.call_m4)
+          ||
+          s.jp_m2))
+          ||
+          s.rst_t_m2)
+          ||
+          s.int_entry_m6)),
+      idu_to_reg_pc_en :=
+        (i.exec_phase
+          &&
+          ((s.jr_m2
+          ||
+          (((((((((((((((((((((((((((((((((((((((s.ld_a_xxx_m1
+          ||
+          s.aux_alu_m0)
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.pop_qq_m2)
+          ||
+          s.add_sp_e_m3)
+          ||
+          s.ld_dd_nn_m2)
+          ||
+          s.di_or_ei)
+          ||
+          s.halt)
+          ||
+          s.nop_or_stop)
+          ||
+          s.cb_prefix)
+          ||
+          s.ldx_a_nn_m3)
+          ||
+          s.call_m0)
+          ||
+          s.call_m1)
+          ||
+          s.ld_x_n_m0)
+          ||
+          s.ld_r_n_m2)
+          ||
+          s.m6)
+          ||
+          s.m7)
+          ||
+          s.jr_m0)
+          ||
+          s.ldhl_sp_e_m2)
+          ||
+          s.res_b_r_m0)
+          ||
+          s.ld_n_a_m0)
+          ||
+          s.ld_r_r_m0)
+          ||
+          s.jp_m0)
+          ||
+          s.jp_m1)
+          ||
+          s.set_b_r_m0)
+          ||
+          s.ld_nn_sp_m0)
+          ||
+          s.add_sp_e_m0)
+          ||
+          s.ldhl_sp_e_m0)
+          ||
+          s.ld_nn_sp_m1)
+          ||
+          s.ld_a_n_m0)
+          ||
+          s.int_entry_m0)
+          ||
+          s.alu_a_r)
+          ||
+          s.ld_dd_nn_m0)
+          ||
+          s.ld_dd_nn_m1)
+          ||
+          s.inc_or_dec_r)
+          ||
+          s.alu_a_n_m0)
+          ||
+          s.cb_r)
+          ||
+          s.bit_b_hl_m1)
+          ||
+          s.ldx_m0)
+          ||
+          s.ldx_m1))
+          ||
+          s.jp_hl)),
+      next_mcyc := i7,
+      ff_to_op2_en := (i.z7_delayed && (s.add_sp_e_m2 || s.ldhl_sp_e_m2)),
+      flags_to_op2_en := ((b1 && s.push_qq_m2) && b),
+      ld_nn_sp_or_jr_exec := (s.ld_nn_sp_m2 || s.jr_m1),
+      idu_to_reg_gp_en :=
+        ((i.exec_phase
+          &&
+          ((s.ld_xxx_a_m0
+          ||
+          s.ld_a_xxx_m0)
+          ||
+          (s.dec_ss_m0
+          ||
+          s.inc_ss_m0)))
+          &&
+          i.write_phase),
+      alu_to_reg_gp_en :=
+        ((i.exec_phase
+          &&
+          (((((((((((s.alu
+          ||
+          ((i.exec_phase
+          &&
+          s.aux_alu_m0)
+          &&
+          ((¬
+          b)
+          ||
+          (¬
+          b1))))
+          ||
+          (s.set_b_r_m0
+          ||
+          s.set_b_hl_m1))
+          ||
+          (s.res_b_r_m0
+          ||
+          s.res_b_hl_m1))
+          ||
+          (i.exec_phase
+          &&
+          ((s.ld_x_n
+          ||
+          s.ld_or_halt)
+          ||
+          s.inc_or_dec_m)))
+          ||
+          s.add_hl_ss_m1)
+          ||
+          s.add_hl_ss_m0)
+          ||
+          s.ld_a_n)
+          ||
+          (s.ld_a_xxx_m1
+          ||
+          s.ldx_a_nn_m3))
+          ||
+          ((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m1
+          ||
+          s.ldhl_sp_e_m1)))
+          ||
+          ((i.exec_phase
+          &&
+          b1)
+          &&
+          (s.add_sp_e_m2
+          ||
+          s.ldhl_sp_e_m2)))
+          ||
+          s.cb_rxx_or_sxx_or_swap))
+          &&
+          i.data_phase),
+      stop := (s.nop_or_stop && b1)
+    }
+
+/-- [ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Pattern}::matches]:
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 36:4-36:44
+    Name pattern: [ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Pattern}::matches] -/
+@[rust_fun
+  "ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Pattern}::matches"]
+def ceres_netlist.sm83.decoder.Pattern.matches
+  (self : ceres_netlist.sm83.decoder.Pattern) (bits : Std.U8) :
+  Result Bool
+  := do
+  let i ← lift (bits &&& self.mask)
+  ok (i = self.value)
+
+/-- [ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Line}::matches]:
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 73:4-73:45
+    Name pattern: [ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Line}::matches] -/
+@[rust_fun
+  "ceres_netlist::sm83::decoder::{ceres_netlist::sm83::decoder::Line}::matches"]
+def ceres_netlist.sm83.decoder.Line.matches
+  (self : ceres_netlist.sm83.decoder.Line)
+  (i : ceres_netlist.sm83.decoder.Inputs) :
+  Result Bool
+  := do
+  let i1 ← lift (UScalar.cast_fromBool .U8 i.cb)
+  let b ← ceres_netlist.sm83.decoder.Pattern.matches self.cb i1
+  let i2 ← lift (UScalar.cast_fromBool .U8 i.int)
+  let b1 ← ceres_netlist.sm83.decoder.Pattern.matches self.int i2
+  let b2 ← ceres_netlist.sm83.decoder.Pattern.matches self.m i.m
+  let b3 ← ceres_netlist.sm83.decoder.Pattern.matches self.op i.op
+  ok ((((i.exec && b) && b1) && b2) && b3)
+
+/-- [ceres_netlist::sm83::decoder::{impl core::cmp::PartialEq<ceres_netlist::sm83::decoder::Steps> for ceres_netlist::sm83::decoder::Steps}::eq]:
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 83:22-83:31
+    Name pattern: [ceres_netlist::sm83::decoder::{core::cmp::PartialEq<ceres_netlist::sm83::decoder::Steps, ceres_netlist::sm83::decoder::Steps>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::decoder::{core::cmp::PartialEq<ceres_netlist::sm83::decoder::Steps, ceres_netlist::sm83::decoder::Steps>}::eq"]
+def ceres_netlist.sm83.decoder.Steps.Insts.CoreCmpPartialEqSteps.eq
+  (self : ceres_netlist.sm83.decoder.Steps)
+  (other : ceres_netlist.sm83.decoder.Steps) :
+  Result Bool
+  := do
+  if self.nop_or_stop = other.nop_or_stop
+  then
+    if self.halt = other.halt
+    then
+      if self.di_or_ei = other.di_or_ei
+      then
+        if self.cb_prefix = other.cb_prefix
+        then
+          if self.alu = other.alu
+          then
+            if self.alu_a_r = other.alu_a_r
+            then
+              if self.alu_a_hl_m0 = other.alu_a_hl_m0
+              then
+                if self.alu_a_n_m0 = other.alu_a_n_m0
+                then
+                  if self.rxxa = other.rxxa
+                  then
+                    if self.aux_alu_m0 = other.aux_alu_m0
+                    then
+                      if self.inc_or_dec_m = other.inc_or_dec_m
+                      then
+                        if self.inc_or_dec_r = other.inc_or_dec_r
+                        then
+                          if self.inc_or_dec_hl_m0 = other.inc_or_dec_hl_m0
+                          then
+                            if self.inc_or_dec_hl_m1 = other.inc_or_dec_hl_m1
+                            then
+                              if self.inc_ss_m0 = other.inc_ss_m0
+                              then
+                                if self.dec_ss_m0 = other.dec_ss_m0
+                                then
+                                  if self.add_hl_ss_m0 = other.add_hl_ss_m0
+                                  then
+                                    if self.add_hl_ss_m1 = other.add_hl_ss_m1
+                                    then
+                                      if self.ld_dd_nn_m0 = other.ld_dd_nn_m0
+                                      then
+                                        if self.ld_dd_nn_m1 = other.ld_dd_nn_m1
+                                        then
+                                          if self.ld_dd_nn_m2 =
+                                            other.ld_dd_nn_m2
+                                          then
+                                            if self.ld_sp_hl_m0 =
+                                              other.ld_sp_hl_m0
+                                            then
+                                              if self.add_sp_e_m0 =
+                                                other.add_sp_e_m0
+                                              then
+                                                if self.add_sp_e_m1 =
+                                                  other.add_sp_e_m1
+                                                then
+                                                  if self.add_sp_e_m2 =
+                                                    other.add_sp_e_m2
+                                                  then
+                                                    if self.add_sp_e_m3 =
+                                                      other.add_sp_e_m3
+                                                    then
+                                                      if self.ldhl_sp_e_m0 =
+                                                        other.ldhl_sp_e_m0
+                                                      then
+                                                        if self.ldhl_sp_e_m1 =
+                                                          other.ldhl_sp_e_m1
+                                                        then
+                                                          if self.ldhl_sp_e_m2
+                                                            =
+                                                            other.ldhl_sp_e_m2
+                                                          then
+                                                            if self.ld_or_halt
+                                                              =
+                                                              other.ld_or_halt
+                                                            then
+                                                              if self.ld_r_r_m0
+                                                                =
+                                                                other.ld_r_r_m0
+                                                              then
+                                                                if
+                                                                  self.ld_r_hl_m0
+                                                                  =
+                                                                  other.ld_r_hl_m0
+                                                                then
+                                                                  if
+                                                                    self.ld_hl_r_m0
+                                                                    =
+                                                                    other.ld_hl_r_m0
+                                                                  then
+                                                                    if
+                                                                    self.ld_x_n
+                                                                    =
+                                                                    other.ld_x_n
+                                                                    then
+                                                                    if
+                                                                    self.ld_x_n_m0
+                                                                    =
+                                                                    other.ld_x_n_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_r_n_m2
+                                                                    =
+                                                                    other.ld_r_n_m2
+                                                                    then
+                                                                    if
+                                                                    self.ld_hl_n_m1
+                                                                    =
+                                                                    other.ld_hl_n_m1
+                                                                    then
+                                                                    if
+                                                                    self.ld_xxx_a_m0
+                                                                    =
+                                                                    other.ld_xxx_a_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_xxx_m0
+                                                                    =
+                                                                    other.ld_a_xxx_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_xxx_m1
+                                                                    =
+                                                                    other.ld_a_xxx_m1
+                                                                    then
+                                                                    if
+                                                                    self.ld_hli_m0
+                                                                    =
+                                                                    other.ld_hli_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_hld_m0
+                                                                    =
+                                                                    other.ld_hld_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_n
+                                                                    =
+                                                                    other.ld_a_n
+                                                                    then
+                                                                    if
+                                                                    self.ld_n_a_m0
+                                                                    =
+                                                                    other.ld_n_a_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_n_a_m1
+                                                                    =
+                                                                    other.ld_n_a_m1
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_n_m0
+                                                                    =
+                                                                    other.ld_a_n_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_n_m1
+                                                                    =
+                                                                    other.ld_a_n_m1
+                                                                    then
+                                                                    if
+                                                                    self.ld_c_a_m0
+                                                                    =
+                                                                    other.ld_c_a_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_a_c_m0
+                                                                    =
+                                                                    other.ld_a_c_m0
+                                                                    then
+                                                                    if
+                                                                    self.ldx_m0
+                                                                    =
+                                                                    other.ldx_m0
+                                                                    then
+                                                                    if
+                                                                    self.ldx_m1
+                                                                    =
+                                                                    other.ldx_m1
+                                                                    then
+                                                                    if
+                                                                    self.ldx_nn_a_m2
+                                                                    =
+                                                                    other.ldx_nn_a_m2
+                                                                    then
+                                                                    if
+                                                                    self.ldx_a_nn_m2
+                                                                    =
+                                                                    other.ldx_a_nn_m2
+                                                                    then
+                                                                    if
+                                                                    self.ldx_a_nn_m3
+                                                                    =
+                                                                    other.ldx_a_nn_m3
+                                                                    then
+                                                                    if
+                                                                    self.ld_nn_sp_m0
+                                                                    =
+                                                                    other.ld_nn_sp_m0
+                                                                    then
+                                                                    if
+                                                                    self.ld_nn_sp_m1
+                                                                    =
+                                                                    other.ld_nn_sp_m1
+                                                                    then
+                                                                    if
+                                                                    self.ld_nn_sp_m2
+                                                                    =
+                                                                    other.ld_nn_sp_m2
+                                                                    then
+                                                                    if
+                                                                    self.ld_nn_sp_m3
+                                                                    =
+                                                                    other.ld_nn_sp_m3
+                                                                    then
+                                                                    if
+                                                                    self.push_qq_m0
+                                                                    =
+                                                                    other.push_qq_m0
+                                                                    then
+                                                                    if
+                                                                    self.push_qq_m1
+                                                                    =
+                                                                    other.push_qq_m1
+                                                                    then
+                                                                    if
+                                                                    self.push_qq_m2
+                                                                    =
+                                                                    other.push_qq_m2
+                                                                    then
+                                                                    if
+                                                                    self.pop_qq_m0
+                                                                    =
+                                                                    other.pop_qq_m0
+                                                                    then
+                                                                    if
+                                                                    self.pop_qq_m1
+                                                                    =
+                                                                    other.pop_qq_m1
+                                                                    then
+                                                                    if
+                                                                    self.pop_qq_m2
+                                                                    =
+                                                                    other.pop_qq_m2
+                                                                    then
+                                                                    if
+                                                                    self.jr_cc_e_m0
+                                                                    =
+                                                                    other.jr_cc_e_m0
+                                                                    then
+                                                                    if
+                                                                    self.jr_m0
+                                                                    =
+                                                                    other.jr_m0
+                                                                    then
+                                                                    if
+                                                                    self.jr_m1
+                                                                    =
+                                                                    other.jr_m1
+                                                                    then
+                                                                    if
+                                                                    self.jr_m2
+                                                                    =
+                                                                    other.jr_m2
+                                                                    then
+                                                                    if
+                                                                    self.jp_cc_nn_m1
+                                                                    =
+                                                                    other.jp_cc_nn_m1
+                                                                    then
+                                                                    if
+                                                                    self.jp_m0
+                                                                    =
+                                                                    other.jp_m0
+                                                                    then
+                                                                    if
+                                                                    self.jp_m1
+                                                                    =
+                                                                    other.jp_m1
+                                                                    then
+                                                                    if
+                                                                    self.jp_m2
+                                                                    =
+                                                                    other.jp_m2
+                                                                    then
+                                                                    if
+                                                                    self.jp_hl
+                                                                    =
+                                                                    other.jp_hl
+                                                                    then
+                                                                    if
+                                                                    self.call_cc_nn_m1
+                                                                    =
+                                                                    other.call_cc_nn_m1
+                                                                    then
+                                                                    if
+                                                                    self.call_m0
+                                                                    =
+                                                                    other.call_m0
+                                                                    then
+                                                                    if
+                                                                    self.call_m1
+                                                                    =
+                                                                    other.call_m1
+                                                                    then
+                                                                    if
+                                                                    self.call_m2
+                                                                    =
+                                                                    other.call_m2
+                                                                    then
+                                                                    if
+                                                                    self.call_m3
+                                                                    =
+                                                                    other.call_m3
+                                                                    then
+                                                                    if
+                                                                    self.call_m4
+                                                                    =
+                                                                    other.call_m4
+                                                                    then
+                                                                    if
+                                                                    self.ret_cc_m0
+                                                                    =
+                                                                    other.ret_cc_m0
+                                                                    then
+                                                                    if
+                                                                    self.ret_cc_m1
+                                                                    =
+                                                                    other.ret_cc_m1
+                                                                    then
+                                                                    if
+                                                                    self.ret_or_reti_m0
+                                                                    =
+                                                                    other.ret_or_reti_m0
+                                                                    then
+                                                                    if
+                                                                    self.retx_m2
+                                                                    =
+                                                                    other.retx_m2
+                                                                    then
+                                                                    if
+                                                                    self.retx_m3
+                                                                    =
+                                                                    other.retx_m3
+                                                                    then
+                                                                    if
+                                                                    self.rst_t_m0
+                                                                    =
+                                                                    other.rst_t_m0
+                                                                    then
+                                                                    if
+                                                                    self.rst_t_m1
+                                                                    =
+                                                                    other.rst_t_m1
+                                                                    then
+                                                                    if
+                                                                    self.rst_t_m2
+                                                                    =
+                                                                    other.rst_t_m2
+                                                                    then
+                                                                    if
+                                                                    self.cb_r =
+                                                                    other.cb_r
+                                                                    then
+                                                                    if
+                                                                    self.cb_hl_m0
+                                                                    =
+                                                                    other.cb_hl_m0
+                                                                    then
+                                                                    if
+                                                                    self.cb_rxx_or_sxx_or_swap
+                                                                    =
+                                                                    other.cb_rxx_or_sxx_or_swap
+                                                                    then
+                                                                    if
+                                                                    self.bit_op
+                                                                    =
+                                                                    other.bit_op
+                                                                    then
+                                                                    if
+                                                                    self.bit_b_hl_m1
+                                                                    =
+                                                                    other.bit_b_hl_m1
+                                                                    then
+                                                                    if
+                                                                    self.cb_rxx_or_sxx_or_swap_or_res_m1
+                                                                    =
+                                                                    other.cb_rxx_or_sxx_or_swap_or_res_m1
+                                                                    then
+                                                                    if
+                                                                    self.res_b_r_m0
+                                                                    =
+                                                                    other.res_b_r_m0
+                                                                    then
+                                                                    if
+                                                                    self.res_b_hl_m1
+                                                                    =
+                                                                    other.res_b_hl_m1
+                                                                    then
+                                                                    if
+                                                                    self.set_b_r_m0
+                                                                    =
+                                                                    other.set_b_r_m0
+                                                                    then
+                                                                    if
+                                                                    self.set_b_hl_m1
+                                                                    =
+                                                                    other.set_b_hl_m1
+                                                                    then
+                                                                    if
+                                                                    self.res_or_set_b_hl_m0
+                                                                    =
+                                                                    other.res_or_set_b_hl_m0
+                                                                    then
+                                                                    if
+                                                                    self.int_entry_m0
+                                                                    =
+                                                                    other.int_entry_m0
+                                                                    then
+                                                                    if
+                                                                    self.int_entry_m4
+                                                                    =
+                                                                    other.int_entry_m4
+                                                                    then
+                                                                    if
+                                                                    self.int_entry_m5
+                                                                    =
+                                                                    other.int_entry_m5
+                                                                    then
+                                                                    if
+                                                                    self.int_entry_m6
+                                                                    =
+                                                                    other.int_entry_m6
+                                                                    then
+                                                                    if 
+                                                                    self.m6 =
+                                                                    other.m6
+                                                                    then
+                                                                    ok (
+                                                                    self.m7 =
+                                                                    other.m7)
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                    else
+                                                                    ok false
+                                                                  else ok false
+                                                                else ok false
+                                                              else ok false
+                                                            else ok false
+                                                          else ok false
+                                                        else ok false
+                                                      else ok false
+                                                    else ok false
+                                                  else ok false
+                                                else ok false
+                                              else ok false
+                                            else ok false
+                                          else ok false
+                                        else ok false
+                                      else ok false
+                                    else ok false
+                                  else ok false
+                                else ok false
+                              else ok false
+                            else ok false
+                          else ok false
+                        else ok false
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::decoder::decode]:
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 196:0-196:76
+    Name pattern: [ceres_netlist::sm83::decoder::decode]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::decoder::decode"]
+def ceres_netlist.sm83.decoder.decode
+  (op : Std.U8) (m : Std.U8) (cb : Bool) (int : Bool) (exec : Bool) :
+  Result ceres_netlist.sm83.decoder.Steps
+  := do
+  let b ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 239#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b1 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 118#u8 }
+      } { op, m, cb, int, exec }
+  let b2 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 247#u8, value := 243#u8 }
+      } { op, m, cb, int, exec }
+  let b3 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 203#u8 }
+      } { op, m, cb, int, exec }
+  let b4 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 128#u8 }
+      } { op, m, cb, int, exec }
+  let b5 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 198#u8 }
+      } { op, m, cb, int, exec }
+  let b6 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 128#u8 }
+      } { op, m, cb, int, exec }
+  let b7 ←
+    ceres_netlist.sm83.decoder.Pattern.matches { mask := 7#u8, value := 6#u8 }
+      op
+  let b8 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 134#u8 }
+      } { op, m, cb, int, exec }
+  let b9 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 198#u8 }
+      } { op, m, cb, int, exec }
+  let b10 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 231#u8, value := 7#u8 }
+      } { op, m, cb, int, exec }
+  let b11 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 7#u8 }
+      } { op, m, cb, int, exec }
+  let b12 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 198#u8, value := 4#u8 }
+      } { op, m, cb, int, exec }
+  let b13 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 198#u8, value := 4#u8 }
+      } { op, m, cb, int, exec }
+  let b14 ←
+    ceres_netlist.sm83.decoder.Pattern.matches
+      { mask := 254#u8, value := 52#u8 } op
+  let b15 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 254#u8, value := 52#u8 }
+      } { op, m, cb, int, exec }
+  let b16 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 254#u8, value := 52#u8 }
+      } { op, m, cb, int, exec }
+  let b17 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 3#u8 }
+      } { op, m, cb, int, exec }
+  let b18 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 11#u8 }
+      } { op, m, cb, int, exec }
+  let b19 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 1#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 9#u8 }
+      } { op, m, cb, int, exec }
+  let b20 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 207#u8, value := 9#u8 }
+      } { op, m, cb, int, exec }
+  let b21 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 1#u8 }
+      } { op, m, cb, int, exec }
+  let b22 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 207#u8, value := 1#u8 }
+      } { op, m, cb, int, exec }
+  let b23 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 207#u8, value := 1#u8 }
+      } { op, m, cb, int, exec }
+  let b24 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 249#u8 }
+      } { op, m, cb, int, exec }
+  let b25 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 232#u8 }
+      } { op, m, cb, int, exec }
+  let b26 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 232#u8 }
+      } { op, m, cb, int, exec }
+  let b27 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 232#u8 }
+      } { op, m, cb, int, exec }
+  let b28 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 255#u8, value := 232#u8 }
+      } { op, m, cb, int, exec }
+  let b29 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 248#u8 }
+      } { op, m, cb, int, exec }
+  let b30 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 248#u8 }
+      } { op, m, cb, int, exec }
+  let b31 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 248#u8 }
+      } { op, m, cb, int, exec }
+  let b32 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 64#u8 }
+      } { op, m, cb, int, exec }
+  let b33 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 64#u8 }
+      } { op, m, cb, int, exec }
+  let b34 ←
+    ceres_netlist.sm83.decoder.Pattern.matches
+      { mask := 248#u8, value := 112#u8 } op
+  let b35 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 70#u8 }
+      } { op, m, cb, int, exec }
+  let b36 ←
+    ceres_netlist.sm83.decoder.Pattern.matches
+      { mask := 255#u8, value := 118#u8 } op
+  let b37 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 248#u8, value := 112#u8 }
+      } { op, m, cb, int, exec }
+  let b38 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 6#u8 }
+      } { op, m, cb, int, exec }
+  let b39 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 6#u8 }
+      } { op, m, cb, int, exec }
+  let b40 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 199#u8, value := 6#u8 }
+      } { op, m, cb, int, exec }
+  let b41 ←
+    ceres_netlist.sm83.decoder.Pattern.matches
+      { mask := 255#u8, value := 54#u8 } op
+  let b42 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 54#u8 }
+      } { op, m, cb, int, exec }
+  let b43 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 2#u8 }
+      } { op, m, cb, int, exec }
+  let b44 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 10#u8 }
+      } { op, m, cb, int, exec }
+  let b45 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 207#u8, value := 10#u8 }
+      } { op, m, cb, int, exec }
+  let b46 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 247#u8, value := 34#u8 }
+      } { op, m, cb, int, exec }
+  let b47 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 247#u8, value := 50#u8 }
+      } { op, m, cb, int, exec }
+  let b48 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 253#u8, value := 240#u8 }
+      } { op, m, cb, int, exec }
+  let b49 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 224#u8 }
+      } { op, m, cb, int, exec }
+  let b50 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 224#u8 }
+      } { op, m, cb, int, exec }
+  let b51 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 240#u8 }
+      } { op, m, cb, int, exec }
+  let b52 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 240#u8 }
+      } { op, m, cb, int, exec }
+  let b53 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 226#u8 }
+      } { op, m, cb, int, exec }
+  let b54 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 242#u8 }
+      } { op, m, cb, int, exec }
+  let b55 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 239#u8, value := 234#u8 }
+      } { op, m, cb, int, exec }
+  let b56 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 1#u8 },
+        op := { mask := 239#u8, value := 234#u8 }
+      } { op, m, cb, int, exec }
+  let b57 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 234#u8 }
+      } { op, m, cb, int, exec }
+  let b58 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 250#u8 }
+      } { op, m, cb, int, exec }
+  let b59 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 255#u8, value := 250#u8 }
+      } { op, m, cb, int, exec }
+  let b60 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 8#u8 }
+      } { op, m, cb, int, exec }
+  let b61 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 8#u8 }
+      } { op, m, cb, int, exec }
+  let b62 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 8#u8 }
+      } { op, m, cb, int, exec }
+  let b63 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 255#u8, value := 8#u8 }
+      } { op, m, cb, int, exec }
+  let b64 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 197#u8 }
+      } { op, m, cb, int, exec }
+  let b65 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 207#u8, value := 197#u8 }
+      } { op, m, cb, int, exec }
+  let b66 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 207#u8, value := 197#u8 }
+      } { op, m, cb, int, exec }
+  let b67 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 207#u8, value := 193#u8 }
+      } { op, m, cb, int, exec }
+  let b68 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 207#u8, value := 193#u8 }
+      } { op, m, cb, int, exec }
+  let b69 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 207#u8, value := 193#u8 }
+      } { op, m, cb, int, exec }
+  let b70 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 231#u8, value := 32#u8 }
+      } { op, m, cb, int, exec }
+  let b71 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 24#u8 }
+      } { op, m, cb, int, exec }
+  let b72 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 231#u8, value := 32#u8 }
+      } { op, m, cb, int, exec }
+  let b73 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 24#u8 }
+      } { op, m, cb, int, exec }
+  let b74 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 231#u8, value := 32#u8 }
+      } { op, m, cb, int, exec }
+  let b75 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 24#u8 }
+      } { op, m, cb, int, exec }
+  let b76 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 231#u8, value := 194#u8 }
+      } { op, m, cb, int, exec }
+  let b77 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 231#u8, value := 194#u8 }
+      } { op, m, cb, int, exec }
+  let b78 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 195#u8 }
+      } { op, m, cb, int, exec }
+  let b79 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 195#u8 }
+      } { op, m, cb, int, exec }
+  let b80 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 231#u8, value := 194#u8 }
+      } { op, m, cb, int, exec }
+  let b81 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 195#u8 }
+      } { op, m, cb, int, exec }
+  let b82 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 233#u8 }
+      } { op, m, cb, int, exec }
+  let b83 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b84 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b85 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 255#u8, value := 205#u8 }
+      } { op, m, cb, int, exec }
+  let b86 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 1#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b87 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 1#u8 },
+        op := { mask := 255#u8, value := 205#u8 }
+      } { op, m, cb, int, exec }
+  let b88 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b89 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 255#u8, value := 205#u8 }
+      } { op, m, cb, int, exec }
+  let b90 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b91 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 255#u8, value := 205#u8 }
+      } { op, m, cb, int, exec }
+  let b92 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 4#u8 },
+        op := { mask := 231#u8, value := 196#u8 }
+      } { op, m, cb, int, exec }
+  let b93 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 4#u8 },
+        op := { mask := 255#u8, value := 205#u8 }
+      } { op, m, cb, int, exec }
+  let b94 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 231#u8, value := 192#u8 }
+      } { op, m, cb, int, exec }
+  let b95 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 231#u8, value := 192#u8 }
+      } { op, m, cb, int, exec }
+  let b96 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 239#u8, value := 201#u8 }
+      } { op, m, cb, int, exec }
+  let b97 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 231#u8, value := 192#u8 }
+      } { op, m, cb, int, exec }
+  let b98 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 2#u8 },
+        op := { mask := 239#u8, value := 201#u8 }
+      } { op, m, cb, int, exec }
+  let b99 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 231#u8, value := 192#u8 }
+      } { op, m, cb, int, exec }
+  let b100 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 3#u8 },
+        op := { mask := 239#u8, value := 201#u8 }
+      } { op, m, cb, int, exec }
+  let b101 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 199#u8, value := 199#u8 }
+      } { op, m, cb, int, exec }
+  let b102 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 199#u8, value := 199#u8 }
+      } { op, m, cb, int, exec }
+  let b103 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 2#u8 },
+        op := { mask := 199#u8, value := 199#u8 }
+      } { op, m, cb, int, exec }
+  let b104 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 4#u8, value := 0#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b105 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 7#u8, value := 6#u8 }
+      } { op, m, cb, int, exec }
+  let b106 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b107 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 0#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 64#u8 }
+      } { op, m, cb, int, exec }
+  let b108 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 199#u8, value := 70#u8 }
+      } { op, m, cb, int, exec }
+  let b109 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 71#u8, value := 6#u8 }
+      } { op, m, cb, int, exec }
+  let b110 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 128#u8 }
+      } { op, m, cb, int, exec }
+  let b111 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 199#u8, value := 134#u8 }
+      } { op, m, cb, int, exec }
+  let b112 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 192#u8, value := 192#u8 }
+      } { op, m, cb, int, exec }
+  let b113 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 1#u8 },
+        op := { mask := 199#u8, value := 198#u8 }
+      } { op, m, cb, int, exec }
+  let b114 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 1#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 3#u8, value := 0#u8 },
+        op := { mask := 135#u8, value := 134#u8 }
+      } { op, m, cb, int, exec }
+  let b115 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 1#u8 },
+        m := { mask := 7#u8, value := 0#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b116 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 1#u8 },
+        m := { mask := 7#u8, value := 4#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b117 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 1#u8 },
+        m := { mask := 7#u8, value := 5#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b118 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 1#u8 },
+        m := { mask := 7#u8, value := 6#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b119 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 1#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 6#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  let b120 ←
+    ceres_netlist.sm83.decoder.Line.matches
+      {
+        cb := { mask := 1#u8, value := 0#u8 },
+        int := { mask := 0#u8, value := 0#u8 },
+        m := { mask := 7#u8, value := 7#u8 },
+        op := { mask := 0#u8, value := 0#u8 }
+      } { op, m, cb, int, exec }
+  ok
+    {
+      nop_or_stop := b,
+      halt := b1,
+      di_or_ei := b2,
+      cb_prefix := b3,
+      alu := (b4 || b5),
+      alu_a_r := (b6 && (¬ b7)),
+      alu_a_hl_m0 := b8,
+      alu_a_n_m0 := b9,
+      rxxa := b10,
+      aux_alu_m0 := b11,
+      inc_or_dec_m := b12,
+      inc_or_dec_r := (b13 && (¬ b14)),
+      inc_or_dec_hl_m0 := b15,
+      inc_or_dec_hl_m1 := b16,
+      inc_ss_m0 := b17,
+      dec_ss_m0 := b18,
+      add_hl_ss_m0 := b19,
+      add_hl_ss_m1 := b20,
+      ld_dd_nn_m0 := b21,
+      ld_dd_nn_m1 := b22,
+      ld_dd_nn_m2 := b23,
+      ld_sp_hl_m0 := b24,
+      add_sp_e_m0 := b25,
+      add_sp_e_m1 := b26,
+      add_sp_e_m2 := b27,
+      add_sp_e_m3 := b28,
+      ldhl_sp_e_m0 := b29,
+      ldhl_sp_e_m1 := b30,
+      ldhl_sp_e_m2 := b31,
+      ld_or_halt := b32,
+      ld_r_r_m0 := ((b33 && (¬ b7)) && (¬ b34)),
+      ld_r_hl_m0 := (b35 && (¬ b36)),
+      ld_hl_r_m0 := (b37 && (¬ b7)),
+      ld_x_n := b38,
+      ld_x_n_m0 := b39,
+      ld_r_n_m2 := (b40 && (¬ b41)),
+      ld_hl_n_m1 := b42,
+      ld_xxx_a_m0 := b43,
+      ld_a_xxx_m0 := b44,
+      ld_a_xxx_m1 := b45,
+      ld_hli_m0 := b46,
+      ld_hld_m0 := b47,
+      ld_a_n := b48,
+      ld_n_a_m0 := b49,
+      ld_n_a_m1 := b50,
+      ld_a_n_m0 := b51,
+      ld_a_n_m1 := b52,
+      ld_c_a_m0 := b53,
+      ld_a_c_m0 := b54,
+      ldx_m0 := b55,
+      ldx_m1 := b56,
+      ldx_nn_a_m2 := b57,
+      ldx_a_nn_m2 := b58,
+      ldx_a_nn_m3 := b59,
+      ld_nn_sp_m0 := b60,
+      ld_nn_sp_m1 := b61,
+      ld_nn_sp_m2 := b62,
+      ld_nn_sp_m3 := b63,
+      push_qq_m0 := b64,
+      push_qq_m1 := b65,
+      push_qq_m2 := b66,
+      pop_qq_m0 := b67,
+      pop_qq_m1 := b68,
+      pop_qq_m2 := b69,
+      jr_cc_e_m0 := b70,
+      jr_m0 := (b70 || b71),
+      jr_m1 := (b72 || b73),
+      jr_m2 := (b74 || b75),
+      jp_cc_nn_m1 := b76,
+      jp_m0 := (b77 || b78),
+      jp_m1 := (b76 || b79),
+      jp_m2 := (b80 || b81),
+      jp_hl := b82,
+      call_cc_nn_m1 := b83,
+      call_m0 := (b84 || b85),
+      call_m1 := (b86 || b87),
+      call_m2 := (b88 || b89),
+      call_m3 := (b90 || b91),
+      call_m4 := (b92 || b93),
+      ret_cc_m0 := b94,
+      ret_cc_m1 := b95,
+      ret_or_reti_m0 := b96,
+      retx_m2 := (b97 || b98),
+      retx_m3 := (b99 || b100),
+      rst_t_m0 := b101,
+      rst_t_m1 := b102,
+      rst_t_m2 := b103,
+      cb_r := (b104 && (¬ b7)),
+      cb_hl_m0 := b105,
+      cb_rxx_or_sxx_or_swap := b106,
+      bit_op := b107,
+      bit_b_hl_m1 := b108,
+      cb_rxx_or_sxx_or_swap_or_res_m1 := b109,
+      res_b_r_m0 := (b110 && (¬ b7)),
+      res_b_hl_m1 := b111,
+      set_b_r_m0 := (b112 && (¬ b7)),
+      set_b_hl_m1 := b113,
+      res_or_set_b_hl_m0 := b114,
+      int_entry_m0 := b115,
+      int_entry_m4 := b116,
+      int_entry_m5 := b117,
+      int_entry_m6 := b118,
+      m6 := b119,
+      m7 := b120
+    }
+
+/-- [ceres_netlist::sm83::idu::idu::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::idu::idu::{closure}<'_0, '_1, '_2>}::call]:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 23:14-23:24
+    Name pattern: [ceres_netlist::sm83::idu::idu::{core::ops::function::Fn<ceres_netlist::sm83::idu::idu::closure<'0, '1, '2>, (u32), bool>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::idu::idu::{core::ops::function::Fn<ceres_netlist::sm83::idu::idu::closure<'0, '1, '2>, (u32), bool>}::call"]
+def ceres_netlist.sm83.idu.idu.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+  (c : ceres_netlist.sm83.idu.idu.closure) (tupled_args : Std.U32) :
+  Result Bool
+  := do
+  let (i, b, b1) := c
+  let i1 ← i >>> tupled_args
+  let i2 ← lift (i1 &&& 1#u16)
+  if i2 != 0#u16
+  then ok b
+  else ok b1
+
+/-- [ceres_netlist::sm83::idu::idu]: loop body 0:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 26:4-29:5
+    Name pattern: [ceres_netlist::sm83::idu::idu]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "ceres_netlist::sm83::idu::idu"]
+def ceres_netlist.sm83.idu.idu_loop0.body
+  (idu_in : Std.U16) (inc : Bool) (dec : Bool)
+  (iter : core.ops.range.Range Std.U32) (flip : Std.U16) (carry_on : Bool) :
+  Result (ControlFlow ((core.ops.range.Range Std.U32) × Std.U16 × Bool)
+    (Std.U16 × Bool))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepU32 iter
+  match o with
+  | none => ok (done (flip, carry_on))
+  | some bit =>
+    let i ← lift (core.convert.num.FromU16Bool.from carry_on)
+    let i1 ← i <<< bit
+    let flip1 ← lift (flip ||| i1)
+    let b ←
+      ceres_netlist.sm83.idu.idu.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+        (idu_in, inc, dec) bit
+    ok (cont (iter1, flip1, carry_on && b))
+
+/-- [ceres_netlist::sm83::idu::idu]: loop 0:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 26:4-29:5
+    Name pattern: [ceres_netlist::sm83::idu::idu]
+    Visibility: public -/
+@[rust_loop, rust_fun "ceres_netlist::sm83::idu::idu"]
+def ceres_netlist.sm83.idu.idu_loop0
+  (iter : core.ops.range.Range Std.U32) (idu_in : Std.U16) (inc : Bool)
+  (dec : Bool) (flip : Std.U16) (carry_on : Bool) :
+  Result (Std.U16 × Bool)
+  := do
+  loop
+    (fun (iter1, flip1, carry_on1) => ceres_netlist.sm83.idu.idu_loop0.body
+      idu_in inc dec iter1 flip1 carry_on1)
+    (iter, flip, carry_on)
+
+/-- [ceres_netlist::sm83::idu::idu]: loop body 1:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 31:4-34:5
+    Name pattern: [ceres_netlist::sm83::idu::idu]
+    Visibility: public -/
+@[rust_loop_body, rust_fun "ceres_netlist::sm83::idu::idu"]
+def ceres_netlist.sm83.idu.idu_loop1.body
+  (idu_in : Std.U16) (inc : Bool) (dec : Bool)
+  (iter : core.ops.range.Range Std.U32) (flip : Std.U16) (carry_on : Bool) :
+  Result (ControlFlow ((core.ops.range.Range Std.U32) × Std.U16 × Bool)
+    Std.U16)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepU32 iter
+  match o with
+  | none => ok (done flip)
+  | some bit =>
+    let i ← lift (core.convert.num.FromU16Bool.from carry_on)
+    let i1 ← i <<< bit
+    let flip1 ← lift (flip ||| i1)
+    let b ←
+      ceres_netlist.sm83.idu.idu.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+        (idu_in, inc, dec) bit
+    ok (cont (iter1, flip1, carry_on && b))
+
+/-- [ceres_netlist::sm83::idu::idu]: loop 1:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 31:4-34:5
+    Name pattern: [ceres_netlist::sm83::idu::idu]
+    Visibility: public -/
+@[rust_loop, rust_fun "ceres_netlist::sm83::idu::idu"]
+def ceres_netlist.sm83.idu.idu_loop1
+  (iter : core.ops.range.Range Std.U32) (idu_in : Std.U16) (inc : Bool)
+  (dec : Bool) (flip : Std.U16) (carry_on : Bool) :
+  Result Std.U16
+  := do
+  loop
+    (fun (iter1, flip1, carry_on1) => ceres_netlist.sm83.idu.idu_loop1.body
+      idu_in inc dec iter1 flip1 carry_on1)
+    (iter, flip, carry_on)
+
+/-- [ceres_netlist::sm83::idu::idu]:
+    Source: 'ceres-netlist/src/sm83/idu.rs', lines 13:0-13:97
+    Name pattern: [ceres_netlist::sm83::idu::idu]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::idu::idu"]
+def ceres_netlist.sm83.idu.idu
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls) (data_phase : Bool) (z7 : Bool)
+  (carry7 : Bool) (idu_in : Std.U16) :
+  Result Std.U16
+  := do
+  let flip ←
+    lift (core.convert.num.FromU16Bool.from ((c.idu_inc || ((s.jr_m1 && carry7)
+      && (¬ z7))) || (c.idu_dec || ((s.jr_m1 && (¬ carry7)) && z7))))
+  let b ←
+    ceres_netlist.sm83.idu.idu.closure.Insts.CoreOpsFunctionFnTupleU32Bool.call
+      (idu_in, c.idu_inc || ((s.jr_m1 && carry7) && (¬ z7)), c.idu_dec ||
+      ((s.jr_m1 && (¬ carry7)) && z7)) 0#u32
+  let (flip1, carry_on) ←
+    ceres_netlist.sm83.idu.idu_loop0 { start := 1#u32, «end» := 8#u32 }
+      idu_in (c.idu_inc || ((s.jr_m1 && carry7) && (¬ z7))) (c.idu_dec ||
+      ((s.jr_m1 && (¬ carry7)) && z7)) flip (data_phase && b)
+  let flip2 ←
+    ceres_netlist.sm83.idu.idu_loop1 { start := 8#u32, «end» := 16#u32 }
+      idu_in (c.idu_inc || ((s.jr_m1 && carry7) && (¬ z7))) (c.idu_dec ||
+      ((s.jr_m1 && (¬ carry7)) && z7)) flip1 (data_phase && (carry_on ||
+      (s.jr_m1 && (carry7 ^^ z7))))
+  ok (idu_in ^^^ flip2)
+
+/-- [ceres_netlist::sm83::interrupts::{impl core::cmp::PartialEq<ceres_netlist::sm83::interrupts::NetCoreInterrupts> for ceres_netlist::sm83::interrupts::NetCoreInterrupts}::eq]:
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 12:22-12:31
+    Name pattern: [ceres_netlist::sm83::interrupts::{core::cmp::PartialEq<ceres_netlist::sm83::interrupts::NetCoreInterrupts, ceres_netlist::sm83::interrupts::NetCoreInterrupts>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::interrupts::{core::cmp::PartialEq<ceres_netlist::sm83::interrupts::NetCoreInterrupts, ceres_netlist::sm83::interrupts::NetCoreInterrupts>}::eq"]
+def
+  ceres_netlist.sm83.interrupts.NetCoreInterrupts.Insts.CoreCmpPartialEqNetCoreInterrupts.eq
+  (self : ceres_netlist.sm83.interrupts.NetCoreInterrupts)
+  (other : ceres_netlist.sm83.interrupts.NetCoreInterrupts) :
+  Result Bool
+  := do
+  if self.ie_next = other.ie_next
+  then
+    if self.ie = other.ie
+    then ok (self.pending = other.pending)
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::interrupts::ffff]:
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 39:0-39:36
+    Name pattern: [ceres_netlist::sm83::interrupts::ffff]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::interrupts::ffff"]
+def ceres_netlist.sm83.interrupts.ffff (addr : Std.U16) : Result Bool := do
+  ok (addr = 65535#u16)
+
+/-- [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::show]:
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 45:4-45:57
+    Name pattern: [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::show]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::show"]
+def ceres_netlist.sm83.interrupts.NetCoreInterrupts.show
+  (self : ceres_netlist.sm83.interrupts.NetCoreInterrupts)
+  (c : ceres_netlist.sm83.control.Controls) (addr : Std.U16) :
+  Result ceres_netlist.sm83.interrupts.NetCoreInterrupts
+  := do
+  let b ← ceres_netlist.sm83.interrupts.ffff addr
+  if b && c.mwrite
+  then ok self
+  else ok { self with ie := self.ie_next }
+
+/-- [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::db_pull]:
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 54:4-54:58
+    Name pattern: [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::db_pull]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::db_pull"]
+def ceres_netlist.sm83.interrupts.NetCoreInterrupts.db_pull
+  (self : ceres_netlist.sm83.interrupts.NetCoreInterrupts) (rd : Bool)
+  (addr : Std.U16) :
+  Result Std.U8
+  := do
+  let b ← ceres_netlist.sm83.interrupts.ffff addr
+  if rd && b
+  then ok (~~~ self.ie)
+  else ok 0#u8
+
+/-- [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::settle]:
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 62:4-72:17
+    Name pattern: [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::settle]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::settle"]
+def ceres_netlist.sm83.interrupts.NetCoreInterrupts.settle
+  (self : ceres_netlist.sm83.interrupts.NetCoreInterrupts)
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls) (phases : (Bool × Bool))
+  (sys_reset : Bool) (addr : Std.U16) (db : Std.U8) (int : Std.U8)
+  (nmi_entry : Bool) :
+  Result (ceres_netlist.sm83.interrupts.Selected ×
+    ceres_netlist.sm83.interrupts.NetCoreInterrupts)
+  := do
+  let (data_phase, write_phase) := phases
+  let self1 ←
+    if sys_reset
+    then ok { self with ie_next := 0#u8 }
+    else
+      do
+      let b ← ceres_netlist.sm83.interrupts.ffff addr
+      if (b && c.mwrite) && write_phase
+      then ok { self with ie_next := db }
+      else ok self
+  let requested ← lift (self1.ie &&& int)
+  let i ← if data_phase
+            then ok self1.pending
+            else ok requested
+  let inta ←
+    if write_phase && (¬ nmi_entry)
+    then ceres_netlist.interrupts.lowest i
+    else ok 0#u8
+  let inta1 ← if s.int_entry_m6
+                then ok inta
+                else ok 0#u8
+  let i1 ← lift (inta1 &&& 170#u8)
+  let i2 ← lift (core.convert.num.FromU8Bool.from (i1 != 0#u8))
+  let i3 ← i2 <<< 3#i32
+  let i4 ← lift (inta1 &&& 204#u8)
+  let i5 ← lift (core.convert.num.FromU8Bool.from (i4 != 0#u8))
+  let i6 ← i5 <<< 4#i32
+  let i7 ← lift (i3 ||| i6)
+  let i8 ← lift (inta1 &&& 240#u8)
+  let i9 ← lift (core.convert.num.FromU8Bool.from (i8 != 0#u8))
+  let i10 ← i9 <<< 5#i32
+  let i11 ← lift (i7 ||| i10)
+  let i12 ←
+    lift (core.convert.num.FromU8Bool.from ((s.int_entry_m6 && write_phase) &&
+      (inta != 0#u8)))
+  let i13 ← i12 <<< 6#i32
+  let i14 ← lift (i11 ||| i13)
+  let i15 ←
+    lift (core.convert.num.FromU8Bool.from (s.int_entry_m6 && nmi_entry))
+  let i16 ← i15 <<< 7#i32
+  let vector ← lift (i14 ||| i16)
+  ok
+    ({
+       int_pending := (i != 0#u8),
+       int_now := (requested != 0#u8),
+       int_take := (inta != 0#u8),
+       inta := inta1,
+       int_vector := vector
+     }, { self1 with pending := i })
+
+/-- [ceres_netlist::sm83::{impl core::default::Default for ceres_netlist::sm83::HighByte}::default]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 85:22-85:29
+    Name pattern: [ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::HighByte>}::default]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::HighByte>}::default"]
+def ceres_netlist.sm83.HighByte.Insts.CoreDefaultDefault.default
+  : Result ceres_netlist.sm83.HighByte := do
+  ok ceres_netlist.sm83.HighByte.Precharged
+
+/-- [ceres_netlist::sm83::{impl core::cmp::PartialEq<ceres_netlist::sm83::HighByte> for ceres_netlist::sm83::HighByte}::eq]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 85:38-85:47
+    Name pattern: [ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::HighByte, ceres_netlist::sm83::HighByte>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::HighByte, ceres_netlist::sm83::HighByte>}::eq"]
+def ceres_netlist.sm83.HighByte.Insts.CoreCmpPartialEqHighByte.eq
+  (self : ceres_netlist.sm83.HighByte) (other : ceres_netlist.sm83.HighByte) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [ceres_netlist::sm83::{impl core::default::Default for ceres_netlist::sm83::CoreOutputs}::default]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 117:22-117:29
+    Name pattern: [ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::CoreOutputs>}::default]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::CoreOutputs>}::default"]
+def ceres_netlist.sm83.CoreOutputs.Insts.CoreDefaultDefault.default
+  : Result ceres_netlist.sm83.CoreOutputs := do
+  let hb ← ceres_netlist.sm83.HighByte.Insts.CoreDefaultDefault.default
+  let b ← core.default.DefaultBool.default
+  ok
+    {
+      addr := (core.default.DefaultU16.default),
+      high_byte := hb,
+      ctl_mreq := b,
+      mreq := b,
+      rd := b,
+      wr := b,
+      m1 := b,
+      halt_n := b,
+      stop_n := b,
+      inta := (core.default.DefaultU8.default),
+      db := (core.default.DefaultU8.default)
+    }
+
+/-- [ceres_netlist::sm83::{impl core::cmp::PartialEq<ceres_netlist::sm83::CoreOutputs> for ceres_netlist::sm83::CoreOutputs}::eq]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 117:38-117:47
+    Name pattern: [ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::CoreOutputs, ceres_netlist::sm83::CoreOutputs>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::CoreOutputs, ceres_netlist::sm83::CoreOutputs>}::eq"]
+def ceres_netlist.sm83.CoreOutputs.Insts.CoreCmpPartialEqCoreOutputs.eq
+  (self : ceres_netlist.sm83.CoreOutputs)
+  (other : ceres_netlist.sm83.CoreOutputs) :
+  Result Bool
+  := do
+  if self.addr = other.addr
+  then
+    if self.ctl_mreq = other.ctl_mreq
+    then
+      if self.mreq = other.mreq
+      then
+        if self.rd = other.rd
+        then
+          if self.wr = other.wr
+          then
+            if self.m1 = other.m1
+            then
+              if self.halt_n = other.halt_n
+              then
+                if self.stop_n = other.stop_n
+                then
+                  if self.inta = other.inta
+                  then
+                    if self.db = other.db
+                    then
+                      ceres_netlist.sm83.HighByte.Insts.CoreCmpPartialEqHighByte.eq
+                        self.high_byte other.high_byte
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::exec_falls]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 160:4-160:38
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::exec_falls]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::exec_falls"]
+def ceres_netlist.sm83.sequencer.NetSequencer.exec_falls
+  (self : ceres_netlist.sm83.sequencer.NetSequencer) :
+  Result ceres_netlist.sm83.sequencer.NetSequencer
+  := do
+  ok { self with ime := (self.no_nmi && self.ime_state) }
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::clock]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 143:4-143:51
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::clock]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::clock"]
+def ceres_netlist.sm83.sequencer.NetSequencer.clock
+  (self : ceres_netlist.sm83.sequencer.NetSequencer)
+  (sampled : ceres_netlist.sm83.sequencer.Sampled) :
+  Result ceres_netlist.sm83.sequencer.NetSequencer
+  := do
+  ok
+    {
+      self
+        with
+        mcyc := sampled.next_mcyc,
+        sel_reg_w := (sampled.mread && (¬ self.sel_reg_w)),
+        halt_delayed := sampled.halt_step,
+        stop_delayed := sampled.stop,
+        pending_delayed := sampled.int_pending,
+        not_ready_1 := sampled.not_ready,
+        not_ready_2 := self.not_ready_1,
+        no_nmi_1 := self.no_nmi,
+        int_entry := (self.entering || self.nmi_entering),
+        nmi_low_1 := (¬ sampled.nmi),
+        nmi_entry := self.nmi_entering
+    }
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 196:4-196:49
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges"]
+def ceres_netlist.sm83.NetCore.edges
+  (self : ceres_netlist.sm83.NetCore) (i : ceres_netlist.sm83.CoreInputs) :
+  Result ceres_netlist.sm83.NetCore
+  := do
+  let ns ←
+    if i.clk && (¬ self.clk)
+    then ceres_netlist.sm83.sequencer.NetSequencer.clock self.seq self.sampled
+    else ok self.seq
+  if (¬ i.exec_phase) && self.exec_phase
+  then
+    let ns1 ← ceres_netlist.sm83.sequencer.NetSequencer.exec_falls ns
+    ok { self with seq := ns1 }
+  else ok { self with seq := ns }
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::idle]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 122:4-122:53
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::idle]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::idle"]
+def ceres_netlist.sm83.sequencer.NetSequencer.idle
+  (self : ceres_netlist.sm83.sequencer.NetSequencer) (sys_reset : Bool) :
+  Result Bool
+  := do
+  ok (self.halt || sys_reset)
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::settle]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 165:4-165:79
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::settle]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::settle"]
+def ceres_netlist.sm83.sequencer.NetSequencer.settle
+  (self : ceres_netlist.sm83.sequencer.NetSequencer)
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls)
+  (i : ceres_netlist.sm83.sequencer.SequencerInputs) :
+  Result ceres_netlist.sm83.sequencer.NetSequencer
+  := do
+  let idle ← ceres_netlist.sm83.sequencer.NetSequencer.idle self i.sys_reset
+  let i1 ← lift (self.opcode &&& 8#u8)
+  let i2 ← if c.fetch && i.write_phase
+             then ok i.db
+             else ok self.ir_next
+  let (b, s1) ←
+    if self.halt
+    then ok (false, s)
+    else
+      if c.fetch && i.write_phase
+      then ok (s.cb_prefix, s)
+      else ok (self.cb_next, s)
+  let b1 ← if c.fetch
+             then ok self.cb_flag
+             else ok b
+  let b2 ←
+    if (((¬ self.not_ready_1) && self.not_ready_2) || self.pending_delayed) &&
+      (¬ (i.sys_reset || i.pwron_reset))
+    then ok false
+    else
+      if (i.pwron_reset || self.stop_delayed) || self.halt_delayed
+      then ok true
+      else ok self.halt
+  let b3 ←
+    if i.wake || (i.sys_reset || i.pwron_reset)
+    then ok false
+    else if self.stop_delayed
+         then ok true
+         else ok self.stop
+  let b4 ←
+    if (i.data_phase && (((¬ (i1 != 0#u8)) && s1.di_or_ei) || (self.no_nmi_1
+      && self.int_entry))) || i.sys_reset
+    then ok false
+    else
+      if i.data_phase && (((i1 != 0#u8) && s1.di_or_ei) || (c.reti_m3 &&
+        self.no_nmi_1))
+      then ok true
+      else ok self.ime_state
+  let b5 ←
+    if self.nmi_entering
+    then ok false
+    else if i.sys_reset || c.reti_m3
+         then ok true
+         else ok self.no_nmi
+  let b6 ←
+    if s1.int_entry_m6 || i.sys_reset
+    then ok false
+    else
+      if (((self.ime && i.data_phase) && i.int_take) && (((i.data_phase &&
+        c.fetch) && (¬ s1.cb_prefix)) || idle)) && ((i1 != 0#u8) || (¬
+        s1.di_or_ei))
+      then ok true
+      else ok self.entering
+  let b7 ← if i.clk
+             then ok self.nmi_low_2
+             else ok self.nmi_low_1
+  if (self.nmi_entry && s1.int_entry_m6) || i.sys_reset
+  then
+    ok
+      {
+        self
+          with
+          ir_next := i2,
+          cb_next := b,
+          cb_flag := b1,
+          halt := b2,
+          stop := b3,
+          ime_state := b4,
+          no_nmi := b5,
+          entering := b6,
+          nmi_low_2 := b7,
+          nmi_req := false,
+          nmi_entering := false
+      }
+  else
+    let b8 ← if b7 && i.nmi
+               then ok true
+               else ok self.nmi_req
+    if ((((i.data_phase && c.fetch) && (¬ s1.cb_prefix)) || idle) &&
+      self.no_nmi_1) && b8
+    then
+      ok
+        {
+          self
+            with
+            ir_next := i2,
+            cb_next := b,
+            cb_flag := b1,
+            halt := b2,
+            stop := b3,
+            ime_state := b4,
+            no_nmi := b5,
+            entering := b6,
+            nmi_low_2 := b7,
+            nmi_req := b8,
+            nmi_entering := true
+        }
+    else
+      ok
+        {
+          self
+            with
+            ir_next := i2,
+            cb_next := b,
+            cb_flag := b1,
+            halt := b2,
+            stop := b3,
+            ime_state := b4,
+            no_nmi := b5,
+            entering := b6,
+            nmi_low_2 := b7,
+            nmi_req := b8
+        }
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::table_cb]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 136:4-136:40
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::table_cb]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::table_cb"]
+def ceres_netlist.sm83.sequencer.NetSequencer.table_cb
+  (self : ceres_netlist.sm83.sequencer.NetSequencer) : Result Bool := do
+  let i ← lift (self.mcyc &&& 4#u8)
+  ok (self.cb_flag && (i = 0#u8))
+
+/-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::in_intr]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 128:4-128:56
+    Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::in_intr]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::in_intr"]
+def ceres_netlist.sm83.sequencer.NetSequencer.in_intr
+  (self : ceres_netlist.sm83.sequencer.NetSequencer) (sys_reset : Bool) :
+  Result Bool
+  := do
+  let b ← ceres_netlist.sm83.sequencer.NetSequencer.idle self sys_reset
+  ok (b || self.int_entry)
+
+/-- [ceres_netlist::sm83::registers::all8]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 97:0-97:29
+    Name pattern: [ceres_netlist::sm83::registers::all8] -/
+@[rust_fun "ceres_netlist::sm83::registers::all8"]
+def ceres_netlist.sm83.registers.all8 (on : Bool) : Result Std.U8 := do
+  if on
+  then ok 255#u8
+  else ok 0#u8
+
+/-- [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::take]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 42:4-42:68
+    Name pattern: [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::take]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::take"]
+def ceres_netlist.sm83.registers.Register.take
+  (self : ceres_netlist.sm83.registers.Register) (we : Bool)
+  (write_phase : Bool) (d : Std.U8) :
+  Result ceres_netlist.sm83.registers.Register
+  := do
+  if we && write_phase
+  then ok { self with master := d }
+  else ok self
+
+/-- [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::take]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 220:4-220:76
+    Name pattern: [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::take]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::take"]
+def ceres_netlist.sm83.registers.NetRegisters.take
+  (self : ceres_netlist.sm83.registers.NetRegisters)
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls)
+  (i : ceres_netlist.sm83.registers.RegisterInputs) :
+  Result ceres_netlist.sm83.registers.NetRegisters
+  := do
+  let a ← lift (core.num.U16.to_be_bytes i.idu_out)
+  let idu_hi ← Array.index_usize a 0#usize
+  let idu_lo ← Array.index_usize a 1#usize
+  let i1 ← ceres_netlist.sm83.registers.all8 c.alu_to_reg_gp_en
+  let i2 ← lift (i1 &&& i.res)
+  let i3 ← ceres_netlist.sm83.registers.all8 c.reg_wz_to_reg_gp_en
+  let i4 ← lift (i3 &&& self.w.q)
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← ceres_netlist.sm83.registers.all8 c.idu_to_reg_gp_en
+  let i7 ← lift (i6 &&& idu_hi)
+  let new_hi ← lift (i5 ||| i7)
+  let i8 ← lift (i1 &&& i.res)
+  let i9 ← lift (i3 &&& self.z.q)
+  let i10 ← lift (i8 ||| i9)
+  let i11 ← lift (i6 &&& idu_lo)
+  let new_lo ← lift (i10 ||| i11)
+  let r ←
+    ceres_netlist.sm83.registers.Register.take self.a c.reg_a_we i.write_phase
+      new_hi
+  let r1 ←
+    ceres_netlist.sm83.registers.Register.take self.b c.reg_b_we i.write_phase
+      new_hi
+  let r2 ←
+    ceres_netlist.sm83.registers.Register.take self.c c.reg_c_we i.write_phase
+      new_lo
+  let r3 ←
+    ceres_netlist.sm83.registers.Register.take self.d c.reg_d_we i.write_phase
+      new_hi
+  let r4 ←
+    ceres_netlist.sm83.registers.Register.take self.e c.reg_e_we i.write_phase
+      new_lo
+  let r5 ←
+    ceres_netlist.sm83.registers.Register.take self.h c.reg_h_we i.write_phase
+      new_hi
+  let r6 ←
+    ceres_netlist.sm83.registers.Register.take self.l c.reg_l_we i.write_phase
+      new_lo
+  let new_z ← if s.ld_nn_sp_m2
+                then ok idu_lo
+                else ok i.db
+  let new_w ← if c.ld_nn_sp_or_jr_exec
+                then ok idu_hi
+                else ok i.db
+  let r7 ←
+    ceres_netlist.sm83.registers.Register.take self.w c.reg_w_we i.write_phase
+      new_w
+  let r8 ←
+    ceres_netlist.sm83.registers.Register.take self.z c.reg_z_we i.write_phase
+      new_z
+  let i12 ← ceres_netlist.sm83.registers.all8 c.reg_wz_to_reg_sp_en
+  let i13 ← lift (i12 &&& self.w.q)
+  let i14 ← ceres_netlist.sm83.registers.all8 c.idu_to_reg_sp_en
+  let i15 ← lift (i14 &&& idu_hi)
+  let new_sph ← lift (i13 ||| i15)
+  let i16 ← lift (i14 &&& idu_lo)
+  let i17 ← lift (i12 &&& self.z.q)
+  let new_spl ← lift (i16 ||| i17)
+  let i18 ← ceres_netlist.sm83.registers.all8 i.write_phase
+  let i19 ← lift (i18 &&& new_sph)
+  let r9 ←
+    ceres_netlist.sm83.registers.Register.take self.sph c.reg_sp_we
+      i.write_phase i19
+  let i20 ← lift (i18 &&& new_spl)
+  let r10 ←
+    ceres_netlist.sm83.registers.Register.take self.spl c.reg_sp_we
+      i.write_phase i20
+  let i21 ← ceres_netlist.sm83.registers.all8 s.rst_t_m2
+  let i22 ← lift (i21 &&& i.op)
+  let rst_vector ← lift (i22 &&& 56#u8)
+  let i23 ← ceres_netlist.sm83.registers.all8 c.reg_wz_to_reg_pc_en
+  let i24 ← lift (i23 &&& self.w.q)
+  let i25 ← ceres_netlist.sm83.registers.all8 c.idu_to_reg_pc_en
+  let i26 ← lift (i25 &&& idu_hi)
+  let new_pch ← lift (i24 ||| i26)
+  let i27 ← lift (i23 &&& self.z.q)
+  let i28 ← lift (i25 &&& idu_lo)
+  let i29 ← lift (i27 ||| i28)
+  let i30 ← lift (i29 ||| rst_vector)
+  let new_pcl ← lift (i30 ||| i.int_vector)
+  if i.sys_reset
+  then
+    ok
+      {
+        a := r,
+        b := r1,
+        c := r2,
+        d := r3,
+        e := r4,
+        h := r5,
+        l := r6,
+        w := r7,
+        z := r8,
+        sph := r9,
+        spl := r10,
+        pch := { self.pch with master := 0#u8 },
+        pcl := { self.pcl with master := 0#u8 }
+      }
+  else
+    let i31 ← lift (i18 &&& new_pch)
+    let r11 ←
+      ceres_netlist.sm83.registers.Register.take self.pch c.reg_pc_we
+        i.write_phase i31
+    let i32 ← lift (i18 &&& new_pcl)
+    let r12 ←
+      ceres_netlist.sm83.registers.Register.take self.pcl c.reg_pc_we
+        i.write_phase i32
+    ok
+      {
+        a := r,
+        b := r1,
+        c := r2,
+        d := r3,
+        e := r4,
+        h := r5,
+        l := r6,
+        w := r7,
+        z := r8,
+        sph := r9,
+        spl := r10,
+        pch := r11,
+        pcl := r12
+      }
+
+/-- [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::buses]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 138:4-138:82
+    Name pattern: [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::buses]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::buses"]
+def ceres_netlist.sm83.registers.NetRegisters.buses
+  (self : ceres_netlist.sm83.registers.NetRegisters)
+  (s : ceres_netlist.sm83.decoder.Steps)
+  (c : ceres_netlist.sm83.control.Controls) (op : Std.U8) (flags : Std.U8) :
+  Result ceres_netlist.sm83.registers.Buses
+  := do
+  let i ← ceres_netlist.sm83.registers.all8 s.alu
+  let i1 ← lift (i &&& self.a.q)
+  let i2 ← ceres_netlist.sm83.registers.all8 s.add_hl_ss_m1
+  let i3 ← lift (i2 &&& self.h.q)
+  let i4 ← lift (i1 ||| i3)
+  let i5 ← ceres_netlist.sm83.registers.all8 s.add_hl_ss_m0
+  let i6 ← lift (i5 &&& self.l.q)
+  let i7 ← lift (i4 ||| i6)
+  let i8 ← ceres_netlist.sm83.registers.all8 s.jr_m1
+  let i9 ← lift (i8 &&& self.pcl.q)
+  let i10 ← lift (i7 ||| i9)
+  let i11 ← ceres_netlist.sm83.registers.all8 c.ff_to_op1_en
+  let i12 ← lift (i10 ||| i11)
+  let i13 ← ceres_netlist.sm83.registers.all8 c.add_sp_e_or_ldhl_sp_e_m1
+  let i14 ← lift (i13 &&& self.spl.q)
+  let i15 ← lift (i12 ||| i14)
+  let i16 ← ceres_netlist.sm83.registers.all8 c.add_sp_e_or_ldhl_sp_e_m2
+  let i17 ← lift (i16 &&& self.sph.q)
+  let op1 ← lift (i15 ||| i17)
+  let i18 ← lift (op &&& 48#u8)
+  let i19 ← ceres_netlist.sm83.registers.all8 c.reg_a_to_op2_en
+  let i20 ← lift (i19 &&& self.a.q)
+  let i21 ← ceres_netlist.sm83.registers.all8 c.reg_b_to_op2_en
+  let i22 ← lift (i21 &&& self.b.q)
+  let i23 ← lift (i20 ||| i22)
+  let i24 ← ceres_netlist.sm83.registers.all8 c.reg_c_to_op2_en
+  let i25 ← lift (i24 &&& self.c.q)
+  let i26 ← lift (i23 ||| i25)
+  let i27 ← ceres_netlist.sm83.registers.all8 c.reg_d_to_op2_en
+  let i28 ← lift (i27 &&& self.d.q)
+  let i29 ← lift (i26 ||| i28)
+  let i30 ← ceres_netlist.sm83.registers.all8 c.reg_e_to_op2_en
+  let i31 ← lift (i30 &&& self.e.q)
+  let i32 ← lift (i29 ||| i31)
+  let i33 ← ceres_netlist.sm83.registers.all8 c.reg_h_to_op2_en
+  let i34 ← lift (i33 &&& self.h.q)
+  let i35 ← lift (i32 ||| i34)
+  let i36 ← ceres_netlist.sm83.registers.all8 c.reg_l_to_op2_en
+  let i37 ← lift (i36 &&& self.l.q)
+  let i38 ← lift (i35 ||| i37)
+  let i39 ← ceres_netlist.sm83.registers.all8 c.reg_z_to_op2_en
+  let i40 ← lift (i39 &&& self.z.q)
+  let i41 ← lift (i38 ||| i40)
+  let i42 ←
+    ceres_netlist.sm83.registers.all8 (s.add_hl_ss_m0 && (i18 = 48#u8))
+  let i43 ← lift (i42 &&& self.spl.q)
+  let i44 ← lift (i41 ||| i43)
+  let i45 ←
+    ceres_netlist.sm83.registers.all8 (s.add_hl_ss_m1 && (i18 = 48#u8))
+  let i46 ← lift (i45 &&& self.sph.q)
+  let i47 ← lift (i44 ||| i46)
+  let i48 ← ceres_netlist.sm83.registers.all8 c.ff_to_op2_en
+  let i49 ← lift (i47 ||| i48)
+  let i50 ← ceres_netlist.sm83.registers.all8 c.flags_to_op2_en
+  let i51 ← lift (i50 &&& flags)
+  let i52 ← lift (i51 &&& 240#u8)
+  let op2 ← lift (i49 ||| i52)
+  let i53 ← ceres_netlist.sm83.registers.all8 c.reg_bc_to_idu_en
+  let i54 ← lift (i53 &&& self.c.q)
+  let i55 ← ceres_netlist.sm83.registers.all8 c.reg_de_to_idu_en
+  let i56 ← lift (i55 &&& self.e.q)
+  let i57 ← lift (i54 ||| i56)
+  let i58 ← ceres_netlist.sm83.registers.all8 c.reg_hl_to_idu_en
+  let i59 ← lift (i58 &&& self.l.q)
+  let i60 ← lift (i57 ||| i59)
+  let i61 ← ceres_netlist.sm83.registers.all8 c.reg_pc_to_idu_en
+  let i62 ← lift (i61 &&& self.pcl.q)
+  let i63 ← lift (i60 ||| i62)
+  let i64 ← ceres_netlist.sm83.registers.all8 c.reg_sp_to_idu_en
+  let i65 ← lift (i64 &&& self.spl.q)
+  let i66 ← lift (i63 ||| i65)
+  let i67 ←
+    ceres_netlist.sm83.registers.all8 ((s.jr_m2 || c.ld_nn_sp_or_ldx_exec) ||
+      c.ld_n_a_or_ld_a_n_m1)
+  let i68 ← lift (i67 &&& self.z.q)
+  let lo ← lift (i66 ||| i68)
+  let i69 ← lift (i53 &&& self.b.q)
+  let i70 ← lift (i55 &&& self.d.q)
+  let i71 ← lift (i69 ||| i70)
+  let i72 ←
+    ceres_netlist.sm83.registers.all8 (c.ld_c_a_or_ld_a_c_m0 ||
+      c.ld_n_a_or_ld_a_n_m1)
+  let i73 ← lift (i71 ||| i72)
+  let i74 ← lift (i58 &&& self.h.q)
+  let i75 ← lift (i73 ||| i74)
+  let i76 ← ceres_netlist.sm83.registers.all8 (c.reg_pc_to_idu_en || s.jr_m1)
+  let i77 ← lift (i76 &&& self.pch.q)
+  let i78 ← lift (i75 ||| i77)
+  let i79 ← lift (i64 &&& self.sph.q)
+  let i80 ← lift (i78 ||| i79)
+  let i81 ←
+    ceres_netlist.sm83.registers.all8 (s.jr_m2 || c.ld_nn_sp_or_ldx_exec)
+  let i82 ← lift (i81 &&& self.w.q)
+  let hi ← lift (i80 ||| i82)
+  let i83 ← ceres_netlist.sm83.registers.all8 c.reg_pcl_to_db_en
+  let i84 ← lift (~~~ self.pcl.q)
+  let i85 ← lift (i83 &&& i84)
+  let i86 ← ceres_netlist.sm83.registers.all8 c.reg_pch_to_db_en
+  let i87 ← lift (~~~ self.pch.q)
+  let i88 ← lift (i86 &&& i87)
+  let i89 ← lift (i85 ||| i88)
+  let i90 ← ceres_netlist.sm83.registers.all8 s.ld_nn_sp_m2
+  let i91 ← lift (~~~ self.spl.q)
+  let i92 ← lift (i90 &&& i91)
+  let i93 ← lift (i89 ||| i92)
+  let i94 ← ceres_netlist.sm83.registers.all8 s.ld_nn_sp_m3
+  let i95 ← lift (~~~ self.sph.q)
+  let i96 ← lift (i94 &&& i95)
+  let db_pull ← lift (i93 ||| i96)
+  let i97 ← lift (core.num.U16.from_be_bytes (Array.make 2#usize [ hi, lo ]))
+  ok
+    {
+      op1,
+      op2,
+      idu_in := i97,
+      addr_from_w := (s.jr_m2 || c.ld_nn_sp_or_ldx_exec),
+      addr_late := (c.reg_hl_to_idu_en || c.reg_sp_to_idu_en),
+      addr_driven :=
+        (((((((c.reg_bc_to_idu_en
+          ||
+          c.reg_de_to_idu_en)
+          ||
+          c.reg_hl_to_idu_en)
+          ||
+          c.reg_pc_to_idu_en)
+          ||
+          s.jr_m1)
+          ||
+          c.reg_sp_to_idu_en)
+          ||
+          (c.ld_c_a_or_ld_a_c_m0
+          ||
+          c.ld_n_a_or_ld_a_n_m1))
+          ||
+          (s.jr_m2
+          ||
+          c.ld_nn_sp_or_ldx_exec)),
+      db_pull
+    }
+
+/-- [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::show]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 35:4-35:42
+    Name pattern: [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::show]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::Register}::show"]
+def ceres_netlist.sm83.registers.Register.show
+  (self : ceres_netlist.sm83.registers.Register) (we : Bool) :
+  Result ceres_netlist.sm83.registers.Register
+  := do
+  if we
+  then ok self
+  else ok { self with q := self.master }
+
+/-- [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::show]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 119:4-119:46
+    Name pattern: [ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::show]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{ceres_netlist::sm83::registers::NetRegisters}::show"]
+def ceres_netlist.sm83.registers.NetRegisters.show
+  (self : ceres_netlist.sm83.registers.NetRegisters)
+  (c : ceres_netlist.sm83.control.Controls) :
+  Result ceres_netlist.sm83.registers.NetRegisters
+  := do
+  let r ← ceres_netlist.sm83.registers.Register.show self.a c.reg_a_we
+  let r1 ← ceres_netlist.sm83.registers.Register.show self.b c.reg_b_we
+  let r2 ← ceres_netlist.sm83.registers.Register.show self.c c.reg_c_we
+  let r3 ← ceres_netlist.sm83.registers.Register.show self.d c.reg_d_we
+  let r4 ← ceres_netlist.sm83.registers.Register.show self.e c.reg_e_we
+  let r5 ← ceres_netlist.sm83.registers.Register.show self.h c.reg_h_we
+  let r6 ← ceres_netlist.sm83.registers.Register.show self.l c.reg_l_we
+  let r7 ← ceres_netlist.sm83.registers.Register.show self.w c.reg_w_we
+  let r8 ← ceres_netlist.sm83.registers.Register.show self.z c.reg_z_we
+  let r9 ← ceres_netlist.sm83.registers.Register.show self.sph c.reg_sp_we
+  let r10 ← ceres_netlist.sm83.registers.Register.show self.spl c.reg_sp_we
+  let r11 ← ceres_netlist.sm83.registers.Register.show self.pch c.reg_pc_we
+  let r12 ← ceres_netlist.sm83.registers.Register.show self.pcl c.reg_pc_we
+  ok
+    {
+      a := r,
+      b := r1,
+      c := r2,
+      d := r3,
+      e := r4,
+      h := r5,
+      l := r6,
+      w := r7,
+      z := r8,
+      sph := r9,
+      spl := r10,
+      pch := r11,
+      pcl := r12
+    }
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{impl core::ops::function::Fn<(bool,), u8> for ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{closure}}::call]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 333:19-333:29
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{core::ops::function::Fn<ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure, (bool), u8>}::call] -/
+@[rust_fun
+  "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{core::ops::function::Fn<ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure, (bool), u8>}::call"]
+def
+  ceres_netlist.sm83.NetCore.evaluate.closure.Insts.CoreOpsFunctionFnTupleBoolU8.call
+  (c : ceres_netlist.sm83.NetCore.evaluate.closure) (tupled_args : Bool) :
+  Result Std.U8
+  := do
+  if tupled_args
+  then ok 255#u8
+  else ok 0#u8
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 261:4-261:67
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate] -/
+@[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate"]
+def ceres_netlist.sm83.NetCore.evaluate
+  (self : ceres_netlist.sm83.NetCore) (i : ceres_netlist.sm83.CoreInputs)
+  (kept : Std.U8) :
+  Result (ceres_netlist.sm83.CoreOutputs × ceres_netlist.sm83.NetCore)
+  := do
+  let table_cb ← ceres_netlist.sm83.sequencer.NetSequencer.table_cb self.seq
+  let int ←
+    ceres_netlist.sm83.sequencer.NetSequencer.in_intr self.seq i.sys_reset
+  let i1 ← lift (core.convert.num.FromU16U8.from self.seq.opcode)
+  let i2 ← lift (core.convert.num.FromU16U8.from self.seq.mcyc)
+  let i3 ← i2 <<< 8#i32
+  let i4 ← lift (i1 ||| i3)
+  let i5 ← lift (core.convert.num.FromU16Bool.from table_cb)
+  let i6 ← i5 <<< 11#i32
+  let i7 ← lift (i4 ||| i6)
+  let i8 ← lift (core.convert.num.FromU16Bool.from int)
+  let i9 ← i8 <<< 12#i32
+  let i10 ← lift (i7 ||| i9)
+  let i11 ← lift (core.convert.num.FromU16Bool.from i.exec_phase)
+  let i12 ← i11 <<< 13#i32
+  let key ← lift (i10 ||| i12)
+  let (i13, s) ←
+    if key != self.decoded_key
+    then
+      do
+      let s1 ←
+        ceres_netlist.sm83.decoder.decode self.seq.opcode self.seq.mcyc
+          table_cb int i.exec_phase
+      ok (key, s1)
+    else ok (self.decoded_key, self.decoded)
+  let c ←
+    ceres_netlist.sm83.control.control s
+      {
+        op := self.seq.opcode,
+        table_cb,
+        exec_phase := i.exec_phase,
+        data_phase := i.data_phase,
+        write_phase := i.write_phase,
+        sel_reg_w := self.seq.sel_reg_w,
+        sel_reg_z := (¬ self.seq.sel_reg_w),
+        z7_delayed := self.alu.z7_delayed
+      }
+  let i14 ←
+    if self.fetch && (¬ c.fetch)
+    then ok self.seq.ir_next
+    else ok self.seq.opcode
+  let na ←
+    ceres_netlist.sm83.alu.NetAlu.settle_sign self.alu i.data_phase
+      i.write_phase self.regs.z.q
+  let nr ← ceres_netlist.sm83.registers.NetRegisters.show self.regs c
+  let na1 ← ceres_netlist.sm83.alu.NetAlu.show na c
+  let i15 ← ceres_netlist.sm83.alu.Flags.bits na1.flags
+  let buses ←
+    ceres_netlist.sm83.registers.NetRegisters.buses nr s c self.seq.opcode i15
+  let alu ←
+    ceres_netlist.sm83.alu.NetAlu.compute na1 s c
+      {
+        op := self.seq.opcode,
+        op1 := buses.op1,
+        op2 := buses.op2,
+        reg_a := nr.a.q,
+        reg_z := nr.z.q,
+        exec_phase := i.exec_phase,
+        write_phase := i.write_phase
+      }
+  let i16 ← lift (nr.z.q &&& 128#u8)
+  let i17 ← lift (alu.carry &&& 128#u8)
+  let idu_out ←
+    ceres_netlist.sm83.idu.idu s c i.data_phase (i16 != 0#u8) (i17 != 0#u8)
+      buses.idu_in
+  let nci ←
+    ceres_netlist.sm83.interrupts.NetCoreInterrupts.show self.ints c
+      buses.idu_in
+  let i18 ←
+    ceres_netlist.sm83.NetCore.evaluate.closure.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () (¬ i.oe_n)
+  let i19 ← lift (~~~ i.d)
+  let i20 ← lift (i18 &&& i19)
+  let i21 ←
+    ceres_netlist.sm83.NetCore.evaluate.closure.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.alu_to_db_en
+  let i22 ← lift (~~~ alu.res)
+  let i23 ← lift (i21 &&& i22)
+  let i24 ← lift (i20 ||| i23)
+  let i25 ←
+    ceres_netlist.sm83.NetCore.evaluate.closure.Insts.CoreOpsFunctionFnTupleBoolU8.call
+      () c.op2_to_db_en
+  let i26 ← lift (~~~ buses.op2)
+  let i27 ← lift (i25 &&& i26)
+  let i28 ← lift (i24 ||| i27)
+  let i29 ← lift (i28 ||| buses.db_pull)
+  let i30 ←
+    ceres_netlist.sm83.interrupts.NetCoreInterrupts.db_pull nci (((c.fetch ||
+      c.mread) && i.data_phase) && (¬ i.oe_n)) buses.idu_in
+  let pulled ← lift (i29 ||| i30)
+  let i31 ←
+    if i.exec_phase
+    then do
+         let i32 ← lift (~~~ pulled)
+         ok (kept &&& i32)
+    else ok 255#u8
+  let (selected, nci1) ←
+    ceres_netlist.sm83.interrupts.NetCoreInterrupts.settle nci s c
+      (i.data_phase, i.write_phase) i.sys_reset buses.idu_in i31 i.int
+      self.seq.nmi_entry
+  let nr1 ←
+    ceres_netlist.sm83.registers.NetRegisters.take nr s c
+      {
+        op := self.seq.opcode,
+        res := alu.res,
+        idu_out,
+        db := i31,
+        int_vector := selected.int_vector,
+        write_phase := i.write_phase,
+        sys_reset := i.sys_reset
+      }
+  let na2 ← ceres_netlist.sm83.alu.NetAlu.take na1 c i.write_phase alu.new
+  let na3 ←
+    ceres_netlist.sm83.alu.NetAlu.settle_condition na2 c self.seq.opcode
+      i.pch_phase i.write_phase
+  let ns ←
+    ceres_netlist.sm83.sequencer.NetSequencer.settle
+      { self.seq with opcode := i14 } s c
+      {
+        clk := i.clk,
+        data_phase := i.data_phase,
+        write_phase := i.write_phase,
+        sys_reset := i.sys_reset,
+        pwron_reset := i.pwron_reset,
+        wake := i.wake,
+        nmi := false,
+        db := i31,
+        int_take := selected.int_take
+      }
+  let b ← ceres_netlist.sm83.sequencer.NetSequencer.idle ns i.sys_reset
+  let i32 ← if b || na3.cond_fail
+              then ok 7#u8
+              else ok 0#u8
+  let i33 ← lift (c.next_mcyc ||| i32)
+  let high_byte ←
+    if ¬ i.oe_n
+    then
+      if buses.addr_from_w
+      then ok ceres_netlist.sm83.HighByte.W
+      else
+        if buses.addr_late
+        then ok ceres_netlist.sm83.HighByte.RegisterLate
+        else
+          if buses.addr_driven
+          then ok ceres_netlist.sm83.HighByte.Register
+          else ok ceres_netlist.sm83.HighByte.Precharged
+    else ok ceres_netlist.sm83.HighByte.Released
+  ok
+    ({
+       addr := buses.idu_in,
+       high_byte,
+       ctl_mreq := c.mreq,
+       mreq :=
+         ((((¬
+           i.shadow_access)
+           ||
+           i.shadow_override)
+           &&
+           (¬
+           i.internal_access))
+           &&
+           c.mreq),
+       rd := (((c.fetch || c.mread) && i.data_phase) && (¬ i.oe_n)),
+       wr := c.mwrite,
+       m1 := c.fetch,
+       halt_n := (¬ ns.halt),
+       stop_n := (¬ ns.stop),
+       inta := selected.inta,
+       db := i31
+     },
+    {
+      self
+        with
+        seq := ns,
+        regs := nr1,
+        alu := na3,
+        ints := nci1,
+        db := i31,
+        fetch := c.fetch,
+        sampled :=
+          {
+            next_mcyc := i33,
+            mread := c.mread,
+            halt_step := s.halt,
+            stop := c.stop,
+            int_pending := selected.int_pending,
+            not_ready := ((¬ i.clk_ready) || i.sys_reset),
+            nmi := false
+          },
+        decoded_key := i13,
+        decoded := s
+    })
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 234:4-234:74
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once"]
+def ceres_netlist.sm83.NetCore.settle_once
+  (self : ceres_netlist.sm83.NetCore) (i : ceres_netlist.sm83.CoreInputs)
+  (kept : Std.U8) :
+  Result (ceres_netlist.sm83.CoreOutputs × ceres_netlist.sm83.NetCore)
+  := do
+  ceres_netlist.sm83.NetCore.evaluate
+    { self with clk := i.clk, exec_phase := i.exec_phase } i kept
+
+/-- [ceres_netlist::sm83::sequencer::{impl core::cmp::PartialEq<ceres_netlist::sm83::sequencer::Sampled> for ceres_netlist::sm83::sequencer::Sampled}::eq]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 61:22-61:31
+    Name pattern: [ceres_netlist::sm83::sequencer::{core::cmp::PartialEq<ceres_netlist::sm83::sequencer::Sampled, ceres_netlist::sm83::sequencer::Sampled>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{core::cmp::PartialEq<ceres_netlist::sm83::sequencer::Sampled, ceres_netlist::sm83::sequencer::Sampled>}::eq"]
+def ceres_netlist.sm83.sequencer.Sampled.Insts.CoreCmpPartialEqSampled.eq
+  (self : ceres_netlist.sm83.sequencer.Sampled)
+  (other : ceres_netlist.sm83.sequencer.Sampled) :
+  Result Bool
+  := do
+  if self.next_mcyc = other.next_mcyc
+  then
+    if self.mread = other.mread
+    then
+      if self.halt_step = other.halt_step
+      then
+        if self.stop = other.stop
+        then
+          if self.int_pending = other.int_pending
+          then
+            if self.not_ready = other.not_ready
+            then ok (self.nmi = other.nmi)
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::sequencer::{impl core::cmp::PartialEq<ceres_netlist::sm83::sequencer::NetSequencer> for ceres_netlist::sm83::sequencer::NetSequencer}::eq]:
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 15:22-15:31
+    Name pattern: [ceres_netlist::sm83::sequencer::{core::cmp::PartialEq<ceres_netlist::sm83::sequencer::NetSequencer, ceres_netlist::sm83::sequencer::NetSequencer>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::sequencer::{core::cmp::PartialEq<ceres_netlist::sm83::sequencer::NetSequencer, ceres_netlist::sm83::sequencer::NetSequencer>}::eq"]
+def
+  ceres_netlist.sm83.sequencer.NetSequencer.Insts.CoreCmpPartialEqNetSequencer.eq
+  (self : ceres_netlist.sm83.sequencer.NetSequencer)
+  (other : ceres_netlist.sm83.sequencer.NetSequencer) :
+  Result Bool
+  := do
+  if self.opcode = other.opcode
+  then
+    if self.ir_next = other.ir_next
+    then
+      if self.mcyc = other.mcyc
+      then
+        if self.sel_reg_w = other.sel_reg_w
+        then
+          if self.cb_next = other.cb_next
+          then
+            if self.cb_flag = other.cb_flag
+            then
+              if self.halt = other.halt
+              then
+                if self.stop = other.stop
+                then
+                  if self.halt_delayed = other.halt_delayed
+                  then
+                    if self.stop_delayed = other.stop_delayed
+                    then
+                      if self.pending_delayed = other.pending_delayed
+                      then
+                        if self.not_ready_1 = other.not_ready_1
+                        then
+                          if self.not_ready_2 = other.not_ready_2
+                          then
+                            if self.ime_state = other.ime_state
+                            then
+                              if self.ime = other.ime
+                              then
+                                if self.no_nmi = other.no_nmi
+                                then
+                                  if self.no_nmi_1 = other.no_nmi_1
+                                  then
+                                    if self.entering = other.entering
+                                    then
+                                      if self.int_entry = other.int_entry
+                                      then
+                                        if self.nmi_low_1 = other.nmi_low_1
+                                        then
+                                          if self.nmi_low_2 = other.nmi_low_2
+                                          then
+                                            if self.nmi_req = other.nmi_req
+                                            then
+                                              if self.nmi_entering =
+                                                other.nmi_entering
+                                              then
+                                                ok (self.nmi_entry =
+                                                  other.nmi_entry)
+                                              else ok false
+                                            else ok false
+                                          else ok false
+                                        else ok false
+                                      else ok false
+                                    else ok false
+                                  else ok false
+                                else ok false
+                              else ok false
+                            else ok false
+                          else ok false
+                        else ok false
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::registers::{impl core::cmp::PartialEq<ceres_netlist::sm83::registers::Register> for ceres_netlist::sm83::registers::Register}::eq]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 21:22-21:31
+    Name pattern: [ceres_netlist::sm83::registers::{core::cmp::PartialEq<ceres_netlist::sm83::registers::Register, ceres_netlist::sm83::registers::Register>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{core::cmp::PartialEq<ceres_netlist::sm83::registers::Register, ceres_netlist::sm83::registers::Register>}::eq"]
+def ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+  (self : ceres_netlist.sm83.registers.Register)
+  (other : ceres_netlist.sm83.registers.Register) :
+  Result Bool
+  := do
+  if self.q = other.q
+  then ok (self.master = other.master)
+  else ok false
+
+/-- [ceres_netlist::sm83::registers::{impl core::cmp::PartialEq<ceres_netlist::sm83::registers::NetRegisters> for ceres_netlist::sm83::registers::NetRegisters}::eq]:
+    Source: 'ceres-netlist/src/sm83/registers.rs', lines 51:22-51:31
+    Name pattern: [ceres_netlist::sm83::registers::{core::cmp::PartialEq<ceres_netlist::sm83::registers::NetRegisters, ceres_netlist::sm83::registers::NetRegisters>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::sm83::registers::{core::cmp::PartialEq<ceres_netlist::sm83::registers::NetRegisters, ceres_netlist::sm83::registers::NetRegisters>}::eq"]
+def
+  ceres_netlist.sm83.registers.NetRegisters.Insts.CoreCmpPartialEqNetRegisters.eq
+  (self : ceres_netlist.sm83.registers.NetRegisters)
+  (other : ceres_netlist.sm83.registers.NetRegisters) :
+  Result Bool
+  := do
+  let b ←
+    ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+      self.a other.a
+  if b
+  then
+    let b1 ←
+      ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+        self.b other.b
+    if b1
+    then
+      let b2 ←
+        ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+          self.c other.c
+      if b2
+      then
+        let b3 ←
+          ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+            self.d other.d
+        if b3
+        then
+          let b4 ←
+            ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+              self.e other.e
+          if b4
+          then
+            let b5 ←
+              ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                self.h other.h
+            if b5
+            then
+              let b6 ←
+                ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                  self.l other.l
+              if b6
+              then
+                let b7 ←
+                  ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                    self.w other.w
+                if b7
+                then
+                  let b8 ←
+                    ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                      self.z other.z
+                  if b8
+                  then
+                    let b9 ←
+                      ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                        self.sph other.sph
+                    if b9
+                    then
+                      let b10 ←
+                        ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                          self.spl other.spl
+                      if b10
+                      then
+                        let b11 ←
+                          ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                            self.pch other.pch
+                        if b11
+                        then
+                          ceres_netlist.sm83.registers.Register.Insts.CoreCmpPartialEqRegister.eq
+                            self.pcl other.pcl
+                        else ok false
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled]:
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 246:4-246:45
+    Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled"]
+def ceres_netlist.sm83.NetCore.settled
+  (self : ceres_netlist.sm83.NetCore) (was : ceres_netlist.sm83.NetCore) :
+  Result Bool
+  := do
+  let b ←
+    ceres_netlist.sm83.sequencer.NetSequencer.Insts.CoreCmpPartialEqNetSequencer.eq
+      self.seq was.seq
+  let b1 ←
+    ceres_netlist.sm83.registers.NetRegisters.Insts.CoreCmpPartialEqNetRegisters.eq
+      self.regs was.regs
+  let b2 ←
+    ceres_netlist.sm83.alu.NetAlu.Insts.CoreCmpPartialEqNetAlu.eq self.alu
+      was.alu
+  let b3 ←
+    ceres_netlist.sm83.interrupts.NetCoreInterrupts.Insts.CoreCmpPartialEqNetCoreInterrupts.eq
+      self.ints was.ints
+  let b4 ←
+    ceres_netlist.sm83.sequencer.Sampled.Insts.CoreCmpPartialEqSampled.eq
+      self.sampled was.sampled
+  ok ((((((b && b1) && b2) && b3) && (self.db = was.db)) && (self.fetch =
+    was.fetch)) && b4)
+
 /-- [ceres_netlist::timer::TAC_ENABLE_B]
     Source: 'ceres-netlist/src/timer.rs', lines 16:0-16:22
     Name pattern: [ceres_netlist::timer::TAC_ENABLE_B] -/
@@ -4632,6 +12897,16 @@ def memory.undecoded (addr : Std.U16) : Result Bool := do
                then ok true
                else ok false
           else ok false
+
+/-- [ceres_core::memory::io_addr]:
+    Source: 'ceres-core/src/memory/mod.rs', lines 62:0-64:1 -/
+def memory.io_addr (reg : Std.U8) : Result Std.U16 := do
+  let i ← lift (UScalar.cast .U16 reg)
+  ok (memory.IO_START ||| i)
+
+/-- [ceres_core::memory::P1]
+    Source: 'ceres-core/src/memory/mod.rs', lines 68:0-68:31 -/
+@[global_simps, irreducible] def memory.P1 : Std.U8 := 0#u8
 
 /-- [ceres_core::memory::relation::bus_side]:
     Source: 'ceres-core/src/memory/relation.rs', lines 78:0-81:1 -/
@@ -26002,6 +34277,3331 @@ def ppu.oam.PpuCore.write_oam_by_dma
   := do
   let o ← ppu.oam.Oam.write self.oam addr val
   ppu.display.bus.PpuCore.set_dma_byte { self with oam := o } val
+
+/-- [ceres_core::sm83::CF]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 34:0-34:21 -/
+@[global_simps, irreducible] def sm83.CF : Std.U16 := 16#u16
+
+/-- [ceres_core::sm83::ZF]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 31:0-31:21 -/
+@[global_simps, irreducible] def sm83.ZF : Std.U16 := 128#u16
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::xor]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 88:4-96:5 -/
+def sm83.alu.Sm83.xor
+  (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
+  let val1 ← lift (core.convert.num.FromU16U8.from val)
+  let a ← self.af >>> 8#i32
+  let a1 ← lift (a ^^^ val1)
+  let i ← a1 <<< 8#i32
+  if a1 = 0#u16
+  then let i1 ← lift (i ||| sm83.ZF)
+       ok { self with af := i1 }
+  else ok { self with af := i }
+
+/-- [ceres_core::sm83::low]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 110:0-112:1 -/
+def sm83.low (pair : Std.U16) : Result Std.U8 := do
+  let a ← lift (core.num.U16.to_le_bytes pair)
+  Array.index_usize a 0#usize
+
+/-- [ceres_core::sm83::HF]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 33:0-33:21 -/
+@[global_simps, irreducible] def sm83.HF : Std.U16 := 32#u16
+
+/-- [ceres_core::sm83::NF]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 32:0-32:21 -/
+@[global_simps, irreducible] def sm83.NF : Std.U16 := 64#u16
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::sub]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 71:4-86:5 -/
+def sm83.alu.Sm83.sub
+  (self : sm83.Sm83) (val : Std.U8) (carry : Bool) : Result sm83.Sm83 := do
+  let val1 ← lift (core.convert.num.FromU16U8.from val)
+  let a ← self.af >>> 8#i32
+  let carry1 ← lift (core.convert.num.FromU16Bool.from carry)
+  let i ← lift (core.num.U16.wrapping_sub a val1)
+  let res ← lift (core.num.U16.wrapping_sub i carry1)
+  let i1 ← res <<< 8#i32
+  let i2 ← lift (i1 ||| sm83.NF)
+  let i3 ← sm83.low res
+  let i4 ← if i3 = 0#u8
+             then ok (i2 ||| sm83.ZF)
+             else ok i2
+  let i5 ← lift (a &&& 15#u16)
+  let i6 ← lift (val1 &&& 15#u16)
+  let i7 ← i6 + carry1
+  let i8 ← if i5 < i7
+             then ok (i4 ||| sm83.HF)
+             else ok i4
+  if res > 255#u16
+  then let i9 ← lift (i8 ||| sm83.CF)
+       ok { self with af := i9 }
+  else ok { self with af := i8 }
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::or]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 62:4-69:5 -/
+def sm83.alu.Sm83.or (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
+  let val1 ← lift (core.convert.num.FromU16U8.from val)
+  let a ← self.af >>> 8#i32
+  let i ← lift (a ||| val1)
+  let i1 ← i <<< 8#i32
+  let i2 ← lift (a ||| val1)
+  if i2 = 0#u16
+  then let i3 ← lift (i1 ||| sm83.ZF)
+       ok { self with af := i3 }
+  else ok { self with af := i1 }
+
+/-- [ceres_core::sm83::high]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 106:0-108:1 -/
+def sm83.high (pair : Std.U16) : Result Std.U8 := do
+  let a ← lift (core.num.U16.to_le_bytes pair)
+  Array.index_usize a 1#usize
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::a]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 167:4-169:5 -/
+def sm83.Sm83.a (self : sm83.Sm83) : Result Std.U8 := do
+  sm83.high self.af
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::cp]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 47:4-60:5 -/
+def sm83.alu.Sm83.cp (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
+  let a ← sm83.Sm83.a self
+  let i ← lift (self.af &&& 65280#u16)
+  let i1 ← lift (i ||| sm83.NF)
+  let i2 ← if a = val
+             then ok (i1 ||| sm83.ZF)
+             else ok i1
+  let i3 ← lift (a &&& 15#u8)
+  let i4 ← lift (val &&& 15#u8)
+  let i5 ← if i3 < i4
+             then ok (i2 ||| sm83.HF)
+             else ok i2
+  if a < val
+  then let i6 ← lift (i5 ||| sm83.CF)
+       ok { self with af := i6 }
+  else ok { self with af := i5 }
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::and]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 37:4-45:5 -/
+def sm83.alu.Sm83.and
+  (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
+  let val1 ← lift (core.convert.num.FromU16U8.from val)
+  let a ← self.af >>> 8#i32
+  let a1 ← lift (a &&& val1)
+  let i ← a1 <<< 8#i32
+  let i1 ← lift (i ||| sm83.HF)
+  if a1 = 0#u16
+  then let i2 ← lift (i1 ||| sm83.ZF)
+       ok { self with af := i2 }
+  else ok { self with af := i1 }
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::add]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 20:4-35:5 -/
+def sm83.alu.Sm83.add
+  (self : sm83.Sm83) (val : Std.U8) (carry : Bool) : Result sm83.Sm83 := do
+  let val1 ← lift (core.convert.num.FromU16U8.from val)
+  let a ← self.af >>> 8#i32
+  let carry1 ← lift (core.convert.num.FromU16Bool.from carry)
+  let i ← a + val1
+  let res ← i + carry1
+  let i1 ← res <<< 8#i32
+  let i2 ← sm83.low res
+  let i3 ← if i2 = 0#u8
+             then ok (i1 ||| sm83.ZF)
+             else ok i1
+  let i4 ← lift (a &&& 15#u16)
+  let i5 ← lift (val1 &&& 15#u16)
+  let i6 ← i4 + i5
+  let i7 ← i6 + carry1
+  let i8 ← if i7 > 15#u16
+             then ok (i3 ||| sm83.HF)
+             else ok i3
+  if res > 255#u16
+  then let i9 ← lift (i8 ||| sm83.CF)
+       ok { self with af := i9 }
+  else ok { self with af := i8 }
+
+/-- [ceres_core::sm83::alu::{ceres_core::sm83::Sm83}::alu]:
+    Source: 'ceres-core/src/sm83/alu.rs', lines 7:4-18:5 -/
+def sm83.alu.Sm83.alu
+  (self : sm83.Sm83) (op : Std.U8) (val : Std.U8) : Result sm83.Sm83 := do
+  let i ← op >>> 3#i32
+  let i1 ← lift (i &&& 7#u8)
+  match i1 with
+  | 0#uscalar => sm83.alu.Sm83.add self val false
+  | 1#uscalar =>
+    let i2 ← lift (self.af &&& sm83.CF)
+    sm83.alu.Sm83.add self val (i2 != 0#u16)
+  | 2#uscalar => sm83.alu.Sm83.sub self val false
+  | 3#uscalar =>
+    let i2 ← lift (self.af &&& sm83.CF)
+    sm83.alu.Sm83.sub self val (i2 != 0#u16)
+  | 4#uscalar => sm83.alu.Sm83.and self val
+  | 5#uscalar => sm83.alu.Sm83.xor self val
+  | 6#uscalar => sm83.alu.Sm83.or self val
+  | _ => sm83.alu.Sm83.cp self val
+
+/-- [ceres_core::sm83::claim::MCYCLES]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 36:0-36:36 -/
+@[global_simps, irreducible] def sm83.claim.MCYCLES : Std.Usize := 7#usize
+
+/-- [ceres_core::sm83::claim::IE_ADDR]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 38:0-38:39 -/
+@[global_simps, irreducible] def sm83.claim.IE_ADDR : Std.U16 := 65535#u16
+
+/-- [ceres_core::sm83::claim::IF_ADDR]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 39:0-39:39 -/
+@[global_simps, irreducible] def sm83.claim.IF_ADDR : Std.U16 := 65295#u16
+
+/-- [ceres_core::sm83::claim::LINES]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 41:0-41:23 -/
+@[global_simps, irreducible] def sm83.claim.LINES : Std.U8 := 31#u8
+
+/-- [ceres_core::sm83::claim::byte_at]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 44:0-46:1 -/
+def sm83.claim.byte_at
+  (bytes : Array Std.U8 7#usize) (m : Std.Usize) : Result Std.U8 := do
+  if m < sm83.claim.MCYCLES
+  then Array.index_usize bytes m
+  else ok 0#u8
+
+/-- [ceres_core::sm83::claim::access_at]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 49:0-51:1 -/
+def sm83.claim.access_at
+  (trace : Array sm83.relation.Access 7#usize) (m : Std.Usize) :
+  Result sm83.relation.Access
+  := do
+  if m < sm83.claim.MCYCLES
+  then Array.index_usize trace m
+  else ok sm83.relation.Access.Idle
+
+/-- [ceres_core::sm83::claim::same_access]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 54:0-62:1 -/
+def sm83.claim.same_access
+  (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
+  match a with
+  | sm83.relation.Access.Idle =>
+    match b with
+    | sm83.relation.Access.Idle => ok true
+    | sm83.relation.Access.Read _ _ => ok false
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Read a1 x =>
+    match b with
+    | sm83.relation.Access.Idle => ok false
+    | sm83.relation.Access.Read b1 y => ok ((a1 = b1) && (x = y))
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Write a1 x =>
+    match b with
+    | sm83.relation.Access.Idle => ok false
+    | sm83.relation.Access.Read _ _ => ok false
+    | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
+
+/-- [ceres_core::sm83::claim::same_request]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 65:0-72:1 -/
+def sm83.claim.same_request
+  (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
+  match a with
+  | sm83.relation.Access.Idle =>
+    match b with
+    | sm83.relation.Access.Idle => ok true
+    | sm83.relation.Access.Read _ _ => ok false
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Read a1 _ =>
+    match b with
+    | sm83.relation.Access.Idle => ok false
+    | sm83.relation.Access.Read b1 _ => ok (a1 = b1)
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Write a1 x =>
+    match b with
+    | sm83.relation.Access.Idle => ok false
+    | sm83.relation.Access.Read _ _ => ok false
+    | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
+
+/-- [ceres_core::sm83::claim::on_if]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 76:0-81:1 -/
+def sm83.claim.on_if (access : sm83.relation.Access) : Result Bool := do
+  match access with
+  | sm83.relation.Access.Idle => ok false
+  | sm83.relation.Access.Read addr _ => ok (addr = sm83.claim.IF_ADDR)
+  | sm83.relation.Access.Write addr _ => ok (addr = sm83.claim.IF_ADDR)
+
+/-- [ceres_core::sm83::relation::{impl core::clone::Clone for ceres_core::sm83::relation::Access}::clone]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 39:9-39:14
+    Visibility: public -/
+def sm83.relation.Access.Insts.CoreCloneClone.clone
+  (self : sm83.relation.Access) : Result sm83.relation.Access := do
+  ok self
+
+/-- Trait implementation: [ceres_core::sm83::relation::{impl core::clone::Clone for ceres_core::sm83::relation::Access}]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 39:9-39:14 -/
+@[reducible]
+def sm83.relation.Access.Insts.CoreCloneClone : core.clone.Clone
+  sm83.relation.Access := {
+  clone := sm83.relation.Access.Insts.CoreCloneClone.clone
+}
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::new]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 116:4-137:5 -/
+def sm83.claim.Recorder.new
+  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize)
+  (before : Std.U8) (ie : Std.U8) (peeked : Std.U8) :
+  Result sm83.claim.Recorder
+  := do
+  let a := Array.repeat 7#usize sm83.relation.Access.Idle
+  let a1 := Array.repeat 7#usize 0#u8
+  ok
+    {
+      bytes,
+      trace := a,
+      count := 0#usize,
+      lines,
+      before,
+      ie,
+      acked := 0#u8,
+      acks := a1,
+      time := 0#usize,
+      deferred := 0#usize,
+      peeked,
+      clash := false
+    }
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 140:4-142:5 -/
+def sm83.claim.Recorder.line
+  (self : sm83.claim.Recorder) (m : Std.Usize) : Result Std.U8 := do
+  let i ← sm83.claim.byte_at self.lines m
+  ok (i &&& sm83.claim.LINES)
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line_before]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 145:4-147:5 -/
+def sm83.claim.Recorder.line_before
+  (self : sm83.claim.Recorder) : Result Std.U8 := do
+  ok (self.before &&& sm83.claim.LINES)
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::flags]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 150:4-160:5 -/
+def sm83.claim.Recorder.flags
+  (self : sm83.claim.Recorder) : Result Std.U8 := do
+  let now ← self.time >>> 2#i32
+  let i ← lift (self.time &&& 3#usize)
+  let lines ←
+    if i != 0#usize
+    then sm83.claim.Recorder.line self now
+    else
+      if now = 0#usize
+      then sm83.claim.Recorder.line_before self
+      else do
+           let i1 ← now - 1#usize
+           sm83.claim.Recorder.line self i1
+  let i1 ← lift (~~~ self.acked)
+  ok (lines &&& i1)
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::record]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 163:4-172:5 -/
+def sm83.claim.Recorder.record
+  (self : sm83.claim.Recorder) (m : Std.Usize) (access : sm83.relation.Access)
+  :
+  Result sm83.claim.Recorder
+  := do
+  if m < self.count
+  then
+    let a ← sm83.claim.access_at self.trace m
+    let b ← sm83.claim.same_access a access
+    ok { self with clash := (self.clash || (¬ b)) }
+  else
+    let a ←
+      if m < sm83.claim.MCYCLES
+      then Array.update self.trace m access
+      else ok self.trace
+    let i ← m + 1#usize
+    ok { self with trace := a, count := i }
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::start]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 176:4-180:5 -/
+def sm83.claim.Recorder.start
+  (self : sm83.claim.Recorder) :
+  Result (Std.Usize × sm83.claim.Recorder)
+  := do
+  let i ← self.time + self.deferred
+  let i1 ← i >>> 2#i32
+  ok (i1, { self with time := i, deferred := 4#usize })
+
+/-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::end_step]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 183:4-186:5 -/
+def sm83.claim.Recorder.end_step
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  let i ← self.time + self.deferred
+  ok { self with time := i, deferred := 0#usize }
+
+/-- [ceres_core::sm83::claim::dots]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 190:0-192:1 -/
+def sm83.claim.dots (t_cycles : Std.I32) : Result Std.Usize := do
+  if t_cycles < 0#i32
+  then ok 0#usize
+  else ok (IScalar.hcast .Usize t_cycles)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::take_unhalt]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 293:4-295:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.take_unhalt
+  (self : sm83.claim.Recorder) : Result (Bool × sm83.claim.Recorder) := do
+  ok (false, self)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_speed_switch_halt]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 292:4-292:44 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_speed_switch_halt
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::begin_speed_switch]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 291:4-291:48 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.begin_speed_switch
+  (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::speed_switch_requested]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 288:4-290:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.speed_switch_requested
+  (self : sm83.claim.Recorder) : Result Bool := do
+  ok false
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::leave_stop]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 287:4-287:31 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.leave_stop
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::wake_from_stop]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 286:4-286:35 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.wake_from_stop
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::enter_stop]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 285:4-285:40 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.enter_stop
+  (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_stopped]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 282:4-284:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_stopped
+  (self : sm83.claim.Recorder) : Result Bool := do
+  ok false
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::set_halted]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 281:4-281:40 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.set_halted
+  (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::note_halt_prefetch]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 280:4-280:39 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.note_halt_prefetch
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::hdma_request_pending]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 277:4-279:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.hdma_request_pending
+  (self : sm83.claim.Recorder) : Result Bool := do
+  ok false
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_hdma]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 276:4-276:30 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_hdma
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_finish_before_halt]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 275:4-275:43 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_finish_before_halt
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_run]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 274:4-274:37 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_run
+  (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::trigger_oam_bug]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 273:4-273:44 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.trigger_oam_bug
+  (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_ie]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 272:4-272:29 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_ie
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::ack_interrupt]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 264:4-270:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
+  (self : sm83.claim.Recorder) (bit : Std.U8) :
+  Result sm83.claim.Recorder
+  := do
+  let i ← lift (self.acked ||| bit)
+  let m ← self.time >>> 2#i32
+  if m < sm83.claim.MCYCLES
+  then
+    let i1 ← Array.index_usize self.acks m
+    let i2 ← lift (i1 ||| bit)
+    let a ← Array.update self.acks m i2
+    ok { self with acked := i, acks := a }
+  else ok { self with acked := i }
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_ie]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 260:4-262:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_ie
+  (self : sm83.claim.Recorder) : Result Std.U8 := do
+  ok self.ie
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_if]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 256:4-258:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_if
+  (self : sm83.claim.Recorder) : Result Std.U8 := do
+  let i ← sm83.claim.Recorder.flags self
+  ok (224#u8 ||| i)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::interrupts_pending]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 252:4-254:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
+  (self : sm83.claim.Recorder) : Result Bool := do
+  let i ← sm83.claim.Recorder.flags self
+  let i1 ← lift (i &&& self.ie)
+  let i2 ← lift (i1 &&& sm83.claim.LINES)
+  ok (i2 != 0#u8)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_cgb_hardware]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 248:4-250:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_cgb_hardware
+  (self : sm83.claim.Recorder) : Result Bool := do
+  ok false
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::advance]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 244:4-246:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
+  (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
+  Result sm83.claim.Recorder
+  := do
+  let i ← sm83.claim.dots t_cycles
+  let i1 ← self.time + i
+  ok { self with time := i1 }
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::drop_deferred]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 240:4-242:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.drop_deferred
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok { self with deferred := 0#usize }
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::defer]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 232:4-238:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
+  (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
+  Result sm83.claim.Recorder
+  := do
+  let keep ← sm83.claim.dots t_cycles
+  if self.deferred > keep
+  then
+    let i ← self.deferred - keep
+    let i1 ← self.time + i
+    ok { self with time := i1, deferred := keep }
+  else ok { self with deferred := keep }
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::flush]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 230:4-230:26 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.flush
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  ok self
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::peek]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 226:4-228:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.peek
+  (self : sm83.claim.Recorder) (i : Std.U16) : Result Std.U8 := do
+  ok self.peeked
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_oam_bug]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 221:4-224:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_oam_bug
+  (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
+  let (m, self1) ← sm83.claim.Recorder.start self
+  sm83.claim.Recorder.record self1 m sm83.relation.Access.Idle
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::write]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 213:4-219:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
+  (self : sm83.claim.Recorder) (addr : Std.U16) (val : Std.U8) :
+  Result sm83.claim.Recorder
+  := do
+  let self1 ←
+    if addr = sm83.claim.IE_ADDR
+    then ok { self with ie := val }
+    else ok self
+  let (m, self2) ← sm83.claim.Recorder.start self1
+  sm83.claim.Recorder.record self2 m (sm83.relation.Access.Write addr val)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 201:4-211:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
+  (self : sm83.claim.Recorder) (addr : Std.U16) :
+  Result (Std.U8 × sm83.claim.Recorder)
+  := do
+  let (m, self1) ← sm83.claim.Recorder.start self
+  let value ←
+    if addr = sm83.claim.IE_ADDR
+    then ok self1.ie
+    else sm83.claim.byte_at self1.bytes m
+  let self2 ←
+    sm83.claim.Recorder.record self1 m (sm83.relation.Access.Read addr value)
+  ok (value, self2)
+
+/-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 195:4-199:5 -/
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
+  (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
+  let i ← self.time + self.deferred
+  let m ← i >>> 2#i32
+  let i1 ← self.deferred + 4#usize
+  sm83.claim.Recorder.record { self with deferred := i1 } m
+    sm83.relation.Access.Idle
+
+/-- Trait implementation: [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 194:0-296:1 -/
+@[reducible]
+def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus : sm83.bus.Bus
+  sm83.claim.Recorder := {
+  tick := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
+  read := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
+  write := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
+  peek := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.peek
+  flush := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.flush
+  defer := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
+  drop_deferred := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.drop_deferred
+  advance := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
+  is_cgb_hardware :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_cgb_hardware
+  interrupts_pending :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
+  read_if := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_if
+  read_ie := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_ie
+  ack_interrupt := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
+  clear_ie := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_ie
+  tick_oam_bug := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_oam_bug
+  trigger_oam_bug :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.trigger_oam_bug
+  dma_run := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_run
+  dma_finish_before_halt :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_finish_before_halt
+  tick_hdma := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_hdma
+  hdma_request_pending :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.hdma_request_pending
+  note_halt_prefetch :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.note_halt_prefetch
+  set_halted := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.set_halted
+  is_stopped := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_stopped
+  enter_stop := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.enter_stop
+  wake_from_stop :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.wake_from_stop
+  leave_stop := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.leave_stop
+  speed_switch_requested :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.speed_switch_requested
+  begin_speed_switch :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.begin_speed_switch
+  clear_speed_switch_halt :=
+    sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_speed_switch_halt
+  take_unhalt := sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.take_unhalt
+}
+
+/-- [ceres_core::sm83::relation::PHASE_G]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 36:0-36:22 -/
+@[global_simps, irreducible] def sm83.relation.PHASE_G : Std.U8 := 6#u8
+
+/-- [ceres_core::sm83::relation::PHASE_E]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 35:0-35:22 -/
+@[global_simps, irreducible] def sm83.relation.PHASE_E : Std.U8 := 4#u8
+
+/-- [ceres_core::sm83::relation::inputs]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 51:0-70:1 -/
+def sm83.relation.inputs
+  (phase : Std.U8) (d : Std.U8) (int : Std.U8) (clk_ena : Bool) :
+  Result ceres_netlist.sm83.CoreInputs
+  := do
+  ok
+    {
+      clk := (phase = 0#u8),
+      exec_phase := (clk_ena && (phase != 0#u8)),
+      data_phase := (clk_ena && (phase >= sm83.relation.PHASE_E)),
+      write_phase := (clk_ena && (phase >= sm83.relation.PHASE_G)),
+      pch_phase :=
+        ((¬
+          clk_ena)
+          ||
+          (¬
+          ((phase
+          =
+          0#u8)
+          ||
+          (phase
+          >=
+          sm83.relation.PHASE_G)))),
+      sys_reset := false,
+      pwron_reset := false,
+      clk_ready := true,
+      wake := false,
+      oe_n := false,
+      internal_access := false,
+      shadow_access := false,
+      shadow_override := false,
+      int,
+      d
+    }
+
+/-- [ceres_core::sm83::claim::settled_in]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 301:0-313:1 -/
+def sm83.claim.settled_in
+  (core : ceres_netlist.sm83.NetCore) (phase : Std.U8) (d : Std.U8)
+  (kept : Std.U8) (int : Std.U8) (clk_ena : Bool) :
+  Result Bool
+  := do
+  let i ← sm83.relation.inputs phase d int clk_ena
+  let (_, core1) ← ceres_netlist.sm83.NetCore.settle_once core i kept
+  let b ← ceres_netlist.sm83.NetCore.settled core1 core
+  ok (((core.clk = i.clk) && (core.exec_phase = i.exec_phase)) && b)
+
+/-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::settle]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 111:4-119:5 -/
+def sm83.relation.Net.settle
+  (self : sm83.relation.Net) (i : ceres_netlist.sm83.CoreInputs)
+  (kept : Std.U8) (settled : Bool) :
+  Result (ceres_netlist.sm83.CoreOutputs × sm83.relation.Net × Bool)
+  := do
+  let (out, again) ← ceres_netlist.sm83.NetCore.settle_once self.core i kept
+  if self.confirm
+  then
+    let (out_again, again1) ←
+      ceres_netlist.sm83.NetCore.settle_once again i kept
+    let b ← ceres_netlist.sm83.NetCore.settled again1 again
+    let b1 ←
+      ceres_netlist.sm83.CoreOutputs.Insts.CoreCmpPartialEqCoreOutputs.eq
+        out_again out
+    ok (out, { self with core := again }, settled && (b && b1))
+  else ok (out, { self with core := again }, settled)
+
+/-- [ceres_core::sm83::relation::repeats_clocks]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 74:0-76:1 -/
+def sm83.relation.repeats_clocks (phase : Std.U8) : Result Bool := do
+  match phase with
+  | 2#uscalar => ok true
+  | 3#uscalar => ok true
+  | 5#uscalar => ok true
+  | 7#uscalar => ok true
+  | _ => ok false
+
+/-- [ceres_core::sm83::relation::PHASES]
+    Source: 'ceres-core/src/sm83/relation.rs', lines 34:0-34:32 -/
+@[global_simps, irreducible] def sm83.relation.PHASES : Std.U8 := 8#u8
+
+/-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]: loop body 0:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 135:8-192:9 -/
+@[rust_loop_body]
+def sm83.relation.Net.mcycle_loop.body
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
+  T0 Std.U16 Std.U8) (iter : core.ops.range.Range Std.U8)
+  (nc : ceres_netlist.sm83.NetCore) (i : Std.U8) (b : Bool) (int : Std.U8)
+  (int1 : Std.U8) (i1 : Std.U8) (clk_ena : Bool) (b1 : Bool) (i2 : Std.U8)
+  (i3 : Std.U8) (read : T0) (access : sm83.relation.Access) (settled : Bool)
+  (i4 : Std.U8) (out : ceres_netlist.sm83.CoreOutputs) (clk_ena1 : Bool) :
+  Result (ControlFlow ((core.ops.range.Range Std.U8) ×
+    ceres_netlist.sm83.NetCore × Std.U8 × Bool × Std.U8 × Std.U8 × Std.U8
+    × Bool × Bool × Std.U8 × Std.U8 × T0 × sm83.relation.Access × Bool
+    × Std.U8 × ceres_netlist.sm83.CoreOutputs × Bool)
+    (ceres_netlist.sm83.NetCore × Std.U8 × Bool × Std.U8 × Std.U8 × Bool
+    × Bool × Std.U8 × Std.U8 × sm83.relation.Access × Bool))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepU8 iter
+  match o with
+  | none => ok (done (nc, i, b, int, i1, clk_ena, b1, i2, i3, access, settled))
+  | some phase =>
+    let int2 ← if phase < sm83.relation.PHASE_E
+                 then ok int1
+                 else ok int
+    let i5 ← lift (~~~ i)
+    let stale ← sm83.relation.inputs phase i5 int2 clk_ena
+    let again ← ceres_netlist.sm83.NetCore.edges nc stale
+    let b2 ← sm83.relation.repeats_clocks phase
+    if b2 && (clk_ena = clk_ena1)
+    then
+      let settled1 ←
+        if b
+        then
+          do
+          let (out_again, again1) ←
+            ceres_netlist.sm83.NetCore.settle_once again stale nc.db
+          let b3 ← ceres_netlist.sm83.NetCore.settled again1 again
+          let b4 ←
+            ceres_netlist.sm83.CoreOutputs.Insts.CoreCmpPartialEqCoreOutputs.eq
+              out_again out
+          ok ((settled && (stale.d = i4)) && (b3 && b4))
+        else ok (settled && (stale.d = i4))
+      let i6 ← lift (i1 ||| out.inta)
+      if out.wr
+      then
+        ok (cont (iter1, again, i, b, int, int1, i6, clk_ena, b1, stale.d,
+          nc.db, read, sm83.relation.Access.Write out.addr out.db, settled1,
+          i4, out, clk_ena1))
+      else
+        let i7 ← sm83.relation.PHASES - 1#u8
+        if (phase = i7) && out.rd
+        then
+          ok (cont (iter1, again, i, b, int, int1, i6, clk_ena, b1, stale.d,
+            nc.db, read, sm83.relation.Access.Read out.addr out.db, settled1,
+            i4, out, clk_ena1))
+        else
+          ok (cont (iter1, again, i, b, int, int1, i6, clk_ena, b1, stale.d,
+            nc.db, read, access, settled1, i4, out, clk_ena1))
+    else
+      let (first, self, settled1) ←
+        sm83.relation.Net.settle
+          {
+            core := again,
+            low_before := i,
+            confirm := b,
+            int,
+            int_before := int1,
+            acks := i1,
+            halt_n := clk_ena,
+            may_halt := b1,
+            d := i2,
+            kept := i3
+          } stale nc.db settled
+      let (read1, now_low) ←
+        if first.rd
+        then
+          do
+          let (i6, read2) ←
+            coreopsfunctionFnMutT0TupleU16U8Inst.call_mut read first.addr
+          let now_low1 ← lift (~~~ i6)
+          ok (read2, now_low1)
+        else ok (read, 0#u8)
+      let i6 ← lift (now_low ||| self.low_before)
+      let i7 ← lift (~~~ i6)
+      let driven ← sm83.relation.inputs phase i7 int2 clk_ena
+      let (self1, settled2, out1) ←
+        if first.rd
+        then
+          do
+          let (out2, self2, settled3) ←
+            sm83.relation.Net.settle self driven nc.db settled1
+          ok (self2, settled3, out2)
+        else ok (self, settled1, first)
+      let b3 ←
+        do
+        massert (self1.may_halt || out1.halt_n)
+        if self1.may_halt
+        then ok out1.halt_n
+        else ok true
+      let i8 ← lift (self1.acks ||| out1.inta)
+      if out1.wr
+      then
+        ok (cont (iter1, self1.core, now_low, self1.confirm, self1.int,
+          self1.int_before, i8, b3, self1.may_halt, driven.d, nc.db, read1,
+          sm83.relation.Access.Write out1.addr out1.db, settled2, driven.d,
+          out1, clk_ena))
+      else
+        let i9 ← sm83.relation.PHASES - 1#u8
+        if (phase = i9) && out1.rd
+        then
+          ok (cont (iter1, self1.core, now_low, self1.confirm, self1.int,
+            self1.int_before, i8, b3, self1.may_halt, driven.d, nc.db, read1,
+            sm83.relation.Access.Read out1.addr out1.db, settled2, driven.d,
+            out1, clk_ena))
+        else
+          ok (cont (iter1, self1.core, now_low, self1.confirm, self1.int,
+            self1.int_before, i8, b3, self1.may_halt, driven.d, nc.db, read1,
+            access, settled2, driven.d, out1, clk_ena))
+
+/-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]: loop 0:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 135:8-192:9 -/
+@[rust_loop]
+def sm83.relation.Net.mcycle_loop
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
+  T0 Std.U16 Std.U8) (iter : core.ops.range.Range Std.U8)
+  (nc : ceres_netlist.sm83.NetCore) (i : Std.U8) (b : Bool) (int : Std.U8)
+  (int1 : Std.U8) (i1 : Std.U8) (clk_ena : Bool) (b1 : Bool) (i2 : Std.U8)
+  (i3 : Std.U8) (read : T0) (access : sm83.relation.Access) (settled : Bool)
+  (i4 : Std.U8) (out : ceres_netlist.sm83.CoreOutputs) (clk_ena1 : Bool) :
+  Result (ceres_netlist.sm83.NetCore × Std.U8 × Bool × Std.U8 × Std.U8 ×
+    Bool × Bool × Std.U8 × Std.U8 × sm83.relation.Access × Bool)
+  := do
+  loop
+    (fun (iter1, nc1, i5, b2, int2, int3, i6, clk_ena2, b3, i7, i8, read1,
+      access1, settled1, i9, out1, clk_ena3) =>
+      sm83.relation.Net.mcycle_loop.body coreopsfunctionFnMutT0TupleU16U8Inst
+      iter1 nc1 i5 b2 int2 int3 i6 clk_ena2 b3 i7 i8 read1 access1 settled1 i9
+      out1 clk_ena3)
+    (iter, nc, i, b, int, int1, i1, clk_ena, b1, i2, i3, read, access, settled,
+      i4, out, clk_ena1)
+
+/-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 130:4-199:5 -/
+def sm83.relation.Net.mcycle
+  {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
+  T0 Std.U16 Std.U8) (self : sm83.relation.Net) (read : T0) :
+  Result ((Option sm83.relation.Access) × sm83.relation.Net)
+  := do
+  let out ← ceres_netlist.sm83.CoreOutputs.Insts.CoreDefaultDefault.default
+  let (nc, i, b, i1, i2, b1, b2, i3, i4, access, settled) ←
+    sm83.relation.Net.mcycle_loop coreopsfunctionFnMutT0TupleU16U8Inst
+      { start := 0#u8, «end» := sm83.relation.PHASES } self.core
+      self.low_before self.confirm self.int self.int_before 0#u8 self.halt_n
+      self.may_halt self.d self.kept read sm83.relation.Access.Idle true 255#u8
+      out self.halt_n
+  if settled
+  then
+    ok (some access,
+      {
+        core := nc,
+        low_before := i,
+        confirm := b,
+        int := i1,
+        int_before := i1,
+        acks := i2,
+        halt_n := b1,
+        may_halt := b2,
+        d := i3,
+        kept := i4
+      })
+  else
+    ok (none,
+      {
+        core := nc,
+        low_before := i,
+        confirm := b,
+        int := i1,
+        int_before := i1,
+        acks := i2,
+        halt_n := b1,
+        may_halt := b2,
+        d := i3,
+        kept := i4
+      })
+
+/-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_mut]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+def
+  sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8.call_mut
+  (c : sm83.claim.core_follows_from.closure) (tupled_args : Std.U16) :
+  Result (Std.U8 × sm83.claim.core_follows_from.closure)
+  := do
+  if tupled_args = sm83.claim.IE_ADDR
+  then ok (255#u8, c)
+  else ok (c, c)
+
+/-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_once]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+def
+  sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8.call_once
+  (c : sm83.claim.core_follows_from.closure) (i : Std.U16) :
+  Result Std.U8
+  := do
+  let (i1, _) ←
+    sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8.call_mut
+      c i
+  ok i1
+
+/-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+@[reducible]
+def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
+  : core.ops.function.FnOnce sm83.claim.core_follows_from.closure Std.U16
+  Std.U8 := {
+  call_once :=
+    sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8.call_once
+}
+
+/-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+@[reducible]
+def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8 :
+  core.ops.function.FnMut sm83.claim.core_follows_from.closure Std.U16 Std.U8
+  := {
+  FnOnceInst :=
+    sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
+  call_mut :=
+    sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8.call_mut
+}
+
+/-- [ceres_core::sm83::claim::core_follows_from]: loop body 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 333:4-346:5 -/
+@[rust_loop_body]
+def sm83.claim.core_follows_from_loop.body
+  (memory : sm83.claim.Recorder) (last : Std.Usize) (net : sm83.relation.Net)
+  (acked : Std.U8) (same : Bool) (m : Std.Usize) :
+  Result (ControlFlow (sm83.relation.Net × Std.U8 × Bool × Std.Usize) (Bool
+    × sm83.relation.Net))
+  := do
+  if m < last
+  then
+    let byte ← sm83.claim.byte_at memory.bytes m
+    let i ← sm83.claim.Recorder.line memory m
+    let i1 ← lift (~~~ acked)
+    let i2 ← lift (i &&& i1)
+    let (access, net1) ←
+      sm83.relation.Net.mcycle
+        sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8
+        { net with int := i2 } byte
+    let b ←
+      match access with
+      | none => ok false
+      | some access1 =>
+        do
+        let a ← sm83.claim.access_at memory.trace m
+        sm83.claim.same_access access1 a
+    let i3 ← sm83.claim.byte_at memory.acks m
+    let acked1 ← lift (acked ||| net1.acks)
+    let i4 ← lift (~~~ net1.acks)
+    let i5 ← lift (net1.int_before &&& i4)
+    let m1 ← m + 1#usize
+    ok (cont ({ net1 with int_before := i5 }, acked1, (same && b) && (
+      net1.acks = i3), m1))
+  else ok (done (same, net))
+
+/-- [ceres_core::sm83::claim::core_follows_from]: loop 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 333:4-346:5 -/
+@[rust_loop]
+def sm83.claim.core_follows_from_loop
+  (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (last : Std.Usize)
+  (acked : Std.U8) (same : Bool) (m : Std.Usize) :
+  Result (Bool × sm83.relation.Net)
+  := do
+  loop
+    (fun (net1, acked1, same1, m1) => sm83.claim.core_follows_from_loop.body
+      memory last net1 acked1 same1 m1)
+    (net, acked, same, m)
+
+/-- [ceres_core::sm83::claim::core_follows_from]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 324:0-348:1 -/
+@[reducible]
+def sm83.claim.core_follows_from
+  (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (first : Std.Usize)
+  (last : Std.Usize) :
+  Result (Bool × sm83.relation.Net)
+  := do
+  sm83.claim.core_follows_from_loop net memory last 0#u8 true first
+
+/-- [ceres_core::sm83::claim::core_follows]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 319:0-321:1 -/
+def sm83.claim.core_follows
+  (net : sm83.relation.Net) (memory : sm83.claim.Recorder)
+  (mcycles : Std.Usize) :
+  Result (Bool × sm83.relation.Net)
+  := do
+  sm83.claim.core_follows_from net memory 0#usize mcycles
+
+/-- [ceres_core::sm83::claim::running]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 352:0-358:1 -/
+def sm83.claim.running (cpu : sm83.Sm83) : Result Bool := do
+  let i ← cpu.af <<< 12#i32
+  let b := core.option.Option.is_none cpu.prefetched
+  ok (((((i = 0#u16) && (¬ cpu.is_halted)) && (¬ cpu.just_halted)) && (¬
+    cpu.halt_bug)) && b)
+
+/-- [ceres_core::sm83::claim::keyed]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 362:0-374:1 -/
+def sm83.claim.keyed (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  let i ← lift (core.decoded_key &&& 255#u16)
+  let op ← lift (UScalar.cast .U8 i)
+  let i1 ← core.decoded_key >>> 8#i32
+  let i2 ← lift (i1 &&& 7#u16)
+  let m ← lift (UScalar.cast .U8 i2)
+  let i3 ← core.decoded_key >>> 11#i32
+  let i4 ← lift (i3 &&& 1#u16)
+  let i5 ← core.decoded_key >>> 12#i32
+  let i6 ← lift (i5 &&& 1#u16)
+  let i7 ← core.decoded_key >>> 13#i32
+  let i8 ← lift (i7 &&& 1#u16)
+  let steps ←
+    ceres_netlist.sm83.decoder.decode op m (i4 != 0#u16) (i6 != 0#u16) (i8 !=
+      0#u16)
+  let i9 ← core.decoded_key >>> 14#i32
+  let b ←
+    ceres_netlist.sm83.decoder.Steps.Insts.CoreCmpPartialEqSteps.eq
+      core.decoded steps
+  ok ((i9 = 0#u16) && b)
+
+/-- [ceres_core::sm83::claim::ready]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 380:0-389:1 -/
+def sm83.claim.ready
+  (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
+  Result Bool
+  := do
+  let b ← sm83.claim.running cpu
+  let b1 ← sm83.claim.keyed net.core
+  let i ← sm83.relation.PHASES - 1#u8
+  let b2 ← sm83.claim.settled_in net.core i net.d net.kept line true
+  ok (((((((b && b1) && b2) && (ie = net.core.ints.ie)) && (net.int_before =
+    line)) && net.halt_n) && (¬ net.may_halt)) && (¬ net.confirm))
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::take_ime_toggle]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 219:4-226:5 -/
+def sm83.Sm83.take_ime_toggle
+  (self : sm83.Sm83) : Result (Bool × sm83.Sm83) := do
+  if self.ime_toggle
+  then ok (self.ime, { self with ime_toggle := false, ime := (¬ self.ime) })
+  else ok (self.ime, self)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::choose]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 328:4-365:5 -/
+def sm83.Sm83.choose
+  {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B)
+  (interrupt_pending : Bool) :
+  Result (sm83.Begin × sm83.Sm83 × B)
+  := do
+  let (effective_ime, self1) ← sm83.Sm83.take_ime_toggle self
+  if self1.is_halted
+  then
+    if interrupt_pending
+    then
+      if effective_ime
+      then
+        if self1.halt_bug
+        then
+          let bus1 ← busBusInst.wake_from_stop bus
+          let bus2 ← busBusInst.dma_run bus1 true
+          let (fetched, bus3) ← busBusInst.read bus2 self1.pc
+          let (o, o1) := core.option.Option.take self1.prefetched
+          let op ← lift (core.option.Option.unwrap_or o fetched)
+          let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+          let bus4 ← busBusInst.tick_hdma bus3
+          if self1.halt_bug
+          then
+            let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+            ok (sm83.Begin.Fetched op,
+              {
+                self1
+                  with
+                  halt_bug := false,
+                  prefetched := o1,
+                  is_halted := false,
+                  pc := i1
+              }, bus4)
+          else
+            ok (sm83.Begin.Fetched op,
+              { self1 with prefetched := o1, is_halted := false, pc := i },
+              bus4)
+        else
+          if effective_ime
+          then
+            if interrupt_pending
+            then
+              let bus1 ← busBusInst.wake_from_stop bus
+              let bus2 ← busBusInst.dma_run bus1 self1.is_halted
+              ok (sm83.Begin.Dispatch, { self1 with is_halted := false }, bus2)
+            else
+              if self1.is_halted
+              then ok (sm83.Begin.Halted, self1, bus)
+              else
+                let (fetched, bus1) ← busBusInst.read bus self1.pc
+                let (o, o1) := core.option.Option.take self1.prefetched
+                let op ← lift (core.option.Option.unwrap_or o fetched)
+                let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+                let bus2 ← busBusInst.tick_hdma bus1
+                if self1.halt_bug
+                then
+                  let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+                  ok (sm83.Begin.Fetched op,
+                    { self1 with halt_bug := false, prefetched := o1, pc := i1
+                    }, bus2)
+                else
+                  ok (sm83.Begin.Fetched op,
+                    { self1 with prefetched := o1, pc := i }, bus2)
+          else
+            if self1.is_halted
+            then ok (sm83.Begin.Halted, self1, bus)
+            else
+              let (fetched, bus1) ← busBusInst.read bus self1.pc
+              let (o, o1) := core.option.Option.take self1.prefetched
+              let op ← lift (core.option.Option.unwrap_or o fetched)
+              let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+              let bus2 ← busBusInst.tick_hdma bus1
+              if self1.halt_bug
+              then
+                let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+                ok (sm83.Begin.Fetched op,
+                  { self1 with halt_bug := false, prefetched := o1, pc := i1 },
+                  bus2)
+              else
+                ok (sm83.Begin.Fetched op,
+                  { self1 with prefetched := o1, pc := i }, bus2)
+      else
+        let bus1 ← busBusInst.wake_from_stop bus
+        let bus2 ← busBusInst.dma_run bus1 true
+        let (fetched, bus3) ← busBusInst.read bus2 self1.pc
+        let (o, o1) := core.option.Option.take self1.prefetched
+        let op ← lift (core.option.Option.unwrap_or o fetched)
+        let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+        let bus4 ← busBusInst.tick_hdma bus3
+        if self1.halt_bug
+        then
+          let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+          ok (sm83.Begin.Fetched op,
+            {
+              self1
+                with
+                halt_bug := false,
+                prefetched := o1,
+                is_halted := false,
+                pc := i1
+            }, bus4)
+        else
+          ok (sm83.Begin.Fetched op,
+            { self1 with prefetched := o1, is_halted := false, pc := i }, bus4)
+    else
+      if effective_ime
+      then
+        if interrupt_pending
+        then
+          let bus1 ← busBusInst.wake_from_stop bus
+          let bus2 ← busBusInst.dma_run bus1 self1.is_halted
+          ok (sm83.Begin.Dispatch, { self1 with is_halted := false }, bus2)
+        else
+          if self1.is_halted
+          then ok (sm83.Begin.Halted, self1, bus)
+          else
+            let (fetched, bus1) ← busBusInst.read bus self1.pc
+            let (o, o1) := core.option.Option.take self1.prefetched
+            let op ← lift (core.option.Option.unwrap_or o fetched)
+            let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+            let bus2 ← busBusInst.tick_hdma bus1
+            if self1.halt_bug
+            then
+              let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+              ok (sm83.Begin.Fetched op,
+                { self1 with halt_bug := false, prefetched := o1, pc := i1 },
+                bus2)
+            else
+              ok (sm83.Begin.Fetched op,
+                { self1 with prefetched := o1, pc := i }, bus2)
+      else
+        if self1.is_halted
+        then ok (sm83.Begin.Halted, self1, bus)
+        else
+          let (fetched, bus1) ← busBusInst.read bus self1.pc
+          let (o, o1) := core.option.Option.take self1.prefetched
+          let op ← lift (core.option.Option.unwrap_or o fetched)
+          let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+          let bus2 ← busBusInst.tick_hdma bus1
+          if self1.halt_bug
+          then
+            let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+            ok (sm83.Begin.Fetched op,
+              { self1 with halt_bug := false, prefetched := o1, pc := i1 },
+              bus2)
+          else
+            ok (sm83.Begin.Fetched op,
+              { self1 with prefetched := o1, pc := i }, bus2)
+  else
+    if effective_ime
+    then
+      if interrupt_pending
+      then
+        let bus1 ← busBusInst.wake_from_stop bus
+        let bus2 ← busBusInst.dma_run bus1 self1.is_halted
+        ok (sm83.Begin.Dispatch, self1, bus2)
+      else
+        if self1.is_halted
+        then ok (sm83.Begin.Halted, self1, bus)
+        else
+          let (fetched, bus1) ← busBusInst.read bus self1.pc
+          let (o, o1) := core.option.Option.take self1.prefetched
+          let op ← lift (core.option.Option.unwrap_or o fetched)
+          let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+          let bus2 ← busBusInst.tick_hdma bus1
+          if self1.halt_bug
+          then
+            let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+            ok (sm83.Begin.Fetched op,
+              { self1 with halt_bug := false, prefetched := o1, pc := i1 },
+              bus2)
+          else
+            ok (sm83.Begin.Fetched op,
+              { self1 with prefetched := o1, pc := i }, bus2)
+    else
+      if self1.is_halted
+      then ok (sm83.Begin.Halted, self1, bus)
+      else
+        let (fetched, bus1) ← busBusInst.read bus self1.pc
+        let (o, o1) := core.option.Option.take self1.prefetched
+        let op ← lift (core.option.Option.unwrap_or o fetched)
+        let i ← lift (core.num.U16.wrapping_add self1.pc 1#u16)
+        let bus2 ← busBusInst.tick_hdma bus1
+        if self1.halt_bug
+        then
+          let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+          ok (sm83.Begin.Fetched op,
+            { self1 with halt_bug := false, prefetched := o1, pc := i1 }, bus2)
+        else
+          ok (sm83.Begin.Fetched op, { self1 with prefetched := o1, pc := i },
+            bus2)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sample]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 304:4-324:5 -/
+def sm83.Sm83.sample
+  {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
+  Result (Bool × sm83.Sm83 × B)
+  := do
+  let cgb ← busBusInst.is_cgb_hardware bus
+  let bus1 ←
+    if self.is_halted
+    then
+      if cgb
+      then ok bus
+      else if self.just_halted
+           then ok bus
+           else busBusInst.advance bus 2#i32
+    else ok bus
+  let interrupt_pending ← busBusInst.interrupts_pending bus1
+  if self.is_halted
+  then
+    if cgb
+    then
+      let bus2 ← busBusInst.advance bus1 4#i32
+      let (b, bus3) ← busBusInst.take_unhalt bus2
+      if b
+      then
+        let bus4 ← busBusInst.set_halted bus3 false
+        ok (interrupt_pending,
+          { self with just_halted := false, is_halted := false }, bus4)
+      else ok (interrupt_pending, { self with just_halted := false }, bus3)
+    else
+      if self.just_halted
+      then
+        let bus2 ← busBusInst.advance bus1 4#i32
+        let (b, bus3) ← busBusInst.take_unhalt bus2
+        if b
+        then
+          let bus4 ← busBusInst.set_halted bus3 false
+          ok (interrupt_pending,
+            { self with just_halted := false, is_halted := false }, bus4)
+        else ok (interrupt_pending, { self with just_halted := false }, bus3)
+      else
+        let bus2 ← busBusInst.advance bus1 2#i32
+        let (b, bus3) ← busBusInst.take_unhalt bus2
+        if b
+        then
+          let bus4 ← busBusInst.set_halted bus3 false
+          ok (interrupt_pending, { self with is_halted := false }, bus4)
+        else ok (interrupt_pending, self, bus3)
+  else ok (interrupt_pending, { self with just_halted := false }, bus1)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::begin]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 297:4-300:5 -/
+def sm83.Sm83.begin
+  {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
+  Result (sm83.Begin × sm83.Sm83 × B)
+  := do
+  let (interrupt_pending, self1, bus1) ← sm83.Sm83.sample busBusInst self bus
+  sm83.Sm83.choose busBusInst self1 bus1 interrupt_pending
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::stop]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 540:4-592:5 -/
+def sm83.instructions.Sm83.stop
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let bus1 ← busBusInst.flush bus
+  let i ← memory.io_addr memory.P1
+  let i1 ← busBusInst.peek bus1 i
+  let i2 ← lift (i1 &&& 15#u8)
+  let b ← busBusInst.speed_switch_requested bus1
+  let speed_switch ← if b
+                       then ok (¬ (i2 != 15#u8))
+                       else ok false
+  let immediate_exit ← if speed_switch
+                         then ok true
+                         else ok (i2 != 15#u8)
+  let interrupt_pending ← busBusInst.interrupts_pending bus1
+  let (self1, bus2) ←
+    if i2 != 15#u8
+    then ok (self, bus1)
+    else
+      do
+      let bus3 ←
+        if immediate_exit
+        then ok bus1
+        else busBusInst.dma_run bus1 false
+      let bus4 ← busBusInst.enter_stop bus3 self.ime
+      ok (self, bus4)
+  let prefetch ←
+    if speed_switch
+    then busBusInst.hdma_request_pending bus2
+    else ok false
+  let (self2, bus3) ←
+    if interrupt_pending
+    then ok (self1, bus2)
+    else
+      do
+      let (operand, bus4) ← busBusInst.read bus2 self1.pc
+      let o ← if prefetch
+                then ok (some operand)
+                else ok self1.prefetched
+      let i3 ←
+        if prefetch
+        then ok self1.pc
+        else ok (core.num.U16.wrapping_add self1.pc 1#u16)
+      ok ({ self1 with prefetched := o, pc := i3 }, bus4)
+  let bus4 ←
+    if speed_switch
+    then busBusInst.begin_speed_switch bus3 interrupt_pending
+    else ok bus3
+  if immediate_exit
+  then
+    let bus5 ← busBusInst.leave_stop bus4
+    let bus6 ← busBusInst.dma_run bus5 true
+    if interrupt_pending
+    then let bus7 ← busBusInst.clear_speed_switch_halt bus6
+         ok (self2, bus7)
+    else
+      let bus7 ← busBusInst.dma_run bus6 false
+      let bus8 ← busBusInst.set_halted bus7 true
+      if speed_switch
+      then
+        let bus9 ← busBusInst.tick_hdma bus8
+        ok ({ self2 with just_halted := true, is_halted := true }, bus9)
+      else ok ({ self2 with just_halted := true, is_halted := true }, bus8)
+  else ok (self2, bus4)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::scf]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 535:4-538:5 -/
+def sm83.instructions.Sm83.scf (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af ||| sm83.CF)
+  let i1 ← lift (sm83.HF ||| sm83.NF)
+  let i2 ← lift (~~~ i1)
+  let i3 ← lift (i &&& i2)
+  ok { self with af := i3 }
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::push]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 526:4-539:5 -/
+def sm83.Sm83.push
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (val : Std.U16) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let a ← lift (core.num.U16.to_le_bytes val)
+  let lo ← Array.index_usize a 0#usize
+  let hi ← Array.index_usize a 1#usize
+  let bus1 ← busBusInst.tick_oam_bug bus self.sp
+  let i ← lift (core.num.U16.wrapping_sub self.sp 1#u16)
+  let bus2 ← busBusInst.write bus1 i hi
+  let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+  let bus3 ← busBusInst.write bus2 i1 lo
+  ok ({ self with sp := i1 }, bus3)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::rst]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 530:4-533:5 -/
+def sm83.instructions.Sm83.rst
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (self1, bus1) ← sm83.Sm83.push busBusInst self bus self.pc
+  let i ← lift (core.convert.num.FromU16U8.from op)
+  let i1 ← lift (i ^^^ 199#u16)
+  ok ({ self1 with pc := i1 }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::rrca]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 522:4-528:5 -/
+def sm83.instructions.Sm83.rrca (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af &&& 256#u16)
+  let i1 ← self.af >>> 1#i32
+  let i2 ← lift (i1 &&& 65280#u16)
+  if i != 0#u16
+  then
+    let i3 ← lift (sm83.CF ||| 32768#u16)
+    let i4 ← lift (i2 ||| i3)
+    ok { self with af := i4 }
+  else ok { self with af := i2 }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::rra]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 512:4-520:5 -/
+def sm83.instructions.Sm83.rra (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af &&& 256#u16)
+  let i1 ← lift (self.af &&& sm83.CF)
+  let i2 ← self.af >>> 1#i32
+  let i3 ← lift (i2 &&& 65280#u16)
+  let i4 ← lift (core.convert.num.FromU16Bool.from (i1 != 0#u16))
+  let i5 ← i4 <<< 15#i32
+  let i6 ← lift (i3 ||| i5)
+  if i != 0#u16
+  then let i7 ← lift (i6 ||| sm83.CF)
+       ok { self with af := i7 }
+  else ok { self with af := i6 }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::rlca]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 503:4-510:5 -/
+def sm83.instructions.Sm83.rlca (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af &&& 32768#u16)
+  let i1 ← lift (self.af &&& 65280#u16)
+  let i2 ← i1 <<< 1#i32
+  if i != 0#u16
+  then
+    let i3 ← lift (sm83.CF ||| 256#u16)
+    let i4 ← lift (i2 ||| i3)
+    ok { self with af := i4 }
+  else ok { self with af := i2 }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::rla]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 492:4-501:5 -/
+def sm83.instructions.Sm83.rla (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af &&& 32768#u16)
+  let i1 ← lift (self.af &&& sm83.CF)
+  let i2 ← lift (self.af &&& 65280#u16)
+  let i3 ← i2 <<< 1#i32
+  let i4 ← lift (core.convert.num.FromU16Bool.from (i1 != 0#u16))
+  let i5 ← i4 <<< 8#i32
+  let i6 ← lift (i3 ||| i5)
+  if i != 0#u16
+  then let i7 ← lift (i6 ||| sm83.CF)
+       ok { self with af := i7 }
+  else ok { self with af := i6 }
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::pop]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 513:4-519:5 -/
+def sm83.Sm83.pop
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (Std.U16 × sm83.Sm83 × T0)
+  := do
+  let (lo, bus1) ← busBusInst.read bus self.sp
+  let i ← lift (core.num.U16.wrapping_add self.sp 1#u16)
+  let (hi, bus2) ← busBusInst.read bus1 i
+  let i1 ← lift (core.num.U16.wrapping_add i 1#u16)
+  let i2 ← lift (core.num.U16.from_le_bytes (Array.make 2#usize [ lo, hi ]))
+  ok (i2, { self with sp := i1 }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ret]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 474:4-477:5 -/
+def sm83.instructions.Sm83.ret
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (i, self1, bus1) ← sm83.Sm83.pop busBusInst self bus
+  let bus2 ← busBusInst.tick bus1
+  ok ({ self1 with pc := i }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::reti]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 487:4-490:5 -/
+def sm83.instructions.Sm83.reti
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (self1, bus1) ← sm83.instructions.Sm83.ret busBusInst self bus
+  ok ({ self1 with ime := true }, bus1)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::satisfies_branch_condition]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 542:4-549:5 -/
+def sm83.Sm83.satisfies_branch_condition
+  (self : sm83.Sm83) (op : Std.U8) : Result Bool := do
+  let i ← op >>> 3#i32
+  let i1 ← lift (i &&& 3#u8)
+  match i1 with
+  | 0#uscalar => let i2 ← lift (self.af &&& sm83.ZF)
+                 ok (i2 = 0#u16)
+  | 1#uscalar => let i2 ← lift (self.af &&& sm83.ZF)
+                 ok (i2 != 0#u16)
+  | 2#uscalar => let i2 ← lift (self.af &&& sm83.CF)
+                 ok (i2 = 0#u16)
+  | _ => let i2 ← lift (self.af &&& sm83.CF)
+         ok (i2 != 0#u16)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ret_cc]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 479:4-485:5 -/
+def sm83.instructions.Sm83.ret_cc
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let bus1 ← busBusInst.tick bus
+  let b ← sm83.Sm83.satisfies_branch_condition self op
+  if b
+  then sm83.instructions.Sm83.ret busBusInst self bus1
+  else ok (self, bus1)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_rr]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 467:4-475:5 -/
+def sm83.Sm83.get_rr
+  (self : sm83.Sm83) (pair : sm83.Pair) : Result Std.U16 := do
+  match pair with
+  | sm83.Pair.Af => ok self.af
+  | sm83.Pair.Bc => ok self.bc
+  | sm83.Pair.De => ok self.de
+  | sm83.Pair.Hl => ok self.hl
+  | sm83.Pair.Sp => ok self.sp
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Pair}::from_op]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 59:4-66:5 -/
+def sm83.Pair.from_op (op : Std.U8) : Result sm83.Pair := do
+  let i ← op >>> 4#i32
+  let i1 ← lift (i &&& 3#u8)
+  match i1 with
+  | 0#uscalar => ok sm83.Pair.Bc
+  | 1#uscalar => ok sm83.Pair.De
+  | 2#uscalar => ok sm83.Pair.Hl
+  | _ => ok sm83.Pair.Sp
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Pair}::from_push_pop]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 69:4-74:5 -/
+def sm83.Pair.from_push_pop (op : Std.U8) : Result sm83.Pair := do
+  let p ← sm83.Pair.from_op op
+  match p with
+  | sm83.Pair.Af => ok sm83.Pair.Af
+  | sm83.Pair.Bc => ok sm83.Pair.Bc
+  | sm83.Pair.De => ok sm83.Pair.De
+  | sm83.Pair.Hl => ok sm83.Pair.Hl
+  | sm83.Pair.Sp => ok sm83.Pair.Af
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::push_rr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 469:4-472:5 -/
+def sm83.instructions.Sm83.push_rr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let pair ← sm83.Pair.from_push_pop op
+  let i ← sm83.Sm83.get_rr self pair
+  sm83.Sm83.push busBusInst self bus i
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_rr]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 568:4-576:5 -/
+def sm83.Sm83.set_rr
+  (self : sm83.Sm83) (pair : sm83.Pair) (val : Std.U16) :
+  Result sm83.Sm83
+  := do
+  match pair with
+  | sm83.Pair.Af => ok { self with af := val }
+  | sm83.Pair.Bc => ok { self with bc := val }
+  | sm83.Pair.De => ok { self with de := val }
+  | sm83.Pair.Hl => ok { self with hl := val }
+  | sm83.Pair.Sp => ok { self with sp := val }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::pop_rr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 462:4-467:5 -/
+def sm83.instructions.Sm83.pop_rr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, self1, bus1) ← sm83.Sm83.pop busBusInst self bus
+  let pair ← sm83.Pair.from_push_pop op
+  let self2 ← sm83.Sm83.set_rr self1 pair val
+  let i ← lift (self2.af &&& 65520#u16)
+  ok ({ self2 with af := i }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::nop]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 460:4-460:26 -/
+def sm83.instructions.Sm83.nop (self : sm83.Sm83) : Result Unit := do
+  ok ()
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ldh_dc_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 455:4-457:5 -/
+def sm83.instructions.Sm83.ldh_dc_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result T0
+  := do
+  let i ← lift (self.bc &&& 255#u16)
+  let i1 ← lift (memory.IO_START ||| i)
+  let i2 ← sm83.Sm83.a self
+  busBusInst.write bus i1 i2
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 485:4-489:5 -/
+def sm83.Sm83.imm8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (Std.U8 × sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← busBusInst.read bus self.pc
+  let i ← lift (core.num.U16.wrapping_add self.pc 1#u16)
+  ok (val, { self with pc := i }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ldh_da8_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 449:4-453:5 -/
+def sm83.instructions.Sm83.ldh_da8_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (i, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let tmp ← lift (core.convert.num.FromU16U8.from i)
+  let a ← sm83.Sm83.a self1
+  let i1 ← lift (memory.IO_START ||| tmp)
+  let bus2 ← busBusInst.write bus1 i1 a
+  ok (self1, bus2)
+
+/-- [ceres_core::sm83::with_high]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 114:0-116:1 -/
+def sm83.with_high (pair : Std.U16) (val : Std.U8) : Result Std.U16 := do
+  let i ← sm83.low pair
+  ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i, val ]))
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_a]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 551:4-553:5 -/
+def sm83.Sm83.set_a (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
+  let i ← sm83.with_high self.af val
+  ok { self with af := i }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ldh_a_dc]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 444:4-447:5 -/
+def sm83.instructions.Sm83.ldh_a_dc
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let i ← lift (self.bc &&& 255#u16)
+  let i1 ← lift (memory.IO_START ||| i)
+  let (val, bus1) ← busBusInst.read bus i1
+  let self1 ← sm83.Sm83.set_a self val
+  ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ldh_a_da8]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 438:4-442:5 -/
+def sm83.instructions.Sm83.ldh_a_da8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (i, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let i1 ← lift (core.convert.num.FromU16U8.from i)
+  let addr ← lift (memory.IO_START ||| i1)
+  let (val, bus2) ← busBusInst.read bus1 addr
+  let self2 ← sm83.Sm83.set_a self1 val
+  ok (self2, bus2)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm16]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 478:4-482:5 -/
+def sm83.Sm83.imm16
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (Std.U16 × sm83.Sm83 × T0)
+  := do
+  let (lo, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let (hi, self2, bus2) ← sm83.Sm83.imm8 busBusInst self1 bus1
+  let i ← lift (core.num.U16.from_le_bytes (Array.make 2#usize [ lo, hi ]))
+  ok (i, self2, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_rr_d16]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 432:4-436:5 -/
+def sm83.instructions.Sm83.ld_rr_d16
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let pair ← sm83.Pair.from_op op
+  let (imm, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let self2 ← sm83.Sm83.set_rr self1 pair imm
+  ok (self2, bus1)
+
+/-- [ceres_core::sm83::with_low]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 118:0-120:1 -/
+def sm83.with_low (pair : Std.U16) (val : Std.U8) : Result Std.U16 := do
+  let i ← sm83.high pair
+  ok (core.num.U16.from_le_bytes (Array.make 2#usize [ val, i ]))
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Reg8}::from_op]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 92:4-103:5 -/
+def sm83.Reg8.from_op (op : Std.U8) : Result sm83.Reg8 := do
+  let i ← lift (op &&& 7#u8)
+  match i with
+  | 0#uscalar => ok sm83.Reg8.B
+  | 1#uscalar => ok sm83.Reg8.C
+  | 2#uscalar => ok sm83.Reg8.D
+  | 3#uscalar => ok sm83.Reg8.E
+  | 4#uscalar => ok sm83.Reg8.H
+  | 5#uscalar => ok sm83.Reg8.L
+  | 6#uscalar => ok sm83.Reg8.HlIndirect
+  | _ => ok sm83.Reg8.A
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_r]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 555:4-566:5 -/
+def sm83.Sm83.set_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) (val : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let r ← sm83.Reg8.from_op op
+  match r with
+  | sm83.Reg8.B =>
+    let i ← sm83.with_high self.bc val
+    ok ({ self with bc := i }, bus)
+  | sm83.Reg8.C =>
+    let i ← sm83.with_low self.bc val
+    ok ({ self with bc := i }, bus)
+  | sm83.Reg8.D =>
+    let i ← sm83.with_high self.de val
+    ok ({ self with de := i }, bus)
+  | sm83.Reg8.E =>
+    let i ← sm83.with_low self.de val
+    ok ({ self with de := i }, bus)
+  | sm83.Reg8.H =>
+    let i ← sm83.with_high self.hl val
+    ok ({ self with hl := i }, bus)
+  | sm83.Reg8.L =>
+    let i ← sm83.with_low self.hl val
+    ok ({ self with hl := i }, bus)
+  | sm83.Reg8.HlIndirect =>
+    let bus1 ← busBusInst.write bus self.hl val
+    ok (self, bus1)
+  | sm83.Reg8.A => let self1 ← sm83.Sm83.set_a self val
+                   ok (self1, bus)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_r_d8]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 427:4-430:5 -/
+def sm83.instructions.Sm83.ld_r_d8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let i ← op >>> 3#i32
+  sm83.Sm83.set_r busBusInst self1 bus1 i val
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8_offset]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 493:4-495:5 -/
+def sm83.Sm83.imm8_offset
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (Std.U16 × sm83.Sm83 × T0)
+  := do
+  let (i, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let i1 ← core.num.U8.cast_signed i
+  let i2 ← lift (core.convert.num.FromI16I8.from i1)
+  let i3 ← core.num.I16.cast_unsigned i2
+  ok (i3, self1, bus1)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sp_plus_imm8]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 499:4-510:5 -/
+def sm83.Sm83.sp_plus_imm8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (Std.U16 × sm83.Sm83 × T0)
+  := do
+  let (offset, self1, bus1) ← sm83.Sm83.imm8_offset busBusInst self bus
+  let i ← lift (self1.af &&& 65280#u16)
+  let i1 ← lift (self.sp &&& 15#u16)
+  let i2 ← lift (offset &&& 15#u16)
+  let i3 ← i1 + i2
+  let i4 ← if i3 > 15#u16
+             then ok (i ||| sm83.HF)
+             else ok i
+  let i5 ← lift (self.sp &&& 255#u16)
+  let i6 ← lift (offset &&& 255#u16)
+  let i7 ← i5 + i6
+  let i8 ← if i7 > 255#u16
+             then ok (i4 ||| sm83.CF)
+             else ok i4
+  let i9 ← lift (core.num.U16.wrapping_add self.sp offset)
+  ok (i9, { self1 with af := i8 }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_hl_sp_r8]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 420:4-424:5 -/
+def sm83.instructions.Sm83.ld_hl_sp_r8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (res, self1, bus1) ← sm83.Sm83.sp_plus_imm8 busBusInst self bus
+  let bus2 ← busBusInst.tick bus1
+  ok ({ self1 with hl := res }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_drr_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 414:4-418:5 -/
+def sm83.instructions.Sm83.ld_drr_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result T0
+  := do
+  let pair ← sm83.Pair.from_op op
+  let addr ← sm83.Sm83.get_rr self pair
+  let i ← sm83.Sm83.a self
+  busBusInst.write bus addr i
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_dhli_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 408:4-412:5 -/
+def sm83.instructions.Sm83.ld_dhli_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let i ← sm83.Sm83.a self
+  let bus1 ← busBusInst.write bus self.hl i
+  let i1 ← lift (core.num.U16.wrapping_add self.hl 1#u16)
+  ok ({ self with hl := i1 }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_dhld_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 402:4-406:5 -/
+def sm83.instructions.Sm83.ld_dhld_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let i ← sm83.Sm83.a self
+  let bus1 ← busBusInst.write bus self.hl i
+  let i1 ← lift (core.num.U16.wrapping_sub self.hl 1#u16)
+  ok ({ self with hl := i1 }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_da16_sp]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 395:4-400:5 -/
+def sm83.instructions.Sm83.ld_da16_sp
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (addr, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let i ← lift (self.sp &&& 255#u16)
+  let i1 ← lift (UScalar.cast .U8 i)
+  let bus2 ← busBusInst.write bus1 addr i1
+  let i2 ← lift (core.num.U16.wrapping_add addr 1#u16)
+  let i3 ← self.sp >>> 8#i32
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let bus3 ← busBusInst.write bus2 i2 i4
+  ok (self1, bus3)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_da16_a]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 390:4-393:5 -/
+def sm83.instructions.Sm83.ld_da16_a
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (addr, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let i ← sm83.Sm83.a self1
+  let bus2 ← busBusInst.write bus1 addr i
+  ok (self1, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_b_b]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 382:4-388:5 -/
+def sm83.instructions.Sm83.ld_b_b (self : sm83.Sm83) : Result sm83.Sm83 := do
+  sm83.instructions.Sm83.nop self
+  ok self
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_a_drr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 367:4-371:5 -/
+def sm83.instructions.Sm83.ld_a_drr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let p ← sm83.Pair.from_op op
+  let addr ← sm83.Sm83.get_rr self p
+  let (val, bus1) ← busBusInst.read bus addr
+  let self1 ← sm83.Sm83.set_a self val
+  ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_a_dhli]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 361:4-365:5 -/
+def sm83.instructions.Sm83.ld_a_dhli
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← busBusInst.read bus self.hl
+  let self1 ← sm83.Sm83.set_a self val
+  let i ← lift (core.num.U16.wrapping_add self1.hl 1#u16)
+  ok ({ self1 with hl := i }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_a_dhld]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 355:4-359:5 -/
+def sm83.instructions.Sm83.ld_a_dhld
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← busBusInst.read bus self.hl
+  let self1 ← sm83.Sm83.set_a self val
+  let i ← lift (core.num.U16.wrapping_sub self1.hl 1#u16)
+  ok ({ self1 with hl := i }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld_a_da16]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 349:4-353:5 -/
+def sm83.instructions.Sm83.ld_a_da16
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (addr, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let (val, bus2) ← busBusInst.read bus1 addr
+  let self2 ← sm83.Sm83.set_a self1 val
+  ok (self2, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld16_sp_hl]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 343:4-347:5 -/
+def sm83.instructions.Sm83.ld16_sp_hl
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let bus1 ← busBusInst.tick_oam_bug bus self.hl
+  ok ({ self with sp := self.hl }, bus1)
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_r]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 453:4-464:5 -/
+def sm83.Sm83.get_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (Std.U8 × T0)
+  := do
+  let r ← sm83.Reg8.from_op op
+  match r with
+  | sm83.Reg8.B => let i ← sm83.high self.bc
+                   ok (i, bus)
+  | sm83.Reg8.C => let i ← sm83.low self.bc
+                   ok (i, bus)
+  | sm83.Reg8.D => let i ← sm83.high self.de
+                   ok (i, bus)
+  | sm83.Reg8.E => let i ← sm83.low self.de
+                   ok (i, bus)
+  | sm83.Reg8.H => let i ← sm83.high self.hl
+                   ok (i, bus)
+  | sm83.Reg8.L => let i ← sm83.low self.hl
+                   ok (i, bus)
+  | sm83.Reg8.HlIndirect => busBusInst.read bus self.hl
+  | sm83.Reg8.A => let i ← sm83.Sm83.a self
+                   ok (i, bus)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ld]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 338:4-341:5 -/
+def sm83.instructions.Sm83.ld
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← sm83.Sm83.get_r busBusInst self bus op
+  let i ← op >>> 3#i32
+  sm83.Sm83.set_r busBusInst self bus1 i val
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_relative]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 440:4-444:5 -/
+def sm83.Sm83.do_jump_relative
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (offset, self1, bus1) ← sm83.Sm83.imm8_offset busBusInst self bus
+  let bus2 ← busBusInst.tick_oam_bug bus1 self1.pc
+  let i ← lift (core.num.U16.wrapping_add self1.pc offset)
+  ok ({ self1 with pc := i }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::jr_d]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 334:4-336:5 -/
+def sm83.instructions.Sm83.jr_d
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  sm83.Sm83.do_jump_relative busBusInst self bus
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::jr_cc]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 326:4-332:5 -/
+def sm83.instructions.Sm83.jr_cc
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let b ← sm83.Sm83.satisfies_branch_condition self op
+  if b
+  then sm83.Sm83.do_jump_relative busBusInst self bus
+  else
+    let (_, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+    ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::jp_hl]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 322:4-324:5 -/
+def sm83.instructions.Sm83.jp_hl (self : sm83.Sm83) : Result sm83.Sm83 := do
+  ok { self with pc := self.hl }
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_to_immediate]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 446:4-450:5 -/
+def sm83.Sm83.do_jump_to_immediate
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (addr, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let bus2 ← busBusInst.tick bus1
+  ok ({ self1 with pc := addr }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::jp_cc]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 314:4-320:5 -/
+def sm83.instructions.Sm83.jp_cc
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let b ← sm83.Sm83.satisfies_branch_condition self op
+  if b
+  then sm83.Sm83.do_jump_to_immediate busBusInst self bus
+  else
+    let (_, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+    ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::jp_a16]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 310:4-312:5 -/
+def sm83.instructions.Sm83.jp_a16
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  sm83.Sm83.do_jump_to_immediate busBusInst self bus
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::inc_rr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 304:4-308:5 -/
+def sm83.instructions.Sm83.inc_rr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let pair ← sm83.Pair.from_op op
+  let i ← sm83.Sm83.get_rr self pair
+  let bus1 ← busBusInst.tick_oam_bug bus i
+  let i1 ← lift (core.num.U16.wrapping_add i 1#u16)
+  let self1 ← sm83.Sm83.set_rr self pair i1
+  ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::inc_r]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 291:4-302:5 -/
+def sm83.instructions.Sm83.inc_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let r ← op >>> 3#i32
+  let (i, bus1) ← sm83.Sm83.get_r busBusInst self bus r
+  let val ← lift (core.num.U8.wrapping_add i 1#u8)
+  let (self1, bus2) ← sm83.Sm83.set_r busBusInst self bus1 r val
+  let i1 ← lift (sm83.NF ||| sm83.ZF)
+  let i2 ← lift (i1 ||| sm83.HF)
+  let i3 ← lift (~~~ i2)
+  let i4 ← lift (self1.af &&& i3)
+  let i5 ← val <<< 4#i32
+  let i6 ← if i5 = 0#u8
+             then ok (i4 ||| sm83.HF)
+             else ok i4
+  if val = 0#u8
+  then let i7 ← lift (i6 ||| sm83.ZF)
+       ok ({ self1 with af := i7 }, bus2)
+  else ok ({ self1 with af := i6 }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::illegal]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 280:4-288:5 -/
+def sm83.instructions.Sm83.illegal
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let bus1 ← busBusInst.clear_ie bus
+  let bus2 ← busBusInst.set_halted bus1 true
+  ok ({ self with is_halted := true }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::halt]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 252:4-278:5 -/
+def sm83.instructions.Sm83.halt
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (next, bus1) ← busBusInst.read bus self.pc
+  let bus2 ← busBusInst.drop_deferred bus1
+  let b ← busBusInst.interrupts_pending bus2
+  if b
+  then
+    ok
+      ({ self with just_halted := true, halt_bug := true, is_halted := false },
+      bus2)
+  else
+    let b1 ← busBusInst.hdma_request_pending bus2
+    let (b2, o, bus3) ←
+      if b1
+      then
+        do
+        let bus4 ← busBusInst.note_halt_prefetch bus2
+        ok (true, some next, bus4)
+      else ok (self.halt_bug, self.prefetched, bus2)
+    let bus4 ← busBusInst.dma_finish_before_halt bus3
+    let bus5 ← busBusInst.set_halted bus4 true
+    ok
+      ({
+         self
+           with
+           just_halted := true,
+           halt_bug := b2,
+           prefetched := o,
+           is_halted := true
+       }, bus5)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ei]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 245:4-250:5 -/
+def sm83.instructions.Sm83.ei (self : sm83.Sm83) : Result sm83.Sm83 := do
+  if self.ime
+  then ok self
+  else if self.ime_toggle
+       then ok self
+       else ok { self with ime_toggle := true }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::di]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 240:4-243:5 -/
+def sm83.instructions.Sm83.di (self : sm83.Sm83) : Result sm83.Sm83 := do
+  ok { self with ime := false }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::dec_rr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 234:4-238:5 -/
+def sm83.instructions.Sm83.dec_rr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let pair ← sm83.Pair.from_op op
+  let i ← sm83.Sm83.get_rr self pair
+  let bus1 ← busBusInst.tick_oam_bug bus i
+  let i1 ← lift (core.num.U16.wrapping_sub i 1#u16)
+  let self1 ← sm83.Sm83.set_rr self pair i1
+  ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::dec_r]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 220:4-232:5 -/
+def sm83.instructions.Sm83.dec_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let r ← op >>> 3#i32
+  let (i, bus1) ← sm83.Sm83.get_r busBusInst self bus r
+  let val ← lift (core.num.U8.wrapping_sub i 1#u8)
+  let (self1, bus2) ← sm83.Sm83.set_r busBusInst self bus1 r val
+  let i1 ← lift (sm83.ZF ||| sm83.HF)
+  let i2 ← lift (~~~ i1)
+  let i3 ← lift (self1.af &&& i2)
+  let i4 ← lift (i3 ||| sm83.NF)
+  let i5 ← lift (val &&& 15#u8)
+  let i6 ← if i5 = 15#u8
+             then ok (i4 ||| sm83.HF)
+             else ok i4
+  if val = 0#u8
+  then let i7 ← lift (i6 ||| sm83.ZF)
+       ok ({ self1 with af := i7 }, bus2)
+  else ok ({ self1 with af := i6 }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::daa]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 183:4-217:5 -/
+def sm83.instructions.Sm83.daa (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let a ← self.af >>> 8#i32
+  let i ← lift (self.af &&& sm83.NF)
+  let a1 ←
+    if i = 0#u16
+    then
+      do
+      let i1 ← lift (self.af &&& sm83.HF)
+      let a2 ←
+        if i1 != 0#u16
+        then a + 6#u16
+        else
+          do
+          let i2 ← lift (a &&& 15#u16)
+          if i2 > 9#u16
+          then a + 6#u16
+          else ok a
+      let i2 ← lift (self.af &&& sm83.CF)
+      if i2 != 0#u16
+      then a2 + 96#u16
+      else if a2 > 159#u16
+           then a2 + 96#u16
+           else ok a2
+    else
+      do
+      let i1 ← lift (self.af &&& sm83.HF)
+      let a2 ←
+        if i1 != 0#u16
+        then
+          do
+          let i2 ← lift (core.num.U16.wrapping_sub a 6#u16)
+          ok (i2 &&& 255#u16)
+        else ok a
+      let i2 ← lift (self.af &&& sm83.CF)
+      if i2 != 0#u16
+      then ok (core.num.U16.wrapping_sub a2 96#u16)
+      else ok a2
+  let i1 ← lift (65280#u16 ||| sm83.ZF)
+  let i2 ← lift (i1 ||| sm83.HF)
+  let i3 ← lift (~~~ i2)
+  let i4 ← lift (self.af &&& i3)
+  let i5 ← sm83.low a1
+  let i6 ← if i5 = 0#u8
+             then ok (i4 ||| sm83.ZF)
+             else ok i4
+  let i7 ← lift (a1 &&& 256#u16)
+  let i8 ← if i7 = 256#u16
+             then ok (i6 ||| sm83.CF)
+             else ok i6
+  let i9 ← a1 <<< 8#i32
+  let i10 ← lift (i8 ||| i9)
+  ok { self with af := i10 }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::cpl]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 178:4-181:5 -/
+def sm83.instructions.Sm83.cpl (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af ^^^ 65280#u16)
+  let i1 ← lift (sm83.HF ||| sm83.NF)
+  let i2 ← lift (i ||| i1)
+  ok { self with af := i2 }
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::ccf]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 173:4-176:5 -/
+def sm83.instructions.Sm83.ccf (self : sm83.Sm83) : Result sm83.Sm83 := do
+  let i ← lift (self.af ^^^ sm83.CF)
+  let i1 ← lift (sm83.HF ||| sm83.NF)
+  let i2 ← lift (~~~ i1)
+  let i3 ← lift (i &&& i2)
+  ok { self with af := i3 }
+
+/-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_call]:
+    Source: 'ceres-core/src/sm83/mod.rs', lines 434:4-438:5 -/
+def sm83.Sm83.do_call
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (addr, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+  let (self2, bus2) ← sm83.Sm83.push busBusInst self1 bus1 self1.pc
+  ok ({ self2 with pc := addr }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::call_nn]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 169:4-171:5 -/
+def sm83.instructions.Sm83.call_nn
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  sm83.Sm83.do_call busBusInst self bus
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::call_cc_a16]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 161:4-167:5 -/
+def sm83.instructions.Sm83.call_cc_a16
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let b ← sm83.Sm83.satisfies_branch_condition self op
+  if b
+  then sm83.Sm83.do_call busBusInst self bus
+  else
+    let (_, self1, bus1) ← sm83.Sm83.imm16 busBusInst self bus
+    ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::add_sp_r8]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 137:4-142:5 -/
+def sm83.instructions.Sm83.add_sp_r8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (res, self1, bus1) ← sm83.Sm83.sp_plus_imm8 busBusInst self bus
+  let bus2 ← busBusInst.tick bus1
+  let bus3 ← busBusInst.tick bus2
+  ok ({ self1 with sp := res }, bus3)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::add_hl_rr]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 119:4-135:5 -/
+def sm83.instructions.Sm83.add_hl_rr
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let pair ← sm83.Pair.from_op op
+  let rr ← sm83.Sm83.get_rr self pair
+  let (res, carry) ← lift (core.num.U16.overflowing_add self.hl rr)
+  let i ← lift (sm83.NF ||| sm83.CF)
+  let i1 ← lift (i ||| sm83.HF)
+  let i2 ← lift (~~~ i1)
+  let i3 ← lift (self.af &&& i2)
+  let i4 ← lift (self.hl &&& 4095#u16)
+  let i5 ← lift (rr &&& 4095#u16)
+  let i6 ← i4 + i5
+  let i7 ← if i6 > 4095#u16
+             then ok (i3 ||| sm83.HF)
+             else ok i3
+  let i8 ← if carry
+             then ok (i7 ||| sm83.CF)
+             else ok i7
+  let bus1 ← busBusInst.tick bus
+  ok ({ self with af := i8, hl := res }, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::alu_a_r]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 86:4-89:5 -/
+def sm83.instructions.Sm83.alu_a_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← sm83.Sm83.get_r busBusInst self bus op
+  let self1 ← sm83.alu.Sm83.alu self op val
+  ok (self1, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::alu_a_d8]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 81:4-84:5 -/
+def sm83.instructions.Sm83.alu_a_d8
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  let self2 ← sm83.alu.Sm83.alu self1 op val
+  ok (self2, bus1)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::bit_r]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 144:4-159:5 -/
+def sm83.instructions.Sm83.bit_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← sm83.Sm83.get_r busBusInst self bus op
+  let i ← op >>> 3#i32
+  let i1 ← lift (i &&& 7#u8)
+  let bit ← 1#u8 <<< i1
+  let i2 ← lift (op &&& 192#u8)
+  match i2 with
+  | 64#uscalar =>
+    let i3 ← lift (65280#u16 ||| sm83.CF)
+    let i4 ← lift (self.af &&& i3)
+    let i5 ← lift (i4 ||| sm83.HF)
+    let i6 ← lift (bit &&& val)
+    if i6 = 0#u8
+    then let i7 ← lift (i5 ||| sm83.ZF)
+         ok ({ self with af := i7 }, bus1)
+    else ok ({ self with af := i5 }, bus1)
+  | 128#uscalar =>
+    let i3 ← lift (~~~ bit)
+    let i4 ← lift (val &&& i3)
+    sm83.Sm83.set_r busBusInst self bus1 op i4
+  | _ =>
+    let i3 ← lift (val ||| bit)
+    sm83.Sm83.set_r busBusInst self bus1 op i3
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::shift_r]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 92:4-117:5 -/
+def sm83.instructions.Sm83.shift_r
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (val, bus1) ← sm83.Sm83.get_r busBusInst self bus op
+  let i ← lift (self.af &&& sm83.CF)
+  let i1 ← op >>> 3#i32
+  let (res, carry) ←
+    match i1 with
+    | 0#uscalar =>
+      do
+      let i2 ← lift (core.num.U8.rotate_left val 1#u32)
+      let i3 ← lift (val &&& 128#u8)
+      ok (i2, i3 != 0#u8)
+    | 1#uscalar =>
+      do
+      let i2 ← lift (core.num.U8.rotate_right val 1#u32)
+      let i3 ← lift (val &&& 1#u8)
+      ok (i2, i3 != 0#u8)
+    | 2#uscalar =>
+      do
+      let i2 ← val <<< 1#i32
+      let i3 ← lift (core.convert.num.FromU8Bool.from (i != 0#u16))
+      let i4 ← lift (i2 ||| i3)
+      let i5 ← lift (val &&& 128#u8)
+      ok (i4, i5 != 0#u8)
+    | 3#uscalar =>
+      do
+      let i2 ← val >>> 1#i32
+      let i3 ← lift (core.convert.num.FromU8Bool.from (i != 0#u16))
+      let i4 ← i3 <<< 7#i32
+      let i5 ← lift (i2 ||| i4)
+      let i6 ← lift (val &&& 1#u8)
+      ok (i5, i6 != 0#u8)
+    | 4#uscalar =>
+      do
+      let i2 ← val <<< 1#i32
+      let i3 ← lift (val &&& 128#u8)
+      ok (i2, i3 != 0#u8)
+    | 5#uscalar =>
+      do
+      let i2 ← val >>> 1#i32
+      let i3 ← lift (val &&& 128#u8)
+      let i4 ← lift (i2 ||| i3)
+      let i5 ← lift (val &&& 1#u8)
+      ok (i4, i5 != 0#u8)
+    | 6#uscalar =>
+      do
+      let i2 ← lift (core.num.U8.rotate_left val 4#u32)
+      ok (i2, false)
+    | _ =>
+      do
+      let i2 ← val >>> 1#i32
+      let i3 ← lift (val &&& 1#u8)
+      ok (i2, i3 != 0#u8)
+  let (self1, bus2) ← sm83.Sm83.set_r busBusInst self bus1 op res
+  let i2 ← lift (self1.af &&& 65280#u16)
+  let i3 ← if carry
+             then ok (i2 ||| sm83.CF)
+             else ok i2
+  if res = 0#u8
+  then let i4 ← lift (i3 ||| sm83.ZF)
+       ok ({ self1 with af := i4 }, bus2)
+  else ok ({ self1 with af := i3 }, bus2)
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::exec_cb]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 72:4-79:5 -/
+def sm83.instructions.Sm83.exec_cb
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
+  Result (sm83.Sm83 × T0)
+  := do
+  let (op, self1, bus1) ← sm83.Sm83.imm8 busBusInst self bus
+  if op < 64#u8
+  then sm83.instructions.Sm83.shift_r busBusInst self1 bus1 op
+  else sm83.instructions.Sm83.bit_r busBusInst self1 bus1 op
+
+/-- [ceres_core::sm83::instructions::{ceres_core::sm83::Sm83}::exec]:
+    Source: 'ceres-core/src/sm83/instructions.rs', lines 11:4-70:5 -/
+def sm83.instructions.Sm83.exec
+  {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
+  (op : Std.U8) :
+  Result (sm83.Sm83 × T0)
+  := do
+  match op with
+  | 0#uscalar => sm83.instructions.Sm83.nop self
+                 ok (self, bus)
+  | 91#uscalar => sm83.instructions.Sm83.nop self
+                  ok (self, bus)
+  | 109#uscalar => sm83.instructions.Sm83.nop self
+                   ok (self, bus)
+  | 127#uscalar => sm83.instructions.Sm83.nop self
+                   ok (self, bus)
+  | 73#uscalar => sm83.instructions.Sm83.nop self
+                  ok (self, bus)
+  | 82#uscalar => sm83.instructions.Sm83.nop self
+                  ok (self, bus)
+  | 100#uscalar => sm83.instructions.Sm83.nop self
+                   ok (self, bus)
+  | 1#uscalar => sm83.instructions.Sm83.ld_rr_d16 busBusInst self bus op
+  | 17#uscalar => sm83.instructions.Sm83.ld_rr_d16 busBusInst self bus op
+  | 33#uscalar => sm83.instructions.Sm83.ld_rr_d16 busBusInst self bus op
+  | 49#uscalar => sm83.instructions.Sm83.ld_rr_d16 busBusInst self bus op
+  | 2#uscalar =>
+    let bus1 ← sm83.instructions.Sm83.ld_drr_a busBusInst self bus op
+    ok (self, bus1)
+  | 18#uscalar =>
+    let bus1 ← sm83.instructions.Sm83.ld_drr_a busBusInst self bus op
+    ok (self, bus1)
+  | 3#uscalar => sm83.instructions.Sm83.inc_rr busBusInst self bus op
+  | 19#uscalar => sm83.instructions.Sm83.inc_rr busBusInst self bus op
+  | 35#uscalar => sm83.instructions.Sm83.inc_rr busBusInst self bus op
+  | 51#uscalar => sm83.instructions.Sm83.inc_rr busBusInst self bus op
+  | 4#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 12#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 20#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 28#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 36#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 44#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 52#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 60#uscalar => sm83.instructions.Sm83.inc_r busBusInst self bus op
+  | 5#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 13#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 21#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 29#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 37#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 45#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 53#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 61#uscalar => sm83.instructions.Sm83.dec_r busBusInst self bus op
+  | 6#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 14#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 22#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 30#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 38#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 46#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 54#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 62#uscalar => sm83.instructions.Sm83.ld_r_d8 busBusInst self bus op
+  | 7#uscalar => let self1 ← sm83.instructions.Sm83.rlca self
+                 ok (self1, bus)
+  | 8#uscalar => sm83.instructions.Sm83.ld_da16_sp busBusInst self bus
+  | 9#uscalar => sm83.instructions.Sm83.add_hl_rr busBusInst self bus op
+  | 25#uscalar => sm83.instructions.Sm83.add_hl_rr busBusInst self bus op
+  | 41#uscalar => sm83.instructions.Sm83.add_hl_rr busBusInst self bus op
+  | 57#uscalar => sm83.instructions.Sm83.add_hl_rr busBusInst self bus op
+  | 10#uscalar => sm83.instructions.Sm83.ld_a_drr busBusInst self bus op
+  | 26#uscalar => sm83.instructions.Sm83.ld_a_drr busBusInst self bus op
+  | 11#uscalar => sm83.instructions.Sm83.dec_rr busBusInst self bus op
+  | 27#uscalar => sm83.instructions.Sm83.dec_rr busBusInst self bus op
+  | 43#uscalar => sm83.instructions.Sm83.dec_rr busBusInst self bus op
+  | 59#uscalar => sm83.instructions.Sm83.dec_rr busBusInst self bus op
+  | 15#uscalar =>
+    let self1 ← sm83.instructions.Sm83.rrca self
+    ok (self1, bus)
+  | 16#uscalar => sm83.instructions.Sm83.stop busBusInst self bus
+  | 23#uscalar => let self1 ← sm83.instructions.Sm83.rla self
+                  ok (self1, bus)
+  | 24#uscalar => sm83.instructions.Sm83.jr_d busBusInst self bus
+  | 31#uscalar => let self1 ← sm83.instructions.Sm83.rra self
+                  ok (self1, bus)
+  | 32#uscalar => sm83.instructions.Sm83.jr_cc busBusInst self bus op
+  | 40#uscalar => sm83.instructions.Sm83.jr_cc busBusInst self bus op
+  | 48#uscalar => sm83.instructions.Sm83.jr_cc busBusInst self bus op
+  | 56#uscalar => sm83.instructions.Sm83.jr_cc busBusInst self bus op
+  | 34#uscalar => sm83.instructions.Sm83.ld_dhli_a busBusInst self bus
+  | 39#uscalar => let self1 ← sm83.instructions.Sm83.daa self
+                  ok (self1, bus)
+  | 42#uscalar => sm83.instructions.Sm83.ld_a_dhli busBusInst self bus
+  | 47#uscalar => let self1 ← sm83.instructions.Sm83.cpl self
+                  ok (self1, bus)
+  | 50#uscalar => sm83.instructions.Sm83.ld_dhld_a busBusInst self bus
+  | 55#uscalar => let self1 ← sm83.instructions.Sm83.scf self
+                  ok (self1, bus)
+  | 58#uscalar => sm83.instructions.Sm83.ld_a_dhld busBusInst self bus
+  | 63#uscalar => let self1 ← sm83.instructions.Sm83.ccf self
+                  ok (self1, bus)
+  | 64#uscalar =>
+    let self1 ← sm83.instructions.Sm83.ld_b_b self
+    ok (self1, bus)
+  | _ =>
+    if 65#u8 <= op
+    then
+      if op <= 117#u8
+      then sm83.instructions.Sm83.ld busBusInst self bus op
+      else
+        if 119#u8 <= op
+        then
+          if op <= 127#u8
+          then sm83.instructions.Sm83.ld busBusInst self bus op
+          else
+            match op with
+            | 118#uscalar => sm83.instructions.Sm83.halt busBusInst self bus
+            | 198#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 206#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 214#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 222#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 230#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 238#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 246#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 254#uscalar =>
+              sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+            | 192#uscalar =>
+              sm83.instructions.Sm83.ret_cc busBusInst self bus op
+            | 200#uscalar =>
+              sm83.instructions.Sm83.ret_cc busBusInst self bus op
+            | 208#uscalar =>
+              sm83.instructions.Sm83.ret_cc busBusInst self bus op
+            | 216#uscalar =>
+              sm83.instructions.Sm83.ret_cc busBusInst self bus op
+            | 193#uscalar =>
+              sm83.instructions.Sm83.pop_rr busBusInst self bus op
+            | 209#uscalar =>
+              sm83.instructions.Sm83.pop_rr busBusInst self bus op
+            | 225#uscalar =>
+              sm83.instructions.Sm83.pop_rr busBusInst self bus op
+            | 241#uscalar =>
+              sm83.instructions.Sm83.pop_rr busBusInst self bus op
+            | 194#uscalar =>
+              sm83.instructions.Sm83.jp_cc busBusInst self bus op
+            | 202#uscalar =>
+              sm83.instructions.Sm83.jp_cc busBusInst self bus op
+            | 210#uscalar =>
+              sm83.instructions.Sm83.jp_cc busBusInst self bus op
+            | 218#uscalar =>
+              sm83.instructions.Sm83.jp_cc busBusInst self bus op
+            | 195#uscalar => sm83.instructions.Sm83.jp_a16 busBusInst self bus
+            | 196#uscalar =>
+              sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+            | 204#uscalar =>
+              sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+            | 212#uscalar =>
+              sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+            | 220#uscalar =>
+              sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+            | 197#uscalar =>
+              sm83.instructions.Sm83.push_rr busBusInst self bus op
+            | 213#uscalar =>
+              sm83.instructions.Sm83.push_rr busBusInst self bus op
+            | 229#uscalar =>
+              sm83.instructions.Sm83.push_rr busBusInst self bus op
+            | 245#uscalar =>
+              sm83.instructions.Sm83.push_rr busBusInst self bus op
+            | 199#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 207#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 215#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 223#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 231#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 239#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 247#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 255#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+            | 201#uscalar => sm83.instructions.Sm83.ret busBusInst self bus
+            | 203#uscalar => sm83.instructions.Sm83.exec_cb busBusInst self bus
+            | 205#uscalar => sm83.instructions.Sm83.call_nn busBusInst self bus
+            | 217#uscalar => sm83.instructions.Sm83.reti busBusInst self bus
+            | 224#uscalar =>
+              sm83.instructions.Sm83.ldh_da8_a busBusInst self bus
+            | 226#uscalar =>
+              let bus1 ← sm83.instructions.Sm83.ldh_dc_a busBusInst self bus
+              ok (self, bus1)
+            | 232#uscalar =>
+              sm83.instructions.Sm83.add_sp_r8 busBusInst self bus
+            | 233#uscalar =>
+              let self1 ← sm83.instructions.Sm83.jp_hl self
+              ok (self1, bus)
+            | 234#uscalar =>
+              sm83.instructions.Sm83.ld_da16_a busBusInst self bus
+            | 240#uscalar =>
+              sm83.instructions.Sm83.ldh_a_da8 busBusInst self bus
+            | 242#uscalar =>
+              sm83.instructions.Sm83.ldh_a_dc busBusInst self bus
+            | 243#uscalar =>
+              let self1 ← sm83.instructions.Sm83.di self
+              ok (self1, bus)
+            | 248#uscalar =>
+              sm83.instructions.Sm83.ld_hl_sp_r8 busBusInst self bus
+            | 249#uscalar =>
+              sm83.instructions.Sm83.ld16_sp_hl busBusInst self bus
+            | 250#uscalar =>
+              sm83.instructions.Sm83.ld_a_da16 busBusInst self bus
+            | 251#uscalar =>
+              let self1 ← sm83.instructions.Sm83.ei self
+              ok (self1, bus)
+            | _ =>
+              if 128#u8 <= op
+              then
+                if op <= 191#u8
+                then sm83.instructions.Sm83.alu_a_r busBusInst self bus op
+                else sm83.instructions.Sm83.illegal busBusInst self bus
+              else sm83.instructions.Sm83.illegal busBusInst self bus
+        else
+          match op with
+          | 118#uscalar => sm83.instructions.Sm83.halt busBusInst self bus
+          | 198#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 206#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 214#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 222#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 230#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 238#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 246#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 254#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 192#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 200#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 208#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 216#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 193#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 209#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 225#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 241#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 194#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 202#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 210#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 218#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 195#uscalar => sm83.instructions.Sm83.jp_a16 busBusInst self bus
+          | 196#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 204#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 212#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 220#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 197#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 213#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 229#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 245#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 199#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 207#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 215#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 223#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 231#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 239#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 247#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 255#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 201#uscalar => sm83.instructions.Sm83.ret busBusInst self bus
+          | 203#uscalar => sm83.instructions.Sm83.exec_cb busBusInst self bus
+          | 205#uscalar => sm83.instructions.Sm83.call_nn busBusInst self bus
+          | 217#uscalar => sm83.instructions.Sm83.reti busBusInst self bus
+          | 224#uscalar => sm83.instructions.Sm83.ldh_da8_a busBusInst self bus
+          | 226#uscalar =>
+            let bus1 ← sm83.instructions.Sm83.ldh_dc_a busBusInst self bus
+            ok (self, bus1)
+          | 232#uscalar => sm83.instructions.Sm83.add_sp_r8 busBusInst self bus
+          | 233#uscalar =>
+            let self1 ← sm83.instructions.Sm83.jp_hl self
+            ok (self1, bus)
+          | 234#uscalar => sm83.instructions.Sm83.ld_da16_a busBusInst self bus
+          | 240#uscalar => sm83.instructions.Sm83.ldh_a_da8 busBusInst self bus
+          | 242#uscalar => sm83.instructions.Sm83.ldh_a_dc busBusInst self bus
+          | 243#uscalar =>
+            let self1 ← sm83.instructions.Sm83.di self
+            ok (self1, bus)
+          | 248#uscalar =>
+            sm83.instructions.Sm83.ld_hl_sp_r8 busBusInst self bus
+          | 249#uscalar =>
+            sm83.instructions.Sm83.ld16_sp_hl busBusInst self bus
+          | 250#uscalar => sm83.instructions.Sm83.ld_a_da16 busBusInst self bus
+          | 251#uscalar =>
+            let self1 ← sm83.instructions.Sm83.ei self
+            ok (self1, bus)
+          | _ =>
+            if 128#u8 <= op
+            then
+              if op <= 191#u8
+              then sm83.instructions.Sm83.alu_a_r busBusInst self bus op
+              else sm83.instructions.Sm83.illegal busBusInst self bus
+            else sm83.instructions.Sm83.illegal busBusInst self bus
+    else
+      if 119#u8 <= op
+      then
+        if op <= 127#u8
+        then sm83.instructions.Sm83.ld busBusInst self bus op
+        else
+          match op with
+          | 118#uscalar => sm83.instructions.Sm83.halt busBusInst self bus
+          | 198#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 206#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 214#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 222#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 230#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 238#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 246#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 254#uscalar =>
+            sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+          | 192#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 200#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 208#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 216#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+          | 193#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 209#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 225#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 241#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+          | 194#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 202#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 210#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 218#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+          | 195#uscalar => sm83.instructions.Sm83.jp_a16 busBusInst self bus
+          | 196#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 204#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 212#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 220#uscalar =>
+            sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+          | 197#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 213#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 229#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 245#uscalar =>
+            sm83.instructions.Sm83.push_rr busBusInst self bus op
+          | 199#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 207#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 215#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 223#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 231#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 239#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 247#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 255#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+          | 201#uscalar => sm83.instructions.Sm83.ret busBusInst self bus
+          | 203#uscalar => sm83.instructions.Sm83.exec_cb busBusInst self bus
+          | 205#uscalar => sm83.instructions.Sm83.call_nn busBusInst self bus
+          | 217#uscalar => sm83.instructions.Sm83.reti busBusInst self bus
+          | 224#uscalar => sm83.instructions.Sm83.ldh_da8_a busBusInst self bus
+          | 226#uscalar =>
+            let bus1 ← sm83.instructions.Sm83.ldh_dc_a busBusInst self bus
+            ok (self, bus1)
+          | 232#uscalar => sm83.instructions.Sm83.add_sp_r8 busBusInst self bus
+          | 233#uscalar =>
+            let self1 ← sm83.instructions.Sm83.jp_hl self
+            ok (self1, bus)
+          | 234#uscalar => sm83.instructions.Sm83.ld_da16_a busBusInst self bus
+          | 240#uscalar => sm83.instructions.Sm83.ldh_a_da8 busBusInst self bus
+          | 242#uscalar => sm83.instructions.Sm83.ldh_a_dc busBusInst self bus
+          | 243#uscalar =>
+            let self1 ← sm83.instructions.Sm83.di self
+            ok (self1, bus)
+          | 248#uscalar =>
+            sm83.instructions.Sm83.ld_hl_sp_r8 busBusInst self bus
+          | 249#uscalar =>
+            sm83.instructions.Sm83.ld16_sp_hl busBusInst self bus
+          | 250#uscalar => sm83.instructions.Sm83.ld_a_da16 busBusInst self bus
+          | 251#uscalar =>
+            let self1 ← sm83.instructions.Sm83.ei self
+            ok (self1, bus)
+          | _ =>
+            if 128#u8 <= op
+            then
+              if op <= 191#u8
+              then sm83.instructions.Sm83.alu_a_r busBusInst self bus op
+              else sm83.instructions.Sm83.illegal busBusInst self bus
+            else sm83.instructions.Sm83.illegal busBusInst self bus
+      else
+        match op with
+        | 118#uscalar => sm83.instructions.Sm83.halt busBusInst self bus
+        | 198#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 206#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 214#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 222#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 230#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 238#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 246#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 254#uscalar => sm83.instructions.Sm83.alu_a_d8 busBusInst self bus op
+        | 192#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+        | 200#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+        | 208#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+        | 216#uscalar => sm83.instructions.Sm83.ret_cc busBusInst self bus op
+        | 193#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+        | 209#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+        | 225#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+        | 241#uscalar => sm83.instructions.Sm83.pop_rr busBusInst self bus op
+        | 194#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+        | 202#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+        | 210#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+        | 218#uscalar => sm83.instructions.Sm83.jp_cc busBusInst self bus op
+        | 195#uscalar => sm83.instructions.Sm83.jp_a16 busBusInst self bus
+        | 196#uscalar =>
+          sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+        | 204#uscalar =>
+          sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+        | 212#uscalar =>
+          sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+        | 220#uscalar =>
+          sm83.instructions.Sm83.call_cc_a16 busBusInst self bus op
+        | 197#uscalar => sm83.instructions.Sm83.push_rr busBusInst self bus op
+        | 213#uscalar => sm83.instructions.Sm83.push_rr busBusInst self bus op
+        | 229#uscalar => sm83.instructions.Sm83.push_rr busBusInst self bus op
+        | 245#uscalar => sm83.instructions.Sm83.push_rr busBusInst self bus op
+        | 199#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 207#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 215#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 223#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 231#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 239#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 247#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 255#uscalar => sm83.instructions.Sm83.rst busBusInst self bus op
+        | 201#uscalar => sm83.instructions.Sm83.ret busBusInst self bus
+        | 203#uscalar => sm83.instructions.Sm83.exec_cb busBusInst self bus
+        | 205#uscalar => sm83.instructions.Sm83.call_nn busBusInst self bus
+        | 217#uscalar => sm83.instructions.Sm83.reti busBusInst self bus
+        | 224#uscalar => sm83.instructions.Sm83.ldh_da8_a busBusInst self bus
+        | 226#uscalar =>
+          let bus1 ← sm83.instructions.Sm83.ldh_dc_a busBusInst self bus
+          ok (self, bus1)
+        | 232#uscalar => sm83.instructions.Sm83.add_sp_r8 busBusInst self bus
+        | 233#uscalar =>
+          let self1 ← sm83.instructions.Sm83.jp_hl self
+          ok (self1, bus)
+        | 234#uscalar => sm83.instructions.Sm83.ld_da16_a busBusInst self bus
+        | 240#uscalar => sm83.instructions.Sm83.ldh_a_da8 busBusInst self bus
+        | 242#uscalar => sm83.instructions.Sm83.ldh_a_dc busBusInst self bus
+        | 243#uscalar =>
+          let self1 ← sm83.instructions.Sm83.di self
+          ok (self1, bus)
+        | 248#uscalar => sm83.instructions.Sm83.ld_hl_sp_r8 busBusInst self bus
+        | 249#uscalar => sm83.instructions.Sm83.ld16_sp_hl busBusInst self bus
+        | 250#uscalar => sm83.instructions.Sm83.ld_a_da16 busBusInst self bus
+        | 251#uscalar =>
+          let self1 ← sm83.instructions.Sm83.ei self
+          ok (self1, bus)
+        | _ =>
+          if 128#u8 <= op
+          then
+            if op <= 191#u8
+            then sm83.instructions.Sm83.alu_a_r busBusInst self bus op
+            else sm83.instructions.Sm83.illegal busBusInst self bus
+          else sm83.instructions.Sm83.illegal busBusInst self bus
+
+/-- [ceres_core::sm83::claim::ceres_runs]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 394:0-405:1 -/
+def sm83.claim.ceres_runs
+  (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder) :
+  Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
+  := do
+  let (_, cpu1) ← sm83.Sm83.take_ime_toggle cpu
+  let (cpu2, memory1) ←
+    sm83.instructions.Sm83.exec sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus
+      cpu1 memory op
+  let memory2 ← sm83.claim.Recorder.end_step memory1
+  let (begun, cpu3, memory3) ←
+    sm83.Sm83.begin sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus cpu2 memory2
+  let b ←
+    match begun with
+    | sm83.Begin.Halted => ok false
+    | sm83.Begin.Dispatch => ok true
+    | sm83.Begin.Fetched _ => ok false
+  if b
+  then
+    let (_, memory4) ←
+      sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read memory3 cpu3.pc
+    ok (begun, cpu3, memory4)
+  else ok (begun, cpu3, memory3)
+
+/-- [ceres_core::sm83::claim::counts]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 410:0-451:1 -/
+def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
+  let low ← lift (op &&& 199#u8)
+  let pair ← lift (op &&& 207#u8)
+  let cc ← lift (op &&& 231#u8)
+  if (op = 24#u8) || (cc = 32#u8)
+  then ok (2#usize, 3#usize)
+  else
+    if cc = 192#u8
+    then ok (2#usize, 5#usize)
+    else
+      if (op = 195#u8) || (cc = 194#u8)
+      then ok (3#usize, 4#usize)
+      else
+        if (op = 205#u8) || (cc = 196#u8)
+        then ok (3#usize, 6#usize)
+        else
+          if op = 8#u8
+          then ok (5#usize, 5#usize)
+          else
+            let i ← lift (op &&& 239#u8)
+            let i1 ← lift (op &&& 239#u8)
+            if ((((pair = 197#u8) || (low = 199#u8)) || (i = 201#u8)) || (i1 =
+              234#u8)) || (op = 232#u8)
+            then ok (4#usize, 4#usize)
+            else
+              let i2 ← lift (op &&& 239#u8)
+              if ((((pair = 1#u8) || ((op >= 52#u8) && (op <= 54#u8))) || (pair
+                = 193#u8)) || (i2 = 224#u8)) || (op = 248#u8)
+              then ok (3#usize, 3#usize)
+              else
+                let i3 ← lift (op &&& 248#u8)
+                let i4 ← lift (op &&& 239#u8)
+                if (((((((((low = 6#u8) || (low = 198#u8)) || (low = 70#u8)) ||
+                  (i3 = 112#u8)) || (low = 134#u8)) || (low = 3#u8)) || (pair =
+                  9#u8)) || (low = 2#u8)) || (i4 = 226#u8)) || (op = 249#u8)
+                then ok (2#usize, 2#usize)
+                else ok (1#usize, 1#usize)
+
+/-- [ceres_core::sm83::claim::legal]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 549:0-554:1 -/
+def sm83.claim.legal (op : Std.U8) : Result Bool := do
+  let b ←
+    match op with
+    | 16#uscalar => ok true
+    | 118#uscalar => ok true
+    | 211#uscalar => ok true
+    | 219#uscalar => ok true
+    | 221#uscalar => ok true
+    | 227#uscalar => ok true
+    | 228#uscalar => ok true
+    | 235#uscalar => ok true
+    | 236#uscalar => ok true
+    | 237#uscalar => ok true
+    | 244#uscalar => ok true
+    | 252#uscalar => ok true
+    | 253#uscalar => ok true
+    | _ => ok false
+  ok (¬ b)
+
+/-- [ceres_core::sm83::claim::may_take]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 456:0-471:1 -/
+def sm83.claim.may_take
+  (op : Std.U8) (cb : Std.U8) (count : Std.Usize) : Result Bool := do
+  if op = 203#u8
+  then
+    let i ← lift (cb &&& 7#u8)
+    let of_cb ←
+      if i != 6#u8
+      then ok 2#usize
+      else
+        do
+        let i1 ← lift (cb &&& 192#u8)
+        if i1 = 64#u8
+        then ok 3#usize
+        else ok 4#usize
+    ok (count = of_cb)
+  else
+    let (a, b) ← sm83.claim.counts op
+    let b1 ← sm83.claim.legal op
+    ok (b1 && ((count = a) || (count = b)))
+
+/-- [ceres_core::sm83::claim::could_take]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 474:0-480:1 -/
+def sm83.claim.could_take (op : Std.U8) (count : Std.Usize) : Result Bool := do
+  if op = 203#u8
+  then ok ((count >= 2#usize) && (count <= 4#usize))
+  else sm83.claim.may_take op 0#u8 count
+
+/-- [ceres_core::sm83::claim::first_read]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 484:0-489:1 -/
+def sm83.claim.first_read (memory : sm83.claim.Recorder) : Result Std.U8 := do
+  let a ← sm83.claim.access_at memory.trace 0#usize
+  match a with
+  | sm83.relation.Access.Idle => ok 0#u8
+  | sm83.relation.Access.Read _ value => ok value
+  | sm83.relation.Access.Write _ _ => ok 0#u8
+
+/-- [ceres_core::sm83::claim::reaches_if]: loop body 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 495:4-498:5 -/
+@[rust_loop_body]
+def sm83.claim.reaches_if_loop.body
+  (memory : sm83.claim.Recorder) (mcycles : Std.Usize) (reached : Bool)
+  (m : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if m < mcycles
+  then
+    let a ← sm83.claim.access_at memory.trace m
+    let b ← sm83.claim.on_if a
+    let m1 ← m + 1#usize
+    ok (cont (reached || b, m1))
+  else ok (done reached)
+
+/-- [ceres_core::sm83::claim::reaches_if]: loop 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 495:4-498:5 -/
+@[rust_loop]
+def sm83.claim.reaches_if_loop
+  (memory : sm83.claim.Recorder) (mcycles : Std.Usize) (reached : Bool)
+  (m : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (reached1, m1) => sm83.claim.reaches_if_loop.body memory mcycles
+      reached1 m1)
+    (reached, m)
+
+/-- [ceres_core::sm83::claim::reaches_if]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 492:0-500:1 -/
+@[reducible]
+def sm83.claim.reaches_if
+  (memory : sm83.claim.Recorder) (mcycles : Std.Usize) : Result Bool := do
+  sm83.claim.reaches_if_loop memory mcycles false 0#usize
+
+/-- [ceres_core::sm83::relation::takes_interrupt]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 274:0-276:1 -/
+def sm83.relation.takes_interrupt
+  (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  ok ((core.sampled.int_pending && core.seq.ime_state) && core.seq.ime)
+
+/-- [ceres_core::sm83::relation::no_halt]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 269:0-271:1 -/
+def sm83.relation.no_halt
+  (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  ok ((¬ core.sampled.halt_step) || core.sampled.int_pending)
+
+/-- [ceres_core::sm83::relation::after_fetch]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 236:0-265:1 -/
+def sm83.relation.after_fetch
+  (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  ok ((((((((((((((((((((((((((core.seq.mcyc <= 7#u8) && (¬ core.seq.cb_next))
+    && (¬ core.seq.halt)) && (¬ core.seq.stop)) && (¬
+    core.seq.stop_delayed)) && (¬ core.seq.not_ready_1)) && (¬
+    core.seq.not_ready_2)) && core.seq.no_nmi) && core.seq.no_nmi_1) && (¬
+    core.seq.int_entry)) && core.seq.nmi_low_1) && core.seq.nmi_low_2) && (¬
+    core.seq.nmi_req)) && (¬ core.seq.nmi_entering)) && (¬
+    core.seq.nmi_entry)) && (¬ core.alu.cond_fail)) &&
+    (core.sampled.int_pending = (core.ints.pending != 0#u8))) && (core.ints.ie
+    = core.ints.ie_next)) && (¬ core.clk)) && core.exec_phase) && core.fetch)
+    && (core.sampled.next_mcyc = 0#u8)) && (¬ core.sampled.mread)) && (¬
+    core.sampled.stop)) && (¬ core.sampled.not_ready)) && (¬
+    core.sampled.nmi))
+
+/-- [ceres_core::sm83::relation::core_entering]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 292:0-294:1 -/
+def sm83.relation.core_entering
+  (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  let b ← sm83.relation.after_fetch core
+  let b1 ← sm83.relation.no_halt core
+  let b2 ← sm83.relation.takes_interrupt core
+  ok (((b && b1) && core.seq.entering) && b2)
+
+/-- [ceres_core::sm83::relation::pair_holds]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 205:0-207:1 -/
+def sm83.relation.pair_holds
+  (high : ceres_netlist.sm83.registers.Register) (low : Std.U8)
+  (value : Std.U16) :
+  Result Bool
+  := do
+  let i ←
+    lift (core.num.U16.from_le_bytes (Array.make 2#usize [ low, high.master ]))
+  ok (i = value)
+
+/-- [ceres_core::sm83::relation::registers_agree_at]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 219:0-228:1 -/
+def sm83.relation.registers_agree_at
+  (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) (pc : Std.U16) :
+  Result Bool
+  := do
+  let i ← ceres_netlist.sm83.alu.Flags.bits core.alu.masters
+  let b ← sm83.relation.pair_holds core.regs.a i cpu.af
+  let b1 ← sm83.relation.pair_holds core.regs.b core.regs.c.master cpu.bc
+  let b2 ← sm83.relation.pair_holds core.regs.d core.regs.e.master cpu.de
+  let b3 ← sm83.relation.pair_holds core.regs.h core.regs.l.master cpu.hl
+  let b4 ← sm83.relation.pair_holds core.regs.sph core.regs.spl.master cpu.sp
+  let b5 ← sm83.relation.pair_holds core.regs.pch core.regs.pcl.master pc
+  ok ((((((b && b1) && b2) && b3) && b4) && b5) && (core.seq.ime_state =
+    (cpu.ime ^^ cpu.ime_toggle)))
+
+/-- [ceres_core::sm83::relation::entry_from]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 377:0-380:1 -/
+def sm83.relation.entry_from
+  (entering : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
+  let i ← lift (UScalar.cast_fromBool .U16 (¬ cpu.halt_bug))
+  let pc ← lift (core.num.U16.wrapping_add cpu.pc i)
+  let b ← sm83.relation.core_entering entering
+  let b1 ← sm83.relation.registers_agree_at entering cpu pc
+  ok (b && b1)
+
+/-- [ceres_core::sm83::relation::core_between]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 281:0-287:1 -/
+def sm83.relation.core_between
+  (core : ceres_netlist.sm83.NetCore) (op : Std.U8) : Result Bool := do
+  let b ← sm83.relation.after_fetch core
+  let b1 ← sm83.relation.no_halt core
+  let b2 ← sm83.relation.takes_interrupt core
+  ok ((((b && b1) && (core.seq.ir_next = op)) && (¬ core.seq.entering)) && (¬
+    b2))
+
+/-- [ceres_core::sm83::relation::registers_agree]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 214:0-216:1 -/
+def sm83.relation.registers_agree
+  (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
+  sm83.relation.registers_agree_at core cpu cpu.pc
+
+/-- [ceres_core::sm83::relation::boundary]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 361:0-363:1 -/
+def sm83.relation.boundary
+  (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) (op : Std.U8) :
+  Result Bool
+  := do
+  let b ← sm83.relation.core_between core op
+  let b1 ← sm83.relation.registers_agree core cpu
+  ok (b && b1)
+
+/-- [ceres_core::sm83::claim::instruction_agrees]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 507:0-546:1 -/
+def sm83.claim.instruction_agrees
+  (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
+  (memory : sm83.claim.Recorder) (mcycles : Std.Usize) :
+  Result Bool
+  := do
+  let b ← sm83.claim.could_take op mcycles
+  let b1 ← sm83.relation.boundary net.core cpu op
+  let i ← sm83.claim.Recorder.line_before memory
+  let b2 ← sm83.claim.ready net cpu memory.ie i
+  if ((¬ b) || (¬ b1)) || (¬ b2)
+  then ok true
+  else
+    let (begun, cpu1, memory1) ← sm83.claim.ceres_runs cpu op memory
+    let i1 ←
+      sm83.claim.first_read
+        { memory1 with bytes := memory.bytes, lines := memory.lines }
+    let b3 ← sm83.claim.may_take op i1 memory1.count
+    if memory1.clash || (¬ b3)
+    then ok false
+    else
+      if memory1.count != mcycles
+      then ok true
+      else
+        let b4 ←
+          sm83.claim.reaches_if
+            { memory1 with bytes := memory.bytes, lines := memory.lines }
+            mcycles
+        if b4
+        then ok true
+        else
+          let (same, net1) ←
+            sm83.claim.core_follows net
+              { memory1 with bytes := memory.bytes, lines := memory.lines }
+              mcycles
+          let i2 ← mcycles - 1#usize
+          let line ←
+            sm83.claim.Recorder.line
+              { memory1 with bytes := memory.bytes, lines := memory.lines } i2
+          let related ←
+            match begun with
+            | sm83.Begin.Halted => ok false
+            | sm83.Begin.Dispatch => sm83.relation.entry_from net1.core cpu1
+            | sm83.Begin.Fetched opcode =>
+              do
+              let b5 ← sm83.relation.boundary net1.core cpu1 opcode
+              let b6 ← sm83.claim.ready net1 cpu1 memory1.ie line
+              ok (b5 && b6)
+          ok (same && related)
+
+/-- [ceres_core::sm83::claim::twin]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 557:0-576:1 -/
+def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
+  ok
+    {
+      cpu
+        with
+        just_halted := false,
+        halt_bug := false,
+        prefetched := none,
+        is_halted := false
+    }
+
+/-- [ceres_core::sm83::claim::reads_ahead_free]: loop body 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 596:4-602:5 -/
+@[rust_loop_body]
+def sm83.claim.reads_ahead_free_loop.body
+  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
+  (b : sm83.claim.Recorder) (k : Std.Usize) :
+  Result (ControlFlow (sm83.claim.Recorder × Std.Usize) sm83.claim.Recorder)
+  := do
+  if k < sm83.claim.MCYCLES
+  then
+    let b1 ←
+      if k >= m
+      then
+        do
+        let i ← Array.index_usize bytes k
+        let a ← Array.update b.bytes k i
+        let i1 ← Array.index_usize lines k
+        let a1 ← Array.update b.lines k i1
+        ok { b with bytes := a, lines := a1 }
+      else ok b
+    let k1 ← k + 1#usize
+    ok (cont (b1, k1))
+  else ok (done b)
+
+/-- [ceres_core::sm83::claim::reads_ahead_free]: loop 0:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 596:4-602:5 -/
+@[rust_loop]
+def sm83.claim.reads_ahead_free_loop
+  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
+  (b : sm83.claim.Recorder) (k : Std.Usize) :
+  Result sm83.claim.Recorder
+  := do
+  loop
+    (fun (b1, k1) => sm83.claim.reads_ahead_free_loop.body bytes lines m b1 k1)
+    (b, k)
+
+/-- [ceres_core::sm83::claim::reads_ahead_free]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 582:0-608:1 -/
+def sm83.claim.reads_ahead_free
+  (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
+  (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize) (m : Std.Usize)
+  :
+  Result Bool
+  := do
+  let b ← sm83.claim.running cpu
+  let b1 ← sm83.claim.legal op
+  if (¬ b) || (¬ b1)
+  then ok true
+  else
+    let b2 ← sm83.claim.reads_ahead_free_loop bytes lines m memory 0#usize
+    let cpu_b ← sm83.claim.twin cpu
+    let (_, _, a) ← sm83.claim.ceres_runs cpu op memory
+    let (_, _, b3) ← sm83.claim.ceres_runs cpu_b op b2
+    let a1 ← sm83.claim.access_at a.trace m
+    let a2 ← sm83.claim.access_at b3.trace m
+    let b4 ← sm83.claim.same_request a1 a2
+    ok (((m < a.count) = (m < b3.count)) && b4)
 
 /-- [ceres_core::timer_if::relation::{ceres_core::timer_if::relation::JointHost}::new]:
     Source: 'ceres-core/src/timer_if/relation.rs', lines 42:4-47:5 -/

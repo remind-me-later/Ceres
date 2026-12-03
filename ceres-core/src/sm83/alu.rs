@@ -1,6 +1,6 @@
 //! The 8-bit arithmetic and logic operations.
 
-use super::{CF, HF, NF, Sm83, ZF};
+use super::{CF, HF, NF, Sm83, ZF, low};
 
 impl Sm83 {
     /// The ALU operation selected by bits 3-5 of `op`.
@@ -23,7 +23,7 @@ impl Sm83 {
         let carry = u16::from(carry);
         let res = a + val + carry;
         self.af = res << 8;
-        if res.trailing_zeros() >= 8 {
+        if low(res) == 0 {
             self.af |= ZF;
         }
         if (a & 0xF) + (val & 0xF) + carry > 0x0F {
@@ -74,7 +74,7 @@ impl Sm83 {
         let carry = u16::from(carry);
         let res = a.wrapping_sub(val).wrapping_sub(carry);
         self.af = (res << 8) | NF;
-        if res.trailing_zeros() >= 8 {
+        if low(res) == 0 {
             self.af |= ZF;
         }
         if (a & 0xF) < (val & 0xF) + carry {
