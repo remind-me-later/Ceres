@@ -41,6 +41,7 @@ timing's HBlank source takes). -/
 structure NetIn where
   timer : ceres_netlist.timer.Access
   ifAccess : ceres_netlist.interrupts.Access
+  ack : Std.U8
   dma : memory.dma.relation.Access
   rises : Array Std.U8 8#usize
   lcd : ppu.display.timing.relation.Access
@@ -53,6 +54,7 @@ structure CeresIn where
   timer : ceres_netlist.timer.Access
   mask : Std.U16
   ifAccess : ceres_netlist.interrupts.Access
+  ack : Std.U8
   dma : memory.dma.relation.Access
   rises : Array Std.U8 8#usize
   lcd : ppu.display.timing.relation.Access
@@ -62,7 +64,7 @@ structure CeresIn where
 def SameIn (i : NetIn) (j : CeresIn) : Prop :=
   i.timer = j.timer ∧ i.ifAccess = j.ifAccess ∧ i.dma = j.dma ∧ i.rises = j.rises ∧
     i.lcd = j.lcd ∧ interrupts.relation.same_stat i.stat j.stat = ok true ∧
-    i.mode3End = j.mode3End
+    i.ack = j.ack ∧ i.mode3End = j.mode3End
 
 /-! The timer: the read and the interrupt (the netlist's at the A edge;
 ceres's T-cycle, and whether a second came). -/
@@ -87,11 +89,11 @@ timer's interrupt; the read and IF as H ends. -/
 
 def netIf (n : NetIf) (x : NetIn × (Option Std.U8 × Bool)) :
     Result ((Option Std.U8 × Std.U8) × NetIf) :=
-  interrupts.relation.net_step n x.1.ifAccess x.1.rises x.2.2 x.1.stat
+  interrupts.relation.net_step n x.1.ifAccess x.1.ack x.1.rises x.2.2 x.1.stat
 
 def ceresIf (c : CeresIf) (x : CeresIn × (Option Std.U8 × Option Std.U8 × Bool)) :
     Result ((Option Std.U8 × Std.U8) × CeresIf) :=
-  interrupts.relation.ceres_step c x.1.ifAccess x.1.rises x.2.2.1 x.1.stat
+  interrupts.relation.ceres_step c x.1.ifAccess x.1.ack x.1.rises x.2.2.1 x.1.stat
 
 /-! Ceres's M-cycle of the two, as it runs them: the timer's read, IF's
 read and IF as H ends. -/
@@ -99,7 +101,8 @@ read and IF as H ends. -/
 def ceresJoint (s : CeresTimer × CeresIf) (j : CeresIn) :
     Result ((Option Std.U8 × Option Std.U8 × Std.U8) × (CeresTimer × CeresIf)) := do
   let host ← timer_if.relation.JointHost.new j.mask s.2
-  let (o, c', h') ← timer_if.relation.ceres_m_cycle_joint s.1 host j.timer j.ifAccess j.rises j.stat
+  let (o, c', h') ← timer_if.relation.ceres_m_cycle_joint s.1 host j.timer j.ifAccess j.ack
+    j.rises j.stat
   ok (o, (c', h'.ints))
 
 /-- The pair's outputs alike: the timer's read, IF's read, IF as H ends
@@ -113,12 +116,13 @@ def KaniTimer : Prop :=
   ∀ net clock access mask, timing.relation.step_agrees net clock access mask = ok true
 
 def KaniIf : Prop :=
-  ∀ net ints access rises nt ct ns cs,
-    interrupts.relation.step_agrees net ints access rises nt ct ns cs = ok true
+  ∀ net ints access ack rises nt ct ns cs,
+    interrupts.relation.step_agrees net ints access ack rises nt ct ns cs = ok true
 
 def KaniSeq : Prop :=
-  ∀ net clock clock' ints ints' ta mask ia rises stat,
-    timer_if.relation.in_sequence net clock clock' ints ints' ta mask ia rises stat = ok true
+  ∀ net clock clock' ints ints' ta mask ia ack rises stat,
+    timer_if.relation.in_sequence net clock clock' ints ints' ta mask ia ack rises stat
+      = ok true
 
 theorem same_read_true {a b : Option Std.U8}
     (h : timing.relation.same_read a b = ok true) : a = b := by
@@ -195,8 +199,8 @@ theorem if_steps (kani : KaniIf) :
   right
   obtain ⟨i, o⟩ := x
   obtain ⟨j, p⟩ := y
-  obtain ⟨⟨-, ha, -, hr, -, hst, -⟩, -, hsi, -⟩ := hxy
-  have k := kani n c i.ifAccess i.rises o.2 p.2.1 i.stat j.stat
+  obtain ⟨⟨-, ha, -, hr, -, hst, hk, -⟩, -, hsi, -⟩ := hxy
+  have k := kani n c i.ifAccess i.ack i.rises o.2 p.2.1 i.stat j.stat
   unfold interrupts.relation.step_agrees at k
   obtain ⟨b, hb, k⟩ := bind_eq_ok k
   rw [h, Result.ok.injEq] at hb
@@ -218,7 +222,7 @@ theorem if_steps (kani : KaniIf) :
   subst e1 e2 e3
   refine ⟨(nr, nt), n', (cr, nt), c', hn, ?_, ?_, hr'⟩
   · simp only [ceresIf]
-    rw [← ha, ← hr]
+    rw [← ha, ← hr, ← hk]
     exact hc
   · rw [same_read_true hs1]
 
@@ -234,7 +238,7 @@ theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
   obtain ⟨q1, q2⟩ := p2
   simp only at htw
   subst htw
-  have k := kani n c c cif cif j.timer j.mask j.ifAccess j.rises j.stat
+  have k := kani n c c cif cif j.timer j.mask j.ifAccess j.ack j.rises j.stat
   unfold timer_if.relation.in_sequence at k
   obtain ⟨b, hb, k⟩ := bind_eq_ok k
   rw [h, Result.ok.injEq] at hb

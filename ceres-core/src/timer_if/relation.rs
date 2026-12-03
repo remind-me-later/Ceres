@@ -98,6 +98,7 @@ pub(crate) fn ceres_m_cycle_joint(
     host: &mut JointHost,
     timer_access: TimerAccess,
     if_access: IfAccess,
+    ack: u8,
     rises: [u8; 8],
     stat: [bool; 4],
 ) -> (Option<u8>, Option<u8>, u8) {
@@ -108,7 +109,7 @@ pub(crate) fn ceres_m_cycle_joint(
     let mut t = 0;
     while t < 4 {
         clock.run(host, 1);
-        ceres_t_cycle(&mut host.ints, if_access, t, other[t]);
+        ceres_t_cycle(&mut host.ints, if_access, ack, t, other[t]);
         if t == 1 {
             mid = host.ints.read_if() & INT_MASK;
         }
@@ -134,6 +135,7 @@ pub(crate) fn in_sequence(
     timer_access: TimerAccess,
     serial_div_mask: u16,
     if_access: IfAccess,
+    ack: u8,
     rises: [u8; 8],
     stat: [bool; 4],
 ) -> bool {
@@ -144,7 +146,7 @@ pub(crate) fn in_sequence(
     let mut host = CheckHost::new(serial_div_mask);
     let (timer_read, timer_irq, twice) = ceres_m_cycle(&mut clock, &mut host, timer_access);
     let mut ints = ints;
-    let (if_read, mid) = ceres_step(&mut ints, if_access, rises, timer_irq, stat);
+    let (if_read, mid) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat);
 
     let mut clock_joint = clock_joint;
     let mut joint = JointHost::new(serial_div_mask, ints_joint);
@@ -153,6 +155,7 @@ pub(crate) fn in_sequence(
         &mut joint,
         timer_access,
         if_access,
+        ack,
         rises,
         stat,
     );

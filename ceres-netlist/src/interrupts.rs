@@ -52,9 +52,6 @@ pub enum Access {
     None,
     ReadIf,
     WriteIf(u8),
-    /// The CPU acknowledges these requests (in an interrupt's entry, G and H
-    /// of its last push): it chose them, from IE and the flags its latch held.
-    Ack(u8),
 }
 
 /// The lowest interrupt that is requested and enabled, as a bit (in
@@ -89,11 +86,13 @@ impl NetIf {
         self.flags = flags;
     }
 
-    /// An M-cycle from E to D, with the CPU's access and the sources that
-    /// rise in each phase. Returns what a read reads, and the flags as H ends
+    /// An M-cycle from E to D, with the CPU's access, the requests it
+    /// acknowledges (in G and H: it chose them, from IE and the flags its latch
+    /// held; an entry's last push may write IF in the same M-cycle) and the
+    /// sources that rise in each phase. Returns what a read reads, and the flags as H ends
     /// (which a halted core's open latch takes in the M-cycle; the flags after
     /// it, the next M-cycle's latch takes).
-    pub fn m_cycle(&mut self, access: Access, rises: [u8; 8]) -> (Option<u8>, u8) {
+    pub fn m_cycle(&mut self, access: Access, ack: u8, rises: [u8; 8]) -> (Option<u8>, u8) {
         // The read's latch closes at the start of E.
         let read = match access {
             Access::ReadIf => Some(self.flags | !INT_MASK),
@@ -108,11 +107,12 @@ impl NetIf {
                 }
                 _ => None,
             };
-            let ack = match access {
-                Access::Ack(bits) if matches!(phase, Phase::G | Phase::H) => bits,
-                _ => 0,
+            let acked = if matches!(phase, Phase::G | Phase::H) {
+                ack
+            } else {
+                0
             };
-            self.phase(rise, write, ack);
+            self.phase(rise, write, acked);
             if matches!(phase, Phase::H) {
                 mid = self.flags;
             }

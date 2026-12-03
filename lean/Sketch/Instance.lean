@@ -50,7 +50,8 @@ def withEndC (y : CeresIn × List Bool) : CeresIn := { y.1 with mode3End := endO
 `mode3End` clause, which the flags supply on both sides. -/
 def RAccReal (i : NetIn) (j : CeresIn) : Prop :=
   i.timer = j.timer ∧ i.ifAccess = j.ifAccess ∧ i.dma = j.dma ∧ i.rises = j.rises ∧
-    i.lcd = j.lcd ∧ interrupts.relation.same_stat i.stat j.stat = ok true
+    i.lcd = j.lcd ∧ interrupts.relation.same_stat i.stat j.stat = ok true ∧
+    i.ack = j.ack
 
 /-- The M-cycle's state and outputs, the real types. -/
 abbrev Pn := (NetLcd × (NetTimer × NetIf)) × NetDma
@@ -88,10 +89,10 @@ theorem hPer_real (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (
   (blocks_steps kl kt ki ks kd).comap withEndN withEndC
     (RI' := fun i j => RAccReal i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
     (by
-      rintro ⟨x, fx⟩ ⟨y, fy⟩ ⟨⟨h1, h2, h3, h4, h5, h6⟩, hf⟩
+      rintro ⟨x, fx⟩ ⟨y, fy⟩ ⟨⟨h1, h2, h3, h4, h5, h6, h7⟩, hf⟩
       have hfe : fx = fy := forall2_eq_list hf
       subst hfe
-      exact ⟨h1, h2, h3, h4, h5, h6, rfl⟩)
+      exact ⟨h1, h2, h3, h4, h5, h6, h7, rfl⟩)
 
 /-- The outline's bus-side hypothesis, instantiated by the real bus side
 (HRAM, the boot ROM's mapping, FF50, the undecoded I/O, `bus_side_steps`

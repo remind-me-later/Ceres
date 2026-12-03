@@ -187,10 +187,9 @@ inductive ceres_netlist.interrupts.Access where
 | None : ceres_netlist.interrupts.Access
 | ReadIf : ceres_netlist.interrupts.Access
 | WriteIf : Std.U8 → ceres_netlist.interrupts.Access
-| Ack : Std.U8 → ceres_netlist.interrupts.Access
 
 /-- [ceres_netlist::interrupts::NetIf]
-    Source: 'ceres-netlist/src/interrupts.rs', lines 70:0-70:16
+    Source: 'ceres-netlist/src/interrupts.rs', lines 67:0-67:16
     Name pattern: [ceres_netlist::interrupts::NetIf]
     Visibility: public -/
 @[rust_type "ceres_netlist::interrupts::NetIf"]

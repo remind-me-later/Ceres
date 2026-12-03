@@ -115,7 +115,8 @@ step `k`.
    its read (done); IF as the step ends is its state, alike by `related`.
 4. IE is held twice, by the CPU and by the IF block, where nothing writes it.
    The choice of interrupt goes to the CPU alone (done): the block takes
-   `Access::Ack(bits)`, the acknowledge the CPU makes, in place of `Entry`,
+   the acknowledge the CPU makes, beside its access (an entry's last push
+   may write IF in the same M-cycle), in place of `Access::Entry`,
    and `related` no longer compares IE, which only the CPU reads and writes
    on both sides. The claims compare the acknowledges already
    (`core_follows`); `cpu_steps` has to give them out beside the access.

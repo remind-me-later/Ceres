@@ -249,10 +249,10 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun y : AccC × List (List Bool) => withEndC (perAccC y.1, y.2.flatten))
       (by
         rintro ⟨x, fx⟩ ⟨y, fy⟩ ⟨ha, hf⟩
-        obtain ⟨h1, h2, h3, h4, h5, h6⟩ := (hPart _ _ ha).1
+        obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := (hPart _ _ ha).1
         have hfe : fx = fy := forall2_eq_list hf
         subst hfe
-        exact ⟨h1, h2, h3, h4, h5, h6, rfl⟩)
+        exact ⟨h1, h2, h3, h4, h5, h6, h7, rfl⟩)
   exact dmg_agrees_parts kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
     kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW
     hLocks (hD.wire hMem)

@@ -18,7 +18,7 @@
 //! | 3, 4    | A to D (the next) |
 //!
 //! and the proof is a bisimulation under that mapping: from equal IF, an
-//! M-cycle with any access (an acknowledge the CPU chose among them) and any
+//! M-cycle with any access, any acknowledge (the CPU chose it) and any
 //! rises of the sources gives the same read, the same IF as H ends, and equal
 //! IF after (`relation::step_agrees`,
 //! which also takes the timer's interrupt and the STAT line's rises, by
@@ -43,8 +43,7 @@ pub(crate) fn any_access() -> Access {
     match kani::any::<u8>() & 3 {
         0 => Access::None,
         1 => Access::ReadIf,
-        2 => Access::WriteIf(kani::any()),
-        _ => Access::Ack(kani::any::<u8>() & crate::interrupts::INT_MASK),
+        _ => Access::WriteIf(kani::any()),
     }
 }
 
@@ -71,6 +70,7 @@ fn netlist_if_bisimulation() {
         kani::any(),
         kani::any(),
         kani::any(),
+        kani::any(),
         kani::any()
     ));
 }
@@ -89,16 +89,17 @@ fn if_reads_before_the_last_dot() {
         ie: kani::any(),
     };
     let access = any_access();
+    let ack: u8 = kani::any();
     let rises: [u8; 8] = kani::any();
     let timer: bool = kani::any();
     let stat: [bool; 8] = kani::any();
     let mut later = stat;
     later[LAST_PHASE] = !stat[LAST_PHASE];
     let (mut a, mut b) = (net, net);
-    let out = net_step(&mut a, access, rises, timer, stat);
-    assert!(out == net_step(&mut b, access, rises, timer, later));
+    let out = net_step(&mut a, access, ack, rises, timer, stat);
+    assert!(out == net_step(&mut b, access, ack, rises, timer, later));
     kani::cover!(
-        matches!(access, Access::Ack(bits) if bits != 0) && a.flags != b.flags,
+        ack != 0 && a.flags != b.flags,
         "an acknowledge beside a rise at the last edge"
     );
     let (ie, ifr): (u8, u8) = (kani::any(), kani::any());
@@ -113,7 +114,7 @@ fn if_reads_before_the_last_dot() {
     later[3] = !stat[3];
     let (mut a, mut b) = (ints(), ints());
     assert!(
-        ceres_step(&mut a, access, rises, ceres_timer, stat)
-            == ceres_step(&mut b, access, rises, ceres_timer, later)
+        ceres_step(&mut a, access, ack, rises, ceres_timer, stat)
+            == ceres_step(&mut b, access, ack, rises, ceres_timer, later)
     );
 }

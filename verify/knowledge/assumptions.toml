@@ -324,7 +324,7 @@ title = "timing::relation::step_agrees holds for every argument: from every rela
 evidence = "proved"
 
 [if-step-agrees]
-title = "interrupts::relation::step_agrees holds for every argument: from equal IF, an M-cycle with any access (an acknowledge the CPU chose among them), any rises, the timer's interrupt and the STAT line's rises gives the same read and the same IF as H ends, and leaves them equal; IE is the CPU's"
+title = "interrupts::relation::step_agrees holds for every argument: from equal IF, an M-cycle with any access and any acknowledge (the CPU chose it), any rises, the timer's interrupt and the STAT line's rises gives the same read and the same IF as H ends, and leaves them equal; IE is the CPU's"
 evidence = "proved"
 
 [dma-step-agrees]

@@ -63,6 +63,8 @@ fn netlist_timer_and_if() {
         if_proof::any_access()
     };
     kani::assume(!known_difference(&net, timer_access));
+    // The CPU acknowledges what it chose, beside any access.
+    let ack: u8 = kani::any();
     // The other sources rise when they like; the timer's comes from the timer.
     let mut rises: [u8; 8] = kani::any();
     for rise in &mut rises {
@@ -75,13 +77,14 @@ fn netlist_timer_and_if() {
     if net_irq {
         net_rises[A] |= TIMER;
     }
-    let (net_if_read, net_mid) = net_if.m_cycle(if_access, net_rises);
+    let (net_if_read, net_mid) = net_if.m_cycle(if_access, ack, net_rises);
 
     let (ceres_timer_read, ceres_if_read, ceres_mid) = ceres_m_cycle_joint(
         &mut clock,
         &mut host,
         timer_access,
         if_access,
+        ack,
         rises,
         [false; 4],
     );
@@ -103,7 +106,7 @@ fn netlist_timer_and_if() {
         "the timer's interrupt survives a write of IF that clears it"
     );
     kani::cover!(
-        net_irq && matches!(if_access, if_proof::Access::Ack(TIMER)),
+        net_irq && ack == TIMER,
         "the timer's interrupt rises again as the CPU acknowledges it"
     );
 }
@@ -124,6 +127,7 @@ fn ceres_timer_and_if_in_sequence() {
         timer_proof::any_access(),
         kani::any(),
         if_proof::any_access(),
+        kani::any(),
         kani::any(),
         kani::any()
     ));

@@ -82,13 +82,19 @@ pub(crate) const fn requests(rises: [u8; 8]) -> [u8; 4] {
 pub(crate) const fn ceres_boundary(ints: &Interrupts, access: Access) -> Option<u8> {
     match access {
         Access::ReadIf => Some(ints.read_if()),
-        Access::None | Access::WriteIf(_) | Access::Ack(_) => None,
+        Access::None | Access::WriteIf(_) => None,
     }
 }
 
 /// Ceres's T-cycle `t` (0 to 3): its requests, then an IF write (in the
-/// first) or the CPU's acknowledge (in the second).
-pub(crate) const fn ceres_t_cycle(ints: &mut Interrupts, access: Access, t: usize, request: u8) {
+/// first) and the CPU's acknowledge `ack` (in the second).
+pub(crate) const fn ceres_t_cycle(
+    ints: &mut Interrupts,
+    access: Access,
+    ack: u8,
+    t: usize,
+    request: u8,
+) {
     ints.ifr |= request;
     match access {
         Access::WriteIf(val) => {
@@ -96,12 +102,10 @@ pub(crate) const fn ceres_t_cycle(ints: &mut Interrupts, access: Access, t: usiz
                 ints.write_if(val);
             }
         }
-        Access::Ack(bits) => {
-            if t == 1 {
-                ints.acknowledge_interrupt(bits);
-            }
-        }
         Access::None | Access::ReadIf => {}
+    }
+    if t == 1 {
+        ints.acknowledge_interrupt(ack);
     }
 }
 
@@ -110,6 +114,7 @@ pub(crate) const fn ceres_t_cycle(ints: &mut Interrupts, access: Access, t: usiz
 pub(crate) fn net_step(
     net: &mut NetIf,
     access: Access,
+    ack: u8,
     rises: [u8; 8],
     timer: bool,
     stat: [bool; 8],
@@ -125,7 +130,7 @@ pub(crate) fn net_step(
         }
         i += 1;
     }
-    net.m_cycle(access, rises)
+    net.m_cycle(access, ack, rises)
 }
 
 /// Ceres's M-cycle: the boundary, then four T-cycles, the timer's request
@@ -134,6 +139,7 @@ pub(crate) fn net_step(
 pub(crate) fn ceres_step(
     ints: &mut Interrupts,
     access: Access,
+    ack: u8,
     rises: [u8; 8],
     timer: Option<u8>,
     stat: [bool; 4],
@@ -146,7 +152,7 @@ pub(crate) fn ceres_step(
     let mut mid = 0;
     let mut t = 0;
     while t < 4 {
-        ceres_t_cycle(ints, access, t, requests[t]);
+        ceres_t_cycle(ints, access, ack, t, requests[t]);
         if t == 1 {
             mid = ints.ifr & INT_MASK;
         }
@@ -155,7 +161,8 @@ pub(crate) fn ceres_step(
     (read, mid)
 }
 
-/// The step: from a related pair, an M-cycle with any access, any rises of
+/// The step: from a related pair, an M-cycle with any access, any
+/// acknowledge, any rises of
 /// the sources, and the timer's interrupt and the STAT line's rises alike
 /// on both sides gives the same read, the same flags as H ends, and a
 /// related pair. True for every argument (Kani's
@@ -165,6 +172,7 @@ pub(crate) fn step_agrees(
     mut net: NetIf,
     mut ints: Interrupts,
     access: Access,
+    ack: u8,
     rises: [u8; 8],
     net_timer: bool,
     ceres_timer: Option<u8>,
@@ -177,8 +185,9 @@ pub(crate) fn step_agrees(
     {
         return true;
     }
-    let (net_read, net_mid) = net_step(&mut net, access, rises, net_timer, net_stat);
-    let (ceres_read, ceres_mid) = ceres_step(&mut ints, access, rises, ceres_timer, ceres_stat);
+    let (net_read, net_mid) = net_step(&mut net, access, ack, rises, net_timer, net_stat);
+    let (ceres_read, ceres_mid) =
+        ceres_step(&mut ints, access, ack, rises, ceres_timer, ceres_stat);
     #[cfg(kani)]
     {
         kani::cover!(
@@ -186,11 +195,11 @@ pub(crate) fn step_agrees(
             "a rise in H survives the write"
         );
         kani::cover!(
-            matches!(access, Access::Ack(bits) if bits != 0 && net.flags & bits != 0),
+            ack != 0 && net.flags & ack != 0,
             "the source rises again after the acknowledge"
         );
         kani::cover!(
-            ceres_timer.is_some() && matches!(access, Access::Ack(TIMER)) && net.flags & TIMER != 0,
+            ceres_timer.is_some() && ack == TIMER && net.flags & TIMER != 0,
             "the timer's interrupt rises again as the entry takes it"
         );
         kani::cover!(

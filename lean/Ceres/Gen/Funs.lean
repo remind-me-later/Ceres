@@ -966,7 +966,7 @@ def ceres_netlist.interrupts.t_cycle
   | ceres_netlist.clocks.Phase.H => ok 1#usize
 
 /-- [ceres_netlist::interrupts::lowest]:
-    Source: 'ceres-netlist/src/interrupts.rs', lines 63:0-63:40
+    Source: 'ceres-netlist/src/interrupts.rs', lines 60:0-60:40
     Name pattern: [ceres_netlist::interrupts::lowest]
     Visibility: public -/
 @[rust_fun "ceres_netlist::interrupts::lowest"]
@@ -976,7 +976,7 @@ def ceres_netlist.interrupts.lowest (requested : Std.U8) : Result Std.U8 := do
   ok (requested &&& i1)
 
 /-- [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::phase]:
-    Source: 'ceres-netlist/src/interrupts.rs', lines 81:4-81:71
+    Source: 'ceres-netlist/src/interrupts.rs', lines 78:4-78:71
     Name pattern: [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::phase]
     Visibility: public -/
 @[rust_fun
@@ -997,14 +997,14 @@ def ceres_netlist.interrupts.NetIf.phase
   ok { self with flags := flags2 }
 
 /-- [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]: loop body 0:
-    Source: 'ceres-netlist/src/interrupts.rs', lines 103:8-119:9
+    Source: 'ceres-netlist/src/interrupts.rs', lines 102:8-119:9
     Name pattern: [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]
     Visibility: public -/
 @[rust_loop_body, rust_fun
   "ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle"]
 def ceres_netlist.interrupts.NetIf.m_cycle_loop.body
-  (access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (iter : core.ops.range.Range Std.Usize)
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (iter : core.ops.range.Range Std.Usize)
   (self : ceres_netlist.interrupts.NetIf) (mid : Std.U8) :
   Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
     ceres_netlist.interrupts.NetIf × Std.U8) (ceres_netlist.interrupts.NetIf
@@ -1037,31 +1037,22 @@ def ceres_netlist.interrupts.NetIf.m_cycle_loop.body
                    then ok (some val)
                    else ok none
         ok (iter1, phase, o1)
-      | ceres_netlist.interrupts.Access.Ack _ => ok (iter1, phase, none)
-    let (phase2, ack) ←
-      match access with
-      | ceres_netlist.interrupts.Access.None => ok (phase1, 0#u8)
-      | ceres_netlist.interrupts.Access.ReadIf => ok (phase1, 0#u8)
-      | ceres_netlist.interrupts.Access.WriteIf _ => ok (phase1, 0#u8)
-      | ceres_netlist.interrupts.Access.Ack bits =>
-        do
-        let b ←
-          match phase1 with
-          | ceres_netlist.clocks.Phase.A => ok false
-          | ceres_netlist.clocks.Phase.B => ok false
-          | ceres_netlist.clocks.Phase.C => ok false
-          | ceres_netlist.clocks.Phase.D => ok false
-          | ceres_netlist.clocks.Phase.E => ok false
-          | ceres_netlist.clocks.Phase.F => ok false
-          | ceres_netlist.clocks.Phase.G => ok true
-          | ceres_netlist.clocks.Phase.H => ok true
-        let i1 ← if b
-                   then ok bits
-                   else ok 0#u8
-        ok (phase1, i1)
-    let self1 ← ceres_netlist.interrupts.NetIf.phase self rise write ack
     let b ←
-      match phase2 with
+      match phase1 with
+      | ceres_netlist.clocks.Phase.A => ok false
+      | ceres_netlist.clocks.Phase.B => ok false
+      | ceres_netlist.clocks.Phase.C => ok false
+      | ceres_netlist.clocks.Phase.D => ok false
+      | ceres_netlist.clocks.Phase.E => ok false
+      | ceres_netlist.clocks.Phase.F => ok false
+      | ceres_netlist.clocks.Phase.G => ok true
+      | ceres_netlist.clocks.Phase.H => ok true
+    let acked ← if b
+                  then ok ack
+                  else ok 0#u8
+    let self1 ← ceres_netlist.interrupts.NetIf.phase self rise write acked
+    let b1 ←
+      match phase1 with
       | ceres_netlist.clocks.Phase.A => ok false
       | ceres_netlist.clocks.Phase.B => ok false
       | ceres_netlist.clocks.Phase.C => ok false
@@ -1070,12 +1061,12 @@ def ceres_netlist.interrupts.NetIf.m_cycle_loop.body
       | ceres_netlist.clocks.Phase.F => ok false
       | ceres_netlist.clocks.Phase.G => ok false
       | ceres_netlist.clocks.Phase.H => ok true
-    if b
+    if b1
     then ok (cont (iter2, self1, self1.flags))
     else ok (cont (iter2, self1, mid))
 
 /-- [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]: loop 0:
-    Source: 'ceres-netlist/src/interrupts.rs', lines 103:8-119:9
+    Source: 'ceres-netlist/src/interrupts.rs', lines 102:8-119:9
     Name pattern: [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -1083,25 +1074,26 @@ def ceres_netlist.interrupts.NetIf.m_cycle_loop.body
 def ceres_netlist.interrupts.NetIf.m_cycle_loop
   (iter : core.ops.range.Range Std.Usize)
   (self : ceres_netlist.interrupts.NetIf)
-  (access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (mid : Std.U8) :
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (mid : Std.U8) :
   Result (ceres_netlist.interrupts.NetIf × Std.U8)
   := do
   loop
     (fun (iter1, self1, mid1) =>
-      ceres_netlist.interrupts.NetIf.m_cycle_loop.body access rises iter1 self1
-      mid1)
+      ceres_netlist.interrupts.NetIf.m_cycle_loop.body access ack rises iter1
+      self1 mid1)
     (iter, self, mid)
 
 /-- [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]:
-    Source: 'ceres-netlist/src/interrupts.rs', lines 96:4-96:81
+    Source: 'ceres-netlist/src/interrupts.rs', lines 95:4-95:90
     Name pattern: [ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle]
     Visibility: public -/
 @[rust_fun
   "ceres_netlist::interrupts::{ceres_netlist::interrupts::NetIf}::m_cycle"]
 def ceres_netlist.interrupts.NetIf.m_cycle
   (self : ceres_netlist.interrupts.NetIf)
-  (access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize) :
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) :
   Result (((Option Std.U8) × Std.U8) × ceres_netlist.interrupts.NetIf)
   := do
   let (self1, read) ←
@@ -1113,12 +1105,11 @@ def ceres_netlist.interrupts.NetIf.m_cycle
       let i1 ← lift (self.flags ||| i)
       ok (self, some i1)
     | ceres_netlist.interrupts.Access.WriteIf _ => ok (self, none)
-    | ceres_netlist.interrupts.Access.Ack _ => ok (self, none)
   let s ← lift (Array.to_slice ceres_netlist.interrupts.PHASES)
   let i := Slice.len s
   let (self2, mid) ←
     ceres_netlist.interrupts.NetIf.m_cycle_loop
-      { start := 0#usize, «end» := i } self1 access rises 0#u8
+      { start := 0#usize, «end» := i } self1 access ack rises 0#u8
   ok ((read, mid), self2)
 
 /-- [ceres_netlist::lcd_control::LCDC_ON_B]
@@ -12068,31 +12059,29 @@ def interrupts.relation.ceres_boundary
     let i ← interrupts.Interrupts.read_if ints
     ok (some i)
   | ceres_netlist.interrupts.Access.WriteIf _ => ok none
-  | ceres_netlist.interrupts.Access.Ack _ => ok none
 
 /-- [ceres_core::interrupts::relation::ceres_t_cycle]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 91:0-106:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 91:0-110:1 -/
 def interrupts.relation.ceres_t_cycle
   (ints : interrupts.Interrupts) (access : ceres_netlist.interrupts.Access)
-  (t : Std.Usize) (request : Std.U8) :
+  (ack : Std.U8) (t : Std.Usize) (request : Std.U8) :
   Result interrupts.Interrupts
   := do
   let i ← lift (ints.ifr ||| request)
-  match access with
-  | ceres_netlist.interrupts.Access.None => ok { ints with ifr := i }
-  | ceres_netlist.interrupts.Access.ReadIf => ok { ints with ifr := i }
-  | ceres_netlist.interrupts.Access.WriteIf val =>
-    if t = 0#usize
-    then interrupts.Interrupts.write_if { ints with ifr := i } val
-    else ok { ints with ifr := i }
-  | ceres_netlist.interrupts.Access.Ack bits =>
-    if t = 1#usize
-    then
-      interrupts.Interrupts.acknowledge_interrupt { ints with ifr := i } bits
-    else ok { ints with ifr := i }
+  let ints1 ←
+    match access with
+    | ceres_netlist.interrupts.Access.None => ok { ints with ifr := i }
+    | ceres_netlist.interrupts.Access.ReadIf => ok { ints with ifr := i }
+    | ceres_netlist.interrupts.Access.WriteIf val =>
+      if t = 0#usize
+      then interrupts.Interrupts.write_if { ints with ifr := i } val
+      else ok { ints with ifr := i }
+  if t = 1#usize
+  then interrupts.Interrupts.acknowledge_interrupt ints1 ack
+  else ok ints1
 
 /-- [ceres_core::interrupts::relation::net_step]: loop body 0:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 122:4-127:5 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 127:4-132:5 -/
 @[rust_loop_body]
 def interrupts.relation.net_step_loop.body
   (stat : Array Bool 8#usize) (rises : Array Std.U8 8#usize) (i : Std.Usize) :
@@ -12115,7 +12104,7 @@ def interrupts.relation.net_step_loop.body
   else ok (done rises)
 
 /-- [ceres_core::interrupts::relation::net_step]: loop 0:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 122:4-127:5 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 127:4-132:5 -/
 @[rust_loop]
 def interrupts.relation.net_step_loop
   (stat : Array Bool 8#usize) (rises : Array Std.U8 8#usize) (i : Std.Usize) :
@@ -12126,11 +12115,11 @@ def interrupts.relation.net_step_loop
     (rises, i)
 
 /-- [ceres_core::interrupts::relation::net_step]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 110:0-129:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 114:0-134:1 -/
 def interrupts.relation.net_step
   (net : ceres_netlist.interrupts.NetIf)
-  (access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (timer : Bool) (stat : Array Bool 8#usize) :
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (timer : Bool) (stat : Array Bool 8#usize) :
   Result (((Option Std.U8) × Std.U8) × ceres_netlist.interrupts.NetIf)
   := do
   let rises1 ←
@@ -12142,21 +12131,22 @@ def interrupts.relation.net_step
       Array.update rises ceres_netlist.interrupts.A i1
     else ok rises
   let rises2 ← interrupts.relation.net_step_loop stat rises1 0#usize
-  ceres_netlist.interrupts.NetIf.m_cycle net access rises2
+  ceres_netlist.interrupts.NetIf.m_cycle net access ack rises2
 
 /-- [ceres_core::interrupts::relation::ceres_step]: loop body 0:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 148:4-154:5 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 154:4-160:5 -/
 @[rust_loop_body]
 def interrupts.relation.ceres_step_loop.body
-  (access : ceres_netlist.interrupts.Access) (requests : Array Std.U8 4#usize)
-  (ints : interrupts.Interrupts) (mid : Std.U8) (t : Std.Usize) :
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (requests : Array Std.U8 4#usize) (ints : interrupts.Interrupts)
+  (mid : Std.U8) (t : Std.Usize) :
   Result (ControlFlow (interrupts.Interrupts × Std.U8 × Std.Usize)
     (interrupts.Interrupts × Std.U8))
   := do
   if t < 4#usize
   then
     let i ← Array.index_usize requests t
-    let ints1 ← interrupts.relation.ceres_t_cycle ints access t i
+    let ints1 ← interrupts.relation.ceres_t_cycle ints access ack t i
     let (ints2, mid1) ←
       if t = 1#usize
       then
@@ -12169,23 +12159,24 @@ def interrupts.relation.ceres_step_loop.body
   else ok (done (ints, mid))
 
 /-- [ceres_core::interrupts::relation::ceres_step]: loop 0:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 148:4-154:5 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 154:4-160:5 -/
 @[rust_loop]
 def interrupts.relation.ceres_step_loop
   (ints : interrupts.Interrupts) (access : ceres_netlist.interrupts.Access)
-  (requests : Array Std.U8 4#usize) (mid : Std.U8) (t : Std.Usize) :
+  (ack : Std.U8) (requests : Array Std.U8 4#usize) (mid : Std.U8)
+  (t : Std.Usize) :
   Result (interrupts.Interrupts × Std.U8)
   := do
   loop
     (fun (ints1, mid1, t1) => interrupts.relation.ceres_step_loop.body access
-      requests ints1 mid1 t1)
+      ack requests ints1 mid1 t1)
     (ints, mid, t)
 
 /-- [ceres_core::interrupts::relation::ceres_step]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 134:0-156:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 139:0-162:1 -/
 def interrupts.relation.ceres_step
   (ints : interrupts.Interrupts) (access : ceres_netlist.interrupts.Access)
-  (rises : Array Std.U8 8#usize) (timer : Option Std.U8)
+  (ack : Std.U8) (rises : Array Std.U8 8#usize) (timer : Option Std.U8)
   (stat : Array Bool 4#usize) :
   Result (((Option Std.U8) × Std.U8) × interrupts.Interrupts)
   := do
@@ -12203,7 +12194,7 @@ def interrupts.relation.ceres_step
       Array.update requests i1 i3
   let read ← interrupts.relation.ceres_boundary ints access
   let (ints1, mid) ←
-    interrupts.relation.ceres_step_loop ints access requests1 0#u8 0#usize
+    interrupts.relation.ceres_step_loop ints access ack requests1 0#u8 0#usize
   ok ((read, mid), ints1)
 
 /-- [ceres_core::timing::relation::same_read]:
@@ -12227,12 +12218,13 @@ def timing.relation.same_interrupt
   | some t => ok (net && (t = 2#u8))
 
 /-- [ceres_core::interrupts::relation::step_agrees]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 164:0-202:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 171:0-211:1 -/
 def interrupts.relation.step_agrees
   (net : ceres_netlist.interrupts.NetIf) (ints : interrupts.Interrupts)
-  (access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (net_timer : Bool) (ceres_timer : Option Std.U8)
-  (net_stat : Array Bool 8#usize) (ceres_stat : Array Bool 4#usize) :
+  (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (net_timer : Bool)
+  (ceres_timer : Option Std.U8) (net_stat : Array Bool 8#usize)
+  (ceres_stat : Array Bool 4#usize) :
   Result Bool
   := do
   let b ← interrupts.relation.related net ints
@@ -12242,9 +12234,10 @@ def interrupts.relation.step_agrees
   then ok true
   else
     let ((net_read, net_mid), net1) ←
-      interrupts.relation.net_step net access rises net_timer net_stat
+      interrupts.relation.net_step net access ack rises net_timer net_stat
     let ((ceres_read, ceres_mid), ints1) ←
-      interrupts.relation.ceres_step ints access rises ceres_timer ceres_stat
+      interrupts.relation.ceres_step ints access ack rises ceres_timer
+        ceres_stat
     let b3 ← timing.relation.same_read net_read ceres_read
     let b4 ← interrupts.relation.related net1 ints1
     ok ((b3 && (net_mid = ceres_mid)) && b4)
@@ -38484,12 +38477,12 @@ def timing.relation.ceres_access
       ok (none, clock1, host)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop body 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 109:4-116:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 110:4-117:5 -/
 @[rust_loop_body]
 def timer_if.relation.ceres_m_cycle_joint_loop.body
-  (if_access : ceres_netlist.interrupts.Access) (other : Array Std.U8 4#usize)
-  (clock : timing.timer.Clock) (i : Std.U16) (i1 : interrupts.Interrupts)
-  (mid : Std.U8) (t : Std.Usize) :
+  (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (other : Array Std.U8 4#usize) (clock : timing.timer.Clock) (i : Std.U16)
+  (i1 : interrupts.Interrupts) (mid : Std.U8) (t : Std.Usize) :
   Result (ControlFlow (timing.timer.Clock × Std.U16 × interrupts.Interrupts
     × Std.U8 × Std.Usize) (timing.timer.Clock × Std.U16 ×
     interrupts.Interrupts × Std.U8))
@@ -38501,7 +38494,7 @@ def timer_if.relation.ceres_m_cycle_joint_loop.body
         timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost clock
         { serial_div_mask := i, ints := i1 } 1#i32
     let i2 ← Array.index_usize other t
-    let i3 ← interrupts.relation.ceres_t_cycle host.ints if_access t i2
+    let i3 ← interrupts.relation.ceres_t_cycle host.ints if_access ack t i2
     let mid1 ←
       if t = 1#usize
       then
@@ -38514,27 +38507,27 @@ def timer_if.relation.ceres_m_cycle_joint_loop.body
   else ok (done (clock, i, i1, mid))
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 109:4-116:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 110:4-117:5 -/
 @[rust_loop]
 def timer_if.relation.ceres_m_cycle_joint_loop
   (clock : timing.timer.Clock) (i : Std.U16) (i1 : interrupts.Interrupts)
-  (if_access : ceres_netlist.interrupts.Access) (other : Array Std.U8 4#usize)
-  (mid : Std.U8) (t : Std.Usize) :
+  (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (other : Array Std.U8 4#usize) (mid : Std.U8) (t : Std.Usize) :
   Result (timing.timer.Clock × Std.U16 × interrupts.Interrupts × Std.U8)
   := do
   loop
     (fun (clock1, i2, i3, mid1, t1) =>
-      timer_if.relation.ceres_m_cycle_joint_loop.body if_access other clock1 i2
-      i3 mid1 t1)
+      timer_if.relation.ceres_m_cycle_joint_loop.body if_access ack other
+      clock1 i2 i3 mid1 t1)
     (clock, i, i1, mid, t)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 96:0-118:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 96:0-119:1 -/
 def timer_if.relation.ceres_m_cycle_joint
   (clock : timing.timer.Clock) (host : timer_if.relation.JointHost)
   (timer_access : ceres_netlist.timer.Access)
-  (if_access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (stat : Array Bool 4#usize) :
+  (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (stat : Array Bool 4#usize) :
   Result (((Option Std.U8) × (Option Std.U8) × Std.U8) × timing.timer.Clock
     × timer_if.relation.JointHost)
   := do
@@ -38547,7 +38540,7 @@ def timer_if.relation.ceres_m_cycle_joint
   let other ← interrupts.relation.with_stat a stat
   let (clock2, i, i1, mid) ←
     timer_if.relation.ceres_m_cycle_joint_loop clock1 host1.serial_div_mask
-      host1.ints if_access other 0#u8 0#usize
+      host1.ints if_access ack other 0#u8 0#usize
   ok ((timer_read, if_read, mid), clock2, { serial_div_mask := i, ints := i1 })
 
 /-- [ceres_core::timing::relation::related]:
@@ -38749,14 +38742,14 @@ def timing.relation.CheckHost.new
   ok { serial_div_mask, timer_interrupts := 0#u32 }
 
 /-- [ceres_core::timer_if::relation::in_sequence]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 128:0-165:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 129:0-168:1 -/
 def timer_if.relation.in_sequence
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock)
   (clock_joint : timing.timer.Clock) (ints : interrupts.Interrupts)
   (ints_joint : interrupts.Interrupts)
   (timer_access : ceres_netlist.timer.Access) (serial_div_mask : Std.U16)
-  (if_access : ceres_netlist.interrupts.Access) (rises : Array Std.U8 8#usize)
-  (stat : Array Bool 4#usize) :
+  (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
+  (rises : Array Std.U8 8#usize) (stat : Array Bool 4#usize) :
   Result Bool
   := do
   let b ← timing.relation.related net clock
@@ -38769,12 +38762,12 @@ def timer_if.relation.in_sequence
     let ((timer_read, timer_irq, twice), clock1, _) ←
       timing.relation.ceres_m_cycle clock host timer_access
     let ((if_read, mid), ints1) ←
-      interrupts.relation.ceres_step ints if_access rises timer_irq stat
+      interrupts.relation.ceres_step ints if_access ack rises timer_irq stat
     let joint ← timer_if.relation.JointHost.new serial_div_mask ints_joint
     let ((joint_timer_read, joint_if_read, joint_mid), clock_joint1, joint1)
       ←
       timer_if.relation.ceres_m_cycle_joint clock_joint joint timer_access
-        if_access rises stat
+        if_access ack rises stat
     let b3 ← timing.relation.same_read timer_read joint_timer_read
     let b4 ← timing.relation.same_read if_read joint_if_read
     let b5 ← timing.relation.same_clock clock1 clock_joint1

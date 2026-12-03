@@ -1,15 +1,14 @@
 # Ceres's IF loses the CPU's acknowledge.
 # harness: netlist_if_bisimulation
 diff --git a/ceres-core/src/interrupts/relation.rs b/ceres-core/src/interrupts/relation.rs
-index 816e2d09..1555f7be 100644
 --- a/ceres-core/src/interrupts/relation.rs
 +++ b/ceres-core/src/interrupts/relation.rs
-@@ -97,7 +97,7 @@ pub(crate) const fn ceres_t_cycle(ints: &mut Interrupts, access: Access, t: usiz
-             }
+@@ -104,7 +104,7 @@ pub(crate) const fn ceres_t_cycle(
          }
-         Access::Ack(bits) => {
--            if t == 1 {
-+            if t == 4 {
-                 ints.acknowledge_interrupt(bits);
-             }
-         }
+         Access::None | Access::ReadIf => {}
+     }
+-    if t == 1 {
++    if t == 4 {
+         ints.acknowledge_interrupt(ack);
+     }
+ }
