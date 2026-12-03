@@ -468,14 +468,18 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   start at `h = 1` (mod 8) (`Aligned`), so the OAM write is at E and the
   known differences (`KM`) leave out `WriteK`'s clauses on the write's
   address and dot (`WriteM`). On `iterate_at`, `Steps.iterate` with the
-  relations by the step's place.
+  relations by the step's place. `s_steps` is it with the registers the
+  CPU's next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in
+  the last dot) and the mixer's SCX a register beside the line.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_blocks`, the whole DMG on the line's
   M-cycle, the real M-cycle blocks (`hPer_real`) and the real bus side
   (`hBusSide_real`), the CPU's access any type that names each block's
-  part alike on both sides (`hPart`). Its closing section says what the
-  parts leave between them: the registers' writes that land in the last
-  dot of the M-cycle before, the line timing held twice, and the DMA's OAM
-  write.
+  part alike on both sides (`hPart`). The CPU is closed around them by
+  `Steps.closeAhead` (`Ceres/Bisim/Close.lean`): what its next access
+  writes of those registers is found by a probe, the M-cycle stepped with
+  nothing to come. Its closing section says what the parts leave between
+  them: the line's inputs from the access, the line timing held twice, and
+  the DMA's OAM write.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

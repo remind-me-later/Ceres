@@ -51,4 +51,94 @@ theorem Steps.close {Sdn Sdc Sbn Sbc Xn Xc In Ic On Oc : Type}
     · unfold ceres_core.bisim.close
       simp [hc, hnc]
 
+/-! ### A driver whose next access reaches into this step
+
+Some of what the driver does in its next step reaches the block in this
+one's end (the CPU's write of LCDC, which lands before its access), and may
+depend on what this step gave the driver (the byte it read). The block
+takes it as an input beside the driver's (`W`), and the closed step finds it
+by a probe: the block steps with nothing to come (`hold`), the driver takes
+that and gives its next input, whose part to come (`ahead`) the block's real
+step takes.
+
+It is the machine meant where the probe's driver and the real step's give
+the same part to come: where the outputs the driver decides it by do not
+depend on it (the CPU reads before the last dot). The claim, which compares
+two such machines, does not need it. -/
+
+/-- The driver's closure with a probe. -/
+def closeAhead {Sd Sb X I W O : Type} (out : Sd → X → I) (ahead : I → W) (hold : W)
+    (next : Sd → X → O → Result Sd) (b : Sb → (I × W) × X → Result (O × Sb)) :
+    Sd × Sb → X → Result (O × (Sd × Sb)) :=
+  fun s x => do
+    let (o0, _) ← b s.2 ((out s.1 x, hold), x)
+    let d0 ← next s.1 x o0
+    let (o, sb) ← b s.2 ((out s.1 x, ahead (out d0 x)), x)
+    let sd ← next s.1 x o
+    ok (o, (sd, sb))
+
+/-- Its known differences: the block's on the probe, or on the real step
+the probe leads both sides to. -/
+def closeAheadK {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    (outN : Sdn → X → In) (outC : Sdc → X → Ic)
+    (aheadN : In → Wn) (aheadC : Ic → Wc) (holdN : Wn) (holdC : Wc)
+    (nextN : Sdn → X → On → Result Sdn) (nextC : Sdc → X → Oc → Result Sdc)
+    (nb : Sbn → (In × Wn) × X → Result (On × Sbn)) (cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc))
+    (K : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop) :
+    Sdn × Sbn → Sdc × Sbc → X → X → Prop :=
+  fun s t x y =>
+    K s.2 t.2 ((outN s.1 x, holdN), x) ((outC t.1 y, holdC), y) ∨
+    ∃ o sb p tb d e, nb s.2 ((outN s.1 x, holdN), x) = ok (o, sb) ∧
+      cb t.2 ((outC t.1 y, holdC), y) = ok (p, tb) ∧
+      nextN s.1 x o = ok d ∧ nextC t.1 y p = ok e ∧
+      K s.2 t.2 ((outN s.1 x, aheadN (outN d x)), x) ((outC t.1 y, aheadC (outC e y)), y)
+
+/-- Where the block's known differences do not hold, the closure's do not. -/
+theorem closeAheadK_none {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    {outN : Sdn → X → In} {outC : Sdc → X → Ic}
+    {aheadN : In → Wn} {aheadC : Ic → Wc} {holdN : Wn} {holdC : Wc}
+    {nextN : Sdn → X → On → Result Sdn} {nextC : Sdc → X → Oc → Result Sdc}
+    {nb : Sbn → (In × Wn) × X → Result (On × Sbn)} {cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc)}
+    {K : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop} (h : ∀ n c i j, ¬ K n c i j)
+    (s : Sdn × Sbn) (t : Sdc × Sbc) (x y : X) :
+    ¬ closeAheadK outN outC aheadN aheadC holdN holdC nextN nextC nb cb K s t x y := by
+  rintro (hk | ⟨_, _, _, _, _, _, -, -, -, -, hk⟩) <;> exact h _ _ _ _ hk
+
+/-- If the block steps, what is to come related beside the driver's input,
+the closures with a probe step. -/
+-- @assumes next-access-from-reads
+theorem Steps.closeAhead {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    {outN : Sdn → X → In} {outC : Sdc → X → Ic}
+    {aheadN : In → Wn} {aheadC : Ic → Wc} {holdN : Wn} {holdC : Wc}
+    {nextN : Sdn → X → On → Result Sdn} {nextC : Sdc → X → Oc → Result Sdc}
+    {nb : Sbn → (In × Wn) × X → Result (On × Sbn)} {cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc)}
+    {RI : In → Ic → Prop} {RW : Wn → Wc → Prop} {RO : On → Oc → Prop}
+    {K : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop}
+    {RD : Sdn → Sdc → Prop} {RB : Sbn → Sbc → Prop}
+    (hB : Steps nb cb (fun i j => (RI i.1.1 j.1.1 ∧ RW i.1.2 j.1.2) ∧ i.2 = j.2) RO K RB)
+    (hOut : ∀ dn dc x y, RD dn dc → x = y → RI (outN dn x) (outC dc y))
+    (hHold : RW holdN holdC) (hAhead : ∀ i j, RI i j → RW (aheadN i) (aheadC j))
+    (hNext : ∀ dn dc (x y : X) o p, RD dn dc → x = y → RO o p →
+      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RD dn' dc') :
+    Steps (closeAhead outN aheadN holdN nextN nb) (closeAhead outC aheadC holdC nextC cb)
+      (fun x y => x = y) RO
+      (closeAheadK outN outC aheadN aheadC holdN holdC nextN nextC nb cb K)
+      (fun n c => RD n.1 c.1 ∧ RB n.2 c.2) := by
+  rintro ⟨dn, bn⟩ ⟨dc, bc⟩ ⟨hd, hb⟩ x y hxy
+  have hi := hOut dn dc x y hd hxy
+  rcases hB bn bc hb ((outN dn x, holdN), x) ((outC dc y, holdC), y) ⟨⟨hi, hHold⟩, hxy⟩ with
+    k | ⟨o0, b0, p0, c0, hn0, hc0, ho0, -⟩
+  · exact Or.inl (Or.inl k)
+  obtain ⟨d, e, hd1, he1, hde⟩ := hNext dn dc x y o0 p0 hd hxy ho0
+  rcases hB bn bc hb ((outN dn x, aheadN (outN d x)), x) ((outC dc y, aheadC (outC e y)), y)
+      ⟨⟨hi, hAhead _ _ (hOut d e x y hde hxy)⟩, hxy⟩ with
+    k | ⟨o, bn', p, bc', hn, hc, ho, hb'⟩
+  · exact Or.inl (Or.inr ⟨o0, b0, p0, c0, d, e, hn0, hc0, hd1, he1, k⟩)
+  obtain ⟨dn', dc', hnn, hnc, hd'⟩ := hNext dn dc x y o p hd hxy ho
+  refine Or.inr ⟨o, (dn', bn'), p, (dc', bc'), ?_, ?_, ho, hd', hb'⟩
+  · unfold ceres_core.bisim.closeAhead
+    simp [hn0, hd1, hn, hnn]
+  · unfold ceres_core.bisim.closeAhead
+    simp [hc0, he1, hc, hnc]
+
 end ceres_core.bisim

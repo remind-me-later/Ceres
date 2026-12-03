@@ -6,14 +6,15 @@ open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.l
 /-!
 # The whole DMG with every real block there is
 
-The real PPU line over whole M-cycles (`DmgMcycle.lean`, with the LCD's
-switch and the CPU's OAM writes) with the M-cycle blocks (`hPer_real`: LCD timing, timer, IF, OAM DMA)
+The real PPU line over whole M-cycles (`DmgMcycle.lean`'s `netS`, `cerS`,
+with the CPU's OAM writes and the registers its next access writes, the
+LCD's switch and the mixer's SCX) with the M-cycle blocks (`hPer_real`: LCD timing, timer, IF, OAM DMA)
 and the bus side (`hBusSide_real`: HRAM, the boot ROM, FF50, the undecoded
 I/O) in for `hPer` and `hBusSide`. The CPU's access is any type that names
 each block's part (`perAccN`, `perAccC`; `sideN`, `sideC`), alike where the
 accesses are related (`hPart`); the line's M-cycle gives whether mode
 3 ended in each dot, which is what the M-cycle blocks take of it. The known
-differences are the blocks' own: `KM` and `BlocksKReal` (the bus side has
+differences are the blocks' own: `KS` and `BlocksKReal` (the bus side has
 none), and those the open blocks bring.
 
 The closing section says what the parts leave between them.
@@ -24,12 +25,13 @@ open ceres_core.sketch ceres_core.glue ceres_core.linedot
 
 section
 
-variable {Lk : Type} {locksN : NetLcdLine → Lk} {locksC : CerFull → Lk}
+variable {Lk : Type} {locksN : NetLcdLine × U8 → Lk} {locksC : CerFull × U8 → Lk}
 variable {Mn Mc AccN AccC MON MOC : Type}
 variable {memN : Mn → AccN × Lk → Result (MON × Mn)} {memC : Mc → AccC × Lk → Result (MOC × Mc)}
 variable {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop}
 variable {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop} {RMem : Mn → Mc → Prop}
-variable {lineN : AccN × MON → McIn} {lineC : AccC × MOC → CerMcIn}
+variable {lineN : AccN × MON → LineAcc} {lineC : AccC × MOC → Option OamWr}
+variable {aheadN : AccN → Ahead} {aheadC : AccC → Ahead}
 variable {Jn Jc JON JOC X : Type}
 variable {joyN : Jn → AccN × X → Result (JON × Jn)} {joyC : Jc → AccC × X → Result (JOC × Jc)}
 variable {RJO : JON → JOC → Prop} {KJoy : Jn → Jc → AccN × X → AccC × X → Prop} {RJ : Jn → Jc → Prop}
@@ -56,8 +58,50 @@ def perOfK (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn) (s : Pn) (t :
     (x : AccN × List (List Bool)) (y : AccC × List (List Bool)) : Prop :=
   BlocksKReal s t (perAccN x.1, x.2.flatten) (perAccC y.1, y.2.flatten)
 
-/-- `dmg_agrees` with the real line over whole M-cycles (`netM`, `cerM`,
-`m_steps` on `oam_phases` and `lcd_phases`), the real M-cycle blocks and the
+/-- The outline's bus with the line's registers the next access writes
+(`Ahead`) beside the CPU's access: the line's M-cycle alone takes them. -/
+def busAhead {Ls Ms Ps Bs Js As Lk Acc MO DI Seen BO JO AO X : Type}
+    (locks : Ls → Lk) (line : Ls → DI × Ahead → Result (List Bool × Ls)) (lineAcc : Acc × MO → DI)
+    (mem : Ms → Acc × Lk → Result (MO × Ms))
+    (per : Ps → Acc × List (List Bool) → Result (Seen × Ps))
+    (side : Bs → Acc → Result (BO × Bs)) (joy : Js → Acc × X → Result (JO × Js))
+    (apu : As → Acc → Result (AO × As)) :=
+  bus (X := X) locks line (fun x : (Acc × Ahead) × MO => [(lineAcc (x.1.1, x.2), x.1.2)])
+    (fun s x => mem s (x.1.1, x.2)) id (fun s x => per s (x.1.1, x.2)) (fun s i => side s i.1)
+    (fun s i => joy s (i.1.1, i.2)) (fun s i => apu s i.1)
+
+/-- Its known differences, the blocks' (`busK`). -/
+def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc SeenN SeenC
+      BON BOC JON JOC X : Type}
+    (locksN : Ln → Lk) (locksC : Lc → Lk)
+    (lineN : Ln → DIn × Ahead → Result (List Bool × Ln))
+    (lineC : Lc → DIc × Ahead → Result (List Bool × Lc))
+    (accN : AccN × MON → DIn) (accC : AccC × MOC → DIc)
+    (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
+    (perN : Pn → AccN × List (List Bool) → Result (SeenN × Pn))
+    (perC : Pc → AccC × List (List Bool) → Result (SeenC × Pc))
+    (sideN : Bn → AccN → Result (BON × Bn)) (sideC : Bc → AccC → Result (BOC × Bc))
+    (joyN : Jn → AccN × X → Result (JON × Jn)) (joyC : Jc → AccC × X → Result (JOC × Jc))
+    (KLine : Ln → Lc → DIn × Ahead → DIc × Ahead → Prop)
+    (KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop)
+    (KP : Pn → Pc → AccN × List (List Bool) → AccC × List (List Bool) → Prop)
+    (KBus : Bn → Bc → AccN → AccC → Prop) (KJoy : Jn → Jc → AccN × X → AccC × X → Prop)
+    (KApu : An → Ac → AccN → AccC → Prop) :
+    ((((Ln × Mn) × Pn) × Bn) × Jn) × An → ((((Lc × Mc) × Pc) × Bc) × Jc) × Ac →
+      (AccN × Ahead) × X → (AccC × Ahead) × X → Prop :=
+  busK locksN locksC lineN lineC (fun x : (AccN × Ahead) × MON => [(accN (x.1.1, x.2), x.1.2)])
+    (fun x : (AccC × Ahead) × MOC => [(accC (x.1.1, x.2), x.1.2)])
+    (fun s x => memN s (x.1.1, x.2)) (fun s x => memC s (x.1.1, x.2)) id
+    (fun s x => perN s (x.1.1, x.2)) (fun s x => perC s (x.1.1, x.2))
+    (fun s i => sideN s i.1) (fun s i => sideC s i.1)
+    (fun s i => joyN s (i.1.1, i.2)) (fun s i => joyC s (i.1.1, i.2)) KLine
+    (fun s t x y => KMem s t (x.1.1, x.2) (y.1.1, y.2))
+    (fun s t x y => KP s t (x.1.1, x.2) (y.1.1, y.2)) (fun s t x y => KBus s t x.1 y.1)
+    (fun s t x y => KJoy s t (x.1.1, x.2) (y.1.1, y.2)) (fun s t x y => KApu s t x.1 y.1)
+
+/-- `dmg_agrees` with the real line over whole M-cycles (`netS`, `cerS`,
+`s_steps` on `oam_phases` and `lcd_phases`), the next access's register
+writes found by a probe (`closeAhead`), the real M-cycle blocks and the
 real bus side. -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
@@ -78,9 +122,11 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps)
-    (hLocks : ∀ n c, RM n c → locksN n = locksC c)
+    (hLocks : ∀ n c, RS n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
-    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RMc (lineN a) (lineC b))
+    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → (lineN a).write = lineC b ∧
+      ∀ w, lineC b = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184)
+    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide) (image : bus_side.Image)
     (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn)
@@ -97,46 +143,61 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       BusOut RMO BlocksOut (fun o p => o = p) RJO RAO o p →
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc y p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
-      (((((RM n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
+      (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
         BlocksRelated n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
-        (close (fun d x => (outN d x, x)) nextN
-          (bus locksN netM (fun x => [lineN x]) memN id (perOfN perAccN)
+        (closeAhead outN aheadN Ahead.hold nextN
+          (busAhead locksN netS lineN memN (perOfN perAccN)
             (fun s i => bus_side.netBus image s (sideN i)) joyN apuN))
-        (close (fun d x => (outC d x, x)) nextC
-          (bus locksC cerM (fun y => [lineC y]) memC id (perOfC perAccC)
+        (closeAhead outC aheadC Ahead.hold nextC
+          (busAhead locksC cerS lineC memC (perOfC perAccC)
             (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
         (fun x y => x = y) (BusOut RMO BlocksOut (fun o p => o = p) RJO RAO)
-        (dmgK outN outC
-          (busK locksN locksC netM cerM (fun x => [lineN x])
-            (fun y => [lineC y]) memN memC id
+        (closeAheadK outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
+          (busAhead locksN netS lineN memN (perOfN perAccN)
+            (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
+          (busAhead locksC cerS lineC memC (perOfC perAccC)
+            (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC)
+          (busAheadK locksN locksC netS cerS lineN lineC memN memC
             (perOfN perAccN) (perOfC perAccC)
             (fun s i => bus_side.netBus image s (sideN i))
             (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
-            KM KMem (perOfK perAccN perAccC)
-            (fun _ _ _ _ => False) KJoy KApu)) n c :=
-  fun n c hc hb =>
-  dmg_agrees (RL := fun _ => RM) (RDI := RMc) (ended := id)
+            KS KMem (perOfK perAccN perAccC) (fun _ _ _ _ => False) KJoy KApu)) n c := by
+  have hP := s_steps (oam_phases
+    (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
+      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
+    kW kani kR kE kEnd kH kEdge)
+  have hPer := (hPer_real kl kt ki ks kd).comap
+    (fun x : (AccN × Ahead) × List (List Bool) => (perAccN x.1.1, x.2.flatten))
+    (fun y : (AccC × Ahead) × List (List Bool) => (perAccC y.1.1, y.2.flatten))
+    (RI' := fun x y => (RAcc x.1.1 y.1.1 ∧ x.1.2 = y.1.2) ∧ List.Forall₂ (fun o p => o = p) x.2 y.2)
+    (fun x y h => ⟨(hPart _ _ h.1.1).1, by
+      rw [forall2_eq_list h.2]
+      exact List.forall₂_same.2 fun _ _ => rfl⟩)
+  have hB := bus_steps (X := X) (RL := fun _ => RS) (RDI := RSc) (ended := id)
+    (RAcc := fun (i : AccN × Ahead) (j : AccC × Ahead) => RAcc i.1 j.1 ∧ i.2 = j.2)
+    (dotsN := fun x : (AccN × Ahead) × MON => [(lineN (x.1.1, x.2), x.1.2)])
+    (dotsC := fun x : (AccC × Ahead) × MOC => [(lineC (x.1.1, x.2), x.1.2)])
     (fun _ l d hr i j hij =>
-      match m_steps (oam_phases
-        (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-          kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
-        kW kani kR kE kEnd kH kEdge) l d hr i j hij with
+      match hP l d hr i j hij with
       | Or.inl hk => Or.inl hk
-      | Or.inr ⟨o, l', p, d', hn, hd, ho, hr'⟩ =>
-        Or.inr ⟨o, l', p, d', hn, hd, forall2_eq_list ho, .scan, hr'⟩)
-    (fun l d h => hLocks l d h.choose_spec) hMem
-    (fun a b h => List.Forall₂.cons (hLine a b h) List.Forall₂.nil)
-    ((hPer_real kl kt ki ks kd).comap
-      (fun x : AccN × List (List Bool) => (perAccN x.1, x.2.flatten))
-      (fun y : AccC × List (List Bool) => (perAccC y.1, y.2.flatten))
-      (fun x y h => ⟨(hPart _ _ h.1).1, by
-        rw [forall2_eq_list h.2]
-        exact List.forall₂_same.2 fun _ _ => rfl⟩))
-    (hBusSide_real kb image sideN sideC (fun _ _ h => (hPart _ _ h).2))
-    hJoySerial hApu hOut hNext n c hc
-    ⟨⟨⟨⟨⟨⟨.scan, hb.1.1.1.1.1⟩, hb.1.1.1.1.2⟩, hb.1.1.1.2⟩, hb.1.1.2⟩, hb.1.2⟩, hb.2⟩
+      | Or.inr ⟨o, l', p, d', hn, hd, ho, hr'⟩ => Or.inr ⟨o, l', p, d', hn, hd, ho, .scan, hr'⟩)
+    (fun l d h => hLocks l d h.choose_spec)
+    (hMem.comap (fun x : (AccN × Ahead) × Lk => (x.1.1, x.2))
+      (fun y : (AccC × Ahead) × Lk => (y.1.1, y.2)) (fun _ _ h => ⟨h.1.1, h.2⟩))
+    (fun a b h => List.Forall₂.cons ⟨hLine (a.1.1, a.2) (b.1.1, b.2) ⟨h.1.1, h.2⟩, h.1.2⟩
+      List.Forall₂.nil)
+    hPer
+    ((hBusSide_real kb image sideN sideC (RAcc := RAcc) (fun _ _ h => (hPart _ _ h).2)).comap
+      (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC) (fun _ _ h => h.1))
+    (hJoySerial.comap (fun x : (AccN × Ahead) × X => (x.1.1, x.2))
+      (fun y : (AccC × Ahead) × X => (y.1.1, y.2)) (fun _ _ h => ⟨h.1.1, h.2⟩))
+    (hApu.comap (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC)
+      (fun _ _ h => h.1))
+  intro n c hc hb
+  refine Steps.agree (Steps.closeAhead hB hOut rfl hAhead hNext)
+    ⟨hc, ⟨⟨⟨⟨⟨.scan, hb.1.1.1.1.1⟩, hb.1.1.1.1.2⟩, hb.1.1.1.2⟩, hb.1.1.2⟩, hb.1.2⟩, hb.2⟩
 
 end
 
@@ -148,16 +209,16 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
 3's end, the line's at a dot's second edge, is at an even half dot, where
 `mode3_may_end` has it (`endOf`). What does not yet:
 
-- The line's input from the access (`hLine`). `lineN` and `lineC` see the
-  M-cycle's access and what the memory gives. Ceres's LCDC write lands 2
-  half dots before its access (`mapping-lcdc-write`), its SCX write reaches
-  the mixer from the dot at `h = 7` (mod 8) (`mapping-scx-write`): both in
-  the last dot of the M-cycle before the one that takes the access. The
-  line's M-cycle has them there (`McIn.lcd`, its dots' SCX), but the CPU
-  gives its access at the M-cycle's start: the write to come may depend on
-  the byte this M-cycle reads. And the mixer's SCX, a level that holds
-  between writes, must come from a register the memory part holds (the
-  LCD's bit comes from the line's own state).
+- The line's input from the access (`hLine`). `lineN` gives the dots'
+  inputs render takes that the scan does not drive, the CPU's bus among
+  them (the SCX strobe), from the access and the memory alone; that they
+  are those render has is not stated. The registers the next access writes
+  (`Ahead`: LCDC's bit 7, the mixer's SCX) are found by a probe
+  (`closeAhead`), which is the machine meant if the CPU decides its next
+  access by what it has read before the M-cycle's last dot
+  (`next-access-from-reads`). The probe's known differences are excused
+  too (`closeAheadK`): a difference of the M-cycle as it would be with
+  nothing written, where the real one writes.
 - The line timing, twice. The M-cycle blocks hold the line timing
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says

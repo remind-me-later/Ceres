@@ -323,6 +323,16 @@ evidence = "proved"
 title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any CPU access leaves them related, and agrees on the read if it is of HRAM, FF50, the mapped boot ROM or the undecoded I/O"
 evidence = "proved"
 
+[reads-before-the-last-dot]
+title = "What the M-cycle blocks give the CPU to read (STAT, LY, LYC, IF) and the interrupt an entry takes do not depend on the M-cycle's last dot: on mode 3 ending at its second edge, nor on the STAT line's rise there"
+evidence = "proved"
+
+[next-access-from-reads]
+title = "The CPU's next access, as far as it writes LCDC or SCX, is decided by what the M-cycle before gave it but for its last dot, whose write of those registers it is: the outline finds it by a probe, the M-cycle stepped with nothing to come (lean/Ceres/Bisim/Close.lean's closeAhead), then steps the M-cycle with it"
+evidence = "open"
+how = "The M-cycle blocks' reads and the interrupt taken do not depend on the last dot (reads-before-the-last-dot); the memory's reads come before the line's dots, and the bus side, the joypad, the serial port and the APU do not take the line's. That the CPU's next access is made of those alone is the SM83's to show (an interrupt raised in the last dot is seen at the next E, and what it starts writes neither register in that M-cycle), which the outline takes as any driver (hOut, hNext). The claim that two such machines agree does not need it: that each is the machine meant does."
+rests_on = ["reads-before-the-last-dot"]
+
 [lcd-step-agrees]
 title = "ppu::display::timing::relation::step_agrees holds for every argument: from every related pair of line timings at an M-cycle's boundary (the LCD on, off, or in line 0 after it was turned on), an M-cycle with an access to STAT, LY, LYC or LCDC, and mode 3 ending at any half dot (the HBlank source), agrees and leaves them related"
 evidence = "proved"

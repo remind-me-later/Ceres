@@ -1,4 +1,5 @@
 import Sketch.DmgOam
+import Sketch.Instance
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -292,5 +293,73 @@ theorem m_steps
   · refine Or.inr ⟨os, l', ps, c', hn, hc, ho, hr', fun hb => ?_⟩
     have := hh hb
     simpa [mDotsN] using this
+
+/-! ### The registers the CPU's next access writes
+
+Ceres's LCDC write lands 2 half dots before its access (`mapping-lcdc-write`)
+and its SCX write reaches the mixer from the dot at `h = 7` (mod 8)
+(`mapping-scx-write`): in the last dot of the M-cycle before the access's.
+The line's M-cycle takes them apart from its own access's part (`Ahead`),
+and the mixer's SCX, a level between writes, is a register beside the
+line. -/
+
+/-- What the CPU's next access writes of the line's registers: LCDC's bit 7,
+the mixer's SCX (`none`: not written). -/
+structure Ahead where
+  lcd : Option Bool
+  scx : Option U8
+
+/-- Nothing written. -/
+def Ahead.hold : Ahead := ⟨none, none⟩
+
+/-- The line's part of the M-cycle's own access, on the netlist's side: the
+CPU's OAM write, and each dot's inputs render takes that the scan does not
+drive. -/
+structure LineAcc where
+  write : Option OamWr
+  free : Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
+    ceres_core.ppu.display.background.relation.rest.Free
+
+/-- The mixer's SCX in the M-cycle's dots: the register's, the last dot's as
+the write to come leaves it. -/
+def scxAt (s : U8) (a : Ahead) (d : Fin 4) : U8 := if d = 3 then a.scx.getD s else s
+
+/-- The netlist's line's M-cycle, with the mixer's SCX beside it. -/
+def netS (l : NetLcdLine × U8) (x : LineAcc × Ahead) : Result (List Bool × (NetLcdLine × U8)) := do
+  let (o, l') ← netM l.1 ⟨x.1.write, x.2.lcd, fun d => ((0#u8, 0#u8), (x.1.free d, scxAt l.2 x.2 d))⟩
+  ok (o, (l', x.2.scx.getD l.2))
+
+/-- Ceres's, which takes of its access the OAM write alone. -/
+noncomputable def cerS (c : CerFull × U8) (y : Option OamWr × Ahead) :
+    Result (List Bool × (CerFull × U8)) := do
+  let (o, c') ← cerM c.1 ⟨y.1, y.2.lcd, scxAt c.2 y.2⟩
+  ok (o, (c', y.2.scx.getD c.2))
+
+/-- Related inputs: the same OAM write, to OAM, and registers written. -/
+def RSc (x : LineAcc × Ahead) (y : Option OamWr × Ahead) : Prop :=
+  (x.1.write = y.1 ∧ ∀ w, y.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ x.2 = y.2
+
+/-- The line's relation with the register: the same SCX. -/
+def RS (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RM l.1 c.1 ∧ l.2 = c.2
+
+/-- Its known differences: the line's M-cycle's. -/
+def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : Option OamWr × Ahead) :
+    Prop :=
+  KM l.1 c.1 ⟨x.1.write, x.2.lcd, fun d => ((0#u8, 0#u8), (x.1.free d, scxAt l.2 x.2 d))⟩
+    ⟨y.1, y.2.lcd, scxAt c.2 y.2⟩
+
+/-- The line's M-cycle steps with the registers the next access writes. -/
+theorem s_steps
+    (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c)) :
+    Steps netS cerS RSc (fun o p => o = p) KS RS := by
+  rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨⟨w, f⟩, a⟩ ⟨w', a'⟩ ⟨⟨hw, hadr⟩, ha⟩
+  simp only at hst hw ha hadr
+  subst hst hw ha
+  rcases m_steps hP l c hr ⟨w, a.lcd, fun d => ((0#u8, 0#u8), (f d, scxAt s a d))⟩
+      ⟨w, a.lcd, scxAt s a⟩ ⟨rfl, hadr, rfl, fun _ => rfl⟩ with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
+  · exact Or.inl hk
+  · exact Or.inr ⟨o, (l', a.scx.getD s), p, (c', a.scx.getD s), by simp [netS, hn],
+      by simp [cerS, hc], ceres_core.sketch.forall2_eq_list ho, hr', rfl⟩
 
 end ceres_core.sketch.dmg.line

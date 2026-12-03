@@ -62,7 +62,10 @@
 
 use super::{
     DMG_PHASES, LAST_LINE, LINE_END_H, LINE_H, LcdTiming, PendingWrite, Phases,
-    relation::{Access, Net, ly_at, off_related, related_at, step_agrees, vblank_at},
+    relation::{
+        Access, Net, ceres_m_cycle, ly_at, net_m_cycle, off_related, related, related_at,
+        step_agrees, vblank_at,
+    },
 };
 use crate::ppu::STAT_IF_LYC_B;
 use ceres_netlist::{lcd_control::NetLcdControl, lcd_timing::NetLcd};
@@ -309,4 +312,39 @@ fn netlist_lcd_on() {
     );
     assert!(related_at(net, &t, 0, 8), "the states part");
     kani::cover!(early, "LYC 0 raises ceres's line an M-cycle early");
+}
+
+/// What a read of STAT, LY or LYC gives, and the STAT line's rises up to the
+/// M-cycle's last edge, do not depend on whether mode 3 ends at that edge
+/// (the last dot's): on both sides, from every related pair.
+// @discharges reads-before-the-last-dot
+#[kani::proof]
+#[kani::unwind(10)]
+fn lcd_reads_before_the_last_dot() {
+    const LAST_EDGE: u8 = 7;
+    let lcd = any_net_lcd();
+    let control = NetLcdControl { lcdc: kani::any() };
+    let mode0 = kani::any();
+    let access = any_access();
+    let net = || Net {
+        lcd,
+        control,
+        mode0,
+    };
+    let t = any_lcd();
+    kani::assume(related(&net(), &t));
+    let (mut held, mut ended) = (net(), net());
+    let (read, rose) = net_m_cycle(&mut held, access, None);
+    let (read_ended, rose_ended) = net_m_cycle(&mut ended, access, Some(LAST_EDGE));
+    assert!(read == read_ended);
+    assert!(rose[..7] == rose_ended[..7]);
+    kani::cover!(
+        read.is_some() && rose[7] != rose_ended[7],
+        "a read in an M-cycle whose last edge raises the line as mode 3 ends"
+    );
+    let (mut held, mut ended) = (t, t);
+    let (read, rose) = ceres_m_cycle(&mut held, access, None);
+    let (read_ended, rose_ended) = ceres_m_cycle(&mut ended, access, Some(LAST_EDGE));
+    assert!(read == read_ended);
+    assert!(rose[..3] == rose_ended[..3]);
 }

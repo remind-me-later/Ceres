@@ -1,6 +1,7 @@
 # Kani's covers, written by verify/kani/kani.sh: the harness, the hash of its
 # program (as results.tsv has it), the cover's function and description, and
 # its status in the harness (see kani.sh).
+interrupts::bisim::if_reads_before_the_last_dot	135ec31582fdde3e	interrupts::bisim::if_reads_before_the_last_dot	an entry beside a rise at the last edge	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	a rise in H survives the write	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	b9bd978dd473456e	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
@@ -212,6 +213,7 @@ ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::displ
 ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the scan's end	SATISFIED
 ppu::display::proofs::window_rests_between_lines	6bfd6a3916396e8b	ppu::display::proofs::window_rests_between_lines	WY matches the line	SATISFIED
 ppu::display::proofs::window_rests_between_lines	6bfd6a3916396e8b	ppu::display::proofs::window_rests_between_lines	the next line starts	SATISFIED
+ppu::display::timing::bisim::lcd_reads_before_the_last_dot	e4c1be680d1a7e48	ppu::display::timing::bisim::lcd_reads_before_the_last_dot	a read in an M-cycle whose last edge raises the line as mode 3 ends	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	LY reads 0 in line 153	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	a STAT read sees LY = LYC	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	a STAT write raises the line with the LCD off	SATISFIED

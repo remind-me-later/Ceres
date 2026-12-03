@@ -23,7 +23,10 @@
 //! which also takes the timer's interrupt and the STAT line's rises, by
 //! T-cycle on ceres's side, `relation::same_stat`).
 
-use super::{Interrupts, relation::step_agrees};
+use super::{
+    Interrupts,
+    relation::{ceres_step, net_step, step_agrees},
+};
 pub(crate) use ceres_netlist::interrupts::{A, Access, NetIf, TIMER};
 
 /// Any IF and IE, every bit free.
@@ -69,4 +72,47 @@ fn netlist_if_bisimulation() {
         kani::any(),
         kani::any()
     ));
+}
+
+/// What a read of IF gives and the interrupt an entry takes do not depend on
+/// the STAT line rising at the M-cycle's last edge (D; ceres's last
+/// T-cycle): on both sides, from any states.
+// @discharges reads-before-the-last-dot
+#[kani::proof]
+#[kani::unwind(9)]
+fn if_reads_before_the_last_dot() {
+    // D, the last of `PHASES`.
+    const LAST_PHASE: usize = 7;
+    let net = NetIf {
+        flags: kani::any(),
+        ie: kani::any(),
+    };
+    let access = any_access();
+    let rises: [u8; 8] = kani::any();
+    let timer: bool = kani::any();
+    let stat: [bool; 8] = kani::any();
+    let mut later = stat;
+    later[LAST_PHASE] = !stat[LAST_PHASE];
+    let (mut a, mut b) = (net, net);
+    let out = net_step(&mut a, access, rises, timer, stat);
+    assert!(out == net_step(&mut b, access, rises, timer, later));
+    kani::cover!(
+        matches!(access, Access::Entry) && out.1 != Some(0) && a.flags != b.flags,
+        "an entry beside a rise at the last edge"
+    );
+    let (ie, ifr): (u8, u8) = (kani::any(), kani::any());
+    let ints = || Interrupts {
+        ie,
+        ifr,
+        ..Interrupts::default()
+    };
+    let ceres_timer = kani::any();
+    let stat: [bool; 4] = kani::any();
+    let mut later = stat;
+    later[3] = !stat[3];
+    let (mut a, mut b) = (ints(), ints());
+    assert!(
+        ceres_step(&mut a, access, rises, ceres_timer, stat)
+            == ceres_step(&mut b, access, rises, ceres_timer, later)
+    );
 }

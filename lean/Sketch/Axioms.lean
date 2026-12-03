@@ -430,3 +430,9 @@ info: 'ceres_core.sketch.dmg.line.rm_off' depends on axioms: [propext, Classical
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.rm_off
+
+/--
+info: 'ceres_core.sketch.dmg.line.s_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.s_steps

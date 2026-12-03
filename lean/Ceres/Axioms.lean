@@ -579,3 +579,9 @@ info: 'ceres_core.oam_write.write_keeps_of' depends on axioms: [propext, Classic
 -/
 #guard_msgs in
 #print axioms ceres_core.oam_write.write_keeps_of
+
+/--
+info: 'ceres_core.bisim.Steps.closeAhead' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.bisim.Steps.closeAhead
