@@ -61,6 +61,11 @@ use ceres_netlist::{
     render_edge::{EdgeInputs, NetPipeline},
 };
 
+#[cfg(test)]
+#[cfg(feature = "verify")]
+#[path = "replay.rs"]
+mod replay;
+
 /// What the scan sees throughout: the line, LCDC bit 2.
 #[derive(Clone, Copy)]
 pub(crate) struct Line {
@@ -788,10 +793,6 @@ pub(crate) fn store_agrees(
 /// the count take the first fall, `2`, which saves nothing. Measured on
 /// `NetChip`'s runs (ceres-netlist's `tests/first_line.rs`, as the proofs'
 /// line's edges step it from the reset at `h = 1`).
-#[cfg_attr(
-    test,
-    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
-)]
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
@@ -812,10 +813,6 @@ pub(crate) const fn first_scan(h: i32) -> NetScan {
 }
 
 /// The slots, empty.
-#[cfg_attr(
-    test,
-    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
-)]
 const fn no_slots(slots: &[Option<u8>; 10]) -> bool {
     let mut empty = true;
     let mut slot = 0;
@@ -829,10 +826,6 @@ const fn no_slots(slots: &[Option<u8>; 10]) -> bool {
 /// The scan's side on line 0 after its edge `h` (`0` to `166`): the scan
 /// `first_scan`'s, the slots empty (the reset clears them, and the scan
 /// saves nothing), the last sprite scanned the last from its stop.
-#[cfg_attr(
-    test,
-    expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
-)]
 pub(crate) fn first_side_at(net: &NetSide, h: i32) -> bool {
     (net.scan == first_scan(h)) & no_slots(&net.slots) & ((h < 158) | (net.scanned == 39))
 }

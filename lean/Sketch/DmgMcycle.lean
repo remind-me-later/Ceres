@@ -212,6 +212,15 @@ theorem rlcd_off_h {k : Phase} {l : NetLcdLine} {c : CerFull} (h : RLcd k l c)
   case off => simp [h.2.1.2.2.2]
   all_goals exact absurd h.1 (by simp [hoff])
 
+/-- The line's relation from the LCD off, which is how both sides power on:
+the netlist's line as the reset holds it (`OffN`), ceres's PPU off
+(`off_at`), the line drawn and OAM's X and Y alike. -/
+theorem rm_off {l : NetLcdLine} {c : CerFull} (hon : l.on = false) (hl : OffN l.blocks)
+    (hat : ppu.display.glue.lcd.off_at c.ppu = ok true)
+    (hline : ppu.display.glue.scan.line_of c.ppu = ok l.blocks.line)
+    (hxy : OamXY c.ppu l.blocks.oamX l.blocks.oamY) : RM l c :=
+  ⟨⟨.off, hon, hl, hat, hline, hxy⟩, fun h => absurd h (by simp [hon])⟩
+
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
 with the M-cycle's known differences. -/
 theorem m_steps

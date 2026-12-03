@@ -280,6 +280,7 @@ in the scan's (at its last edge `pat`), HBlank's, VBlank's, line 0's or the
 reset's shape, from an odd half dot, it goes through, and leaves the scan's
 side as line 0's starts and the pipeline as the reset holds it. -/
 -- @assumes pipeline-resets
+-- @assumes transcription-net-line-off
 -- @assumes lcd-off-in-mode3
 theorem off_dot_rest (k : KaniOff) {net pipe h pat first second} (hodd : h.val % 2 = 1)
     (hm : pipe.mode3 = false)

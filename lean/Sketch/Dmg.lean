@@ -522,8 +522,11 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
   (a `close` over instructions), the harnesses' claim as a function Aeneas
   can take, and which block answers an address as a lemma (now the test
   `memory::tests::dmg_map_is_the_netlists`).
-- The states it starts from: `dmg_agrees` holds from related states; that
-  the two power on related (or are after the boot ROM) is not stated.
+- The states it starts from: `dmg_agrees` holds from related states. The
+  line's are with the LCD off (`rm_off`, `DmgMcycle.lean`), which both sides
+  power on to: tested on ceres's PPU (`ceres_powers_on_off`) and on
+  `NetChip` at the reset's falls (`off_is_the_chips`), OAM's X and Y taken
+  as alike. The other blocks' are not stated.
 
 All on the DMG; the transcriptions are replayed against the model, not
 proved, and the model is held to dmg-sim by `make check`.
