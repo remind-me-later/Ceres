@@ -78,6 +78,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `oam_byte_set`); its lock on, the search on no row, nothing
   (`write_blocked`); and, on Kani's `glue_oam_write_keeps`, it keeps what
   the glue takes of the PPU where writes land (`write_keeps_of`).
+- `Ceres/Bisim/OamRead.lean`: ceres's CPU read of OAM on the DMG
+  (`Ppu::cpu_read_oam_area`): its locks off and no OAM DMA, OAM's byte, the
+  PPU kept (`read_plain`); FF and the PPU kept with its read lock alone on
+  and the search off rows 0 and 0xA0 (`read_locked`), with its write lock on
+  and the search on no row (`read_write_locked`), or with an OAM DMA on
+  (`read_dma`).
 - `Ceres/Bisim/OamYs.lean`: which sprite's Y the scan reads at a half dot
   (`spriteOf`: window `j` reads sprite `j + 1`'s, the lead-in sprite 39's
   and the first three), and the Y a copy of OAM's Ys gives there (`yAt`).
@@ -496,9 +502,23 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the OAM write is at E and the known differences (`KM`) leave out
   `WriteK`'s clauses on the write's address and dot (`WriteM`). On
   `iterate_at`, `Steps.iterate` with the relations by the step's place.
-  `s_steps` is it with the registers the
-  CPU's next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in
-  the last dot) and the mixer's SCX a register beside the line.
+  The next file adds the CPU's OAM reads.
+- `Sketch/DmgOamRead.lean`: the CPU's OAM read in the line's M-cycle
+  (`mapping-oam-read`): ceres's at the first dot's start (`cerRead`), the
+  netlist's OAM's byte where OAM is free as both of the second dot's edges
+  end, FF otherwise (`netRead`). `read_agrees` takes the phases as the
+  writes do: HBlank and VBlank (OAM free two dots on, `idle_read_frees`;
+  ceres's locks off, `hblank_open`, `vblank_open`), the LCD off, line 0
+  before its OAM lock (`first_frees`), mode 3 (the dot short of its last
+  keeps the pair in mode 3's relation, `mode3_stay`, and OAM is held as the
+  next dot's first edge ends, `mode3_first_held`; ceres's write lock on),
+  the whole of OAM held alike (`rlcd_copy`). The reads it leaves out
+  (`ReadK`): the writes' (`WriteM`: the OAM bug, the scan, mode 3's last
+  dot, where the netlist takes render's latched byte, line 0 from its OAM
+  lock), and a DMA that starts or ends between E and G. `mr_steps` is
+  `m_steps` with the read; `s_steps` is it with the registers the CPU's
+  next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in the
+  last dot) and the mixer's SCX a register beside the line.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle and the real bus side (`hBusSide_real`), with any M-cycle blocks,
   the CPU's access any type that names each block's part alike on both
@@ -520,8 +540,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the CPU's access among the blocks by the address map (`memory.region.region`,
   held to both machines: `doc/address-map.md`) and takes the byte read from
   the block the map names, by the boot ROM's mapping the bus side gives out
-  (`readOfN`, `readOfC`, alike by `read_alike`); the abstract blocks' reads
-  are hypotheses. What would replace the memory's is sketched in
+  (`readOfN`, `readOfC`, alike by `read_alike`): OAM below FEA0 from the
+  line (`oamReadOf`, `lineRead`); the abstract blocks' reads are
+  hypotheses. What would replace the memory's is sketched in
   `doc/memory-block.md`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.

@@ -17,6 +17,7 @@ import Ceres.Bisim.FirstLine
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.LineDot
 import Ceres.Bisim.OamWrite
+import Ceres.Bisim.OamRead
 import Ceres.Bisim.Sm83
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
@@ -562,6 +563,12 @@ info: 'ceres_core.oam_write.write_plain' depends on axioms: [propext, Classical.
 -/
 #guard_msgs in
 #print axioms ceres_core.oam_write.write_plain
+
+/--
+info: 'ceres_core.oam_read.read_plain' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.oam_read.read_plain
 
 /--
 info: 'ceres_core.oam_write.write_blocked' depends on axioms: [propext, Classical.choice, Quot.sound]

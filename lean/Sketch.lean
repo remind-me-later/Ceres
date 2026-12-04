@@ -14,6 +14,7 @@ import Sketch.DmgLcd
 import Sketch.DmgOam
 import Sketch.DmgDma
 import Sketch.DmgMcycle
+import Sketch.DmgOamRead
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
 import Sketch.DmgCpu

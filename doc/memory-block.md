@@ -12,9 +12,9 @@ hypothesis in `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only.
   - the CPU's OAM write, which goes to the line (`writeN`, `writeC`);
   - render's inputs from the CPU's bus, such as the SCX strobe (`freeN`);
   - the byte the DMA copies (`byteN`, `byteC`);
-  - the byte the CPU reads from VRAM or OAM (`memReadN`, `memReadC`,
-    through `readOf`; the cartridge's and work RAM's come from the board
-    since step 1).
+  - the byte the CPU reads from VRAM or OAM's unusable area (`memReadN`,
+    `memReadC`, through `readOf`; the cartridge's and work RAM's come from
+    the board since step 1, OAM's below FEA0 from the line since step 2).
 - **What it stands for:** VRAM, work RAM and its echo, and the cartridge,
   under the locks. OAM has already moved into the line: slice 1 (the scan's
   Ys) and slice 2 (the CPU's writes, `dmg_agrees_oam`).
@@ -73,11 +73,18 @@ Instead:
 
 ### 2. OAM: the rest of the line's slice 3
 
-- **CPU reads.** A read enters the dot that starts at E, as the writes do
-  (`mapping-oam-write`). The rule is: the read takes OAM's latches if OAM is
-  free as G and H end, and FF otherwise. The one exception is fact
-  `oam-read-as-mode-3-ends`. The line's output gains the byte read, from
-  the dot where H falls (the M-cycle's second dot).
+- **CPU reads (done).** The netlist's line holds the whole of OAM now
+  (`OamCopy`: tiles and attributes beside X and Y). The read is the
+  M-cycle's, as the write is (`mapping-oam-read`, measured on both chips):
+  ceres reads at the first dot's start, under its locks; the netlist takes
+  OAM's byte if OAM is free as G and H end, the second dot's edges, and FF
+  otherwise. The line's M-cycle gives out the byte (`netMR`, `cerMR`,
+  `Sketch/DmgOamRead.lean`), and `readOf` takes OAM's reads below FEA0
+  from it. The reads left out (`ReadK`) are the writes': the OAM bug, the
+  scan, mode 3's last dot (fact `oam-read-as-mode-3-ends`), line 0 from its
+  OAM lock; and a DMA that starts or ends between E and G. Ceres's OAM
+  bug's read glitches pick their glitch by an enum now, so that Aeneas
+  translates the read.
 - **The unusable area FEA0 to FEFF** is OAM's on both sides (the netlist
   decodes the whole FExx page). What each reads there still needs
   measuring: ceres's `peek_unusable` against the netlist's latches.
@@ -125,7 +132,8 @@ today, and ceres's PPU already holds it.
 ## Order
 
 1. **The external bus in the bus side** (done).
-2. **OAM's slice 3:** the CPU's reads of OAM in the line.
+2. **OAM's slice 3:** the CPU's reads of OAM in the line (done); the unusable
+   area, the DMA on a visible line and the OAM bug next.
 3. **VRAM in the line:** measure the CPU's VRAM access dot first, then the
    glue's `keeps`, then the reads and writes.
 4. **The DMA's byte** from its source, and the DMA on a visible line.

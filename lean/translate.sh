@@ -110,6 +110,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::lcd::first_enters \
 	--start-from crate::ppu::Ppu::run_display \
 	--start-from crate::ppu::Ppu::cpu_write_oam_area \
+	--start-from crate::ppu::Ppu::cpu_read_oam_area \
 	--start-from crate::ppu::PpuCore::write_oam_by_dma \
 	--start-from crate::sm83::claim::instruction_agrees \
 	--start-from crate::sm83::claim::reads_ahead_free \

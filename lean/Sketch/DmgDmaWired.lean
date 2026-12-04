@@ -106,6 +106,7 @@ variable {memC : Mc → (AccC × Lk) × DmaCOut → Result (MOC × Mc)}
 variable {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop}
 variable {KMem : Mn → Mc → (AccN × Lk) × DmaNOut → (AccC × Lk) × DmaCOut → Prop}
 variable {RMem : Mn → Mc → Prop}
+variable {readN : AccN → Option U16} {readC : AccC → Option U16}
 variable {writeN : AccN × MON → Option OamWr} {writeC : AccC × MOC → Option OamWr}
 variable {freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
   ceres_core.ppu.display.background.relation.rest.Free}
@@ -137,18 +138,21 @@ def dmaMemK (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn)
   wireK (fun s (x : AccN × Lk) => dmaN s (perAccN x.1))
     (fun s (y : AccC × Lk) => dmaC s (perAccC y.1)) (fun _ _ _ _ => False) KMem
 
-/-- The line's access: the CPU's OAM write and render's other inputs, and the
-DMA's dots from its own M-cycle and the byte the memory read for it. -/
-def lineDmaN (writeN : AccN × MON → Option OamWr)
+/-- The line's access: the CPU's OAM read (`readN`, the address) or write and
+render's other inputs, and the DMA's dots from its own M-cycle and the byte
+the memory read for it. An access that reads OAM writes none of it. -/
+def lineDmaN (readN : AccN → Option U16) (writeN : AccN × MON → Option OamWr)
     (freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
       ceres_core.ppu.display.background.relation.rest.Free) (byteN : MON → U8)
     (x : AccN × (DmaNOut × MON)) : LineAcc :=
-  ⟨dmaDotsN x.2.1 (byteN x.2.2), writeN (x.1, x.2.2), freeN (x.1, x.2.2)⟩
+  ⟨dmaDotsN x.2.1 (byteN x.2.2), (readN x.1).elim (writeN (x.1, x.2.2)) (fun _ => none), readN x.1,
+    freeN (x.1, x.2.2)⟩
 
 /-- Ceres's. -/
-def lineDmaC (writeC : AccC × MOC → Option OamWr) (byteC : MOC → U8)
+def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamWr) (byteC : MOC → U8)
     (seenC : AccC × (DmaCOut × MOC) → Fin 4 → DmaSeen) (y : AccC × (DmaCOut × MOC)) : CerLineAcc :=
-  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenC y), writeC (y.1, y.2.2)⟩
+  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenC y), (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
+    readC y.1⟩
 
 /-- The M-cycle blocks but the DMA, on their part of the CPU's access and on
 the line's M-cycle's mode-3 ends. -/
@@ -170,6 +174,7 @@ blocks, the OAM DMA's M-cycle before the line's, and the real bus side. -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
+-- @assumes mapping-oam-read
 theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
@@ -197,17 +202,19 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
       (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
+    (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
+      ∀ r, readN i = some r → 65024 ≤ r.val ∧ r.val < 65184)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
-    {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
+    {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
       (LcdNetOut × JointNetOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
-    {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
+    {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
       (LcdCeresOut × JointCeresOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
+    {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
       (LcdNetOut × JointNetOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
-      ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
+      ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
       (LcdCeresOut × JointCeresOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
@@ -221,20 +228,20 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC readC writeC byteC seenC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC readC writeC byteC seenC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
-          (busAheadK locksN locksC netS cerS (lineDmaN writeN freeN byteN)
-            (lineDmaC writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
+          (busAheadK locksN locksC netS cerS (lineDmaN readN writeN freeN byteN)
+            (lineDmaC readC writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
             (fun s i => bus_side.netBus board image s (sideN i))
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
@@ -264,7 +271,18 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     hLocks (hD.wire hMem)
     (fun a b h => by
       obtain ⟨h1, h2, h3⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
-      refine ⟨h1, h2, fun d => ?_⟩
+      obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
+      refine ⟨?_, ?_, hr1, ?_, fun d => ?_⟩
+      · simp only [lineDmaN, lineDmaC, hr1, h1]
+      · intro w hw
+        simp only [lineDmaN] at hw
+        cases hra : readN a.1 with
+        | none => rw [hra] at hw; exact h2 w hw
+        | some r => rw [hra] at hw; cases hw
+      · intro r hra
+        have hra' : readN a.1 = some r := hra
+        refine ⟨(hr2 r hra').1, (hr2 r hra').2, ?_⟩
+        simp [lineDmaN, hra']
       simp only [lineDmaN, lineDmaC]
       rw [← h3]
       exact dmaDots_rel h.2.1 d)

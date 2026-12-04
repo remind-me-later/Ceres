@@ -1832,6 +1832,14 @@ structure ppu.display.timing.relation.Net where
   control : ceres_netlist.lcd_control.NetLcdControl
   mode0 : Bool
 
+/-- [ceres_core::ppu::oam_bug::Tertiary]
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 57:0-61:1 -/
+@[discriminant isize]
+inductive ppu.oam_bug.Tertiary where
+| One : ppu.oam_bug.Tertiary
+| Two : ppu.oam_bug.Tertiary
+| Three : ppu.oam_bug.Tertiary
+
 /-- [ceres_core::sm83::Sm83]
     Source: 'ceres-core/src/sm83/mod.rs', lines 140:0-159:1 -/
 structure sm83.Sm83 where

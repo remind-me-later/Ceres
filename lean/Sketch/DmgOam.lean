@@ -196,8 +196,7 @@ theorem setAt_get {a : Std.Array U8 40#usize} {k j : Nat} {v : U8} (hk : k < 40)
 
 /-- OAM's byte after the netlist's write: the byte written if it is the
 one, else as it was. -/
-theorem netOamByte_write (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160) {a : Nat}
-    (ha : a < 160) :
+theorem netOamByte_write (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160) (a : Nat) :
     netOamByte (netWriteB b w) a = if a = w.1.val - 65024 then w.2 else netOamByte b a := by
   generalize ho : w.1.val - 65024 = o at hhi
   have hk : o / 4 < 40 := by omega
@@ -247,7 +246,7 @@ theorem oamCopy_write {p : ppu.Ppu} {b : NetLine} {w : OamWr} (h : OamCopy p b)
   have hk : w.1.val - 65024 < 160 := by omega
   rw [oamCopy_iff] at h ⊢
   intro a ha
-  rw [oam_byte_set hk, netOamByte_write b w hk ha]
+  rw [oam_byte_set hk, netOamByte_write b w hk a]
   show (if (BitVec.ofNat 8 a).toNat % 160 = _ then _ else _) = _
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a < 2 ^ 8), Nat.mod_eq_of_lt ha]
   by_cases e : a = w.1.val - 65024

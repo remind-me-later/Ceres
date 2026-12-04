@@ -230,6 +230,13 @@ how = "The netlist: ceres-netlist's tests/oam_gate.rs tallies every CPU access t
 rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
 facts = ["oam-write-as-mode-3-starts"]
 
+[mapping-oam-read]
+title = "On the DMG, a CPU read of OAM (below FEA0) is in the M-cycle from the netlist's E (its access at D, h = 0 mod 8, its phases A to H at h - 3 to h + 4): ceres's takes what cpu_read_oam_area gives at the start of the dot that starts at E, under its locks as its state has them (its write lock holds reads off too), FF where an OAM DMA is on; the netlist's takes FF unless OAM is free (the scan's BESU, render's mode 3 latch XYMU and the OAM DMA low) as G and H end, the M-cycle's second dot's edges, and then OAM's byte as OAM held it as F ended; but where mode 3 held OAM as F ended and not as G (oam-read-as-mode-3-ends)"
+evidence = "measured"
+how = "The netlist: ceres-netlist's tests/oam_gate.rs tallies every CPU access to FE00-FE9F in the DMG OAM ROMs (Gambatte's oam_access, gbmicrotest's oam ROMs but the DMA ones, Mooneye's and AGE's DMG OAM ROMs) by what held OAM as each phase of its M-cycle ended (render's oam_inputs: BESU without a DMA, XYMU, the DMA): all 608 reads in 94 ROMs follow the rule (359 taking OAM's byte with OAM free as G and H ended, 75 taking FF with OAM held then, 174 telling neither, the byte FF in OAM too), the 3 where mode 3 held OAM as F ended and not as G taking the byte render's address left in OAM's first latches. Ceres: ceres-test-runner's tests/oam_gate.rs runs the same ROMs (553 reads, all as the rule has them but those 3, which take OAM's byte), every access on its trace at h = 0 (mod 8), and holds ceres's locks to the same rule at every position where they change, for every end of mode 3 (lean/Sketch/DmgOamRead.lean compares them in the line, from the locks as the state has them, glue::oam_locks_at)."
+rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
+facts = ["oam-read-as-mode-3-ends"]
+
 [mode3-end-background]
 title = "On a line where the window is idle, but line 0 after the LCD is turned on, render's mode 0 rises a half dot after ceres's pixel pipeline ends mode 3 (HBlankStart, the dot after its position reaches 160), whatever SCX is and whenever the CPU writes it, with any objects while LCDC's object bit holds, but as lead-in-objects leaves out"
 evidence = "proved"

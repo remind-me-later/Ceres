@@ -1,5 +1,5 @@
 import Sketch.DmgReal
-import Sketch.DmgMcycle
+import Sketch.DmgOamRead
 open Aeneas Aeneas.Std Result
 open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.lcd
 
@@ -52,21 +52,21 @@ variable {RC : Cn → Cc → Prop}
 /-- The outline's bus with the line's registers the next access writes
 (`Ahead`) beside the CPU's access: the line's M-cycle alone takes them. -/
 def busAhead {Ls Ms Ps Bs Js As Lk Acc MO DI Seen BO JO AO X : Type}
-    (locks : Ls → Lk) (line : Ls → DI × Ahead → Result (List Bool × Ls)) (lineAcc : Acc × MO → DI)
+    (locks : Ls → Lk) (line : Ls → DI × Ahead → Result ((List Bool × Option U8) × Ls)) (lineAcc : Acc × MO → DI)
     (mem : Ms → Acc × Lk → Result (MO × Ms))
     (per : Ps → Acc × List (List Bool) → Result (Seen × Ps))
     (side : Bs → Acc → Result (BO × Bs)) (joy : Js → Acc × X → Result (JO × Js))
     (apu : As → Acc → Result (AO × As)) :=
   bus (X := X) locks line (fun x : (Acc × Ahead) × MO => [(lineAcc (x.1.1, x.2), x.1.2)])
-    (fun s x => mem s (x.1.1, x.2)) id (fun s x => per s (x.1.1, x.2)) (fun s i => side s i.1)
+    (fun s x => mem s (x.1.1, x.2)) Prod.fst (fun s x => per s (x.1.1, x.2)) (fun s i => side s i.1)
     (fun s i => joy s (i.1.1, i.2)) (fun s i => apu s i.1)
 
 /-- Its known differences, the blocks' (`busK`). -/
 def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc SeenN SeenC
       BON BOC JON JOC X : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
-    (lineN : Ln → DIn × Ahead → Result (List Bool × Ln))
-    (lineC : Lc → DIc × Ahead → Result (List Bool × Lc))
+    (lineN : Ln → DIn × Ahead → Result ((List Bool × Option U8) × Ln))
+    (lineC : Lc → DIc × Ahead → Result ((List Bool × Option U8) × Lc))
     (accN : AccN × MON → DIn) (accC : AccC × MOC → DIc)
     (memN : Mn → AccN × Lk → Result (MON × Mn)) (memC : Mc → AccC × Lk → Result (MOC × Mc))
     (perN : Pn → AccN × List (List Bool) → Result (SeenN × Pn))
@@ -82,7 +82,7 @@ def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc 
       (AccN × Ahead) × X → (AccC × Ahead) × X → Prop :=
   busK locksN locksC lineN lineC (fun x : (AccN × Ahead) × MON => [(accN (x.1.1, x.2), x.1.2)])
     (fun x : (AccC × Ahead) × MOC => [(accC (x.1.1, x.2), x.1.2)])
-    (fun s x => memN s (x.1.1, x.2)) (fun s x => memC s (x.1.1, x.2)) id
+    (fun s x => memN s (x.1.1, x.2)) (fun s x => memC s (x.1.1, x.2)) Prod.fst
     (fun s x => perN s (x.1.1, x.2)) (fun s x => perC s (x.1.1, x.2))
     (fun s i => sideN s i.1) (fun s i => sideC s i.1)
     (fun s i => joyN s (i.1.1, i.2)) (fun s i => joyC s (i.1.1, i.2)) KLine
@@ -97,6 +97,7 @@ side. -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
+-- @assumes mapping-oam-read
 theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
@@ -126,12 +127,12 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X →
-      ((((Lk × MON × List (List Bool)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
+      ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
     {nextC : Cc → X →
-      ((((Lk × MOC × List (List Bool)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
+      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
-      ((((Lk × MOC × List (List Bool)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
+    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
+      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
       BusOut RMO RSeen (fun o p => o = p) RJO RAO o p → KN dn dc x o p ∨
@@ -161,13 +162,14 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
   have hP := s_steps (oam_phases hL kW kani kR kE kEnd kH kEdge)
-    fun _ _ _ _ _ _ hr hi hx hK => dma_dot kW kE kEnd kH kV kHB kSS hL hr hi hx hK
+    (fun _ _ _ _ _ _ hr hi hx hK => dma_dot kW kE kEnd kH kV kHB kSS hL hr hi hx hK)
+    kani kE kEnd kH kG kD kL kRD kEdge kExcl
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))
     (RI' := fun x y => (RAcc x.1.1 y.1.1 ∧ x.1.2 = y.1.2) ∧ List.Forall₂ (fun o p => o = p) x.2 y.2)
     (fun _ _ h => ⟨h.1.1, h.2⟩)
-  have hB := bus_steps (X := X) (RL := fun _ => RS) (RDI := RSc) (ended := id)
+  have hB := bus_steps (X := X) (RL := fun _ => RS) (RDI := RSc) (ended := Prod.fst)
     (RAcc := fun (i : AccN × Ahead) (j : AccC × Ahead) => RAcc i.1 j.1 ∧ i.2 = j.2)
     (dotsN := fun x : (AccN × Ahead) × MON => [(lineN (x.1.1, x.2), x.1.2)])
     (dotsC := fun x : (AccC × Ahead) × MOC => [(lineC (x.1.1, x.2), x.1.2)])

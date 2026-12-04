@@ -51,7 +51,22 @@ const fn glitch_tertiary_read_3(a: u16, b: u16, c: u16, d: u16, e: u16) -> u16 {
     (c & (a | b | d | e)) | (b & d & e)
 }
 
-type Quaternary = fn(u16, u16, u16, u16, u16, u16, u16, u16) -> u16;
+/// Which of the tertiary read glitches a row takes (Aeneas, lean/, takes
+/// no function pointers).
+#[derive(Clone, Copy)]
+enum Tertiary {
+    One,
+    Two,
+    Three,
+}
+
+const fn glitch_tertiary_read(op: Tertiary, a: u16, b: u16, c: u16, d: u16, e: u16) -> u16 {
+    match op {
+        Tertiary::One => glitch_tertiary_read_1(a, b, c, d, e),
+        Tertiary::Two => glitch_tertiary_read_2(a, b, c, d, e),
+        Tertiary::Three => glitch_tertiary_read_3(a, b, c, d, e),
+    }
+}
 
 /// On some DMGs some of these cases are non-deterministic; like SameBoy this
 /// models the ones that read back constant zeros.
@@ -87,6 +102,29 @@ const fn glitch_quaternary_read_sgb2(
     h: u16,
 ) -> u16 {
     (e & (h | g | c | (a & b))) | ((c & g & h) & (b | a | !f))
+}
+
+/// The quaternary read glitch, the SGB2's or the DMG's.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "One argument per OAM word involved"
+)]
+const fn glitch_quaternary_read(
+    sgb2: bool,
+    a: u16,
+    b: u16,
+    c: u16,
+    d: u16,
+    e: u16,
+    f: u16,
+    g: u16,
+    h: u16,
+) -> u16 {
+    if sgb2 {
+        glitch_quaternary_read_sgb2(a, b, c, d, e, f, g, h)
+    } else {
+        glitch_quaternary_read_dmg(a, b, c, d, e, f, g, h)
+    }
 }
 
 impl PpuCore {
@@ -147,10 +185,11 @@ impl PpuCore {
         }
     }
 
-    fn oam_bug_quaternary_read(&mut self, row: usize, op: Quaternary) {
+    fn oam_bug_quaternary_read(&mut self, row: usize, sgb2: bool) {
         if row < 0x98 {
             let base = row / 2;
-            let value = op(
+            let value = glitch_quaternary_read(
+                sgb2,
                 self.oam_word(0),
                 self.oam_word(base),
                 self.oam_word(base - 2),
@@ -166,10 +205,11 @@ impl PpuCore {
         }
     }
 
-    fn oam_bug_tertiary_read(&mut self, row: usize, op: fn(u16, u16, u16, u16, u16) -> u16) {
+    fn oam_bug_tertiary_read(&mut self, row: usize, op: Tertiary) {
         if row < 0x98 {
             let base = row / 2;
-            let value = op(
+            let value = glitch_tertiary_read(
+                op,
                 self.oam_word(base),
                 self.oam_word(base - 2),
                 self.oam_word(base - 4),
@@ -268,23 +308,19 @@ impl Ppu {
             // Everything in this case is extremely revision and instance
             // specific.
             if self.model == Model::Mgb {
-                self.oam_bug_tertiary_read(row, glitch_tertiary_read_3);
+                self.oam_bug_tertiary_read(row, Tertiary::Three);
             } else if row == 0x40 {
-                let op: Quaternary = if self.model == Model::Sgb2 {
-                    glitch_quaternary_read_sgb2
-                } else {
-                    glitch_quaternary_read_dmg
-                };
-                self.oam_bug_quaternary_read(row, op);
+                let sgb2 = self.model == Model::Sgb2;
+                self.oam_bug_quaternary_read(row, sgb2);
             } else if self.model != Model::Sgb2 {
                 let op = match row {
-                    0x20 => glitch_tertiary_read_2,
-                    0x60 => glitch_tertiary_read_3,
-                    _ => glitch_tertiary_read_1,
+                    0x20 => Tertiary::Two,
+                    0x60 => Tertiary::Three,
+                    _ => Tertiary::One,
                 };
                 self.oam_bug_tertiary_read(row, op);
             } else {
-                self.oam_bug_tertiary_read(row, glitch_tertiary_read_2);
+                self.oam_bug_tertiary_read(row, Tertiary::Two);
             }
         } else {
             let base = row / 2;
