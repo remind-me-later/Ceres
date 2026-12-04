@@ -708,6 +708,7 @@ fn netlist_store_start() {
 /// from `relation::store_at_dma` at `h` with any ghost of the X the scan's
 /// reads latched, the scan's edge and the store's, the DMA running or not,
 /// leave it at `h + 1` with the ghost a step on (`relation::ghost_step`).
+// @discharges store-dma-agrees
 // @assumes transcription-scan
 // @assumes transcription-oam-latches
 // @assumes transcription-render-edge

@@ -403,6 +403,10 @@ evidence = "proved"
 title = "ppu::display::objects::relation::step_dma_agrees holds for every argument: from every pair related at a window of the OAM scan (2 to 38) as related_dma has it, the OAM DMA's run over the window's edges changing at its last only where that is an A edge, the netlist's four edges and ceres's read of the next sprite, hidden by the run before it, leave the pair related at the next window"
 evidence = "proved"
 
+[store-dma-agrees]
+title = "ppu::display::objects::relation::store_dma_agrees holds for every argument: from the store as store_at_dma has it at an edge of a visible line's scan, with any ghost of the X the scan's reads latched, the OAM DMA's run changing at an A edge alone, the scan's edge and the store's beside the DMA leave it so at the next edge, the ghost a step on (ghost_step)"
+evidence = "proved"
+
 [scan-lead-in-dma-agrees]
 title = "ppu::display::objects::relation::lead_in_dma_agrees holds for every argument: from the line's end, the two sides' latches the same, the OAM DMA's run changing at the lead-in's A edges only, the pair is related at window 2 as related_dma has it"
 evidence = "proved"

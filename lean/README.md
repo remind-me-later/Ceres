@@ -111,6 +111,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   the window. `scan_dot_steps_dma` is the dot as a block; the known
   difference (`ScanDotKD`) adds a run changing off an A edge and a read
   hidden other than by the run of the dot before (`mapping-scan-dma-order`).
+- `Ceres/Bisim/LineDotDma.lean`: the line's dot beside the DMA's run. With
+  the DMA off the scan's and the store's edges are the plain ones
+  (`net_edge_dma_off`, `store_edge_dma_off`); with it, the scan's
+  flip-flops are still the plain edge's (`net_edge_dma_scan`), and the
+  store is carried on the netlist's ghost of the X the scan latched, from
+  Kani's `netlist_store_edge_dma` (`store_line_edge_dma`).
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and
