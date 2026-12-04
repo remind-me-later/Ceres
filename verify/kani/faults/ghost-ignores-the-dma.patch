@@ -1,15 +1,15 @@
 # Ceres's ghost takes OAM's X at a read the OAM DMA hides.
 # harness: netlist_scan_ghosts_dma
 diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
-index 38542b4a..a28d126d 100644
+index 2a3c6b37..fcf9159d 100644
 --- a/ceres-core/src/ppu/display/objects/relation.rs
 +++ b/ceres-core/src/ppu/display/objects/relation.rs
-@@ -1243,7 +1243,7 @@ pub(crate) const fn ghosts_window_agree(
-     }
-     let mut gc = gx_ceres;
-     let read = j as usize + 1;
--    gc[read] = if run_lo { gc[j as usize] } else { oam_x[read] };
-+    gc[read] = oam_x[read];
+@@ -1276,7 +1276,7 @@ pub(crate) const fn ghosts_window_agree(
+         y,
+         run_hi,
+     );
+-    let gc = ceres_ghost_read(gx_ceres, j + 1, run_lo, &oam_x);
++    let gc = ceres_ghost_read(gx_ceres, j + 1, false, &oam_x);
      ghosts_alike(&gx, &gc, j + 1)
  }
  
