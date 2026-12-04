@@ -1,0 +1,15 @@
+# The lead-in's first read, beside an OAM DMA, comes after the DMA's step at its A edge.
+# harness: netlist_scan_lead_in_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 7a0f7865..392ea94c 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -590,7 +590,7 @@ pub(crate) const fn lead_in_dma(
+     net_edge_dma(net, 3, line, y2, r1);
+     net_edge_dma(net, 4, line, y2, r1);
+     net_edge_dma(net, 5, line, y2, r2);
+-    ceres_read_dma(ceres, line, y0, r0);
++    ceres_read_dma(ceres, line, y0, r1);
+     ceres_read_dma(ceres, line, y1, r1);
+     ceres_read_dma(ceres, line, y2, r1);
+ }

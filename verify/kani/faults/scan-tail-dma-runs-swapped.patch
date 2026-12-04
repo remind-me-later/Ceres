@@ -1,0 +1,15 @@
+# The tail takes the DMA's run after its A edge before it, and the run before it after.
+# harness: netlist_scan_tail_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 7a0f7865..04e12051 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -625,7 +625,7 @@ pub(crate) const fn lead_in_dma_agrees(
+ pub(crate) const fn tail_dma(net: &mut NetSide, line: Line, y39: u8, run_lo: bool, run_hi: bool) {
+     let mut h = 154;
+     while h < 163 {
+-        let run = if h < 157 { run_lo } else { run_hi };
++        let run = if h < 157 { run_hi } else { run_lo };
+         net_edge_dma(net, h, line, y39, run);
+         h += 1;
+     }

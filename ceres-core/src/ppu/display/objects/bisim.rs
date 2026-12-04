@@ -532,6 +532,54 @@ fn netlist_scan_tail() {
     ));
 }
 
+/// The scan's start beside an OAM DMA (`relation::lead_in_dma_agrees`): from
+/// the line's end, the DMA's run changing at the lead-in's A edges only, the
+/// two sides' latches the same, the pair is related at window 2 as
+/// `relation::related_dma` has it.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes mapping-scan-reads
+// @assumes mapping-scan-dma-order
+// @assumes mapping-dma-step-at-a
+// @assumes dma-runs-is-netlist-run
+// @assumes cpu-does-not-address-oam
+// @assumes scan-latches-equal-at-start
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_scan_lead_in_dma() {
+    let runs: (bool, bool, bool) = kani::any();
+    kani::cover!(runs.0 & runs.2, "a DMA through the lead-in");
+    kani::cover!(!runs.0 & runs.1, "a DMA from the lead-in's first A edge");
+    assert!(super::relation::lead_in_dma_agrees(
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        any_line(),
+        kani::any(),
+        runs
+    ));
+}
+
+/// The scan's end beside an OAM DMA (`relation::tail_dma_agrees`): from a
+/// pair related at window 39 as `relation::related_dma` has it, the DMA's
+/// run changing at the tail's A edge only, the netlist's scan stops, and its
+/// slots hold ceres's first ten sprites.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes dma-runs-is-netlist-run
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_scan_tail_dma() {
+    let (net, ceres, line) = (any_net_side(), any_ceres_side(), any_line());
+    let (lo, hi): (bool, bool) = (kani::any(), kani::any());
+    let related = super::relation::related_dma(&net, &ceres, line, 39, lo);
+    kani::cover!(related & lo, "a related pair, the DMA running");
+    kani::cover!(related & !lo & hi, "the DMA starts in the tail");
+    assert!(super::relation::tail_dma_agrees(net, &ceres, line, lo, hi));
+}
+
 use super::relation::{ended_agrees, lead_in_outputs, scan_ended, tail_outputs, window_outputs};
 
 /// The lead-in's outputs to render (`relation::lead_in_outputs`).

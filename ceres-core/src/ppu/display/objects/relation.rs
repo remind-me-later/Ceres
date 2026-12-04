@@ -565,6 +565,102 @@ pub(crate) const fn tail_agrees(net: NetSide, ceres: &CeresSide, line: Line) -> 
         & slots_are(&net, ceres, ceres.found)
 }
 
+/// The lead-in beside an OAM DMA: its run up to `-4` (`r0`), from the A
+/// edge `-3` to `4` (`r1`) and at the A edge `5` (`r2`); ceres's reads at
+/// `-3`, `1` and `5` hidden by the run before each.
+pub(crate) const fn lead_in_dma(
+    net: &mut NetSide,
+    ceres: &mut CeresSide,
+    line: Line,
+    ys: LeadYs,
+    runs: (bool, bool, bool),
+) {
+    let LeadYs { y39, y0, y1, y2 } = ys;
+    let (r0, r1, r2) = runs;
+    net_edge_dma(net, -7, line, y39, r0);
+    net_edge_dma(net, -6, line, y0, r0);
+    net_edge_dma(net, -5, line, y0, r0);
+    net_edge_dma(net, -4, line, y0, r0);
+    net_edge_dma(net, -3, line, y0, r1);
+    net_edge_dma(net, -2, line, y1, r1);
+    net_edge_dma(net, -1, line, y1, r1);
+    net_edge_dma(net, 0, line, y1, r1);
+    net_edge_dma(net, 1, line, y1, r1);
+    net_edge_dma(net, 2, line, y2, r1);
+    net_edge_dma(net, 3, line, y2, r1);
+    net_edge_dma(net, 4, line, y2, r1);
+    net_edge_dma(net, 5, line, y2, r2);
+    ceres_read_dma(ceres, line, y0, r0);
+    ceres_read_dma(ceres, line, y1, r1);
+    ceres_read_dma(ceres, line, y2, r1);
+}
+
+/// `lead_in_agrees` beside an OAM DMA: from the line's end, the Y either
+/// side's latches hold the same (`scan-latches-equal-at-start`: a DMA can
+/// hide the first reads), the pair is related at window 2 as
+/// `related_dma` has it, with the run at `5`.
+pub(crate) const fn lead_in_dma_agrees(
+    count: u8,
+    not_saving: bool,
+    held: u8,
+    line: Line,
+    ys: LeadYs,
+    runs: (bool, bool, bool),
+) -> bool {
+    if !((count <= SLOTS) & (line.ly < 144)) {
+        return true;
+    }
+    let latches = NetOamLatches {
+        first: held,
+        second: held,
+    };
+    let mut net = net_at_line_end(count, not_saving, latches);
+    let mut ceres = ceres_at_line_end(held);
+    lead_in_dma(&mut net, &mut ceres, line, ys, runs);
+    related_dma(&net, &ceres, line, 2, runs.2)
+}
+
+/// The tail beside an OAM DMA: its run up to `156` (`run_lo`) and from the
+/// A edge `157` on (`run_hi`).
+pub(crate) const fn tail_dma(net: &mut NetSide, line: Line, y39: u8, run_lo: bool, run_hi: bool) {
+    let mut h = 154;
+    while h < 163 {
+        let run = if h < 157 { run_lo } else { run_hi };
+        net_edge_dma(net, h, line, y39, run);
+        h += 1;
+    }
+}
+
+/// `tail_agrees` beside an OAM DMA: from a pair related at window 39 as
+/// `related_dma` has it, the DMA running into the window or not
+/// (`run_lo`), the netlist's scan stops, at the last sprite with the
+/// stop's flip-flops set, and its slots hold ceres's first ten sprites.
+pub(crate) const fn tail_dma_agrees(
+    net: NetSide,
+    ceres: &CeresSide,
+    line: Line,
+    run_lo: bool,
+    run_hi: bool,
+) -> bool {
+    if !related_dma(&net, ceres, line, 39, run_lo) {
+        return true;
+    }
+    let y39 = ceres.latches.y;
+    let mut net = net;
+    tail_dma(&mut net, line, y39, run_lo, run_hi);
+    let scan = &net.scan;
+    !scan.scanning
+        & (scan.index == 39)
+        & (net.scanned == 39)
+        & scan.byba
+        & scan.doba
+        & !scan.start_scan
+        & !scan.anel
+        & !scan.ceno
+        & (scan.count <= SLOTS)
+        & slots_are(&net, ceres, ceres.found)
+}
+
 /// A whole scan of `line`, sprite `i`'s Y `ys[i]`: the lead-in, windows 2
 /// to 38, the tail. What Lean proves of it (`scan_agrees`): with Kani's
 /// three claims, the netlist's slots hold ceres's first ten sprites.
@@ -1329,19 +1425,32 @@ mod tests {
                 };
             }
             let held = next(&mut x);
-            let latches = NetOamLatches {
-                first: next(&mut x),
-                second: next(&mut x),
-            };
-            let mut net = net_at_line_end(next(&mut x) % 11, next(&mut x) & 1 != 0, latches);
-            let mut ceres = ceres_at_line_end(held);
-            lead_in(&mut net, &mut ceres, line, lead_ys(&ys));
-            assert!(related(&net, &ceres, line, 2), "run {run}: the lead-in");
-            // The DMA runs from the A edge `8 s + 5` to `8 e + 5`, after the
-            // lead-in.
-            let s = i32::from(next(&mut x) % 18) + 1;
-            let e = s + 1 + i32::from(next(&mut x) % 18);
+            // The DMA runs from the A edge `8 s + 5` to `8 e + 5`, from the
+            // lead-in to past the tail.
+            let s = i32::from(next(&mut x) % 21) - 1;
+            let e = s + 1 + i32::from(next(&mut x) % 21);
             let runs = |h: i32| (8 * s + 5..8 * e + 5).contains(&h);
+            let (count, not_saving) = (next(&mut x) % 11, next(&mut x) & 1 != 0);
+            let lead = (runs(-4), runs(-3), runs(5));
+            assert!(lead_in_dma_agrees(
+                count,
+                not_saving,
+                held,
+                line,
+                lead_ys(&ys),
+                lead
+            ));
+            let same = NetOamLatches {
+                first: held,
+                second: held,
+            };
+            let mut net = net_at_line_end(count, not_saving, same);
+            let mut ceres = ceres_at_line_end(held);
+            lead_in_dma(&mut net, &mut ceres, line, lead_ys(&ys), lead);
+            assert!(
+                related_dma(&net, &ceres, line, 2, lead.2),
+                "run {run}: the lead-in"
+            );
             for j in 2..39_u8 {
                 let y = ys[usize::from(j) + 1];
                 let h0 = 4 * i32::from(j) - 2;
@@ -1359,6 +1468,10 @@ mod tests {
                     j + 1
                 );
             }
+            assert!(
+                tail_dma_agrees(net, &ceres, line, runs(154), runs(157)),
+                "run {run}: the tail"
+            );
         }
         assert!(started_seen > 1_000, "the DMA starts in too few windows");
     }
