@@ -1,0 +1,14 @@
+# The ghost of the scan's latched X takes OAM's X at a read an OAM DMA hides.
+# harness: glue_scan_machine
+diff --git a/ceres-core/src/ppu/display/glue/scan.rs b/ceres-core/src/ppu/display/glue/scan.rs
+--- a/ceres-core/src/ppu/display/glue/scan.rs
++++ b/ceres-core/src/ppu/display/glue/scan.rs
+@@ -247,7 +247,7 @@
+ pub(crate) fn ghost_dot(dmg: &Ppu, c: &CeresSide, gx: [u8; 40], h: i32) -> [u8; 40] {
+     let mut gx = gx;
+     if ((h + 4) % 4 == 1) & (h <= 153) & (c.read < Oam::OBJECTS) {
+-        let x = if dmg.dma_hides_object_search() {
++        let x = if false {
+             gx[read_before(c.read) as usize]
+         } else {
+             search_x(dmg)

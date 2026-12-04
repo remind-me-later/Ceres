@@ -289,9 +289,12 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
       ∃ p1 i1, ppu.display.Ppu.unit_start c.ppu noInts = ok (true, p1, i1) ∧
         model_dot p1 c.model c.mh = ok m ∧
         ppu.display.glue.scan.line_of p1 = ppu.display.glue.scan.line_of c.ppu ∧
-        OamKept c.ppu p1 := by
-  obtain ⟨p1, i1, m, h2, p', ints', hu, hm, hh2, hd, hsa', hl1, hl', hok1, hok'⟩ :=
-    scan_dot k (scan_next hsa hh.2) noInts
+        OamKept c.ppu p1 ∧
+        ∀ gx, ppu.display.glue.scan.ghost_at c.ppu c.model gx = ok true →
+          ∃ gx', ppu.display.glue.scan.ghost_dot p1 c.model gx c.mh = ok gx' ∧
+            ppu.display.glue.scan.ghost_at p' m gx' = ok true := by
+  obtain ⟨p1, i1, m, h2, p', ints', -, hu, hm, -, hh2, hd, hsa', hl1, hl', hok1, hok', -⟩ :=
+    scan_dot k (scan_next hsa hh.2) noInts (Std.Array.repeat 40#usize 0#u8)
   have hv := ceres_core.mode3.i32_add_val hh2
   have hn : nextHOr c.mh = h2 := nextHOr_of hh2 (by simp at hv; omega)
   have hs : inScan c.mh = true := by
@@ -301,9 +304,19 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
     unfold cerModel
     simp [hh.2, hu, hm]
   have hvis := scan_at_line hsa
-  refine ⟨m, p', ints', hmodel, hd, ?_, hn ▸ hsa', hl', hok', p1, i1, hu, hm, hl1, hok1⟩
-  unfold cerFullDot
-  simp [hs, hvis, hmodel, hd]
+  refine ⟨m, p', ints', hmodel, hd, ?_, hn ▸ hsa', hl', hok', p1, i1, hu, hm, hl1, hok1, ?_⟩
+  · unfold cerFullDot
+    simp [hs, hvis, hmodel, hd]
+  · intro gx hg
+    obtain ⟨q1, j1, m', h2', q', j', gx', hu', hm', hg', -, hd', -, -, -, -, -, hgh⟩ :=
+      scan_dot k (scan_next hsa hh.2) noInts gx
+    rw [hu] at hu'
+    obtain ⟨rfl, rfl⟩ : p1 = q1 ∧ i1 = j1 := by simp_all
+    rw [hm] at hm'
+    obtain rfl := Result.ok_injective hm'
+    rw [hd] at hd'
+    obtain ⟨rfl, rfl⟩ : p' = q' ∧ ints' = j' := by simp_all
+    exact ⟨gx', hg', hgh hg⟩
 
 /-- Ceres's dot through the scan's tail, from its last read: the PPU's
 (`tail_dot`), the model's beside it on the PPU at the dot's start, into the
@@ -317,8 +330,12 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
       ((c.mh = 161#i32 ∧ mode3_start_at p' m = ok true) ∨
         (c.mh ≠ 161#i32 ∧ tail_at p' m (nextHOr c.mh) = ok true)) ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
-      OamKept c.ppu p' := by
-  obtain ⟨m, p', ints', hm, hd, hcase, hl', hok'⟩ := ceres_core.glue.tail_dot k ht noInts
+      OamKept c.ppu p' ∧
+      ∀ gx, ppu.display.glue.scan.ghost_at c.ppu c.model gx = ok true →
+        ∃ gx', ppu.display.glue.scan.ghost_dot c.ppu c.model gx c.mh = ok gx' ∧
+          ppu.display.glue.scan.ghost_at p' m gx' = ok true := by
+  obtain ⟨m, p', ints', -, hm, -, hd, hcase, hl', hok', -⟩ :=
+    ceres_core.glue.tail_dot k ht noInts (Std.Array.repeat 40#usize 0#u8)
   have hs : inScan c.mh = true := by
     simp only [inScan, decide_eq_true_eq]
     omega
@@ -327,7 +344,15 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     have : ¬ c.mh.val ≤ 151 := by omega
     simp [this, hm]
   have hvis := tail_from_line ht
-  refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl', hok'⟩
+  refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl', hok', ?_⟩
+  rotate_right
+  · intro gx hg
+    obtain ⟨m', q', j', gx', hm', hg', hd', -, -, -, hgh⟩ := ceres_core.glue.tail_dot k ht noInts gx
+    rw [hm] at hm'
+    obtain rfl := Result.ok_injective hm'
+    rw [hd] at hd'
+    obtain ⟨rfl, rfl⟩ : p' = q' ∧ ints' = j' := by simp_all
+    exact ⟨gx', hg', hgh hg⟩
   · unfold cerFullDot
     simp [hs, hvis, hmodel, hd]
   · rcases hcase with h161 | ⟨hne, h2, hh2, hta⟩

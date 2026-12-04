@@ -40,7 +40,9 @@ The relation, by phase:
 The scan has no known difference: the line reads its Ys from its own
 copy of OAM, which holds ceres's (`OamCopy`), so the scan's dots take the
 Y of their window (`scan_dot_pinned`), and ceres's model reads the same Y
-(`cer_model_reads`, Kani's `glue_scan_model_reads`; `scan_model_eq`).
+(`cer_model_reads`, Kani's `glue_scan_model_reads`; `scan_model_eq`), and
+OAM's X with it, which ceres's ghost of the latched X takes (`GhostOam`,
+`ghost_step`), as mode 3's start has it (`StartMap`).
 The known differences (`KDot`) are mode 3's (`FedStartK`, `FedK`, the
 lead-in not matching the mixer's SCX, `CerK`).
 -/
@@ -330,17 +332,27 @@ def ScanPpu (c : CerFull) : Prop :=
   (c.mh.val = 163 ∧ mode3_start_at c.ppu c.model = ok true ∧ loop_of c.ppu = ok c.loop ∧
     c.restarts = 0#u8)
 
+/-- Ceres's ghost of the X its model's reads latched (`ghost_at`), with no
+OAM DMA beside the scan OAM's X of each sprite read. -/
+def GhostOam (p : ppu.Ppu) (c : CeresSide) : Prop :=
+  ∃ gx : Std.Array U8 40#usize, ppu.display.glue.scan.ghost_at p c gx = ok true ∧
+    ∀ k : Nat, k < c.read.val → k < 40 →
+      ppu.display.glue.oam_byte p ⟨BitVec.ofNat 8 (4 * k + 1)⟩ = ok gx.val[k]!
+
+/-- The ghost from the scan's first read dot, `-3`, on. -/
+def GhostS (c : CerFull) : Prop := -3 ≤ c.mh.val → GhostOam c.ppu c.model
+
 /-- The rest of the scan's relation: the line ceres's PPU draws the
 netlist's, a visible one, ceres's PPU at the scan's glue, OAM's X the
 netlist's line holds ceres's. -/
 def ScanF (n : NetLine) (c : CerFull) : Prop :=
-  line_of c.ppu = ok n.line ∧ n.line.ly < 144#u8 ∧ ScanPpu c ∧ OamCopy c.ppu n
+  line_of c.ppu = ok n.line ∧ n.line.ly < 144#u8 ∧ (ScanPpu c ∧ GhostS c) ∧ OamCopy c.ppu n
 
 /-- Ceres's state after a dot of the scan: the model's `t`, the line drawn
 and OAM as they were, the PPU at the scan's glue. -/
 def afterS (c : CerFull) (t : CeresSide × I32) (c' : CerFull) : Prop :=
   c'.model = t.1 ∧ c'.mh = t.2 ∧ line_of c'.ppu = line_of c.ppu ∧ OamKept c.ppu c'.ppu ∧
-    ScanPpu c'
+    ScanPpu c' ∧ GhostS c'
 
 /-- Mode 3's loop at its first dot: from the scan's last sleep, or line 0's
 last lock after the LCD is turned on. -/
@@ -484,6 +496,76 @@ theorem model_dot_no_read {p : ppu.Ppu} {c c' : CeresSide} {h : I32}
   simp only [hdf, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hm
   exact hm.symm
 
+/-- The glue's test of a read dot (`h + 4` is 1 mod 4, up to `153`) is
+the scan's (`reads`). -/
+theorem read_cond {h i i1 : I32} (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hi : h + 4#i32 = ok i)
+    (hi1 : i % 4#i32 = ok i1) : (i1 = 1#i32 ∧ h ≤ 153#i32) ↔ ceres_core.scan.reads h = true := by
+  have vi := ceres_core.mode3.i32_add_val hi
+  obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  rw [hi1] at hz
+  obtain rfl := Result.ok_injective hz
+  simp only [show ((4#i32 : I32).val) = 4 from rfl] at hzv vi
+  simp only [ceres_core.scan.reads, decide_eq_true_eq]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have e1 := congrArg IScalar.val h1
+    simp only [show ((1#i32 : I32).val) = 1 from rfl] at e1
+    have hle : h.val ≤ 153 := by scalar_tac
+    by_cases hneg : 0 ≤ i.val
+    · rw [Int.tmod_eq_emod_of_nonneg hneg] at hzv
+      omega
+    · have : i.val = -3 ∨ i.val = -2 ∨ i.val = -1 := by omega
+      rcases this with e | e | e <;> rw [e] at hzv <;> rw [hzv] at e1 <;> simp at e1
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨IScalar.eq_of_val_eq ?_, by scalar_tac⟩
+    rw [hzv, vi, Int.tmod_eq_emod_of_nonneg (by omega)]
+    simp only [show ((1#i32 : I32).val) = 1 from rfl]
+    omega
+
+/-- Off a read dot, the ghost of the latched X is kept. -/
+theorem ghost_dot_no_read {p : ppu.Ppu} {c : CeresSide} {gx : Std.Array U8 40#usize} {h : I32}
+    (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hn : ceres_core.scan.reads h = false) :
+    ppu.display.glue.scan.ghost_dot p c gx h = ok gx := by
+  unfold ppu.display.glue.scan.ghost_dot
+  obtain ⟨i, hi, -⟩ := ceres_core.scan.i32_add (x := h) (y := 4#i32) (by scalar_tac) (by scalar_tac)
+  obtain ⟨i1, hi1, -⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  have hc := (read_cond hr hi hi1).not.mpr (by simp [hn])
+  have hdf : (decide (i1 = 1#i32) && decide (h ≤ 153#i32)) = false := by
+    simpa [Bool.and_eq_true] using hc
+  simp only [hi, hi1, bind_ok, hdf, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+
+/-- At a read dot, no OAM DMA hiding OAM, the ghost takes the X the search
+reads for the sprite the model reads. -/
+theorem ghost_dot_read {p : ppu.Ppu} {c : CeresSide} {gx : Std.Array U8 40#usize} {h : I32} {x : U8}
+    (hr : -7 ≤ h.val ∧ h.val ≤ 161) (hy : ceres_core.scan.reads h = true) (hc : c.read.val < 40)
+    (hd : ppu.display.objects.PpuCore.dma_hides_object_search p.core = ok false)
+    (hx : ppu.display.glue.scan.search_x p = ok x) :
+    ∃ gx', ppu.display.glue.scan.ghost_dot p c gx h = ok gx' ∧
+      gx'.val = gx.val.set c.read.val x := by
+  unfold ppu.display.glue.scan.ghost_dot
+  obtain ⟨i, hi, -⟩ := ceres_core.scan.i32_add (x := h) (y := 4#i32) (by scalar_tac) (by scalar_tac)
+  obtain ⟨i1, hi1, -⟩ := ceres_core.scan.spec_ok_exists (IScalar.rem_spec i (y := 4#i32) (by simp))
+  obtain ⟨h1, h2⟩ := (read_cond hr hi hi1).mpr hy
+  have hc' : c.read < ppu.oam.Oam.OBJECTS := by
+    simp only [ppu.oam.Oam.OBJECTS]
+    scalar_tac
+  obtain ⟨j, hj, hjv⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.cast_inBounds_spec .Usize c.read (by scalar_tac))
+  obtain ⟨gx', hu, hgx⟩ := ceres_core.scan.spec_ok_exists
+    (Std.Array.update_spec gx j x (by simp; scalar_tac))
+  refine ⟨gx', ?_, ?_⟩
+  · simp [hi, hi1, h1, h2, hc', ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hd, hx, hj, hu]
+  · rw [hgx, Std.Array.set_val_eq]
+    congr 1
+
+/-- The model's read counts the sprite read. -/
+theorem ceres_read_read {c m : CeresSide} {L : Line} {y : U8}
+    (h : ppu.display.objects.relation.ceres_read c L y = ok m) : m.read.val = c.read.val + 1 := by
+  unfold ppu.display.objects.relation.ceres_read at h
+  unbind h
+  obtain ⟨-, -, -, -, -, -, -, -, -, r, hr, rfl⟩ := h
+  exact ceres_core.mode3.u8_add_val hr
+
 /-- In the scan's relation, ceres's model reading a Y other than the
 netlist's is a known difference only at the dots the model reads: at the
 others, its dot on any Ys is its own. -/
@@ -514,19 +596,54 @@ theorem scan_yk_reads {n : NetLine} {c : CerFull} (hr : RL .scan n c) {m}
   unfold ceres_core.scan.cerScan
   simp [hnr, hh2, hn2]
 
-/-- What Kani's `glue_scan_model_reads` proves. -/
+/-- What Kani's `glue_scan_model_reads` proves, beside any OAM DMA, and
+`glue_scan_ghost_starts`: the ghost of the latched X at the scan's first
+dot. -/
 def KaniModelReads : Prop :=
-  ∀ p c h ints, ppu.display.glue.scan.model_reads_oam p c h ints = ok true
+  (∀ p c h ints dma, ppu.display.glue.scan.model_reads_oam p c h ints dma = ok true) ∧
+    ∀ p, ppu.display.glue.scan.ghost_starts p = ok true
+
+/-- The PPU the scan's model reads at a dot: after the dot's first unit,
+or, at the scan's last read (`153`) and after, at the dot's start. -/
+noncomputable def modelPpu (c : CerFull) : Result ppu.Ppu :=
+  if c.mh.val ≤ 151 then do
+    let (_, p1, _) ← ppu.display.Ppu.unit_start c.ppu noInts
+    ok p1
+  else ok c.ppu
+
+/-- From a dot's start in the scan, the PPU the model reads is in the
+scan's frame. -/
+-- @assumes glue-memories-through-hooks
+theorem modelPpu_frame (kSG : KaniScanGlue) {c : CerFull}
+    (hs : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true) :
+    ∃ q, modelPpu c = ok q ∧ ppu.display.glue.scan.frame_ok q = ok true ∧
+      (c.mh.val ≤ 151 → ∃ i1, ppu.display.Ppu.unit_start c.ppu noInts = ok (true, q, i1)) ∧
+      (¬ c.mh.val ≤ 151 → q = c.ppu) := by
+  unfold modelPpu
+  by_cases h151 : c.mh.val ≤ 151
+  · obtain ⟨p1, i1, hu, hf⟩ := start_frame kSG (scan_next hs h151) noInts
+    exact ⟨p1, by simp [h151, hu], hf, fun _ => ⟨i1, hu⟩, fun h => absurd h151 h⟩
+  · exact ⟨c.ppu, by simp [h151], scan_at_frame hs, fun h => absurd h h151, fun _ => rfl⟩
 
 /-- At a read dot of the scan, ceres's model's dot (`cerModel`) reads OAM's Y
 of sprite `(h + 3) / 4` as OAM held it at the dot's start, on the line the
-PPU draws. -/
+PPU draws, and the search reads its X there (`search_x`, which the ghost
+of the latched X takes, `ghost_dot`), no OAM DMA hiding OAM. -/
 -- @assumes glue-memories-through-hooks
-theorem cer_model_reads (k : KaniModelReads) {c : CerFull} {m : CeresSide}
+theorem cer_model_reads (k : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m : CeresSide}
     (hs : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true)
     (hrd : ceres_core.scan.reads c.mh = true) (hm : cerModel c = ok m) :
-    ∃ y L, ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ =
-      ok y ∧ line_of c.ppu = ok L ∧ ppu.display.objects.relation.ceres_read c.model L y = ok m := by
+    ∃ y x L q, ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ =
+      ok y ∧
+      ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)⟩ =
+        ok x ∧
+      line_of c.ppu = ok L ∧ ppu.display.objects.relation.ceres_read c.model L y = ok m ∧
+      modelPpu c = ok q ∧ ppu.display.glue.scan.search_x q = ok x ∧
+      ppu.display.objects.PpuCore.dma_hides_object_search q.core = ok false ∧
+      (c.model.read.val : Int) = (c.mh.val + 3) / 4 := by
+  obtain ⟨q, hq, hfq, hq1, hq2⟩ := modelPpu_frame kSG hs
+  have hid := frame_hides_not hfq
+  have hf0 := scan_at_frame hs
   simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd
   obtain ⟨hmod, hlo, hhi⟩ := hrd
   obtain ⟨i, hi, hiv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 4#i32) (by scalar_tac)
@@ -540,28 +657,31 @@ theorem cer_model_reads (k : KaniModelReads) {c : CerFull} {m : CeresSide}
     rw [hiv, Int.tmod_eq_emod_of_nonneg (by omega)]
     simp only [show ((1#i32 : I32)).val = 1 from rfl]
     omega
-  have h0 := k c.ppu c.model c.mh noInts
+  have h0 := k.1 c.ppu c.model c.mh noInts (seenDma c.ppu)
   unfold ppu.display.glue.scan.model_reads_oam at h0
-  simp only [hs, ↓reduceIte, bind_ok, hi, hi1, hone, bne_self_eq_false, Bool.false_eq_true] at h0
-  obtain ⟨i2, hi2, h0⟩ := bind_eq_ok h0
-  obtain ⟨i3, hi3, h0⟩ := bind_eq_ok h0
-  obtain ⟨i4, hi4, h0⟩ := bind_eq_ok h0
-  obtain ⟨i5, hi5, h0⟩ := bind_eq_ok h0
-  obtain ⟨y, hy, h0⟩ := bind_eq_ok h0
-  obtain ⟨line, hline, h0⟩ := bind_eq_ok h0
-  obtain ⟨p, hp, h0⟩ := bind_eq_ok h0
-  obtain ⟨pc, hpc, h0⟩ := bind_eq_ok h0
-  obtain ⟨i6, hi6, h0⟩ := bind_eq_ok h0
-  obtain ⟨i7, hi7, h0⟩ := bind_eq_ok h0
-  obtain ⟨i8, hi8, h0⟩ := bind_eq_ok h0
-  obtain ⟨rd, hrd', h0⟩ := bind_eq_ok h0
-  obtain ⟨after, haft, h0⟩ := bind_eq_ok h0
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
-  obtain ⟨⟨hry, hly⟩, htall⟩ := h0
-  have hL : after = line := by
-    obtain ⟨_, _⟩ := after
-    obtain ⟨_, _⟩ := line
-    simp_all
+  simp only [hs, frame_in_oam hf0, Bool.not_true, Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    bind_ok, hi, hi1, hone, bne_self_eq_false] at h0
+  have hP : (if c.mh ≤ 151#i32 then (do
+      let (_, dmg2, _) ← ppu.display.Ppu.unit_start c.ppu noInts
+      ok dmg2) else ok c.ppu) = ok q := by
+    unfold modelPpu at hq
+    by_cases h151 : c.mh.val ≤ 151
+    · have h151' : c.mh ≤ 151#i32 := by scalar_tac
+      simp only [h151, h151', ↓reduceIte] at hq ⊢
+      exact hq
+    · have h151' : ¬ c.mh ≤ 151#i32 := by scalar_tac
+      simp only [h151, h151', ↓reduceIte] at hq ⊢
+      exact hq
+  have hw : (seenDma c.ppu).phase = .Idle := (frame_ok_dma hf0).2.1
+  simp only [decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, not_true_eq_false,
+    decide_false] at h0
+  unbind h0 [put_dma_eq, putDma_seen, hP, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hid, hw,
+    memory.dma.DmaPhase.written]
+  obtain ⟨i2, hi2, i3, hi3, i4, hi4, i5, hi5, y, hy, i5x, hi5x, x, hx, line, hline, i6, hi6,
+    e, he, iy, hiy, ry, hry, ix, hix, rx, hrx, after, haft, r9, hr9, r10, hr10, hrd',
+    hly, htall, hrdx⟩ := h0
+  simp only [Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hrd' hly htall hrdx
+  obtain ⟨rfl, rfl⟩ := hrd'
   -- The byte's index, `(h + 3) / 4` four times.
   have v2 := ceres_core.mode3.i32_add_val hi2
   simp only [show ((3#i32 : I32)).val = 3 from rfl] at v2
@@ -579,45 +699,63 @@ theorem cer_model_reads (k : KaniModelReads) {c : CerFull} {m : CeresSide}
     (UScalar.mul_spec (x := i4) (y := 4#u8) (by scalar_tac))
   rw [hi5] at hz5
   obtain rfl := Result.ok_injective hz5
+  have h4 : (i4.val : Int) = (c.mh.val + 3) / 4 := by rw [hz4v, v3]
+  have hlt : 4 * ((c.mh.val + 3) / 4).toNat + 1 < 256 := by omega
+  simp only [show ((4#u8 : U8)).val = 4 from rfl] at hz5v
   have hidx : i5 = ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ := by
     apply UScalar.eq_of_val_eq
-    have h4 : (i4.val : Int) = (c.mh.val + 3) / 4 := by rw [hz4v, v3]
-    have hlt : 4 * ((c.mh.val + 3) / 4).toNat < 256 := by omega
-    simp only [show ((4#u8 : U8)).val = 4 from rfl] at hz5v
     rw [hz5v]
     show i4.val * 4 = (BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)).toNat
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    omega
+  have hidx1 : i5x = ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)⟩ := by
+    have := ceres_core.mode3.u8_add_val hi5x
+    apply UScalar.eq_of_val_eq
+    rw [this, hz5v]
+    show i4.val * 4 + 1 = (BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)).toNat
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
     omega
-  refine ⟨y, line, hidx ▸ hy, hline, ?_⟩
-  -- `cerModel`'s read is the claim's.
-  have hmd : ppu.display.glue.scan.model_dot p c.model c.mh =
-      ppu.display.objects.relation.ceres_read c.model line y := by
+  have hL : after = line := by
+    obtain ⟨_, _⟩ := after
+    obtain ⟨_, _⟩ := line
+    simp_all
+  subst hL
+  refine ⟨ry, rx, after, q, hidx ▸ hy, hidx1 ▸ hx, hline, ?_, hq, ?_, hid, ?_⟩
+  rotate_right
+  · rw [hi3] at hr10
+    obtain rfl := Result.ok_injective hr10
+    subst hrdx
+    simp only [lift, Result.ok.injEq] at hr9
+    rw [← v3, ← hr9]
+    rw [UScalar.hcast_val_eq]
+    have hr : c.model.read.val < 256 := c.model.read.hBounds
+    simp only [IScalarTy.numBits]
+    rw [Int.bmod_def]
+    split <;> omega
+  · -- `cerModel`'s read is the claim's.
+    have hmq : ppu.display.glue.scan.model_dot q c.model c.mh = ok m := by
+      unfold cerModel at hm
+      by_cases h151 : c.mh.val ≤ 151
+      · obtain ⟨i1', hu⟩ := hq1 h151
+        simpa [h151, hu] using hm
+      · rw [hq2 h151]
+        simpa [h151] using hm
+    rw [← hmq]
     unfold ppu.display.glue.scan.model_dot
     have h153 : c.mh ≤ 153#i32 := by scalar_tac
-    simp only [hi, hi1, hone, bind_ok, h153, decide_true, Bool.and_self, ↓reduceIte, hpc, hi6,
-      hi7, hi8, hrd', haft, hL, hry]
-  unfold cerModel at hm
-  by_cases h151 : c.mh.val ≤ 151
-  · simp only [h151, ↓reduceIte] at hm
-    have h151' : c.mh ≤ 151#i32 := by scalar_tac
-    simp only [h151', ↓reduceIte] at hp
-    obtain ⟨⟨r, p1, j1⟩, hu, hp⟩ := bind_eq_ok hp
-    obtain rfl := Result.ok_injective hp
-    simp only [hu, bind_ok] at hm
-    rw [← hm]
-    exact hmd.symm
-  · simp only [h151, ↓reduceIte] at hm
-    have h151' : ¬ (c.mh ≤ 151#i32) := by scalar_tac
-    simp only [h151', ↓reduceIte, Result.ok.injEq] at hp
-    subst hp
-    rw [← hm, hmd]
+    have hql : line_of q = ok after := haft
+    simp only [hi, hi1, hone, bind_ok, h153, decide_true, Bool.and_self, ↓reduceIte,
+      ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hiy, hry, hql, hid,
+      ceres_read_dma_false]
+  · unfold ppu.display.glue.scan.search_x
+    simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hix, hrx, bind_ok]
 
 /-- In the scan's relation, ceres's model's dot on the line's Ys is ceres's
 own: at the dots the model reads, it reads OAM's Y of the search's sprite
 (`cer_model_reads`), which the line's copy of OAM holds (`OamCopy`); at the
 others it reads nothing (`scan_yk_reads`). -/
 -- @assumes glue-memories-through-hooks
-theorem scan_model_eq (kMR : KaniModelReads) {n : NetLine} {c : CerFull} {t m}
+theorem scan_model_eq (kMR : KaniModelReads) (kSG : KaniScanGlue) {n : NetLine} {c : CerFull} {t m}
     (hr : RL .scan n c) (hm : cerModel c = ok m)
     (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs n) = ok ((), t)) :
     t = (m, nextHOr c.mh) := by
@@ -627,7 +765,7 @@ theorem scan_model_eq (kMR : KaniModelReads) {n : NetLine} {c : CerFull} {t m}
   have hrd := scan_yk_reads hr hm (fun e => ht (by
     rw [hc] at e
     exact (Prod.mk.inj (Result.ok_injective e)).2))
-  obtain ⟨hs, -, -, -, hL, -, hp, hox⟩ := hr
+  obtain ⟨hs, -, -, -, hL, -, ⟨hp, -⟩, hox⟩ := hr
   have hmh : n.h = c.mh := hs.1
   have hrd' := hrd
   simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd'
@@ -642,7 +780,7 @@ theorem scan_model_eq (kMR : KaniModelReads) {n : NetLine} {c : CerFull} {t m}
       unfold ppu.display.glue.scan.tail_from at h
       simpa using h
     · omega
-  obtain ⟨y, L, hy, hLl, hcr⟩ := cer_model_reads kMR hsa hrd hm
+  obtain ⟨y, -, L, -, hy, -, hLl, hcr, -⟩ := cer_model_reads kMR kSG hsa hrd hm
   have hk : ((c.mh.val + 3) / 4).toNat < 40 := by omega
   have hyx := hox.1.2 _ hk
   rw [hy, Result.ok.injEq] at hyx
@@ -663,6 +801,69 @@ theorem scan_model_eq (kMR : KaniModelReads) {n : NetLine} {c : CerFull} {t m}
   apply ht
   rw [← hc, nextHOr_of hh2 (by simp at hv2; omega)]
 
+/-- The ghost over a dot of the scan: off a read kept, the model's read
+none; at a read, the sprite read's X OAM's (`cer_model_reads`), which the
+ghost takes (`ghost_dot_read`), and the model's read one more. -/
+-- @assumes glue-memories-through-hooks
+theorem ghost_step (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m q p'}
+    (hr : -3 ≤ c.mh.val ∧ c.mh.val ≤ 161) (hg : GhostOam c.ppu c.model)
+    (hm : cerModel c = ok m) (hq : modelPpu c = ok q) (hmd : ppu.display.glue.scan.model_dot q c.model c.mh = ok m)
+    (hsa : ceres_core.scan.reads c.mh = true →
+      ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true)
+    (hok : OamKept c.ppu p')
+    (hstep : ∀ gx, ppu.display.glue.scan.ghost_at c.ppu c.model gx = ok true →
+      ∃ gx', ppu.display.glue.scan.ghost_dot q c.model gx c.mh = ok gx' ∧
+        ppu.display.glue.scan.ghost_at p' m gx' = ok true) :
+    GhostOam p' m := by
+  obtain ⟨gx, hga, hgo⟩ := hg
+  obtain ⟨gx', hd, hga'⟩ := hstep gx hga
+  refine ⟨gx', hga', ?_⟩
+  have hr' : -7 ≤ c.mh.val ∧ c.mh.val ≤ 161 := ⟨by omega, hr.2⟩
+  cases hrd : ceres_core.scan.reads c.mh
+  · rw [ghost_dot_no_read hr' hrd] at hd
+    obtain rfl := Result.ok_injective hd
+    obtain rfl := model_dot_no_read hr' hrd hmd
+    intro k hk h40
+    rw [hok]
+    exact hgo k hk h40
+  · obtain ⟨y, x, L, q', hy, hx, hL, hcr, hq', hsx, hid, hrv⟩ :=
+      cer_model_reads kMR kSG (hsa hrd) hrd hm
+    rw [hq] at hq'
+    obtain rfl := Result.ok_injective hq'
+    have hrd' := hrd
+    simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd'
+    have h40 : c.model.read.val < 40 := by omega
+    obtain ⟨g2, hd2, hg2⟩ := ghost_dot_read hr' hrd h40 hid hsx
+    rw [hd2] at hd
+    obtain rfl := Result.ok_injective hd
+    have hmr := ceres_read_read hcr
+    have hlen : gx.val.length = 40 := by simp
+    intro k hk hk40
+    rw [hok, hg2]
+    by_cases hke : k = c.model.read.val
+    · subst hke
+      have e : ((c.mh.val + 3) / 4).toNat = c.model.read.val := by omega
+      rw [e] at hx
+      rw [hx]
+      simp [hlen, h40]
+    · rw [hgo k (by omega) hk40]
+      simp [List.getElem?_set, Ne.symm hke]
+
+/-- The ghost at the scan's first read dot, `-3`: no sprite read yet
+(Kani's `glue_scan_ghost_starts`). -/
+theorem ghost_starts_at (kMR : KaniModelReads) {p : ppu.Ppu}
+    (hsa : ppu.display.glue.scan.scan_at p (modelStart p) (-3)#i32 = ok true) :
+    GhostOam p (modelStart p) := by
+  have h := kMR.2 p
+  unfold ppu.display.glue.scan.ghost_starts at h
+  rw [model_start_eq] at h
+  simp only [hsa, bind_ok, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref] at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  simp only [Bool.not_true, Bool.false_or, Result.ok.injEq] at h
+  subst h
+  refine ⟨_, hb, fun k hk _ => ?_⟩
+  simp [modelStart] at hk
+
 /-- `ScanInLine`'s `hC`, ceres's side: from the scan's relation, where
 ceres's model's dot on the netlist's Ys gives `t`, the line's dot draws
 nothing into a state `afterS` relates to it, or is the line's known
@@ -674,7 +875,7 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
     (hc : ceres_core.scan.cerScan (lineOr c.ppu) (c.model, c.mh) (scanYs n) = ok ((), t)) :
     KDot n c i j ∨ ∃ c', cerFullDot c j = ok (false, c') ∧ afterS c t c' := by
   have hr0 := hr
-  obtain ⟨hs, -, -, -, -, -, hp, -⟩ := hr
+  obtain ⟨hs, -, -, -, -, -, ⟨hp, hg⟩, -⟩ := hr
   have hmh : n.h = c.mh := hs.1
   have hrange := ceres_core.rest.scan_rel_range hs.rel
   have hodd := scan_rel_odd hs.rel
@@ -685,7 +886,7 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
   · -- The line's first dot: HBlank's glue, the search's first wait next.
     obtain ⟨p', ints', -, hmodel, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', he, -, htall,
       hlv⟩ := cer_scan_lead kH j (Or.inl h7) hb
-    obtain rfl := scan_model_eq kMR hr0 hmodel hc
+    obtain rfl := scan_model_eq kMR kSG hr0 hmodel hc
     have hf := hblank_facts hb
     have hst : c.ppu.pace.state ≠ .OamScanObject := fun e => by have := hf.2.2.1.2 e; omega
     have he0 : e = false := by
@@ -694,7 +895,8 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
       · have := hf.2.2.2.1 he; omega
     subst he0
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
-    refine Or.inr ⟨_, hdot, rfl, rfl, ?_, hok, ?_⟩
+    refine Or.inr ⟨_, hdot, rfl, rfl, ?_, hok, ?_, ?ghost⟩
+    case ghost => intro h; simp only at h; omega
     · rw [hL', hL, line_eq_of htall (by simpa using hlv)]
     · rcases hcase with ⟨hs', -⟩ | ⟨-, hb'⟩
       · exact absurd hs' hst
@@ -704,7 +906,7 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
   · -- The search's first wait: HBlank's glue, the scan's first read next.
     obtain ⟨p', ints', -, hmodel, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', he, -, htall,
       hlv⟩ := cer_scan_lead kH j (Or.inr h5) hb
-    obtain rfl := scan_model_eq kMR hr0 hmodel hc
+    obtain rfl := scan_model_eq kMR kSG hr0 hmodel hc
     have hf := hblank_facts hb
     have hst : c.ppu.pace.state = .OamScanObject := hf.2.2.1.1 htm
     have he0 : e = false := by
@@ -713,7 +915,14 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
       · have := hf.2.2.2.1 he; omega
     subst he0
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
-    refine Or.inr ⟨_, hdot, rfl, rfl, ?_, hok, ?_⟩
+    refine Or.inr ⟨_, hdot, rfl, rfl, ?_, hok, ?_, ?ghost⟩
+    case ghost =>
+      intro _
+      rcases hcase with ⟨-, hsa⟩ | ⟨hs', -⟩
+      · simp only
+        rw [hmd, ← modelStart_latch hlat]
+        exact ghost_starts_at kMR hsa
+      · exact absurd hst hs'
     · rw [hL', hL, line_eq_of htall (by simpa using hlv)]
     · rcases hcase with ⟨-, hsa⟩ | ⟨hs', -⟩
       · have e3 : nextHOr c.mh = (-3)#i32 := IScalar.eq_of_val_eq (by rw [hn, h5]; rfl)
@@ -723,20 +932,41 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
         exact hsa
       · exact absurd hst hs'
   · -- The scan's reads.
-    obtain ⟨m, p', ints', hmodel, -, hdot, hsa', hl', hok', -⟩ := cer_scan_mid kSG j ⟨hlo, hhi⟩ hsa
-    obtain rfl := scan_model_eq kMR hr0 hmodel hc
+    obtain ⟨m, p', ints', hmodel, -, hdot, hsa', hl', hok', p1, i1, hu, hmd1, -, -, hgst⟩ :=
+      cer_scan_mid kSG j ⟨hlo, hhi⟩ hsa
+    obtain rfl := scan_model_eq kMR kSG hr0 hmodel hc
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
-    refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_⟩
+    refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_, ?ghost⟩
+    case ghost =>
+      intro _
+      have hq : modelPpu c = ok p1 := by
+        unfold modelPpu
+        simp [show c.mh.val ≤ 151 by omega, hu]
+      exact ghost_step kMR kSG ⟨hlo, by omega⟩ (hg hlo) hmodel hq hmd1 (fun _ => hsa) hok' hgst
     by_cases h151 : c.mh.val ≤ 149
     · exact Or.inr (Or.inr (Or.inl ⟨by simp only; omega, by simp only; omega, hsa'⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp only; omega, by simp only; omega,
         tail_from_153 (by simp only; omega) hsa'⟩)))
   · -- The scan's tail.
-    obtain ⟨m, p', ints', hmodel, -, -, hdot, hcase, hl', hok'⟩ :=
+    obtain ⟨m, p', ints', hmodel, hmd, -, hdot, hcase, hl', hok', hgst⟩ :=
       cer_scan_tail kST j ⟨hlo, hhi⟩ htf
-    obtain rfl := scan_model_eq kMR hr0 hmodel hc
+    obtain rfl := scan_model_eq kMR kSG hr0 hmodel hc
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
-    refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_⟩
+    refine Or.inr ⟨_, hdot, rfl, rfl, hl', hok', ?_, ?ghost⟩
+    case ghost =>
+      intro _
+      have hq : modelPpu c = ok c.ppu := by
+        unfold modelPpu
+        simp [show ¬ c.mh.val ≤ 151 by omega]
+      refine ghost_step kMR kSG ⟨by omega, hhi⟩ (hg (by omega)) hmodel hq hmd (fun hrd => ?_) hok'
+        hgst
+      have h153 : c.mh.val = 153 := by
+        simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd
+        omega
+      have e : c.mh = 153#i32 := IScalar.eq_of_val_eq (by simp; omega)
+      rw [e] at htf ⊢
+      unfold ppu.display.glue.scan.tail_from at htf
+      simpa using htf
     rcases hcase with ⟨h161e, hm3⟩ | ⟨h161, hta⟩
     · have h161 : c.mh.val = 161 := by rw [h161e]; rfl
       obtain ⟨l, hl, -⟩ := mode3_start_inv hm3
@@ -761,7 +991,7 @@ def StartMap : Prop :=
     (∃ q', ppu.display.background.relation.pipeline.before_start p = ok q' ∧
       ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p q' = ok true) →
     StoreAt oamX s p o → mode3_start_at q t.1 = ok true → loop_of q = ok l → OamXs q oamX →
-    Starting p l
+    GhostOam q t.1 → Starting p l
 
 /-- `ScanInLine`'s `hEnd`: once the scan's last edge has run, the line is
 at mode 3's start. -/
@@ -774,7 +1004,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
     (hst : StoreAt n.oamX s p o) :
     RL .start (setOdd (setPipe (setScanSide n s) p) o) c' := by
   obtain ⟨hl, hly, -, hox⟩ := hf
-  obtain ⟨hmod, hmh, hl', hok, hp'⟩ := ha
+  obtain ⟨hmod, hmh, hl', hok, hp', hg'⟩ := ha
   have hst2 : s.2 = t.2 := he.1
   have h163 : s.2.val = 163 := he.2.1
   have hc163 : c'.mh.val = 163 := by rw [hmh, ← hst2]; exact h163
@@ -800,7 +1030,8 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
   have hox' := hox.kept hok
   obtain ⟨hp, hpv, hsa⟩ := hst
   have hsc := store_at_scanned hsa (by omega)
-  refine ⟨hStart n.line s t p o n.oamX c'.ppu c'.loop he hbs ⟨hp, hpv, hsa⟩ (hmod ▸ hm3) hlp hox'.1.1,
+  refine ⟨hStart n.line s t p o n.oamX c'.ppu c'.loop he hbs ⟨hp, hpv, hsa⟩ (hmod ▸ hm3) hlp hox'.1.1
+    (hmod ▸ hg' (by omega)),
     ⟨⟨hse, by simp only [fedOf, setOdd, setPipe, setScanSide]; omega,
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega,
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega⟩,
@@ -1470,7 +1701,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
   have hlyu : line.ly < 144#u8 := by scalar_tac
   refine ⟨?_, ⟨⟨(-8)#i32, by simp [scanSide], ?_⟩, hlyu⟩,
     ceres_core.rest.rest_pipe_at hrr (by simp [scanSide]), store_start kS hn _ _ _ (by simp),
-    ⟨hL, hlyu, Or.inl ⟨by simp, hb, ht, rfl⟩, hox⟩⟩
+    ⟨hL, hlyu, ⟨Or.inl ⟨by simp, hb, ht, rfl⟩, fun h => by simp at h⟩, hox⟩⟩
   · simp only [scanSide]
     exact ceres_core.scan.scan_starts_pinned oamY hcount hlyu hn (modelStart_end p')
       (by simp)

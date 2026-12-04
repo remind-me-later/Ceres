@@ -696,7 +696,7 @@ theorem mode3_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
 states, to its last dot (`161`): the writes the line leaves out. -/
 theorem scan_write_state {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hE : n.h.val % 8 = 1) :
     c.mh.val ≤ 161 ∧ scanState c.ppu.pace.state = true := by
-  obtain ⟨hs, -, -, -, -, -, hp, -⟩ := hr
+  obtain ⟨hs, -, -, -, -, -, ⟨hp, -⟩, -⟩ := hr
   have hmh : n.h = c.mh := hs.1
   rw [hmh] at hE
   rcases hp with ⟨h7, hb, hclk, -⟩ | ⟨h5, -⟩ | ⟨-, hhi, hsa⟩ | ⟨-, hhi, htf⟩ | ⟨h163, -⟩

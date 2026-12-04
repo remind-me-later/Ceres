@@ -27176,6 +27176,16 @@ def ppu.display.glue.dma.from_vram
   let i ← lift (dma.src &&& 57344#u16)
   ok (copying && (i = memory.VRAM_START))
 
+/-- [ceres_core::ppu::display::glue::dma::in_oam]:
+    Source: 'ceres-core/src/ppu/display/glue/dma.rs', lines 114:0-119:1 -/
+def ppu.display.glue.dma.in_oam
+  (dma : ppu.display.glue.dma.DmaSeen) : Result Bool := do
+  match dma.phase with
+  | memory.dma.DmaPhase.Idle => ok true
+  | memory.dma.DmaPhase.StartUp => ok true
+  | memory.dma.DmaPhase.Copy next => ok (next < 160#u8)
+  | memory.dma.DmaPhase.Last => ok true
+
 /-- [ceres_core::ppu::display::glue::hblank::LINE_H]
     Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 62:0-62:36 -/
 @[global_simps, irreducible]
@@ -27265,7 +27275,7 @@ def ppu.display.timing.LcdTiming.sound
     ppu.display.LAST_LINE))
 
 /-- [ceres_core::ppu::display::glue::scan::ended_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 107:0-126:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 115:0-134:1 -/
 def ppu.display.glue.scan.ended_ready (dmg : ppu.Ppu) : Result Bool := do
   let i ← ppu.display.pos (-16)#i8
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -27284,7 +27294,7 @@ def ppu.display.glue.scan.ended_ready (dmg : ppu.Ppu) : Result Bool := do
     ppu.display.background.relation.LAST_WX))) && b)
 
 /-- [ceres_core::ppu::display::glue::scan::line_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 99:0-101:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 107:0-109:1 -/
 def ppu.display.glue.scan.line_ready (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.scan.ended_ready dmg
   ok ((b && (¬ dmg.pace.bg.insert_blank)) && (¬
@@ -27457,7 +27467,7 @@ def ppu.display.glue.oam_locks_at (dmg : ppu.Ppu) : Result Bool := do
     write)) && (dmg.pace.objs.index <= 40#u8)) && (i = i1))
 
 /-- [ceres_core::ppu::display::glue::scan::frame_ok]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 138:0-152:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 146:0-160:1 -/
 def ppu.display.glue.scan.frame_ok (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
@@ -27483,7 +27493,7 @@ def ppu.display.glue.scan.frame_ok (dmg : ppu.Ppu) : Result Bool := do
     (¬ pc1.d.bus.hdma_in_progress)) && b4) && b5)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 130:0-132:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 138:0-140:1 -/
 def ppu.display.glue.scan.scan_frame (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.scan.frame_ok dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -32198,7 +32208,7 @@ def ppu.display.Ppu.run_display
   ok (self3, ints2)
 
 /-- [ceres_core::ppu::display::glue::scan::unpack]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 157:0-162:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 165:0-170:1 -/
 def ppu.display.glue.scan.unpack
   (sprite : Option Std.U8) : Result (Bool × Std.U8) := do
   match sprite with
@@ -32206,12 +32216,12 @@ def ppu.display.glue.scan.unpack
   | some index => ok (true, index)
 
 /-- [ceres_core::ppu::display::glue::scan::MAX_OBJECTS]
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 72:0-72:30 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 80:0-80:30 -/
 @[global_simps, irreducible]
 def ppu.display.glue.scan.MAX_OBJECTS : Std.Usize := 10#usize
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 1:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 181:12-186:13 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 190:12-195:13 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop0_loop0.body
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -32231,7 +32241,7 @@ def ppu.display.glue.scan.entries_match_loop0_loop0.body
   else ok (done held)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 1:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 181:12-186:13 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 190:12-195:13 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop0_loop0
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -32244,7 +32254,7 @@ def ppu.display.glue.scan.entries_match_loop0_loop0
     (held, j)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 174:4-190:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 183:4-199:5 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop0.body
   (a : Array (Option Std.U8) 10#usize) (i : Std.Usize) (i1 : Std.Usize)
@@ -32271,7 +32281,7 @@ def ppu.display.glue.scan.entries_match_loop0.body
   else ok (done (ok1, last))
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 174:4-190:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 183:4-199:5 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop0
   (a : Array (Option Std.U8) 10#usize) (i : Std.Usize) (i1 : Std.Usize)
@@ -32285,93 +32295,47 @@ def ppu.display.glue.scan.entries_match_loop0
     (ok1, last, k)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 2:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 194:4-210:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 203:4-213:5 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop1.body
-  (s : ppu.display.state.State) (i : Std.I32) (i1 : Std.I32)
-  (b : ppu.display.background.Background) (i2 : Std.Usize) (i3 : Std.Usize)
-  (a : Array ppu.display.objects.Entry 10#usize) (i4 : Std.U8) (i5 : Std.U8)
-  (o : Option ppu.display.objects.SizeChange) (b1 : Bool) (b2 : Bool)
-  (w : ppu.display.window.Window) (pc : ppu.PpuCore) (i6 : Std.Usize)
-  (a1 : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
+  (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
   («at» : Std.Usize) :
   Result (ControlFlow (Bool × Std.Usize) Bool)
   := do
   if «at» < ppu.display.glue.scan.MAX_OBJECTS
   then
     let ok2 ←
-      if «at» < i6
+      if «at» < i
       then
         do
-        let e ← Array.index_usize a1 «at»
-        let ok3 ←
-          if e.index < ppu.oam.Oam.OBJECTS
-          then
-            do
-            let i7 ← lift (core.convert.num.FromU16U8.from e.index)
-            let base ← i7 * ppu.oam.Oam.ENTRY_SIZE
-            let pc1 ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
-                {
-                  pace :=
-                    {
-                      state := s,
-                      wait := i,
-                      cfl := i1,
-                      bg := b,
-                      objs :=
-                        {
-                          count := i2,
-                          found := i3,
-                          entries := a,
-                          index := i4,
-                          accessed_oam_row := i5,
-                          size_change := o
-                        },
-                      fetching_object := b1,
-                      object_fetch_aborted := b2,
-                      window := w
-                    },
-                  core := pc
-                }
-            let i8 ← base + ppu.oam.Oam.ENTRY_X
-            let i9 ← ppu.display.objects.PpuCore.oam_read pc1 i8
-            let i10 ← base + ppu.oam.Oam.ENTRY_Y
-            let i11 ← ppu.display.objects.PpuCore.oam_read pc1 i10
-            ok (ok1 && ((e.x = i9) && (e.y = i11)))
-          else ok false
-        let i7 ← «at» + 1#usize
-        if i7 < i6
+        let e ← Array.index_usize a «at»
+        let i1 ← «at» + 1#usize
+        if i1 < i
         then
-          let next ← Array.index_usize a1 i7
-          ok (ok3 && ((e.x > next.x) || ((e.x = next.x) && (e.index >
-            next.index))))
-        else ok ok3
+          let next ← Array.index_usize a i1
+          ok ((ok1 && (e.index < ppu.oam.Oam.OBJECTS)) && ((e.x > next.x) ||
+            ((e.x = next.x) && (e.index > next.index))))
+        else ok (ok1 && (e.index < ppu.oam.Oam.OBJECTS))
       else ok ok1
     let at1 ← «at» + 1#usize
     ok (cont (ok2, at1))
   else ok (done ok1)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 2:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 194:4-210:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 203:4-213:5 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop1
-  (s : ppu.display.state.State) (i : Std.I32) (i1 : Std.I32)
-  (b : ppu.display.background.Background) (i2 : Std.Usize) (i3 : Std.Usize)
-  (a : Array ppu.display.objects.Entry 10#usize) (i4 : Std.U8) (i5 : Std.U8)
-  (o : Option ppu.display.objects.SizeChange) (b1 : Bool) (b2 : Bool)
-  (w : ppu.display.window.Window) (pc : ppu.PpuCore) (i6 : Std.Usize)
-  (a1 : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
+  (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
   («at» : Std.Usize) :
   Result Bool
   := do
   loop
-    (fun (ok2, at1) => ppu.display.glue.scan.entries_match_loop1.body s i i1 b
-      i2 i3 a i4 i5 o b1 b2 w pc i6 a1 ok2 at1)
+    (fun (ok2, at1) => ppu.display.glue.scan.entries_match_loop1.body i a ok2
+      at1)
     (ok1, «at»)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 169:0-212:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 178:0-215:1 -/
 def ppu.display.glue.scan.entries_match
   (dmg : ppu.Ppu) (model : ppu.display.objects.relation.CeresSide) :
   Result Bool
@@ -32382,15 +32346,11 @@ def ppu.display.glue.scan.entries_match
       ppu.display.glue.scan.MAX_OBJECTS) && (dmg.pace.objs.count =
       model.found)) (-1)#i32 0#usize
   let i ← lift (UScalar.hcast .I32 model.read)
-  ppu.display.glue.scan.entries_match_loop1 dmg.pace.state dmg.pace.wait
-    dmg.pace.cfl dmg.pace.bg dmg.pace.objs.count dmg.pace.objs.found
-    dmg.pace.objs.entries dmg.pace.objs.index dmg.pace.objs.accessed_oam_row
-    dmg.pace.objs.size_change dmg.pace.fetching_object
-    dmg.pace.object_fetch_aborted dmg.pace.window dmg.core dmg.pace.objs.count
+  ppu.display.glue.scan.entries_match_loop1 dmg.pace.objs.count
     dmg.pace.objs.entries (ok1 && (last < i)) 0#usize
 
 /-- [ceres_core::ppu::display::glue::scan::scan_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 216:0-242:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 269:0-295:1 -/
 def ppu.display.glue.scan.scan_pace
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -32530,7 +32490,7 @@ def ppu.display.glue.scan.scan_pace
       b1)
 
 /-- [ceres_core::ppu::display::glue::scan::timing_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 86:0-93:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 94:0-101:1 -/
 def ppu.display.glue.scan.timing_at
   (dmg : ppu.Ppu) (h : Std.I32) : Result Bool := do
   if (h < (-8)#i32) || (h > 163#i32)
@@ -32545,7 +32505,7 @@ def ppu.display.glue.scan.timing_at
     ok (pc.d.line_clock_valid && (cp.half_dot = i3))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 245:0-250:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 298:0-303:1 -/
 def ppu.display.glue.scan.scan_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -32584,7 +32544,7 @@ def ppu.display.glue.oam_byte
   ppu.oam.Oam.read o i1
 
 /-- [ceres_core::ppu::display::glue::scan::line_of]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 75:0-80:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 83:0-88:1 -/
 def ppu.display.glue.scan.line_of
   (dmg : ppu.Ppu) : Result ppu.display.objects.relation.Line := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -35851,16 +35811,122 @@ def ppu.display.glue.oam.write_keeps
     else ok true
   else ok true
 
+/-- [ceres_core::ppu::display::glue::scan::read_before]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 219:0-221:1 -/
+def ppu.display.glue.scan.read_before (read : Std.U8) : Result Std.U8 := do
+  if read = 0#u8
+  then ok 39#u8
+  else read - 1#u8
+
+/-- [ceres_core::ppu::display::objects::relation::x_of]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 950:0-952:1 -/
+def ppu.display.objects.relation.x_of
+  (oam_x : Array Std.U8 40#usize) (k : Std.U8) : Result Std.U8 := do
+  if k < 40#u8
+  then let i ← lift (UScalar.cast .Usize k)
+       Array.index_usize oam_x i
+  else ok 0#u8
+
+/-- [ceres_core::ppu::display::glue::scan::ghost_at]: loop body 0:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 234:4-240:5 -/
+@[rust_loop_body]
+def ppu.display.glue.scan.ghost_at_loop.body
+  (gx : Array Std.U8 40#usize) (i : Std.Usize)
+  (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
+  («at» : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if «at» < ppu.display.glue.scan.MAX_OBJECTS
+  then
+    let ok2 ←
+      if «at» < i
+      then
+        do
+        let e ← Array.index_usize a «at»
+        let i1 ← ppu.display.objects.relation.x_of gx e.index
+        ok (ok1 && ((e.index < ppu.oam.Oam.OBJECTS) && (e.x = i1)))
+      else ok ok1
+    let at1 ← «at» + 1#usize
+    ok (cont (ok2, at1))
+  else ok (done ok1)
+
+/-- [ceres_core::ppu::display::glue::scan::ghost_at]: loop 0:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 234:4-240:5 -/
+@[rust_loop]
+def ppu.display.glue.scan.ghost_at_loop
+  (gx : Array Std.U8 40#usize) (i : Std.Usize)
+  (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
+  («at» : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (ok2, at1) => ppu.display.glue.scan.ghost_at_loop.body gx i a ok2 at1)
+    (ok1, «at»)
+
+/-- [ceres_core::ppu::display::glue::scan::ghost_at]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 227:0-242:1 -/
+def ppu.display.glue.scan.ghost_at
+  (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide)
+  (gx : Array Std.U8 40#usize) :
+  Result Bool
+  := do
+  if (c.read > ppu.oam.Oam.OBJECTS) || (dmg.pace.objs.count >
+    ppu.display.glue.scan.MAX_OBJECTS)
+  then ok false
+  else
+    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+    let i ← ppu.display.glue.scan.read_before c.read
+    let i1 ← lift (UScalar.cast .Usize i)
+    let i2 ← Array.index_usize gx i1
+    ppu.display.glue.scan.ghost_at_loop gx dmg.pace.objs.count
+      dmg.pace.objs.entries (pc.d.oam_latches.x = i2) 0#usize
+
+/-- [ceres_core::ppu::display::glue::scan::search_x]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 263:0-265:1 -/
+def ppu.display.glue.scan.search_x (dmg : ppu.Ppu) : Result Std.U8 := do
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let i ← lift (core.convert.num.FromU16U8.from dmg.pace.objs.index)
+  let i1 ← i * ppu.oam.Oam.ENTRY_SIZE
+  let i2 ← i1 + ppu.oam.Oam.ENTRY_X
+  ppu.display.objects.PpuCore.oam_read pc i2
+
+/-- [ceres_core::ppu::display::glue::scan::ghost_dot]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 248:0-259:1 -/
+def ppu.display.glue.scan.ghost_dot
+  (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide)
+  (gx : Array Std.U8 40#usize) (h : Std.I32) :
+  Result (Array Std.U8 40#usize)
+  := do
+  let i ← h + 4#i32
+  let i1 ← i % 4#i32
+  if ((i1 = 1#i32) && (h <= 153#i32)) && (c.read < ppu.oam.Oam.OBJECTS)
+  then
+    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+    let b ← ppu.display.objects.PpuCore.dma_hides_object_search pc
+    let x ←
+      if b
+      then
+        do
+        let i2 ← ppu.display.glue.scan.read_before c.read
+        let i3 ← lift (UScalar.cast .Usize i2)
+        Array.index_usize gx i3
+      else ppu.display.glue.scan.search_x dmg
+    let i2 ← lift (UScalar.cast .Usize c.read)
+    Array.update gx i2 x
+  else ok gx
+
 /-- [ceres_core::ppu::display::glue::scan::model_reads_oam]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 262:0-279:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 319:0-355:1 -/
 def ppu.display.glue.scan.model_reads_oam
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
-  (ints : interrupts.Interrupts) :
+  (ints : interrupts.Interrupts) (dma : ppu.display.glue.dma.DmaSeen) :
   Result Bool
   := do
   let b ← ppu.display.glue.scan.scan_at dmg c h
-  if b
-  then
+  let b1 ← ppu.display.glue.dma.in_oam dma
+  if (¬ b) || (¬ b1)
+  then ok true
+  else
     let i ← h + 4#i32
     let i1 ← i % 4#i32
     if i1 != 1#i32
@@ -35869,27 +35935,40 @@ def ppu.display.glue.scan.model_reads_oam
       let i2 ← h + 3#i32
       let i3 ← i2 / 4#i32
       let i4 ← lift (IScalar.hcast .U8 i3)
-      let i5 ← i4 * 4#u8
-      let y ← ppu.display.glue.oam_byte dmg i5
+      let base ← i4 * 4#u8
+      let oam_y ← ppu.display.glue.oam_byte dmg base
+      let i5 ← base + 1#u8
+      let oam_x ← ppu.display.glue.oam_byte dmg i5
       let line ← ppu.display.glue.scan.line_of dmg
+      let dmg1 ← ppu.display.glue.dma.put_dma dmg dma
       let p ←
         if h <= 151#i32
         then
           do
-          let (_, dmg1, _) ← ppu.display.Ppu.unit_start dmg ints
-          ok dmg1
-        else ok dmg
+          let (_, dmg2, _) ← ppu.display.Ppu.unit_start dmg1 ints
+          ok dmg2
+        else ok dmg1
       let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref p
+      let hidden ← ppu.display.objects.PpuCore.dma_hides_object_search pc
+      let o ← memory.dma.DmaPhase.written dma.phase
+      let written ← match o with
+                      | none => ok false
+                      | some _ => ok true
       let i6 ← lift (core.convert.num.FromU16U8.from p.pace.objs.index)
-      let i7 ← i6 * ppu.oam.Oam.ENTRY_SIZE
-      let i8 ← i7 + ppu.oam.Oam.ENTRY_Y
-      let read ← ppu.display.objects.PpuCore.oam_read pc i8
+      let entry ← i6 * ppu.oam.Oam.ENTRY_SIZE
+      let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref p
+      let i7 ← entry + ppu.oam.Oam.ENTRY_Y
+      let read_y ← ppu.display.objects.PpuCore.oam_read pc1 i7
+      let i8 ← entry + ppu.oam.Oam.ENTRY_X
+      let read_x ← ppu.display.objects.PpuCore.oam_read pc1 i8
       let after ← ppu.display.glue.scan.line_of p
-      ok (((read = y) && (after.ly = line.ly)) && (after.tall = line.tall))
-  else ok true
+      let i9 ← lift (UScalar.hcast .I32 c.read)
+      let i10 ← i2 / 4#i32
+      ok (((((hidden || written) || ((read_y = oam_y) && (read_x = oam_x))) &&
+        (after.ly = line.ly)) && (after.tall = line.tall)) && (i9 = i10))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_start_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 283:0-285:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 359:0-361:1 -/
 def ppu.display.glue.scan.scan_start_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -35898,7 +35977,7 @@ def ppu.display.glue.scan.scan_start_from
   ok (b && (h <= 151#i32))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 305:0-313:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 394:0-402:1 -/
 def ppu.display.glue.scan.scan_machine_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -35917,20 +35996,28 @@ def ppu.display.glue.scan.scan_machine_from
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::scan_start_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 289:0-302:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 369:0-391:1 -/
 def ppu.display.glue.scan.scan_start_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
-  (ints : interrupts.Interrupts) (k : Std.U8) :
+  (ints : interrupts.Interrupts) (k : Std.U8)
+  (dma : ppu.display.glue.dma.DmaSeen) (gx : Array Std.U8 40#usize) :
   Result (Bool × ppu.Ppu)
   := do
   let was ← ppu.display.glue.kept_of dmg k
-  let (runs, dmg1, _) ← ppu.display.Ppu.unit_start dmg ints
-  let b ← ppu.display.glue.scan.scan_machine_from dmg1 c h
-  let b1 ← ppu.display.glue.keeps dmg1 was k
-  ok ((runs && b) && b1, dmg1)
+  let ghost ← ppu.display.glue.scan.ghost_at dmg c gx
+  let held ← ppu.display.glue.dma.seen_dma dmg
+  let dmg1 ← ppu.display.glue.dma.put_dma dmg dma
+  let (runs, dmg2, _) ← ppu.display.Ppu.unit_start dmg1 ints
+  let ds ← ppu.display.glue.dma.seen_dma dmg2
+  let left ← ppu.display.glue.dma.same_dma ds dma
+  let dmg3 ← ppu.display.glue.dma.put_dma dmg2 held
+  let b ← ppu.display.glue.scan.scan_machine_from dmg3 c h
+  let b1 ← ppu.display.glue.keeps dmg3 was k
+  let b2 ← ppu.display.glue.scan.ghost_at dmg3 c gx
+  ok ((((runs && b) && b1) && left) && ((¬ ghost) || b2), dmg3)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 345:0-353:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 450:0-458:1 -/
 def ppu.display.glue.scan.scan_rest_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32) :
   Result Bool
@@ -35948,15 +36035,18 @@ def ppu.display.glue.scan.scan_rest_from
       ok ((b1 && b2) && pc.d.half_dot)
     else ok false
 
-/-- [ceres_core::ppu::display::objects::relation::ceres_read]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 144:0-151:1 -/
-def ppu.display.objects.relation.ceres_read
+/-- [ceres_core::ppu::display::objects::relation::ceres_read_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 318:0-326:1 -/
+def ppu.display.objects.relation.ceres_read_dma
   (ceres : ppu.display.objects.relation.CeresSide)
-  (line : ppu.display.objects.relation.Line) (y : Std.U8) :
+  (line : ppu.display.objects.relation.Line) (y : Std.U8) (hidden : Bool) :
   Result ppu.display.objects.relation.CeresSide
   := do
+  let read ← if hidden
+               then ok none
+               else ok (some (y, 0#u8))
   let ((seen, _), ol) ←
-    ppu.display.objects.OamLatches.latch ceres.latches (some (y, 0#u8))
+    ppu.display.objects.OamLatches.latch ceres.latches read
   let b ← ppu.display.objects.on_line seen line.ly line.tall
   let (a, i) ←
     if b && (ceres.found < ppu.display.objects.MAX_OBJECTS_PER_LINE)
@@ -35970,7 +36060,7 @@ def ppu.display.objects.relation.ceres_read
   ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::glue::scan::model_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 334:0-341:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 439:0-446:1 -/
 def ppu.display.glue.scan.model_dot
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result ppu.display.objects.relation.CeresSide
@@ -35985,41 +36075,65 @@ def ppu.display.glue.scan.model_dot
     let i4 ← i3 + ppu.oam.Oam.ENTRY_Y
     let y ← ppu.display.objects.PpuCore.oam_read pc i4
     let l ← ppu.display.glue.scan.line_of dmg
-    ppu.display.objects.relation.ceres_read c l y
+    let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+    let b ← ppu.display.objects.PpuCore.dma_hides_object_search pc1
+    ppu.display.objects.relation.ceres_read_dma c l y b
   else ok c
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 318:0-330:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 407:0-434:1 -/
 def ppu.display.glue.scan.scan_machine_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
-  (ints : interrupts.Interrupts) (k : Std.U8) :
-  Result (Bool × ppu.Ppu × ppu.display.objects.relation.CeresSide)
+  (ints : interrupts.Interrupts) (k : Std.U8)
+  (dma : ppu.display.glue.dma.DmaSeen) (gx : Array Std.U8 40#usize) :
+  Result (Bool × ppu.Ppu × ppu.display.objects.relation.CeresSide × (Array
+    Std.U8 40#usize))
   := do
-  let was ← ppu.display.glue.kept_of dmg k
-  let c1 ← ppu.display.glue.scan.model_dot dmg c h
-  let (dmg1, _) ← ppu.display.state.Ppu.step_state_machine dmg ints
-  let i ← h + 2#i32
-  let b ← ppu.display.glue.scan.scan_rest_from dmg1 c1 i
-  let b1 ← ppu.display.glue.keeps dmg1 was k
-  ok (b && b1, dmg1, c1)
+  let b ← ppu.display.glue.dma.in_oam dma
+  if b
+  then
+    let was ← ppu.display.glue.kept_of dmg k
+    let ghost ← ppu.display.glue.scan.ghost_at dmg c gx
+    let held ← ppu.display.glue.dma.seen_dma dmg
+    let dmg1 ← ppu.display.glue.dma.put_dma dmg dma
+    let gx1 ← ppu.display.glue.scan.ghost_dot dmg1 c gx h
+    let c1 ← ppu.display.glue.scan.model_dot dmg1 c h
+    let (dmg2, _) ← ppu.display.state.Ppu.step_state_machine dmg1 ints
+    let ds ← ppu.display.glue.dma.seen_dma dmg2
+    let left ← ppu.display.glue.dma.same_dma ds dma
+    let dmg3 ← ppu.display.glue.dma.put_dma dmg2 held
+    let i ← h + 2#i32
+    let b1 ← ppu.display.glue.scan.scan_rest_from dmg3 c1 i
+    let b2 ← ppu.display.glue.keeps dmg3 was k
+    let b3 ← ppu.display.glue.scan.ghost_at dmg3 c1 gx1
+    ok (((b1 && b2) && left) && ((¬ ghost) || b3), dmg3, c1, gx1)
+  else ok (true, dmg, c, gx)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 357:0-369:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 462:0-486:1 -/
 def ppu.display.glue.scan.scan_rest_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32)
-  (ints : interrupts.Interrupts) (k : Std.U8) :
+  (ints : interrupts.Interrupts) (k : Std.U8)
+  (dma : ppu.display.glue.dma.DmaSeen) (gx : Array Std.U8 40#usize) :
   Result (Bool × ppu.Ppu)
   := do
   let was ← ppu.display.glue.kept_of dmg k
-  let dmg1 ← ppu.display.Ppu.unit_end dmg
-  let (runs, dmg2, _) ← ppu.display.Ppu.unit_start dmg1 ints
-  let dmg3 ← ppu.display.Ppu.unit_end dmg2
-  let b ← ppu.display.glue.scan.scan_at dmg3 c h2
-  let b1 ← ppu.display.glue.keeps dmg3 was k
-  ok (((¬ runs) && b) && b1, dmg3)
+  let ghost ← ppu.display.glue.scan.ghost_at dmg c gx
+  let held ← ppu.display.glue.dma.seen_dma dmg
+  let dmg1 ← ppu.display.glue.dma.put_dma dmg dma
+  let dmg2 ← ppu.display.Ppu.unit_end dmg1
+  let (runs, dmg3, _) ← ppu.display.Ppu.unit_start dmg2 ints
+  let dmg4 ← ppu.display.Ppu.unit_end dmg3
+  let ds ← ppu.display.glue.dma.seen_dma dmg4
+  let left ← ppu.display.glue.dma.same_dma ds dma
+  let dmg5 ← ppu.display.glue.dma.put_dma dmg4 held
+  let b ← ppu.display.glue.scan.scan_at dmg5 c h2
+  let b1 ← ppu.display.glue.keeps dmg5 was k
+  let b2 ← ppu.display.glue.scan.ghost_at dmg5 c gx
+  ok (((((¬ runs) && b) && b1) && left) && ((¬ ghost) || b2), dmg5)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 375:0-403:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 492:0-520:1 -/
 def ppu.display.glue.scan.tail_pace
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -36142,7 +36256,7 @@ def ppu.display.glue.scan.tail_pace
     (pc.d.oam_latches.y = c.latches.y)) && no_size_change) && b)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 406:0-414:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 523:0-531:1 -/
 def ppu.display.glue.scan.tail_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -36160,7 +36274,7 @@ def ppu.display.glue.scan.tail_at
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::mode3_start_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 419:0-424:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 536:0-541:1 -/
 def ppu.display.glue.scan.mode3_start_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) :
   Result Bool
@@ -36175,7 +36289,7 @@ def ppu.display.glue.scan.mode3_start_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 428:0-434:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 545:0-551:1 -/
 def ppu.display.glue.scan.tail_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -36187,24 +36301,48 @@ def ppu.display.glue.scan.tail_from
        else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 439:0-456:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 558:0-588:1 -/
 def ppu.display.glue.scan.tail_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
-  (ints : interrupts.Interrupts) (k : Std.U8) :
-  Result (Bool × ppu.Ppu × ppu.display.objects.relation.CeresSide)
+  (ints : interrupts.Interrupts) (k : Std.U8)
+  (dma : ppu.display.glue.dma.DmaSeen) (gx : Array Std.U8 40#usize) :
+  Result (Bool × ppu.Ppu × ppu.display.objects.relation.CeresSide × (Array
+    Std.U8 40#usize))
   := do
-  let was ← ppu.display.glue.kept_of dmg k
-  let c1 ← ppu.display.glue.scan.model_dot dmg c h
-  let (dmg1, ints1) ← ppu.display.Ppu.run_display dmg ints
-  let (dmg2, _) ← ppu.display.Ppu.run_display dmg1 ints1
-  let ok1 ←
-    if h = 161#i32
-    then ppu.display.glue.scan.mode3_start_at dmg2 c1
-    else do
-         let i ← h + 2#i32
-         ppu.display.glue.scan.tail_at dmg2 c1 i
-  let b ← ppu.display.glue.keeps dmg2 was k
-  ok (ok1 && b, dmg2, c1)
+  let b ← ppu.display.glue.dma.in_oam dma
+  if b
+  then
+    let was ← ppu.display.glue.kept_of dmg k
+    let ghost ← ppu.display.glue.scan.ghost_at dmg c gx
+    let held ← ppu.display.glue.dma.seen_dma dmg
+    let dmg1 ← ppu.display.glue.dma.put_dma dmg dma
+    let gx1 ← ppu.display.glue.scan.ghost_dot dmg1 c gx h
+    let c1 ← ppu.display.glue.scan.model_dot dmg1 c h
+    let (dmg2, ints1) ← ppu.display.Ppu.run_display dmg1 ints
+    let (dmg3, _) ← ppu.display.Ppu.run_display dmg2 ints1
+    let ds ← ppu.display.glue.dma.seen_dma dmg3
+    let left ← ppu.display.glue.dma.same_dma ds dma
+    let dmg4 ← ppu.display.glue.dma.put_dma dmg3 held
+    let ok1 ←
+      if h = 161#i32
+      then ppu.display.glue.scan.mode3_start_at dmg4 c1
+      else do
+           let i ← h + 2#i32
+           ppu.display.glue.scan.tail_at dmg4 c1 i
+    let b1 ← ppu.display.glue.keeps dmg4 was k
+    let b2 ← ppu.display.glue.scan.ghost_at dmg4 c1 gx1
+    ok (ok1 && ((b1 && left) && ((¬ ghost) || b2)), dmg4, c1, gx1)
+  else ok (true, dmg, c, gx)
+
+/-- [ceres_core::ppu::display::glue::scan::ghost_starts]:
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 593:0-596:1 -/
+def ppu.display.glue.scan.ghost_starts (dmg : ppu.Ppu) : Result Bool := do
+  let c ← ppu.display.glue.hblank.model_start dmg
+  let b ← ppu.display.glue.scan.scan_at dmg c (-3)#i32
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let a := Array.repeat 40#usize pc.d.oam_latches.x
+  let b1 ← ppu.display.glue.scan.ghost_at dmg c a
+  ok ((¬ b) || b1)
 
 /-- [ceres_core::ppu::display::glue::vblank::vblank_from]:
     Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 113:0-115:1 -/
@@ -36401,6 +36539,27 @@ def ppu.display.objects.relation.net_edge
     let i3 ← lift (UScalar.cast .Usize slot)
     let a ← Array.update net.slots i3 (some i2)
     ok { scan := ns, latches := nol, scanned := i2, slots := a }
+
+/-- [ceres_core::ppu::display::objects::relation::ceres_read]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 144:0-151:1 -/
+def ppu.display.objects.relation.ceres_read
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (y : Std.U8) :
+  Result ppu.display.objects.relation.CeresSide
+  := do
+  let ((seen, _), ol) ←
+    ppu.display.objects.OamLatches.latch ceres.latches (some (y, 0#u8))
+  let b ← ppu.display.objects.on_line seen line.ly line.tall
+  let (a, i) ←
+    if b && (ceres.found < ppu.display.objects.MAX_OBJECTS_PER_LINE)
+    then
+      do
+      let a1 ← Array.update ceres.first ceres.found (some ceres.read)
+      let i1 ← ceres.found + 1#usize
+      ok (a1, i1)
+    else ok (ceres.first, ceres.found)
+  let i1 ← ceres.read + 1#u8
+  ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::objects::relation::net_window]:
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 155:0-161:1 -/
@@ -36648,30 +36807,6 @@ def ppu.display.objects.relation.net_edge_dma
     let i3 ← lift (UScalar.cast .Usize slot)
     let a ← Array.update net.slots i3 (some i2)
     ok { scan := ns, latches := nol, scanned := i2, slots := a }
-
-/-- [ceres_core::ppu::display::objects::relation::ceres_read_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 318:0-326:1 -/
-def ppu.display.objects.relation.ceres_read_dma
-  (ceres : ppu.display.objects.relation.CeresSide)
-  (line : ppu.display.objects.relation.Line) (y : Std.U8) (hidden : Bool) :
-  Result ppu.display.objects.relation.CeresSide
-  := do
-  let read ← if hidden
-               then ok none
-               else ok (some (y, 0#u8))
-  let ((seen, _), ol) ←
-    ppu.display.objects.OamLatches.latch ceres.latches read
-  let b ← ppu.display.objects.on_line seen line.ly line.tall
-  let (a, i) ←
-    if b && (ceres.found < ppu.display.objects.MAX_OBJECTS_PER_LINE)
-    then
-      do
-      let a1 ← Array.update ceres.first ceres.found (some ceres.read)
-      let i1 ← ceres.found + 1#usize
-      ok (a1, i1)
-    else ok (ceres.first, ceres.found)
-  let i1 ← ceres.read + 1#u8
-  ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::objects::relation::step_dma]:
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 333:0-348:1 -/
@@ -37368,15 +37503,6 @@ def ppu.display.objects.relation.store_edge_dma
       line.ly line.tall
   let xs1 ← ceres_netlist.render_edge.save_x xs o odd1.second
   ok (xs1, odd1)
-
-/-- [ceres_core::ppu::display::objects::relation::x_of]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 950:0-952:1 -/
-def ppu.display.objects.relation.x_of
-  (oam_x : Array Std.U8 40#usize) (k : Std.U8) : Result Std.U8 := do
-  if k < 40#u8
-  then let i ← lift (UScalar.cast .Usize k)
-       Array.index_usize oam_x i
-  else ok 0#u8
 
 /-- [ceres_core::ppu::display::objects::relation::slot_holds]:
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 956:0-961:1 -/

@@ -138,9 +138,29 @@ Instead:
        latch's X, the latch takes OAM's X unless the DMA hides the read,
        and the other parts keep both. This changes `scan_at`, so the scan's
        and HBlank's glue harnesses run again (about two hours).
+       Done as ceres's own ghost (`glue::scan::ghost_at`: each entry's X
+       its sprite's in it, the latches' X the last read's), which each
+       claim of the scan's dot keeps, the state machine's step a read on
+       (`ghost_dot`: OAM's X as the search reads it, or, hidden, the last
+       read's), and which starts at `-3` with the latches' X everywhere
+       (`ghost_starts`). Each claim runs beside any OAM DMA the PPU sees,
+       as HBlank's do, the model's read hidden where the search's is
+       (`ceres_read_dma`); those that read OAM take a DMA within OAM, as
+       the DMA's relation has it (`dma::in_oam`). `model_reads_oam` reads
+       the X too, and leaves out a DMA that has written a byte but does
+       not hide OAM (the search reads the DMA's row then).
+       Without a DMA, ceres's ghost is OAM's X of each sprite read, which
+       Lean carries through the scan to `StartMap`.
     3. Lean: the scan's relation carries `∃ gx`, set at each read;
        `StartMap` joins the store and the entries through `gx`, not OAM;
        then the scan's phase beside a DMA, as mode 3's.
+       Started: ceres's half without a DMA. The scan's relation holds
+       `GhostOam` (`Sketch/DmgLineInst.lean`): a ghost `ghost_at` keeps,
+       OAM's X for each sprite read, from `-3` (`ghost_starts_at`) through
+       each dot (`ghost_step`, the model's read taking OAM's X,
+       `cer_model_reads`), and `StartMap` takes it as a premise. Next: the
+       netlist's `store_at` on the ghost, so `StartMap` joins the two
+       through it, then the dots beside a DMA.
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.

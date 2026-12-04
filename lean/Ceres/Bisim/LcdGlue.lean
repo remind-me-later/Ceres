@@ -82,33 +82,6 @@ theorem scan_frame_ok {p : ppu.Ppu} (h : scan_frame p = ok true) : frame_ok p = 
   · simp [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref] at h
   · exact hb
 
-theorem scan_at_frame {p : ppu.Ppu} {c h} (hs : scan_at p c h = ok true) :
-    frame_ok p = ok true := by
-  unfold scan_at at hs
-  obtain ⟨b, hb, hs'⟩ := bind_eq_ok hs
-  cases b
-  · simp at hs'
-  · exact scan_frame_ok hb
-
-theorem tail_at_frame {p : ppu.Ppu} {c h} (ht : tail_at p c h = ok true) :
-    frame_ok p = ok true := by
-  unfold tail_at at ht
-  split at ht
-  · simp at ht
-  obtain ⟨b, hb, ht'⟩ := bind_eq_ok ht
-  cases b
-  · simp at ht'
-  · exact scan_frame_ok hb
-
-theorem tail_from_frame {p : ppu.Ppu} {c h} (ht : tail_from p c h = ok true) :
-    frame_ok p = ok true := by
-  unfold tail_from at ht
-  split at ht
-  · exact scan_at_frame ht
-  · split at ht
-    · exact tail_at_frame ht
-    · simp at ht
-
 theorem mode3_start_at_frame {p : ppu.Ppu} {c} (hm : mode3_start_at p c = ok true) :
     frame_ok p = ok true := by
   unfold mode3_start_at at hm

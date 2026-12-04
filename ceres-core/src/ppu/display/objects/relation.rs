@@ -947,7 +947,7 @@ pub(crate) const fn store_edge_dma(
 }
 
 /// The X OAM gives for sprite `k`: `oam_x`'s (0 past the last).
-const fn x_of(oam_x: &[u8; 40], k: u8) -> u8 {
+pub(crate) const fn x_of(oam_x: &[u8; 40], k: u8) -> u8 {
     if k < 40 { oam_x[k as usize] } else { 0 }
 }
 

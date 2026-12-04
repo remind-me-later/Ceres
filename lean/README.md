@@ -270,7 +270,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `CerStartInv`). What the line holds ready for mode 3 the scan keeps
   (`line_ready`); the scan's first two dots are HBlank's glue's. At each
   dot that reads, the model reads OAM's Y of the search's sprite as OAM held
-  it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`).
+  it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`), and
+  the X with it, which ceres's ghost of the latched X takes, so the ghost
+  is OAM's X for each sprite read (`GhostOam`, from
+  `glue_scan_ghost_starts` at `-3`; `StartMap` takes it).
 - `Ceres/Bisim/DmaSeen.lean`: the OAM DMA as the PPU sees it, a get and a
   put of its bus's fields (`seenDma`, `putDma`), and the claims' `same_dma`
   as equality.

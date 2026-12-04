@@ -26,7 +26,7 @@ use {
         dma::DmaSeen,
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
-        hblank::{hblank_agrees, hblank_at, hblank_from},
+        hblank::{hblank_agrees, hblank_at, hblank_from, model_start},
         lcd::{
             first_agrees, first_at, first_enters, first_excludes, first_from, lcd_off_agrees,
             lcd_off_from, lcd_on_agrees, lcd_on_from, off_at,
@@ -34,8 +34,9 @@ use {
         machine_agrees, machine_from,
         oam::write_keeps,
         scan::{
-            model_reads_oam, scan_at, scan_machine_agrees, scan_machine_from, scan_rest_agrees,
-            scan_rest_from, scan_start_agrees, scan_start_from, tail_agrees, tail_from,
+            ghost_at, ghost_starts, model_reads_oam, scan_at, scan_machine_agrees,
+            scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
+            scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
         vblank::{vblank_agrees, vblank_at, vblank_from},
@@ -481,7 +482,11 @@ fn scan_start_with(n: usize) {
     kani::assume(scan_start_from(&ppu, &model, h));
     kani::cover!(h & 3 == 1, "a dot that reads");
     kani::cover!(h & 3 == 3, "a dot that waits");
-    let (ok, _) = scan_start_agrees(ppu, &model, h, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let gx: [u8; 40] = kani::any();
+    kani::cover!(ghost_at(&ppu, &model, &gx), "the ghost of the latched X");
+    let (ok, _) = scan_start_agrees(ppu, &model, h, kani::any(), kani::any(), dma, &gx);
     assert!(ok, "the state machine does not run");
 }
 
@@ -500,7 +505,14 @@ fn scan_machine_with(n: usize) {
         (h & 3 == 1) & (ppu.pace.objs.count == 9),
         "a read with room for one more"
     );
-    let (ok, _, _) = scan_machine_agrees(ppu, model, h, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs & (h & 3 == 1), "a read an OAM DMA hides");
+    let gx: [u8; 40] = kani::any();
+    kani::cover!(
+        ghost_at(&ppu, &model, &gx) & dma.runs & (h & 3 == 1) & (n == 9),
+        "a read an OAM DMA hides, the ghost held, room for one more"
+    );
+    let (ok, ..) = scan_machine_agrees(ppu, model, h, kani::any(), kani::any(), dma, gx);
     assert!(ok, "the search's step is not the model's");
 }
 
@@ -513,7 +525,11 @@ fn scan_rest_with(n: usize) {
     let h: i32 = kani::any();
     kani::assume(scan_rest_from(&ppu, &model, h));
     kani::cover!(true, "a dot's rest");
-    let (ok, _) = scan_rest_agrees(ppu, &model, h, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let gx: [u8; 40] = kani::any();
+    kani::cover!(ghost_at(&ppu, &model, &gx), "the ghost of the latched X");
+    let (ok, _) = scan_rest_agrees(ppu, &model, h, kani::any(), kani::any(), dma, &gx);
     assert!(
         ok,
         "a state machine runs in the dot's rest, or it leaves another state"
@@ -545,7 +561,26 @@ fn glue_scan_model_reads() {
         scan_at(&ppu, &model, h) & (h == 153),
         "the scan's last read"
     );
-    assert!(model_reads_oam(ppu, &model, h, kani::any()));
+    let dma = any_seen();
+    kani::cover!(
+        scan_at(&ppu, &model, h) & (h % 4 == 1) & dma.runs,
+        "a read beside an OAM DMA that runs"
+    );
+    assert!(model_reads_oam(ppu, &model, h, kani::any(), dma));
+}
+
+/// The ghost of the latched X at the scan's first dot (`scan::ghost_starts`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_ghost_starts() {
+    let mut ppu = any_scan_dmg();
+    // Set: the search's loops run to it.
+    ppu.pace.objs.count = any_count();
+    kani::cover!(
+        scan_at(&ppu, &model_start(&ppu), -3),
+        "the scan's first dot"
+    );
+    assert!(ghost_starts(&ppu));
 }
 
 /// A CPU write to OAM keeps what the glue takes of the PPU where writes
@@ -616,7 +651,11 @@ fn tail_with(h: i32, state: State) {
     model.found = n;
     kani::assume(tail_from(&ppu, &model, h));
     kani::cover!(true, "a dot of the scan's end");
-    let (ok, _, _) = tail_agrees(ppu, model, h, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let gx: [u8; 40] = kani::any();
+    kani::cover!(ghost_at(&ppu, &model, &gx), "the ghost of the latched X");
+    let (ok, ..) = tail_agrees(ppu, model, h, kani::any(), kani::any(), dma, gx);
     assert!(
         ok,
         "the scan's end is not the model's, or misses mode 3's start"

@@ -107,3 +107,13 @@ pub(crate) const fn from_vram(dma: DmaSeen) -> bool {
     };
     copying & (dma.src & 0xE000 == VRAM_START)
 }
+
+/// A DMA's phase within OAM, as the DMA's relation holds it
+/// (`memory::dma::relation`: a copy's next byte short of OAM's end): the
+/// PPU's OAM reads beside it read the DMA's row (`PpuCore::oam_read`).
+pub(crate) const fn in_oam(dma: DmaSeen) -> bool {
+    match dma.phase {
+        DmaPhase::Copy { next } => next < 160,
+        _ => true,
+    }
+}

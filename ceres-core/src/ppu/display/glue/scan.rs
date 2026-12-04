@@ -14,8 +14,11 @@
 //! unit, where the search reads). The PPU holds of the model its latches'
 //! Y, the sprites read, and the first ten on the line: the model in OAM's
 //! order, the PPU sorted as mode 3 takes them, which is the model's
-//! inserted in order (`ObjectSearch::consider`), with their X and Y from
-//! OAM (`scan_pace`).
+//! inserted in order (`ObjectSearch::consider`) (`scan_pace`). Their X is
+//! the one each read latched, a ghost the claims keep beside the PPU
+//! (`ghost_at`, `ghost_dot`): OAM's, but where an OAM DMA hides OAM from
+//! the search and its latches keep the last read's, as the netlist's store
+//! has it (`objects::relation::store_at_dma`).
 //!
 //! The dot is three parts, as `run_display` runs them and as the mode 3
 //! glue's: the first unit up to the state machine (`scan_start_agrees`),
@@ -32,8 +35,11 @@
 //!
 //! The PPU is a DMG's in the scan (`scan_frame`): a DMG-B in DMG mode at
 //! single speed, the LCD on, on a visible line (its clock in the frame,
-//! line 153's compare not pending), OAM neither the CPU's nor an OAM DMA's
-//! or an HDMA's, the line's length short of the abort's.
+//! line 153's compare not pending), OAM neither the CPU's nor an HDMA's, the
+//! line's length short of the abort's. Each dot runs beside any OAM DMA the
+//! PPU sees (`dma`), its read hidden where the search's is
+//! (`Ppu::dma_hides_object_search`); the DMA's writes keep the glue, which
+//! reads no byte of OAM.
 #![cfg_attr(
     not(kani),
     expect(
@@ -56,8 +62,10 @@ use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
         background::relation::{LAST_WX, length},
+        glue::dma::{DmaSeen, in_oam, put_dma, same_dma, seen_dma},
+        glue::hblank::model_start,
         glue::{dot_done, first_dot, keeps, kept_of, oam_byte, oam_locks_at},
-        objects::relation::{CeresSide, Line, ceres_read},
+        objects::relation::{CeresSide, Line, ceres_read_dma, x_of},
         pos,
     },
     crate::{
@@ -162,11 +170,12 @@ const fn unpack(sprite: Option<u8>) -> (bool, u8) {
 }
 
 /// The PPU's list holds the model's sprites as the search inserts them:
-/// the model's, in OAM's order and read already, each in the list, as many; the list sorted
-/// as `ObjectSearch::insert` keeps it (X, then OAM index, descending), each
-/// entry's X and Y OAM's. With the indices distinct and the order total,
-/// that is the list the model's sprites make, inserted in order.
-fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
+/// the model's, in OAM's order and read already, each in the list, as many;
+/// the list sorted as `ObjectSearch::insert` keeps it (X, then OAM index,
+/// descending). With the indices distinct and the order total, that is the
+/// list the model's sprites make, inserted in order. Each entry's X is the
+/// one its read latched, OAM's but beside an OAM DMA (`ghost_at`).
+const fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
     let objs = &dmg.pace.objs;
     let mut ok = (model.found <= MAX_OBJECTS) & (objs.count == model.found);
     let mut last: i32 = -1;
@@ -194,13 +203,7 @@ fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
     while at < MAX_OBJECTS {
         if at < objs.count {
             let e = objs.entries[at];
-            if e.index < Oam::OBJECTS {
-                let base = u16::from(e.index) * Oam::ENTRY_SIZE;
-                ok &= (e.x == dmg.oam_read(base + Oam::ENTRY_X))
-                    & (e.y == dmg.oam_read(base + Oam::ENTRY_Y));
-            } else {
-                ok = false;
-            }
+            ok &= e.index < Oam::OBJECTS;
             if at + 1 < objs.count {
                 let next = objs.entries[at + 1];
                 ok &= (e.x > next.x) | (e.x == next.x) & (e.index > next.index);
@@ -209,6 +212,56 @@ fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
         at += 1;
     }
     ok
+}
+
+/// The sprite read before sprite `read` (`0` to `40`): the line before's
+/// last, 39, before the first.
+const fn read_before(read: u8) -> u8 {
+    if read == 0 { 39 } else { read - 1 }
+}
+
+/// The ghost `gx` of the X each read of the search latched (as the
+/// netlist's store has one, `objects::relation::store_at_dma`): each
+/// entry's X its sprite's in it, and the latches' X the last read's (before
+/// the line's first read, what they held from the line before).
+pub(crate) fn ghost_at(dmg: &Ppu, c: &CeresSide, gx: &[u8; 40]) -> bool {
+    let objs = &dmg.pace.objs;
+    if (c.read > Oam::OBJECTS) | (objs.count > MAX_OBJECTS) {
+        return false;
+    }
+    let mut ok = dmg.d.oam_latches.x == gx[read_before(c.read) as usize];
+    let mut at = 0;
+    while at < MAX_OBJECTS {
+        if at < objs.count {
+            let e = objs.entries[at];
+            ok &= (e.index < Oam::OBJECTS) & (e.x == x_of(gx, e.index));
+        }
+        at += 1;
+    }
+    ok
+}
+
+/// The ghost after the model's dot from `h` (`model_dot`, on the PPU as it
+/// reads): where it reads, the sprite's X is what the search's latches
+/// take, OAM's as the PPU reads it or, where an OAM DMA hides OAM from the
+/// search, the X they hold, the last read's.
+pub(crate) fn ghost_dot(dmg: &Ppu, c: &CeresSide, gx: [u8; 40], h: i32) -> [u8; 40] {
+    let mut gx = gx;
+    if ((h + 4) % 4 == 1) & (h <= 153) & (c.read < Oam::OBJECTS) {
+        let x = if dmg.dma_hides_object_search() {
+            gx[read_before(c.read) as usize]
+        } else {
+            search_x(dmg)
+        };
+        gx[c.read as usize] = x;
+    }
+    gx
+}
+
+/// The X the search reads at its index, as `add_object_from_index` reads
+/// it (`model_dot`'s Y's twin).
+fn search_x(dmg: &Ppu) -> u8 {
+    dmg.oam_read(u16::from(dmg.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_X)
 }
 
 /// The PPU's search at a dot from the model's half dot `h` (odd), the
@@ -251,31 +304,54 @@ pub(crate) fn scan_at(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
 
 /// At a read dot of the scan (`h` 1 mod 4), ceres's model reads OAM's Y of
 /// sprite `(h + 3) / 4`, the search's index, as OAM held it at the dot's
-/// start: where `model_dot` reads the PPU, after the dot's first unit (at
-/// `153`, the scan's last read, before it, as Lean's `cerModel` takes it),
-/// that is the byte its read takes, on the line it drew.
+/// start, and its X with it: where `model_dot` reads the PPU, after the
+/// dot's first unit (at `153`, the scan's last read, before it, as Lean's
+/// `cerModel` takes it), those are the bytes its read takes, on the line it
+/// drew, the model's next read that sprite. Beside an OAM DMA (`dma`)
+/// that hides OAM from the search, it takes none; one that has written a
+/// byte but does not hide it is left out (the search reads the DMA's row
+/// then, `PpuCore::oam_read`).
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "from -3 to 153 (`scan_at`), `(h + 3) / 4` is 0 to 39"
 )]
-pub(crate) fn model_reads_oam(dmg: Ppu, c: &CeresSide, h: i32, mut ints: Interrupts) -> bool {
-    if !scan_at(&dmg, c, h) {
+pub(crate) fn model_reads_oam(
+    dmg: Ppu,
+    c: &CeresSide,
+    h: i32,
+    mut ints: Interrupts,
+    dma: DmaSeen,
+) -> bool {
+    if !scan_at(&dmg, c, h) | !in_oam(dma) {
         return true;
     }
     // A read dot, as `model_dot` tells it.
     if (h + 4) % 4 != 1 {
         return true;
     }
-    let y = oam_byte(&dmg, ((h + 3) / 4) as u8 * 4);
+    let base = ((h + 3) / 4) as u8 * 4;
+    let oam_y = oam_byte(&dmg, base);
+    let oam_x = oam_byte(&dmg, base + 1);
     let line = line_of(&dmg);
     let mut p = dmg;
+    put_dma(&mut p, dma);
     if h <= 151 {
         _ = p.unit_start(&mut ints);
     }
-    let read = p.oam_read(u16::from(p.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
+    let hidden = p.dma_hides_object_search();
+    let written = match dma.phase.written() {
+        Some(_) => true,
+        None => false,
+    };
+    let entry = u16::from(p.pace.objs.index) * Oam::ENTRY_SIZE;
+    let read_y = p.oam_read(entry + Oam::ENTRY_Y);
+    let read_x = p.oam_read(entry + Oam::ENTRY_X);
     let after = line_of(&p);
-    (read == y) & (after.ly == line.ly) & (after.tall == line.tall)
+    (hidden | written | (read_y == oam_y) & (read_x == oam_x))
+        & (after.ly == line.ly)
+        & (after.tall == line.tall)
+        & (c.read as i32 == (h + 3) / 4)
 }
 
 /// What a dot's first unit starts from: a dot's start, the model reading
@@ -285,20 +361,33 @@ pub(crate) fn scan_start_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
 }
 
 /// The dot's first unit up to the state machine: the state machine runs,
-/// from what it takes.
+/// from what it takes. Each part of the scan's dot runs beside any OAM DMA
+/// the PPU sees (`dma`), which it leaves as it was, and what the PPU saw
+/// before is put back, as HBlank's dots have it (`hblank::hblank_agrees`);
+/// each keeps the ghost of the X the reads latched (`ghost_at`), the state
+/// machine's step a step on (`ghost_dot`).
 pub(crate) fn scan_start_agrees(
     mut dmg: Ppu,
     c: &CeresSide,
     h: i32,
     mut ints: Interrupts,
     k: u8,
+    dma: DmaSeen,
+    gx: &[u8; 40],
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let ghost = ghost_at(&dmg, c, gx);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     let runs = dmg.unit_start(&mut ints);
-    (
-        runs & scan_machine_from(&dmg, c, h) & keeps(&dmg, was, k),
-        dmg,
-    )
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
+    let ok = runs
+        & scan_machine_from(&dmg, c, h)
+        & keeps(&dmg, was, k)
+        & left
+        & (!ghost | ghost_at(&dmg, c, gx));
+    (ok, dmg)
 }
 
 /// What the state machine's step starts from: the dot's first unit run.
@@ -321,21 +410,37 @@ pub(crate) fn scan_machine_agrees(
     h: i32,
     mut ints: Interrupts,
     k: u8,
-) -> (bool, Ppu, CeresSide) {
+    dma: DmaSeen,
+    gx: [u8; 40],
+) -> (bool, Ppu, CeresSide, [u8; 40]) {
+    // A DMA as the DMA's relation has it.
+    if !in_oam(dma) {
+        return (true, dmg, c, gx);
+    }
     let was = kept_of(&dmg, k);
+    let ghost = ghost_at(&dmg, &c, &gx);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
+    let gx = ghost_dot(&dmg, &c, gx, h);
     let c = model_dot(&dmg, c, h);
     dmg.step_state_machine(&mut ints);
-    let ok = scan_rest_from(&dmg, &c, h + 2) & keeps(&dmg, was, k);
-    (ok, dmg, c)
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
+    let ok = scan_rest_from(&dmg, &c, h + 2)
+        & keeps(&dmg, was, k)
+        & left
+        & (!ghost | ghost_at(&dmg, &c, &gx));
+    (ok, dmg, c, gx)
 }
 
 /// The model's dot from `h`: where it reads (`h` 1 mod 4), its read of
-/// the Y the PPU's search reads, the sprite at the search's index.
+/// the Y the PPU's search reads, the sprite at the search's index, or,
+/// where an OAM DMA hides OAM from the search, none.
 pub(crate) fn model_dot(dmg: &Ppu, mut c: CeresSide, h: i32) -> CeresSide {
     // A remainder, as `ScanDots.lean`'s `reads` has it (`h` from -3 on).
     if ((h + 4) % 4 == 1) & (h <= 153) {
         let y = dmg.oam_read(u16::from(dmg.pace.objs.index) * Oam::ENTRY_SIZE + Oam::ENTRY_Y);
-        ceres_read(&mut c, line_of(dmg), y);
+        ceres_read_dma(&mut c, line_of(dmg), y, dmg.dma_hides_object_search());
     }
     c
 }
@@ -360,12 +465,24 @@ pub(crate) fn scan_rest_agrees(
     h2: i32,
     mut ints: Interrupts,
     k: u8,
+    dma: DmaSeen,
+    gx: &[u8; 40],
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let ghost = ghost_at(&dmg, c, gx);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
-    (!runs & scan_at(&dmg, c, h2) & keeps(&dmg, was, k), dmg)
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
+    let ok = !runs
+        & scan_at(&dmg, c, h2)
+        & keeps(&dmg, was, k)
+        & left
+        & (!ghost | ghost_at(&dmg, c, gx));
+    (ok, dmg)
 }
 
 /// The scan's tail, at a dot from `h` (155 to 163): the search ended at
@@ -435,22 +552,45 @@ pub(crate) fn tail_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
 
 /// A dot of the scan's end, the PPU's two units (`run_display`), the
 /// model's dot beside it (its last read, at 153): it leaves the tail's
-/// next dot, or, from 161, mode 3's start.
+/// next dot, or, from 161, mode 3's start. It runs beside any OAM DMA, the
+/// ghost of the X the reads latched kept, as the scan's dots have them
+/// (`scan_start_agrees`).
 pub(crate) fn tail_agrees(
     mut dmg: Ppu,
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
     k: u8,
-) -> (bool, Ppu, CeresSide) {
+    dma: DmaSeen,
+    gx: [u8; 40],
+) -> (bool, Ppu, CeresSide, [u8; 40]) {
+    // A DMA as the DMA's relation has it.
+    if !in_oam(dma) {
+        return (true, dmg, c, gx);
+    }
     let was = kept_of(&dmg, k);
+    let ghost = ghost_at(&dmg, &c, &gx);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
+    let gx = ghost_dot(&dmg, &c, gx, h);
     let c = model_dot(&dmg, c, h);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let ok = if h == 161 {
         mode3_start_at(&dmg, &c)
     } else {
         tail_at(&dmg, &c, h + 2)
     };
-    (ok & keeps(&dmg, was, k), dmg, c)
+    let kept = keeps(&dmg, was, k) & left & (!ghost | ghost_at(&dmg, &c, &gx));
+    (ok & kept, dmg, c, gx)
+}
+
+/// The ghost at the scan's first dot (`-3`, from HBlank's glue with the
+/// model at its start, `hblank::model_start`): no sprite read and none on
+/// the list, the latches' X is the ghost's, all of it theirs.
+pub(crate) fn ghost_starts(dmg: &Ppu) -> bool {
+    let c = model_start(dmg);
+    !scan_at(dmg, &c, -3) | ghost_at(dmg, &c, &[dmg.d.oam_latches.x; 40])
 }
