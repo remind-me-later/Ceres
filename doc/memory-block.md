@@ -97,7 +97,26 @@ Instead:
   glue claims take the dot beside any DMA, as VBlank's do (mode 3's
   state machine's step one not from VRAM, whose fetches write OAM), and
   the DMA's write keeps their glue (none of it reads a byte of OAM). The
-  scan remains.
+  scan remains, in four parts:
+  - **The netlist's line** takes the DMA's run at each edge. It changes
+    only at A edges (h = 5 mod 8), the first edge of an M-cycle's third
+    dot, so a dot's input can carry it; `dma_phi` is a function of h.
+  - **The scan's windows beside a DMA** (`objects::relation`). Run
+    concretely, window by window, with the DMA from any A edge to any
+    later one and ceres's read hidden as `netlist_scan_dma` has it
+    (`run` at the edge before the read): `related` holds at every window
+    boundary but the one right after the window whose last edge starts
+    the DMA. There OAM's second latches take the first's Y an edge early
+    (precharged on `dma_phi`), so they no longer hold the Y that
+    `related`'s pending save is checked against (`save_agrees`); the rest
+    of `related` holds, and from the next window on all of it does again.
+    So the claim is a step from `related`, or from that rest with the
+    second latches the first's, to the same at the next window. The lead-in
+    and the tail need the same.
+  - **Ceres's scan glue** beside a DMA (`glue::scan`): the model's read
+    hidden where the PPU's search hides it (`dma_hides_object_search`).
+  - **Lean**: the windows, the scan's dots and its glue, the scan's phase
+    with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
 
 ### 3. VRAM moves into the line
