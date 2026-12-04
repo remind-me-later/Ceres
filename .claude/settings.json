@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/devenv.sh",
+            "timeout": 300,
+            "statusMessage": "Loading the flake's dev shell"
+          }
+        ]
+      }
+    ]
+  }
+}
