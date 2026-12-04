@@ -168,9 +168,16 @@ Instead:
        `line_store_dot_dma` carries the store on the netlist's ghost,
        from `store_dma_agrees`, a dot at a time).
        Left, to put the scan in the line beside a DMA:
-       - `StartMap` joining the netlist's ghost to ceres's: a window at a
-         time, `ghosts_window_agree` (Kani's `netlist_scan_ghosts_dma`),
-         then the lead-in's and the tail's;
+       - `StartMap` joining the netlist's ghost to ceres's. Kani proves
+         them alike over the lead-in, each window and the tail
+         (`ghosts_lead_in_agree`, `ghosts_window_agree`,
+         `ghosts_tail_agree`; the lead-in takes
+         `scan-x-latches-equal-at-start`, open), and Lean reads the check
+         (`Ceres/Bisim/Ghosts.lean`, `ghosts_alike_iff`). Left: carrying
+         both ghosts through the scan's dots, the windows straddling them
+         as `ScanDotsDma.lean`'s anchors do (`AnchorD`, `Mid1D`,
+         `Mid3D`), with the store's state (`lineStoreD`'s) beside the
+         scan's;
        - ceres's dot in the scan beside the DMA `d` (the glue's claims
          already take any);
        - tying the two. What the machine sets the PPU to see is modelled
