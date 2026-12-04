@@ -1247,6 +1247,143 @@ pub(crate) const fn ghosts_window_agree(
     ghosts_alike(&gx, &gc, j + 1)
 }
 
+/// The netlist's edge `h` with the store beside an OAM DMA, its ghost a
+/// step on (`store_dma_agrees`'s), OAM giving the X `oam_x` of the sprite
+/// at the scan's index.
+#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
+const fn ghost_edge(
+    net: &mut NetSide,
+    odd: &mut NetOamLatches,
+    xs: &mut [u8; 10],
+    gx: [u8; 40],
+    oam_x: &[u8; 40],
+    h: i32,
+    line: Line,
+    y: u8,
+    run: bool,
+) -> [u8; 40] {
+    net_edge_dma(net, h, line, y, run);
+    let open = scan_oam_inputs_dma(net, h, run).latch_open();
+    let ox = x_of(oam_x, net.scan.index);
+    let gx = ghost_step(gx, net.scan.index, open, run, odd.first, ox);
+    store_edge_dma(xs, odd, net, h, line, ox, run);
+    gx
+}
+
+/// Ceres's ghost after its read of sprite `k`, hidden or not: the X its
+/// latches hold, the read before's, or OAM's (`glue::scan::ghost_dot`).
+const fn ceres_ghost_read(gx: [u8; 40], k: u8, hidden: bool, oam_x: &[u8; 40]) -> [u8; 40] {
+    let mut gx = gx;
+    let before = if k == 0 { 39 } else { k - 1 };
+    gx[k as usize] = if hidden {
+        gx[before as usize]
+    } else {
+        oam_x[k as usize]
+    };
+    gx
+}
+
+/// The ghosts over the lead-in beside an OAM DMA (`lead_in_dma`'s edges and
+/// reads): from the line's end, the store as `store_at_dma` has it at `-8`
+/// and both ghosts all the X the two sides' latches hold, the same
+/// (`held_x`), they are alike on sprites 0 to 2 at `5`, the store as
+/// `store_at_dma` has it there (the pipeline empties the slots' X at the
+/// line's start, `-6` to `-4`, as `store_dma_agrees` takes it).
+#[expect(clippy::too_many_arguments, reason = "the lead-in's blocks and inputs")]
+pub(crate) const fn ghosts_lead_in_agree(
+    count: u8,
+    not_saving: bool,
+    held: u8,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    oam_x: [u8; 40],
+    line: Line,
+    ys: LeadYs,
+    runs: (bool, bool, bool),
+) -> bool {
+    let latches = NetOamLatches {
+        first: held,
+        second: held,
+    };
+    let mut net = net_at_line_end(count, not_saving, latches);
+    let gx0 = [odd.first; 40];
+    if !((count <= SLOTS) & (line.ly < 144) & store_at_dma(&net, odd, &xs, &gx0, -8, runs.0)) {
+        return true;
+    }
+    let LeadYs { y39, y0, y1, y2 } = ys;
+    let (r0, r1, r2) = runs;
+    let (mut odd, mut xs) = (odd, xs);
+    let mut gx = gx0;
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -7, line, y39, r0);
+    xs = [NO_X; 10];
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -6, line, y0, r0);
+    xs = [NO_X; 10];
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -5, line, y0, r0);
+    xs = [NO_X; 10];
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -4, line, y0, r0);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -3, line, y0, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -2, line, y1, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, -1, line, y1, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 0, line, y1, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 1, line, y1, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 2, line, y2, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 3, line, y2, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 4, line, y2, r1);
+    gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, 5, line, y2, r2);
+    #[cfg(kani)]
+    {
+        kani::cover!(r0 & r1 & r2, "the lead-in beside a DMA");
+        kani::cover!(!r0 & r1, "a DMA from the lead-in's first A edge");
+        kani::cover!(r0 & !r1, "a DMA ending at the lead-in's first A edge");
+    }
+    let mut gc = gx0;
+    gc = ceres_ghost_read(gc, 0, r0, &oam_x);
+    gc = ceres_ghost_read(gc, 1, r1, &oam_x);
+    gc = ceres_ghost_read(gc, 2, r1, &oam_x);
+    ghosts_alike(&gx, &gc, 2) & store_at_dma(&net, odd, &xs, &gx, 5, r2)
+}
+
+/// The ghosts over the tail beside an OAM DMA (`tail_dma`'s edges): from a
+/// pair related at window 39 as `related_dma` has it, the store as
+/// `store_at_dma` has it at the window's edge before, and the ghosts alike
+/// on all 40 sprites (ceres has read them), the netlist's tail leaves them
+/// so, the store as `store_at_dma` has it at `162`, where the scan ends.
+#[expect(clippy::too_many_arguments, reason = "the tail's blocks and inputs")]
+pub(crate) const fn ghosts_tail_agree(
+    net: NetSide,
+    ceres: &CeresSide,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    gx_net: [u8; 40],
+    gx_ceres: [u8; 40],
+    oam_x: [u8; 40],
+    line: Line,
+    run_lo: bool,
+    run_hi: bool,
+) -> bool {
+    if !(related_dma(&net, ceres, line, 39, run_lo)
+        & store_at_dma(&net, odd, &xs, &gx_net, 153, run_lo)
+        & ghosts_alike(&gx_net, &gx_ceres, 39))
+    {
+        return true;
+    }
+    #[cfg(kani)]
+    {
+        kani::cover!(run_lo & run_hi, "the tail beside a DMA");
+        kani::cover!(!run_lo & run_hi, "a DMA from the tail's A edge");
+        kani::cover!(run_lo & !run_hi, "a DMA ending at the tail's A edge");
+    }
+    let y39 = ceres.latches.y;
+    let (mut net, mut odd, mut xs, mut gx) = (net, odd, xs, gx_net);
+    let mut h = 154;
+    while h <= 162 {
+        let run = if h <= 156 { run_lo } else { run_hi };
+        gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, h, line, y39, run);
+        h += 1;
+    }
+    ghosts_alike(&gx, &gx_ceres, 39) & store_at_dma(&net, odd, &xs, &gx, 162, run_hi)
+}
+
 /// The ghost of the X the scan's reads latched (`store_at_dma`'s `gx`),
 /// after an edge that leaves the scan at `index`: where the DMA runs, the
 /// odd latches, closed, keep the X they hold (`held`); where they are

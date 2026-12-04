@@ -605,6 +605,62 @@ fn netlist_scan_lead_in_dma() {
     ));
 }
 
+/// The ghosts of the X the scan's reads latched over the lead-in beside an
+/// OAM DMA (`relation::ghosts_lead_in_agree`): from the line's end, both
+/// sides' latches holding the same X, the netlist's ghost and ceres's are
+/// alike on sprites 0 to 2 at window 2's start.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes mapping-scan-reads
+// @assumes mapping-scan-dma-order
+// @assumes mapping-dma-step-at-a
+// @assumes dma-runs-is-netlist-run
+// @assumes scan-x-latches-equal-at-start
+// @discharges scan-ghosts-lead-in-dma-agree
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_scan_ghosts_lead_in_dma() {
+    assert!(super::relation::ghosts_lead_in_agree(
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        any_odd(),
+        kani::any(),
+        kani::any(),
+        any_line(),
+        kani::any(),
+        kani::any()
+    ));
+}
+
+/// The ghosts of the X the scan's reads latched over the tail beside an
+/// OAM DMA (`relation::ghosts_tail_agree`): alike on all 40 sprites from
+/// window 39, they stay so to the scan's end.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes mapping-dma-step-at-a
+// @assumes dma-runs-is-netlist-run
+// @discharges scan-ghosts-tail-dma-agree
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_scan_ghosts_tail_dma() {
+    let (net, ceres, line) = (any_net_side(), any_ceres_side(), any_line());
+    assert!(super::relation::ghosts_tail_agree(
+        net,
+        &ceres,
+        any_odd(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        line,
+        kani::any(),
+        kani::any()
+    ));
+}
+
 /// The scan's end beside an OAM DMA (`relation::tail_dma_agrees`): from a
 /// pair related at window 39 as `relation::related_dma` has it, the DMA's
 /// run changing at the tail's A edge only, the netlist's scan stops, and its

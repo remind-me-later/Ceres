@@ -313,6 +313,12 @@ evidence = "measured"
 how = "hdl/probes/dma_fetch.asm: all 1666 sprite fetches during a DMA take the same byte; Gambatte's late_sp scans agree with the model in every scan."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[scan-x-latches-equal-at-start]
+title = "OAM's odd latches (a sprite's X) hold the same X in the netlist and in ceres's search latches as a scan starts: the line before's last read or sprite fetch"
+evidence = "open"
+how = "The X's twin of scan-latches-equal-at-start, which the ghosts beside an OAM DMA take (netlist_scan_ghosts_lead_in_dma): a DMA running from the line's start hides the first reads, which keep what the latches held. Not measured: scan-latches-equal-at-start's probes compare the Y."
+rests_on = ["readable-model-is-dmg-sim"]
+
 # Differences the facts record, and what the CPU cannot see
 
 [timer-known-differences]
@@ -409,6 +415,14 @@ evidence = "proved"
 
 [scan-ghosts-dma-agree]
 title = "ppu::display::objects::relation::ghosts_window_agree holds for every argument: over a window of the OAM scan (2 to 38) beside an OAM DMA, from a pair related as related_dma has it and the store as store_at_dma has it, the netlist's ghost of the X its reads latched and ceres's, alike on the sprites read before the window, are alike on the window's sprite too, ceres's read hidden by the run before it keeping the X its latches hold"
+evidence = "proved"
+
+[scan-ghosts-lead-in-dma-agree]
+title = "ppu::display::objects::relation::ghosts_lead_in_agree holds for every argument: from the line's end, the store as store_at_dma has it at -8 and both ghosts of the X the scan's reads latched all the X the two sides' latches hold, the lead-in beside an OAM DMA leaves the ghosts alike on sprites 0 to 2 and the store as store_at_dma has it at 5"
+evidence = "proved"
+
+[scan-ghosts-tail-dma-agree]
+title = "ppu::display::objects::relation::ghosts_tail_agree holds for every argument: from a pair related at window 39 as related_dma has it, the store as store_at_dma has it and the ghosts alike on all 40 sprites, the tail beside an OAM DMA leaves them so to the scan's end, the store as store_at_dma has it at 162"
 evidence = "proved"
 
 [scan-lead-in-dma-agrees]
