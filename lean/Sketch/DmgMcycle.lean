@@ -216,7 +216,7 @@ def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
 /-- The same with the DMA: a DMA the line leaves out (`KDma`), or, none on,
 the dot's. -/
 def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
-  (x.1 ≠ none ∧ KDma n c x) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
+  (x.1 ≠ none ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
 
 /-- The M-cycle's known differences: one of its dots'. -/
 def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
@@ -240,7 +240,7 @@ theorem rm_off {l : NetLcdLine} {c : CerFull} (hon : l.on = false) (hl : OffN l.
 /-- The dot with the DMA on, as `dma_dot` has it: what the M-cycle takes. -/
 def DmaStep : Prop :=
   ∀ (k : Phase) (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) (w : Option OamWr),
-    RLcd k n c → RDID x y → x.1 = some w → ¬ KDma n c x →
+    RLcd k n c → RDID x y → x.1 = some w → ¬ KDma n c x y →
     ∃ o n' c', netDDot n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧ ∃ k', RLcd k' n' c'
 
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
@@ -267,7 +267,7 @@ theorem m_steps
     case hd =>
       cases hx : i.1 with
       | some w =>
-        by_cases hK : KDma n d i
+        by_cases hK : KDma n d i i'
         · exact Or.inl (Or.inl ⟨by simp [hx], hK⟩)
         · obtain ⟨o, n', d', hn, hc, hr2⟩ := hD k' n d i i' w hr' hi hx hK
           exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2⟩

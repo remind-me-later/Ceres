@@ -1,5 +1,6 @@
 import Ceres.Bisim.Glue
 import Ceres.Bisim.GlueEq
+import Ceres.Bisim.DmaSeen
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -20,6 +21,7 @@ namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue
 open ceres_core.bisim (bind_eq_ok)
+open ceres_core.ppu.display.glue.dma (DmaSeen)
 
 /-- The PPU's dot: two units of the display, as `tick_t_cycle` runs them. -/
 def ppuDot (p : ppu.Ppu) (ints : interrupts.Interrupts) :
@@ -87,12 +89,14 @@ theorem oam_kept_each {α} {r : Result α} {a : α} (f : α → ppu.Ppu) (hr : r
   obtain rfl := Result.ok_injective hr'
   exact he
 
-/-- What the first unit gives where it holds: the state machine runs, and,
-unless WY matched, the loop and the registers are as they were and the
-state machine's step can start; the line drawn as it was. -/
-theorem unit_start_parts {c c1 : ppu.Ppu} {ints k}
-    (h : unit_start_agrees c ints k = ok (true, c1)) :
-    ∃ i1, ppu.display.Ppu.unit_start c ints = ok (true, c1, i1) ∧
+/-- What the first unit gives where it holds, the PPU seeing the DMA `d`:
+the state machine runs, and, what the PPU saw before put back, unless WY
+matched, the loop and the registers are as they were and the state
+machine's step can start; the line drawn as it was. -/
+theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
+    (h : unit_start_agrees c ints k d = ok (true, c1)) :
+    ∃ q1 i1, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, q1, i1) ∧
+      seenDma q1 = d ∧ c1 = putDma q1 (seenDma c) ∧
       ((∃ l, loop_of c = ok l ∧ c1.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c1 = loop_of c ∧ registers c1 = registers c ∧ machine_from c1 = ok true) ∧
       scan.line_of c1 = scan.line_of c ∧ oam_byte c1 k = oam_byte c k := by
@@ -100,7 +104,20 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k}
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
-  obtain ⟨⟨runs, d1, i1⟩, hu, h⟩ := bind_eq_ok h
+  obtain ⟨held, hheld, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hheld
+  obtain rfl := Result.ok_injective hheld
+  obtain ⟨d1, hd1, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd1
+  obtain rfl := Result.ok_injective hd1
+  obtain ⟨⟨runs, q1, i1⟩, hu, h⟩ := bind_eq_ok h
+  obtain ⟨ds, hds, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hds
+  obtain rfl := Result.ok_injective hds
+  obtain ⟨left, hleft, h⟩ := bind_eq_ok h
+  obtain ⟨d3, hd3, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd3
+  obtain rfl := Result.ok_injective hd3
   obtain ⟨ml, hml, h⟩ := bind_eq_ok h
   obtain ⟨b, hs, h⟩ := bind_eq_ok h
   obtain ⟨r, hr1, h⟩ := bind_eq_ok h
@@ -110,8 +127,8 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k}
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq] at h
-  obtain ⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩ := h
-  refine ⟨i1, hu, ?_, keeps_of hwas hb3⟩
+  obtain ⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  refine ⟨q1, i1, hu, same_dma_eq hleft, rfl, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
   · right
@@ -125,24 +142,43 @@ def MachineReads (c1 c2 : ppu.Ppu) (reads : ppu.display.background.relation.Read
   ∃ before, ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone c1.core.d.fetcher = ok before ∧
     reads_of before c2.core.d.fetcher = ok reads
 
-/-- What the state machine's step gives where it holds: the PPU's step
-leaves the loop the loop's dot leaves, the registers as they were, and
-what the dot's rest takes, the line drawn as it was. -/
-theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
-    (h : machine_agrees c1 ints k = ok (true, c2)) :
-    ∃ i2 l regs first reads l', ppu.display.state.Ppu.step_state_machine c1 ints = ok (c2, i2) ∧
+/-- What the state machine's step gives where it holds, the PPU seeing the
+DMA `d`, not one from VRAM: what the PPU saw before put back, the PPU's step
+leaves the loop the loop's dot leaves, the registers as they were, and what
+the dot's rest takes, the line drawn as it was. -/
+theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
+    (h : machine_agrees c1 ints k d = ok (true, c2)) (hv : dma.from_vram d = ok false) :
+    ∃ q2 i2 l regs first reads l',
+      ppu.display.state.Ppu.step_state_machine (putDma c1 d) ints = ok (q2, i2) ∧
+      seenDma q2 = d ∧ c2 = putDma q2 (seenDma c1) ∧
       loop_of c1 = ok l ∧ registers c1 = ok regs ∧ MachineReads c1 c2 reads ∧
-      (first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock)) ∧ loop_dot l first reads regs.line = ok l' ∧
+      (first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock)) ∧
+      loop_dot l first reads regs.line = ok l' ∧
       loop_of c2 = ok l' ∧ registers c2 = ok regs ∧ unit_rest_from c2 = ok true ∧
       scan.line_of c2 = scan.line_of c1 ∧ oam_byte c2 k = oam_byte c1 k := by
   unfold machine_agrees at h
+  rw [hv, bind_ok] at h
+  simp only [Bool.false_eq_true, ↓reduceIte] at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨first, hm, h⟩ := bind_eq_ok h
-  obtain ⟨⟨d2, i2⟩, hst, h⟩ := bind_eq_ok h
+  obtain ⟨held, hheld, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hheld
+  obtain rfl := Result.ok_injective hheld
+  obtain ⟨d1, hd1, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd1
+  obtain rfl := Result.ok_injective hd1
+  obtain ⟨⟨q2, i2⟩, hst, h⟩ := bind_eq_ok h
+  obtain ⟨ds, hds, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hds
+  obtain rfl := Result.ok_injective hds
+  obtain ⟨left, hleft, h⟩ := bind_eq_ok h
+  obtain ⟨d3, hd3, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd3
+  obtain rfl := Result.ok_injective hd3
   obtain ⟨pc1, hpc1, h⟩ := bind_eq_ok h
   obtain ⟨reads, hrd, h⟩ := bind_eq_ok h
   obtain ⟨l1, hld, h⟩ := bind_eq_ok h
@@ -159,8 +195,8 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
     obtain ⟨-, hc2⟩ := h
     rw [← hc2]
     simp only [Bool.and_eq_true] at hb
-    obtain ⟨⟨⟨hb0, hb1'⟩, hb2'⟩, hb3'⟩ := hb
-    rw [hb0] at hs; rw [hb1'] at hsr; rw [hb2'] at hrf; rw [hb3'] at hb3
+    obtain ⟨⟨⟨⟨hb0, hb1'⟩, hb2'⟩, hb3'⟩, hl'⟩ := hb
+    rw [hb0] at hs; rw [hb1'] at hsr; rw [hb2'] at hrf; rw [hb3'] at hb3; rw [hl'] at hleft
     have hf : first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock) := by
       clear * - hm
       revert hm
@@ -169,21 +205,22 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k}
       cases st <;> simp [Result.ok.injEq]
     simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc hpc1
     subst hpc hpc1
-    refine ⟨i2, l, regs, first, reads, l1, by simpa using hst, hl, hr, ⟨before, hbf, hrd⟩, hf, hld,
-      ?_, ?_, hrf, keeps_of hwas hb3⟩
+    refine ⟨q2, i2, l, regs, first, reads, l1, by simpa using hst, same_dma_eq hleft, rfl, hl, hr,
+      ⟨before, hbf, hrd⟩, hf, hld, ?_, ?_, hrf, keeps_of hwas hb3⟩
     · rw [same_eq hs]; exact hml
     · rw [← same_registers_eq hsr]; exact hr1
   · simp [Result.ok.injEq] at h
 
-/-- What the dot's rest gives where it holds: the second unit runs no state
-machine, and, unless WY matched, the loop and the registers are as they
-were, and the PPU as the next dot takes it but for the loop's place in the
-line (`dot_done`); the line drawn as it was. -/
-theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k}
-    (h : unit_rest_agrees c2 ints k = ok (true, c3)) :
-    ∃ c2a c2b i3, ppu.display.Ppu.unit_end c2 = ok c2a ∧
-      ppu.display.Ppu.unit_start c2a ints = ok (false, c2b, i3) ∧
-      ppu.display.Ppu.unit_end c2b = ok c3 ∧
+/-- What the dot's rest gives where it holds, the PPU seeing the DMA `d`:
+the second unit runs no state machine, and, what the PPU saw before put
+back, unless WY matched, the loop and the registers are as they were, and
+the PPU as the next dot takes it but for the loop's place in the line
+(`dot_done`); the line drawn as it was. -/
+theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
+    (h : unit_rest_agrees c2 ints k d = ok (true, c3)) :
+    ∃ q2a q2b i3 q3, ppu.display.Ppu.unit_end (putDma c2 d) = ok q2a ∧
+      ppu.display.Ppu.unit_start q2a ints = ok (false, q2b, i3) ∧
+      ppu.display.Ppu.unit_end q2b = ok q3 ∧ seenDma q3 = d ∧ c3 = putDma q3 (seenDma c2) ∧
       ((∃ l, loop_of c2 = ok l ∧ c3.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c3 = loop_of c2 ∧ registers c3 = registers c2 ∧ dot_done c3 = ok true) ∧
       scan.line_of c3 = scan.line_of c2 ∧ oam_byte c3 k = oam_byte c2 k := by
@@ -191,9 +228,22 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k}
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
-  obtain ⟨d1, he1, h⟩ := bind_eq_ok h
-  obtain ⟨⟨runs, d2, i3⟩, hu, h⟩ := bind_eq_ok h
-  obtain ⟨d3, he2, h⟩ := bind_eq_ok h
+  obtain ⟨held, hheld, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hheld
+  obtain rfl := Result.ok_injective hheld
+  obtain ⟨d1, hd1, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd1
+  obtain rfl := Result.ok_injective hd1
+  obtain ⟨q2a, he1, h⟩ := bind_eq_ok h
+  obtain ⟨⟨runs, q2b, i3⟩, hu, h⟩ := bind_eq_ok h
+  obtain ⟨q3, he2, h⟩ := bind_eq_ok h
+  obtain ⟨ds, hds, h⟩ := bind_eq_ok h
+  rw [seen_dma_eq] at hds
+  obtain rfl := Result.ok_injective hds
+  obtain ⟨left, hleft, h⟩ := bind_eq_ok h
+  obtain ⟨d5, hd5, h⟩ := bind_eq_ok h
+  rw [put_dma_eq] at hd5
+  obtain rfl := Result.ok_injective hd5
   obtain ⟨ml, hml, h⟩ := bind_eq_ok h
   obtain ⟨b, hs, h⟩ := bind_eq_ok h
   obtain ⟨r, hr1, h⟩ := bind_eq_ok h
@@ -203,8 +253,8 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k}
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq, decide_eq_true_eq, Bool.not_eq_true] at h
-  obtain ⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩ := h
-  refine ⟨d1, d2, i3, he1, hu, he2, ?_, keeps_of hwas hb3⟩
+  obtain ⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  refine ⟨q2a, q2b, i3, q3, he1, hu, he2, same_dma_eq hleft, rfl, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
   · right
@@ -234,30 +284,130 @@ theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   subst hp''
   exact ⟨rfl, rfl⟩
 
-/-- WY matched in the PPU's dot from `c`: in its first unit, or in its
-rest (the window armed in mode 3, `window-armed-in-mode3`). -/
-def WyMatched (c : ppu.Ppu) (ints : interrupts.Interrupts) : Prop :=
-  (∃ c1 i1, ppu.display.Ppu.unit_start c ints = ok (true, c1, i1) ∧
+/-- WY matched in the PPU's dot from `c` beside the DMA `d`: in its first
+unit, or in its rest (the window armed in mode 3, `window-armed-in-mode3`). -/
+def WyMatchedD (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts) : Prop :=
+  (∃ c1 i1, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
     c1.pace.window.wy_triggered ≠ c.pace.window.wy_triggered) ∨
-  (∃ c1 i1 c2 i2 c2a c2b i3 c3, ppu.display.Ppu.unit_start c ints = ok (true, c1, i1) ∧
+  (∃ c1 i1 c2 i2 c2a c2b i3 c3, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
     ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧
     ppu.display.Ppu.unit_end c2 = ok c2a ∧
     ppu.display.Ppu.unit_start c2a i2 = ok (false, c2b, i3) ∧
     ppu.display.Ppu.unit_end c2b = ok c3 ∧
     c3.pace.window.wy_triggered ≠ c2.pace.window.wy_triggered)
 
+/-- WY matched in the PPU's dot from `c` (`WyMatchedD`, the DMA as it is). -/
+def WyMatched (c : ppu.Ppu) (ints : interrupts.Interrupts) : Prop :=
+  WyMatchedD c (seenDma c) ints
+
+/-- The reads the PPU's state machine makes in its dot from `c` beside the
+DMA `d`. -/
+def DotReadsD (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts)
+    (reads : ppu.display.background.relation.Reads) : Prop :=
+  ∃ c1 i1 c2 i2, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
+    ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧ MachineReads c1 c2 reads
+
 /-- The reads the PPU's state machine makes in its dot from `c`. -/
 def DotReads (c : ppu.Ppu) (ints : interrupts.Interrupts)
     (reads : ppu.display.background.relation.Reads) : Prop :=
-  ∃ c1 i1 c2 i2, ppu.display.Ppu.unit_start c ints = ok (true, c1, i1) ∧
-    ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧ MachineReads c1 c2 reads
+  DotReadsD c (seenDma c) ints reads
 
-/-- The PPU's dot in mode 3, from a dot's start: WY matched in it, or it
-leaves the loop the PPU holds as the loop's dot (its first, at
+/-- In the glue's frame there is no OAM DMA. -/
+theorem in_frame_idle {p : ppu.Ppu} (h : in_frame p = ok true) :
+    p.core.d.bus.dma_phase = .Idle := by
+  unfold in_frame at h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  obtain ⟨b1, -, h⟩ := bind_eq_ok h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
+  obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  have : b3 = true := by tauto
+  subst this
+  revert hb3
+  generalize p.core.d.bus.dma_phase = ph
+  cases ph <;> simp
+
+/-- From a dot's start, or the state machine's, there is no OAM DMA. -/
+theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_phase = .Idle := by
+  unfold at_dot at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  obtain ⟨rfl, -⟩ := h
+  unfold in_line at hb2
+  obtain ⟨b, hb, hb2⟩ := bind_eq_ok hb2
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb2
+  rw [hb2.1] at hb
+  exact in_frame_idle hb
+
+theorem unit_start_idle {p : ppu.Ppu} (h : unit_start_from p = ok true) :
+    p.core.d.bus.dma_phase = .Idle := by
+  unfold unit_start_from at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  obtain ⟨⟨rfl, -⟩, -⟩ := h
+  exact at_dot_idle hb
+
+/-- A DMA that has written nothing is none from VRAM. -/
+theorem from_vram_idle {d : DmaSeen} (h : d.phase = .Idle) : dma.from_vram d = ok false := by
+  unfold dma.from_vram memory.dma.DmaPhase.written
+  simp [h, lift]
+
+/-- The PPU's dot in mode 3, from a dot's start, the PPU seeing the DMA
+`d`, not one from VRAM: WY matched in it, or, what the PPU saw before put
+back, it leaves the loop the PPU holds as the loop's dot (its first, at
 `Mode3Start`) leaves it, on the reads the PPU made, the line drawn ended
 as `mode3_done` ends it (`loop_dot`), the registers the loop reads as
 they were, and the rest of the PPU as the next dot takes it (`dot_done`),
 the line drawn and OAM's byte `k` as they were. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k)
+    (d : DmaSeen) (hv : dma.from_vram d = ok false) :
+    WyMatchedD c d ints ∨
+    ∃ q c' ints' l regs first reads l', ppuDot (putDma c d) ints = ok (q, ints') ∧
+      seenDma q = d ∧ c' = putDma q (seenDma c) ∧ loop_of c = ok l ∧
+      registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
+      DotReadsD c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
+      scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
+  obtain ⟨c1, h1⟩ := unit_start_holds kani h ints k d
+  obtain ⟨q1, i1, hu1, hs1, rfl, hk1, hn1⟩ := unit_start_parts h1
+  rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
+  · exact Or.inl (Or.inl ⟨q1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
+  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 k d
+  obtain ⟨q2, i2, l, regs, first, reads, l', hst, hs2, rfl, hl, hr, hrd, hf, hld, hl2, hr2, hrf,
+    hn2⟩ := machine_parts h2 hv
+  have hq1 : putDma (putDma q1 (seenDma c)) d = q1 := by rw [putDma_put, ← hs1, putDma_seen]
+  rw [hq1] at hst
+  obtain ⟨c3, h3⟩ := unit_rest_holds kani hrf i2 k d
+  obtain ⟨q2a, q2b, i3, q3, he1, hu2, he2, hs3, rfl, hk3, hn3⟩ := unit_rest_parts h3
+  have hq2 : putDma (putDma q2 (seenDma (putDma q1 (seenDma c)))) d = q2 := by
+    rw [putDma_put, ← hs2, putDma_seen]
+  rw [hq2] at he1
+  rcases hk3 with ⟨l2, hl2', hw⟩ | ⟨hl3, hr3, hd3⟩
+  · exact Or.inl (Or.inr ⟨q1, i1, q2, i2, q2a, q2b, i3, q3, hu1, hst, he1, hu2, he2,
+      (loop_of_pace hl2').2 ▸ hw⟩)
+  right
+  have hst1 : (putDma q1 (seenDma c)).pace.state = c.pace.state := by
+    have hl0 : loop_of c = ok l := hl1 ▸ hl
+    exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
+  refine ⟨q3, _, i3, l, regs, first, reads, l', ?_, hs3, by simp [seenDma_put], hl1 ▸ hl,
+    hr1 ▸ hr, hst1 ▸ hf, ⟨q1, i1, q2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3,
+    hn3.1.trans (hn2.1.trans hn1.1), hn3.2.trans (hn2.2.trans hn1.2)⟩
+  unfold ppuDot ppu.display.Ppu.run_display
+  simp [hu1, hst, he1, hu2, he2]
+
+/-- The same with the DMA as it is (`ppu_dot_beside_at`, the PPU's own,
+which in the loop is none). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k) :
@@ -267,27 +417,41 @@ theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
-  obtain ⟨c1, h1⟩ := unit_start_holds kani h ints k
-  obtain ⟨i1, hu1, hk1, hn1⟩ := unit_start_parts h1
-  rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
-  · exact Or.inl (Or.inl ⟨c1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
-  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 k
-  obtain ⟨i2, l, regs, first, reads, l', hst, hl, hr, hrd, hf, hld, hl2, hr2, hrf, hn2⟩ :=
-    machine_parts h2
-  obtain ⟨c3, h3⟩ := unit_rest_holds kani hrf i2 k
-  obtain ⟨c2a, c2b, i3, he1, hu2, he2, hk3, hn3⟩ := unit_rest_parts h3
-  rcases hk3 with ⟨l2, hl2', hw⟩ | ⟨hl3, hr3, hd3⟩
-  · exact Or.inl (Or.inr ⟨c1, i1, c2, i2, c2a, c2b, i3, c3, hu1, hst, he1, hu2, he2,
-      (loop_of_pace hl2').2 ▸ hw⟩)
-  right
-  have hst1 : c1.pace.state = c.pace.state := by
-    have hl0 : loop_of c = ok l := hl1 ▸ hl
-    exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
-  refine ⟨c3, i3, l, regs, first, reads, l', ?_, hl1 ▸ hl, hr1 ▸ hr, hst1 ▸ hf,
-    ⟨c1, i1, c2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3,
-    hn3.1.trans (hn2.1.trans hn1.1), hn3.2.trans (hn2.2.trans hn1.2)⟩
-  unfold ppuDot ppu.display.Ppu.run_display
-  simp [hu1, hst, he1, hu2, he2]
+  rcases ppu_dot_beside_at kani h ints k (seenDma c) (from_vram_idle (unit_start_idle h)) with
+    hw | ⟨q, c', ints', l, regs, first, reads, l', hd, hs, rfl, rest⟩
+  · exact Or.inl hw
+  rw [putDma_seen] at hd
+  have hq : putDma q (seenDma c) = q := by rw [← hs, putDma_seen]
+  rw [hq] at rest
+  exact Or.inr ⟨q, ints', l, regs, first, reads, l', hd, rest⟩
+
+/-- The PPU's dot in mode 3 beside the DMA `d`, not one from VRAM
+(`ppu_dot_beside_at`), OAM as it was. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem ppu_dot_beside (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints)
+    (d : DmaSeen) (hv : dma.from_vram d = ok false) :
+    WyMatchedD c d ints ∨
+    ∃ q c' ints' l regs first reads l', ppuDot (putDma c d) ints = ok (q, ints') ∧
+      seenDma q = d ∧ c' = putDma q (seenDma c) ∧ loop_of c = ok l ∧
+      registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
+      DotReadsD c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
+      scan.line_of c' = scan.line_of c ∧ OamKept c c' := by
+  by_cases hw : WyMatchedD c d ints
+  · exact Or.inl hw
+  rcases ppu_dot_beside_at kani h ints 0#u8 d hv with hw' | ⟨q, c', ints', l, regs, first, reads, l',
+    hd, hs, hc', hl, hr, hf, hrd, hld, hl', hr', hdd, hn, -⟩
+  · exact absurd hw' hw
+  refine Or.inr ⟨q, c', ints', l, regs, first, reads, l', hd, hs, hc', hl, hr, hf, hrd, hld, hl',
+    hr', hdd, hn, ?_⟩
+  rw [hc']
+  refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma c)) hd
+    fun k => ?_
+  rcases ppu_dot_beside_at kani h ints k d hv with hw' | ⟨q', c'', ints'', _, _, _, _, _, hd', -,
+    hc'', _, _, _, _, _, _, _, _, _, hk⟩
+  · exact absurd hw' hw
+  · exact ⟨(q', ints''), hd', by rw [← hc'']; exact hk⟩
 
 /-- The PPU's dot in mode 3, from a dot's start: WY matched in it, or it
 leaves the loop the PPU holds as the loop's dot leaves it (`ppu_dot_at`),

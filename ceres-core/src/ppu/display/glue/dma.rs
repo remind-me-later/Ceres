@@ -14,7 +14,7 @@
 )]
 
 use super::super::super::Ppu;
-use crate::memory::DmaPhase;
+use crate::memory::{DmaPhase, VRAM_START};
 
 /// What the PPU sees of the OAM DMA (`PpuBus`): where it is, and runs or
 /// not; the byte it copied last; the same after the chunk the PPU is
@@ -94,4 +94,16 @@ pub(crate) const fn same_dma(a: DmaSeen, b: DmaSeen) -> bool {
         & (a.chunk_left == b.chunk_left)
         & (a.src == b.src)
         & (a.modulo == b.modulo)
+}
+
+/// A DMA from VRAM that has written a byte: the PPU's VRAM reads beside it
+/// read the DMA's address and write OAM (`PpuCore::vram_read`,
+/// `dma-from-vram-fetch-address`), which mode 3's hooks, and the stubs the
+/// glue's harnesses put in their place, do not have.
+pub(crate) const fn from_vram(dma: DmaSeen) -> bool {
+    let copying = match dma.phase.written() {
+        Some(_) => true,
+        None => false,
+    };
+    copying & (dma.src & 0xE000 == VRAM_START)
 }

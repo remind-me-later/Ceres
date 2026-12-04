@@ -497,11 +497,11 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
   where `hPer` now gives its OAM write out. OAM is in the line, its locks
   compared there (`DmgOam.lean`'s `dmg_agrees_oam`): the CPU's writes as
   part of the dot that starts at E (`mapping-oam-write`), on both sides,
-  but the known differences `WriteK` names, and the OAM DMA's in HBlank, VBlank
-  and with the LCD off (`DmgDma.lean`); the CPU's reads of OAM's page are the
+  but the known differences `WriteK` names, and the OAM DMA's in HBlank, VBlank,
+  mode 3 and with the LCD off (`DmgDma.lean`); the CPU's reads of OAM's page are the
   line's too (`DmgOamRead.lean`, `mapping-oam-read`), so `hMemRead` stands
-  for VRAM alone. The DMA in a visible line's scan and
-  mode 3 is next; `doc/what-remains.md`
+  for VRAM alone. The DMA in a visible line's scan is
+  next; `doc/what-remains.md`
   sketches the rest.
 - `hDots`: the clock between an M-cycle and its four dots (the measured
   `mapping-*` assumptions), which of them the LCD's switch reaches

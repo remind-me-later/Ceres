@@ -93,10 +93,11 @@ Instead:
   question, and a known difference in the line (`ReadK`). With OAM held
   both read FF.
 - **The DMA on a visible line**, where it meets the scan (the
-  `oam-scan-during-dma` facts). HBlank's is done: its glue claims take
-  the dot beside any DMA, as VBlank's do, and the DMA's write keeps
-  HBlank's glue (`hblank_at` reads no byte of OAM). Mode 3 and the scan
-  remain.
+  `oam-scan-during-dma` facts). HBlank's and mode 3's are done: their
+  glue claims take the dot beside any DMA, as VBlank's do (mode 3's
+  state machine's step one not from VRAM, whose fetches write OAM), and
+  the DMA's write keeps their glue (none of it reads a byte of OAM). The
+  scan remains.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
 
 ### 3. VRAM moves into the line
@@ -140,7 +141,7 @@ today, and ceres's PPU already holds it.
 
 1. **The external bus in the bus side** (done).
 2. **OAM's slice 3:** the CPU's reads of OAM's page in the line (done); the
-   DMA on a visible line (HBlank's done; mode 3's and the scan's next) and
+   DMA on a visible line (HBlank's and mode 3's done; the scan's next) and
    the OAM bug.
 3. **VRAM in the line:** measure the CPU's VRAM access dot first, then the
    glue's `keeps`, then the reads and writes.

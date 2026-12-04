@@ -24,16 +24,18 @@ open ceres_core.ppu.display.background.relation (Mode3Loop)
 /-- How the line's state holds ceres's line in mode 3: a part of it
 (`cl`, put back by `put`), whose dot, from mode 3's states, the line in
 mode 3 by its own reckoning (`M3`: the line's dot takes its phase from
-the line's state), is ceres's line's (`cerLineDot`), on the dot input the
-line's gives (`inD`). -/
+the line's state), is ceres's line's (`cerLineDotD`), on the dot input the
+line's gives (`inD`), beside the OAM DMA it gives (`dm`; the line's own
+dot, the DMA as the PPU holds it). -/
 structure CerMode3 {Lc DIc : Type} (dotC : Lc → DIc → Result (Bool × Lc)) where
   cl : Lc → CerLine
   put : Lc → CerLine → Lc
   inD : DIc → DotIn
+  dm : Lc → DIc → ppu.display.glue.dma.DmaSeen
   M3 : Lc → Prop
   hGet : ∀ c l, cl (put c l) = l
   hDot : ∀ c j, M3 c → CerInv (cl c) ∨ CerStartInv (cl c) →
-    dotC c j = (do let (d, l) ← cerLineDot (cl c) (inD j); ok (d, put c l))
+    dotC c j = (do let (d, l) ← cerLineDotD (cl c) (inD j) (dm c j); ok (d, put c l))
 
 variable {Lc DIc : Type} {dotC : Lc → DIc → Result (Bool × Lc)}
 
@@ -67,16 +69,17 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
     (kR : KaniDrawnRests)
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Related net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerInv (m.cl c))
-    (hs : cerStep (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
+    (hv : ppu.display.glue.dma.from_vram (m.dm c j) = ok false)
+    (hs : cerStep (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
     (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
-      CerK (m.cl c) (m.inD j)) ∨
+      CerKD (m.cl c) (m.inD j) (m.dm c j)) ∨
     ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   obtain ⟨g, hg⟩ := hr
   have hd := m.hDot c j hm3 (Or.inl hinv)
   generalize hi : m.inD j = i at hs hd ⊢
   obtain ⟨mixer, rising, falling⟩ := i
   obtain ⟨l', net', k⟩ := kani (m.cl c).loop net g mixer
-    (cerIn (m.cl c) (mixer, rising, falling)).2 rising falling hg
+    (cerInD (m.cl c) (mixer, rising, falling) (m.dm c j)).2 rising falling hg
   obtain ⟨b, hb⟩ := guard_ok k
   unfold mode3.guard at hb
   obtain ⟨b0, -, hb⟩ := bind_eq_ok hb
@@ -87,7 +90,8 @@ theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : Ka
   obtain ⟨b5, hm, -⟩ := bind_eq_ok hb
   cases b5
   · exact Or.inl (Or.inl hm)
-  rcases cer_line_dot kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm hs with hk |
+  rcases cer_line_dot_beside kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm (m.dm c j) hv hs
+    with hk |
     ⟨l, hl, hlt, hi, hln, hok, hck, hdr⟩
   · exact Or.inl (Or.inr hk)
   · refine Or.inr ⟨l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
@@ -103,8 +107,9 @@ the loop's first, or the line leaves it out (WY matched in it). -/
 theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m : CerMode3 dotC)
     {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Starting net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerStartInv (m.cl c))
-    (hs : cerStart (m.cl c).loop (cerIn (m.cl c) (m.inD j)) = ok (p, t)) :
-    CerK (m.cl c) (m.inD j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
+    (hv : ppu.display.glue.dma.from_vram (m.dm c j) = ok false)
+    (hs : cerStart (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
+    CerKD (m.cl c) (m.inD j) (m.dm c j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   have hd := m.hDot c j hm3 (Or.inr hinv)
   have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val =
       (m.cl c).loop.pace.cfl.val - 1 := by
@@ -112,7 +117,7 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m :
     obtain ⟨-, hw, -⟩ := loop_of_sleep hL
     rw [hw, first_dot_wait hfd]
     simp
-  rcases cer_line_start kG kL kFL hinv hr hs with hk | ⟨l, hl, hlt, hi, hln, hok, hck⟩
+  rcases cer_line_start_beside kG kL kFL hinv hr (m.dm c j) hv hs with hk | ⟨l, hl, hlt, hi, hln, hok, hck⟩
   · exact Or.inl hk
   · have hp : p = false := by
       unfold cerStart at hs

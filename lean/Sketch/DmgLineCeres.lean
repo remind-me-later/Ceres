@@ -130,11 +130,30 @@ noncomputable def cerMode3 : CerMode3 cerFullDot where
   cl := toLine
   put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh }
   inD := dotIn
+  dm c _ := ceres_core.glue.seenDma c.ppu
   M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
   hGet _ l := by cases l; rfl
   hDot c j hm _ := by
     unfold cerFullDot
     simp only [hm.1, hm.2, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+    rfl
+
+/-- Ceres's dot in mode 3 beside the OAM DMA `jd.2`, its mixer's SCX `jd.1`:
+ceres's line's, the PPU seeing the DMA and what it saw before put back. -/
+noncomputable def cerM3Beside (c : CerFull) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
+    Result (Bool × CerFull) := do
+  let (d, l) ← cerLineDotD (toLine c) (dotIn jd.1) jd.2
+  ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh })
+
+/-- Ceres's line in mode 3 beside a DMA: as `cerMode3`, its dot `cerM3Beside`. -/
+noncomputable def cerMode3D : CerMode3 cerM3Beside where
+  cl := toLine
+  put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh }
+  inD jd := dotIn jd.1
+  dm _ jd := jd.2
+  M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
+  hGet _ l := by cases l; rfl
+  hDot _ _ _ _ := rfl
 
 /-! ### Ceres's dot in HBlank -/
 

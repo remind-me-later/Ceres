@@ -1106,7 +1106,8 @@ theorem m3_hC (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniD
   obtain ⟨hrel, -, hf⟩ := hr
   have hm3 := m3_of hf
   have hinv := m3_inv hrel hf
-  rcases hC_ceres kani kG kD kL kR cerMode3 j hrel hm3 hinv hc with k | ⟨l, hdot, haft⟩
+  rcases hC_ceres kani kG kD kL kR cerMode3 j hrel hm3 hinv
+      (ceres_core.glue.from_vram_idle (ceres_core.glue.in_frame_idle (ceres_core.glue.dot_done_parts hinv.1).1)) hc with k | ⟨l, hdot, haft⟩
   · refine Or.inl fun _ => Or.inr (Or.inr ⟨hm3, ?_⟩)
     rcases k with k | k
     · exact Or.inl k
@@ -1125,7 +1126,8 @@ theorem m3_hCs (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
   obtain ⟨hst, -, hf⟩ := hr
   have hm3 := m3_of hf
   have hinv := hf.2.2.2.2.2.1 (start_before_at hst)
-  rcases hCs_ceres kG kL kFL cerMode3 j hst hm3 hinv hc with k | ⟨l, hdot, haft⟩
+  rcases hCs_ceres kG kL kFL cerMode3 j hst hm3 hinv
+      (ceres_core.glue.from_vram_idle (ceres_core.glue.in_frame_idle (ceres_core.glue.dot_done_parts hinv.1).1)) hc with k | ⟨l, hdot, haft⟩
   · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr k⟩)
   · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
 
@@ -1165,6 +1167,118 @@ noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
     rcases ho with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ <;> simp [fedOut, h1, h2]
   hCs _ _ j _ _ hr hc := m3_hCs kG kL kFL j hr hc
   hC _ _ j _ _ hr hc := m3_hC kani kG kD kL kR j hr hc
+  hStep _ _ _ _ _ _ _ _ _ ha _ _ := by
+    obtain ⟨l, rfl, ⟨hlt, -⟩⟩ := ha
+    exact Or.inl hlt
+  hEnd _ _ _ _ _ _ _ _ hf hn ha he hs hp := by
+    subst hp
+    exact m3_end kE hf hn ha he hs
+  hCut _ _ hr := by
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hr
+    exact le_trans hhi (by decide)
+  hKs _ _ _ _ k := Or.inl k
+  hK _ _ _ _ k := Or.inr (Or.inl k)
+
+/-! ### Mode 3 beside an OAM DMA
+
+The same phase with ceres's dot beside a DMA (`cerM3Beside`): its input the
+dot's with the reads the PPU makes beside the DMA (`inCD`), the dots left
+out mode 3's (`KDot`, those reads in them) and those beside a DMA from
+VRAM, whose fetches write OAM (`dma::from_vram`). -/
+
+/-- Mode 3's dot input beside the DMA `jd.2`, the mixer's SCX `jd.1`. -/
+noncomputable def inCD (c : CerFull) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
+    ceres_core.mode3.CerIn :=
+  cerInD (toLine c) (dotIn jd.1) jd.2
+
+/-- Related inputs beside a DMA: the same mixer's SCX. -/
+def RDIDm (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) : Prop := i.2.2 = jd.1
+
+/-- The line's known differences in mode 3 beside a DMA: mode 3's, and a
+DMA from VRAM. -/
+def KDotD (n : NetLine) (c : CerFull) (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
+    Prop :=
+  FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd) ∨
+  FedK (fedOf n) c.loop (fedIn n i) (inCD c jd) ∨
+  (cerMode3.M3 c ∧
+    (ppu.display.background.relation.window.lead_in_matches c.loop jd.1 = ok false ∨
+      CerKD (toLine c) (dotIn jd.1) jd.2 ∨
+      ppu.display.glue.dma.from_vram jd.2 ≠ ok false))
+
+/-- `m3_hC` beside a DMA. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+-- @assumes lead-in-restarts-few
+theorem m3_hCD (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
+    (kL : ceres_core.mode3.KaniLength) (kR : KaniDrawnRests) {n : NetLine} {c : CerFull}
+    (jd : U8 × ppu.display.glue.dma.DmaSeen) {p t} (hr : RL .mode3 n c)
+    (hc : ceres_core.mode3.cerStep c.loop (inCD c jd) = ok (p, t)) :
+    (∀ i, KDotD n c i jd) ∨ ∃ c', cerM3Beside c jd = ok (p, c') ∧ afterM c p t c' := by
+  obtain ⟨hrel, -, hf⟩ := hr
+  have hm3 := m3_of hf
+  have hinv := m3_inv hrel hf
+  by_cases hv : ppu.display.glue.dma.from_vram jd.2 = ok false
+  · rcases hC_ceres kani kG kD kL kR cerMode3D jd hrel hm3 hinv hv hc with k | ⟨l, hdot, haft⟩
+    · refine Or.inl fun _ => Or.inr (Or.inr ⟨hm3, ?_⟩)
+      rcases k with k | k
+      · exact Or.inl k
+      · exact Or.inr (Or.inl k)
+    · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
+  · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr (Or.inr hv)⟩)
+
+/-- `m3_hCs` beside a DMA. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem m3_hCsD (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
+    (kFL : ceres_core.mode3.KaniFirstLength) {n : NetLine} {c : CerFull}
+    (jd : U8 × ppu.display.glue.dma.DmaSeen) {p t} (hr : RL .start n c)
+    (hc : ceres_core.mode3.cerStart c.loop (inCD c jd) = ok (p, t)) :
+    (∀ i, KDotD n c i jd) ∨ ∃ c', cerM3Beside c jd = ok (p, c') ∧ afterM c p t c' := by
+  obtain ⟨hst, -, hf⟩ := hr
+  have hm3 := m3_of hf
+  have hinv := hf.2.2.2.2.2.1 (start_before_at hst)
+  by_cases hv : ppu.display.glue.dma.from_vram jd.2 = ok false
+  · rcases hCs_ceres kG kL kFL cerMode3D jd hst hm3 hinv hv hc with k | ⟨l, hdot, haft⟩
+    · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr (Or.inl k)⟩)
+    · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
+  · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr (Or.inr hv)⟩)
+
+/-- How the line holds mode 3's blocks beside a DMA. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+-- @assumes lead-in-restarts-few
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+noncomputable def mode3InLineD (kE : ceres_core.rest.KaniScanEnded)
+    (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue)
+    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
+    (kR : KaniDrawnRests) :
+    Mode3InLine lineDot cerM3Beside RDIDm KDotD RL where
+  pn := fedOf
+  pc c := c.loop
+  setN := setFed
+  restN := lineRest
+  after := afterM
+  inN := fedIn
+  inC := inCD
+  endN p := p
+  outN := fedOut
+  F := M3F
+  hGetN _ _ := rfl
+  hI _ _ _ _ h := h
+  hRS _ _ := Iff.rfl
+  hRL _ _ := Iff.rfl
+  hFrame _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
+  hNs _ _ _ _ _ _ _ _ hr _ hn hc ho :=
+    mode3_start_line kE hr.2.1.1.1 hr.2.1.1.2.2.1 hr.2.1.2 hn hc ho
+  hN _ _ _ _ _ _ _ _ hr hk hn hc ho := by
+    obtain ⟨⟨g, hg⟩, hsi, hf⟩ := hr
+    have hhi := hf.2.2.2.2.2.2.2.2.2.2.1
+    exact mode3_dot_line kE kEnd kani hg hsi.1 hsi.2.2.1 (by omega) hk hn hc ho
+  hOut o p ho := by
+    rcases ho with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ <;> simp [fedOut, h1, h2]
+  hCs _ _ jd _ _ hr hc := m3_hCsD kG kL kFL jd hr hc
+  hC _ _ jd _ _ hr hc := m3_hCD kani kG kD kL kR jd hr hc
   hStep _ _ _ _ _ _ _ _ _ ha _ _ := by
     obtain ⟨l, rfl, ⟨hlt, -⟩⟩ := ha
     exact Or.inl hlt

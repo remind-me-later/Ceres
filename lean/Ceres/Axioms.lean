@@ -671,3 +671,27 @@ info: 'ceres_core.cpu.cpu_takes' depends on axioms: [propext, Classical.choice, 
 -/
 #guard_msgs in
 #print axioms ceres_core.cpu.cpu_takes
+
+/--
+info: 'ceres_core.glue.ppu_dot_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.ppu_dot_beside
+
+/--
+info: 'ceres_core.glue.drawn_dot_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.drawn_dot_beside
+
+/--
+info: 'ceres_core.glue.cer_line_dot_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.cer_line_dot_beside
+
+/--
+info: 'ceres_core.glue.cer_line_start_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.cer_line_start_beside

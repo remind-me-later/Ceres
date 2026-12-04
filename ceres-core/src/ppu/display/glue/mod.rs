@@ -119,6 +119,7 @@ pub(crate) mod oam;
 
 pub(crate) mod vblank;
 
+use dma::{DmaSeen, from_vram, put_dma, same_dma, seen_dma};
 use scan::{ended_ready, line_of, line_ready};
 
 /// The PPU draws `line` (its LY and LCDC's object size), as a dot of the
@@ -494,17 +495,30 @@ pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
 /// state machine runs, from what it takes (`machine_from`), and what the
 /// loop has of the PPU and the registers are as they were, unless WY
 /// matched (line 0's match decided afresh).
-pub(crate) fn unit_start_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+///
+/// Each of mode 3's claims does so beside any OAM DMA the PPU sees (`dma`),
+/// which it leaves as it was: put in for the part, what the PPU saw put
+/// back after it (`dma`).
+pub(crate) fn unit_start_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     let runs = dmg.unit_start(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
     let kept = same(&before, &loop_of(&dmg))
         & same_registers(&registers(&dmg), &regs)
         & machine_from(&dmg);
     (
-        runs & dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k),
+        runs & dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k) & left,
         dmg,
     )
 }
@@ -560,17 +574,32 @@ pub(crate) fn loop_dot(mut l: Mode3Loop, first: bool, reads: Reads, line: u8) ->
 /// unit, against the loop's dot (`loop_dot`): the same, leaving the
 /// registers, and a state the dot's rest takes (`unit_rest_from`), the line
 /// as many dots longer as it sleeps.
-pub(crate) fn machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+///
+/// A DMA from VRAM it leaves out (`dma::from_vram`): the fetches beside it
+/// write OAM.
+pub(crate) fn machine_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
+    if from_vram(dma) {
+        return (true, dmg);
+    }
     let was = kept_of(&dmg, k);
     let l = loop_of(&dmg);
     let before = dmg.d.fetcher.clone();
     let regs = registers(&dmg);
     let cfl = dmg.pace.cfl;
     let first = starts_loop(dmg.pace.state);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.step_state_machine(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
-    let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k)
+    let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k) & left
         && (dmg.pace.cfl - dmg.pace.wait <= cfl);
     (ok, dmg)
 }
@@ -595,18 +624,27 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
 /// PPU and the registers are as they were, unless WY matched. Where
 /// they are, the PPU is as the next dot takes it but for the loop's place
 /// in the line (`dot_done`).
-pub(crate) fn unit_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn unit_rest_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
     let kept =
         same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs) & dot_done(&dmg);
     (
-        !runs & !dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k),
+        !runs & !dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k) & left,
         dmg,
     )
 }
@@ -641,12 +679,21 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
 /// dot is. The dot's first unit up to the state machine: the state
 /// machine runs, from what its step takes (`drawn_machine_from`), the LCD
 /// timing's clock a half dot on.
-pub(crate) fn drawn_start_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn drawn_start_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let clock = line_clock(&dmg);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     let runs = dmg.unit_start(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let kept = ticked(&dmg, clock + 1) & keeps(&dmg, was, k);
-    (runs & drawn_machine_from(&dmg) & kept, dmg)
+    (runs & drawn_machine_from(&dmg) & kept & left, dmg)
 }
 
 /// The line's clock (`line_clock`) at `half_dot`, past the line's end the
@@ -671,12 +718,21 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
 
 /// `HBlankStart`'s step: it leaves what the dot's rest starts from, the LCD
 /// timing's clock where it was.
-pub(crate) fn drawn_machine_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn drawn_machine_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let clock = line_clock(&dmg);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.step_state_machine(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     (
-        drawn_rest_from(&dmg) & ticked(&dmg, clock) & keeps(&dmg, was, k),
+        drawn_rest_from(&dmg) & ticked(&dmg, clock) & keeps(&dmg, was, k) & left,
         dmg,
     )
 }
@@ -697,19 +753,28 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 /// glue takes it (`hblank::hblank_at`), or, on the last visible line, whose
 /// HBlank leads into VBlank, as VBlank's does (`vblank::vblank_at`); the LCD
 /// timing's clock a half dot on.
-pub(crate) fn drawn_rest_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn drawn_rest_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let clock = line_clock(&dmg);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.unit_end();
     let runs = dmg.unit_start(&mut ints);
     dmg.unit_end();
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let next = if dmg.d.current_line == LINES - 1 {
         vblank::vblank_at(&dmg)
     } else {
         hblank::hblank_at(&dmg)
     };
     (
-        !runs & next & ticked(&dmg, clock + 1) & keeps(&dmg, was, k),
+        !runs & next & ticked(&dmg, clock + 1) & keeps(&dmg, was, k) & left,
         dmg,
     )
 }

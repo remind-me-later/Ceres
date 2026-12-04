@@ -20,7 +20,10 @@ mode 3 proofs leave out. Each part keeps the line drawn and OAM's byte
 (`OamKept`).
 
 `KaniGlue` is that claim, part by part, each from its `_from`; each part
-gives the PPU it leaves. The harnesses take the PPU any but its memories,
+gives the PPU it leaves. Each part does so beside any OAM DMA the PPU
+sees, which it leaves as it was (`DmaSeen.lean`): the state machine's step
+beside one from VRAM, whose fetches write OAM, it leaves out
+(`dma::from_vram`). The harnesses take the PPU any but its memories,
 which are at power-on (`glue-memories-through-hooks`), and the state
 machine's step with mode 3's hooks stubbed (`glue-stubs-cover-hooks`); the
 claim here is of any PPU, on those two assumptions. It is what stands for
@@ -36,30 +39,31 @@ open ceres_core.ppu.display.glue
 step in nine harnesses: one per sleep of the loop, and two for its first
 dot, the window off or armed; `machine_from` takes those and no other). -/
 def KaniGlue : Prop :=
-  (∀ ppu ints k, unit_start_from ppu = ok true →
-    ∃ p, unit_start_agrees ppu ints k = ok (true, p)) ∧
-  (∀ ppu ints k, machine_from ppu = ok true → ∃ p, machine_agrees ppu ints k = ok (true, p)) ∧
-  (∀ ppu ints k, unit_rest_from ppu = ok true →
-    ∃ p, unit_rest_agrees ppu ints k = ok (true, p))
+  (∀ ppu ints k dma, unit_start_from ppu = ok true →
+    ∃ p, unit_start_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu ints k dma, machine_from ppu = ok true →
+    ∃ p, machine_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu ints k dma, unit_rest_from ppu = ok true →
+    ∃ p, unit_rest_agrees ppu ints k dma = ok (true, p))
 
 /-- The dot's first unit, up to the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints k) :
-    ∃ p, unit_start_agrees ppu ints k = ok (true, p) :=
-  kani.1 ppu ints k h
+theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints k dma) :
+    ∃ p, unit_start_agrees ppu ints k dma = ok (true, p) :=
+  kani.1 ppu ints k dma h
 
 /-- The state machine's step against the loop's dot. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints k) :
-    ∃ p, machine_agrees ppu ints k = ok (true, p) :=
-  kani.2.1 ppu ints k h
+theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints k dma) :
+    ∃ p, machine_agrees ppu ints k dma = ok (true, p) :=
+  kani.2.1 ppu ints k dma h
 
 /-- The dot's rest, after the state machine. -/
 -- @assumes glue-memories-through-hooks
-theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) (ints k) :
-    ∃ p, unit_rest_agrees ppu ints k = ok (true, p) :=
-  kani.2.2 ppu ints k h
+theorem unit_rest_holds (kani : KaniGlue) {ppu} (h : unit_rest_from ppu = ok true) (ints k dma) :
+    ∃ p, unit_rest_agrees ppu ints k dma = ok (true, p) :=
+  kani.2.2 ppu ints k dma h
 
 /-- What Kani's harnesses of the drawn line's dot prove (`glue_drawn_*`),
 part by part as `KaniGlue`: from a dot's start once the loop has drawn the
@@ -67,12 +71,12 @@ line (`drawn_from`), the dot's first unit runs the state machine,
 `HBlankStart`'s step leaves HBlank's next state, and the rest of the dot
 runs no state machine. -/
 def KaniDrawn : Prop :=
-  (∀ ppu ints k, drawn_from ppu = ok true →
-    ∃ p, drawn_start_agrees ppu ints k = ok (true, p)) ∧
-  (∀ ppu ints k, drawn_machine_from ppu = ok true →
-    ∃ p, drawn_machine_agrees ppu ints k = ok (true, p)) ∧
-  (∀ ppu ints k, drawn_rest_from ppu = ok true →
-    ∃ p, drawn_rest_agrees ppu ints k = ok (true, p))
+  (∀ ppu ints k dma, drawn_from ppu = ok true →
+    ∃ p, drawn_start_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu ints k dma, drawn_machine_from ppu = ok true →
+    ∃ p, drawn_machine_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu ints k dma, drawn_rest_from ppu = ok true →
+    ∃ p, drawn_rest_agrees ppu ints k dma = ok (true, p))
 
 /-- How far the LCD timing's clock runs ahead of the line's length
 (`clock_lead`): two half dots on line 0 after the LCD is turned on, up to

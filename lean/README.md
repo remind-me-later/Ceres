@@ -218,7 +218,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   either matches WY (`WyMatched`, the known difference) or leaves the loop
   the PPU holds as `loop_dot` leaves it, on the reads the PPU made
   (`DotReads`), with the registers the loop reads as they were (`ppu_dot`).
-  This is ceres's side of `Mode3InLine`'s `hC` and `hCs`.
+  This is ceres's side of `Mode3InLine`'s `hC` and `hCs`. Each part does so
+  beside any OAM DMA the PPU sees, which it leaves as it was (the state
+  machine's step one not from VRAM): the dot of `putDma c d`, what the PPU
+  saw put back after it, does the same (`ppu_dot_beside`), and `ppu_dot` is
+  that dot with the PPU's own DMA, none in the loop's frame
+  (`in_frame_idle`).
 - `Ceres/Bisim/GlueNext.lean`: one dot after another. The dot leaves the PPU
   as the next dot takes it but for the loop's place in the line
   (`dot_done`, which Kani checks of the dot's rest); mode 3's relation
@@ -234,7 +239,8 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   leaves with no blank pixel nor window tile in flight (`drawn_from_of`),
   which mode 3's relation holds of a drawn line (`KaniDrawnRests`,
   `drawn_flags`, in `GlueLine.lean`). The mode 3 glue follows the LCD
-  timing's clock (`clock_at`) for it.
+  timing's clock (`clock_at`) for it. Both beside a DMA as well
+  (`drawn_dot_beside`).
 - `Ceres/Bisim/GlueLine.lean`: ceres's line in mode 3 (`CerLine`: the PPU,
   the loop the relation relates as a ghost, the lead-in's restarts), and
   its dot (`cerLineDot`: the PPU's, the mixer's SCX the dot input's, the
@@ -244,7 +250,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   gives and leaves the line as the next dot takes it, or is left out
   (`CerK`: WY matched, or an eighth restart of the lead-in):
   `cer_line_start` and `cer_line_dot`, ceres's side of `Mode3InLine`'s
-  `hCs` and `hC` (`Sketch/DmgLineInst.lean` wires them in).
+  `hCs` and `hC` (`Sketch/DmgLineInst.lean` wires them in). The line's
+  dot beside a DMA (`cerLineDotD`, `cerInD`, `CerKD`) does the same
+  (`cer_line_start_beside`, `cer_line_dot_beside`); `cerLineDot` is it
+  with the PPU's own DMA.
 - `Ceres/Bisim/ScanGlue.lean`: the PPU's dot in the OAM scan against the
   scan's model (`ceres-core/src/ppu/display/glue/scan.rs`): Kani's
   `glue_scan_*` harnesses together (`KaniScanGlue`) give that, from a dot's
@@ -488,17 +497,20 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is
   `DmgDma.lean`'s.
 - `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`).
-  In HBlank, VBlank and with the LCD off, where no dot reads OAM, the PPU's
-  dot beside any DMA it sees leaves the line's relation (`hb_beside`, on
-  `hblank_beside`, whose phase is HBlank's with ceres's dot `cerBeside`,
-  `hblankBeside`; `vb_beside`, on `vblank_beside`), and the byte the DMA
-  writes, ceres's own write (`dma_write_eq`), keeps it on both sides
-  (`dma_write_rel`, `rl_hblank_set`: `hblank_at` reads no byte of OAM):
-  `dma_dot`. Elsewhere a DMA is a known difference (`KDma`, which names
-  HBlank by ceres's glue past the scan): in a visible line's scan, which
-  looks at it, and its mode 3, where ceres's fetches beside a DMA from VRAM
-  write OAM; at line 153's end; beside a CPU's write to OAM or the
-  LCD's switch.
+  In HBlank, VBlank, mode 3 and with the LCD off, where no dot of the
+  line reads OAM, the PPU's dot beside any DMA it sees leaves the line's
+  relation (`hb_beside`, on `hblank_beside`, whose phase is HBlank's with
+  ceres's dot `cerBeside`, `hblankBeside`; `vb_beside`, on
+  `vblank_beside`; `m3_beside` and `start_beside`, mode 3's phases with
+  ceres's dot `cerM3Beside`, `mode3InLineD`, on `GlueLine.lean`'s
+  `cer_line_dot_beside`), and the byte the DMA writes, ceres's own write
+  (`dma_write_eq`), keeps it on both sides (`dma_write_rel`,
+  `rl_hblank_set`, `rl_mode3_set`: none of the glue there reads a byte of
+  OAM, `setOam_*`): `dma_dot`. Elsewhere a DMA is a known difference
+  (`KDma`): in a visible line's scan, which looks at it, and line 0's
+  after the LCD is turned on; in mode 3 beside a DMA from VRAM, whose
+  fetches write OAM (`KDotD`); at line 153's end; beside a CPU's write to
+  OAM or the LCD's switch.
 - `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
   four dots from E, the CPU's OAM write in the first, the LCD's switch in
   the last, an OAM DMA beside any of them. `m_steps`: the relation holds,

@@ -150,7 +150,9 @@ fn glue_unit_start() {
     let ppu = any_dmg();
     kani::assume(unit_start_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_start_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, after) = unit_start_agrees(ppu, kani::any(), kani::any(), dma);
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches before the state machine"
@@ -169,7 +171,9 @@ fn machine_in(state: State, ends: bool) {
 }
 
 fn machine_holds(ppu: Ppu, ends: bool) {
-    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any(), dma);
     let drawn = matches!(after.pace.state, State::HBlankStart);
     if ends {
         kani::cover!(drawn, "the line drawn");
@@ -374,7 +378,9 @@ fn glue_unit_rest() {
     let ppu = any_dmg();
     kani::assume(unit_rest_from(&ppu));
     let wy = ppu.pace.window.wy_triggered;
-    let (ok, after) = unit_rest_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, after) = unit_rest_agrees(ppu, kani::any(), kani::any(), dma);
     kani::cover!(
         after.pace.window.wy_triggered != wy,
         "WY matches after the state machine"
@@ -391,7 +397,9 @@ fn glue_drawn_start() {
     let ppu = any_dmg();
     kani::assume(drawn_from(&ppu));
     kani::cover!(true, "a dot from a drawn line");
-    let (ok, _) = drawn_start_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, _) = drawn_start_agrees(ppu, kani::any(), kani::any(), dma);
     assert!(ok, "the state machine does not run");
 }
 
@@ -408,7 +416,9 @@ hook_stubs! {
         ppu.pace.state = State::HBlankStart;
         kani::assume(drawn_machine_from(&ppu));
         kani::cover!(true, "HBlankStart's step");
-        let (ok, _) = drawn_machine_agrees(ppu, kani::any(), kani::any());
+        let dma = any_seen();
+        kani::cover!(dma.runs, "beside an OAM DMA that runs");
+        let (ok, _) = drawn_machine_agrees(ppu, kani::any(), kani::any(), dma);
         assert!(ok, "HBlankStart's step leaves another state");
     }
 }
@@ -422,7 +432,9 @@ fn glue_drawn_rest() {
     let ppu = any_dmg();
     kani::assume(drawn_rest_from(&ppu));
     kani::cover!(true, "the drawn line's dot's rest");
-    let (ok, _) = drawn_rest_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, _) = drawn_rest_agrees(ppu, kani::any(), kani::any(), dma);
     assert!(ok, "a state machine runs in the dot's rest");
 }
 

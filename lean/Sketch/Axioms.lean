@@ -517,3 +517,21 @@ info: 'ceres_core.sketch.dmg.line.read_alike' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.read_alike
+
+/--
+info: 'ceres_core.sketch.dmg.line.m3_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.m3_beside
+
+/--
+info: 'ceres_core.sketch.dmg.line.start_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.start_beside
+
+/--
+info: 'ceres_core.sketch.dmg.line.rl_mode3_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rl_mode3_set

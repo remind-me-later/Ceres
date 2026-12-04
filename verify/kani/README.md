@@ -56,10 +56,10 @@ Unset, the cap and the two counts come from the machine as the run starts
 prints it without running anything. The cap is the memory Linux can give
 without swapping (`MemAvailable`) less a reserve for the rest of the
 machine, a fifth of its memory and at least 2 GiB. The counts are as many
-harnesses as fit the cap at the most each kind has taken: 3.5 GiB (the
-glue's HBlank harnesses beside an OAM DMA took 6.7 GB two at a time, and
-three were killed under an 8.6 GB cap), as for the CPU's against the
-netlist's core; at least one, at most one per core. On a 15 GiB machine
+harnesses as fit the cap at the most each kind has taken: 4.5 GiB (the
+glue's mode 3 harnesses beside an OAM DMA took 8.5 GB two at a time, and
+three of HBlank's were killed under an 8.6 GB cap), 3.5 GiB for the CPU's
+against the netlist's core; at least one, at most one per core. On a 15 GiB machine
 with 12 free that is a 9 GiB cap, two at a time.
 
 The budget is taken once, as the run starts: whatever starts beside it,
