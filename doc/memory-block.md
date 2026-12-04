@@ -12,9 +12,9 @@ hypothesis in `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only.
   - the CPU's OAM write, which goes to the line (`writeN`, `writeC`);
   - render's inputs from the CPU's bus, such as the SCX strobe (`freeN`);
   - the byte the DMA copies (`byteN`, `byteC`);
-  - the byte the CPU reads from VRAM or OAM's unusable area (`memReadN`,
-    `memReadC`, through `readOf`; the cartridge's and work RAM's come from
-    the board since step 1, OAM's below FEA0 from the line since step 2).
+  - the byte the CPU reads from VRAM (`memReadN`, `memReadC`, through
+    `readOf`; the cartridge's and work RAM's come from the board since step
+    1, OAM's page from the line since step 2).
 - **What it stands for:** VRAM, work RAM and its echo, and the cartridge,
   under the locks. OAM has already moved into the line: slice 1 (the scan's
   Ys) and slice 2 (the CPU's writes, `dmg_agrees_oam`).
@@ -85,9 +85,13 @@ Instead:
   OAM lock; and a DMA that starts or ends between E and G. Ceres's OAM
   bug's read glitches pick their glitch by an enum now, so that Aeneas
   translates the read.
-- **The unusable area FEA0 to FEFF** is OAM's on both sides (the netlist
-  decodes the whole FExx page). What each reads there still needs
-  measuring: ceres's `peek_unusable` against the netlist's latches.
+- **The unusable area FEA0 to FEFF (done)** is OAM's on both sides (the
+  netlist decodes the whole FExx page), and its reads come from the line
+  too. The netlist reads FF there whatever holds OAM: its RAM has no word
+  past 80 (measured, 384 reads). Ceres's DMG reads 00 with OAM free, as
+  SameBoy and Pan Docs: a fact, `unusable-area-reads`, with an open
+  question, and a known difference in the line (`ReadK`). With OAM held
+  both read FF.
 - **The DMA on a visible line**, where it meets the scan (the
   `oam-scan-during-dma` facts).
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
@@ -132,8 +136,8 @@ today, and ceres's PPU already holds it.
 ## Order
 
 1. **The external bus in the bus side** (done).
-2. **OAM's slice 3:** the CPU's reads of OAM in the line (done); the unusable
-   area, the DMA on a visible line and the OAM bug next.
+2. **OAM's slice 3:** the CPU's reads of OAM's page in the line (done); the
+   DMA on a visible line and the OAM bug next.
 3. **VRAM in the line:** measure the CPU's VRAM access dot first, then the
    glue's `keeps`, then the reads and writes.
 4. **The DMA's byte** from its source, and the DMA on a visible line.

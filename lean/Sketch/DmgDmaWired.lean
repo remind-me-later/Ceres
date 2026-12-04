@@ -203,7 +203,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
       (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
     (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
-      ∀ r, readN i = some r → 65024 ≤ r.val ∧ r.val < 65184)
+      ∀ r, readN i = some r → 65024 ≤ r.val ∧ r.val < 65280)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)

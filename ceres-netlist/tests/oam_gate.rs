@@ -18,6 +18,10 @@
 //!   read strobe opens up to F: OAM's byte if OAM was free as F ended, the
 //!   byte at the address render gave OAM if mode 3 held it then.
 //!
+//! A second test holds the reads of the unusable area, FEA0 to FEFF, which
+//! OAM's decoder takes too, to FF whatever holds OAM: OAM's RAM has no word
+//! past its 80, so its bit lines keep the precharge (`unusable-area-reads`).
+//!
 //! `cargo test -p ceres-netlist --release --test oam_gate -- --ignored
 //! --nocapture`
 
@@ -280,4 +284,70 @@ fn oam_accesses_by_what_holds_oam() {
         eprintln!("  {kind} {holders}: {}", parts.join(", "));
     }
     assert_eq!(broken, 0, "accesses that do not follow the rule");
+}
+
+/// The reads of the unusable area (FEA0 to FEFF): per what held OAM, A to
+/// H, the bytes taken and their counts.
+type Unusable = BTreeMap<String, BTreeMap<u8, u64>>;
+
+/// A ROM's run, its reads of the unusable area tallied.
+fn run_unusable(rom: Vec<u8>, boot_rom: Vec<u8>, tally: &mut Unusable) {
+    let mut run = Run::new(rom, boot_rom);
+    let mut holders = ['.'; PHASES];
+    for _ in 0..EDGES {
+        let access = run.step();
+        let phase = run.chip.clocks.phase() as usize;
+        if let Some(slot) = holders.get_mut(phase) {
+            *slot = holder(&run);
+        }
+        let Some(access) = access else {
+            continue;
+        };
+        if !run.booted || access.write || !(0xFEA0..=0xFEFF).contains(&access.addr) {
+            continue;
+        }
+        *tally
+            .entry(holders.iter().collect())
+            .or_default()
+            .entry(access.value)
+            .or_default() += 1;
+    }
+}
+
+#[test]
+#[ignore = "needs the test ROMs and dmg-sim's boot ROM"]
+#[expect(clippy::expect_used, reason = "a test, which needs its files")]
+fn unusable_reads_by_what_holds_oam() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let boot_rom =
+        fs::read(root.join("external/reference-implementations/dmg-sim/boot/quickboot.bin"))
+            .expect("dmg-sim's quick boot ROM");
+    let mut roms = roms(&root);
+    for name in ["fexx_ffxx_dumper.gbc", "fexx_read_reset_set_dumper.gbc"] {
+        roms.push(root.join("external/test-roms/gambatte").join(name));
+    }
+    let mut tally = Unusable::new();
+    for rom in &roms {
+        run_unusable(fs::read(rom).expect("a ROM"), boot_rom.clone(), &mut tally);
+    }
+    eprintln!(
+        "{} ROMs; reads of FEA0-FEFF by what held OAM in A to H:",
+        roms.len()
+    );
+    let (mut reads, mut other) = (0_u64, 0_u64);
+    for (holders, bytes) in &tally {
+        let parts: Vec<_> = bytes.iter().map(|(b, n)| format!("{b:02X} {n}")).collect();
+        eprintln!("  {holders}: {}", parts.join(", "));
+        for (&byte, &count) in bytes {
+            reads += count;
+            if byte != 0xFF {
+                other += count;
+            }
+        }
+    }
+    assert!(reads > 0, "no read of the unusable area");
+    assert_eq!(
+        other, 0,
+        "reads of the unusable area that take another byte than FF"
+    );
 }

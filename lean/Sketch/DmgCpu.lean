@@ -164,15 +164,15 @@ noncomputable def regionOf (a : U16) (mapped : Bool) : memory.region.Region :=
 `cerS`: one an M-cycle). -/
 def lineRead (os : List (List Bool × Option U8)) : U8 := (os.headD ([], none)).2.getD 255#u8
 
-/-- The CPU's read of OAM below FEA0, if its access is one: its address,
-which the line takes (`LineAcc`'s `read`). -/
+/-- The CPU's read of OAM's page (FE00 to FEFF, the unusable area too), if its
+access is one: its address, which the line takes (`LineAcc`'s `read`). -/
 def oamReadOf (o : CpuOut) : Option U16 :=
   match o.1 with
-  | some (.Read a _) => if 65024 ≤ a.val ∧ a.val < 65184 then some a else none
+  | some (.Read a _) => if 65024 ≤ a.val ∧ a.val < 65280 then some a else none
   | _ => none
 
 theorem oamReadOf_bound {o : CpuOut} {r : U16} (h : oamReadOf o = some r) :
-    65024 ≤ r.val ∧ r.val < 65184 := by
+    65024 ≤ r.val ∧ r.val < 65280 := by
   unfold oamReadOf at h
   split at h
   · split_ifs at h with hb
@@ -189,7 +189,7 @@ noncomputable def readOfN {Lk MON JON AON : Type} (regs : Lk → U16 → U8) (me
     | .BootRom | .BootBank | .Hram | .Undecoded => o.1.1.2.1.1.getD 255#u8
     | .Cartridge | .WorkRam => o.1.1.2.2
     | .Vram => memRead o.1.1.1.1.2.1.2
-    | .Oam => if addr.val < 65184 then lineRead o.1.1.1.1.2.2 else memRead o.1.1.1.1.2.1.2
+    | .Oam => lineRead o.1.1.1.1.2.2
     | .Joypad | .Serial => joyRead o.1.2
     | .Apu => apuRead o.2
     | .Timer => o.1.1.1.2.2.1.1.getD 255#u8
@@ -209,7 +209,7 @@ noncomputable def readOfC {Lk MOC JOC AOC : Type} (regs : Lk → U16 → U8) (me
     | .BootRom | .BootBank | .Hram | .Undecoded => p.1.1.2.1.1.getD 255#u8
     | .Cartridge | .WorkRam => p.1.1.2.2
     | .Vram => memRead p.1.1.1.1.2.1.2
-    | .Oam => if addr.val < 65184 then lineRead p.1.1.1.1.2.2 else memRead p.1.1.1.1.2.1.2
+    | .Oam => lineRead p.1.1.1.1.2.2
     | .Joypad | .Serial => joyRead p.1.2
     | .Apu => apuRead p.2
     | .Timer => p.1.1.1.2.2.1.getD 255#u8
@@ -240,7 +240,7 @@ theorem read_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Pr
   rw [hSide]
   cases regionOf addr p.1.1.2.1.2 <;> simp only
   all_goals first
-    | (split_ifs <;> first | rw [hL'] | exact hMem _ _ hM)
+    | rw [hL']
     | exact hMem _ _ hM
     | exact hJoy _ _ hJ
     | exact hApu _ _ hA
@@ -478,9 +478,9 @@ abbrev RAccEq (a b : CpuOut) : Prop := a = b
 /-- `dmg_agrees_cpu` with the CPU's access split among the blocks by the
 address map's I/O part (`decodeN`, `decodeC`, `sideOf`), the registers its
 next access writes taken from it (`aheadOf`), and the byte it reads taken from
-the block the map names (`readOfN`, `readOfC`): OAM below FEA0 the line's
+the block the map names (`readOfN`, `readOfC`): OAM's page the line's
 (`oamReadOf` its address, `lineRead` its byte). What stands for the read is the
-blocks still abstract: the memory's (VRAM, OAM's unusable area), the joypad's
+blocks still abstract: the memory's (VRAM), the joypad's
 and serial port's and the APU's reads, functions of their outputs, alike where those are (`hMemRead`,
 `hJoyRead`, `hApuRead`); and the line's registers (LCDC, render's), read from
 its Moore output by `regs`, whose agreement is `hLocks`'s. -/

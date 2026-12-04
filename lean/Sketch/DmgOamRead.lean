@@ -5,21 +5,23 @@ open Aeneas Aeneas.Std Result
 /-!
 # The CPU's OAM reads in the line
 
-A CPU read of OAM (below FEA0) is the M-cycle's access, as a write is
+A CPU read of OAM's page (FE00 to FEFF) is the M-cycle's access, as a write is
 (`mapping-oam-read`): ceres's reads OAM as `cpu_read_oam_area` has it at
 the start of the dot that starts at the netlist's E, under its locks as its
 state has them (on the DMG its write lock holds reads off too), FF where an
 OAM DMA is on; the netlist's takes FF unless OAM is free (the scan's BESU,
 render's mode 3 latch XYMU and the OAM DMA low) as G and H end, the
 M-cycle's second dot's two edges, and then OAM's byte, as OAM held it as F
-ended (the first dot's end).
+ended (the first dot's end); past OAM's 160 bytes (the unusable area, FEA0
+to FEFF) FF, OAM's RAM having no word there.
 
 The line gives the byte read beside its M-cycle (`netMR`, `cerMR`). The
 reads it leaves out (`ReadK`): ceres's OAM bug (`CerOdd`), the scan's (as
 the writes'), mode 3's last dot (`HBlankStart`: where mode 3 ends between F
 and G, the netlist takes the byte render's address left in OAM's latches,
-`oam-read-as-mode-3-ends`), line 0 from its OAM lock (as the writes'), and
-an OAM DMA that starts or ends between E and G.
+`oam-read-as-mode-3-ends`), line 0 from its OAM lock (as the writes'), an
+OAM DMA that starts or ends between E and G, and the unusable area's reads
+with ceres's locks off, where ceres's DMG reads 00 (`unusable-area-reads`).
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -333,12 +335,15 @@ theorem mode3_stay (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.
 /-- The netlist's CPU read of OAM's byte `a - FE00` in the M-cycle `x`
 from E: its first dot run (E, F); FF where the OAM DMA holds OAM in the
 second (G, H); else OAM's byte as the first dot left it where OAM is free as
-both of the second's edges end, FF otherwise. -/
+both of the second's edges end, FF otherwise; FF past OAM's 160 bytes (FEA0
+to FEFF), where OAM's RAM has no word and its bit lines keep the precharge
+(`unusable-area-reads`). -/
 def netRead (l : NetLcdLine) (x : McIn) (a : U16) : Result U8 := do
   let (_, l1) ← netDDot l (x.dma 0, (x.write, (l.on, x.dots 0)))
   if (x.dma 1).isSome then ok 255#u8 else do
     let f ← netFrees l1 (l.on, x.dots 1)
-    ok (if f.1 && f.2 then netOamByte l1.blocks (a.val - 65024) else 255#u8)
+    ok (if f.1 && f.2 && decide (a.val < 65184) then netOamByte l1.blocks (a.val - 65024)
+      else 255#u8)
 
 /-- Ceres's: `cpu_read_oam_area` at the first dot's start, the OAM DMA on
 as it is in the first dot. -/
@@ -348,9 +353,13 @@ noncomputable def cerRead (c : CerFull) (y : CerMcIn) (a : U16) : Result (U8 × 
 
 /-- A read the line leaves out, by what ceres is doing (`WriteM`: the OAM
 bug, the scan, mode 3's last dot, line 0 from its OAM lock), or an OAM DMA
-that starts or ends between the first dot and the second. -/
-def ReadK (c : CerFull) (x : McIn) : Prop :=
-  WriteM c ∨ (x.dma 0).isSome ≠ (x.dma 1).isSome
+that starts or ends between the first dot and the second, or a read of
+the unusable area (FEA0 to FEFF) where ceres's locks are off and no DMA is
+on: ceres's DMG reads 00 there, the netlist FF (`unusable-area-reads`). -/
+def ReadK (c : CerFull) (x : McIn) (a : U16) : Prop :=
+  WriteM c ∨ (x.dma 0).isSome ≠ (x.dma 1).isSome ∨
+    (65184 ≤ a.val ∧ c.ppu.core.d.cpu.oam_read_blocked = false ∧
+      c.ppu.core.d.cpu.oam_write_blocked = false ∧ x.dma 0 = none)
 
 theorem iterate_two {S I O : Type} {f : S → I → Result (O × S)} {s : S} {i0 i1 : I}
     {is : List I} {r} (h : iterate f s (i0 :: i1 :: is) = ok r) :
@@ -394,15 +403,15 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {os l'}
     (hr : RM l c) (hxy : RMc x y) (hw : x.write = none)
-    (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
-    (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) (hR : ¬ ReadK c x) :
+    (hlo : 65024 ≤ a.val)
+    (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) (hR : ¬ ReadK c x a) :
     ∃ b, netRead l x a = ok b ∧ cerRead c y a = ok (b, c) := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   obtain ⟨hwy, -, -, hd, hdma⟩ := hxy
   have hon := rlcd_on hrk
   have hwm : ¬ WriteM c := fun h => hR (Or.inl h)
   have hdd : (x.dma 0).isSome = (x.dma 1).isSome := by
-    by_contra h; exact hR (Or.inr h)
+    by_contra h; exact hR (Or.inr (Or.inl h))
   have hy0 : (y.dma 0).isSome = (x.dma 0).isSome := by rw [(hdma 0).1]; cases y.dma 0 <;> rfl
   have hodd : ¬ CerOdd c.ppu := fun h => hwm (Or.inl h)
   -- The netlist's first two dots.
@@ -447,16 +456,23 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     have h := (hdma 0).1
     rw [hd0'] at h
     exact Option.map_eq_none_iff.1 h.symm
+  -- With ceres's locks off, a read below FEA0 (the unusable area's is a
+  -- known difference there).
+  have hun : c.ppu.core.d.cpu.oam_read_blocked = false →
+      c.ppu.core.d.cpu.oam_write_blocked = false → a.val < 65184 := fun hrb hwb => by
+    by_contra h
+    exact hR (Or.inr (Or.inr ⟨by omega, hrb, hwb, hd0'⟩))
   -- Ceres's read where its locks are off: OAM's byte, the netlist's.
   have hopen : c.ppu.core.d.cpu.oam_read_blocked = false →
       c.ppu.core.d.cpu.oam_write_blocked = false →
       cerRead c y a = ok (netOamByte l.blocks (a.val - 65024), c) := by
     intro hrb hwb
-    have hcopy := (oamCopy_iff.1 (rlcd_copy hrk)) (a.val - 65024) (by omega)
+    have hcopy := (oamCopy_iff.1 (rlcd_copy hrk)) (a.val - 65024)
+      (by have := hun hrb hwb; omega)
     unfold cerRead
     rw [hy0']
     simp only [Option.isSome_none]
-    rw [ceres_core.oam_read.read_plain hlo hhi hwb hrb, hcopy]
+    rw [ceres_core.oam_read.read_plain hlo (hun hrb hwb) hwb hrb, hcopy]
     simp only [bind_ok]
     rfl
   have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
@@ -466,10 +482,10 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
   have hcp : netOamByte l1.blocks (a.val - 65024) = netOamByte l.blocks (a.val - 65024) :=
     netOamByte_congr (netLcdDot_copy hl1) _
   -- Free as G and H end, the byte; held, FF.
-  have hfree : netFrees l1 (l.on, x.dots 1) = ok (true, true) →
+  have hfree : a.val < 65184 → netFrees l1 (l.on, x.dots 1) = ok (true, true) →
       netRead l x a = ok (netOamByte l.blocks (a.val - 65024)) := by
-    intro hf
-    simp [netRead, h0, hd1, hf, hcp]
+    intro hu hf
+    simp [netRead, h0, hd1, hf, hcp, hu]
   have hheld : ∀ f2, netFrees l1 (l.on, x.dots 1) = ok (false, f2) → netRead l x a = ok 255#u8 := by
     intro f2 hf
     simp [netRead, h0, hd1, hf]
@@ -477,7 +493,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
   case off =>
     obtain ⟨hoff, -, hat, -, -⟩ := hrk
     obtain ⟨hrb, hwb⟩ := off_open hat
-    refine ⟨_, hfree ?_, hopen hrb hwb⟩
+    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
     have hl1on : l1.on = false := by rw [(netLcdDot_h hl1).1, hoff]
     simp [netFrees, hoff]
   case first =>
@@ -499,7 +515,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       simp [netLcdDot, hon', hdn]
     rw [hl1] at hl1'
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1')
-    refine ⟨_, hfree ?_, hopen hrb hwb⟩
+    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
     simp [netFrees, hon', first_frees kEdge (i := x.dots 1) hfn' (by omega)]
   case scan =>
     have hE := hal hrk.1
@@ -553,7 +569,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
-    refine ⟨_, hfree ?_, hopen hrb hwb⟩
+    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
     simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd' (Or.inl hlo')
       (by omega) hp hl1b]
   case vblank =>
@@ -569,7 +585,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
-    refine ⟨_, hfree ?_, hopen hrb hwb⟩
+    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
     simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd' hea
       (by omega) hp hl1b]
 
@@ -602,12 +618,12 @@ noncomputable def cerMR (c : CerFull) (y : CerMcIn × Option U16) :
 writes nothing. -/
 def RMcR (x : McIn × Option U16) (y : CerMcIn × Option U16) : Prop :=
   RMc x.1 y.1 ∧ x.2 = y.2 ∧
-    ∀ a, x.2 = some a → 65024 ≤ a.val ∧ a.val < 65184 ∧ x.1.write = none
+    ∀ a, x.2 = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.1.write = none
 
 /-- The known differences: the M-cycle's (`KM`), the read's (`ReadK`). -/
 def KMR (l : NetLcdLine) (c : CerFull) (x : McIn × Option U16) (y : CerMcIn × Option U16) :
     Prop :=
-  KM l c x.1 y.1 ∨ ∃ a, x.2 = some a ∧ ReadK c x.1
+  KM l c x.1 y.1 ∨ ∃ a, x.2 = some a ∧ ReadK c x.1 a
 
 /-- The line's M-cycle steps with the CPU's OAM reads: the same byte read
 on both sides, but the known differences. -/
@@ -636,11 +652,11 @@ theorem mr_steps
     · simp [cerMR, hy, hc]
   | some a =>
     have hy : y.2 = some a := by rw [← hrd, hx]
-    by_cases hR : ReadK c x.1
+    by_cases hR : ReadK c x.1 a
     · exact Or.inl (Or.inr ⟨a, hx, hR⟩)
-    obtain ⟨hlo, hhi, hw⟩ := hadr a hx
+    obtain ⟨hlo, -, hw⟩ := hadr a hx
     obtain ⟨b, hnb, hcb⟩ :=
-      read_agrees kani kE kEnd kH kG kD kL kRD kEdge kX hr hm hw hlo hhi hn hK hR
+      read_agrees kani kE kEnd kH kG kD kL kRD kEdge kX hr hm hw hlo hn hK hR
     right
     refine ⟨(os, some b), l', (os, some b), c', ?_, ?_, rfl, hr'⟩
     · simp [netMR, hn, hx, hnb]
@@ -711,7 +727,7 @@ below FEA0, in an access that writes nothing, the DMA on alike in each dot
 with the same write, to OAM. -/
 def RAccS (x : LineAcc) (y : CerLineAcc) : Prop :=
   x.write = y.write ∧ (∀ w, x.write = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
-    x.read = y.read ∧ (∀ a, x.read = some a → 65024 ≤ a.val ∧ a.val < 65184 ∧ x.write = none) ∧
+    x.read = y.read ∧ (∀ a, x.read = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.write = none) ∧
     ∀ d, x.dma d = (y.dma d).map Prod.snd ∧
       ∀ w, x.dma d = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184
 

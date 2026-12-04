@@ -406,6 +406,7 @@ impl Ppu {
         if addr < UNUSABLE_START {
             self.oam.read(addr)
         } else {
+            // @fact unusable-area-reads: 00 on the DMG, the netlist's FF.
             self.read_unusable(addr)
         }
     }

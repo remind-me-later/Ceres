@@ -29035,7 +29035,7 @@ def ppu.oam.Oam.read
   Array.index_usize self.bytes i1
 
 /-- [ceres_core::ppu::oam_bug::unusable_index]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 470:0-478:1 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 471:0-479:1 -/
 def ppu.oam_bug.unusable_index
   (model : Model) (low : Std.U8) : Result (Option Std.Usize) := do
   match model with
@@ -35500,7 +35500,7 @@ def ppu.display.Display.impl.cpu
   ok self.cpu
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 434:16-445:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 435:16-446:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35548,7 +35548,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 434:16-445:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 435:16-446:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35560,7 +35560,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 451:16-456:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35597,7 +35597,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 451:16-456:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35609,7 +35609,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 451:16-456:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35646,7 +35646,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 451:16-456:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35658,7 +35658,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 414:4-465:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 415:4-466:5 -/
 def ppu.oam_bug.Ppu.cpu_write_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (val : Std.U8) (dma_blocked : Bool) :
   Result ppu.Ppu
@@ -38777,7 +38777,7 @@ def ppu.oam_bug.Ppu.oam_read_row_corruption
     | _ => ok self
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_read_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 390:4-411:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 390:4-412:5 -/
 def ppu.oam_bug.Ppu.cpu_read_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (dma_blocked : Bool) :
   Result (Std.U8 × ppu.Ppu)

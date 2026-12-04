@@ -515,7 +515,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the whole of OAM held alike (`rlcd_copy`). The reads it leaves out
   (`ReadK`): the writes' (`WriteM`: the OAM bug, the scan, mode 3's last
   dot, where the netlist takes render's latched byte, line 0 from its OAM
-  lock), and a DMA that starts or ends between E and G. `mr_steps` is
+  lock), a DMA that starts or ends between E and G, and the unusable area's
+  (FEA0 to FEFF) with ceres's locks off, where ceres's DMG reads 00 and the
+  netlist FF (`unusable-area-reads`). `mr_steps` is
   `m_steps` with the read; `s_steps` is it with the registers the CPU's
   next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in the
   last dot) and the mixer's SCX a register beside the line.
@@ -540,7 +542,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the CPU's access among the blocks by the address map (`memory.region.region`,
   held to both machines: `doc/address-map.md`) and takes the byte read from
   the block the map names, by the boot ROM's mapping the bus side gives out
-  (`readOfN`, `readOfC`, alike by `read_alike`): OAM below FEA0 from the
+  (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
   line (`oamReadOf`, `lineRead`); the abstract blocks' reads are
   hypotheses. What would replace the memory's is sketched in
   `doc/memory-block.md`.

@@ -395,6 +395,23 @@ CGB is left to check, since there is no netlist for it.
   netlist's.
 - **Needs:** a test ROM; a DMG-CPU B.
 
+### A CPU read of the unusable area
+
+- **Measure:** reads of FEA0 to FEFF on a DMG-CPU B with OAM free (VBlank,
+  or the LCD off) and held (modes 2 and 3). Gambatte's `fexx_ffxx_dumper`
+  prints the page.
+- **The evidence:** no hardware-verified ROM here reads it on a DMG. Pan
+  Docs has the DMG read `00` with OAM free and `FF` with it held.
+- **The netlist:** OAM's decoder takes the whole page, but its RAM has 80
+  words: past FEA0 no word drives the bit lines, which keep their
+  precharge, so the CPU takes `FF` whatever holds OAM (`ceres-netlist`'s
+  `tests/oam_gate.rs`).
+- **Ceres today:** `00` with OAM free, `FF` with it held (`read_unusable`),
+  as SameBoy.
+- **Outcomes:** `00`: something past the RAM drives the bus low, which
+  dmg-sim does not model. `FF`: ceres should read `FF` there.
+- **Needs:** a flash cart; a DMG-CPU B.
+
 ### `halt_op_dupe_delay` and `stat_write_glitch_l154_d`
 
 - **Measure:** the two gbmicrotest ROMs on a B and on a C.

@@ -263,6 +263,19 @@ open = ["doc/hardware-tests.md#a-cpu-read-of-oam-as-mode-3-ends"]
 needs = ["flash-cart", "dmg-b"]
 note = "The CPU's read strobe opens OAM's first latches up to F while mode 3 still gives OAM render's address (the sprite store's index lines, word 2i + 1, FF past the 80 words); OAM is free for G and H, where the CPU takes the latches (ceres-netlist's tests/oam_gate.rs). Ceres takes OAM's byte at the CPU's address: 00 where the model reads FF in postread_scx3_2, whose DMG result Gambatte's runner does not check (xout1); 10spritesprline_postread_2 reads the same byte either way."
 
+[unusable-area-reads]
+title = "A CPU read of FEA0 to FEFF on the DMG, OAM free, gives 00"
+models = ["dmg"]
+netlist = "differs"
+hardware = "none"
+tests = [
+  "gambatte/fexx_ffxx_dumper.gbc",
+  "gambatte/fexx_read_reset_set_dumper.gbc",
+]
+open = ["doc/hardware-tests.md#a-cpu-read-of-the-unusable-area"]
+needs = ["flash-cart", "dmg-b"]
+note = "OAM's decoder takes the whole FExx page and its RAM has 80 words: past FEA0 no word drives the bit lines, which keep the precharge, and the netlist reads FF whatever holds OAM (ceres-netlist's tests/oam_gate.rs: 384 reads in Gambatte's dumpers, all FF). Ceres, as SameBoy, which it ports, and Pan Docs have it, reads 00 there with OAM free and FF with OAM held. Writes there change nothing on either. The line in Lean leaves the free reads out (ReadK in lean/Sketch/DmgOamRead.lean)."
+
 [lcdc-write-latch-delay]
 title = "A write to LCDC reaches the PPU a moment after the CPU's strobe"
 models = ["dmg", "cgb"]
