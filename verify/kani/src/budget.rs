@@ -1,0 +1,146 @@
+//! What the machine can give a run: the memory cap the harnesses share and
+//! how many run at a time, from the memory available as the run starts.
+//!
+//! The cap is the memory Linux says it can give without swapping
+//! (`MemAvailable`) less a reserve for the rest of the machine (the
+//! desktop, an editor, Claude Code), which grows beside the run: a fifth of
+//! the memory, at least 2 GiB. A cap of 12 GiB of 15, four harnesses
+//! filling it, once had the whole session reaped for low memory; two at a
+//! time under it left 8 to 11 GB free throughout. The harnesses
+//! at a time are as many as fit the cap at the most a harness of each kind
+//! has taken: 2.5 GiB for the others (four mode 3 harnesses took 8.8 GB
+//! together), 3.5 GiB for the CPU's against the netlist's core (`SOLO`);
+//! at least one, at most one per core. `KANI_MEMORY`, `KANI_JOBS` and
+//! `KANI_SOLO_JOBS` override each.
+
+use anyhow::{Context, Result};
+
+const GIB: u64 = 1 << 30;
+/// The least left to the rest of the machine.
+const RESERVE: u64 = 2 * GIB;
+/// The most a harness has taken, but the CPU's against the netlist's core.
+pub const HARNESS: u64 = 5 * GIB / 2;
+/// The most one of the CPU's harnesses against the netlist's core has taken.
+pub const SOLO_HARNESS: u64 = 7 * GIB / 2;
+
+/// What a run may take.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Budget {
+    /// The memory the machine has, and what it can give now.
+    pub total: u64,
+    pub available: u64,
+    /// The cap the harnesses share.
+    pub cap: u64,
+    /// The harnesses at a time, the others' and the CPU's.
+    pub jobs: usize,
+    pub solo_jobs: usize,
+}
+
+/// A field of `/proc/meminfo`, in bytes.
+fn field(meminfo: &str, name: &str) -> Option<u64> {
+    let line = meminfo.lines().find(|l| l.starts_with(name))?;
+    let rest = line.strip_prefix(name)?.strip_prefix(':')?;
+    let kib: u64 = rest.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    kib.checked_mul(1024)
+}
+
+/// The budget from `/proc/meminfo`'s text and the cores the runs may take.
+pub fn from_meminfo(meminfo: &str, cores: usize) -> Option<Budget> {
+    let total = field(meminfo, "MemTotal")?;
+    let available = field(meminfo, "MemAvailable")?;
+    let reserve = RESERVE.max(total / 5);
+    let cap = available.saturating_sub(reserve);
+    let fit = |each: u64| {
+        usize::try_from(cap / each)
+            .unwrap_or(usize::MAX)
+            .clamp(1, cores.max(1))
+    };
+    Some(Budget {
+        total,
+        available,
+        cap,
+        jobs: fit(HARNESS),
+        solo_jobs: fit(SOLO_HARNESS),
+    })
+}
+
+/// This machine's budget, with the cores it has (or `KANI_CORES`'s count).
+pub fn machine(cores: Option<usize>) -> Result<Budget> {
+    let meminfo = std::fs::read_to_string("/proc/meminfo")
+        .context("reading /proc/meminfo (set KANI_MEMORY, KANI_JOBS and KANI_SOLO_JOBS)")?;
+    let cores =
+        cores.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, usize::from));
+    from_meminfo(&meminfo, cores).context("no MemTotal or MemAvailable in /proc/meminfo")
+}
+
+/// The cap as systemd's `MemoryMax` takes it, in MiB.
+pub fn max(bytes: u64) -> String {
+    format!("{}M", bytes / (1 << 20))
+}
+
+/// Bytes in GiB, for the run's report.
+#[expect(clippy::cast_precision_loss, reason = "a report, to a tenth of a GiB")]
+pub fn gib(bytes: u64) -> String {
+    format!("{:.1} GiB", bytes as f64 / GIB as f64)
+}
+
+/// How many cores `KANI_CORES` (taskset's list: `0-3,8`) names.
+pub fn count_cores(list: &str) -> Option<usize> {
+    let mut n = 0;
+    for part in list.split(',') {
+        n += if let Some((a, b)) = part.split_once('-') {
+            let (a, b): (usize, usize) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
+            b.checked_sub(a)? + 1
+        } else {
+            part.trim().parse::<usize>().ok()?;
+            1
+        };
+    }
+    Some(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn meminfo(total_gib: u64, available_gib: u64) -> String {
+        format!(
+            "MemTotal:       {} kB\nMemFree:          100 kB\nMemAvailable:   {} kB\n",
+            total_gib * (1 << 20),
+            available_gib * (1 << 20)
+        )
+    }
+
+    #[test]
+    fn a_15_gib_machine_with_12_free() {
+        let b = from_meminfo(&meminfo(15, 12), 16).unwrap();
+        // A reserve of a fifth, 3 GiB.
+        assert_eq!(b.cap, 9 * GIB);
+        assert_eq!((b.jobs, b.solo_jobs), (3, 2));
+    }
+
+    #[test]
+    fn a_busy_machine_runs_one_at_a_time() {
+        let b = from_meminfo(&meminfo(8, 3), 8).unwrap();
+        assert_eq!(b.cap, GIB);
+        assert_eq!((b.jobs, b.solo_jobs), (1, 1));
+    }
+
+    #[test]
+    fn a_large_machine_is_held_by_its_cores() {
+        let b = from_meminfo(&meminfo(128, 120), 8).unwrap();
+        assert_eq!((b.jobs, b.solo_jobs), (8, 8));
+    }
+
+    #[test]
+    fn cores_lists() {
+        assert_eq!(count_cores("0-3,8"), Some(5));
+        assert_eq!(count_cores("2"), Some(1));
+        assert_eq!(count_cores("x"), None);
+    }
+
+    #[test]
+    fn caps_in_mib() {
+        assert_eq!(max(12 * GIB), "12288M");
+    }
+}

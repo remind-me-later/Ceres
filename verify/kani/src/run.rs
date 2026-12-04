@@ -30,10 +30,41 @@ pub fn on_path(config: &Config, name: &str) -> bool {
 /// or another init, has no systemd-run, and four uncapped harnesses can
 /// take the machine's memory. `KANI_MEMORY=none` runs them uncapped.
 pub fn need_cap(config: &Config) -> Result<()> {
+    if config.memory.is_empty() || config.jobs == 0 || config.solo_jobs == 0 {
+        bail!("no memory budget from /proc/meminfo: set KANI_MEMORY, KANI_JOBS and KANI_SOLO_JOBS");
+    }
     if config.memory != "none" && !on_path(config, "systemd-run") {
         bail!("no systemd-run for the memory cap (KANI_MEMORY=none runs uncapped)");
     }
+    report(config);
     Ok(())
+}
+
+/// What the run takes of the machine, and from where.
+pub fn report(config: &Config) {
+    let from = |name: &str| {
+        if std::env::var(name).is_ok_and(|v| !v.is_empty()) {
+            " (set)"
+        } else {
+            ""
+        }
+    };
+    if let Some(b) = &config.budget {
+        eprintln!(
+            "memory: {} available of {}",
+            crate::budget::gib(b.available),
+            crate::budget::gib(b.total)
+        );
+    }
+    eprintln!(
+        "runs: cap {}{}, {} at a time{}, {} of the CPU's{}",
+        config.memory,
+        from("KANI_MEMORY"),
+        config.jobs,
+        from("KANI_JOBS"),
+        config.solo_jobs,
+        from("KANI_SOLO_JOBS")
+    );
 }
 
 /// Runs git in `dir`, and gives what it prints.

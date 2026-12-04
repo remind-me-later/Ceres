@@ -166,7 +166,7 @@ change to the code Aeneas translates makes the Lean translation stale:
 
 ```sh
 verify/kani/kani.sh status        # which verdicts the change made stale
-verify/kani/kani.sh run           # rerun those (KANI_JOBS=2 fits 12 GB)
+verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)
 lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
 lean/translate.sh                 # retranslate
 (cd lean && lake build && lake build Sketch)
@@ -176,8 +176,9 @@ verify/knowledge/knowledge.sh check   # the assumptions and facts hold together
 Edits to comments and docs leave the verdicts verified
 ([verify/kani/README.md](verify/kani/README.md)). A proof's claims are
 written for Aeneas: [lean/README.md](lean/README.md#translating-the-rust)
-says what it takes. Don't run a Lean build beside a Kani run: together they
-exceed the memory cap.
+says what it takes. A Kani run takes its memory budget from what the
+machine has free as it starts ([verify/kani/README.md](verify/kani/README.md#memory)):
+start a Lean build before it, not beside it, or set its counts lower.
 
 ### CI/CD Pipeline
 

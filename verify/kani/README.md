@@ -22,6 +22,7 @@ read docs.
 ./kani.sh rekey     # after a change to src/program.rs: the verdicts on
                     # these sources take their programs' new hashes
 ./kani.sh programs  # each harness's program hash, compiled, nothing run
+./kani.sh budget    # what a run would take of this machine now
 ./kani.sh help      # the commands and their settings
 ```
 
@@ -32,8 +33,8 @@ forms, and how the verdicts' states, covers and rows are kept.
 The runs go in a second worktree, a snapshot of this one with its
 uncommitted changes, which `kani.sh` makes and keeps (`KANI_WORKTREE`), so
 the sources here can change during a run. A run is `KANI_JOBS` harnesses at
-a time (4), the longest first, under a memory cap where systemd-run is there
-(`KANI_MEMORY`, 12G), without Kani's reachability checks of each assertion
+a time, the longest first, under a memory cap where systemd-run is there
+(`KANI_MEMORY`), without Kani's reachability checks of each assertion
 (`KANI_REACH_CHECKS=1` for them: CBMC writes a trace for each one reached,
 which took most of a short harness's time and memory) and with no concrete
 playback: playback multiplies a harness's memory, and only a failing
@@ -41,14 +42,32 @@ harness needs it, for its counterexample. CBMC's SAT solver is Kissat tuned
 for unsatisfiable formulas (`kissat-unsat`, `KANI_SOLVER` for another): the
 mode 3 proofs end in one hard one, which took CBMC's own CaDiCaL up to five
 times as long. The CPU's harnesses against the netlist's core run last,
-`KANI_SOLO_JOBS` at a time (3). The 223 harnesses take about seven and a
+`KANI_SOLO_JOBS` at a time. The 223 harnesses take about seven and a
 half hours one after another: the PPU's glue (57) about four, mode 3's and
 the pixel pipeline's (56) two and a half, the CPU's against the netlist's
-core (62) under one, the longest under ten minutes each. Two at a time fit
-in the memory cap (`KANI_JOBS=2`, about 5 GB), but the CPU's, the longest
-of which take six to seven, go one at a time (`KANI_SOLO_JOBS=1`); the run
-keeps every verdict whose program is unchanged, so a change runs only the
+core (62) under one, the longest under ten minutes each; the run keeps
+every verdict whose program is unchanged, so a change runs only the
 harnesses it reaches.
+
+## Memory
+
+Unset, the cap and the two counts come from the machine as the run starts
+(`src/budget.rs`), and the run prints what it took; `kani.sh budget`
+prints it without running anything. The cap is the memory Linux can give
+without swapping (`MemAvailable`) less a reserve for the rest of the
+machine, a fifth of its memory and at least 2 GiB. The counts are as many
+harnesses as fit the cap at the most each kind has taken: 2.5 GiB (four
+mode 3 harnesses took 8.8 GB together), 3.5 GiB for the CPU's against the
+netlist's core; at least one, at most one per core. On a 15 GiB machine
+with 12 free that is a 9 GiB cap, three at a time and two of the CPU's.
+
+The budget is taken once, as the run starts: whatever starts beside it,
+a Lean build among them, takes from the reserve, so start such work before
+the run, or set the counts lower (`KANI_JOBS`, `KANI_SOLO_JOBS`,
+`KANI_MEMORY`, which override each). A harness that reaches the cap is
+killed inside its scope and the machine stays responsive; it can be run
+again alone, or split into smaller harnesses. Without `/proc/meminfo` (not
+Linux) the three must be set.
 
 A harness passes as well when its relation holds of no state, so the
 covers (`kani::cover!`) say which states it has. `covers.tsv` keeps each

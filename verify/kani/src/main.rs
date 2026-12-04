@@ -46,13 +46,13 @@
 //!
 //! A run is one `cargo kani` per harness, the longest first (by their last
 //! seconds), without Kani's reachability checks unless `KANI_REACH_CHECKS`
-//! is 1, `KANI_JOBS` at a time (4), under a memory cap they share, in a
-//! systemd-run scope (`KANI_MEMORY`, 12G; no swap: four mode 3 harnesses
-//! took 8.8 GB; without systemd-run nothing runs, but with
-//! `KANI_MEMORY=none`), on `KANI_CORES` if given (taskset's list), with
-//! `KANI_SOLVER` (Kissat, kissat-unsat). The CPU's harnesses against the
-//! netlist's core (`SOLO`, up to 3.5 GB each) run after the others,
-//! `KANI_SOLO_JOBS` at a time (3). Without Kani's concrete playback: it
+//! is 1, `KANI_JOBS` at a time, under a memory cap they share, in a
+//! systemd-run scope (`KANI_MEMORY`; no swap; without systemd-run nothing
+//! runs, but with `KANI_MEMORY=none`), on `KANI_CORES` if given (taskset's
+//! list), with `KANI_SOLVER` (Kissat, kissat-unsat). The CPU's harnesses
+//! against the netlist's core (`SOLO`) run after the others,
+//! `KANI_SOLO_JOBS` at a time. Unset, the three come from the memory
+//! available as the run starts (`budget`), and the run says what it took. Without Kani's concrete playback: it
 //! multiplies a harness's memory, and only a failing harness needs it, for
 //! its counterexample:
 //!
@@ -61,6 +61,7 @@
 //!     -Z concrete-playback --concrete-playback=print
 //! ```
 
+mod budget;
 mod canon;
 mod covers;
 mod harnesses;
@@ -117,6 +118,9 @@ Kani's proofs of ceres-core, run and recorded.
                           each one's program hash and how many covers its
                           program has; runs nothing
   kani.sh canon           the sources' canonical form, which their hash is of
+  kani.sh budget          what a run would take of this machine now: its
+                          memory cap and harnesses at a time, from the
+                          memory available (or the variables below)
 
 The environment: KANI_WORKTREE, KANI_JOBS, KANI_SOLO_JOBS, KANI_MEMORY,
 KANI_CORES, KANI_SOLVER, KANI_REACH_CHECKS, KANI_HOME, KANI_GOTO_INSTRUMENT
@@ -147,10 +151,13 @@ pub struct Config {
     /// The proofs' worktree, and the runs' logs in it.
     pub wt: PathBuf,
     pub logs: PathBuf,
+    /// The harnesses at a time (0: no budget, set them).
     pub jobs: usize,
     pub solo_jobs: usize,
-    /// The memory cap (systemd-run's MemoryMax), or `none`.
+    /// The memory cap (systemd-run's MemoryMax), or `none` (empty: no budget).
     pub memory: String,
+    /// The machine's budget, where the settings come from it.
+    pub budget: Option<budget::Budget>,
     /// Where Kani installs CBMC and its toolchain (KANI_HOME, ~/.kani).
     pub kani_home: PathBuf,
     /// CBMC's SAT solver: Kissat for unsatisfiable formulas (kissat-unsat,
@@ -206,18 +213,24 @@ impl Config {
             path.push(":");
             path.push(rest);
         }
+        let cores = std::env::var("KANI_CORES").ok().filter(|v| !v.is_empty());
+        let budget = budget::machine(cores.as_deref().and_then(budget::count_cores)).ok();
+        let (jobs, solo_jobs, memory) = budget.as_ref().map_or((0, 0, String::new()), |b| {
+            (b.jobs, b.solo_jobs, budget::max(b.cap))
+        });
         Ok(Self {
             logs: wt.join("target/kani-logs"),
             wt,
-            jobs: env_count("KANI_JOBS", 4)?,
-            solo_jobs: env_count("KANI_SOLO_JOBS", 3)?,
-            memory: env_or("KANI_MEMORY", "12G"),
+            jobs: env_count("KANI_JOBS", jobs)?,
+            solo_jobs: env_count("KANI_SOLO_JOBS", solo_jobs)?,
+            memory: env_or("KANI_MEMORY", &memory),
+            budget,
             kani_home: std::env::var_os("KANI_HOME")
                 .filter(|v| !v.is_empty())
                 .map_or_else(|| home.join(".kani"), PathBuf::from),
             solver: env_or("KANI_SOLVER", "bin=kissat-unsat"),
             reach: std::env::var("KANI_REACH_CHECKS").is_ok_and(|v| v == "1"),
-            cores: std::env::var("KANI_CORES").ok().filter(|v| !v.is_empty()),
+            cores,
             goto_instrument: std::env::var_os("KANI_GOTO_INSTRUMENT")
                 .filter(|v| !v.is_empty())
                 .map(PathBuf::from),
@@ -404,6 +417,10 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
         }
         Some("canon") => {
             std::io::stdout().write_all(&config.canonical(&config.root)?)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("budget") => {
+            run::report(&config);
             Ok(ExitCode::SUCCESS)
         }
         Some("batch") => run::batch(&config, rest),
