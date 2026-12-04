@@ -1,13 +1,14 @@
-//! Kani proof that ceres's HRAM and boot ROM are the netlist's bus side, on
-//! the DMG (`cargo kani -p ceres-core --harness netlist_bus_side`): it
-//! asserts `memory::relation::step_agrees`, which `lean/` takes as the
+//! Kani proof that ceres's HRAM and boot ROM are the netlist's bus side,
+//! and that the chip shows the board (the cartridge, work RAM) the CPU's
+//! accesses as ceres routes them, on the DMG (`cargo kani -p ceres-core
+//! --harness netlist_bus_side`): it asserts `memory::relation::step_agrees`, which `lean/` takes as the
 //! hypothesis `KaniBusSide`.
 
 use {
     super::{
         Hram,
         region::{Region, region},
-        relation::{Access, CeresBus, Image, empty_board, inputs, leaves, step_agrees},
+        relation::{Access, CeresBus, Image, inputs, leaves, step_agrees, uniform_board},
     },
     ceres_netlist::{
         Phase,
@@ -72,15 +73,19 @@ fn any_ceres() -> CeresBus {
 }
 
 /// From every related pair and any boot ROM, an M-cycle with any CPU access
-/// leaves the pair related, the same HRAM and mapping, and gives the same
-/// read if the access is the bus side's.
+/// leaves the pair related, the same HRAM and mapping, gives the same read if
+/// the access is the bus side's, and gives the board the same operation, a
+/// read of it taking what the board drives (any byte).
 // @assumes transcription-bus
 // @assumes dmg-undecoded-io
 // @assumes mapping-m-cycle-at-e
+// @assumes mapping-external-bus
+// @assumes external-bus-without-dma
 // @discharges bus-side-step-agrees
 #[kani::proof]
-// The comparisons of HRAM are loops of 127 bytes.
-#[kani::unwind(129)]
+// The comparisons of HRAM are loops of 127 bytes; the board's memories are
+// filled by loops of 8 KiB.
+#[kani::unwind(8193)]
 fn netlist_bus_side() {
     let net = any_net();
     let ceres = any_ceres();
@@ -100,7 +105,13 @@ fn netlist_bus_side() {
         !mapped & reads_vector,
         "a vector is the cartridge's once the boot ROM is unmapped"
     );
-    assert!(step_agrees(net, ceres, kani::any(), access));
+    let reads_wram = matches!(access, Access::Read(0xC000..=0xFDFF));
+    let writes_wram = matches!(access, Access::Write(0xC000..=0xFDFF, _));
+    let reads_ram = matches!(access, Access::Read(0xA000..=0xBFFF));
+    kani::cover!(reads_wram, "a read of work RAM or its echo leaves the chip");
+    kani::cover!(writes_wram, "a write of work RAM leaves the chip");
+    kani::cover!(reads_ram, "a read of the cartridge's RAM leaves the chip");
+    assert!(step_agrees(net, ceres, kani::any(), access, kani::any()));
 }
 
 /// The netlist's block that drives the data bus in a read of `region`
@@ -133,7 +144,8 @@ const fn driver(region: Region) -> Option<Driver> {
 ///
 /// The bus side is free but for what a read's M-cycle starts from (no write
 /// of FF50 or of the pins in the phase before) and the serial port's bit
-/// counter in its four bits, with any boot ROM. The other
+/// counter in its four bits, with any boot ROM and a board that answers any
+/// byte. The other
 /// blocks drive by the address alone (a match on it) and are at power-on,
 /// but the APU, whose read takes its inputs, which have the read's address
 /// and strobe, and its wave channel's wire that decodes wave RAM from them.
@@ -146,7 +158,8 @@ const fn driver(region: Region) -> Option<Driver> {
 // @assumes transcription-dma
 // @discharges netlist-drives-by-region
 #[kani::proof]
-#[kani::unwind(8)]
+// The board's memories are filled by loops of 8 KiB.
+#[kani::unwind(8193)]
 fn netlist_drives_by_region() {
     let addr: u16 = kani::any();
     let mut bus = any_net();
@@ -155,7 +168,7 @@ fn netlist_drives_by_region() {
     let access = Access::Read(addr);
     let mreq = leaves(access, mapped);
     let image: Image = kani::any();
-    let mut board = empty_board();
+    let mut board = uniform_board(kani::any());
     let mut chip = NetChip::unsettled();
     chip.apu.inputs.addr = addr;
     chip.apu.inputs.cpu_rd = true;

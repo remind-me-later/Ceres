@@ -187,7 +187,8 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
-    (kb : bus_side.KaniBusSide) (image : bus_side.Image)
+    (kb : bus_side.KaniBusSide)
+    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn)
     (sideN : AccN → bus_side.Access) (sideC : AccC → bus_side.Access)
     (hPart : ∀ i j, RAcc i j → RAccReal (perAccN i) (perAccC j) ∧ sideN i = sideC j)
@@ -200,14 +201,14 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
-      (LcdNetOut × JointNetOut)) × (Option Std.U8 × Bool)) × JON) × AON → Result Cn}
+      (LcdNetOut × JointNetOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
     {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
-      (LcdCeresOut × JointCeresOut)) × (Option Std.U8 × Bool)) × JOC) × AOC → Result Cc}
+      (LcdCeresOut × JointCeresOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
     {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
-      (LcdNetOut × JointNetOut)) × (Option Std.U8 × Bool)) × JON) × AON →
+      (LcdNetOut × JointNetOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
       ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
-      (LcdCeresOut × JointCeresOut)) × (Option Std.U8 × Bool)) × JOC) × AOC → Prop}
+      (LcdCeresOut × JointCeresOut)) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
       BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p →
@@ -216,27 +217,27 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
           RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
-        Blocks3Related n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
+        Blocks3Related n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
           (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus image s (sideN i)) joyN apuN))
+            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
           (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
+            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netS (lineDmaN writeN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
+            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
           (busAhead locksC cerS (lineDmaC writeC byteC seenC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC)
+            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
           (busAheadK locksN locksC netS cerS (lineDmaN writeN freeN byteN)
             (lineDmaC writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
-            (fun s i => bus_side.netBus image s (sideN i))
-            (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
+            (fun s i => bus_side.netBus board image s (sideN i))
+            (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
             KS (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             KJoy KApu) KD KN) n c := by
   have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1))
@@ -267,7 +268,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       simp only [lineDmaN, lineDmaC]
       rw [← h3]
       exact dmaDots_rel h.2.1 d)
-    hAhead hP kb image sideN sideC (fun _ _ h => (hPart _ _ h).2) hJoySerial hApu hOut hNext
+    hAhead hP kb board image sideN sideC (fun _ _ h => (hPart _ _ h).2) hJoySerial hApu hOut hNext
 
 end
 

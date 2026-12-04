@@ -44,6 +44,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::timer_if::relation::in_sequence \
 	--start-from crate::memory::dma::relation::step_agrees \
 	--start-from crate::memory::relation::step_agrees \
+	--start-from crate::memory::relation::net_bus \
 	--start-from crate::memory::region::region \
 	--start-from crate::ppu::display::timing::relation::step_agrees \
 	--start-from crate::ppu::display::objects::relation::step_agrees \

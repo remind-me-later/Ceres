@@ -2,17 +2,26 @@ import Ceres.Bisim.Dma
 open Aeneas Aeneas.Std Result ceres_core ceres_core.bisim
 
 /-!
-# The bus side: HRAM, the boot ROM's mapping, FF50 and the undecoded I/O
+# The bus side: HRAM, the boot ROM's mapping, FF50, the undecoded I/O, and the board on the pins
 
 Kani proves the bus side's M-cycle for every pair of states and every boot
 ROM (`netlist_bus_side` asserts `memory::relation::step_agrees`), the
 hypothesis `KaniBusSide`: from a pair `related` matches (the same HRAM and
 mapping, the netlist's last phase writing neither FF50 nor the pins, the
 rest of its flip-flops free), an M-cycle with any CPU access leaves the pair
-related, and an access to HRAM, FF50, the mapped boot ROM or the undecoded
-I/O (`in_scope`) reads the same on both sides. Another access's read is
-another block's (`memory::tests::dmg_map_is_the_netlists`): the block gives
-none of it, and has no known difference.
+related, an access to HRAM, FF50, the mapped boot ROM or the undecoded I/O
+(`in_scope`) reads the same on both sides, and the board gets the same
+operation from both: the CPU's access where the address map names the
+cartridge or work RAM (`board_op`), which the netlist's chip shows on its pins
+(`net_m_cycle`), and nothing else. A read of the board takes what the board
+drives, whatever it is.
+
+The board's devices (the cartridge, work RAM) are not the DMG-CPU's: they are
+the same on both sides, any device `board` that takes an operation and
+answers a read (`Board`). So the bus side's block is the chip's bus side with
+the board on its pins (`netBus`, `ceresBus`), and gives out its own read, the
+boot ROM's mapping as the M-cycle starts, which the address map takes, and
+the board's answer. Another access's read is another block's.
 -/
 
 namespace ceres_core.bus_side
@@ -21,37 +30,61 @@ abbrev NetBus := ceres_netlist.bus.NetBus
 abbrev CeresBus := memory.relation.CeresBus
 abbrev Access := memory.relation.Access
 abbrev Image := Array Std.U8 256#usize
+abbrev BoardOp := memory.relation.BoardOp
 
-/-- The netlist's M-cycle, from E to D, with the boot ROM's `image`: what
-a read of the bus side's reads, as H has it, by the mapping the netlist
-holds, none of another's; and that mapping, as the M-cycle starts, which
-the address map takes (`memory.region.region`). -/
-def netBus (image : Image) (n : NetBus) (a : Access) :
-    Result ((Option Std.U8 × Bool) × NetBus) := do
-  let ours ← memory.relation.in_scope a (!n.unmapped)
-  let (r, n') ← memory.relation.net_m_cycle n a image
-  ok ((if ours then r else none, !n.unmapped), n')
+/-- The board's devices: an operation's answer (a read's byte) and the
+devices after it. -/
+abbrev Board (Bd : Type) := Bd → BoardOp → Std.U8 × Bd
+
+/-- What the bus side gives out: the read of its own addresses, the boot
+ROM's mapping as the M-cycle starts, and the board's answer. -/
+abbrev SideOut := (Option Std.U8 × Bool) × Std.U8
+
+section
+variable {Bd : Type}
+
+/-- The netlist's M-cycle, from E to D, with the boot ROM's `image`, and the
+board on its pins: what a read of the bus side's reads, as H has it, by the
+mapping the netlist holds, none of another's; that mapping; and what the
+board answers to what the pins showed it. -/
+def netBus (board : Board Bd) (image : Image) (n : NetBus × Bd) (a : Access) :
+    Result (SideOut × (NetBus × Bd)) := do
+  let ours ← memory.relation.in_scope a (!n.1.unmapped)
+  let ((r, op), n') ← memory.relation.net_bus n.1 a image
+  ok (((if ours then r else none, !n.1.unmapped), (board n.2 op).1), (n', (board n.2 op).2))
 
 /-- Ceres's M-cycle: the access as `Gb::read_mem` and `write_mem` route it,
-by the mapping ceres holds, and that mapping. -/
-def ceresBus (image : Image) (c : CeresBus) (a : Access) :
-    Result ((Option Std.U8 × Bool) × CeresBus) := do
-  let ours ← memory.relation.in_scope a c.mapped
-  let (r, c') ← memory.relation.ceres_m_cycle c a image
-  ok ((if ours then r else none, c.mapped), c')
+by the mapping ceres holds; that mapping; and the board's answer to the
+access where it is the board's. -/
+def ceresBus (board : Board Bd) (image : Image) (c : CeresBus × Bd) (a : Access) :
+    Result (SideOut × (CeresBus × Bd)) := do
+  let ours ← memory.relation.in_scope a c.1.mapped
+  let op ← memory.relation.board_op a c.1.mapped
+  let (r, c') ← memory.relation.ceres_m_cycle c.1 a image
+  ok (((if ours then r else none, c.1.mapped), (board c.2 op).1), (c', (board c.2 op).2))
 
-/-- The states match, at the start of the netlist's E. -/
+end
+
+/-- The chip's bus sides match, at the start of the netlist's E. -/
 def BusRelated (n : NetBus) (c : CeresBus) : Prop :=
   memory.relation.related n c = ok true
 
+/-- With the board: the same devices. -/
+def SideRelated {Bd : Type} (n : NetBus × Bd) (c : CeresBus × Bd) : Prop :=
+  BusRelated n.1 c.1 ∧ n.2 = c.2
+
 /-- What Kani proves. -/
 def KaniBusSide : Prop :=
-  ∀ net ceres image access, memory.relation.step_agrees net ceres image access = ok true
+  ∀ net ceres image access byte, memory.relation.step_agrees net ceres image access byte = ok true
 
 theorem same_read_true {a b : Option Std.U8}
     (h : memory.relation.same_read a b = ok true) : a = b := by
   unfold memory.relation.same_read at h
   rcases a with _ | x <;> rcases b with _ | y <;> simp_all
+
+theorem same_op_true {a b : BoardOp} (h : memory.relation.same_op a b = ok true) : a = b := by
+  unfold memory.relation.same_op at h
+  rcases a with _ | x | ⟨x, v⟩ | _ <;> rcases b with _ | y | ⟨y, w⟩ | _ <;> simp_all
 
 /-- Related states map the boot ROM alike. -/
 theorem related_mapped {n : NetBus} {c : CeresBus} (h : BusRelated n c) :
@@ -63,48 +96,56 @@ theorem related_mapped {n : NetBus} {c : CeresBus} (h : BusRelated n c) :
   revert hm
   cases n.unmapped <;> cases c.mapped <;> simp
 
-/-- The bus side's M-cycle, from every related pair, with any CPU access and
-any boot ROM (Kani's step). -/
+/-- The bus side's M-cycle with the board, from every related pair, with any
+CPU access, any boot ROM and any board (Kani's step). -/
 -- @assumes bus-side-step-agrees
-theorem bus_side_steps (kani : KaniBusSide) (image : Image) :
-    Steps (netBus image) (ceresBus image) (fun a b => a = b) (fun o p => o = p)
-      (fun _ _ _ _ => False) BusRelated := by
+-- @assumes ceres-routes-by-region
+theorem bus_side_steps {Bd : Type} (kani : KaniBusSide) (board : Board Bd) (image : Image) :
+    Steps (netBus board image) (ceresBus board image) (fun a b => a = b) (fun o p => o = p)
+      (fun _ _ _ _ => False) SideRelated := by
   intro n c h a b hab
   subst hab
   right
-  have k := kani n c image a
+  obtain ⟨h, hd⟩ := h
+  have k := kani n.1 c.1 image a 255#u8
   unfold memory.relation.step_agrees at k
   obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
   rw [h, Result.ok.injEq] at hb1
   subst hb1
   simp only [↓reduceIte] at k
   obtain ⟨ours, ho, k⟩ := bind_eq_ok k
-  obtain ⟨⟨nr, n'⟩, hn, k⟩ := bind_eq_ok k
+  obtain ⟨cop, hcop, k⟩ := bind_eq_ok k
+  obtain ⟨bd, hbd, k⟩ := bind_eq_ok k
+  obtain ⟨⟨⟨nr, nop⟩, n', bd'⟩, hn, k⟩ := bind_eq_ok k
   obtain ⟨⟨cr, c'⟩, hc, k⟩ := bind_eq_ok k
-  obtain ⟨s, hs, k⟩ := bind_eq_ok k
-  obtain ⟨r, hr, k⟩ := bind_eq_ok k
-  refine ⟨(if ours then nr else none, c.mapped), n', (if ours then cr else none, c.mapped), c',
-    ?_, ?_, ?_, ?_⟩
-  · simp [netBus, related_mapped h, ho, hn]
-  · simp [ceresBus, ho, hc]
+  obtain ⟨br, -, k⟩ := bind_eq_ok k
+  obtain ⟨s1, hs1, k⟩ := bind_eq_ok k
+  obtain ⟨s2, hs2, k⟩ := bind_eq_ok k
+  obtain ⟨s3, -, k⟩ := bind_eq_ok k
+  obtain ⟨s4, hs4, k⟩ := bind_eq_ok k
+  simp only [Result.ok.injEq, Bool.and_eq_true] at k
+  obtain ⟨⟨⟨k1, k2⟩, -⟩, k4⟩ := k
+  subst k2 k4
+  have hop : nop = cop := same_op_true hs2
+  subst hop
+  refine ⟨((if ours then nr else none, c.1.mapped), (board c.2 nop).1), (n', (board c.2 nop).2),
+    ((if ours then cr else none, c.1.mapped), (board c.2 nop).1), (c', (board c.2 nop).2),
+    ?_, ?_, ?_, ⟨hs4, rfl⟩⟩
+  · simp [netBus, memory.relation.net_bus, related_mapped h, ho, hbd, hn, hd]
+  · simp [ceresBus, ho, hcop, hc]
   · cases ours
     · rfl
-    · simp only [Result.ok.injEq, Bool.and_eq_true] at k
-      have hst : s = true := by simpa using k.1
-      subst hst
-      simp [same_read_true hs]
-  · simp only [Result.ok.injEq, Bool.and_eq_true] at k
-    have hrt : r = true := k.2
-    subst hrt
-    exact hr
+    · have hs1t : s1 = true := by simpa using k1
+      subst hs1t
+      simp [same_read_true hs1]
 
-/-- From related states, the bus side agrees for ever, with any boot ROM and
-any CPU accesses. -/
+/-- From related states, the bus side agrees for ever, with any boot ROM, any
+board and any CPU accesses. -/
 -- @assumes bus-side-step-agrees
-theorem bus_side_agrees (kani : KaniBusSide) (image : Image) (n : NetBus) (c : CeresBus)
-    (h : BusRelated n c) :
-    Agree (netBus image) (ceresBus image) (fun a b => a = b) (fun o p => o = p)
+theorem bus_side_agrees {Bd : Type} (kani : KaniBusSide) (board : Board Bd) (image : Image)
+    (n : NetBus × Bd) (c : CeresBus × Bd) (h : SideRelated n c) :
+    Agree (netBus board image) (ceresBus board image) (fun a b => a = b) (fun o p => o = p)
       (fun _ _ _ _ => False) n c :=
-  (bus_side_steps kani image).agree h
+  (bus_side_steps kani board image).agree h
 
 end ceres_core.bus_side

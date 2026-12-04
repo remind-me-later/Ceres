@@ -1,0 +1,15 @@
+# The address pins' latches take 14 bits: the ROM's banked half reads bank 0.
+# harness: netlist_bus_side
+diff --git a/ceres-netlist/src/bus.rs b/ceres-netlist/src/bus.rs
+index ec6583c2..304f5576 100644
+--- a/ceres-netlist/src/bus.rs
++++ b/ceres-netlist/src/bus.rs
+@@ -421,7 +421,7 @@ impl NetBus {
+         let vram_addr = addr >> 13 == 0b100;
+         let non_vram_mreq = i.mreq & !vram_addr;
+         if non_vram_mreq {
+-            self.latched_addr = addr & 0x7FFF;
++            self.latched_addr = addr & 0x3FFF;
+         } else if i.starts_a & b.non_vram_mreq {
+             // As an access ends, the core changes its address's high byte
+             // before its request falls, and the low byte after: the latches

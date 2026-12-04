@@ -136,6 +136,18 @@ evidence = "measured"
 how = "The model's traces of m2m1irq_ifw_3 and of the timer ROMs: line 144's STAT rise at D (ceres's T4), VBlank's at H (T2)."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[mapping-external-bus]
+title = "The CPU's access to the cartridge or work RAM reaches the board as memory::relation's phases of the bus side have it: a read shows its address on the pins as F ends, the board addressed (A15 low, or the chip select), and takes in H what the board drives for them; a write makes /WR rise once, as H starts, with its address and byte on the pins before; any other access makes /WR rise nowhere"
+evidence = "measured"
+how = "ceres-netlist's tests/external_bus.rs on NetChip, from the power-on: blargg's cpu_instrs and mem_timing (14 ROMs, 0.5 s each), 3,616,171 reads and 119,376 writes of the board and 937,177 other M-cycles, none against the rule. The phases of the relation's model differ from the chip's before E (the core shows the address from B, the chip select from C), where the board takes nothing. M-cycles with an OAM DMA on the external bus are left out (external-bus-without-dma)."
+rests_on = ["readable-model-is-dmg-sim"]
+
+[external-bus-without-dma]
+title = "No OAM DMA has the external bus: the bus side's claim takes the CPU's access alone to the pins, and the DMA's reads of the cartridge or work RAM, and the CPU's while it runs from there, are not compared"
+evidence = "open"
+how = "The netlist's DMA drives the pins (dma_addr_ext) and a CPU read there takes the DMA's byte on hardware and in ceres (dma_read_redirect), 00 in the netlist (fact dma-reads-external-bus-held). The DMA's byte reaches the line from the memory's hypothesis (hLine). doc/memory-block.md: the bus side would take the DMA's run and source from the DMA's M-cycle."
+facts = ["dma-reads-external-bus-held"]
+
 [mapping-timer-a-edge]
 title = "The netlist's A edge falls in ceres's third or fourth T-cycle: the divider counts in the fourth, the timer's interrupt in the third"
 evidence = "measured"
@@ -332,7 +344,7 @@ title = "memory::dma::relation::step_agrees holds for every argument: from every
 evidence = "proved"
 
 [bus-side-step-agrees]
-title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any CPU access leaves them related, and agrees on the read if it is of HRAM, FF50, the mapped boot ROM or the undecoded I/O"
+title = "memory::relation::step_agrees holds for every argument: from every related pair of bus sides (the same HRAM and boot ROM mapping) and any boot ROM, an M-cycle with any CPU access leaves them related, agrees on the read if it is of HRAM, FF50, the mapped boot ROM or the undecoded I/O, and gives the board the same operation, the CPU's access where the address map names the cartridge or work RAM (the netlist's pins show it: its address as F ends for a read, its address and byte as /WR rises for a write); a read of the board takes what the board drives, any byte"
 evidence = "proved"
 
 [reads-before-the-last-dot]

@@ -16716,7 +16716,7 @@ def memory.region.region
                       else ok memory.region.Region.Undecoded
 
 /-- [ceres_core::memory::relation::bus_side]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 78:0-81:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 89:0-92:1 -/
 def memory.relation.bus_side
   (addr : Std.U16) (mapped : Bool) : Result Bool := do
   let i ← addr >>> 7#i32
@@ -16726,7 +16726,7 @@ def memory.relation.bus_side
     (mapped && (i1 = 0#u16)))
 
 /-- [ceres_core::memory::relation::in_scope]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 84:0-89:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 95:0-100:1 -/
 def memory.relation.in_scope
   (access : memory.relation.Access) (mapped : Bool) : Result Bool := do
   match access with
@@ -16735,7 +16735,7 @@ def memory.relation.in_scope
   | memory.relation.Access.Write addr _ => memory.relation.bus_side addr mapped
 
 /-- [ceres_core::memory::relation::leaves]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 93:0-100:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 104:0-111:1 -/
 def memory.relation.leaves
   (access : memory.relation.Access) (mapped : Bool) : Result Bool := do
   match access with
@@ -16750,7 +16750,7 @@ def memory.relation.leaves
     ok ((i != 127#u16) && (¬ (mapped && (i1 = 0#u16))))
 
 /-- [ceres_core::memory::relation::inputs]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 105:0-136:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 116:0-149:1 -/
 def memory.relation.inputs
   (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access)
   (mreq : Bool) :
@@ -16826,7 +16826,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := true,
         reset2 := false,
@@ -16850,7 +16850,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16874,7 +16874,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16898,7 +16898,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16922,7 +16922,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16946,7 +16946,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16970,7 +16970,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -16994,7 +16994,7 @@ def memory.relation.inputs
         clk_t4 := b,
         exec_phase := (¬ b1),
         cpu_wr_sync := ((write && ours) && b2),
-        cpu_ext_cs_en := false,
+        cpu_ext_cs_en := (mreq && ours),
         clk_1mhz := b3,
         starts_a := false,
         reset2 := false,
@@ -17008,18 +17008,126 @@ def memory.relation.inputs
         latch_glitch := none
       }
 
-/-- [ceres_core::memory::relation::empty_board]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 139:0-153:1 -/
-def memory.relation.empty_board : Result ceres_netlist.bus.NetBoard := do
+/-- [ceres_core::memory::relation::same_op]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 163:0-170:1 -/
+def memory.relation.same_op
+  (net : memory.relation.BoardOp) (ceres : memory.relation.BoardOp) :
+  Result Bool
+  := do
+  match net with
+  | memory.relation.BoardOp.None =>
+    match ceres with
+    | memory.relation.BoardOp.None => ok true
+    | memory.relation.BoardOp.Read _ => ok false
+    | memory.relation.BoardOp.Write _ _ => ok false
+    | memory.relation.BoardOp.Many => ok false
+  | memory.relation.BoardOp.Read «at» =>
+    match ceres with
+    | memory.relation.BoardOp.None => ok false
+    | memory.relation.BoardOp.Read addr => ok («at» = addr)
+    | memory.relation.BoardOp.Write _ _ => ok false
+    | memory.relation.BoardOp.Many => ok false
+  | memory.relation.BoardOp.Write «at» byte =>
+    match ceres with
+    | memory.relation.BoardOp.None => ok false
+    | memory.relation.BoardOp.Read _ => ok false
+    | memory.relation.BoardOp.Write addr val =>
+      ok ((«at» = addr) && (byte = val))
+    | memory.relation.BoardOp.Many => ok false
+  | memory.relation.BoardOp.Many =>
+    match ceres with
+    | memory.relation.BoardOp.None => ok false
+    | memory.relation.BoardOp.Read _ => ok false
+    | memory.relation.BoardOp.Write _ _ => ok false
+    | memory.relation.BoardOp.Many => ok true
+
+/-- [ceres_core::memory::relation::then_op]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 173:0-178:1 -/
+def memory.relation.then_op
+  (op : memory.relation.BoardOp) (next : memory.relation.BoardOp) :
+  Result memory.relation.BoardOp
+  := do
+  match op with
+  | memory.relation.BoardOp.None => ok next
+  | memory.relation.BoardOp.Read _ => ok memory.relation.BoardOp.Many
+  | memory.relation.BoardOp.Write _ _ => ok memory.relation.BoardOp.Many
+  | memory.relation.BoardOp.Many => ok memory.relation.BoardOp.Many
+
+/-- [ceres_core::memory::relation::board_op]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 182:0-194:1 -/
+def memory.relation.board_op
+  (access : memory.relation.Access) (mapped : Bool) :
+  Result memory.relation.BoardOp
+  := do
+  match access with
+  | memory.relation.Access.None => ok memory.relation.BoardOp.None
+  | memory.relation.Access.Read addr =>
+    let r ← memory.region.region addr mapped
+    match r with
+    | memory.region.Region.BootRom => ok memory.relation.BoardOp.None
+    | memory.region.Region.Cartridge => ok (memory.relation.BoardOp.Read addr)
+    | memory.region.Region.Vram => ok memory.relation.BoardOp.None
+    | memory.region.Region.WorkRam => ok (memory.relation.BoardOp.Read addr)
+    | memory.region.Region.Oam => ok memory.relation.BoardOp.None
+    | memory.region.Region.Joypad => ok memory.relation.BoardOp.None
+    | memory.region.Region.Serial => ok memory.relation.BoardOp.None
+    | memory.region.Region.Timer => ok memory.relation.BoardOp.None
+    | memory.region.Region.If => ok memory.relation.BoardOp.None
+    | memory.region.Region.Apu => ok memory.relation.BoardOp.None
+    | memory.region.Region.Lcdc => ok memory.relation.BoardOp.None
+    | memory.region.Region.Lcd => ok memory.relation.BoardOp.None
+    | memory.region.Region.Render => ok memory.relation.BoardOp.None
+    | memory.region.Region.Dma => ok memory.relation.BoardOp.None
+    | memory.region.Region.BootBank => ok memory.relation.BoardOp.None
+    | memory.region.Region.Hram => ok memory.relation.BoardOp.None
+    | memory.region.Region.Undecoded => ok memory.relation.BoardOp.None
+    | memory.region.Region.Ie => ok memory.relation.BoardOp.None
+  | memory.relation.Access.Write addr val =>
+    let r ← memory.region.region addr mapped
+    match r with
+    | memory.region.Region.BootRom => ok memory.relation.BoardOp.None
+    | memory.region.Region.Cartridge =>
+      ok (memory.relation.BoardOp.Write addr val)
+    | memory.region.Region.Vram => ok memory.relation.BoardOp.None
+    | memory.region.Region.WorkRam =>
+      ok (memory.relation.BoardOp.Write addr val)
+    | memory.region.Region.Oam => ok memory.relation.BoardOp.None
+    | memory.region.Region.Joypad => ok memory.relation.BoardOp.None
+    | memory.region.Region.Serial => ok memory.relation.BoardOp.None
+    | memory.region.Region.Timer => ok memory.relation.BoardOp.None
+    | memory.region.Region.If => ok memory.relation.BoardOp.None
+    | memory.region.Region.Apu => ok memory.relation.BoardOp.None
+    | memory.region.Region.Lcdc => ok memory.relation.BoardOp.None
+    | memory.region.Region.Lcd => ok memory.relation.BoardOp.None
+    | memory.region.Region.Render => ok memory.relation.BoardOp.None
+    | memory.region.Region.Dma => ok memory.relation.BoardOp.None
+    | memory.region.Region.BootBank => ok memory.relation.BoardOp.None
+    | memory.region.Region.Hram => ok memory.relation.BoardOp.None
+    | memory.region.Region.Undecoded => ok memory.relation.BoardOp.None
+    | memory.region.Region.Ie => ok memory.relation.BoardOp.None
+
+/-- [ceres_core::memory::relation::addressed]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 198:0-200:1 -/
+def memory.relation.addressed
+  (pins : ceres_netlist.bus.BusPins) : Result Bool := do
+  let i ← lift (pins.a &&& 32768#u16)
+  ok ((i = 0#u16) || (¬ pins.cs_n))
+
+/-- [ceres_core::memory::relation::uniform_board]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 204:0-219:1 -/
+def memory.relation.uniform_board
+  (byte : Std.U8) : Result ceres_netlist.bus.NetBoard := do
+  let v ← alloc.vec.from_elem_global core.clone.CloneU8 byte 8192#usize
+  let v1 ← alloc.vec.from_elem_global core.clone.CloneU8 byte 1#usize
   ok
     {
-      work_ram := (alloc.vec.Vec.new Std.U8),
+      work_ram := v,
       cartridge :=
         {
-          rom := (alloc.vec.Vec.new Std.U8),
-          ram := (alloc.vec.Vec.new Std.U8),
+          rom := v1,
+          ram := v,
           mbc := ceres_netlist.bus.Mbc.None,
-          has_ram := false,
+          has_ram := true,
           enabled := false,
           rom_bank := 1#u16,
           ram_bank := 0#u8,
@@ -17028,59 +17136,100 @@ def memory.relation.empty_board : Result ceres_netlist.bus.NetBoard := do
     }
 
 /-- [ceres_core::memory::relation::net_phase]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 157:0-168:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 225:0-248:1 -/
 def memory.relation.net_phase
   (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
   (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access)
-  (mreq : Bool) (image : Array Std.U8 256#usize) :
-  Result (Std.U8 × ceres_netlist.bus.NetBus × ceres_netlist.bus.NetBoard)
+  (mreq : Bool) (image : Array Std.U8 256#usize) (op : memory.relation.BoardOp)
+  :
+  Result ((Std.U8 × memory.relation.BoardOp) × ceres_netlist.bus.NetBus ×
+    ceres_netlist.bus.NetBoard)
   := do
   let bi ← memory.relation.inputs phase access mreq
   let s ← lift (Array.to_slice image)
-  let (bo, net1, board1) ← ceres_netlist.bus.NetBus.phase net bi board s
-  let i ← lift (core.option.Option.unwrap_or bo.data_out 255#u8)
-  ok (i, net1, board1)
+  let (out, net1, board1) ← ceres_netlist.bus.NetBus.phase net bi board s
+  let b ← memory.relation.addressed net.before.pins
+  let op1 ←
+    if ((¬ net.before.pins.wr_n) && out.pins.wr_n) && b
+    then
+      memory.relation.then_op op (memory.relation.BoardOp.Write
+        net.before.pins.a net.before.pins.d)
+    else ok op
+  let reads ←
+    match access with
+    | memory.relation.Access.None => ok false
+    | memory.relation.Access.Read _ => ok true
+    | memory.relation.Access.Write _ _ => ok false
+  let b1 ←
+    match phase with
+    | ceres_netlist.clocks.Phase.A => ok false
+    | ceres_netlist.clocks.Phase.B => ok false
+    | ceres_netlist.clocks.Phase.C => ok false
+    | ceres_netlist.clocks.Phase.D => ok false
+    | ceres_netlist.clocks.Phase.E => ok false
+    | ceres_netlist.clocks.Phase.F => ok true
+    | ceres_netlist.clocks.Phase.G => ok false
+    | ceres_netlist.clocks.Phase.H => ok false
+  let b2 ← memory.relation.addressed out.pins
+  let op2 ←
+    if ((b1 && reads) && b2) && (¬ out.pins.rd_n)
+    then memory.relation.then_op op1 (memory.relation.BoardOp.Read out.pins.a)
+    else ok op1
+  let i ← lift (core.option.Option.unwrap_or out.data_out 255#u8)
+  ok ((i, op2), net1, board1)
 
 /-- [ceres_core::memory::relation::net_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 171:0-186:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 252:0-272:1 -/
 def memory.relation.net_m_cycle
+  (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
+  (access : memory.relation.Access) (image : Array Std.U8 256#usize) :
+  Result (((Option Std.U8) × memory.relation.BoardOp) ×
+    ceres_netlist.bus.NetBus × ceres_netlist.bus.NetBoard)
+  := do
+  let mreq ← memory.relation.leaves access (¬ net.unmapped)
+  let ((_, op), net1, board1) ←
+    memory.relation.net_phase net board ceres_netlist.clocks.Phase.E access
+      mreq image memory.relation.BoardOp.None
+  let ((_, op1), net2, board2) ←
+    memory.relation.net_phase net1 board1 ceres_netlist.clocks.Phase.F access
+      mreq image op
+  let ((_, op2), net3, board3) ←
+    memory.relation.net_phase net2 board2 ceres_netlist.clocks.Phase.G access
+      mreq image op1
+  let ((held, op3), net4, board4) ←
+    memory.relation.net_phase net3 board3 ceres_netlist.clocks.Phase.H access
+      mreq image op2
+  let ((_, op4), net5, board5) ←
+    memory.relation.net_phase net4 board4 ceres_netlist.clocks.Phase.A access
+      mreq image op3
+  let ((_, op5), net6, board6) ←
+    memory.relation.net_phase net5 board5 ceres_netlist.clocks.Phase.B access
+      mreq image op4
+  let ((_, op6), net7, board7) ←
+    memory.relation.net_phase net6 board6 ceres_netlist.clocks.Phase.C access
+      mreq image op5
+  let ((_, op7), net8, board8) ←
+    memory.relation.net_phase net7 board7 ceres_netlist.clocks.Phase.D access
+      mreq image op6
+  match access with
+  | memory.relation.Access.None => ok ((none, op7), net8, board8)
+  | memory.relation.Access.Read _ => ok ((some held, op7), net8, board8)
+  | memory.relation.Access.Write _ _ => ok ((none, op7), net8, board8)
+
+/-- [ceres_core::memory::relation::net_bus]:
+    Source: 'ceres-core/src/memory/relation.rs', lines 277:0-280:1 -/
+def memory.relation.net_bus
   (net : ceres_netlist.bus.NetBus) (access : memory.relation.Access)
   (image : Array Std.U8 256#usize) :
-  Result ((Option Std.U8) × ceres_netlist.bus.NetBus)
+  Result (((Option Std.U8) × memory.relation.BoardOp) ×
+    ceres_netlist.bus.NetBus)
   := do
-  let board ← memory.relation.empty_board
-  let mreq ← memory.relation.leaves access (¬ net.unmapped)
-  let (_, net1, board1) ←
-    memory.relation.net_phase net board ceres_netlist.clocks.Phase.E access
-      mreq image
-  let (_, net2, board2) ←
-    memory.relation.net_phase net1 board1 ceres_netlist.clocks.Phase.F access
-      mreq image
-  let (_, net3, board3) ←
-    memory.relation.net_phase net2 board2 ceres_netlist.clocks.Phase.G access
-      mreq image
-  let (held, net4, board4) ←
-    memory.relation.net_phase net3 board3 ceres_netlist.clocks.Phase.H access
-      mreq image
-  let (_, net5, board5) ←
-    memory.relation.net_phase net4 board4 ceres_netlist.clocks.Phase.A access
-      mreq image
-  let (_, net6, board6) ←
-    memory.relation.net_phase net5 board5 ceres_netlist.clocks.Phase.B access
-      mreq image
-  let (_, net7, board7) ←
-    memory.relation.net_phase net6 board6 ceres_netlist.clocks.Phase.C access
-      mreq image
-  let (_, net8, _) ←
-    memory.relation.net_phase net7 board7 ceres_netlist.clocks.Phase.D access
-      mreq image
-  match access with
-  | memory.relation.Access.None => ok (none, net8)
-  | memory.relation.Access.Read _ => ok (some held, net8)
-  | memory.relation.Access.Write _ _ => ok (none, net8)
+  let board ← memory.relation.uniform_board 255#u8
+  let (p, net1, _) ← memory.relation.net_m_cycle net board access image
+  ok (p, net1)
 
 /-- [ceres_core::memory::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 191:0-213:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 285:0-307:1 -/
 def memory.relation.ceres_m_cycle
   (ceres : memory.relation.CeresBus) (access : memory.relation.Access)
   (image : Array Std.U8 256#usize) :
@@ -17148,7 +17297,7 @@ def memory.relation.ceres_m_cycle
       else ok (none, ceres)
 
 /-- [ceres_core::memory::relation::same_read]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 216:0-222:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 310:0-316:1 -/
 def memory.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -17160,7 +17309,7 @@ def memory.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::memory::relation::same_hram]: loop body 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 229:4-232:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 323:4-326:5 -/
 @[rust_loop_body]
 def memory.relation.same_hram_loop.body
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -17176,7 +17325,7 @@ def memory.relation.same_hram_loop.body
   else ok (done same)
 
 /-- [ceres_core::memory::relation::same_hram]: loop 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 229:4-232:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 323:4-326:5 -/
 @[rust_loop]
 def memory.relation.same_hram_loop
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -17188,14 +17337,14 @@ def memory.relation.same_hram_loop
     (same, i)
 
 /-- [ceres_core::memory::relation::same_hram]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 225:0-234:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 319:0-328:1 -/
 def memory.relation.same_hram
   (net : Array Std.U8 127#usize) (ceres : memory.hram.Hram) : Result Bool := do
   let ceres1 ← memory.hram.Hram.impl.hram ceres
   memory.relation.same_hram_loop net ceres1 true 0#usize
 
 /-- [ceres_core::memory::relation::related]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 240:0-248:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 334:0-342:1 -/
 def memory.relation.related
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus) :
   Result Bool
@@ -17205,22 +17354,34 @@ def memory.relation.related
     net.before.pins.wr_n) && (net.count < 16#u8))
 
 /-- [ceres_core::memory::relation::step_agrees]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 253:0-264:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 350:0-376:1 -/
 def memory.relation.step_agrees
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus)
-  (image : Array Std.U8 256#usize) (access : memory.relation.Access) :
+  (image : Array Std.U8 256#usize) (access : memory.relation.Access)
+  (byte : Std.U8) :
   Result Bool
   := do
   let b ← memory.relation.related net ceres
   if b
   then
     let ours ← memory.relation.in_scope access ceres.mapped
-    let (net_read, net1) ← memory.relation.net_m_cycle net access image
+    let ceres_op ← memory.relation.board_op access ceres.mapped
+    let board ← memory.relation.uniform_board byte
+    let ((net_read, net_op), net1, _) ←
+      memory.relation.net_m_cycle net board access image
     let (ceres_read, ceres1) ←
       memory.relation.ceres_m_cycle ceres access image
+    let board_read ←
+      match ceres_op with
+      | memory.relation.BoardOp.None => ok false
+      | memory.relation.BoardOp.Read _ => ok true
+      | memory.relation.BoardOp.Write _ _ => ok false
+      | memory.relation.BoardOp.Many => ok false
     let b1 ← memory.relation.same_read net_read ceres_read
-    let b2 ← memory.relation.related net1 ceres1
-    ok (((¬ ours) || b1) && b2)
+    let b2 ← memory.relation.same_op net_op ceres_op
+    let b3 ← memory.relation.same_read net_read (some byte)
+    let b4 ← memory.relation.related net1 ceres1
+    ok (((((¬ ours) || b1) && b2) && ((¬ board_read) || b3)) && b4)
   else ok true
 
 /-- [ceres_core::ppu::color_palette::{ceres_core::ppu::color_palette::Rgb<u8>}::gray]:

@@ -40,12 +40,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   takes only its own access, `Steps.weaken_in`), ceres's side being their
   M-cycle and then the DMA's run of it (`timer_if_dma_agree`).
 - `Ceres/Bisim/BusSide.lean`: the bus side (HRAM, the boot ROM's mapping,
-  FF50 and the undecoded I/O, `ceres-core/src/memory/relation.rs`): Kani
-  proves its M-cycle from every related pair and any boot ROM
-  (`netlist_bus_side`, `KaniBusSide`), the netlist's other flip-flops free;
-  an access it does not decode leaves both sides' HRAM and mapping alike,
-  its read another block's (`bus_side_steps`, `bus_side_agrees`): the
-  block has no known difference.
+  FF50 and the undecoded I/O, `ceres-core/src/memory/relation.rs`) with the
+  board on its pins (the cartridge and work RAM, any device `Board`, the
+  same on both sides): Kani proves its M-cycle from every related pair and
+  any boot ROM (`netlist_bus_side`, `KaniBusSide`), the netlist's other
+  flip-flops free, the board getting the same operation from both (the
+  CPU's access where the address map names the board's devices, which the
+  netlist's pins show); an access it does not decode leaves both sides' HRAM
+  and mapping alike, its read another block's (`bus_side_steps`,
+  `bus_side_agrees`): the block has no known difference.
 - `Ceres/Bisim/Lcd.lean`: the line timing's step (STAT, LY, LYC, LCDC's
   enable and the STAT line), wired in front of the timer and IF, its rises
   put in IF's input, and the DMA after them: from related states, every

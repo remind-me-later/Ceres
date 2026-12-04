@@ -12,8 +12,9 @@ hypothesis in `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only.
   - the CPU's OAM write, which goes to the line (`writeN`, `writeC`);
   - render's inputs from the CPU's bus, such as the SCX strobe (`freeN`);
   - the byte the DMA copies (`byteN`, `byteC`);
-  - the byte the CPU reads from the cartridge, VRAM, WRAM or OAM
-    (`memReadN`, `memReadC`, through `readOf`).
+  - the byte the CPU reads from VRAM or OAM (`memReadN`, `memReadC`,
+    through `readOf`; the cartridge's and work RAM's come from the board
+    since step 1).
 - **What it stands for:** VRAM, work RAM and its echo, and the cartridge,
   under the locks. OAM has already moved into the line: slice 1 (the scan's
   Ys) and slice 2 (the CPU's writes, `dmg_agrees_oam`).
@@ -34,47 +35,41 @@ already has a claim. The memory block then disappears: `memN` becomes a
 block with no state, and each projection above comes from the block that
 owns the region.
 
-### 1. The external bus joins the bus side
+### 1. The external bus joins the bus side (done)
 
-Today the bus side's claim (`memory::relation::step_agrees`) runs the
-netlist's `NetBus` on an empty board. That way the cartridge and WRAM
-addresses read nothing, and another block answers them.
+The cartridge and work RAM are not the DMG-CPU's: they are chips on the
+board. So the claim is not that the netlist's board model (the testbench's
+`NetBoard`) is ceres's cartridge, which would compare two models of a
+cartridge. The testbench's MBC5 differs from the hardware anyway: it decodes
+its RAM enable at 0000 to 0FFF and its RAM bank at 4000 to 4FFF only.
+Instead:
 
-- **State.** The netlist side becomes `NetBus` and `NetBoard`. Ceres's side
-  becomes `CeresBus` with the cartridge and WRAM.
+- **The chip shows the CPU's access on its pins.** The bus side's claim
+  (`memory::relation::step_agrees`, Kani's `netlist_bus_side`) gives the
+  board an operation from each side (`BoardOp`):
+  - on the netlist, what its pins show: a read's address as F ends, the
+    board addressed, and a write's address and byte as /WR rises;
+  - on ceres, the CPU's access where the address map names the cartridge
+    or work RAM (`board_op`).
 
-- **Relation.** It adds:
-  - the same WRAM;
-  - the same cartridge RAM;
-  - the MBC's registers, related;
-  - the same ROM image, a parameter like the boot ROM's.
+  The two are the same, and a read of the board takes what the board
+  drives, any byte. The relation's phases needed the chip select's enable
+  from E to H, which they had left off.
 
-  The netlist transcribes no MBC, MBC1 and MBC5, so the claim covers those
-  three; the others stay outside it.
+- **The phases are the chip's** (`mapping-external-bus`, measured):
+  ceres-netlist's `tests/external_bus.rs` holds `NetChip` to the same rule
+  over 14 ROMs, 3.6 million reads and 119,000 writes of the board.
 
-- **Output.** The read already in the bus side's output covers the
-  cartridge and WRAM too. `readOf`'s `Cartridge` and `WorkRam` regions move
-  from `memRead` to it.
+- **The board is one block, the same on both sides.** In Lean, the bus side
+  carries any device `Board` on its pins (`netBus`, `ceresBus`), which takes
+  the operation and answers the read. `readOf` takes the cartridge's and
+  work RAM's reads from it. No claim about an MBC is needed: the same
+  device gets the same operations.
 
-- **The OAM DMA on the external bus.** The netlist's DMA drives the pins
-  (`dma_addr_ext`), and a CPU read gets the DMA's byte (ceres's
-  `dma_read_redirect`, fact `dma-reads-external-bus-held`). The bus side
-  takes the DMA's run and address from the DMA's M-cycle. The DMA can step
-  first, as it already does in front of the memory (`dmaMemN`).
-
-- **The DMA's byte.** The bus side gives out the byte the DMA reads from the
-  board (`byteN` when the source is external). So the bus side has to step
-  before the line in `busAhead`. That's possible, since it takes nothing
-  from the line.
-
-- **Kani.** Compare the 8 KiB arrays at one free index, as a relation "the
-  same at index `i`" proved for every `i`. Keep the ROM small and free, and
-  rely on the netlist's wrap (`rom[offset % len]`).
-
-- **Known differences.** The cartridge bus's edges within an M-cycle
-  (`cartridge-bus-edges`, the latch glitches) and the bus with two drivers
-  (`bus-with-two-drivers`). Each is either a fact the claim leaves out or a
-  `K`.
+- **Left open:** the OAM DMA on the external bus (`external-bus-without-dma`).
+  The netlist's DMA drives the pins, and a CPU read there takes the DMA's
+  byte, or 00 in the netlist (`dma-reads-external-bus-held`). The DMA's own
+  reads of the board still come from the memory's hypothesis.
 
 ### 2. OAM: the rest of the line's slice 3
 
@@ -129,9 +124,7 @@ today, and ceres's PPU already holds it.
 
 ## Order
 
-1. **The external bus in the bus side.** It's self-contained, needs no PPU
-   glue, and removes `hMem` for the cartridge and WRAM: the Rust claim, the
-   Kani harness, the Lean, and `readOf`'s two regions moved.
+1. **The external bus in the bus side** (done).
 2. **OAM's slice 3:** the CPU's reads of OAM in the line.
 3. **VRAM in the line:** measure the CPU's VRAM access dot first, then the
    glue's `keeps`, then the reads and writes.

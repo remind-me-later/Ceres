@@ -119,43 +119,44 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hPer : Steps perN perC (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       RSeen KP RP)
-    (kb : bus_side.KaniBusSide) (image : bus_side.Image)
+    (kb : bus_side.KaniBusSide)
+    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (sideN : AccN → bus_side.Access) (sideC : AccC → bus_side.Access)
     (hSide : ∀ i j, RAcc i j → sideN i = sideC j)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X →
-      ((((Lk × MON × List (List Bool)) × SeenN) × (Option Std.U8 × Bool)) × JON) × AON → Result Cn}
+      ((((Lk × MON × List (List Bool)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
     {nextC : Cc → X →
-      ((((Lk × MOC × List (List Bool)) × SeenC) × (Option Std.U8 × Bool)) × JOC) × AOC → Result Cc}
+      ((((Lk × MOC × List (List Bool)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool)) × SeenN) × (Option Std.U8 × Bool)) × JON) × AON →
-      ((((Lk × MOC × List (List Bool)) × SeenC) × (Option Std.U8 × Bool)) × JOC) × AOC → Prop}
+    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
+      ((((Lk × MOC × List (List Bool)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
       BusOut RMO RSeen (fun o p => o = p) RJO RAO o p → KN dn dc x o p ∨
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
       (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
-        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.BusRelated n.2.1.1.2 c.2.1.1.2) ∧
+        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
           (busAhead locksN netS lineN memN perN
-            (fun s i => bus_side.netBus image s (sideN i)) joyN apuN))
+            (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
           (busAhead locksC cerS lineC memC perC
-            (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC))
+            (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netS lineN memN perN
-            (fun s i => bus_side.netBus image s (sideN i)) joyN apuN)
+            (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
           (busAhead locksC cerS lineC memC perC
-            (fun s j => bus_side.ceresBus image s (sideC j)) joyC apuC)
+            (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
           (busAheadK locksN locksC netS cerS lineN lineC memN memC
             perN perC
-            (fun s i => bus_side.netBus image s (sideN i))
-            (fun s j => bus_side.ceresBus image s (sideC j)) joyN joyC
+            (fun s i => bus_side.netBus board image s (sideN i))
+            (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
             KS KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
@@ -180,7 +181,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (fun a b h => List.Forall₂.cons ⟨hLine (a.1.1, a.2) (b.1.1, b.2) ⟨h.1.1, h.2⟩, h.1.2⟩
       List.Forall₂.nil)
     hPer
-    ((hBusSide_real kb image sideN sideC (RAcc := RAcc) hSide).comap
+    ((hBusSide_real kb board image sideN sideC (RAcc := RAcc) hSide).comap
       (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC) (fun _ _ h => h.1))
     (hJoySerial.comap (fun x : (AccN × Ahead) × X => (x.1.1, x.2))
       (fun y : (AccC × Ahead) × X => (y.1.1, y.2)) (fun _ _ h => ⟨h.1.1, h.2⟩))

@@ -13,10 +13,17 @@
 //! The reads compared are those the chip decodes itself, whose request does not
 //! leave it (`NetChip::internal_access`): HRAM (FF80 to FFFE), FF50, the
 //! boot ROM's 0000 to 00FF while it is mapped, and the addresses of FF00 to
-//! FF7F that no block of the chip decodes (`memory::undecoded`). The
-//! cartridge bus's pins, and so the board, play no part in them: the
-//! netlist's M-cycle runs on a board with nothing on it. Where nothing
-//! drives the data bus, it keeps the precharge of phase A, FF.
+//! FF7F that no block of the chip decodes (`memory::undecoded`). Where
+//! nothing drives the data bus, it keeps the precharge of phase A, FF.
+//!
+//! The accesses that leave the chip for the board (the cartridge, work RAM
+//! and its echo) are compared as the board sees them (`BoardOp`): the
+//! netlist's pins show a read's address as F ends and a write's address and
+//! byte as /WR rises, and ceres's access is the CPU's where the address map
+//! names the board (`board_op`). The board itself is the same on both sides
+//! (Lean's `bus_side.Board`); here it answers every read with one byte, any
+//! (`uniform_board`), which the netlist's read takes. No OAM DMA has the
+//! external bus.
 //!
 //! Which of ceres's blocks an address reaches (`Gb::read_mem`, `write_mem`)
 //! is checked against the same map, for every address, by
@@ -36,9 +43,13 @@
     reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
 )]
 
-use alloc::vec::Vec;
+use alloc::vec;
 use {
-    super::{Hram, undecoded},
+    super::{
+        Hram,
+        region::{Region, region},
+        undecoded,
+    },
     crate::bootrom,
     ceres_netlist::{
         Phase,
@@ -120,7 +131,9 @@ pub(crate) const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInput
         clk_t4: matches!(phase, Phase::G | Phase::H),
         exec_phase: !matches!(phase, Phase::A),
         cpu_wr_sync: write & matches!(phase, Phase::E | Phase::F | Phase::G),
-        cpu_ext_cs_en: false,
+        // The chip select's enable follows the core's request from C
+        // (`NetClocks::outputs`), which it raised in the B before.
+        cpu_ext_cs_en: mreq & ours,
         clk_1mhz: matches!(phase, Phase::A),
         starts_a: matches!(phase, Phase::A),
         reset2: false,
@@ -135,15 +148,68 @@ pub(crate) const fn inputs(phase: Phase, access: Access, mreq: bool) -> BusInput
     }
 }
 
-/// A board with nothing on it: no access selects it.
-pub(crate) const fn empty_board() -> NetBoard {
+/// What the board's devices (the cartridge, work RAM and its echo) take of
+/// an M-cycle: a read of an address, a write of a byte to one, nothing, or
+/// more than one of those.
+#[derive(Clone, Copy)]
+pub(crate) enum BoardOp {
+    None,
+    Read(u16),
+    Write(u16, u8),
+    Many,
+}
+
+/// Two board operations alike (Aeneas does not model a derived equality).
+const fn same_op(net: BoardOp, ceres: BoardOp) -> bool {
+    match (net, ceres) {
+        (BoardOp::None, BoardOp::None) | (BoardOp::Many, BoardOp::Many) => true,
+        (BoardOp::Read(at), BoardOp::Read(addr)) => at == addr,
+        (BoardOp::Write(at, byte), BoardOp::Write(addr, val)) => (at == addr) & (byte == val),
+        _ => false,
+    }
+}
+
+/// `op`, then `next`: more than one if both are some.
+const fn then_op(op: BoardOp, next: BoardOp) -> BoardOp {
+    match op {
+        BoardOp::None => next,
+        BoardOp::Read(_) | BoardOp::Write(..) | BoardOp::Many => BoardOp::Many,
+    }
+}
+
+/// The CPU's access as the board takes it: where the address map names the
+/// cartridge or work RAM (`memory::region`), by the boot ROM's mapping.
+pub(crate) const fn board_op(access: Access, mapped: bool) -> BoardOp {
+    match access {
+        Access::None => BoardOp::None,
+        Access::Read(addr) => match region(addr, mapped) {
+            Region::Cartridge | Region::WorkRam => BoardOp::Read(addr),
+            _ => BoardOp::None,
+        },
+        Access::Write(addr, val) => match region(addr, mapped) {
+            Region::Cartridge | Region::WorkRam => BoardOp::Write(addr, val),
+            _ => BoardOp::None,
+        },
+    }
+}
+
+/// The pins address the board's devices: the cartridge's ROM (A15 low), or
+/// what the chip select enables (the cartridge's RAM, work RAM).
+const fn addressed(pins: BusPins) -> bool {
+    (pins.a & 0x8000 == 0) | !pins.cs_n
+}
+
+/// A board whose devices answer every read with `byte`: what the chip takes
+/// of a read is what the board drives (`step_agrees`), whatever it is.
+pub(crate) fn uniform_board(byte: u8) -> NetBoard {
     NetBoard {
-        work_ram: Vec::new(),
+        work_ram: vec![byte; 0x2000],
         cartridge: Cartridge {
-            rom: Vec::new(),
-            ram: Vec::new(),
+            // A ROM of one byte: its reads wrap.
+            rom: vec![byte; 1],
+            ram: vec![byte; 0x2000],
             mbc: Mbc::None,
-            has_ram: false,
+            has_ram: true,
             enabled: false,
             rom_bank: 1,
             ram_bank: 0,
@@ -153,7 +219,9 @@ pub(crate) const fn empty_board() -> NetBoard {
 }
 
 /// One phase of the netlist's M-cycle: what the bus side drives on the
-/// chip's data bus, or the precharge.
+/// chip's data bus, or the precharge; and what the board took so far
+/// (`op`): a write as /WR rises, with the pins as they were, and a read as
+/// F ends, the last phase whose data pins the read latches take.
 fn net_phase(
     net: &mut NetBus,
     board: &mut NetBoard,
@@ -161,28 +229,54 @@ fn net_phase(
     access: Access,
     mreq: bool,
     image: &Image,
-) -> u8 {
-    net.phase(&inputs(phase, access, mreq), board, image)
-        .data_out
-        .unwrap_or(0xFF)
+    op: BoardOp,
+) -> (u8, BoardOp) {
+    let before = net.before.pins;
+    let out = net.phase(&inputs(phase, access, mreq), board, image);
+    let mut op = op;
+    if !before.wr_n & out.pins.wr_n & addressed(before) {
+        op = then_op(op, BoardOp::Write(before.a, before.d));
+    }
+    let reads = match access {
+        Access::Read(_) => true,
+        Access::None | Access::Write(..) => false,
+    };
+    if matches!(phase, Phase::F) & reads & addressed(out.pins) & !out.pins.rd_n {
+        op = then_op(op, BoardOp::Read(out.pins.a));
+    }
+    (out.data_out.unwrap_or(0xFF), op)
 }
 
-/// The netlist's M-cycle, from E to D, and the read as H has it.
-pub(crate) fn net_m_cycle(net: &mut NetBus, access: Access, image: &Image) -> Option<u8> {
-    let mut board = empty_board();
+/// The netlist's M-cycle, from E to D, on `board`: the read as H has it, and
+/// what the board took of it.
+pub(crate) fn net_m_cycle(
+    net: &mut NetBus,
+    board: &mut NetBoard,
+    access: Access,
+    image: &Image,
+) -> (Option<u8>, BoardOp) {
     let mreq = leaves(access, !net.unmapped);
-    net_phase(net, &mut board, Phase::E, access, mreq, image);
-    net_phase(net, &mut board, Phase::F, access, mreq, image);
-    net_phase(net, &mut board, Phase::G, access, mreq, image);
-    let held = net_phase(net, &mut board, Phase::H, access, mreq, image);
-    net_phase(net, &mut board, Phase::A, access, mreq, image);
-    net_phase(net, &mut board, Phase::B, access, mreq, image);
-    net_phase(net, &mut board, Phase::C, access, mreq, image);
-    net_phase(net, &mut board, Phase::D, access, mreq, image);
-    match access {
+    let (_, op) = net_phase(net, board, Phase::E, access, mreq, image, BoardOp::None);
+    let (_, op) = net_phase(net, board, Phase::F, access, mreq, image, op);
+    let (_, op) = net_phase(net, board, Phase::G, access, mreq, image, op);
+    let (held, op) = net_phase(net, board, Phase::H, access, mreq, image, op);
+    let (_, op) = net_phase(net, board, Phase::A, access, mreq, image, op);
+    let (_, op) = net_phase(net, board, Phase::B, access, mreq, image, op);
+    let (_, op) = net_phase(net, board, Phase::C, access, mreq, image, op);
+    let (_, op) = net_phase(net, board, Phase::D, access, mreq, image, op);
+    let read = match access {
         Access::Read(_) => Some(held),
         Access::None | Access::Write(..) => None,
-    }
+    };
+    (read, op)
+}
+
+/// The netlist's M-cycle as the Lean proofs take it: on a board that answers
+/// FF, which only the external bus's latches keep (`related` leaves them
+/// free); the board's own answer is the board's block's.
+pub(crate) fn net_bus(net: &mut NetBus, access: Access, image: &Image) -> (Option<u8>, BoardOp) {
+    let mut board = uniform_board(0xFF);
+    net_m_cycle(net, &mut board, access, image)
 }
 
 /// Ceres's M-cycle: the access, as `Gb::read_mem` and `write_mem` route
@@ -248,16 +342,34 @@ pub(crate) const fn related(net: &NetBus, ceres: &CeresBus) -> bool {
 }
 
 /// From every related pair, an M-cycle with any access leaves the pair
-/// related, and gives the same read if it is the bus side's. Kani proves it true
-/// for every argument (`memory::bisim::netlist_bus_side`).
-pub(crate) fn step_agrees(net: NetBus, ceres: CeresBus, image: Image, access: Access) -> bool {
+/// related, gives the same read if it is the bus side's, and gives the board
+/// the same operation, the CPU's access where it leaves the chip for the
+/// cartridge or work RAM; and a read of the board takes what the board drives,
+/// any `byte`. Kani proves it true for every argument
+/// (`memory::bisim::netlist_bus_side`, `netlist_external_bus`).
+pub(crate) fn step_agrees(
+    net: NetBus,
+    ceres: CeresBus,
+    image: Image,
+    access: Access,
+    byte: u8,
+) -> bool {
     if related(&net, &ceres) {
         let ours = in_scope(access, ceres.mapped);
+        let ceres_op = board_op(access, ceres.mapped);
         let mut net = net;
         let mut ceres = ceres;
-        let net_read = net_m_cycle(&mut net, access, &image);
+        let mut board = uniform_board(byte);
+        let (net_read, net_op) = net_m_cycle(&mut net, &mut board, access, &image);
         let ceres_read = ceres_m_cycle(&mut ceres, access, &image);
-        (!ours | same_read(net_read, ceres_read)) & related(&net, &ceres)
+        let board_read = match ceres_op {
+            BoardOp::Read(_) => true,
+            BoardOp::None | BoardOp::Write(..) | BoardOp::Many => false,
+        };
+        (!ours | same_read(net_read, ceres_read))
+            & same_op(net_op, ceres_op)
+            & (!board_read | same_read(net_read, Some(byte)))
+            & related(&net, &ceres)
     } else {
         true
     }
