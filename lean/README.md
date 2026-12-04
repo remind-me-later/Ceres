@@ -509,12 +509,15 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   write from there (`dmaDots_rel`).
 - `Sketch/DmgCpu.lean`: `dmg_agrees_cpu`, `dmg_agrees_blocks` with the SM83 as
   the CPU (`cpu_driver`): its access the M-cycle on an input of zeros, its
-  input the byte the bus answers (`hRead`, open) and IF as H ends and as the
-  M-cycle ends, which the IF block gives out; its known differences `KCpu`.
-  `dmg_agrees_cpu_map` splits the CPU's access among the blocks by the address
-  map's I/O part (`decodeN`, `decodeC`, `sideOf`, `aheadOf`), alike on both
-  sides by construction (`decode_alike`); the plan for the whole map is
-  `doc/address-map.md`.
+  input the byte the block of its access answers (`hRead`) and IF as H ends
+  and as the M-cycle ends, which the IF block gives out; its known
+  differences `KCpu`, on either M-cycle (`KCpuIn`). `dmg_agrees_cpu_map` splits
+  the CPU's access among the blocks by the address map (`memory.region.region`,
+  held to both machines: `doc/address-map.md`) and takes the byte read from
+  the block the map names, by the boot ROM's mapping the bus side gives out
+  (`readOfN`, `readOfC`, alike by `read_alike`); the abstract blocks' reads
+  are hypotheses. What would replace the memory's is sketched in
+  `doc/memory-block.md`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

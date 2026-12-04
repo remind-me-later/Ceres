@@ -1,11 +1,16 @@
 # The address map in the whole-DMG theorem
 
-A design note, written before the work: how the CPU's accesses reach the
+A design note, written before the work and updated as it went: how the
+CPU's accesses reach the
 blocks of `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) and how the byte
 it reads comes back, on both sides, and what would hold each to its machine.
 DMG only.
 
-## What the theorem has now
+All four steps of the order below are done. What is still open about the
+read is in `cpu-reads-the-bus`; the memory's part is sketched in
+[memory-block.md](memory-block.md).
+
+## What the theorem had before this work
 
 - **Writes and I/O reads go out by a split written in Lean**
   (`decodeN`, `decodeC`, `sideOf`, `aheadOf`):
@@ -105,15 +110,36 @@ translation takes to Lean (`memory.region.region`).
      which the harness can't reach without them. OAM's decodes the whole
      FExx page (`fexx`), as the region does.
 3. **The CPU's own reads:** the SM83 claims' memory (`Recorder`) answers IE
-   itself, and answers every other address from the bytes given. The plug's
-   input byte must therefore be `readOf` at every address but FFFF. That's a
-   lemma on the translated `region`.
+   itself, and every other address from the bytes given, so `readOf` gives
+   any byte at FFFF.
+
+## What the theorem has now
+
+- **The split** (`timerOf`, `ifOf`, `dmaOf`, `lcdOf`) gives a block its part
+  where `region` names it (`ioRegion`: the I/O page, which the boot ROM's
+  mapping doesn't change), and within the block, the register by its
+  address. The line timing takes the region of LCDC's writes too, for bit
+  7.
+- **The byte read** is `readOfN` or `readOfC`: the region of the CPU's own
+  access, by the mapping the bus side gives out, picks the block's read
+  from its output. `read_alike` proves both sides pick alike bytes where
+  the outputs are alike, which discharges `hRead`.
+- **The CPU's step** takes the byte of its own access (`cpuNextN`, `cpuNextC`
+  apply the read to `cpuOutN`, `cpuOutC`). Its known differences on an
+  M-cycle are `KCpuIn`: on the zeros' M-cycle, which made the access, or on
+  the real one.
+- **What stands for the read** in `dmg_agrees_cpu_map`:
+  - the blocks still abstract give their reads by projections of their
+    outputs, alike where those are (`hMemRead`, `hJoyRead`, `hApuRead`);
+  - the line's registers (LCDC, SCY, SCX, the palettes, WY, WX) are read
+    from its Moore output by `regs`, which nothing yet ties to the
+    registers.
 
 ## Cases that need a decision
 
-- **The boot ROM's mapping is state.** The region takes `boot_mapped`, the
-  bus side's flag. Its relation already holds it alike on both sides, so the
-  bus side gives it out as a Moore output, as IF gives its lines.
+- **The boot ROM's mapping is state.** The region takes it from the bus side,
+  which gives it out beside its read (`netBus`, `ceresBus`), as the M-cycle
+  starts. Its relation holds it alike on both sides.
 - **OAM while the DMA holds it, and reads during a DMA.** Ceres gives FF or
   redirects the read. The netlist's DMA drives the address and data buses.
   This belongs to the memory's claim (`hMem`'s slice 3 in the lean-loop
@@ -127,14 +153,13 @@ translation takes to Lean (`memory.region.region`).
 
 ## Order
 
-1. `region` in Rust, translated (done); `decodeN`, `decodeC`, `sideOf` and
-   `readOf` from it in Lean, and `dmg_agrees_cpu_map` with `hRead` reduced
-   to the abstract blocks' reads.
-2. The ceres test over every address (done; its knowledge entry comes with
-   the theorem that rests on it).
+1. `region` in Rust, translated; `decodeN`, `decodeC` and `readOf` from it
+   in Lean, and `dmg_agrees_cpu_map` with `hRead` reduced to the abstract
+   blocks' reads (done).
+2. The ceres test over every address (`ceres-routes-by-region`, done).
 3. The netlist's, with uniqueness of the driver, by Kani
    (`netlist-drives-by-region`, done).
-4. The boot ROM's mapping as the bus side's output.
+4. The boot ROM's mapping as the bus side's output (done).
 
 Steps 2 and 3 ran before the rest of step 1, so the map is checked before the
 theorem depends on it.

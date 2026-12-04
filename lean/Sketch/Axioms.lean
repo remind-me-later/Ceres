@@ -492,3 +492,9 @@ info: 'ceres_core.sketch.dmg.line.decode_alike' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.decode_alike
+
+/--
+info: 'ceres_core.sketch.dmg.line.read_alike' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.read_alike

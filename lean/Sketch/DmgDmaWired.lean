@@ -200,14 +200,14 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
-      (LcdNetOut × JointNetOut)) × Option Std.U8) × JON) × AON → Result Cn}
+      (LcdNetOut × JointNetOut)) × (Option Std.U8 × Bool)) × JON) × AON → Result Cn}
     {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
-      (LcdCeresOut × JointCeresOut)) × Option Std.U8) × JOC) × AOC → Result Cc}
+      (LcdCeresOut × JointCeresOut)) × (Option Std.U8 × Bool)) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
     {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool)) ×
-      (LcdNetOut × JointNetOut)) × Option Std.U8) × JON) × AON →
+      (LcdNetOut × JointNetOut)) × (Option Std.U8 × Bool)) × JON) × AON →
       ((((Lk × (DmaCOut × MOC) × List (List Bool)) ×
-      (LcdCeresOut × JointCeresOut)) × Option Std.U8) × JOC) × AOC → Prop}
+      (LcdCeresOut × JointCeresOut)) × (Option Std.U8 × Bool)) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
       BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p →

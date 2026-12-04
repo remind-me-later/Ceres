@@ -24,18 +24,21 @@ abbrev Image := Array Std.U8 256#usize
 
 /-- The netlist's M-cycle, from E to D, with the boot ROM's `image`: what
 a read of the bus side's reads, as H has it, by the mapping the netlist
-holds; none of another's. -/
-def netBus (image : Image) (n : NetBus) (a : Access) : Result (Option Std.U8 × NetBus) := do
+holds, none of another's; and that mapping, as the M-cycle starts, which
+the address map takes (`memory.region.region`). -/
+def netBus (image : Image) (n : NetBus) (a : Access) :
+    Result ((Option Std.U8 × Bool) × NetBus) := do
   let ours ← memory.relation.in_scope a (!n.unmapped)
   let (r, n') ← memory.relation.net_m_cycle n a image
-  ok (if ours then r else none, n')
+  ok ((if ours then r else none, !n.unmapped), n')
 
 /-- Ceres's M-cycle: the access as `Gb::read_mem` and `write_mem` route it,
-by the mapping ceres holds. -/
-def ceresBus (image : Image) (c : CeresBus) (a : Access) : Result (Option Std.U8 × CeresBus) := do
+by the mapping ceres holds, and that mapping. -/
+def ceresBus (image : Image) (c : CeresBus) (a : Access) :
+    Result ((Option Std.U8 × Bool) × CeresBus) := do
   let ours ← memory.relation.in_scope a c.mapped
   let (r, c') ← memory.relation.ceres_m_cycle c a image
-  ok (if ours then r else none, c')
+  ok ((if ours then r else none, c.mapped), c')
 
 /-- The states match, at the start of the netlist's E. -/
 def BusRelated (n : NetBus) (c : CeresBus) : Prop :=
@@ -80,7 +83,8 @@ theorem bus_side_steps (kani : KaniBusSide) (image : Image) :
   obtain ⟨⟨cr, c'⟩, hc, k⟩ := bind_eq_ok k
   obtain ⟨s, hs, k⟩ := bind_eq_ok k
   obtain ⟨r, hr, k⟩ := bind_eq_ok k
-  refine ⟨if ours then nr else none, n', if ours then cr else none, c', ?_, ?_, ?_, ?_⟩
+  refine ⟨(if ours then nr else none, c.mapped), n', (if ours then cr else none, c.mapped), c',
+    ?_, ?_, ?_, ?_⟩
   · simp [netBus, related_mapped h, ho, hn]
   · simp [ceresBus, ho, hc]
   · cases ours
@@ -88,7 +92,7 @@ theorem bus_side_steps (kani : KaniBusSide) (image : Image) :
     · simp only [Result.ok.injEq, Bool.and_eq_true] at k
       have hst : s = true := by simpa using k.1
       subst hst
-      exact same_read_true hs
+      simp [same_read_true hs]
   · simp only [Result.ok.injEq, Bool.and_eq_true] at k
     have hrt : r = true := k.2
     subst hrt
