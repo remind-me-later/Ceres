@@ -1,0 +1,15 @@
+# The netlist's ghost takes OAM's X while the OAM DMA closes the latches.
+# harness: netlist_scan_ghosts_tail_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 041a45cf..acf00df3 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -1397,7 +1397,7 @@ pub(crate) const fn ghost_step(
+     ox: u8,
+ ) -> [u8; 40] {
+     let mut gx = gx;
+-    let x = if run { held } else { ox };
++    let x = ox;
+     if (index < 40) & (run | open) {
+         gx[index as usize] = x;
+     }

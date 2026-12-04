@@ -1,0 +1,19 @@
+# Ceres's ghost in the lead-in takes OAM's X at a read the OAM DMA hides.
+# harness: netlist_scan_ghosts_lead_in_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 041a45cf..774fbb2a 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -1275,11 +1275,7 @@ const fn ghost_edge(
+ const fn ceres_ghost_read(gx: [u8; 40], k: u8, hidden: bool, oam_x: &[u8; 40]) -> [u8; 40] {
+     let mut gx = gx;
+     let before = if k == 0 { 39 } else { k - 1 };
+-    gx[k as usize] = if hidden {
+-        gx[before as usize]
+-    } else {
+-        oam_x[k as usize]
+-    };
++    gx[k as usize] = oam_x[k as usize];
+     gx
+ }
+ 
