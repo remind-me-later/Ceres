@@ -271,6 +271,161 @@ pub(crate) const fn step_agrees(net: NetSide, ceres: CeresSide, line: Line, j: u
     related(&net, &ceres, line, j + 1)
 }
 
+/// The OAM DMA's clock after the edge at half dot `h`: high in the
+/// M-cycle's A to D, from the A edge at `h = 5` (mod 8). (`h + 3` is `h -
+/// 5` mod 8; Aeneas takes no `rem_euclid`.)
+const fn dma_phi(h: i32) -> bool {
+    (h + 3) & 7 < 4
+}
+
+/// The netlist's edge at half dot `h` beside the OAM DMA, which runs after
+/// it or not (`run`): `net_edge` with the DMA's run and clock.
+const fn net_edge_dma(net: &mut NetSide, h: i32, line: Line, y: u8, run: bool) {
+    let clocks = Clocks {
+        rising: h & 1 != 0,
+        wuvu_before: wuvu(h - 1),
+        wuvu_after: wuvu(h),
+        wosu_before: wosu(h - 1),
+        vclk: (h >= -7) & (h <= 0),
+        ly: line.ly,
+    };
+    let index = net.scan.index;
+    net.scan.edge(clocks, net.latches.second, line.tall);
+    if !clocks.wuvu_before & clocks.wuvu_after {
+        net.scanned = index;
+    }
+    let inputs = OamInputs {
+        scanning: net.scan.scanning,
+        run,
+        dma_phi: dma_phi(h),
+        wuvu: wuvu(h),
+        wosu: wosu(h),
+        fetch_read: false,
+        fetch_hold: false,
+    };
+    net.latches.settle(inputs, y);
+    if let Some(slot) = net
+        .scan
+        .save(wosu(h), net.latches.second, line.ly, line.tall)
+    {
+        net.slots[slot as usize] = Some(net.scanned);
+    }
+}
+
+/// Ceres's read of the next sprite, whose Y is `y`, beside an OAM DMA that
+/// hides it or not (`hidden`, as `Ppu::dma_hides_object_search` has it):
+/// hidden, the latches keep their Y.
+pub(crate) const fn ceres_read_dma(ceres: &mut CeresSide, line: Line, y: u8, hidden: bool) {
+    let read = if hidden { None } else { Some((y, 0)) };
+    let (seen, _) = ceres.latches.latch(read);
+    if on_line(seen, line.ly, line.tall) & (ceres.found < MAX_OBJECTS_PER_LINE) {
+        ceres.first[ceres.found] = Some(ceres.read);
+        ceres.found += 1;
+    }
+    ceres.read += 1;
+}
+
+/// The netlist's window `j` and ceres's read of sprite `j + 1` beside an
+/// OAM DMA: its run over the window's first three edges (`run_lo`) and at
+/// its last (`run_hi`, an A edge in odd windows); ceres's read, at the
+/// window's last half dot before the DMA's step there, hidden by the run
+/// before it (`mapping-scan-dma-order`).
+pub(crate) const fn step_dma(
+    net: &mut NetSide,
+    ceres: &mut CeresSide,
+    line: Line,
+    j: u8,
+    y: u8,
+    run_lo: bool,
+    run_hi: bool,
+) {
+    let h = 4 * j as i32 - 2;
+    net_edge_dma(net, h, line, y, run_lo);
+    net_edge_dma(net, h + 1, line, y, run_lo);
+    net_edge_dma(net, h + 2, line, y, run_lo);
+    net_edge_dma(net, h + 3, line, y, run_hi);
+    ceres_read_dma(ceres, line, y, run_lo);
+}
+
+/// `related` but for the netlist's pending save against OAM's second
+/// latches (`related`'s `save_agrees`).
+const fn related_but_save(net: &NetSide, ceres: &CeresSide, line: Line, j: u8) -> bool {
+    let scan = &net.scan;
+    let state = scan.scanning
+        & scan.ceno
+        & !scan.start_scan
+        & !scan.anel
+        & !scan.byba
+        & !scan.doba
+        & (scan.index == j)
+        & (net.scanned == j.wrapping_sub(1))
+        & (ceres.read == j.wrapping_add(1))
+        & (net.latches.first == ceres.latches.y)
+        & (line.ly < 144);
+    let pending = !scan.not_saving & (scan.count < SLOTS);
+    let saved = scan.count as usize + pending as usize;
+    let j_kept = (ceres.found == saved + 1) & same_slot(ceres.first[saved % 10], Some(j));
+    let lists = ((ceres.found == saved) | j_kept)
+        & (scan.count <= SLOTS)
+        & slots_are(net, ceres, saved)
+        & list_is_sound(ceres);
+    let keeps_j = on_line(ceres.latches.y, line.ly, line.tall) & (saved < MAX_OBJECTS_PER_LINE);
+    state & lists & (keeps_j == j_kept)
+}
+
+/// The pair at the boundary of window `j` beside an OAM DMA: `related`; or,
+/// the DMA started at the last edge of the window before (`started`),
+/// whose clock precharged OAM's second latches from the first an edge
+/// early, `related` but for the pending save, the second latches the
+/// first's.
+pub(crate) const fn related_dma(
+    net: &NetSide,
+    ceres: &CeresSide,
+    line: Line,
+    j: u8,
+    started: bool,
+) -> bool {
+    if started {
+        related_but_save(net, ceres, line, j) & (net.latches.second == net.latches.first)
+    } else {
+        related(net, ceres, line, j)
+    }
+}
+
+/// The step beside an OAM DMA, for every argument: from a pair related at
+/// window `j` (2 to 38) as `related_dma` has it, the DMA running through
+/// the window's first edges if it started at the window before's last
+/// (`started`), its run changing at the window's last edge only where that
+/// is an A edge (odd `j`), and any Y for sprite `j + 1`, the pair is
+/// related at `j + 1`, started there if the run rose at that last edge.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the window's inputs, as Kani and Aeneas take them: one argument each"
+)]
+pub(crate) const fn step_dma_agrees(
+    net: NetSide,
+    ceres: CeresSide,
+    line: Line,
+    j: u8,
+    y: u8,
+    started: bool,
+    run_lo: bool,
+    run_hi: bool,
+) -> bool {
+    if !((j >= 2) & (j <= 38)) {
+        return true;
+    }
+    if !((!started | run_lo) & ((run_lo == run_hi) | (j & 1 == 1))) {
+        return true;
+    }
+    if !related_dma(&net, &ceres, line, j, started) {
+        return true;
+    }
+    let (mut net, mut ceres) = (net, ceres);
+    step_dma(&mut net, &mut ceres, line, j, y, run_lo, run_hi);
+    related_dma(&net, &ceres, line, j + 1, !run_lo & run_hi)
+}
+
 /// Ten empty slots, written out (Aeneas takes `[None; 10]` through
 /// `Option`'s clone, which it leaves an axiom).
 const NO_SPRITES: [Option<u8>; 10] = [None, None, None, None, None, None, None, None, None, None];
@@ -1159,5 +1314,61 @@ mod tests {
                 assert_eq!(xs[i], want, "run {run}: slot {i}");
             }
         }
+    }
+
+    /// Whole scans with random Ys beside an OAM DMA from any A edge to any
+    /// later one within the windows: each window is a step beside it
+    /// (`step_dma_agrees`), and the pair is related after it as
+    /// `related_dma` has it.
+    #[test]
+    fn scans_stay_related_beside_a_dma() {
+        let mut x = 5_u32;
+        let mut started_seen = 0;
+        for run in 0..20_000_u32 {
+            let ly = next(&mut x) % 144;
+            let tall = next(&mut x) & 1 != 0;
+            let line = Line { ly, tall };
+            let mut ys = [0_u8; 40];
+            for y in &mut ys {
+                *y = if next(&mut x) & 1 != 0 {
+                    ly.wrapping_add(16).wrapping_sub(next(&mut x) % 16)
+                } else {
+                    next(&mut x)
+                };
+            }
+            let held = next(&mut x);
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mut net = net_at_line_end(next(&mut x) % 11, next(&mut x) & 1 != 0, latches);
+            let mut ceres = ceres_at_line_end(held);
+            lead_in(&mut net, &mut ceres, line, lead_ys(&ys));
+            assert!(related(&net, &ceres, line, 2), "run {run}: the lead-in");
+            // The DMA runs from the A edge `8 s + 5` to `8 e + 5`, after the
+            // lead-in.
+            let s = i32::from(next(&mut x) % 18) + 1;
+            let e = s + 1 + i32::from(next(&mut x) % 18);
+            let runs = |h: i32| (8 * s + 5..8 * e + 5).contains(&h);
+            let mut started = false;
+            for j in 2..39_u8 {
+                let y = ys[usize::from(j) + 1];
+                let h0 = 4 * i32::from(j) - 2;
+                let (lo, hi) = (runs(h0), runs(h0 + 3));
+                assert!(
+                    step_dma_agrees(net, ceres, line, j, y, started, lo, hi),
+                    "run {run}: window {j}"
+                );
+                step_dma(&mut net, &mut ceres, line, j, y, lo, hi);
+                started = !lo & hi;
+                started_seen += u32::from(started);
+                assert!(
+                    related_dma(&net, &ceres, line, j + 1, started),
+                    "run {run}: at window {}",
+                    j + 1
+                );
+            }
+        }
+        assert!(started_seen > 1_000, "the DMA starts in too few windows");
     }
 }
