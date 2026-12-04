@@ -454,6 +454,46 @@ fn netlist_scan_step() {
     ));
 }
 
+/// A window of the scan beside an OAM DMA (`relation::step_dma_agrees`),
+/// from every pair related as `relation::related_dma` has it: the DMA's run
+/// over the window's edges, changing at its last only where that is an A
+/// edge, and ceres's read hidden by the run before it leave the pair
+/// related at the next window.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes mapping-scan-reads
+// @assumes mapping-scan-dma-order
+// @assumes mapping-dma-step-at-a
+// @assumes dma-runs-is-netlist-run
+// @assumes cpu-does-not-address-oam
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_scan_step_dma() {
+    let (net, ceres, line) = (any_net_side(), any_ceres_side(), any_line());
+    let j: u8 = kani::any();
+    let (lo, hi): (bool, bool) = (kani::any(), kani::any());
+    let related = super::relation::related_dma(&net, &ceres, line, j, lo);
+    kani::cover!(related & lo & hi, "a related pair, the DMA running");
+    kani::cover!(
+        related & !lo & hi & (j & 1 == 1),
+        "the DMA starts at the window's last edge"
+    );
+    kani::cover!(
+        related & lo & !hi & (j & 1 == 1),
+        "the DMA ends at the window's last edge"
+    );
+    assert!(super::relation::step_dma_agrees(
+        net,
+        ceres,
+        line,
+        j,
+        kani::any(),
+        lo,
+        hi
+    ));
+}
+
 /// The scan's start (`relation::lead_in_agrees`): from the line's end, the
 /// line before's scan ended with any count, any Ys for the first sprites
 /// and any Y in either side's latches, the pair is related at window 2.

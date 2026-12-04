@@ -374,18 +374,18 @@ const fn related_but_save(net: &NetSide, ceres: &CeresSide, line: Line, j: u8) -
 }
 
 /// The pair at the boundary of window `j` beside an OAM DMA: `related`; or,
-/// the DMA started at the last edge of the window before (`started`),
-/// whose clock precharged OAM's second latches from the first an edge
-/// early, `related` but for the pending save, the second latches the
-/// first's.
+/// the DMA running into the window (`running`: at the window before's last
+/// edge), whose clock precharges OAM's second latches from the first,
+/// which it closes, `related` but for the pending save, the second latches
+/// the first's.
 pub(crate) const fn related_dma(
     net: &NetSide,
     ceres: &CeresSide,
     line: Line,
     j: u8,
-    started: bool,
+    running: bool,
 ) -> bool {
-    if started {
+    if running {
         related_but_save(net, ceres, line, j) & (net.latches.second == net.latches.first)
     } else {
         related(net, ceres, line, j)
@@ -393,37 +393,29 @@ pub(crate) const fn related_dma(
 }
 
 /// The step beside an OAM DMA, for every argument: from a pair related at
-/// window `j` (2 to 38) as `related_dma` has it, the DMA running through
-/// the window's first edges if it started at the window before's last
-/// (`started`), its run changing at the window's last edge only where that
-/// is an A edge (odd `j`), and any Y for sprite `j + 1`, the pair is
-/// related at `j + 1`, started there if the run rose at that last edge.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the window's inputs, as Kani and Aeneas take them: one argument each"
-)]
+/// window `j` (2 to 38) as `related_dma` has it, the DMA running into the
+/// window or not (`run_lo`, its run over the window's first three edges),
+/// its run changing at the window's last edge only where that is an A edge
+/// (odd `j`), and any Y for sprite `j + 1`, the pair is related at `j + 1`
+/// with the run at that last edge (`run_hi`).
 pub(crate) const fn step_dma_agrees(
     net: NetSide,
     ceres: CeresSide,
     line: Line,
     j: u8,
     y: u8,
-    started: bool,
     run_lo: bool,
     run_hi: bool,
 ) -> bool {
-    if !((j >= 2) & (j <= 38)) {
+    if !((j >= 2) & (j <= 38) & ((run_lo == run_hi) | (j & 1 == 1))) {
         return true;
     }
-    if !((!started | run_lo) & ((run_lo == run_hi) | (j & 1 == 1))) {
-        return true;
-    }
-    if !related_dma(&net, &ceres, line, j, started) {
+    if !related_dma(&net, &ceres, line, j, run_lo) {
         return true;
     }
     let (mut net, mut ceres) = (net, ceres);
     step_dma(&mut net, &mut ceres, line, j, y, run_lo, run_hi);
-    related_dma(&net, &ceres, line, j + 1, !run_lo & run_hi)
+    related_dma(&net, &ceres, line, j + 1, run_hi)
 }
 
 /// Ten empty slots, written out (Aeneas takes `[None; 10]` through
@@ -1350,20 +1342,19 @@ mod tests {
             let s = i32::from(next(&mut x) % 18) + 1;
             let e = s + 1 + i32::from(next(&mut x) % 18);
             let runs = |h: i32| (8 * s + 5..8 * e + 5).contains(&h);
-            let mut started = false;
             for j in 2..39_u8 {
                 let y = ys[usize::from(j) + 1];
                 let h0 = 4 * i32::from(j) - 2;
                 let (lo, hi) = (runs(h0), runs(h0 + 3));
                 assert!(
-                    step_dma_agrees(net, ceres, line, j, y, started, lo, hi),
+                    step_dma_agrees(net, ceres, line, j, y, lo, hi),
                     "run {run}: window {j}"
                 );
                 step_dma(&mut net, &mut ceres, line, j, y, lo, hi);
-                started = !lo & hi;
-                started_seen += u32::from(started);
+
+                started_seen += u32::from(!lo & hi);
                 assert!(
-                    related_dma(&net, &ceres, line, j + 1, started),
+                    related_dma(&net, &ceres, line, j + 1, hi),
                     "run {run}: at window {}",
                     j + 1
                 );

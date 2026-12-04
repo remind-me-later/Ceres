@@ -1,0 +1,15 @@
+# Ceres's scan read, beside an OAM DMA, comes after the DMA's step at the A edge.
+# harness: netlist_scan_step_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 95656711..bda047fc 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -344,7 +344,7 @@ pub(crate) const fn step_dma(
+     net_edge_dma(net, h + 1, line, y, run_lo);
+     net_edge_dma(net, h + 2, line, y, run_lo);
+     net_edge_dma(net, h + 3, line, y, run_hi);
+-    ceres_read_dma(ceres, line, y, run_lo);
++    ceres_read_dma(ceres, line, y, run_hi);
+ }
+ 
+ /// `related` but for the netlist's pending save against OAM's second
