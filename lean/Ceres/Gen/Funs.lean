@@ -36595,8 +36595,177 @@ def ppu.display.objects.relation.step_agrees
     ppu.display.objects.relation.related net1 ceres1 line i
   else ok true
 
+/-- [ceres_core::ppu::display::objects::relation::dma_phi]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 277:0-279:1 -/
+def ppu.display.objects.relation.dma_phi (h : Std.I32) : Result Bool := do
+  let i ← h + 3#i32
+  let i1 ← lift (i &&& 7#i32)
+  ok (i1 < 4#i32)
+
+/-- [ceres_core::ppu::display::objects::relation::net_edge_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 283:0-313:1 -/
+def ppu.display.objects.relation.net_edge_dma
+  (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
+  (line : ppu.display.objects.relation.Line) (y : Std.U8) (run : Bool) :
+  Result ppu.display.objects.relation.NetSide
+  := do
+  let i ← lift (h &&& 1#i32)
+  let i1 ← h - 1#i32
+  let b ← ppu.display.objects.relation.wuvu i1
+  let b1 ← ppu.display.objects.relation.wuvu h
+  let b2 ← ppu.display.objects.relation.wosu i1
+  let ns ←
+    ceres_netlist.oam_scan.NetScan.edge net.scan
+      {
+        rising := (i != 0#i32),
+        wuvu_before := b,
+        wuvu_after := b1,
+        wosu_before := b2,
+        vclk := ((h >= (-7)#i32) && (h <= 0#i32)),
+        ly := line.ly
+      } net.latches.second line.tall
+  let i2 ← if (¬ b) && b1
+             then ok net.scan.index
+             else ok net.scanned
+  let b3 ← ppu.display.objects.relation.dma_phi h
+  let b4 ← ppu.display.objects.relation.wosu h
+  let nol ←
+    ceres_netlist.oam.NetOamLatches.settle net.latches
+      {
+        scanning := ns.scanning,
+        run,
+        dma_phi := b3,
+        wuvu := b1,
+        wosu := b4,
+        fetch_read := false,
+        fetch_hold := false
+      } y
+  let o ←
+    ceres_netlist.oam_scan.NetScan.save ns b4 nol.second line.ly line.tall
+  match o with
+  | none => ok { net with scan := ns, latches := nol, scanned := i2 }
+  | some slot =>
+    let i3 ← lift (UScalar.cast .Usize slot)
+    let a ← Array.update net.slots i3 (some i2)
+    ok { scan := ns, latches := nol, scanned := i2, slots := a }
+
+/-- [ceres_core::ppu::display::objects::relation::ceres_read_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 318:0-326:1 -/
+def ppu.display.objects.relation.ceres_read_dma
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (y : Std.U8) (hidden : Bool) :
+  Result ppu.display.objects.relation.CeresSide
+  := do
+  let read ← if hidden
+               then ok none
+               else ok (some (y, 0#u8))
+  let ((seen, _), ol) ←
+    ppu.display.objects.OamLatches.latch ceres.latches read
+  let b ← ppu.display.objects.on_line seen line.ly line.tall
+  let (a, i) ←
+    if b && (ceres.found < ppu.display.objects.MAX_OBJECTS_PER_LINE)
+    then
+      do
+      let a1 ← Array.update ceres.first ceres.found (some ceres.read)
+      let i1 ← ceres.found + 1#usize
+      ok (a1, i1)
+    else ok (ceres.first, ceres.found)
+  let i1 ← ceres.read + 1#u8
+  ok { latches := ol, read := i1, first := a, found := i }
+
+/-- [ceres_core::ppu::display::objects::relation::step_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 333:0-348:1 -/
+def ppu.display.objects.relation.step_dma
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (j : Std.U8) (y : Std.U8)
+  (run_lo : Bool) (run_hi : Bool) :
+  Result (ppu.display.objects.relation.NetSide ×
+    ppu.display.objects.relation.CeresSide)
+  := do
+  let i ← lift (UScalar.hcast .I32 j)
+  let i1 ← 4#i32 * i
+  let h ← i1 - 2#i32
+  let net1 ← ppu.display.objects.relation.net_edge_dma net h line y run_lo
+  let i2 ← h + 1#i32
+  let net2 ← ppu.display.objects.relation.net_edge_dma net1 i2 line y run_lo
+  let i3 ← h + 2#i32
+  let net3 ← ppu.display.objects.relation.net_edge_dma net2 i3 line y run_lo
+  let i4 ← h + 3#i32
+  let net4 ← ppu.display.objects.relation.net_edge_dma net3 i4 line y run_hi
+  let ceres1 ←
+    ppu.display.objects.relation.ceres_read_dma ceres line y run_lo
+  ok (net4, ceres1)
+
+/-- [ceres_core::ppu::display::objects::relation::related_but_save]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 352:0-374:1 -/
+def ppu.display.objects.relation.related_but_save
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (j : Std.U8) :
+  Result Bool
+  := do
+  let i ← lift (core.num.U8.wrapping_sub j 1#u8)
+  let i1 ← lift (core.num.U8.wrapping_add j 1#u8)
+  let i2 ← lift (UScalar.cast .Usize net.scan.count)
+  let i3 ←
+    lift (UScalar.cast_fromBool .Usize ((¬ net.scan.not_saving) &&
+      (net.scan.count < ceres_netlist.oam_scan.SLOTS)))
+  let saved ← i2 + i3
+  let i4 ← saved + 1#usize
+  let i5 ← saved % 10#usize
+  let o ← Array.index_usize ceres.first i5
+  let b ← ppu.display.objects.relation.same_slot o (some j)
+  let b1 ← ppu.display.objects.relation.slots_are net ceres saved
+  let b2 ← ppu.display.objects.relation.list_is_sound ceres
+  let b3 ← ppu.display.objects.on_line ceres.latches.y line.ly line.tall
+  ok ((((((((((((net.scan.scanning && net.scan.ceno) && (¬
+    net.scan.start_scan)) && (¬ net.scan.anel)) && (¬ net.scan.byba)) && (¬
+    net.scan.doba)) && (net.scan.index = j)) && (net.scanned = i)) &&
+    (ceres.read = i1)) && (net.latches.first = ceres.latches.y)) && (
+    line.ly < 144#u8)) && (((((ceres.found = saved) || ((ceres.found = i4) &&
+    b)) && (net.scan.count <= ceres_netlist.oam_scan.SLOTS)) && b1) && b2)) &&
+    ((b3 && (saved < ppu.display.objects.MAX_OBJECTS_PER_LINE)) = ((ceres.found
+    = i4) && b)))
+
+/-- [ceres_core::ppu::display::objects::relation::related_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 381:0-393:1 -/
+def ppu.display.objects.relation.related_dma
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (j : Std.U8) (running : Bool) :
+  Result Bool
+  := do
+  if running
+  then
+    let b ← ppu.display.objects.relation.related_but_save net ceres line j
+    ok (b && (net.latches.second = net.latches.first))
+  else ppu.display.objects.relation.related net ceres line j
+
+/-- [ceres_core::ppu::display::objects::relation::step_dma_agrees]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 401:0-419:1 -/
+def ppu.display.objects.relation.step_dma_agrees
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (j : Std.U8) (y : Std.U8)
+  (run_lo : Bool) (run_hi : Bool) :
+  Result Bool
+  := do
+  let i ← lift (j &&& 1#u8)
+  if ((j >= 2#u8) && (j <= 38#u8)) && ((run_lo = run_hi) || (i = 1#u8))
+  then
+    let b ← ppu.display.objects.relation.related_dma net ceres line j run_lo
+    if b
+    then
+      let (net1, ceres1) ←
+        ppu.display.objects.relation.step_dma net ceres line j y run_lo run_hi
+      let i1 ← j + 1#u8
+      ppu.display.objects.relation.related_dma net1 ceres1 line i1 run_hi
+    else ok true
+  else ok true
+
 /-- [ceres_core::ppu::display::objects::relation::NO_SPRITES]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 276:0-276:98 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 423:0-423:98 -/
 @[global_simps, irreducible]
 def ppu.display.objects.relation.NO_SPRITES : Array (Option Std.U8) 10#usize :=
   Array.make 10#usize [
@@ -36604,7 +36773,7 @@ def ppu.display.objects.relation.NO_SPRITES : Array (Option Std.U8) 10#usize :=
     ]
 
 /-- [ceres_core::ppu::display::objects::relation::net_at_line_end]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 282:0-303:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 429:0-450:1 -/
 def ppu.display.objects.relation.net_at_line_end
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches) :
@@ -36630,7 +36799,7 @@ def ppu.display.objects.relation.net_at_line_end
     }
 
 /-- [ceres_core::ppu::display::objects::relation::ceres_at_line_end]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 306:0-313:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 453:0-460:1 -/
 def ppu.display.objects.relation.ceres_at_line_end
   (held : Std.U8) : Result ppu.display.objects.relation.CeresSide := do
   ok
@@ -36642,7 +36811,7 @@ def ppu.display.objects.relation.ceres_at_line_end
     }
 
 /-- [ceres_core::ppu::display::objects::relation::lead_ys]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 334:0-341:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 481:0-488:1 -/
 def ppu.display.objects.relation.lead_ys
   (ys : Array Std.U8 40#usize) :
   Result ppu.display.objects.relation.LeadYs
@@ -36654,7 +36823,7 @@ def ppu.display.objects.relation.lead_ys
   ok { y39 := i, y0 := i1, y1 := i2, y2 := i3 }
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 347:0-366:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 494:0-513:1 -/
 def ppu.display.objects.relation.lead_in
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -36682,7 +36851,7 @@ def ppu.display.objects.relation.lead_in
   ok (net13, ceres3)
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 371:0-386:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 518:0-533:1 -/
 def ppu.display.objects.relation.lead_in_agrees
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches) (held : Std.U8)
@@ -36701,7 +36870,7 @@ def ppu.display.objects.relation.lead_in_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::tail]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 392:0-396:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 539:0-543:1 -/
 def ppu.display.objects.relation.tail
   (net : ppu.display.objects.relation.NetSide)
   (line : ppu.display.objects.relation.Line) (y39 : Std.U8) :
@@ -36712,7 +36881,7 @@ def ppu.display.objects.relation.tail
   ppu.display.objects.relation.net_edge net2 162#i32 line y39
 
 /-- [ceres_core::ppu::display::objects::relation::tail_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 401:0-419:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 548:0-566:1 -/
 def ppu.display.objects.relation.tail_agrees
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -36730,8 +36899,139 @@ def ppu.display.objects.relation.tail_agrees
       (net1.scan.count <= ceres_netlist.oam_scan.SLOTS)) && b1)
   else ok true
 
+/-- [ceres_core::ppu::display::objects::relation::lead_in_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 571:0-596:1 -/
+def ppu.display.objects.relation.lead_in_dma
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line)
+  (ys : ppu.display.objects.relation.LeadYs) (runs : (Bool × Bool × Bool)) :
+  Result (ppu.display.objects.relation.NetSide ×
+    ppu.display.objects.relation.CeresSide)
+  := do
+  let (r0, r1, r2) := runs
+  let net1 ←
+    ppu.display.objects.relation.net_edge_dma net (-7)#i32 line ys.y39 r0
+  let net2 ←
+    ppu.display.objects.relation.net_edge_dma net1 (-6)#i32 line ys.y0 r0
+  let net3 ←
+    ppu.display.objects.relation.net_edge_dma net2 (-5)#i32 line ys.y0 r0
+  let net4 ←
+    ppu.display.objects.relation.net_edge_dma net3 (-4)#i32 line ys.y0 r0
+  let net5 ←
+    ppu.display.objects.relation.net_edge_dma net4 (-3)#i32 line ys.y0 r1
+  let net6 ←
+    ppu.display.objects.relation.net_edge_dma net5 (-2)#i32 line ys.y1 r1
+  let net7 ←
+    ppu.display.objects.relation.net_edge_dma net6 (-1)#i32 line ys.y1 r1
+  let net8 ←
+    ppu.display.objects.relation.net_edge_dma net7 0#i32 line ys.y1 r1
+  let net9 ←
+    ppu.display.objects.relation.net_edge_dma net8 1#i32 line ys.y1 r1
+  let net10 ←
+    ppu.display.objects.relation.net_edge_dma net9 2#i32 line ys.y2 r1
+  let net11 ←
+    ppu.display.objects.relation.net_edge_dma net10 3#i32 line ys.y2 r1
+  let net12 ←
+    ppu.display.objects.relation.net_edge_dma net11 4#i32 line ys.y2 r1
+  let net13 ←
+    ppu.display.objects.relation.net_edge_dma net12 5#i32 line ys.y2 r2
+  let ceres1 ←
+    ppu.display.objects.relation.ceres_read_dma ceres line ys.y0 r0
+  let ceres2 ←
+    ppu.display.objects.relation.ceres_read_dma ceres1 line ys.y1 r1
+  let ceres3 ←
+    ppu.display.objects.relation.ceres_read_dma ceres2 line ys.y2 r1
+  ok (net13, ceres3)
+
+/-- [ceres_core::ppu::display::objects::relation::lead_in_dma_agrees]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 602:0-621:1 -/
+def ppu.display.objects.relation.lead_in_dma_agrees
+  (count : Std.U8) (not_saving : Bool) (held : Std.U8)
+  (line : ppu.display.objects.relation.Line)
+  (ys : ppu.display.objects.relation.LeadYs) (runs : (Bool × Bool × Bool)) :
+  Result Bool
+  := do
+  if (count <= ceres_netlist.oam_scan.SLOTS) && (line.ly < 144#u8)
+  then
+    let net ←
+      ppu.display.objects.relation.net_at_line_end count not_saving
+        { first := held, second := held }
+    let ceres ← ppu.display.objects.relation.ceres_at_line_end held
+    let (net1, ceres1) ←
+      ppu.display.objects.relation.lead_in_dma net ceres line ys runs
+    let (_, _, b) := runs
+    ppu.display.objects.relation.related_dma net1 ceres1 line 2#u8 b
+  else ok true
+
+/-- [ceres_core::ppu::display::objects::relation::tail_dma]: loop body 0:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 627:4-631:5 -/
+@[rust_loop_body]
+def ppu.display.objects.relation.tail_dma_loop.body
+  (line : ppu.display.objects.relation.Line) (y39 : Std.U8) (run_lo : Bool)
+  (run_hi : Bool) (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
+  Result (ControlFlow (ppu.display.objects.relation.NetSide × Std.I32)
+    ppu.display.objects.relation.NetSide)
+  := do
+  if h < 163#i32
+  then
+    let run ← if h < 157#i32
+                then ok run_lo
+                else ok run_hi
+    let net1 ← ppu.display.objects.relation.net_edge_dma net h line y39 run
+    let h1 ← h + 1#i32
+    ok (cont (net1, h1))
+  else ok (done net)
+
+/-- [ceres_core::ppu::display::objects::relation::tail_dma]: loop 0:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 627:4-631:5 -/
+@[rust_loop]
+def ppu.display.objects.relation.tail_dma_loop
+  (net : ppu.display.objects.relation.NetSide)
+  (line : ppu.display.objects.relation.Line) (y39 : Std.U8) (run_lo : Bool)
+  (run_hi : Bool) (h : Std.I32) :
+  Result ppu.display.objects.relation.NetSide
+  := do
+  loop
+    (fun (net1, h1) => ppu.display.objects.relation.tail_dma_loop.body line y39
+      run_lo run_hi net1 h1)
+    (net, h)
+
+/-- [ceres_core::ppu::display::objects::relation::tail_dma]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 625:0-632:1 -/
+@[reducible]
+def ppu.display.objects.relation.tail_dma
+  (net : ppu.display.objects.relation.NetSide)
+  (line : ppu.display.objects.relation.Line) (y39 : Std.U8) (run_lo : Bool)
+  (run_hi : Bool) :
+  Result ppu.display.objects.relation.NetSide
+  := do
+  ppu.display.objects.relation.tail_dma_loop net line y39 run_lo run_hi 154#i32
+
+/-- [ceres_core::ppu::display::objects::relation::tail_dma_agrees]:
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 638:0-662:1 -/
+def ppu.display.objects.relation.tail_dma_agrees
+  (net : ppu.display.objects.relation.NetSide)
+  (ceres : ppu.display.objects.relation.CeresSide)
+  (line : ppu.display.objects.relation.Line) (run_lo : Bool) (run_hi : Bool) :
+  Result Bool
+  := do
+  let b ←
+    ppu.display.objects.relation.related_dma net ceres line 39#u8 run_lo
+  if b
+  then
+    let net1 ←
+      ppu.display.objects.relation.tail_dma net line ceres.latches.y run_lo
+        run_hi
+    let b1 ← ppu.display.objects.relation.slots_are net1 ceres ceres.found
+    ok ((((((((((¬ net1.scan.scanning) && (net1.scan.index = 39#u8)) &&
+      (net1.scanned = 39#u8)) && net1.scan.byba) && net1.scan.doba) && (¬
+      net1.scan.start_scan)) && (¬ net1.scan.anel)) && (¬ net1.scan.ceno)) &&
+      (net1.scan.count <= ceres_netlist.oam_scan.SLOTS)) && b1)
+  else ok true
+
 /-- [ceres_core::ppu::display::objects::relation::scan]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 443:4-446:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 686:4-689:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.scan_loop.body
   (line : ppu.display.objects.relation.Line) (ys : Array Std.U8 40#usize)
@@ -36754,7 +37054,7 @@ def ppu.display.objects.relation.scan_loop.body
   else ok (done (net, ceres))
 
 /-- [ceres_core::ppu::display::objects::relation::scan]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 443:4-446:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 686:4-689:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.scan_loop
   (line : ppu.display.objects.relation.Line) (ys : Array Std.U8 40#usize)
@@ -36769,7 +37069,7 @@ def ppu.display.objects.relation.scan_loop
     (net, ceres, j)
 
 /-- [ceres_core::ppu::display::objects::relation::scan]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 431:0-451:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 674:0-694:1 -/
 def ppu.display.objects.relation.scan
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches) (held : Std.U8)
@@ -36788,7 +37088,7 @@ def ppu.display.objects.relation.scan
   ok (net3, ceres2)
 
 /-- [ceres_core::ppu::display::objects::relation::outputs_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 457:0-462:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 700:0-705:1 -/
 def ppu.display.objects.relation.outputs_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32) : Result Bool := do
   let line_start ← ceres_netlist.oam_scan.NetScan.line_start scan
@@ -36798,7 +37098,7 @@ def ppu.display.objects.relation.outputs_at
     157#i32))))
 
 /-- [ceres_core::ppu::display::objects::relation::edge_out]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 466:0-469:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 709:0-712:1 -/
 def ppu.display.objects.relation.edge_out
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -36809,7 +37109,7 @@ def ppu.display.objects.relation.edge_out
   ok (b, net1)
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 473:0-500:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 716:0-743:1 -/
 def ppu.display.objects.relation.lead_in_outputs
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches)
@@ -36849,7 +37149,7 @@ def ppu.display.objects.relation.lead_in_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::window_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 504:0-521:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 747:0-764:1 -/
 def ppu.display.objects.relation.window_outputs
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -36873,7 +37173,7 @@ def ppu.display.objects.relation.window_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::tail_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 525:0-541:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 768:0-784:1 -/
 def ppu.display.objects.relation.tail_outputs
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -36905,7 +37205,7 @@ def ppu.display.objects.relation.tail_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::scan_ended]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 545:0-554:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 788:0-797:1 -/
 def ppu.display.objects.relation.scan_ended
   (scan : ceres_netlist.oam_scan.NetScan) : Result Bool := do
   ok ((((((((¬ scan.scanning) && (scan.index = 39#u8)) && scan.byba) &&
@@ -36913,7 +37213,7 @@ def ppu.display.objects.relation.scan_ended
     && (scan.count <= ceres_netlist.oam_scan.SLOTS))
 
 /-- [ceres_core::ppu::display::objects::relation::scan_edge_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 559:0-569:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 802:0-812:1 -/
 def ppu.display.objects.relation.scan_edge_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -36935,7 +37235,7 @@ def ppu.display.objects.relation.scan_edge_at
     } y line.tall
 
 /-- [ceres_core::ppu::display::objects::relation::ended_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 576:0-584:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 819:0-827:1 -/
 def ppu.display.objects.relation.ended_agrees
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -36953,14 +37253,14 @@ def ppu.display.objects.relation.ended_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::index_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 620:0-622:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 863:0-865:1 -/
 def ppu.display.objects.relation.index_at (h : Std.I32) : Result Std.U8 := do
   let i ← h + 6#i32
   let i1 ← i >>> 2#i32
   ok (IScalar.hcast .U8 i1)
 
 /-- [ceres_core::ppu::display::objects::relation::flags_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 593:0-612:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 836:0-855:1 -/
 def ppu.display.objects.relation.flags_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32) : Result Bool := do
   if (h <= (-7)#i32) || (h >= 158#i32)
@@ -36980,7 +37280,7 @@ def ppu.display.objects.relation.flags_at
       ceres_netlist.oam_scan.SLOTS))
 
 /-- [ceres_core::ppu::display::objects::relation::flags_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 627:0-634:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 870:0-877:1 -/
 def ppu.display.objects.relation.flags_agrees
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -36997,7 +37297,7 @@ def ppu.display.objects.relation.flags_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::scan_oam_inputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 639:0-649:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 882:0-892:1 -/
 def ppu.display.objects.relation.scan_oam_inputs
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
   Result ceres_netlist.oam.OamInputs
@@ -37016,7 +37316,7 @@ def ppu.display.objects.relation.scan_oam_inputs
     }
 
 /-- [ceres_core::ppu::display::objects::relation::store_edge]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 655:0-670:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 898:0-913:1 -/
 def ppu.display.objects.relation.store_edge
   (xs : Array Std.U8 10#usize) (odd : ceres_netlist.oam.NetOamLatches)
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
@@ -37033,7 +37333,7 @@ def ppu.display.objects.relation.store_edge
   ok (xs1, odd1)
 
 /-- [ceres_core::ppu::display::objects::relation::x_of]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 673:0-675:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 916:0-918:1 -/
 def ppu.display.objects.relation.x_of
   (oam_x : Array Std.U8 40#usize) (k : Std.U8) : Result Std.U8 := do
   if k < 40#u8
@@ -37042,7 +37342,7 @@ def ppu.display.objects.relation.x_of
   else ok 0#u8
 
 /-- [ceres_core::ppu::display::objects::relation::slot_holds]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 679:0-684:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 922:0-927:1 -/
 def ppu.display.objects.relation.slot_holds
   (slot : Option Std.U8) (x : Std.U8) (oam_x : Array Std.U8 40#usize) :
   Result Bool
@@ -37054,7 +37354,7 @@ def ppu.display.objects.relation.slot_holds
     ok ((k < 40#u8) && (x = i))
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 705:4-709:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 948:4-952:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.store_at_loop.body
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -37073,7 +37373,7 @@ def ppu.display.objects.relation.store_at_loop.body
   else ok (done (net, ok1))
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 705:4-709:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 948:4-952:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.store_at_loop
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -37086,7 +37386,7 @@ def ppu.display.objects.relation.store_at_loop
     (ok1, i)
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 696:0-727:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 939:0-970:1 -/
 def ppu.display.objects.relation.store_at
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -37119,7 +37419,7 @@ def ppu.display.objects.relation.store_at
     <= (-3)#i32) || (odd.second = i2)))
 
 /-- [ceres_core::ppu::display::objects::relation::store_starts]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 731:0-746:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 974:0-989:1 -/
 def ppu.display.objects.relation.store_starts
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches)
@@ -37132,7 +37432,7 @@ def ppu.display.objects.relation.store_starts
   ppu.display.objects.relation.store_at ns odd xs oam_x (-8)#i32
 
 /-- [ceres_core::ppu::display::objects::relation::store_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 757:0-787:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1000:0-1030:1 -/
 def ppu.display.objects.relation.store_agrees
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -37162,7 +37462,7 @@ def ppu.display.objects.relation.store_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::first_scan]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 801:0-813:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1044:0-1056:1 -/
 def ppu.display.objects.relation.first_scan
   (h : Std.I32) : Result ceres_netlist.oam_scan.NetScan := do
   let i ←
@@ -37202,7 +37502,7 @@ def ppu.display.objects.relation.first_scan
       }
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 819:4-822:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1062:4-1065:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.no_slots_loop.body
   (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -37217,7 +37517,7 @@ def ppu.display.objects.relation.no_slots_loop.body
   else ok (done empty)
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 819:4-822:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1062:4-1065:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.no_slots_loop
   (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -37229,14 +37529,14 @@ def ppu.display.objects.relation.no_slots_loop
     (empty, slot)
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 816:0-824:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1059:0-1067:1 -/
 @[reducible]
 def ppu.display.objects.relation.no_slots
   (slots : Array (Option Std.U8) 10#usize) : Result Bool := do
   ppu.display.objects.relation.no_slots_loop slots true 0#usize
 
 /-- [ceres_core::ppu::display::objects::relation::first_side_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 829:0-831:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1072:0-1074:1 -/
 def ppu.display.objects.relation.first_side_at
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
   Result Bool
@@ -37248,7 +37548,7 @@ def ppu.display.objects.relation.first_side_at
   ok ((b && b1) && ((h < 158#i32) || (net.scanned = 39#u8)))
 
 /-- [ceres_core::ppu::display::objects::relation::first_side_ends]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 839:0-841:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1082:0-1084:1 -/
 def ppu.display.objects.relation.first_side_ends
   (net : ppu.display.objects.relation.NetSide) : Result Bool := do
   let b ← ppu.display.objects.relation.first_side_at net 166#i32
@@ -37256,7 +37556,7 @@ def ppu.display.objects.relation.first_side_ends
   ok ((¬ b) || (b1 && (net.scanned = 39#u8)))
 
 /-- [ceres_core::ppu::display::objects::relation::out_inputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 850:0-858:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1093:0-1101:1 -/
 def ppu.display.objects.relation.out_inputs
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free) :
@@ -37275,7 +37575,7 @@ def ppu.display.objects.relation.out_inputs
     }
 
 /-- [ceres_core::ppu::display::objects::relation::first_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 874:0-900:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1117:0-1143:1 -/
 def ppu.display.objects.relation.first_agrees
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches)
@@ -37311,7 +37611,7 @@ def ppu.display.objects.relation.first_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::off_dot]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 911:0-927:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1154:0-1170:1 -/
 def ppu.display.objects.relation.off_dot
   (net : ppu.display.objects.relation.NetSide)
   (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
@@ -37334,7 +37634,7 @@ def ppu.display.objects.relation.off_dot
     pipe2)
 
 /-- [ceres_core::ppu::display::objects::relation::off_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 940:0-955:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1183:0-1198:1 -/
 def ppu.display.objects.relation.off_agrees
   (net : ppu.display.objects.relation.NetSide)
   (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)

@@ -115,6 +115,15 @@ Instead:
     and the tail need the same.
   - **Ceres's scan glue** beside a DMA (`glue::scan`): the model's read
     hidden where the PPU's search hides it (`dma_hides_object_search`).
+    Tried, and Kani (`glue_scan_machine`, `glue_scan_tail_153`) found it
+    false: a hidden read keeps the sprite with the latches' Y and X, the
+    last read before the DMA, where the glue (`entries_match`) holds each
+    kept entry's X and Y to be OAM's, as the line does the store's X
+    (`StoreAt`). The netlist's store latches its X from OAM's odd
+    latches, which the DMA closes too, so both sides likely keep the same
+    stale X; but the relation has to say so first: the odd latches and
+    the store's X beside a DMA (`store_agrees`), and the entries' X and Y
+    the latches', not OAM's, for the sprites found while the DMA runs.
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
