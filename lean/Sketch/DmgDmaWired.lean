@@ -67,6 +67,44 @@ theorem dmaWrite_oam {w : Option (Std.U16 × Std.U8)} {v : U8} {e : OamWr}
 after. -/
 def runsAt (before after : Bool) (d : Fin 4) : Bool := if d.val < 2 then before else after
 
+/-- What ceres's PPU counts down of the M-cycle's four T-cycles at its dot
+`d` (`Gb::advance` sets four, each T-cycle takes one). -/
+def chunkOf : Fin 4 → I32
+  | 0 => 4#i32
+  | 1 => 3#i32
+  | 2 => 2#i32
+  | 3 => 1#i32
+
+/-- What the machine sets ceres's PPU to see of the OAM DMA at the M-cycle's
+dot `d`: the transfer after the CPU's access (`Gb::write_dma`, or the last
+`Gb::run_dma`'s), and after the M-cycle's step (the lookahead
+`Gb::advance` sets before the PPU's T-cycles), as ceres's DMA gives them
+(`DmaCOut`); the bytes the transfer copied, the last and in this M-cycle
+(`b`), which the memory reads, given. -/
+def seenOf (p : DmaCOut) (b : U8 × Option U8) (d : Fin 4) : DmaSeen :=
+  { phase := p.phase_after_access, runs := p.runs_after_access, byte := b.1,
+    phase_next := p.phase, runs_next := p.runs, byte_next := b.2, chunk_left := chunkOf d,
+    src := p.src_after_access, modulo := p.modulo_after_access }
+
+/-- On a DMG, the object search sees its reads hidden in every dot of the
+M-cycle as the netlist's DMA ran before the A edge: the run of the dot
+before the read, for the reads at dots 0 and 2 (`mapping-scan-dma-order`);
+and what it sees is within OAM, as the glue's claims take it. -/
+theorem seenOf_hides {o : DmaNOut} {p : DmaCOut} (h : DmaOut o p) (b : U8 × Option U8)
+    (d : Fin 4) {q : ppu.Ppu} (hdmg : ppu.display.PpuCore.is_cgb_hardware q.core = ok false) :
+    ppu.display.objects.PpuCore.dma_hides_object_search (putDma q (seenOf p b d)).core =
+        ok o.2.2.1 ∧
+      (d.val = 0 → o.2.2.1 = runsAt o.2.2.1 o.2.2.2 d) ∧
+      (d.val = 2 → o.2.2.1 = runsAt o.2.2.1 o.2.2.2 1) ∧
+      ppu.display.glue.dma.in_oam (seenOf p b d) = ok true := by
+  obtain ⟨-, -, ha, -, -, hin⟩ := h
+  refine ⟨?_, fun hd => by simp [runsAt, hd], fun _ => by simp [runsAt], ?_⟩
+  · rw [hides_put _ hdmg]
+    simp [seenOf, ha]
+  · unfold ppu.display.glue.dma.in_oam
+    unfold memory.dma.relation.phase_in_oam at hin
+    simpa [seenOf] using hin
+
 /-- The DMA in each dot of the M-cycle: on where it runs, its write in the
 first. -/
 def dmaDotsN (o : DmaNOut) (v : U8) (d : Fin 4) : Option (Option OamWr) :=
@@ -111,7 +149,7 @@ variable {writeN : AccN × MON → Option OamWr} {writeC : AccC × MOC → Optio
 variable {freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
   ceres_core.ppu.display.background.relation.rest.Free}
 variable {byteN : MON → U8} {byteC : MOC → U8}
-variable {seenC : AccC × (DmaCOut × MOC) → Fin 4 → DmaSeen}
+variable {bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8}
 variable {aheadN : AccN → Ahead} {aheadC : AccC → Ahead}
 variable {Jn Jc JON JOC X : Type}
 variable {joyN : Jn → AccN × X → Result (JON × Jn)} {joyC : Jc → AccC × X → Result (JOC × Jc)}
@@ -150,8 +188,9 @@ def lineDmaN (readN : AccN → Option U16) (writeN : AccN × MON → Option OamW
 
 /-- Ceres's. -/
 def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamWr) (byteC : MOC → U8)
-    (seenC : AccC × (DmaCOut × MOC) → Fin 4 → DmaSeen) (y : AccC × (DmaCOut × MOC)) : CerLineAcc :=
-  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenC y), (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
+    (bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8) (y : AccC × (DmaCOut × MOC)) :
+    CerLineAcc :=
+  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenOf y.2.1 (bytesC y)), (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
     readC y.1⟩
 
 /-- The M-cycle blocks but the DMA, on their part of the CPU's access and on
@@ -231,17 +270,17 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
           (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerS (lineDmaC readC writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC readC writeC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerS (lineDmaC readC writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC readC writeC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
           (busAheadK locksN locksC netS cerS (lineDmaN readN writeN freeN byteN)
-            (lineDmaC readC writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
+            (lineDmaC readC writeC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
             (fun s i => bus_side.netBus board image s (sideN i))
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC

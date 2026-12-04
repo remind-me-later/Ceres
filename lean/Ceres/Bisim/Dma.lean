@@ -32,11 +32,12 @@ def ceresDma (c : CeresDma) (y : CeresIn × (Option Std.U8 × Option Std.U8 × S
 
 /-- The same read and OAM write; ceres's transfer runs as the netlist's
 after the access and after the M-cycle, and blocks the CPU's OAM accesses
-when the netlist's runs. -/
+when the netlist's runs; and the phase the PPU sees over the M-cycle is
+within OAM. -/
 def DmaOut (o : Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool)
     (p : memory.dma.relation.CeresOut) : Prop :=
   o.1 = p.read ∧ o.2.1 = p.written ∧ p.runs_after_access = o.2.2.1 ∧ p.runs = o.2.2.2 ∧
-    p.blocks_oam = o.2.2.2
+    p.blocks_oam = o.2.2.2 ∧ memory.dma.relation.phase_in_oam p.phase_after_access = ok true
 
 /-- What Kani proves. -/
 def KaniDma : Prop :=
@@ -69,12 +70,13 @@ theorem dma_steps (kani : KaniDma) :
   obtain ⟨⟨out, c'⟩, hc, k⟩ := bind_eq_ok k
   obtain ⟨s1, hs1, k⟩ := bind_eq_ok k
   obtain ⟨s2, hs2, k⟩ := bind_eq_ok k
+  obtain ⟨pi, hpi, k⟩ := bind_eq_ok k
   obtain ⟨r, hr, k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at k
-  obtain ⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, -⟩, e7⟩ := k
-  subst e1 e2 e7
+  obtain ⟨⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, -⟩, e6⟩, e7⟩ := k
+  subst e1 e2 e6 e7
   refine ⟨(nr, nw, rb, ra), n', out, c', hn, ?_, ⟨same_read_true' hs1, same_write_true hs2,
-    e3, e4, e5⟩, hr⟩
+    e3, e4, e5, hpi⟩, hr⟩
   simp only [ceresDma]
   rw [← hxy]
   exact hc

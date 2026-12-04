@@ -82,7 +82,12 @@ pub(crate) const fn net_m_cycle(
 /// writes in this M-cycle (the one ceres copied in the last), whether the
 /// transfer runs (`Dma::runs`) after the access and after the M-cycle,
 /// whether it blocks the CPU's OAM accesses after it, and whether a second
-/// step was due (which `step_agrees` rules out).
+/// step was due (which `step_agrees` rules out). With it, what the machine
+/// sets the PPU to see of the transfer over the M-cycle (`PpuBus`): its
+/// phase, source and modulo after the access (`Gb::write_dma`, or the last
+/// `Gb::run_dma`'s), with `runs_after_access`; and its phase after the
+/// step, with `runs` (the lookahead `Gb::advance` sets before the PPU's
+/// T-cycles).
 #[expect(clippy::struct_excessive_bools, reason = "what the M-cycle shows")]
 struct CeresOut {
     read: Option<u8>,
@@ -91,6 +96,10 @@ struct CeresOut {
     runs: bool,
     blocks_oam: bool,
     twice: bool,
+    phase_after_access: DmaPhase,
+    src_after_access: u16,
+    modulo_after_access: bool,
+    phase: DmaPhase,
 }
 
 /// Ceres's M-cycle: the access, then a run of four T-cycles, as
@@ -109,6 +118,13 @@ fn ceres_m_cycle(ceres: &mut CeresDma, access: Access) -> CeresOut {
     };
     let written = ceres.last_copy;
     let runs_after_access = ceres.dma.runs();
+    let phase_after_access = ceres.dma.phase;
+    let src_after_access = ceres.dma.current_src;
+    // `write_dma` sets the modulo; `run_dma` sets it as its run leaves it.
+    let modulo_after_access = match access {
+        Access::Write(_) => true,
+        Access::None | Access::Read => ceres.dma.cycles_modulo != 0,
+    };
     let mut copy = None;
     let mut twice = false;
     if ceres.dma.is_active() {
@@ -134,6 +150,19 @@ fn ceres_m_cycle(ceres: &mut CeresDma, access: Access) -> CeresOut {
         runs: ceres.dma.runs(),
         blocks_oam: ceres.dma.blocks_oam(),
         twice,
+        phase_after_access,
+        src_after_access,
+        modulo_after_access,
+        phase: ceres.dma.phase,
+    }
+}
+
+/// A phase of the transfer within OAM, as the PPU's glue takes it
+/// (`ppu::display::glue::dma::in_oam`): a copy's next byte below 160.
+pub(crate) const fn phase_in_oam(phase: DmaPhase) -> bool {
+    match phase {
+        DmaPhase::Copy { next } => next < 160,
+        DmaPhase::Idle | DmaPhase::StartUp | DmaPhase::Last => true,
     }
 }
 
@@ -259,5 +288,7 @@ pub(crate) fn step_agrees(mut net: NetDma, mut ceres: CeresDma, access: Access) 
         // @fact dma-oam-write-after-start
         & (out.blocks_oam == run_after)
         & !out.twice
+        // What the PPU sees is within OAM, as its glue's claims take it.
+        & phase_in_oam(out.phase_after_access)
         & related(net, &ceres)
 }

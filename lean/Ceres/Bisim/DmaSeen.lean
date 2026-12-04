@@ -69,4 +69,15 @@ theorem same_dma_eq {a b : DmaSeen} (h : same_dma a b = ok true) : a = b := by
   cases b
   simp_all
 
+/-- On a DMG, the object search sees its reads hidden as the DMA the machine
+put in runs (`dma_hides_object_search`: no lookahead but on a CGB). -/
+theorem hides_put {p : ppu.Ppu} (d : DmaSeen)
+    (hdmg : ppu.display.PpuCore.is_cgb_hardware p.core = ok false) :
+    ppu.display.objects.PpuCore.dma_hides_object_search (putDma p d).core = ok d.runs := by
+  have h' : ppu.display.PpuCore.is_cgb_hardware (putDma p d).core = ok false := hdmg
+  unfold ppu.display.objects.PpuCore.dma_hides_object_search
+    ppu.display.objects.PpuCore.search_dma_runs ppu.display.objects.PpuCore.search_sees_dma_ahead
+  simp only [h', bind_ok, Bool.false_eq_true, ↓reduceIte]
+  split <;> split <;> simp [putDma]
+
 end ceres_core.glue

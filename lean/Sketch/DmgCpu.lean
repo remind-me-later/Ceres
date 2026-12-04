@@ -375,7 +375,7 @@ variable {writeN : CpuOut × MON → Option OamWr} {writeC : CpuOut × MOC → O
 variable {freeN : CpuOut × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
   ceres_core.ppu.display.background.relation.rest.Free}
 variable {byteN : MON → U8} {byteC : MOC → U8}
-variable {seenC : CpuOut × (DmaCOut × MOC) → Fin 4 → DmaSeen}
+variable {bytesC : CpuOut × (DmaCOut × MOC) → U8 × Option U8}
 variable {aheadN : CpuOut → Ahead} {aheadC : CpuOut → Ahead}
 variable {Jn Jc JON JOC X : Type}
 variable {joyN : Jn → CpuOut × X → Result (JON × Jn)} {joyC : Jc → CpuOut × X → Result (JOC × Jc)}
@@ -440,7 +440,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
           (busAhead locksN netS (lineDmaN oamReadOf writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead cpuOutC aheadC Ahead.hold (cpuNextC readC)
-          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
@@ -448,10 +448,10 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
           (cpuNextC readC)
           (busAhead locksN netS (lineDmaN oamReadOf writeN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC seenC) (dmaMemC perAccC memC)
+          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
           (busAheadK locksN locksC netS cerS (lineDmaN oamReadOf writeN freeN byteN)
-            (lineDmaC oamReadOf writeC byteC seenC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
+            (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
             (fun s i => bus_side.netBus board image s (sideN i))
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
@@ -536,7 +536,7 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
           (busAhead locksN netS (lineDmaN oamReadOf writeN freeN byteN) (dmaMemN decodeN memN)
             (per3N decodeN) (fun s i => bus_side.netBus board image s (sideOf i)) joyN apuN))
         (closeAhead cpuOutC aheadOf Ahead.hold (cpuNextC (readOfC regs memReadC joyReadC apuReadC))
-          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC seenC) (dmaMemC (decodeC mask) memC)
+          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemC (decodeC mask) memC)
             (per3C (decodeC mask)) (fun s j => bus_side.ceresBus board image s (sideOf j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
@@ -544,10 +544,10 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
           (cpuNextC (readOfC regs memReadC joyReadC apuReadC))
           (busAhead locksN netS (lineDmaN oamReadOf writeN freeN byteN) (dmaMemN decodeN memN)
             (per3N decodeN) (fun s i => bus_side.netBus board image s (sideOf i)) joyN apuN)
-          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC seenC) (dmaMemC (decodeC mask) memC)
+          (busAhead locksC cerS (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemC (decodeC mask) memC)
             (per3C (decodeC mask)) (fun s j => bus_side.ceresBus board image s (sideOf j)) joyC apuC)
           (busAheadK locksN locksC netS cerS (lineDmaN oamReadOf writeN freeN byteN)
-            (lineDmaC oamReadOf writeC byteC seenC) (dmaMemN decodeN memN) (dmaMemC (decodeC mask) memC)
+            (lineDmaC oamReadOf writeC byteC bytesC) (dmaMemN decodeN memN) (dmaMemC (decodeC mask) memC)
             (per3N decodeN) (per3C (decodeC mask))
             (fun s i => bus_side.netBus board image s (sideOf i))
             (fun s j => bus_side.ceresBus board image s (sideOf j)) joyN joyC

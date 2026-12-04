@@ -222,8 +222,10 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
 - The OAM DMA beside the line. The line takes one in HBlank, VBlank,
   mode 3 and with the LCD off (`dma_dot`; elsewhere `KDma`), its run and its writes from the
   DMA's own M-cycle (`DmgDmaWired.lean`). What ceres's PPU sees of it in
-  each dot (`seenC`) is any (`dma-seen-is-input`); the byte each side's
-  memory read for it is the memory's to agree on (`hMem`, `hLine`).
+  each dot is what the machine sets, from ceres's DMA (`seenOf`), but for
+  the bytes it copied, which the memory reads (`bytesC`, any); the byte
+  each side's memory read for it is the memory's to agree on (`hMem`,
+  `hLine`).
 -/
 
 end ceres_core.sketch.dmg.line

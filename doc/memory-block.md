@@ -170,10 +170,17 @@ Instead:
          `StartMap` joining it to ceres's ghost;
        - ceres's dot in the scan beside the DMA `d` (the glue's claims
          already take any);
-       - tying the two: ceres's read hidden (`dma_hides_object_search` of
-         what the PPU sees, the outline's `seenC`, any today) as the
-         netlist's run of the dot before. That is a new assumption on
-         what the machine sets the PPU to see.
+       - tying the two. What the machine sets the PPU to see is modelled
+         (`Sketch/DmgDmaWired.lean`'s `seenOf`, from the fields ceres's
+         DMA M-cycle now shows, `CeresOut`: its phase, source and modulo
+         after the access, its phase after the step), and on a DMG the
+         search hides its read as the netlist's run before the A edge
+         (`seenOf_hides`), the run of the dot before for reads at dots 0
+         and 2. Left: the line's dot is given ceres's DMA only where the
+         netlist's runs (`dmaDotsC`), so in the M-cycle where the transfer
+         ends ceres's dots 2 and 3 get none, though its search sees the
+         DMA running; the line's input must carry what the PPU sees in
+         every dot, apart from the run.
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.

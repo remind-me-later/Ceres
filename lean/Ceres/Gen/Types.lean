@@ -1113,7 +1113,7 @@ structure memory.dma.relation.CeresDma where
   last_copy : Option (Std.U16 × Std.U8)
 
 /-- [ceres_core::memory::dma::relation::CeresOut]
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 87:0-94:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 92:0-103:1 -/
 structure memory.dma.relation.CeresOut where
   read : Option Std.U8
   written : Option (Std.U16 × Std.U8)
@@ -1121,6 +1121,10 @@ structure memory.dma.relation.CeresOut where
   runs : Bool
   blocks_oam : Bool
   twice : Bool
+  phase_after_access : memory.dma.DmaPhase
+  src_after_access : Std.U16
+  modulo_after_access : Bool
+  phase : memory.dma.DmaPhase
 
 /-- [ceres_core::memory::hram::Hram]
     Source: 'ceres-core/src/memory/hram.rs', lines 1:0-3:1 -/

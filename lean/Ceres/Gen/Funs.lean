@@ -12603,7 +12603,7 @@ def memory.dma.relation.net_m_cycle
   ok ((read, oam, net.run, net9.run), net9)
 
 /-- [ceres_core::memory::dma::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 100:0-138:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 109:0-158:1 -/
 def memory.dma.relation.ceres_m_cycle
   (ceres : memory.dma.relation.CeresDma) (access : memory.dma.relation.Access)
   :
@@ -12621,6 +12621,11 @@ def memory.dma.relation.ceres_m_cycle
       let (o, d) ← memory.dma.Dma.write ceres.dma val
       ok (({ dma := d, last_copy := o } : memory.dma.relation.CeresDma), none)
   let runs_after_access ← memory.dma.Dma.runs ceres1.dma
+  let modulo_after_access ←
+    match access with
+    | memory.dma.relation.Access.None => ok (ceres1.dma.cycles_modulo != 0#i32)
+    | memory.dma.relation.Access.Read => ok (ceres1.dma.cycles_modulo != 0#i32)
+    | memory.dma.relation.Access.Write _ => ok true
   let b ← memory.dma.Dma.is_active ceres1.dma
   let (d, copy, twice) ←
     if b
@@ -12650,11 +12655,25 @@ def memory.dma.relation.ceres_m_cycle
        runs_after_access,
        runs := b1,
        blocks_oam := b2,
-       twice
+       twice,
+       phase_after_access := ceres1.dma.phase,
+       src_after_access := ceres1.dma.current_src,
+       modulo_after_access,
+       phase := d.phase
      }, { dma := d, last_copy := copy })
 
+/-- [ceres_core::memory::dma::relation::phase_in_oam]:
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 162:0-167:1 -/
+def memory.dma.relation.phase_in_oam
+  (phase : memory.dma.DmaPhase) : Result Bool := do
+  match phase with
+  | memory.dma.DmaPhase.Idle => ok true
+  | memory.dma.DmaPhase.StartUp => ok true
+  | memory.dma.DmaPhase.Copy next => ok (next < 160#u8)
+  | memory.dma.DmaPhase.Last => ok true
+
 /-- [ceres_core::memory::dma::relation::same_write]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 141:0-147:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 170:0-176:1 -/
 def memory.dma.relation.same_write
   (a : Option (Std.U16 × Std.U8)) (b : Option (Std.U16 × Std.U8)) :
   Result Bool
@@ -12672,7 +12691,7 @@ def memory.dma.relation.same_write
       ok ((a_src = b_src) && (a_dest = b_dest))
 
 /-- [ceres_core::memory::dma::relation::same_read]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 150:0-156:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 179:0-185:1 -/
 def memory.dma.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -12684,7 +12703,7 @@ def memory.dma.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::memory::dma::relation::copying]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 209:0-223:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 238:0-252:1 -/
 def memory.dma.relation.copying
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma)
   (base : Std.U16) (next_byte : Std.U8) (in_range : Bool) :
@@ -12702,7 +12721,7 @@ def memory.dma.relation.copying
     (ceres.dma.cycles_modulo = 2#i32))
 
 /-- [ceres_core::memory::dma::relation::related]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 159:0-206:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 188:0-235:1 -/
 def memory.dma.relation.related
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma) :
   Result Bool
@@ -12740,7 +12759,7 @@ def memory.dma.relation.related
   ok (((ceres.dma.reg = net.source) && (ceres.dma.cycles = 0#i32)) && state)
 
 /-- [ceres_core::memory::dma::relation::step_agrees]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 230:0-263:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 259:0-294:1 -/
 def memory.dma.relation.step_agrees
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma)
   (access : memory.dma.relation.Access) :
@@ -12754,9 +12773,11 @@ def memory.dma.relation.step_agrees
     let (out, ceres1) ← memory.dma.relation.ceres_m_cycle ceres access
     let b1 ← memory.dma.relation.same_read net_read out.read
     let b2 ← memory.dma.relation.same_write net_write out.written
-    let b3 ← memory.dma.relation.related net1 ceres1
-    ok ((((((b1 && b2) && (out.runs_after_access = run_before)) && (out.runs =
-      run_after)) && (out.blocks_oam = run_after)) && (¬ out.twice)) && b3)
+    let b3 ← memory.dma.relation.phase_in_oam out.phase_after_access
+    let b4 ← memory.dma.relation.related net1 ceres1
+    ok (((((((b1 && b2) && (out.runs_after_access = run_before)) && (
+      out.runs = run_after)) && (out.blocks_oam = run_after)) && (¬
+      out.twice)) && b3) && b4)
   else ok true
 
 /-- [ceres_core::memory::hram::{ceres_core::memory::hram::Hram}::SIZE]
