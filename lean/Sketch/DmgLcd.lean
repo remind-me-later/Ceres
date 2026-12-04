@@ -137,7 +137,7 @@ netlist's; OAM's X and Y as in the scan. -/
 def FirstC (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧ first_at c.ppu = ok true ∧
     (∃ d : I32, first_dot_of c.ppu = ok d ∧ n.h.val = 2 * d.val - 1 ∧ d.val ≤ 83) ∧
-    line_of c.ppu = ok n.line ∧ OamXY c.ppu n.oamX n.oamY
+    line_of c.ppu = ok n.line ∧ OamCopy c.ppu n
 
 /-- The line's relation with the LCD's switch: the line's, with the LCD on;
 the LCD off's (`OffN`, `off_at`, the line drawn the netlist's, OAM's X and Y as
@@ -145,7 +145,7 @@ in the scan); line 0's after it is turned on, up to mode 3's loop (`FirstN`,
 `FirstC`). -/
 def RLcd : Phase → NetLcdLine → CerFull → Prop
   | .off, n, c => n.on = false ∧ OffN n.blocks ∧ off_at c.ppu = ok true ∧
-      line_of c.ppu = ok n.blocks.line ∧ OamXY c.ppu n.blocks.oamX n.blocks.oamY
+      line_of c.ppu = ok n.blocks.line ∧ OamCopy c.ppu n.blocks
   | .first, n, c => n.on = true ∧ FirstN n.blocks ∧ FirstC n.blocks c
   | .scan, n, c => n.on = true ∧ RL .scan n.blocks c
   | .start, n, c => n.on = true ∧ RL .start n.blocks c
@@ -234,7 +234,7 @@ theorem rl_lcd_on {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
 
 /-- Out of mode 3, the line's relation holds OAM's X and Y as in the scan. -/
 theorem rl_xs {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c)
-    (hk : k = .scan ∨ k = .hblank ∨ k = .vblank) : OamXY c.ppu n.oamX n.oamY := by
+    (hk : k = .scan ∨ k = .hblank ∨ k = .vblank) : OamCopy c.ppu n := by
   rcases hk with rfl | rfl | rfl
   · exact hr.2.2.2.2.2.2.2
   · exact hr.2.2.2.2.2.2.2.1
@@ -304,11 +304,12 @@ theorem off_dot_line (kOff : KaniOff) {n : NetLine} {i : LineIn} {pat : I32}
     (hodd : n.h.val % 2 = 1) (hm : n.pipe.mode3 = false)
     (hp : hblank_rest n.pipe = ok true ∨ pipe_at n.pipe pat = ok true ∨
       first_pipe_at n.pipe pat = ok true ∨ reset_rest n.pipe = ok true) :
-    ∃ l, offDot n i = ok l ∧ OffN l ∧ l.oamX = n.oamX ∧ l.oamY = n.oamY ∧
+    ∃ l, offDot n i = ok l ∧ OffN l ∧ l.oamX = n.oamX ∧ l.oamY = n.oamY ∧ l.oamT = n.oamT ∧
+      l.oamA = n.oamA ∧
       l.line = { n.line with ly := 0#u8 } := by
   obtain ⟨s, p, hd, hs, hrr⟩ := off_dot_rest kOff (net := n.side) (first := i.2.1.1)
     (second := i.2.1.2) (h := n.h) hodd hm hp
-  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl, rfl⟩, rfl, rfl, rfl⟩
+  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Out of mode 3, the line's relation holds the line ceres's PPU draws:
 the netlist's objects' height. -/
@@ -410,7 +411,8 @@ the pipeline as `before_start` has it. -/
 theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : LineIn}
     (hf : FirstN n) (h165 : n.h.val ≤ 165) :
     ∃ n', lineDot n i = ok (false, n') ∧ FirstN n' ∧ n'.h.val = n.h.val + 2 ∧
-      n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧
+      n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧ n'.oamT = n.oamT ∧
+      n'.oamA = n.oamA ∧
       (n'.h.val = 167 → ∃ q, ppu.display.background.relation.pipeline.before_start n'.pipe = ok q ∧
         ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq n'.pipe q =
           ok true) := by
@@ -430,7 +432,7 @@ theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : L
   have hv2 : h2.val = n.h.val + 1 := by
     have := ceres_core.mode3.i32_add_val hh2; simpa using this
   refine ⟨{ n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 }, ?_, ?_,
-    by simpa using hbv, rfl, rfl, rfl, fun h167 => hbs2 (by simp at h167 hbv; omega)⟩
+    by simpa using hbv, rfl, rfl, rfl, rfl, rfl, fun h167 => hbs2 (by simp at h167 hbv; omega)⟩
   · have hne : b ≠ 905#i32 := fun e => by rw [e] at hbv; simp at hbv; omega
     unfold lineDot
     simp only [hn1, he1, hp1, hs1, hx1, hr1, hh2, hn2, he2, hp2, hs2, hx2, hr2, hb, bind_ok,
@@ -478,14 +480,14 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
   · subst hk
     obtain ⟨hon, ⟨hs0, hrr, hly, hh1⟩, hat, hline, hxs⟩ := hr
     have hodd : n.blocks.h.val % 2 = 1 := by rw [hh1]; rfl
-    obtain ⟨l, hd, hl, hx, hy, hll⟩ := off_dot_line kOff (i := i.2) (pat := 0#i32) hodd
+    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := 0#i32) hodd
       (reset_rest_mode3 hrr) (Or.inr (Or.inr (Or.inr hrr)))
     have hnet : netLcdDot n i = ok (false, ⟨l, i.1⟩) := by simp [netLcdDot, hon, hd]
     have hll' : l.line = n.blocks.line := by rw [hll, line_ly0 hly]
     cases hi : i.1
     · have hj : j.1 = false := hb ▸ hi
       refine Or.inr ⟨false, ⟨l, false⟩, false, c, by rw [hnet, hi], ?_, rfl, .off, rfl, hl, hat,
-        hll' ▸ hline, by rw [hx, hy]; exact hxs⟩
+        hll' ▸ hline, hxs.of_eq hx hy ht ha⟩
       simp [cerLcdDot, off_at_lcd hat, hj]
     · have hj : j.1 = true := hb ▸ hi
       have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
@@ -499,9 +501,8 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       · show line_of p2 = ok l.line
         rw [hline2, hll']
         exact hline
-      · show OamXY p2 l.oamX l.oamY
-        rw [hx, hy]
-        exact hxs.kept hkept
+      · show OamCopy p2 l
+        exact (hxs.kept hkept).of_eq hx hy ht ha
   by_cases hk' : k = .first
   · subst hk'
     obtain ⟨hon, hfn, hfc⟩ := hr
@@ -512,14 +513,14 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       · exact Or.inl (Or.inr ⟨hi, hon, Or.inl hm3⟩)
       obtain ⟨-, -, hodd, ⟨hp, -, -, hpa⟩, hly⟩ := hfn
       obtain ⟨-, hfa, -, hline, hxs⟩ := hfc
-      obtain ⟨l, hd, hl, hx, hy, hll⟩ := off_dot_line kOff (i := i.2) (pat := hp) hodd
+      obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := hp) hodd
         (by simpa using hm3) (Or.inr (Or.inr (Or.inl hpa)))
       have hframe := first_at_frame hfa
       have hlcd := (frame_lcd_off_from hframe).2
       obtain ⟨p', i', hw, hoff, hkept, hline'⟩ := lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, hframe])
       refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' },
         by simp [netLcdDot, hi, hd], by simp [cerLcdDot, hlcd, hj, hw], rfl, .off, rfl, hl,
-        hoff, ?_, by rw [hx, hy]; exact hxs.kept hkept⟩
+        hoff, ?_, (hxs.kept hkept).of_eq hx hy ht ha⟩
       rw [hll, line_ly0 hly]
       have := hline' _ hline
       rwa [line_ly0 hly] at this
@@ -528,7 +529,7 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       have hj : j.1 = true := hb ▸ hi
       obtain ⟨hmh, hfa, ⟨d, hdo, hdv, hd83⟩, hline, hxs⟩ := hfc
       have h165 : n.blocks.h.val ≤ 165 := by omega
-      obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hbs⟩ := first_dot_line kEdge (i := i.2) hfn h165
+      obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hlt, hla, hbs⟩ := first_dot_line kEdge (i := i.2) hfn h165
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
       obtain ⟨p', i', hdot, hfa', hdo', hkept, hline'⟩ := first_dot_step kFirst hff
       obtain ⟨d', hd'v, hdo''⟩ := hdo' d hdo
@@ -542,7 +543,7 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
           ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh⟩) := by
         simp [cerLcdDot, hlcd, hj, hff, hdot]
       have hline'' : line_of p' = ok l.line := by rw [hline', hll]; exact hline
-      have hxs' : OamXY p' l.oamX l.oamY := by rw [hlx, hly]; exact hxs.kept hkept
+      have hxs' : OamCopy p' l := (hxs.kept hkept).of_eq hlx hly hlt hla
       by_cases hd84 : d'.val ≤ 83
       · exact Or.inr ⟨false, ⟨l, true⟩, false, _, hnet, hcer, rfl, .first, rfl, hl, hmh', hfa',
           ⟨d', hdo'', by simp only; omega, hd84⟩, hline'', hxs'⟩
@@ -555,7 +556,7 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       have hp166 : hp = 166#i32 := IScalar.eq_of_val_eq (by simp; omega)
       subst hp166
       obtain ⟨hse, hsc⟩ := ceres_core.rest.first_side_ended kSide hside
-      have hstart := hFirstStart l p' l0 hside (hbs hl167) hfa' hdo'' hl0 hline'' hxs'
+      have hstart := hFirstStart l p' l0 hside (hbs hl167) hfa' hdo'' hl0 hline'' hxs'.1
       obtain ⟨hls, hlw, hlc⟩ := loop_of_sleep hl0
       have hw := first_dot_wait hfd
       have hlo0 : loopOr p' c.loop = l0 := loopOr_eq hl0
@@ -596,7 +597,7 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       · exact absurd rfl hk
       · exact absurd rfl hk'
     obtain ⟨pat, hp⟩ := rl_pipe hrl hk3 hst
-    obtain ⟨l, hd, hl, hx, hy, hll⟩ := off_dot_line kOff (i := i.2) (pat := pat) (rl_odd hrl hk3) hm
+    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := pat) (rl_odd hrl hk3) hm
       (by rcases hp with hp | hp
           · exact Or.inl hp
           · exact Or.inr (Or.inl hp))
@@ -604,7 +605,7 @@ theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
       lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
     obtain ⟨L, hL, hLt⟩ := rl_line hrl hk3
     refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' }, ?_, ?_, rfl, .off, rfl, hl,
-      hoff, ?_, by rw [hx, hy]; exact (rl_xs hrl hk3).kept hkept⟩
+      hoff, ?_, ((rl_xs hrl hk3).kept hkept).of_eq hx hy ht ha⟩
     · simp [netLcdDot, hi, hd]
     · simp [cerLcdDot, hlcd, hj, hw]
     · rw [hline' L hL, hll]

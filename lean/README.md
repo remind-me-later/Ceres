@@ -422,7 +422,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgLineInst.lean`: the line, the netlist's against ceres's:
   the relation by phase (`RL`: the scan's, mode 3's and HBlank's, with
   ceres's PPU at the glue's states, its clock a half dot behind the
-  netlist's, its line and OAM's X and Y the netlist's line's, `OamXY`;
+  netlist's, its line and the whole of OAM the netlist's line's, `OamCopy`;
   VBlank's from line 143's mode 3 end to line 153's end; none with the
   LCD off, which `DmgLcd.lean` adds, or on line 0 after the LCD is turned
   on), the known differences (`KDot`: mode 3's; ceres's model reads the
@@ -468,16 +468,18 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the state has them, `frame_locks`, `write_lock`) and OAM is free as the
   dot's first edge ends (`idle_first_free`, `first_first_free`), and the
   same byte set on both sides keeps the relation (`plain_step`:
-  `oamXY_write`, `rlcd_write` on Kani's `glue_oam_write_keeps`); in mode
+  `oamCopy_write`, `rlcd_write` on Kani's `glue_oam_write_keeps`); in mode
   3, ceres's lock on (`mode3_locked`), the netlist's OAM held as E, F and
   G end (`mode3_frees`, on `step_agrees`'s mode 3 latch past the first
   edge), both lose it (`held_step`). The writes it leaves out (`WriteK`):
   the scan's (`scan_write_state`: the OAM bug and the moment between the
   scan and mode 3), ceres's glitches (`CerOdd`), mode 3's last dot, line 0
   from its OAM lock, and the LCD's line's known differences on the
-  written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. OAM's
-  tiles and attributes are not held (only the pixels read them); the CPU's
-  reads are next, and the OAM DMA is `DmgDma.lean`'s.
+  written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. The netlist's line
+  holds all of OAM (`NetLine`'s `oamT`, `oamA` beside `oamX`, `oamY`,
+  which its dots leave), which a write sets byte by byte (`netOamByte`,
+  `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is
+  `DmgDma.lean`'s.
 - `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`).
   In VBlank and with the LCD off, where no dot reads OAM, the PPU's dot
   beside any DMA it sees leaves the line's relation (`vb_beside`, on

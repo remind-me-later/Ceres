@@ -386,7 +386,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     relation pinned to it, `ScanRelY`, so OAM never gives a dot a Y other
     than its window's). The instance proves ceres's model reads the same
     Ys (`DmgLineInst.lean`'s `scan_model_eq`, the line's OAM holding
-    ceres's, `OamXY`).
+    ceres's, `OamCopy`).
   - `scan` into `start`: `hEnd` in `ScanInLine`, the store's mapping onto
     mode 3's loop, ceres's objects (`Starting`), given the pipeline as
     `before_start` has it and the store's slots holding the X of the
@@ -475,7 +475,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     dot input is the netlist's line's (the inputs render takes, the
     mixer's SCX); the line holds OAM's X and Y (`NetLine`'s `oamX`,
     `oamY`), and its scan reads the Ys from them. Ceres's dot takes the
-    mixer's SCX alone; its OAM is the line's (`OamXY`), so its model reads
+    mixer's SCX alone; its OAM is the line's (`OamCopy`), so its model reads
     the line's Ys (`scan_model_eq`); the known differences are mode 3's
     (`KDot`). `dmg_agrees_line` is `dmg_agrees` on those two lines,
     `hPhase` discharged. `dmg_agrees_lcd` (`DmgLcd.lean`) is it with the

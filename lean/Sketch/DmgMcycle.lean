@@ -234,7 +234,7 @@ the netlist's line as the reset holds it (`OffN`), ceres's PPU off
 theorem rm_off {l : NetLcdLine} {c : CerFull} (hon : l.on = false) (hl : OffN l.blocks)
     (hat : ppu.display.glue.lcd.off_at c.ppu = ok true)
     (hline : ppu.display.glue.scan.line_of c.ppu = ok l.blocks.line)
-    (hxy : OamXY c.ppu l.blocks.oamX l.blocks.oamY) : RM l c :=
+    (hxy : OamCopy c.ppu l.blocks) : RM l c :=
   ⟨⟨.off, hon, hl, hat, hline, hxy⟩, fun h => absurd h (by simp [hon])⟩
 
 /-- The dot with the DMA on, as `dma_dot` has it: what the M-cycle takes. -/

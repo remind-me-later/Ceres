@@ -322,7 +322,9 @@ theorem stop_mode3_ok (p : NetPipeline) : ∃ b, NetPipeline.stop_mode3 p = ok b
 even latches as the scan's comparator takes them, the index the store
 latches, the slots) at the line's half dot, the pixel pipeline, OAM's odd
 latches (the store's X), the line being drawn (LY and LCDC's object size)
-and OAM's Xs. -/
+and a copy of OAM: each sprite's X and Y, which the scan and the store read,
+and its tile and attributes, which the line's dots leave (the CPU reads
+them). -/
 structure NetLine where
   side : ppu.display.objects.relation.NetSide
   h : I32
@@ -331,6 +333,8 @@ structure NetLine where
   line : ppu.display.objects.relation.Line
   oamX : Std.Array U8 40#usize
   oamY : Std.Array U8 40#usize
+  oamT : Std.Array U8 40#usize
+  oamA : Std.Array U8 40#usize
 
 /-- The Ys OAM gives the line's dot from `n.h`: its two edges', the line's
 own. -/

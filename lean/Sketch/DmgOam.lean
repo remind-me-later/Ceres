@@ -8,9 +8,10 @@ open Aeneas Aeneas.Std Result
 The CPU's write to OAM (below FEA0, no OAM DMA) reaches the line in the dot
 that starts at the netlist's E (its access at D, `mapping-oam-write`), as
 part of the dot's input, the same on both sides. Ceres's OAM is in its
-PPU; the netlist's line holds OAM's X and Y (`NetLine`'s `oamX`, `oamY`,
-which the scan and the store read), as ceres's (`OamXY`); OAM's tiles and
-attributes, which only the pixels read, are not held yet.
+PPU; the netlist's line holds a copy of OAM (`NetLine`'s `oamX`, `oamY`,
+which the scan and the store read, and `oamT`, `oamA`, its tiles and
+attributes, which its dots leave), as ceres's (`OamCopy`), byte by byte
+(`netOamByte`, `oamCopy_iff`).
 
 - Ceres's: the write is its own (`Ppu::cpu_write_oam_area`), at the dot's
   start, under its locks as its state has them (`glue::oam_locks_at`).
@@ -54,20 +55,29 @@ def netFrees (n : NetLcdLine) (i : LcdIn) : Result (Bool × Bool) :=
 abbrev OamWr := U16 × U8
 
 
-/-- OAM's Ys with sprite `k`'s set to `v`. -/
-def setY (b : NetLine) (k : Nat) (v : U8) : NetLine :=
-  { b with oamY := .from (b.oamY.val.set k v) (by simp) }
+/-- One of the line's copies of OAM's bytes with sprite `k`'s set to `v`. -/
+def setAt (a : Std.Array U8 40#usize) (k : Nat) (v : U8) : Std.Array U8 40#usize :=
+  .from (a.val.set k v) (by simp)
 
-/-- OAM's Xs with sprite `k`'s set to `v`. -/
-def setX (b : NetLine) (k : Nat) (v : U8) : NetLine :=
-  { b with oamX := .from (b.oamX.val.set k v) (by simp) }
+/-- The line's copy of OAM's bytes `r` of each sprite: Y, X, tile,
+attributes. -/
+def oamOf (b : NetLine) : Nat → Std.Array U8 40#usize
+  | 0 => b.oamY
+  | 1 => b.oamX
+  | 2 => b.oamT
+  | _ => b.oamA
 
-/-- The netlist's line with OAM's byte `addr - FE00` set: a Y or an X; a
-tile or attributes byte, which the line does not hold, leaves it. -/
+/-- OAM's byte `a` (of its 160) as the netlist's line holds it. -/
+def netOamByte (b : NetLine) (a : Nat) : U8 := (oamOf b (a % 4)).val[a / 4]!
+
+/-- The netlist's line with OAM's byte `addr - FE00` set. -/
 def netWriteB (b : NetLine) (w : OamWr) : NetLine :=
-  if (w.1.val - 65024) % 4 = 0 then setY b ((w.1.val - 65024) / 4) w.2
-  else if (w.1.val - 65024) % 4 = 1 then setX b ((w.1.val - 65024) / 4) w.2
-  else b
+  if (w.1.val - 65024) % 4 = 0 then { b with oamY := setAt b.oamY ((w.1.val - 65024) / 4) w.2 }
+  else if (w.1.val - 65024) % 4 = 1 then
+    { b with oamX := setAt b.oamX ((w.1.val - 65024) / 4) w.2 }
+  else if (w.1.val - 65024) % 4 = 2 then
+    { b with oamT := setAt b.oamT ((w.1.val - 65024) / 4) w.2 }
+  else { b with oamA := setAt b.oamA ((w.1.val - 65024) / 4) w.2 }
 
 /-- The line with the LCD's switch, its line written. -/
 def netWrite (l : NetLcdLine) (w : OamWr) : NetLcdLine := { l with blocks := netWriteB l.blocks w }
@@ -156,11 +166,11 @@ def KW (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
 
 /-! ### A write on both sides -/
 
-/-- What the netlist's write leaves of its line: all but OAM's X and Y. -/
+/-- What the netlist's write leaves of its line: all but its copy of OAM. -/
 theorem netWriteB_fields (b : NetLine) (w : OamWr) :
     (netWriteB b w).side = b.side ∧ (netWriteB b w).h = b.h ∧ (netWriteB b w).pipe = b.pipe ∧
       (netWriteB b w).odd = b.odd ∧ (netWriteB b w).line = b.line := by
-  unfold netWriteB setY setX
+  unfold netWriteB
   split_ifs <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- An `if` on a condition that holds. -/
@@ -178,58 +188,71 @@ theorem getElem!_set {l : List U8} {i j : Nat} {v : U8} (hi : i < l.length) :
   · subst h; simp [List.getElem!_eq_getElem?_getD, List.getElem?_set_self hi]
   · simp [h, List.getElem!_eq_getElem?_getD]
 
-/-- OAM's Xs after the netlist's write. -/
-theorem netWriteB_x (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160) (j : Nat) :
-    (netWriteB b w).oamX.val[j]! =
-      if (w.1.val - 65024) % 4 = 1 ∧ j = (w.1.val - 65024) / 4 then w.2 else b.oamX.val[j]! := by
-  unfold netWriteB setY setX
-  by_cases h0 : (w.1.val - 65024) % 4 = 0
-  · rw [ite_t h0, ite_f (by omega)]
-  · by_cases h1 : (w.1.val - 65024) % 4 = 1
-    · rw [ite_f h0, ite_t h1, Array.from_val, getElem!_set (by simp; omega)]
-      by_cases e : j = (w.1.val - 65024) / 4
-      · rw [ite_t e, ite_t ⟨h1, e⟩]
-      · rw [ite_f e, ite_f (fun h => e h.2)]
-    · rw [ite_f h0, ite_f h1, ite_f (fun h : _ ∧ _ => h1 h.1)]
+/-- One of the line's copies after a set. -/
+theorem setAt_get {a : Std.Array U8 40#usize} {k j : Nat} {v : U8} (hk : k < 40) :
+    (setAt a k v).val[j]! = if j = k then v else a.val[j]! := by
+  unfold setAt
+  rw [Array.from_val, getElem!_set (by simp; omega)]
 
-/-- OAM's Ys after the netlist's write. -/
-theorem netWriteB_y (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160) (j : Nat) :
-    (netWriteB b w).oamY.val[j]! =
-      if (w.1.val - 65024) % 4 = 0 ∧ j = (w.1.val - 65024) / 4 then w.2 else b.oamY.val[j]! := by
-  unfold netWriteB setY setX
-  by_cases h0 : (w.1.val - 65024) % 4 = 0
-  · rw [ite_t h0, Array.from_val, getElem!_set (by simp; omega)]
-    by_cases e : j = (w.1.val - 65024) / 4
-    · rw [ite_t e, ite_t ⟨h0, e⟩]
-    · rw [ite_f e, ite_f (fun h => e h.2)]
-  · by_cases h1 : (w.1.val - 65024) % 4 = 1
-    · rw [ite_f h0, ite_t h1, ite_f (fun h : _ ∧ _ => h0 h.1)]
-    · rw [ite_f h0, ite_f h1, ite_f (fun h : _ ∧ _ => h0 h.1)]
+/-- OAM's byte after the netlist's write: the byte written if it is the
+one, else as it was. -/
+theorem netOamByte_write (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160) {a : Nat}
+    (ha : a < 160) :
+    netOamByte (netWriteB b w) a = if a = w.1.val - 65024 then w.2 else netOamByte b a := by
+  generalize ho : w.1.val - 65024 = o at hhi
+  have hk : o / 4 < 40 := by omega
+  have key : a = o ↔ (a % 4 = o % 4 ∧ a / 4 = o / 4) := by omega
+  unfold netOamByte netWriteB
+  rw [ho]
+  rcases (by omega : o % 4 = 0 ∨ o % 4 = 1 ∨ o % 4 = 2 ∨ o % 4 = 3) with h | h | h | h <;>
+  rcases (by omega : a % 4 = 0 ∨ a % 4 = 1 ∨ a % 4 = 2 ∨ a % 4 = 3) with g | g | g | g <;>
+  simp only [h, g, oamOf, setAt_get hk, key, ↓reduceIte] <;>
+  simp [setAt_get hk]
+
+/-- The whole of OAM as the netlist's line holds it, byte by byte. -/
+theorem oamCopy_iff {p : ppu.Ppu} {n : NetLine} :
+    OamCopy p n ↔ ∀ a, a < 160 → ppu.display.glue.oam_byte p ⟨BitVec.ofNat 8 a⟩ = ok (netOamByte n a) := by
+  constructor
+  · rintro ⟨⟨hx, hy⟩, hta⟩ a ha
+    have e : 4 * (a / 4) + a % 4 = a := by omega
+    have hk : a / 4 < 40 := by omega
+    unfold netOamByte
+    rcases (by omega : a % 4 = 0 ∨ a % 4 = 1 ∨ a % 4 = 2 ∨ a % 4 = 3) with g | g | g | g <;>
+      rw [g] at e ⊢ <;> simp only [oamOf]
+    · have := hy _ hk; simp only [Nat.add_zero] at e; rwa [e] at this
+    · have := hx _ hk; rwa [e] at this
+    · have := (hta _ hk).1; rwa [e] at this
+    · have := (hta _ hk).2; rwa [e] at this
+  · intro h
+    refine ⟨⟨fun k hk => ?_, fun k hk => ?_⟩, fun k hk => ⟨?_, ?_⟩⟩
+    · have := h (4 * k + 1) (by omega)
+      simpa [netOamByte, oamOf, show (4 * k + 1) % 4 = 1 by omega,
+        show (4 * k + 1) / 4 = k by omega] using this
+    · have := h (4 * k) (by omega)
+      simpa [netOamByte, oamOf, show (4 * k) % 4 = 0 by omega,
+        show (4 * k) / 4 = k by omega] using this
+    · have := h (4 * k + 2) (by omega)
+      simpa [netOamByte, oamOf, show (4 * k + 2) % 4 = 2 by omega,
+        show (4 * k + 2) / 4 = k by omega] using this
+    · have := h (4 * k + 3) (by omega)
+      simpa [netOamByte, oamOf, show (4 * k + 3) % 4 = 3 by omega,
+        show (4 * k + 3) / 4 = k by omega] using this
 
 open ceres_core.oam_write in
-/-- The same write on both sides keeps OAM's X and Y the netlist's line
+/-- The same write on both sides keeps the copy of OAM the netlist's line
 holds ceres's. -/
-theorem oamXY_write {p : ppu.Ppu} {b : NetLine} {w : OamWr} (h : OamXY p b.oamX b.oamY)
+theorem oamCopy_write {p : ppu.Ppu} {b : NetLine} {w : OamWr} (h : OamCopy p b)
     (hlo : 65024 ≤ w.1.val) (hhi : w.1.val < 65184) :
-    OamXY (setOam p (w.1.val - 65024) w.2) (netWriteB b w).oamX (netWriteB b w).oamY := by
+    OamCopy (setOam p (w.1.val - 65024) w.2) (netWriteB b w) := by
   have hk : w.1.val - 65024 < 160 := by omega
-  have hb : ∀ j : Nat, j < 160 → (BitVec.ofNat 8 j).toNat = j := fun j hj => by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
-  constructor
-  · intro j hj
-    rw [oam_byte_set hk, netWriteB_x b w hk]
-    show (if (BitVec.ofNat 8 (4 * j + 1)).toNat % 160 = _ then _ else _) = _
-    rw [hb _ (by omega), Nat.mod_eq_of_lt (by omega)]
-    by_cases e : 4 * j + 1 = w.1.val - 65024
-    · rw [ite_t e, ite_t ⟨by omega, by omega⟩]
-    · rw [ite_f e, ite_f (by omega)]; exact h.1 j hj
-  · intro j hj
-    rw [oam_byte_set hk, netWriteB_y b w hk]
-    show (if (BitVec.ofNat 8 (4 * j)).toNat % 160 = _ then _ else _) = _
-    rw [hb _ (by omega), Nat.mod_eq_of_lt (by omega)]
-    by_cases e : 4 * j = w.1.val - 65024
-    · rw [ite_t e, ite_t ⟨by omega, by omega⟩]
-    · rw [ite_f e, ite_f (by omega)]; exact h.2 j hj
+  rw [oamCopy_iff] at h ⊢
+  intro a ha
+  rw [oam_byte_set hk, netOamByte_write b w hk ha]
+  show (if (BitVec.ofNat 8 a).toNat % 160 = _ then _ else _) = _
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a < 2 ^ 8), Nat.mod_eq_of_lt ha]
+  by_cases e : a = w.1.val - 65024
+  · rw [ite_t e, ite_t e]
+  · rw [ite_f e, ite_f e]; exact h a ha
 
 open ceres_core.oam_write in
 /-- Ceres's PPU after a write: what the line reads of it but OAM, kept. -/
@@ -263,7 +286,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
         ok (netWriteB l.blocks w).line := by rw [eL, hl]; exact hline
     have hon' : (netWrite l w).on = false := by rw [netWrite_on]; exact hon
     simp only [RLcd, hon', netWrite_blocks]
-    exact ⟨trivial, hoff, by rw [hk']; exact hat, hline', oamXY_write hxy hlo hhi⟩
+    exact ⟨trivial, hoff, by rw [hk']; exact hat, hline', oamCopy_write hxy hlo hhi⟩
   · obtain ⟨hon, ⟨f1, f2, f3, ⟨hp0, hpv, hfs, hfp⟩, f5⟩, ⟨c1, hat, hdot, hline, hxy⟩⟩ := hr
     have hk' := (write_keeps_of kW hlo hhi hw (Or.inr (Or.inr (Or.inr hat)))).2.2.2
     have hfn : FirstN (netWriteB l.blocks w) := by
@@ -272,7 +295,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
       unfold FirstC
       rw [hh, hl]
       exact ⟨c1, by rw [hk']; exact hat, by rw [eD]; exact hdot, by rw [eL]; exact hline,
-        oamXY_write hxy hlo hhi⟩
+        oamCopy_write hxy hlo hhi⟩
     have hon' : (netWrite l w).on = true := by rw [netWrite_on]; exact hon
     simp only [RLcd, hon', netWrite_blocks]
     exact ⟨trivial, hfn, hfc⟩
@@ -286,7 +309,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
     unfold HBlankG
     rw [hh, hl, hs]
     exact ⟨c1, by rw [hk']; exact hat, by rw [eC]; exact hclk, hly, by rw [eL]; exact hL,
-      oamXY_write hxy hlo hhi, hsc⟩
+      oamCopy_write hxy hlo hhi, hsc⟩
   · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, hL, hxy, hsc⟩⟩ := hr
     have hio : idleOf (netWriteB l.blocks w) = idleOf l.blocks := by
       simp only [idleOf, hs, hh, hp, hl]
@@ -301,7 +324,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
     refine ⟨trivial, by rw [hio]; exact hrest, by rw [hio]; exact hidle, ?_⟩
     unfold VBlankG
     rw [hh, hl, hs]
-    exact ⟨c1, hat', by rw [eC]; exact hclk, by rw [eL]; exact hL, oamXY_write hxy hlo hhi, hsc⟩
+    exact ⟨c1, hat', by rw [eC]; exact hclk, by rw [eL]; exact hL, oamCopy_write hxy hlo hhi, hsc⟩
 
 
 /-! ### Ceres's lock -/

@@ -302,10 +302,10 @@ info: 'ceres_core.sketch.dmg.line.vram_lock_not_first' depends on axioms: [prope
 #print axioms ceres_core.sketch.dmg.line.vram_lock_not_first
 
 /--
-info: 'ceres_core.sketch.dmg.line.oamXY_write' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.sketch.dmg.line.oamCopy_write' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.oamXY_write
+#print axioms ceres_core.sketch.dmg.line.oamCopy_write
 
 /--
 info: 'ceres_core.sketch.dmg.line.rlcd_write' depends on axioms: [propext, Classical.choice, Quot.sound]
