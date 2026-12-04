@@ -162,12 +162,15 @@ Instead:
        netlist's scan a dot at a time beside a DMA is done
        (`Ceres/Bisim/ScanDotsDma.lean`, `scan_dot_steps_dma`: a dot's input
        carries the run, one per dot, and whether ceres's read is hidden).
+       The netlist's line dot with the run is done
+       (`Ceres/Bisim/LineDotDma.lean`: `lineDotD`, the plain dot with the
+       DMA off; the scan's flip-flops are the plain edge's beside it;
+       `line_store_dot_dma` carries the store on the netlist's ghost,
+       from `store_dma_agrees`, a dot at a time).
        Left, to put the scan in the line beside a DMA:
-       - the netlist's line dot taking the run in the scan (`lineDot` with
-         `net_edge_dma` and `store_edge_dma`; the scan's flags do not
-         depend on the latches, so the outputs to render are the same);
-       - the store on the netlist's ghost (`store_dma_agrees`), and
-         `StartMap` joining it to ceres's ghost;
+       - `StartMap` joining the netlist's ghost to ceres's: a window at a
+         time, `ghosts_window_agree` (Kani's `netlist_scan_ghosts_dma`),
+         then the lead-in's and the tail's;
        - ceres's dot in the scan beside the DMA `d` (the glue's claims
          already take any);
        - tying the two. What the machine sets the PPU to see is modelled

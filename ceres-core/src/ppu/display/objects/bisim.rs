@@ -495,6 +495,48 @@ fn netlist_scan_step_dma() {
     ));
 }
 
+/// The ghosts of the X the scan's reads latched over a window beside an
+/// OAM DMA (`relation::ghosts_window_agree`): the netlist's and ceres's,
+/// alike on the sprites read before it, are alike on the window's too.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @assumes mapping-scan-reads
+// @assumes mapping-scan-dma-order
+// @assumes mapping-dma-step-at-a
+// @assumes dma-runs-is-netlist-run
+// @discharges scan-ghosts-dma-agree
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_scan_ghosts_dma() {
+    let (net, ceres, line) = (any_net_side(), any_ceres_side(), any_line());
+    let j: u8 = kani::any();
+    let (lo, hi): (bool, bool) = (kani::any(), kani::any());
+    kani::cover!(lo & hi & (j == 3), "the DMA running");
+    kani::cover!(
+        !lo & hi & (j == 3),
+        "the DMA starts at the window's last edge"
+    );
+    kani::cover!(
+        lo & !hi & (j == 3),
+        "the DMA ends at the window's last edge"
+    );
+    assert!(super::relation::ghosts_window_agree(
+        net,
+        &ceres,
+        any_odd(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        line,
+        j,
+        kani::any(),
+        lo,
+        hi
+    ));
+}
+
 /// The scan's start (`relation::lead_in_agrees`): from the line's end, the
 /// line before's scan ended with any count, any Ys for the first sprites
 /// and any Y in either side's latches, the pair is related at window 2.

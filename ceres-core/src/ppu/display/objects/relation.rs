@@ -1174,6 +1174,79 @@ pub(crate) fn store_dma_agrees(
     store_at_dma(&net, odd, &saved, &gx, h + 1, run)
 }
 
+/// The two ghosts alike on sprites 0 to `last`.
+const fn ghosts_alike(a: &[u8; 40], b: &[u8; 40], last: u8) -> bool {
+    let mut ok = true;
+    let mut k = 0;
+    while k < 40 {
+        ok &= (k > last as usize) | (a[k] == b[k]);
+        k += 1;
+    }
+    ok
+}
+
+/// The ghosts of the X the scan's reads latched beside an OAM DMA, the
+/// netlist's (`store_at_dma`'s) and ceres's (`glue::scan::ghost_dot`'s),
+/// over window `j` (2 to 38), OAM holding the X `oam_x`: from a pair
+/// related at `j` as `related_dma` has it, the store as `store_at_dma` has
+/// it at the window's edge before, the run then the window's first three
+/// edges' (`run_lo`), and the ghosts alike on sprites 0 to `j`, the
+/// window's edges (the netlist's ghost a step on at each, OAM giving the X
+/// of the sprite at the scan's index) and ceres's read of sprite `j + 1`
+/// (hidden by `run_lo`, the X it holds, the read before's; else OAM's)
+/// leave them alike on sprites 0 to `j + 1`.
+#[expect(clippy::too_many_arguments, reason = "the window's blocks and inputs")]
+pub(crate) const fn ghosts_window_agree(
+    net: NetSide,
+    ceres: &CeresSide,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    gx_net: [u8; 40],
+    gx_ceres: [u8; 40],
+    oam_x: [u8; 40],
+    line: Line,
+    j: u8,
+    y: u8,
+    run_lo: bool,
+    run_hi: bool,
+) -> bool {
+    if !((j >= 2) & (j <= 38) & ((run_lo == run_hi) | (j & 1 == 1))) {
+        return true;
+    }
+    let h = 4 * j as i32 - 3;
+    if !(related_dma(&net, ceres, line, j, run_lo)
+        & store_at_dma(&net, odd, &xs, &gx_net, h, run_lo)
+        & ghosts_alike(&gx_net, &gx_ceres, j))
+    {
+        return true;
+    }
+    #[cfg(kani)]
+    {
+        kani::cover!(run_lo & run_hi, "related, the DMA running");
+        kani::cover!(
+            !run_lo & run_hi,
+            "related, the DMA starting at the last edge"
+        );
+        kani::cover!(run_lo & !run_hi, "related, the DMA ending at the last edge");
+        kani::cover!(!run_lo & !run_hi, "related, no DMA");
+    }
+    let (mut net, mut odd, mut xs, mut gx) = (net, odd, xs, gx_net);
+    let mut e = 1;
+    while e <= 4 {
+        let run = if e == 4 { run_hi } else { run_lo };
+        net_edge_dma(&mut net, h + e, line, y, run);
+        let open = scan_oam_inputs_dma(&net, h + e, run).latch_open();
+        let ox = x_of(&oam_x, net.scan.index);
+        gx = ghost_step(gx, net.scan.index, open, run, odd.first, ox);
+        store_edge_dma(&mut xs, &mut odd, &net, h + e, line, ox, run);
+        e += 1;
+    }
+    let mut gc = gx_ceres;
+    let read = j as usize + 1;
+    gc[read] = if run_lo { gc[j as usize] } else { oam_x[read] };
+    ghosts_alike(&gx, &gc, j + 1)
+}
+
 /// The ghost of the X the scan's reads latched (`store_at_dma`'s `gx`),
 /// after an edge that leaves the scan at `index`: where the DMA runs, the
 /// odd latches, closed, keep the X they hold (`held`); where they are
