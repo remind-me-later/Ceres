@@ -134,11 +134,11 @@ every state the predicate lets through, so:
 
 ## Memory and the worktree
 
-Two jobs use about 5 GB; four mode 3 harnesses together reached 8.8 GB,
-and on a 15 GB machine a four-job run was killed for memory, so long runs
-go with `KANI_JOBS=2`. A harness that reaches the cap is better split (by a
+How many harnesses run at a time, and under what cap, is the budget's
+([Memory](#memory)). A harness that reaches the cap is better split (by a
 symbolic input's range, as mode 3's dot harnesses are) than given more
-memory. A Lean build beside a run does not fit; `lean/translate.sh` does.
+memory. `lean/translate.sh` fits beside a run; a Lean build is better
+started before it.
 
 The worktree takes the tracked files and their changes: stage a new file
 (`git add`) before a run. The workspace's `Cargo.toml` is hashed whole, so

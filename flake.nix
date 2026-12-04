@@ -14,7 +14,10 @@
 # - Kani, which `cargo install` builds and `cargo kani setup` completes by
 #   downloading CBMC; on NixOS those binaries need programs.nix-ld. The shell
 #   checks that the installed version is kaniVersion below. It installs in
-#   KANI_HOME ($HOME/.kani), which kani.sh follows.
+#   KANI_HOME ($HOME/.kani), which kani.sh follows. nixpkgs has no Kani
+#   (checked 2026-12): a package would build kani-compiler against its
+#   pinned nightly's rustc-dev and lay out KANI_HOME in the store, to redo
+#   at each upgrade, for what one `cargo install` per machine does.
 # - Lean, which elan installs at the version lean/lean-toolchain names.
 {
   description = "Ceres: the tools to build, test and prove it";
