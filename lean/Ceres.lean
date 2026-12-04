@@ -1,4 +1,5 @@
 import Ceres.Bisim.Compose
+import Ceres.Bisim.Unbind
 import Ceres.Bisim.Close
 import Ceres.Bisim.TimerIf
 import Ceres.Bisim.Dma

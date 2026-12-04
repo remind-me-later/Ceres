@@ -32,6 +32,8 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   states an invariant relates, as Kani proves it; `Steps.agree` (the
   coinduction), `Steps.wire` (block A's output wired into block B's input)
   and `Steps.map_cer` (ceres's side replaced by a step that does the same).
+- `Ceres/Bisim/Unbind.lean`: `unbind`, a tactic that takes apart a
+  translated do-block known to succeed (`bind_eq_ok_iff`).
 - `Ceres/Bisim/TimerIf.lean`: the timer's and IF's steps, wired together,
   carried over to ceres's interleaved M-cycle (`ceresJoint`); from related
   states, every M-cycle gives the same timer read, IF read and interrupt
@@ -700,10 +702,14 @@ Aeneas itself, rerun `translate.sh`, and update the versions here and in
 
 What has worked on Aeneas's Lean, and what has not:
 
-- A Kani claim is a `Result Bool` function; take its do-block apart a bind
-  at a time with `bind_eq_ok` (`Compose.lean`), and an `ok (... && ...)` at
-  its end with `simp only [Result.ok.injEq, Bool.and_eq_true]` and then
-  `tauto`, rather than counting projections by hand. `spec_ok_exists`
+- A Kani claim is a `Result Bool` function; take its do-block apart with
+  `unbind h [defs]` (`Unbind.lean`): one `simp only` turns each bind into
+  `∃ x, g = ok x ∧ …` and the final `ok (... && ...)` into its parts,
+  which one `obtain` names, with `rfl` for the equations. It took 22 lines
+  of `bind_eq_ok` (`Compose.lean`), a bind at a time, in
+  `drawn_dot_beside_at`, and keeps no copy of `h` per step in the goal.
+  The older proofs still go a bind at a time, ending with
+  `simp only [Result.ok.injEq, Bool.and_eq_true]` and then `tauto`. `spec_ok_exists`
   (`Scan.lean`) turns an Aeneas spec lemma (`IScalar.rem_spec` and the
   like) into a value and its equation.
 - Literal arithmetic on scalars: `i32_add_eq`, `i32_sub_eq`, `i32_mul_eq`
