@@ -110,22 +110,36 @@ first. -/
 def dmaDotsN (o : DmaNOut) (v : U8) (d : Fin 4) : Option (Option OamWr) :=
   if runsAt o.2.2.1 o.2.2.2 d then some (if d = 0 then dmaWrite o.2.1 v else none) else none
 
-/-- The same on ceres, the PPU seeing the DMA as `seen` has it. -/
+/-- The same on ceres, the PPU seeing the DMA as `seen` has it: where the
+DMA runs, and where its PPU sees it run, through the M-cycle the transfer
+ran in before its A edge (`seenOf`: the run after the access). -/
 def dmaDotsC (p : DmaCOut) (v : U8) (seen : Fin 4 → DmaSeen) (d : Fin 4) :
     Option (DmaSeen × Option OamWr) :=
-  if runsAt p.runs_after_access p.runs d then
+  if runsAt p.runs_after_access p.runs d || p.runs_after_access then
     some (seen d, if d = 0 then dmaWrite p.written v else none) else none
 
 /-- Alike where the DMA's M-cycles are, and the source's byte is. -/
 theorem dmaDots_rel {o : DmaNOut} {p : DmaCOut} {v : U8} {seen : Fin 4 → DmaSeen}
     (h : DmaOut o p) (d : Fin 4) :
-    dmaDotsN o v d = (dmaDotsC p v seen d).map Prod.snd ∧
+    DmaAlikeAt d (dmaDotsN o v d) (dmaDotsC p v seen d) ∧
       ∀ w, dmaDotsN o v d = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184 := by
   obtain ⟨-, hw, hb, ha, -⟩ := h
   constructor
   · unfold dmaDotsN dmaDotsC
     rw [hw, hb, ha]
-    split <;> rfl
+    by_cases hr : runsAt o.2.2.1 o.2.2.2 d = true
+    · left
+      simp [hr]
+    · by_cases hbef : o.2.2.1 = true
+      · right
+        have hd : d ≠ 0 := by
+          rintro rfl
+          simp [runsAt, hbef] at hr
+        have hr' : runsAt true o.2.2.2 d = false := by simpa [hbef] using hr
+        exact ⟨hd, by simp [hr', hbef, hd]⟩
+      · left
+        simp at hr hbef
+        simp [hr, hbef]
   · intro w hd
     unfold dmaDotsN at hd
     split at hd

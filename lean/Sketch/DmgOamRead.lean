@@ -412,7 +412,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
   have hwm : ¬ WriteM c := fun h => hR (Or.inl h)
   have hdd : (x.dma 0).isSome = (x.dma 1).isSome := by
     by_contra h; exact hR (Or.inr (Or.inl h))
-  have hy0 : (y.dma 0).isSome = (x.dma 0).isSome := by rw [(hdma 0).1]; cases y.dma 0 <;> rfl
+  have hy0 : (y.dma 0).isSome = (x.dma 0).isSome := by rw [(hdma 0).1.zero]; cases y.dma 0 <;> rfl
   have hodd : ¬ CerOdd c.ppu := fun h => hwm (Or.inl h)
   -- The netlist's first two dots.
   obtain ⟨o0, l1, o1, l2, h0, h1⟩ := iterate_two hn
@@ -453,7 +453,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     have : (x.dma 0).isSome = false := by rw [hdd]; simpa using hd1
     simpa using this
   have hy0' : y.dma 0 = none := by
-    have h := (hdma 0).1
+    have h := (hdma 0).1.zero
     rw [hd0'] at h
     exact Option.map_eq_none_iff.1 h.symm
   -- With ceres's locks off, a read below FEA0 (the unusable area's is a
@@ -728,7 +728,7 @@ with the same write, to OAM. -/
 def RAccS (x : LineAcc) (y : CerLineAcc) : Prop :=
   x.write = y.write ∧ (∀ w, x.write = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
     x.read = y.read ∧ (∀ a, x.read = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.write = none) ∧
-    ∀ d, x.dma d = (y.dma d).map Prod.snd ∧
+    ∀ d, DmaAlikeAt d (x.dma d) (y.dma d) ∧
       ∀ w, x.dma d = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184
 
 /-- Related inputs: the accesses', and the same registers written. -/

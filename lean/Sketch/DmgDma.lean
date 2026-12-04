@@ -587,10 +587,31 @@ noncomputable def cerDDot (c : CerFull) (y : CerDIn) : Result (Bool × CerFull) 
         else cerBeside (cerPut c w) d)
     else ok (false, cerPut c w)
 
-/-- Related inputs: the DMA on alike, with the same write, to OAM; the dot's
-other inputs related. -/
+/-- The DMA alike in a dot: on alike, with the same write; or off on the
+netlist while ceres's PPU sees it running, writing nothing (the M-cycle where
+the transfer ends, after its A edge, where the PPU sees the run before it). -/
+def DmaAlike (a : Option (Option OamWr)) (b : Option (DmaSeen × Option OamWr)) : Prop :=
+  a = b.map Prod.snd ∨ (a = none ∧ ∃ d, b = some (d, none))
+
+/-- The same at the M-cycle's dot `d`: in its first, where the transfer runs
+whenever the PPU sees it run, on alike. -/
+def DmaAlikeAt (d : Fin 4) (a : Option (Option OamWr)) (b : Option (DmaSeen × Option OamWr)) :
+    Prop :=
+  a = b.map Prod.snd ∨ (d ≠ 0 ∧ a = none ∧ ∃ e, b = some (e, none))
+
+theorem DmaAlikeAt.alike {d a b} (h : DmaAlikeAt d a b) : DmaAlike a b := by
+  rcases h with h | ⟨-, h⟩
+  · exact Or.inl h
+  · exact Or.inr h
+
+theorem DmaAlikeAt.zero {a b} (h : DmaAlikeAt 0 a b) : a = b.map Prod.snd := by
+  rcases h with h | ⟨h, -⟩
+  · exact h
+  · exact absurd rfl h
+
+/-- Related inputs: the DMA alike, to OAM; the dot's other inputs related. -/
 def RDID (x : DIn) (y : CerDIn) : Prop :=
-  x.1 = y.1.map Prod.snd ∧ (∀ w, x.1 = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
+  DmaAlike x.1 y.1 ∧ (∀ w, x.1 = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
     RDIW x.2 y.2
 
 /-- A DMA the line leaves out: beside a CPU's write to OAM or the LCD's
@@ -628,6 +649,10 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
     intro ho hl
     by_contra h
     exact hK (Or.inr (Or.inr (Or.inl ⟨ho, hl, by omega⟩)))
+  replace hxy : x.1 = y.1.map Prod.snd := by
+    rcases hxy with h | ⟨h, -⟩
+    · exact h
+    · rw [hx] at h; cases h
   obtain ⟨⟨d, w'⟩, hy, hdw⟩ : ∃ e, y.1 = some e ∧ e.2 = w := by
     rw [hx] at hxy
     cases h : y.1 with

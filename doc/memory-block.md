@@ -176,11 +176,10 @@ Instead:
          after the access, its phase after the step), and on a DMG the
          search hides its read as the netlist's run before the A edge
          (`seenOf_hides`), the run of the dot before for reads at dots 0
-         and 2. Left: the line's dot is given ceres's DMA only where the
-         netlist's runs (`dmaDotsC`), so in the M-cycle where the transfer
-         ends ceres's dots 2 and 3 get none, though its search sees the
-         DMA running; the line's input must carry what the PPU sees in
-         every dot, apart from the run.
+         and 2. The line's dot is given ceres's DMA where its PPU sees it
+         run too (`dmaDotsC`): dots 2 and 3 of the M-cycle a transfer
+         ends in, the netlist's off (`DmaAlike`; outside the scan those
+         dots go as with the DMA on, writing nothing).
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.

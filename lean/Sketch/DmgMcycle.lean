@@ -196,7 +196,7 @@ inputs related. -/
 def RMc (x : McIn) (y : CerMcIn) : Prop :=
   x.write = y.write ∧ (∀ w, x.write = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
     x.lcd = y.lcd ∧ (∀ d, RDI (x.dots d) (y.dots d)) ∧
-    (∀ d, x.dma d = (y.dma d).map Prod.snd ∧
+    (∀ d, DmaAlikeAt d (x.dma d) (y.dma d) ∧
       ∀ w, x.dma d = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184)
 
 /-- An OAM write the line leaves out, by what ceres is doing (`WriteK`
@@ -216,7 +216,7 @@ def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
 /-- The same with the DMA: a DMA the line leaves out (`KDma`), or, none on,
 the dot's. -/
 def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
-  (x.1 ≠ none ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
+  ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
 
 /-- The M-cycle's known differences: one of its dots'. -/
 def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
@@ -268,16 +268,32 @@ theorem m_steps
       cases hx : i.1 with
       | some w =>
         by_cases hK : KDma n d i i'
-        · exact Or.inl (Or.inl ⟨by simp [hx], hK⟩)
+        · exact Or.inl (Or.inl ⟨Or.inl (by simp [hx]), hK⟩)
         · obtain ⟨o, n', d', hn, hc, hr2⟩ := hD k' n d i i' w hr' hi hx hK
           exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2⟩
       | none =>
-        have hy : i'.1 = none := by
-          have := hi.1
-          rw [hx] at this
-          cases h : i'.1 with
-          | none => rfl
-          | some e => rw [h] at this; cases this
+        -- Ceres's PPU may see the DMA running where the netlist's is off:
+        -- its dot is then the one with the DMA on, writing nothing.
+        by_cases hseen : i'.1 = none
+        case neg =>
+          by_cases hK : KDma n d i i'
+          · exact Or.inl (Or.inl ⟨Or.inr hseen, hK⟩)
+          obtain ⟨e, he⟩ : ∃ e, i'.1 = some (e, none) := by
+            rcases hi.1 with h | ⟨-, h⟩
+            · rw [hx] at h
+              cases h' : i'.1 with
+              | none => exact absurd h' hseen
+              | some _ => rw [h'] at h; cases h
+            · exact h
+          have hw0 : i.2.1 = none := by
+            by_contra h
+            exact hK (Or.inl h)
+          have hi' : RDID (some none, i.2) i' := ⟨Or.inl (by simp [he]), by simp, hi.2.2⟩
+          obtain ⟨o, n', d', hn, hc, hr2⟩ := hD k' n d (some none, i.2) i' none hr' hi' rfl hK
+          have hnet : netDDot n i = netDDot n (some none, i.2) := by
+            simp [netDDot, hx, netWDot, hw0, netPut]
+          exact Or.inr ⟨o, n', o, d', hnet ▸ hn, hc, rfl, hr2⟩
+        have hy : i'.1 = none := hseen
         rcases hP k' n d hr' i.2 i'.2 hi.2.2 with hK | ⟨o, n', p, d', hn, hc, ho, hr2⟩
         · refine Or.inl (Or.inr ⟨hx, ?_⟩)
           rcases hK with hK | ⟨w, hiw, hK | hK⟩
@@ -324,10 +340,10 @@ theorem m_steps
   have hl : ForallAt RI 0 (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y) := by
     rw [hon]
     refine ⟨?_, ?_, ?_, ?_, trivial⟩
-    · exact ⟨⟨(hdma 0).1, (hdma 0).2, hw, rfl, hd 0⟩, by simp, fun _ => rfl, hadr, by omega⟩
-    · exact ⟨⟨(hdma 1).1, (hdma 1).2, rfl, rfl, hd 1⟩, by simp, fun _ => rfl, by simp, by omega⟩
-    · exact ⟨⟨(hdma 2).1, (hdma 2).2, rfl, rfl, hd 2⟩, by simp, fun _ => rfl, by simp, by omega⟩
-    · exact ⟨⟨(hdma 3).1, (hdma 3).2, rfl, by simp [hlcd], hd 3⟩, by simp, by simp, by simp,
+    · exact ⟨⟨(hdma 0).1.alike, (hdma 0).2, hw, rfl, hd 0⟩, by simp, fun _ => rfl, hadr, by omega⟩
+    · exact ⟨⟨(hdma 1).1.alike, (hdma 1).2, rfl, rfl, hd 1⟩, by simp, fun _ => rfl, by simp, by omega⟩
+    · exact ⟨⟨(hdma 2).1.alike, (hdma 2).2, rfl, rfl, hd 2⟩, by simp, fun _ => rfl, by simp, by omega⟩
+    · exact ⟨⟨(hdma 3).1.alike, (hdma 3).2, rfl, by simp [hlcd], hd 3⟩, by simp, by simp, by simp,
         by omega⟩
   rcases iterate_at hstep _ _ 0 hl l c ⟨⟨k, hr⟩, fun _ => rfl, fun hb => by simpa using hal hb⟩ with
     hk | ⟨os, l', ps, c', hn, hc, ho, hr', -, hh⟩
