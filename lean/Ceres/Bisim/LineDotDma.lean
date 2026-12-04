@@ -1,5 +1,6 @@
 import Ceres.Bisim.LineDot
 import Ceres.Bisim.Length
+import Ceres.Bisim.ScanDotsDma
 open Aeneas Aeneas.Std Result ceres_core.bisim
 
 /-!
@@ -251,4 +252,164 @@ theorem store_line_edge_dma (k : KaniScanFlags) (kRest : KaniRestScan) (kX : Kan
     simp only [decide_eq_true_eq] at hc23
     rw [← hc23]
 
+/-- The netlist's dot in the scan with the store beside the DMA, its run
+over both edges the input's (`ScanInD`): `lineStore`'s, the edges
+`net_edge_dma` and `store_edge_dma`, carrying the ghost of the X the scan's
+reads latched (`ghost_step`, a proof's variable: nothing reads it). -/
+def lineStoreD (line : Line) (oamX : Std.Array U8 40#usize)
+    (s : (((NetSide × I32) × NetPipeline) × NetOamLatches) × Std.Array U8 40#usize)
+    (i : ceres_core.scan.ScanInD × (Free × Free)) :
+    Result (Unit × ((((NetSide × I32) × NetPipeline) × NetOamLatches) × Std.Array U8 40#usize)) :=
+  do
+  let r := i.1.2.2.1
+  let n1 ← net_edge_dma s.1.1.1.1 s.1.1.1.2 line i.1.1 r
+  let e1 ← outInputs n1.scan s.1.1.1.2 i.2.1
+  let p1 ← NetPipeline.edge s.1.1.2 e1
+  let x1 ← x_of oamX n1.scan.index
+  let op1 ← (do let oi ← scan_oam_inputs_dma n1 s.1.1.1.2 r; OamInputs.latch_open oi)
+  let g1 ← ghost_step s.2 n1.scan.index op1 r s.1.2.first x1
+  let r1 ← store_edge_dma p1.xs s.1.2 n1 s.1.1.1.2 line x1 r
+  let a ← s.1.1.1.2 + 1#i32
+  let n2 ← net_edge_dma n1 a line i.1.2.1 r
+  let e2 ← outInputs n2.scan a i.2.2
+  let p2 ← NetPipeline.edge { p1 with xs := r1.1 } e2
+  let x2 ← x_of oamX n2.scan.index
+  let op2 ← (do let oi ← scan_oam_inputs_dma n2 a r; OamInputs.latch_open oi)
+  let g2 ← ghost_step g1 n2.scan.index op2 r r1.2.first x2
+  let r2 ← store_edge_dma p2.xs r1.2 n2 a line x2 r
+  let b ← s.1.1.1.2 + 2#i32
+  ok ((), ((((n2, b), { p2 with xs := r2.1 }), r2.2), g2))
+
+/-- The store as `store_at_dma` has it after the edge before the scan's
+next, with the ghost `gx` and the DMA's run `rb` there. -/
+def StoreAtD (gx : Std.Array U8 40#usize) (rb : Bool) (s : NetSide × I32) (p : NetPipeline)
+    (o : NetOamLatches) : Prop :=
+  ∃ hp : I32, hp.val = s.2.val - 1 ∧ store_at_dma s.1 o p.xs gx hp rb = ok true
+
+open ceres_core.scan in
+/-- `line_store_dot` beside the DMA: from the scan's states that carry
+`flags_at`, the pipeline at `pipe_at` and the store at `store_at_dma` with
+the run `rb` of the dot before, the dot with the run `r` (`rb` but at an A
+edge, the dot's first) is `netScanD`'s, and the three are carried on. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem line_store_dot_dma (k : KaniScanFlags) (kRest : KaniRestScan) (kX : KaniScanKeepsXs)
+    (kS : KaniStoreEdgeDma) {line : Line} {oamX gx : Std.Array U8 40#usize}
+    {s s' : NetSide × I32} {p : NetPipeline} {o : NetOamLatches} {i : ScanInD}
+    {f : Free × Free} {rb : Bool}
+    (hfl : FlagsAt s) (hpa : PipeAt (p, s.2)) (hst : StoreAtD gx rb s p o)
+    (hrun : rb = i.2.2.1 ∨ (s.2.val + 3) % 8 = 0)
+    (hly : line.ly < 144#u8) (hlo : -7 ≤ s.2.val) (hhi : s.2.val ≤ 161)
+    (hn : netScanD line s i = ok ((), s')) :
+    ∃ p' o' gx', lineStoreD line oamX (((s, p), o), gx) (i, f) = ok ((), (((s', p'), o'), gx')) ∧
+      FlagsAt s' ∧ PipeAt (p', s'.2) ∧ StoreAtD gx' i.2.2.1 s' p' o' ∧
+      (s'.2.val = 163 → ∃ q, before_start p' = ok q ∧
+        NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p' q = ok true) := by
+  obtain ⟨n, h0⟩ := s
+  obtain ⟨hp, hpv, hpf⟩ := hfl
+  obtain ⟨hq, hqv, hpp⟩ := hpa
+  obtain ⟨hr, hrv, hps⟩ := hst
+  simp only at hpv hpf hlo hhi hn hqv hpp hrv hps hrun ⊢
+  have e2 : hq = hp := IScalar.eq_of_val_eq (by omega)
+  have e3 : hr = hp := IScalar.eq_of_val_eq (by omega)
+  subst e2 e3
+  obtain ⟨h1, n1, e1, p1, x1, r1, op1, g1, hh1, hn1, he1, hp1, hx1, hr1, hop1, hg1, -, hf1, hpa1,
+      hs1, -⟩ :=
+    store_line_edge_dma k kRest kX kS oamX gx i.1 f.1 rb i.2.2.1 (by omega) (by omega) hly
+      (by rcases hrun with e | e; exact Or.inl e; exact Or.inr (by omega)) hpf hpp hps
+  have hv1 : h1.val = h0.val := by
+    have := add_val hh1 (by scalar_tac) (by scalar_tac); simp at this; omega
+  have hs1' : h1 = h0 := IScalar.eq_of_val_eq hv1
+  subst hs1'
+  obtain ⟨a, n2, e2, p2, x2, r2, op2, g2, ha, hn2, he2, hp2, hx2, hr2, hop2, hg2, -, hf2, hpa2,
+      hs2, h162⟩ :=
+    store_line_edge_dma (p := { p1 with xs := r1.1 }) k kRest kX kS oamX g1 i.2.1 f.2 i.2.2.1
+      i.2.2.1 (by omega) (by omega) hly (Or.inl rfl) hf1 hpa1 hs1
+  have hav : a.val = h1.val + 1 := by
+    have := add_val ha (by scalar_tac) (by scalar_tac); simpa using this
+  obtain ⟨b, hb, hbv⟩ := i32_add (x := h1) (y := 2#i32) (by scalar_tac) (by scalar_tac)
+  rw [netScanD_eq line n h1 a b i hav (by simpa using hbv) (by omega), hn1] at hn
+  simp only [bind_ok] at hn
+  rw [hn2] at hn
+  simp only [bind_ok, Result.ok.injEq, Prod.mk.injEq, true_and] at hn
+  subst hn
+  have hab : a.val = b.val - 1 := by simp [hbv, hav]; omega
+  refine ⟨{ p2 with xs := r2.1 }, r2.2, g2, ?_, ⟨a, hab, hf2⟩, ⟨a, hab, hpa2⟩, ⟨a, hab, hs2⟩,
+    fun h163 => h162 (by simp only at h163; omega)⟩
+  simp only [lineStoreD, hn1, he1, hp1, hx1, hop1, hg1, hr1, ha, hn2, he2, hp2, hx2, hop2, hg2, hr2,
+    hb, bind_ok]
+
 end ceres_core.rest
+
+namespace ceres_core.linedot
+open ceres_core.rest
+open ppu.display.objects.relation
+open ceres_netlist.render_edge
+
+/-- The netlist's dot over the whole line beside the OAM DMA, its run `r`
+over both edges: `lineDot` with the scan's and the store's edges beside it
+(`net_edge_dma`, `store_edge_dma`). -/
+def lineDotD (n : NetLine) (i : LineIn) (r : Bool) : Result (Bool × NetLine) := do
+  let n1 ← net_edge_dma n.side n.h n.line (ysOf n).1 r
+  let e1 ← ceres_core.rest.outInputs n1.scan n.h i.2.1.1
+  let p1 ← NetPipeline.edge n.pipe e1
+  let s1 ← NetPipeline.stop_mode3 p1
+  let x1 ← x_of n.oamX n1.scan.index
+  let r1 ← store_edge_dma p1.xs n.odd n1 n.h n.line x1 r
+  let a ← n.h + 1#i32
+  let n2 ← net_edge_dma n1 a n.line (ysOf n).2 r
+  let e2 ← ceres_core.rest.outInputs n2.scan a i.2.1.2
+  let p2 ← NetPipeline.edge { p1 with xs := r1.1 } e2
+  let s2 ← NetPipeline.stop_mode3 p2
+  let x2 ← x_of n.oamX n2.scan.index
+  let r2 ← store_edge_dma p2.xs r1.2 n2 a n.line x2 r
+  let b ← n.h + 2#i32
+  ok (p1.mode3 && !s1 && s2,
+    endLine { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 })
+
+/-- With the DMA off, the line's dot beside it is the plain one. -/
+theorem lineDotD_off (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000) :
+    lineDotD n i false = lineDot n i := by
+  obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := n.h) (y := 1#i32) (by scalar_tac)
+    (by scalar_tac)
+  have e1 := fun m y => net_edge_dma_off m n.h n.line y (by omega)
+  have e2 := fun m y => net_edge_dma_off m a n.line y (by simp at hav; omega)
+  have e3 := fun xs o m x => store_edge_dma_off xs o m n.h n.line x (by omega)
+  have e4 := fun xs o m x => store_edge_dma_off xs o m a n.line x (by simp at hav; omega)
+  simp only [lineDotD, lineDot, ha, bind_ok, e1, e2, e3, e4]
+
+/-- The line's dot beside the DMA goes through where `lineStoreD` does, on
+OAM's Ys, to its state but the ghost, the line and OAM's Xs kept. -/
+-- @assumes transcription-net-line
+theorem lineDotD_of_store {n : NetLine} {i : LineIn} {r hid : Bool} {gx s}
+    (h : lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
+      (((ysOf n).1, (ysOf n).2, r, hid), i.2.1) = ok ((), s)) :
+    ∃ o, lineDotD n i r =
+      ok (o, endLine { n with side := s.1.1.1.1, h := s.1.1.1.2, pipe := s.1.1.2, odd := s.1.2 }) := by
+  unfold lineStoreD at h
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨x2, hx2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨r2, hr2, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, hT⟩ := bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hT)
+  simp only at hn1 he1 hp1 hr1 ha hn2 he2 hp2 hr2 hb
+  obtain ⟨s1, hs1⟩ := stop_mode3_ok p1
+  obtain ⟨s2, hs2⟩ := stop_mode3_ok p2
+  exact ⟨p1.mode3 && !s1 && s2,
+    by simp [lineDotD, hn1, he1, hp1, hs1, hx1, hr1, ha, hn2, he2, hp2, hs2, hx2, hr2, hb]⟩
+
+end ceres_core.linedot
