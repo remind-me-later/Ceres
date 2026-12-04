@@ -180,6 +180,14 @@ says what it takes. A Kani run takes its memory budget from what the
 machine has free as it starts ([verify/kani/README.md](verify/kani/README.md#memory)):
 start a Lean build before it, not beside it, or set its counts lower.
 
+A check that passes the first time it runs has shown nothing yet: a Kani
+harness, a replay, a measuring test or a ceres test over every address can
+pass because it compares too little. Before its result is recorded (in
+`verify/knowledge`, in a commit message), plant a fault it is there to
+catch and see it fail: Kani's are kept in `verify/kani/faults/`, and a
+test's can be a temporary patch, named in the commit that records the
+result.
+
 ### CI/CD Pipeline
 
 GitHub Actions runs the tests on pushes and pull requests to `main`. It

@@ -655,7 +655,13 @@ take a `return` inside a loop (mode 3's loop runs while `running`),
 `fill`, floats (the CGB's colour correction mixes green from a table,
 `color_palette`), a let chain, a match on an array's element in place
 (copy it out first), or a struct holding a `&mut` whose trait methods
-change it (mode 3's hooks own a copy of the fetcher).
+change it (mode 3's hooks own a copy of the fetcher). Nor closures or function
+pointers (the OAM bug's read glitches pick theirs by an enum,
+`ppu::oam_bug`), `Option::and_then`, `unwrap_or_else`, `filter`, `as_ref`
+or `default` (`unwrap_or` goes through), or `NonZero`. A parameter named
+`core` clashes with the `core` namespace the generated Lean uses: rename it.
+A `match` with dozens of literal arms translates, but `split` on it times
+out in the proofs: write the Rust as tests of the bits it decides on.
 
 To move to a newer Aeneas: change the `rev` in `lakefile.toml`, run
 `lake update aeneas`, build Charon at that Aeneas's `charon-pin` and the
@@ -692,6 +698,19 @@ What has worked on Aeneas's Lean, and what has not:
 - `if_pos` and `if_neg` are deprecated in this Mathlib; `DmgOam.lean`'s
   `ite_t` and `ite_f` rewrite an `if` on a condition that holds or not.
 - A structure literal over several lines does not parse in some contexts:
-  use an anonymous constructor. `at` is a keyword (Aeneas writes `«at»`).
+  use an anonymous constructor. `at` and `as` are keywords (Aeneas writes
+  `«at»`; name a binder otherwise).
+- To use a translated function as a total one in a definition (the state
+  after a dot, an address's region), choose its result classically:
+  `if h : ∃ r, f x = ok r then h.choose else …` (`lineRest`,
+  `DmgCpu.lean`'s `regionOf`), with a lemma that gives the result where the
+  function goes through (`lineRest_eq`). Matching on `f x` itself does not
+  reduce.
+- `bv_tac` closes some `BitVec` goals through compiled code, a native
+  axiom that the axiom guards reject: `decide` over `BitVec 8` checks the
+  same in the kernel.
+- Never state a claim with its known differences as `∃ K`: it holds with
+  `K := True`, whatever the machines do. Name each `K` (`dmgK`, `KM`,
+  `ReadK`) and say in it what it leaves out.
   Name hypotheses apart rather than shadow them across `subst` and `rfl`
   patterns, which bring a shadowed one back.

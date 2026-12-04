@@ -87,7 +87,11 @@ harness's full results, the covers among them, are in the worktree's
 `faults/` holds the planted faults: patches of ceres or of a
 transcription, each naming the harness that must fail with it. They show
 that a harness would notice the kind of bug it is there for; `faults`
-records each as caught or missed.
+records each as caught or missed. It brings the worktree to this tree
+before each patch, so a change made here while it runs reaches the
+patches after it: leave the sources until it ends. It exits 1 on a missed
+or stale patch, so read its exit code rather than piping it into another
+command that hides it.
 
 Before Kani, `cargo test -p ceres-core --features verify cosim` runs the two
 sides concretely and checks the proofs' relations, in seconds: ceres's

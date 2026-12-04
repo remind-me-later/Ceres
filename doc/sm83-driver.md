@@ -134,7 +134,10 @@ in the M-cycle before it: `dispatch_interrupt` took `old_flags` before that
 M-cycle's time had passed, where the core's request latch closes as the low
 push's E starts. Ceres now lets that time pass first, for that push alone, and
 `entry_agrees` holds for pushes anywhere, with no exception for IF. The fault
-`sm83-if-push-early` takes it back out.
+`sm83-if-push-early` takes it back out. The change follows the netlist, and
+the test runner's ROMs and the A/V hashes are the same with it; what SameBoy
+and Gambatte do in that M-cycle was not compared, and no hardware test is
+known to look at it.
 
 ### Two values of IF an M-cycle
 
