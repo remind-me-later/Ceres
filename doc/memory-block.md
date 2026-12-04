@@ -124,6 +124,23 @@ Instead:
     stale X; but the relation has to say so first: the odd latches and
     the store's X beside a DMA (`store_agrees`), and the entries' X and Y
     the latches', not OAM's, for the sprites found while the DMA runs.
+
+    The plan (user, 2026-12-04: take it on now). Mode 3's start compares
+    the objects' X alone (`starting_objects`), so a ghost of X will do:
+    `gx`, the X each read latched, OAM's but where a DMA hid the read.
+    1. The netlist (Kani): `store_at` already takes OAM's X as a
+       parameter; it becomes `gx`. A store edge beside a DMA, whose closed
+       odd latches keep the ghost's X, and a frame claim: `store_at`
+       depends on `gx` only at the slots' sprites and the two latched
+       indices.
+    2. Ceres (Kani): `entries_match` compares no X or Y with OAM; small
+       local claims say what it said: a read adds its sprite with the
+       latch's X, the latch takes OAM's X unless the DMA hides the read,
+       and the other parts keep both. This changes `scan_at`, so the scan's
+       and HBlank's glue harnesses run again (about two hours).
+    3. Lean: the scan's relation carries `∃ gx`, set at each read;
+       `StartMap` joins the store and the entries through `gx`, not OAM;
+       then the scan's phase beside a DMA, as mode 3's.
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.

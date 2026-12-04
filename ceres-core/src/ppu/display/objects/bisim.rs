@@ -701,6 +701,39 @@ fn netlist_store_start() {
     ));
 }
 
+/// The store edge by edge beside an OAM DMA (`relation::store_dma_agrees`):
+/// from `relation::store_at_dma` at `h` with any ghost of the X the scan's
+/// reads latched, the scan's edge and the store's, the DMA running or not,
+/// leave it at `h + 1` with the ghost a step on (`relation::ghost_step`).
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes transcription-render-edge
+// @assumes mapping-half-dot
+// @assumes dma-runs-is-netlist-run
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_store_edge_dma() {
+    let net = any_net_side();
+    let h: i32 = kani::any();
+    let (before, run): (bool, bool) = (kani::any(), kani::any());
+    let flags = super::relation::flags_at(&net.scan, h);
+    kani::cover!(flags & before & run & (h == 100), "the scan beside a DMA");
+    kani::cover!(flags & !before & run & (h == 100), "the DMA's start");
+    assert!(super::relation::store_dma_agrees(
+        net,
+        any_odd(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        h,
+        any_line(),
+        kani::any(),
+        kani::any(),
+        before,
+        run
+    ));
+}
+
 /// The store edge by edge (`relation::store_agrees`): from `relation::
 /// store_at` at `h`, the scan's edge and the store's leave it at `h + 1`,
 /// each slot holding the X OAM gave for its sprite.

@@ -912,6 +912,40 @@ pub(crate) const fn store_edge(
     );
 }
 
+/// What OAM's odd latches take in at the scan's edge `h` beside an OAM DMA
+/// that runs or not: `scan_oam_inputs` with the DMA's run and clock.
+const fn scan_oam_inputs_dma(net: &NetSide, h: i32, run: bool) -> OamInputs {
+    OamInputs {
+        scanning: net.scan.scanning,
+        run,
+        dma_phi: dma_phi(h),
+        wuvu: wuvu(h),
+        wosu: wosu(h),
+        fetch_read: false,
+        fetch_hold: false,
+    }
+}
+
+/// The sprite store's edge `h` beside an OAM DMA (`store_edge`, the odd
+/// latches as the DMA leaves them: closed while it runs).
+pub(crate) const fn store_edge_dma(
+    xs: &mut [u8; 10],
+    odd: &mut NetOamLatches,
+    net: &NetSide,
+    h: i32,
+    line: Line,
+    x: u8,
+    run: bool,
+) {
+    odd.settle(scan_oam_inputs_dma(net, h, run), x);
+    save_x(
+        xs,
+        net.scan
+            .save(wosu(h), net.latches.second, line.ly, line.tall),
+        odd.second,
+    );
+}
+
 /// The X OAM gives for sprite `k`: `oam_x`'s (0 past the last).
 const fn x_of(oam_x: &[u8; 40], k: u8) -> u8 {
     if k < 40 { oam_x[k as usize] } else { 0 }
@@ -967,6 +1001,60 @@ pub(crate) const fn store_at(
     ok & (net.scanned == scanned)
         & ((h <= -6) | (odd.first == x_of(oam_x, first)))
         & ((h <= -3) | (odd.second == x_of(oam_x, net.scanned)))
+}
+
+/// A slot's sprite, while the scan runs, one it has passed (the ghost moves
+/// at the index alone).
+const fn slot_passed(slot: Option<u8>, index: u8, scanning: bool) -> bool {
+    match slot {
+        Some(k) => !scanning | (k < index),
+        None => true,
+    }
+}
+
+/// `store_at` beside an OAM DMA that ran at the edge `h` or not (`run`),
+/// `gx` the X each read latched: at the A edge it starts at, its clock
+/// precharges OAM's second odd latches from the first an edge early, so
+/// they hold the X of the sprite at the index, not the one scanned (saved
+/// already); from the next edge on both are the ghost's.
+pub(crate) const fn store_at_dma(
+    net: &NetSide,
+    odd: NetOamLatches,
+    xs: &[u8; 10],
+    gx: &[u8; 40],
+    h: i32,
+    run: bool,
+) -> bool {
+    let mut ok = true;
+    let mut i = 0;
+    while i < 10 {
+        ok &= ((h > -2) | same_slot(net.slots[i], None))
+            & ((h <= -7) | slot_holds(net.slots[i], xs[i], gx))
+            & slot_passed(net.slots[i], net.scan.index, net.scan.scanning);
+        i += 1;
+    }
+    let in_range = (h >= -8) & (h <= 162);
+    let first = if !in_range {
+        net.scan.index
+    } else if (h + 2) % 4 == 0 {
+        net.scanned
+    } else {
+        net.scan.index
+    };
+    let scanned = if !in_range | (h <= -3) | (h >= 154) {
+        39
+    } else {
+        index_at(h) - 1
+    };
+    // (In range first: `h + 8` must not overflow.)
+    let a_edge = if in_range { (h + 11) & 7 == 0 } else { false };
+    let second = (odd.second == x_of(gx, net.scanned)) | (run & a_edge & (odd.second == odd.first));
+    // While it runs on, the first latches have held the scanned sprite's X.
+    let held = !run | a_edge | (odd.first == x_of(gx, net.scanned));
+    ok & (net.scanned == scanned)
+        & ((h <= -6) | (odd.first == x_of(gx, first)))
+        & ((h <= -3) | second)
+        & ((h <= -3) | held)
 }
 
 /// The scan's start (`net_at_line_end`), whatever the store and OAM's odd
@@ -1027,6 +1115,73 @@ pub(crate) fn store_agrees(
     let x = x_of(&oam_x, net.scan.index);
     store_edge(&mut saved, &mut odd, &net, h + 1, line, x);
     store_at(&net, odd, &saved, &oam_x, h + 1)
+}
+
+/// `store_agrees` beside an OAM DMA that runs at the edge `h + 1` or not
+/// (`run`; `run_before` at `h`), OAM giving `ox` at the index the edge
+/// leaves: from the store as `store_at_dma` has it at `h` with the ghost
+/// `gx` of the X the scan's reads latched, the edge leaves it so at `h + 1`
+/// with the ghost a step on (`ghost_step`).
+#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
+#[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
+pub(crate) fn store_dma_agrees(
+    net: NetSide,
+    odd: NetOamLatches,
+    xs: [u8; 10],
+    edge_xs: [u8; 10],
+    gx: [u8; 40],
+    h: i32,
+    line: Line,
+    y: u8,
+    ox: u8,
+    run_before: bool,
+    run: bool,
+) -> bool {
+    if !((h >= -8) & (h <= 161)) {
+        return true;
+    }
+    // The DMA's run changes at A edges alone (`h + 1` 5 mod 8).
+    if !((run_before == run) | ((h + 4) % 8 == 0)) {
+        return true;
+    }
+    let kept = if (h >= -7) & (h <= -5) {
+        [NO_X; 10]
+    } else {
+        xs
+    };
+    if !((line.ly < 144)
+        & flags_at(&net.scan, h)
+        & store_at_dma(&net, odd, &xs, &gx, h, run_before)
+        & ((h <= -8) | (edge_xs == kept)))
+    {
+        return true;
+    }
+    let (mut net, mut odd, mut saved) = (net, odd, edge_xs);
+    net_edge_dma(&mut net, h + 1, line, y, run);
+    let open = scan_oam_inputs_dma(&net, h + 1, run).latch_open();
+    let gx = ghost_step(gx, net.scan.index, open, run, odd.first, ox);
+    store_edge_dma(&mut saved, &mut odd, &net, h + 1, line, ox, run);
+    store_at_dma(&net, odd, &saved, &gx, h + 1, run)
+}
+
+/// The ghost of the X the scan's reads latched (`store_at_dma`'s `gx`),
+/// after an edge that leaves the scan at `index`: where the DMA runs, the
+/// odd latches, closed, keep the X they hold (`held`); where they are
+/// open, they take OAM's (`ox`); otherwise it is as it was.
+pub(crate) const fn ghost_step(
+    gx: [u8; 40],
+    index: u8,
+    open: bool,
+    run: bool,
+    held: u8,
+    ox: u8,
+) -> [u8; 40] {
+    let mut gx = gx;
+    let x = if run { held } else { ox };
+    if (index < 40) & (run | open) {
+        gx[index as usize] = x;
+    }
+    gx
 }
 
 /// The scan on line 0 after the LCD is turned on, after its edge `h`, from
@@ -1474,5 +1629,88 @@ mod tests {
             );
         }
         assert!(started_seen > 1_000, "the DMA starts in too few windows");
+    }
+
+    /// Whole scans with the store beside an OAM DMA from any A edge to any
+    /// later one: each edge is the store's beside it (`store_dma_agrees`),
+    /// the ghost `gx` OAM's X but where the DMA closed the odd latches as
+    /// the index moved, there the X they hold; and each slot ends with the
+    /// ghost's X of its sprite.
+    #[test]
+    fn store_follows_the_scan_beside_a_dma() {
+        let mut x = 17_u32;
+        let mut held_seen = 0;
+        for run in 0..5_000_u32 {
+            let ly = next(&mut x) % 144;
+            let line = Line {
+                ly,
+                tall: next(&mut x) & 1 != 0,
+            };
+            let mut ys = [0_u8; 40];
+            let mut oam_x = [0_u8; 40];
+            for (y, ox) in ys.iter_mut().zip(&mut oam_x) {
+                *y = if next(&mut x) & 1 != 0 {
+                    ly.wrapping_add(16).wrapping_sub(next(&mut x) % 16)
+                } else {
+                    next(&mut x)
+                };
+                *ox = next(&mut x);
+            }
+            let (count, not_saving) = (next(&mut x) % 11, next(&mut x) & 1 != 0);
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mut net = net_at_line_end(count, not_saving, latches);
+            let mut odd = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mut xs = [0_u8; 10];
+            for slot in &mut xs {
+                *slot = next(&mut x);
+            }
+            let s = i32::from(next(&mut x) % 21) - 1;
+            let e = s + 1 + i32::from(next(&mut x) % 21);
+            let runs = |h: i32| (8 * s + 5..8 * e + 5).contains(&h);
+            let mut gx = oam_x;
+            assert!(store_starts(count, not_saving, latches, odd, xs, gx));
+            for h in -8..162 {
+                let r = runs(h + 1);
+                let mut after = net;
+                net_edge_dma(&mut after, h + 1, line, 0, r);
+                let k = if (h <= -8) | (h >= 153) {
+                    39
+                } else {
+                    after.scan.index
+                };
+                let y = ys[usize::from(k)];
+                let ox = if after.scan.index < 40 {
+                    oam_x[usize::from(after.scan.index)]
+                } else {
+                    0
+                };
+                let edge_xs = if (-7..=-5).contains(&h) {
+                    [NO_X; 10]
+                } else {
+                    xs
+                };
+                assert!(
+                    store_dma_agrees(net, odd, xs, edge_xs, gx, h, line, y, ox, runs(h), r),
+                    "run {run}: h {h}"
+                );
+                net_edge_dma(&mut net, h + 1, line, y, r);
+                let open = scan_oam_inputs_dma(&net, h + 1, r).latch_open();
+                held_seen += u32::from(r && !open);
+                gx = ghost_step(gx, net.scan.index, open, r, odd.first, ox);
+                xs = edge_xs;
+                store_edge_dma(&mut xs, &mut odd, &net, h + 1, line, ox, r);
+            }
+            assert!(
+                store_at_dma(&net, odd, &xs, &gx, 162, runs(162)),
+                "run {run}: the end"
+            );
+        }
+        assert!(held_seen > 10_000, "the DMA closes the latches too rarely");
     }
 }

@@ -1,0 +1,15 @@
+# The ghost of the scan's latched X takes no held X while an OAM DMA closes the odd latches.
+# harness: netlist_store_edge_dma
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+index 313a62ea..4e92c21c 100644
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -1178,7 +1178,7 @@ pub(crate) const fn ghost_step(
+ ) -> [u8; 40] {
+     let mut gx = gx;
+     let x = if run { held } else { ox };
+-    if (index < 40) & (run | open) {
++    if (index < 40) & open {
+         gx[index as usize] = x;
+     }
+     gx

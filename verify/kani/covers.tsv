@@ -258,6 +258,8 @@ ppu::display::objects::bisim::netlist_scan_tail_dma	cf2fb5dd14f28f23	ppu::displa
 ppu::display::objects::bisim::netlist_scan_tail_dma	cf2fb5dd14f28f23	ppu::display::objects::bisim::netlist_scan_tail_dma	the DMA starts in the tail	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the first save	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the scan	SATISFIED
+ppu::display::objects::bisim::netlist_store_edge_dma	7079140a009c6f04	ppu::display::objects::bisim::netlist_store_edge_dma	the DMA's start	SATISFIED
+ppu::display::objects::bisim::netlist_store_edge_dma	7079140a009c6f04	ppu::display::objects::bisim::netlist_store_edge_dma	the scan beside a DMA	SATISFIED
 ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	mode 3 ended	SATISFIED
 ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the loop starts next	SATISFIED
 ppu::display::proofs::background_rests_between_lines	4103230bc0faa9a6	ppu::display::proofs::background_rests_between_lines	the next line	SATISFIED
