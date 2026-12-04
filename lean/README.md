@@ -117,6 +117,11 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   flip-flops are still the plain edge's (`net_edge_dma_scan`), and the
   store is carried on the netlist's ghost of the X the scan latched, from
   Kani's `netlist_store_edge_dma` (`store_line_edge_dma`).
+- `Ceres/Bisim/Ghosts.lean`: the netlist's ghost of the X the scan's reads
+  latched and ceres's, which Kani's claims beside a DMA compare
+  (`ghosts_window_agree`, `ghosts_lead_in_agree`, `ghosts_tail_agree`):
+  `ghosts_alike_iff`, alike entry by entry on the sprites read
+  (`GhostsAlike`).
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and

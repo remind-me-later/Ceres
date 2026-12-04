@@ -16,6 +16,7 @@ import Ceres.Bisim.Mode3
 import Ceres.Bisim.ScanDots
 import Ceres.Bisim.ScanDotsDma
 import Ceres.Bisim.LineDotDma
+import Ceres.Bisim.Ghosts
 import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store
