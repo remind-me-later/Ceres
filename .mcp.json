@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "lean-lsp": {
+      "command": "nix",
+      "args": [
+        "develop",
+        "--command",
+        "uvx",
+        "lean-lsp-mcp==0.33.0",
+        "--lean-project-path",
+        "lean",
+        "--disable-tools",
+        "lean_leansearch,lean_loogle,lean_leanfinder,lean_hammer_premise"
+      ]
+    }
+  }
+}

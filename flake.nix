@@ -132,6 +132,11 @@
           curl
           aeneas.packages.${system}.charon
           aeneas.packages.${system}.aeneas
+          # The Lean language server's MCP for Claude Code (.mcp.json):
+          # uvx runs lean-lsp-mcp on this Python (UV_PYTHON_DOWNLOADS
+          # below: uv's own builds do not run on NixOS).
+          uv
+          python3
 
           # The Markdown, TOML and shell linters.
           rumdl
@@ -140,6 +145,7 @@
         ];
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
+        UV_PYTHON_DOWNLOADS = "never";
 
         shellHook = ''
           # cargo install's binaries (Kani), after the shell's own tools.
