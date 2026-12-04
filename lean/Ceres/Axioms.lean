@@ -601,6 +601,12 @@ info: 'ceres_core.glue.vblank_beside' depends on axioms: [propext, Classical.cho
 #print axioms ceres_core.glue.vblank_beside
 
 /--
+info: 'ceres_core.glue.hblank_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.glue.hblank_beside
+
+/--
 info: 'ceres_core.lcd.blocks3_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

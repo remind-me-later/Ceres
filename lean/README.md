@@ -260,21 +260,22 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`line_ready`); the scan's first two dots are HBlank's glue's. At each
   dot that reads, the model reads OAM's Y of the search's sprite as OAM held
   it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`).
+- `Ceres/Bisim/DmaSeen.lean`: the OAM DMA as the PPU sees it, a get and a
+  put of its bus's fields (`seenDma`, `putDma`), and the claims' `same_dma`
+  as equality.
 - `Ceres/Bisim/HBlankGlue.lean`: the PPU from mode 3's end to the scan's
   first read (`ceres-core/src/ppu/display/glue/hblank.rs`): Kani's
   `glue_hblank_*` harnesses together (`KaniHBlank`) give that, from a dot's
   start there (`hblank_at`: HBlank's states, the line's end and the next
   line's start, the LCD timing's clock where the next run and its sleep put
   it), the dot leaves the next such start or, from the search's first
-  wait, the scan's first read with the model at its start (`hblank_dot`).
+  wait, the scan's first read with the model at its start (`hblank_dot`);
+  and the same beside any OAM DMA the PPU sees (`hblank_beside`).
   The dot ending mode 3 leaves `hblank_at`, or on line 143 `vblank_at`
   (`GlueNext.lean`'s `drawn_dot`), so ceres's side runs from mode 3's end
   to the scan (through VBlank after line 143), the scan into mode 3, and
-  mode 3 to its end. Lines with WX 166 or an OAM DMA
-  are left out.
-- `Ceres/Bisim/DmaSeen.lean`: the OAM DMA as the PPU sees it, a get and a
-  put of its bus's fields (`seenDma`, `putDma`), and the claims' `same_dma`
-  as equality.
+  mode 3 to its end. Lines with WX 166 are left out, and so is an OAM DMA
+  in the glue's states (`frame_ok`): the dots beside one put it in.
 - `Ceres/Bisim/VBlankGlue.lean`: the PPU from the last visible line's end
   to line 0's start (`ceres-core/src/ppu/display/glue/vblank.rs`): Kani's
   `glue_vblank_*`, `glue_line153_*` and `glue_frame_end` together
@@ -487,13 +488,16 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is
   `DmgDma.lean`'s.
 - `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`).
-  In VBlank and with the LCD off, where no dot reads OAM, the PPU's dot
-  beside any DMA it sees leaves the line's relation (`vb_beside`, on
-  `vblank_beside`), and the byte the DMA writes, ceres's own write
-  (`dma_write_eq`), keeps it on both sides (`dma_write_rel`): `dma_dot`.
-  Elsewhere a DMA is a known difference (`KDma`): on a visible line, whose
-  scan looks at it, and in whose mode 3 ceres's fetches beside a DMA from
-  VRAM write OAM; at line 153's end; beside a CPU's write to OAM or the
+  In HBlank, VBlank and with the LCD off, where no dot reads OAM, the PPU's
+  dot beside any DMA it sees leaves the line's relation (`hb_beside`, on
+  `hblank_beside`, whose phase is HBlank's with ceres's dot `cerBeside`,
+  `hblankBeside`; `vb_beside`, on `vblank_beside`), and the byte the DMA
+  writes, ceres's own write (`dma_write_eq`), keeps it on both sides
+  (`dma_write_rel`, `rl_hblank_set`: `hblank_at` reads no byte of OAM):
+  `dma_dot`. Elsewhere a DMA is a known difference (`KDma`, which names
+  HBlank by ceres's glue past the scan): in a visible line's scan, which
+  looks at it, and its mode 3, where ceres's fetches beside a DMA from VRAM
+  write OAM; at line 153's end; beside a CPU's write to OAM or the
   LCD's switch.
 - `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
   four dots from E, the CPU's OAM write in the first, the LCD's switch in

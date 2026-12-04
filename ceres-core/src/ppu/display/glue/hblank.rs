@@ -22,6 +22,10 @@
 //! The lines are visible lines but the last (`LINES - 1`, whose end is
 //! VBlank's, `vblank`), the next line's start line 0's too (after VBlank),
 //! the line short of the abort's length (no `LongLineEnd`).
+//!
+//! A dot does so beside any OAM DMA the PPU sees, which it leaves as it
+//! was, as VBlank's do (`dma`): none of these dots reads OAM, the search's
+//! first read being the scan's.
 #![cfg_attr(
     not(kani),
     expect(
@@ -35,6 +39,7 @@
 )]
 
 use {
+    super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
         Kept, LONGEST_LINE, keeps, kept_of, line_clock,
         scan::{scan_at, scan_frame},
@@ -176,14 +181,26 @@ pub(crate) const fn ends_line(state: State) -> bool {
 /// after the LCD is turned on, `LineEnd`'s resync drops its lead), OAM's Y
 /// latch, which the scan's model starts from (`model_start`), held, the line
 /// the next one once `NextLine` has run, and OAM as it was (`Kept`).
-pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+///
+/// It does so beside any OAM DMA the PPU sees (`dma`), which it leaves as it
+/// was: put in for the dot, what the PPU saw put back after it.
+pub(crate) fn hblank_agrees(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    k: u8,
+    dma: DmaSeen,
+) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
     let clock = line_clock(&dmg);
     let latch = dmg.d.oam_latches.y;
     let was = kept_of(&dmg, k);
     let ending = ends_line(dmg.pace.state);
+    let held = seen_dma(&dmg);
+    put_dma(&mut dmg, dma);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
+    let left = same_dma(seen_dma(&dmg), dma);
+    put_dma(&mut dmg, held);
     let ok = if lead {
         scan_at(&dmg, &model_start(&dmg), -3)
     } else {
@@ -197,5 +214,5 @@ pub(crate) fn hblank_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool,
         byte: was.byte,
     };
     let kept = ticked(&dmg, clock + 2) & (dmg.d.oam_latches.y == latch) & keeps(&dmg, next, k);
-    (ok & kept, dmg)
+    (ok & kept & left, dmg)
 }

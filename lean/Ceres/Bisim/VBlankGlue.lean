@@ -1,4 +1,4 @@
-import Ceres.Bisim.DmaSeen
+import Ceres.Bisim.HBlankGlue
 open Aeneas Aeneas.Std Result
 
 /-!

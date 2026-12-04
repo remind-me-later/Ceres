@@ -76,9 +76,11 @@ Each `K` is a place the theorem says nothing. Some are real differences
   - line 0 after its OAM lock;
   - the unusable area's free reads (`unusable-area-reads`).
 
-- **The OAM DMA** (`KDma`): any DMA on a visible line. It meets the scan,
-  whose Kani claim covers whole scans only (`netlist_scan_dma`), and the
-  `oam-scan-during-dma` facts. This is the rest of `memory-block.md` step 2.
+- **The OAM DMA** (`KDma`): a DMA in a visible line's scan or mode 3 (its
+  HBlank's is the line's). In the scan it meets the scan's reads, whose
+  Kani claim covers whole scans only (`netlist_scan_dma`), and the
+  `oam-scan-during-dma` facts; in mode 3, ceres's fetches beside a DMA
+  from VRAM write OAM. This is the rest of `memory-block.md` step 2.
 
 - **The CPU** (`KCpu`):
   - opcodes outside the claims (STOP, the illegal ones);
@@ -155,8 +157,10 @@ These are outside any theorem by nature, but each has its check:
 
 ## A suggested order
 
-1. **Finish OAM** (`memory-block.md` step 2): the OAM DMA on a visible
-   line. It needs the scan's Kani claim a dot at a time beside a DMA.
+1. **Finish OAM** (`memory-block.md` step 2): the OAM DMA in a visible
+   line's mode 3 and scan (HBlank's is done). Mode 3's needs its glue
+   claims beside a DMA, as HBlank's and VBlank's are; the scan's needs its
+   Kani claim a dot at a time beside a DMA.
 2. **VRAM into the line** (step 3): measure the CPU's VRAM access dot, keep
    VRAM in the glue's claims (about 56 harnesses, three to four hours of
    Kani), then the reads, writes and VRAM locks. It also opens the pixels.

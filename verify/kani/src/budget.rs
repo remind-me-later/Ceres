@@ -8,8 +8,9 @@
 //! filling it, once had the whole session reaped for low memory; two at a
 //! time under it left 8 to 11 GB free throughout. The harnesses
 //! at a time are as many as fit the cap at the most a harness of each kind
-//! has taken: 2.5 GiB for the others (four mode 3 harnesses took 8.8 GB
-//! together), 3.5 GiB for the CPU's against the netlist's core (`SOLO`);
+//! has taken: 3.5 GiB for the others (HBlank's glue harnesses beside an OAM
+//! DMA took 6.7 GB two at a time, and three were killed under an 8.6 GB
+//! cap), 3.5 GiB for the CPU's against the netlist's core (`SOLO`);
 //! at least one, at most one per core. `KANI_MEMORY`, `KANI_JOBS` and
 //! `KANI_SOLO_JOBS` override each.
 
@@ -19,7 +20,7 @@ const GIB: u64 = 1 << 30;
 /// The least left to the rest of the machine.
 const RESERVE: u64 = 2 * GIB;
 /// The most a harness has taken, but the CPU's against the netlist's core.
-pub const HARNESS: u64 = 5 * GIB / 2;
+pub const HARNESS: u64 = 7 * GIB / 2;
 /// The most one of the CPU's harnesses against the netlist's core has taken.
 pub const SOLO_HARNESS: u64 = 7 * GIB / 2;
 
@@ -116,7 +117,7 @@ mod tests {
         let b = from_meminfo(&meminfo(15, 12), 16).unwrap();
         // A reserve of a fifth, 3 GiB.
         assert_eq!(b.cap, 9 * GIB);
-        assert_eq!((b.jobs, b.solo_jobs), (3, 2));
+        assert_eq!((b.jobs, b.solo_jobs), (2, 2));
     }
 
     #[test]

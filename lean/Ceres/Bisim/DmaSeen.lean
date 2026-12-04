@@ -1,4 +1,5 @@
-import Ceres.Bisim.HBlankGlue
+import Ceres.Gen.Funs
+import Ceres.Bisim.Compose
 open Aeneas Aeneas.Std Result
 
 /-!

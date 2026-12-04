@@ -219,8 +219,8 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says
   that the two copies on a side are one. The same goes for LCDC's enable.
-- The OAM DMA beside the line. The line takes one in VBlank and with the
-  LCD off (`dma_dot`; elsewhere `KDma`), its run and its writes from the
+- The OAM DMA beside the line. The line takes one in HBlank, VBlank
+  and with the LCD off (`dma_dot`; elsewhere `KDma`), its run and its writes from the
   DMA's own M-cycle (`DmgDmaWired.lean`). What ceres's PPU sees of it in
   each dot (`seenC`) is any (`dma-seen-is-input`); the byte each side's
   memory read for it is the memory's to agree on (`hMem`, `hLine`).

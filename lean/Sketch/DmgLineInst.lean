@@ -1237,17 +1237,56 @@ theorem hb_dot (kHB : KaniHBlank) {n : NetLine} {c : CerFull} (j : U8) (hr : RL 
   rw [cerRest_eq hdot]
   exact hdot
 
-/-- `HBlankInLine`'s `hStay`: a dot of HBlank short of the line's end
-keeps HBlank's relation's rest. -/
+/-- What HBlank's relation takes of ceres's PPU after a dot of HBlank from
+`c`'s (`hblank_dot`'s, and `hblank_beside`'s beside a DMA): HBlank's glue
+again short of the search's first wait, the line's clock two half dots on,
+OAM as it was, and the line drawn as it was, but LY one more where the dot
+leaves the line's end. -/
+def HbAfter (c : CerFull) (p' : ppu.Ppu) : Prop :=
+  (c.ppu.pace.state ≠ .OamScanObject → hblank_at p' = ok true) ∧
+    (0 ≤ ceres_core.glue.lineClock c.ppu → ceres_core.glue.lineClock c.ppu ≤ 909 →
+      ceres_core.glue.lineClock p' = ceres_core.glue.lineClock c.ppu + 2) ∧
+    OamKept c.ppu p' ∧
+    ∃ L L' e e', line_of c.ppu = ok L ∧ line_of p' = ok L' ∧ ends_line c.ppu.pace.state = ok e ∧
+      ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
+      L'.ly.val = L.ly.val + (if e && !e' then 1 else 0)
+
+/-- Ceres's state after a dot of HBlank whose PPU is `p'`: the model where the
+next scan starts from, the half dot two on. -/
+noncomputable def hbNext (c : CerFull) (p' : ppu.Ppu) : CerFull :=
+  { c with ppu := p', model := modelStart p', mh := nextHOr c.mh }
+
+/-- Ceres's dot in HBlank leaves a PPU of which `HbAfter` holds. -/
+-- @assumes glue-memories-through-hooks
+theorem hb_after (kHB : KaniHBlank) {n : NetLine} {c : CerFull} (j : U8) (hr : RL .hblank n c) :
+    HbAfter c (cerRest c j).ppu ∧
+      cerRest c j = hbNext c (cerRest c j).ppu := by
+  obtain ⟨-, ⟨-, -, hlo, -⟩, hmh, hb, -⟩ := hr
+  have hin : inScan c.mh = false := by
+    simp only [inScan, decide_eq_false_iff_not, not_and, not_le]
+    intro _
+    rw [hmh]
+    simp only [idleOf] at hlo
+    omega
+  obtain ⟨p', ints', -, hdot, hcase, htk, -, hok, hline⟩ := cer_hblank kHB j hin hb
+  rw [cerRest_eq hdot]
+  refine ⟨⟨fun hs => ?_, htk, hok, hline⟩, rfl⟩
+  rcases hcase with ⟨hs', -⟩ | ⟨-, hb'⟩
+  · exact absurd hs' hs
+  · exact hb'
+
+/-- A dot of HBlank short of the line's end keeps HBlank's relation's rest,
+ceres's PPU after it any of which `HbAfter` holds. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
--- @assumes glue-memories-through-hooks
-theorem hb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) {n : NetLine} {c : CerFull}
-    {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
+theorem hb_stay_of (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) {n : NetLine} {c : CerFull}
+    {i : LineIn} {r} (hr : RL .hblank n c)
     (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
-    (h903 : r.1.2.val ≤ 903) :
-    HBlankG (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
+    (h903 : r.1.2.val ≤ 903) {p' : ppu.Ppu} (hA : HbAfter c p') :
+    HBlankG (setIdle (lineRest n i) ((idleOf n).1, r))
+      (hbNext c p') := by
+  unfold hbNext
   obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, hmh, hb, htm, hly, ⟨L0, hL0, ht0, hly0⟩, hox, hsc⟩ := hr
   have hh2 := lineIdle_h hl
   simp only [idleOf] at hh2 he hodd hlo hhi hp hl
@@ -1255,18 +1294,11 @@ theorem hb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kan
     lineDot_hblank kE kEnd kH (i := i) he hodd (Or.inl hlo) hhi hp hl
   have hne : r.1.2.val ≠ 905 := by omega
   rw [endLine_of_ne (by simp only; exact hne)] at hd
-  have hin : inScan c.mh = false := by
-    simp only [inScan, decide_eq_false_iff_not, not_and, not_le]
-    intro _
-    rw [hmh]
-    omega
-  obtain ⟨p', ints', -, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', hee, hee', htall,
-    hlv⟩ := cer_hblank kHB j hin hb
-  rw [cerRest_eq hdot, lineRest_eq hd]
+  obtain ⟨hcase, htk, hok, L, L', e, e', hL, hL', hee, hee', htall, hlv⟩ := hA
+  rw [lineRest_eq hd]
   have hf := hblank_facts hb
   have hst : c.ppu.pace.state ≠ .OamScanObject := fun e => by have := hf.2.2.1.2 e; omega
-  rcases hcase with ⟨hs', -⟩ | ⟨-, hb'⟩
-  · exact absurd hs' hst
+  have hb' := hcase hst
   have htk := htk (by omega) (by omega)
   have hn2 := nextHOr_val (h := c.mh) (by rw [hmh]; omega) (by rw [hmh]; omega)
   rw [hL0] at hL
@@ -1281,6 +1313,21 @@ theorem hb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kan
     rw [htk, htm, hh2]
     omega
   · exact hblank_ly hb hb' hee hee' htk hly0 hlv
+
+/-- `HBlankInLine`'s `hStay`: a dot of HBlank short of the line's end
+keeps HBlank's relation's rest. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes glue-memories-through-hooks
+theorem hb_stay (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) {n : NetLine} {c : CerFull}
+    {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
+    (h903 : r.1.2.val ≤ 903) :
+    HBlankG (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
+  obtain ⟨hA, he⟩ := hb_after kHB j hr
+  rw [he]
+  exact hb_stay_of kE kEnd kH hr hl h903 hA
 
 /-- The line's last half dot, `903`, steps into the next line's first. -/
 theorem nextHOr_903 {h : I32} (hv : h.val = 903) : nextHOr h = (-7)#i32 := by
@@ -1316,36 +1363,31 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
   · unfold ppu.display.objects.relation.flags_at
     simp [scanSide, hre]
 
-/-- `HBlankInLine`'s `hEnd`: the line's last dot leaves the next line at
-the scan's start. -/
+/-- The line's last dot leaves the next line at the scan's start, ceres's
+PPU after it any of which `HbAfter` holds. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
--- @assumes glue-memories-through-hooks
-theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kS : ceres_core.rest.KaniStoreStart)
-    {n : NetLine} {c : CerFull} {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
+theorem hb_end_of (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kS : ceres_core.rest.KaniStoreStart)
+    {n : NetLine} {c : CerFull} {i : LineIn} {r} (hr : RL .hblank n c)
     (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
     (h905 : r.1.2.val = 905)
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
-    (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true) :
-    RL .scan (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
+    (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
+    {p' : ppu.Ppu} (hA : HbAfter c p') :
+    RL .scan (setIdle (lineRest n i) ((idleOf n).1, r))
+      (hbNext c p') := by
+  unfold hbNext
   obtain ⟨hp, ⟨he, hodd, hlo, hhi⟩, hmh, hb, htm, hly, ⟨L0, hL0, ht0, hly0⟩, hox, hsc⟩ := hr
   have hh2 := lineIdle_h hl
   simp only [idleOf] at hh2 he hodd hlo hhi hp hl
   obtain ⟨side', odd', hd, -, -, hsc39⟩ :=
     lineDot_hblank kE kEnd kH (i := i) he hodd (Or.inl hlo) hhi hp hl
-  have hin : inScan c.mh = false := by
-    simp only [inScan, decide_eq_false_iff_not, not_and, not_le]
-    intro _
-    rw [hmh]
-    omega
-  obtain ⟨p', ints', -, hdot, hcase, htk, hlat, hok, L, L', e, e', hL, hL', hee, -, htall,
-    hlv⟩ := cer_hblank kHB j hin hb
-  rw [cerRest_eq hdot, lineRest_eq hd]
+  obtain ⟨hcase, htk, hok, L, L', e, e', hL, hL', hee, -, htall, hlv⟩ := hA
+  rw [lineRest_eq hd]
   have hf := hblank_facts hb
   have hst : c.ppu.pace.state ≠ .OamScanObject := fun e => by have := hf.2.2.1.2 e; omega
-  rcases hcase with ⟨hs', -⟩ | ⟨-, hb'⟩
-  · exact absurd hs' hst
+  have hb' := hcase hst
   have htk := htk (by omega) (by omega)
   have hend : r.1.2 = 905#i32 := IScalar.eq_of_val_eq (by simp [h905])
   have h7 : nextHOr c.mh = (-7)#i32 := nextHOr_903 (by rw [hmh]; omega)
@@ -1374,6 +1416,23 @@ theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
   rw [hN, h7]
   exact start_rel kS hre hrr (hsc39 hsc) (by simp only; rw [hny]; scalar_tac) hb'
     (by rw [htk, htm]; omega) (by rw [hL', hL'']) (hox.kept hok)
+
+/-- `HBlankInLine`'s `hEnd`: the line's last dot leaves the next line at
+the scan's start. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes glue-memories-through-hooks
+theorem hb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kS : ceres_core.rest.KaniStoreStart)
+    {n : NetLine} {c : CerFull} {i : LineIn} (j : U8) {r} (hr : RL .hblank n c)
+    (hl : ceres_core.rest.lineIdle (idleOf n).1 (idleOf n).2 (idleIn n i) = ok ((), r))
+    (h905 : r.1.2.val = 905)
+    (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
+    (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true) :
+    RL .scan (setIdle (lineRest n i) ((idleOf n).1, r)) (cerRest c j) := by
+  obtain ⟨hA, he⟩ := hb_after kHB j hr
+  rw [he]
+  exact hb_end_of kE kEnd kH kS hr hl h905 hre hrr hA
 
 /-- How the line holds the pipeline, and the rest, in HBlank. -/
 -- @assumes scan-outputs

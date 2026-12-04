@@ -1,0 +1,16 @@
+# The scan's start, beside an OAM DMA that runs, latches the DMA's byte as the Y.
+# harness: glue_hblank_scan_start
+diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
+index 16ee7159..57cb461d 100644
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -267,6 +267,9 @@ impl Ppu {
+                 self.pace.objs.count = 0;
+                 self.pace.objs.found = 0;
+                 self.pace.objs.index = 0;
++                if self.d.bus.dma_runs {
++                    self.d.oam_latches.y = self.d.bus.dma_byte;
++                }
+                 Some(State::OamScanNext)
+             }
+             State::OamScanNext => {

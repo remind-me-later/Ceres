@@ -3,7 +3,7 @@
 //! PPU reads in its memories' hooks and the object search alone. The line's
 //! glue takes them as they are with no DMA; a claim on a dot beside one puts
 //! them in, runs the dot, and puts back what was there (`vblank::
-//! vblank_beside_agrees`).
+//! vblank_agrees`, `hblank::hblank_agrees`).
 
 #![cfg_attr(
     not(kani),

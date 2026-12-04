@@ -459,6 +459,12 @@ info: 'ceres_core.sketch.dmg.line.vb_beside' depends on axioms: [propext, Classi
 #print axioms ceres_core.sketch.dmg.line.vb_beside
 
 /--
+info: 'ceres_core.sketch.dmg.line.hb_beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.hb_beside
+
+/--
 info: 'ceres_core.sketch.dmg.line.dma_write_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

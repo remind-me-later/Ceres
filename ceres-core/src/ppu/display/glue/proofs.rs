@@ -692,7 +692,9 @@ fn hblank_in(state: State) {
     ppu.pace.state = state;
     kani::assume(hblank_from(&ppu));
     kani::cover!(true, "a dot between mode 3 and the scan");
-    let (ok, _) = hblank_agrees(ppu, kani::any(), kani::any());
+    let dma = any_seen();
+    kani::cover!(dma.runs, "beside an OAM DMA that runs");
+    let (ok, _) = hblank_agrees(ppu, kani::any(), kani::any(), dma);
     assert!(ok, "the dot leaves another state");
 }
 

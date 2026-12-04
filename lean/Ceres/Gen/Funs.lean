@@ -27166,13 +27166,13 @@ def ppu.display.glue.dma.same_dma
     (a.src = b.src)) && (a.modulo = b.modulo))
 
 /-- [ceres_core::ppu::display::glue::hblank::LINE_H]
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 57:0-57:36 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 62:0-62:36 -/
 @[global_simps, irreducible]
 def ppu.display.glue.hblank.LINE_H : Result Std.I32 :=
   2#i32 * ppu.display.LINE_LENGTH
 
 /-- [ceres_core::ppu::display::glue::hblank::run_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 62:0-76:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 67:0-81:1 -/
 def ppu.display.glue.hblank.run_at (dmg : ppu.Ppu) : Result Std.I32 := do
   if (dmg.pace.cfl < 0#i32) || (dmg.pace.cfl > ppu.display.LINE_LENGTH)
   then ok (-1)#i32
@@ -27504,7 +27504,7 @@ def ppu.display.glue.LONGEST_LINE : Result Std.I32 := do
   i2 + 2#i32
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_line_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 88:0-141:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 93:0-146:1 -/
 def ppu.display.glue.hblank.hblank_line_at
   (dmg : ppu.Ppu) (line : Std.U8) : Result Bool := do
   let b ← ppu.display.glue.scan.scan_frame dmg
@@ -27841,13 +27841,13 @@ def ppu.display.glue.hblank.hblank_line_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 81:0-83:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 86:0-88:1 -/
 def ppu.display.glue.hblank.hblank_at (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ppu.display.glue.hblank.hblank_line_at dmg pc.d.current_line
 
 /-- [ceres_core::ppu::display::glue::hblank::model_start]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 145:0-156:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 150:0-161:1 -/
 def ppu.display.glue.hblank.model_start
   (dmg : ppu.Ppu) : Result ppu.display.objects.relation.CeresSide := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -27863,12 +27863,12 @@ def ppu.display.glue.hblank.model_start
     }
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_from]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 159:0-161:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 164:0-166:1 -/
 def ppu.display.glue.hblank.hblank_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.hblank.hblank_at dmg
 
 /-- [ceres_core::ppu::display::glue::hblank::ends_line]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 165:0-170:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 170:0-175:1 -/
 def ppu.display.glue.hblank.ends_line
   (state : ppu.display.state.State) : Result Bool := do
   match state with
@@ -32608,9 +32608,10 @@ def ppu.display.glue.kept_of
   ok { line := l, byte := i }
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 179:0-201:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 187:0-218:1 -/
 def ppu.display.glue.hblank.hblank_agrees
-  (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
+  (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
+  (dma : ppu.display.glue.dma.DmaSeen) :
   Result (Bool × ppu.Ppu)
   := do
   let (s, lead) ←
@@ -32707,27 +32708,35 @@ def ppu.display.glue.hblank.hblank_agrees
     ppu.display.glue.kept_of { dmg with pace := { dmg.pace with state := s } }
       k
   let ending ← ppu.display.glue.hblank.ends_line s
-  let (dmg1, ints1) ←
-    ppu.display.Ppu.run_display
-      { dmg with pace := { dmg.pace with state := s } } ints
-  let (dmg2, _) ← ppu.display.Ppu.run_display dmg1 ints1
+  let held ←
+    ppu.display.glue.dma.seen_dma
+      { dmg with pace := { dmg.pace with state := s } }
+  let dmg1 ←
+    ppu.display.glue.dma.put_dma
+      { dmg with pace := { dmg.pace with state := s } } dma
+  let (dmg2, ints1) ← ppu.display.Ppu.run_display dmg1 ints
+  let (dmg3, _) ← ppu.display.Ppu.run_display dmg2 ints1
+  let ds ← ppu.display.glue.dma.seen_dma dmg3
+  let left ← ppu.display.glue.dma.same_dma ds dma
+  let dmg4 ← ppu.display.glue.dma.put_dma dmg3 held
   let ok1 ←
     if lead
     then
       do
-      let cs ← ppu.display.glue.hblank.model_start dmg2
-      ppu.display.glue.scan.scan_at dmg2 cs (-3)#i32
-    else ppu.display.glue.hblank.hblank_at dmg2
-  let b ← ppu.display.glue.hblank.ends_line dmg2.pace.state
+      let cs ← ppu.display.glue.hblank.model_start dmg4
+      ppu.display.glue.scan.scan_at dmg4 cs (-3)#i32
+    else ppu.display.glue.hblank.hblank_at dmg4
+  let b ← ppu.display.glue.hblank.ends_line dmg4.pace.state
   let i ← lift (core.convert.num.FromU8Bool.from (ending && (¬ b)))
   let i1 ← was.line.ly + i
   let i2 ← clock + 2#i32
-  let b1 ← ppu.display.glue.ticked dmg2 i2
-  let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg2
+  let b1 ← ppu.display.glue.ticked dmg4 i2
+  let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg4
   let b2 ←
-    ppu.display.glue.keeps dmg2 { was with line := { was.line with ly := i1 } }
+    ppu.display.glue.keeps dmg4 { was with line := { was.line with ly := i1 } }
       k
-  ok (ok1 && ((b1 && (pc1.d.oam_latches.y = pc.d.oam_latches.y)) && b2), dmg2)
+  ok ((ok1 && ((b1 && (pc1.d.oam_latches.y = pc.d.oam_latches.y)) && b2)) &&
+    left, dmg4)
 
 /-- [ceres_core::ppu::display::glue::lcd::dmg_frame]:
     Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 45:0-47:1 -/
