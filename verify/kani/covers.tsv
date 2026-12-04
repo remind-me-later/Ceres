@@ -264,19 +264,19 @@ ppu::display::objects::bisim::netlist_scan_ended	7a60e8f56c8e7768	ppu::display::
 ppu::display::objects::bisim::netlist_scan_ended	7a60e8f56c8e7768	ppu::display::objects::bisim::netlist_scan_ended	the line's last edge	SATISFIED
 ppu::display::objects::bisim::netlist_scan_flags	ed4aaa139fe49d18	ppu::display::objects::bisim::netlist_scan_flags	the line starts	SATISFIED
 ppu::display::objects::bisim::netlist_scan_flags	ed4aaa139fe49d18	ppu::display::objects::bisim::netlist_scan_flags	the stop next	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA ends at the window's last edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA running	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA starts at the window's last edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::relation::ghosts_window_agree	related, no DMA	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::relation::ghosts_window_agree	related, the DMA ending at the last edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::relation::ghosts_window_agree	related, the DMA running	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_dma	90176a8759d5eb22	ppu::display::objects::relation::ghosts_window_agree	related, the DMA starting at the last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA ends at the window's last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA running	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::bisim::netlist_scan_ghosts_dma	the DMA starts at the window's last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::relation::ghosts_window_agree	related, no DMA	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::relation::ghosts_window_agree	related, the DMA ending at the last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::relation::ghosts_window_agree	related, the DMA running	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_dma	a31252f3a2941c65	ppu::display::objects::relation::ghosts_window_agree	related, the DMA starting at the last edge	SATISFIED
 ppu::display::objects::bisim::netlist_scan_ghosts_lead_in_dma	6b7e3e32b9d6ad7f	ppu::display::objects::relation::ghosts_lead_in_agree	a DMA ending at the lead-in's first A edge	SATISFIED
 ppu::display::objects::bisim::netlist_scan_ghosts_lead_in_dma	6b7e3e32b9d6ad7f	ppu::display::objects::relation::ghosts_lead_in_agree	a DMA from the lead-in's first A edge	SATISFIED
 ppu::display::objects::bisim::netlist_scan_ghosts_lead_in_dma	6b7e3e32b9d6ad7f	ppu::display::objects::relation::ghosts_lead_in_agree	the lead-in beside a DMA	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	90400413cd0cf51a	ppu::display::objects::relation::ghosts_tail_agree	a DMA ending at the tail's A edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	90400413cd0cf51a	ppu::display::objects::relation::ghosts_tail_agree	a DMA from the tail's A edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	90400413cd0cf51a	ppu::display::objects::relation::ghosts_tail_agree	the tail beside a DMA	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	96a43640f3215cb7	ppu::display::objects::relation::ghosts_tail_agree	a DMA ending at the tail's A edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	96a43640f3215cb7	ppu::display::objects::relation::ghosts_tail_agree	a DMA from the tail's A edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma	96a43640f3215cb7	ppu::display::objects::relation::ghosts_tail_agree	the tail beside a DMA	SATISFIED
 ppu::display::objects::bisim::netlist_scan_lead_in_dma	a7cc9be17f4b9a42	ppu::display::objects::bisim::netlist_scan_lead_in_dma	a DMA from the lead-in's first A edge	SATISFIED
 ppu::display::objects::bisim::netlist_scan_lead_in_dma	a7cc9be17f4b9a42	ppu::display::objects::bisim::netlist_scan_lead_in_dma	a DMA through the lead-in	SATISFIED
 ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::display::objects::bisim::netlist_scan_selection	ten sprites on the line	SATISFIED

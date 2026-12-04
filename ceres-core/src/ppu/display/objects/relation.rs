@@ -1230,20 +1230,53 @@ pub(crate) const fn ghosts_window_agree(
         kani::cover!(run_lo & !run_hi, "related, the DMA ending at the last edge");
         kani::cover!(!run_lo & !run_hi, "related, no DMA");
     }
-    let (mut net, mut odd, mut xs, mut gx) = (net, odd, xs, gx_net);
-    let mut e = 1;
-    while e <= 4 {
-        let run = if e == 4 { run_hi } else { run_lo };
-        net_edge_dma(&mut net, h + e, line, y, run);
-        let open = scan_oam_inputs_dma(&net, h + e, run).latch_open();
-        let ox = x_of(&oam_x, net.scan.index);
-        gx = ghost_step(gx, net.scan.index, open, run, odd.first, ox);
-        store_edge_dma(&mut xs, &mut odd, &net, h + e, line, ox, run);
-        e += 1;
-    }
-    let mut gc = gx_ceres;
-    let read = j as usize + 1;
-    gc[read] = if run_lo { gc[j as usize] } else { oam_x[read] };
+    let (mut net, mut odd, mut xs) = (net, odd, xs);
+    let mut gx = gx_net;
+    gx = ghost_edge(
+        &mut net,
+        &mut odd,
+        &mut xs,
+        gx,
+        &oam_x,
+        h + 1,
+        line,
+        y,
+        run_lo,
+    );
+    gx = ghost_edge(
+        &mut net,
+        &mut odd,
+        &mut xs,
+        gx,
+        &oam_x,
+        h + 2,
+        line,
+        y,
+        run_lo,
+    );
+    gx = ghost_edge(
+        &mut net,
+        &mut odd,
+        &mut xs,
+        gx,
+        &oam_x,
+        h + 3,
+        line,
+        y,
+        run_lo,
+    );
+    gx = ghost_edge(
+        &mut net,
+        &mut odd,
+        &mut xs,
+        gx,
+        &oam_x,
+        h + 4,
+        line,
+        y,
+        run_hi,
+    );
+    let gc = ceres_ghost_read(gx_ceres, j + 1, run_lo, &oam_x);
     ghosts_alike(&gx, &gc, j + 1)
 }
 
@@ -1374,13 +1407,35 @@ pub(crate) const fn ghosts_tail_agree(
         kani::cover!(run_lo & !run_hi, "a DMA ending at the tail's A edge");
     }
     let y39 = ceres.latches.y;
-    let (mut net, mut odd, mut xs, mut gx) = (net, odd, xs, gx_net);
-    let mut h = 154;
-    while h <= 162 {
-        let run = if h <= 156 { run_lo } else { run_hi };
-        gx = ghost_edge(&mut net, &mut odd, &mut xs, gx, &oam_x, h, line, y39, run);
-        h += 1;
-    }
+    let (mut net, mut odd, mut xs) = (net, odd, xs);
+    let mut gx = gx_net;
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 154, line, y39, run_lo,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 155, line, y39, run_lo,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 156, line, y39, run_lo,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 157, line, y39, run_hi,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 158, line, y39, run_hi,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 159, line, y39, run_hi,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 160, line, y39, run_hi,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 161, line, y39, run_hi,
+    );
+    gx = ghost_edge(
+        &mut net, &mut odd, &mut xs, gx, &oam_x, 162, line, y39, run_hi,
+    );
     ghosts_alike(&gx, &gx_ceres, 39) & store_at_dma(&net, odd, &xs, &gx, 162, run_hi)
 }
 
