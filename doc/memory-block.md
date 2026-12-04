@@ -158,9 +158,22 @@ Instead:
        `GhostOam` (`Sketch/DmgLineInst.lean`): a ghost `ghost_at` keeps,
        OAM's X for each sprite read, from `-3` (`ghost_starts_at`) through
        each dot (`ghost_step`, the model's read taking OAM's X,
-       `cer_model_reads`), and `StartMap` takes it as a premise. Next: the
-       netlist's `store_at` on the ghost, so `StartMap` joins the two
-       through it, then the dots beside a DMA.
+       `cer_model_reads`), and `StartMap` takes it as a premise. The
+       netlist's scan a dot at a time beside a DMA is done
+       (`Ceres/Bisim/ScanDotsDma.lean`, `scan_dot_steps_dma`: a dot's input
+       carries the run, one per dot, and whether ceres's read is hidden).
+       Left, to put the scan in the line beside a DMA:
+       - the netlist's line dot taking the run in the scan (`lineDot` with
+         `net_edge_dma` and `store_edge_dma`; the scan's flags do not
+         depend on the latches, so the outputs to render are the same);
+       - the store on the netlist's ghost (`store_dma_agrees`), and
+         `StartMap` joining it to ceres's ghost;
+       - ceres's dot in the scan beside the DMA `d` (the glue's claims
+         already take any);
+       - tying the two: ceres's read hidden (`dma_hides_object_search` of
+         what the PPU sees, the outline's `seenC`, any today) as the
+         netlist's run of the dot before. That is a new assumption on
+         what the machine sets the PPU to see.
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
