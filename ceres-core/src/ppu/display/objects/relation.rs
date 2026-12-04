@@ -325,6 +325,23 @@ pub(crate) const fn ceres_read_dma(ceres: &mut CeresSide, line: Line, y: u8, hid
     ceres.read += 1;
 }
 
+/// The netlist's window `j` beside an OAM DMA: its run over the window's
+/// first three edges (`run_lo`) and at its last (`run_hi`).
+pub(crate) const fn net_window_dma(
+    net: &mut NetSide,
+    line: Line,
+    j: u8,
+    y: u8,
+    run_lo: bool,
+    run_hi: bool,
+) {
+    let h = 4 * j as i32 - 2;
+    net_edge_dma(net, h, line, y, run_lo);
+    net_edge_dma(net, h + 1, line, y, run_lo);
+    net_edge_dma(net, h + 2, line, y, run_lo);
+    net_edge_dma(net, h + 3, line, y, run_hi);
+}
+
 /// The netlist's window `j` and ceres's read of sprite `j + 1` beside an
 /// OAM DMA: its run over the window's first three edges (`run_lo`) and at
 /// its last (`run_hi`, an A edge in odd windows); ceres's read, at the
@@ -339,11 +356,7 @@ pub(crate) const fn step_dma(
     run_lo: bool,
     run_hi: bool,
 ) {
-    let h = 4 * j as i32 - 2;
-    net_edge_dma(net, h, line, y, run_lo);
-    net_edge_dma(net, h + 1, line, y, run_lo);
-    net_edge_dma(net, h + 2, line, y, run_lo);
-    net_edge_dma(net, h + 3, line, y, run_hi);
+    net_window_dma(net, line, j, y, run_lo, run_hi);
     ceres_read_dma(ceres, line, y, run_lo);
 }
 
@@ -621,14 +634,11 @@ pub(crate) const fn lead_in_dma_agrees(
 }
 
 /// The tail beside an OAM DMA: its run up to `156` (`run_lo`) and from the
-/// A edge `157` on (`run_hi`).
+/// A edge `157` on (`run_hi`): windows 39 and 40, then the edge `162`.
 pub(crate) const fn tail_dma(net: &mut NetSide, line: Line, y39: u8, run_lo: bool, run_hi: bool) {
-    let mut h = 154;
-    while h < 163 {
-        let run = if h < 157 { run_lo } else { run_hi };
-        net_edge_dma(net, h, line, y39, run);
-        h += 1;
-    }
+    net_window_dma(net, line, 39, y39, run_lo, run_hi);
+    net_window_dma(net, line, 40, y39, run_hi, run_hi);
+    net_edge_dma(net, 162, line, y39, run_hi);
 }
 
 /// `tail_agrees` beside an OAM DMA: from a pair related at window 39 as

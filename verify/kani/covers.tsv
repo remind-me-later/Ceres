@@ -269,11 +269,11 @@ ppu::display::objects::bisim::netlist_scan_lead_in_dma	a7cc9be17f4b9a42	ppu::dis
 ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::display::objects::bisim::netlist_scan_selection	ten sprites on the line	SATISFIED
 ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::display::objects::bisim::netlist_scan_selection	the height changes during the scan	SATISFIED
 ppu::display::objects::bisim::netlist_scan_selection	314bf8ece4f5376b	ppu::display::objects::bisim::netlist_scan_selection	three sprites on the line	SATISFIED
-ppu::display::objects::bisim::netlist_scan_step_dma	342a2f8bf147b7cb	ppu::display::objects::bisim::netlist_scan_step_dma	a related pair, the DMA running	SATISFIED
-ppu::display::objects::bisim::netlist_scan_step_dma	342a2f8bf147b7cb	ppu::display::objects::bisim::netlist_scan_step_dma	the DMA ends at the window's last edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_step_dma	342a2f8bf147b7cb	ppu::display::objects::bisim::netlist_scan_step_dma	the DMA starts at the window's last edge	SATISFIED
-ppu::display::objects::bisim::netlist_scan_tail_dma	cf2fb5dd14f28f23	ppu::display::objects::bisim::netlist_scan_tail_dma	a related pair, the DMA running	SATISFIED
-ppu::display::objects::bisim::netlist_scan_tail_dma	cf2fb5dd14f28f23	ppu::display::objects::bisim::netlist_scan_tail_dma	the DMA starts in the tail	SATISFIED
+ppu::display::objects::bisim::netlist_scan_step_dma	b620cbea75cd213b	ppu::display::objects::bisim::netlist_scan_step_dma	a related pair, the DMA running	SATISFIED
+ppu::display::objects::bisim::netlist_scan_step_dma	b620cbea75cd213b	ppu::display::objects::bisim::netlist_scan_step_dma	the DMA ends at the window's last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_step_dma	b620cbea75cd213b	ppu::display::objects::bisim::netlist_scan_step_dma	the DMA starts at the window's last edge	SATISFIED
+ppu::display::objects::bisim::netlist_scan_tail_dma	9fa822129b58daa8	ppu::display::objects::bisim::netlist_scan_tail_dma	a related pair, the DMA running	SATISFIED
+ppu::display::objects::bisim::netlist_scan_tail_dma	9fa822129b58daa8	ppu::display::objects::bisim::netlist_scan_tail_dma	the DMA starts in the tail	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the first save	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge	d0f61a79dd2184b2	ppu::display::objects::bisim::netlist_store_edge	the scan	SATISFIED
 ppu::display::objects::bisim::netlist_store_edge_dma	7079140a009c6f04	ppu::display::objects::bisim::netlist_store_edge_dma	the DMA's start	SATISFIED

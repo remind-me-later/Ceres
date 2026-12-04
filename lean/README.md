@@ -102,6 +102,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   to a copy of OAM's (`ScanRelY`: each window's Y the one OAM holds for
   its sprite, `yAt`, `Ceres/Bisim/OamYs.lean`), it does not arise
   (`scan_dot_pinned`, `scan_starts_pinned`).
+- `Ceres/Bisim/ScanDotsDma.lean`: the same beside an OAM DMA, from Kani's
+  claims of the scan beside one (`netlist_scan_step_dma`,
+  `netlist_scan_lead_in_dma`, `netlist_scan_tail_dma`): a dot's input
+  carries the DMA's run, one for both edges (it changes at A edges only, a
+  dot's first), and whether ceres's read is hidden (`netScanD`,
+  `cerScanD`); the boundary's relation is `related_dma`, with the run into
+  the window. `scan_dot_steps_dma` is the dot as a block; the known
+  difference (`ScanDotKD`) adds a run changing off an A edge and a read
+  hidden other than by the run of the dot before (`mapping-scan-dma-order`).
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and

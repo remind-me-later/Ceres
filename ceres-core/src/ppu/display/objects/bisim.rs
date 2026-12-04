@@ -467,6 +467,7 @@ fn netlist_scan_step() {
 // @assumes mapping-dma-step-at-a
 // @assumes dma-runs-is-netlist-run
 // @assumes cpu-does-not-address-oam
+// @discharges scan-step-dma-agrees
 #[kani::proof]
 #[kani::unwind(11)]
 fn netlist_scan_step_dma() {
@@ -545,6 +546,7 @@ fn netlist_scan_tail() {
 // @assumes dma-runs-is-netlist-run
 // @assumes cpu-does-not-address-oam
 // @assumes scan-latches-equal-at-start
+// @discharges scan-lead-in-dma-agrees
 #[kani::proof]
 #[kani::unwind(11)]
 fn netlist_scan_lead_in_dma() {
@@ -569,6 +571,7 @@ fn netlist_scan_lead_in_dma() {
 // @assumes transcription-oam-latches
 // @assumes mapping-half-dot
 // @assumes dma-runs-is-netlist-run
+// @discharges scan-tail-dma-agrees
 #[kani::proof]
 #[kani::unwind(11)]
 fn netlist_scan_tail_dma() {
