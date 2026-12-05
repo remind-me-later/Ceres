@@ -173,11 +173,14 @@ Instead:
          (`ghosts_lead_in_agree`, `ghosts_window_agree`,
          `ghosts_tail_agree`; the lead-in takes
          `scan-x-latches-equal-at-start`, open), and Lean reads the check
-         (`Ceres/Bisim/Ghosts.lean`, `ghosts_alike_iff`). Left: carrying
-         both ghosts through the scan's dots, the windows straddling them
-         as `ScanDotsDma.lean`'s anchors do (`AnchorD`, `Mid1D`,
-         `Mid3D`), with the store's state (`lineStoreD`'s) beside the
-         scan's;
+         (`Ceres/Bisim/Ghosts.lean`, `ghosts_alike_iff`). Lean carries
+         both ghosts through the scan's dots with the store
+         (`Ceres/Bisim/ScanGhostsDma.lean`, `scan_ghost_steps_dma`): at
+         the scan's end they are alike on all 40 sprites (`GEnd`). Left:
+         `StartMap` beside the DMA taking the store's ghost for OAM's X,
+         and ceres's ghost (`cerGD`, the model's) tied to the glue's
+         (`ghost_dot`, which reads `c.read`; `related_dma_read` gives it
+         at the windows' reads);
        - ceres's dot in the scan beside the DMA `d` (the glue's claims
          already take any);
        - tying the two. What the machine sets the PPU to see is modelled

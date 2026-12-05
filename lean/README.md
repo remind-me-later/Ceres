@@ -122,6 +122,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`ghosts_window_agree`, `ghosts_lead_in_agree`, `ghosts_tail_agree`):
   `ghosts_alike_iff`, alike entry by entry on the sprites read
   (`GhostsAlike`).
+- `Ceres/Bisim/ScanGhostsDma.lean`: the scan beside the DMA with the
+  store and both ghosts, a dot at a time (`scan_ghost_steps_dma`). Both
+  sides' store edges run one track (`gEdge`: the scan's flip-flops, OAM's
+  odd latches, the ghost; the claims' slots' X do not reach it), on which
+  the three ghost claims are stated (`ghosts_window`, `ghosts_lead_in`,
+  `ghosts_tail`). The pairs between dots (`GRel`) keep the lead-in's
+  start (`GLead`) or a window's anchor (`AnchorG`, `GWin`) with the
+  ghosts alike on the sprites read; at the scan's end they are alike on
+  all 40 (`GEnd`).
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and
