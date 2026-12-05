@@ -784,4 +784,66 @@ theorem lineDotD_run_idle (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
   · dsimp only
     exact endLine_latches (X := { n with side := n2p, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2p }) (Y := { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }) rfl rfl rfl pe2s pe2c (pe2l.trans pe2d.symm) rfl rfl rfl rfl
 
+/-- The DMA edge's scan is the scan's edge on the latches' `second`. -/
+theorem net_edge_dma_scan_at {net : NetSide} {h : I32} {line : Line} {y : U8} {r : Bool}
+    {n1 : NetSide} (h1 : net_edge_dma net h line y r = ok n1) :
+    scan_edge_at net.scan h line net.latches.second = ok n1.scan := by
+  unfold net_edge_dma at h1
+  unfold scan_edge_at
+  obtain ⟨i, hi, h1⟩ := bind_eq_ok h1
+  obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
+  obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
+  obtain ⟨ns, hns, h1⟩ := bind_eq_ok h1
+  obtain ⟨i2, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨b3, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨b4, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨nol, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨o, -, h1⟩ := bind_eq_ok h1
+  have hsc : n1.scan = ns := by
+    cases o with
+    | none =>
+      dsimp only at h1
+      rw [Result.ok.injEq] at h1
+      subst h1
+      rfl
+    | some slot =>
+      dsimp only at h1
+      obtain ⟨i3, -, h1⟩ := bind_eq_ok h1
+      obtain ⟨a, -, h1⟩ := bind_eq_ok h1
+      rw [Result.ok.injEq] at h1
+      subst h1
+      rfl
+  simp only [hi, hi1, hb, hb1, hb2, bind_ok]
+  rw [hns, hsc]
+
+/-- Where the scan is ended and stays so (`EndedAt`, to the line's end),
+it is ended at a dot's two edges, whatever the latches and run. -/
+theorem notScanning_ended (k : ceres_core.rest.KaniScanEnded) {n : NetLine}
+    (he : scan_ended n.side.scan = ok true) (hlo : ceres_core.rest.EndedAt n.line n.h)
+    (hhi : n.h.val ≤ 903) : NotScanning n := by
+  refine ⟨he, fun l r n1 h1 => ?_⟩
+  have e1 := net_edge_dma_scan_at h1
+  dsimp only at e1
+  obtain ⟨s1, -, hs1, hend1, -⟩ := ceres_core.rest.ended_edge k l.second he hlo (by omega)
+    (⟨0#u8, 0#u8, false, false, false, 0#u16, 0#u8⟩ :
+      ceres_core.ppu.display.background.relation.rest.Free)
+  have hs : s1 = n1.scan := Result.ok_injective (hs1.symm.trans e1)
+  rw [hs] at hend1
+  refine ⟨hend1, fun a l' n2 ha h2 => ?_⟩
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simp at this
+    omega
+  have hlo' : ceres_core.rest.EndedAt n.line a := ceres_core.rest.EndedAt.succ hlo hav
+  have e2 := net_edge_dma_scan_at h2
+  dsimp only at e2
+  obtain ⟨s2, -, hs2, hend2, -⟩ := ceres_core.rest.ended_edge k l'.second hend1 hlo' (by omega)
+    (⟨0#u8, 0#u8, false, false, false, 0#u16, 0#u8⟩ :
+      ceres_core.ppu.display.background.relation.rest.Free)
+  have hs' : s2 = n2.scan := Result.ok_injective (hs2.symm.trans e2)
+  rw [hs'] at hend2
+  exact hend2
+
 end ceres_core.linedot
