@@ -697,7 +697,7 @@ def scxAt (s : U8) (a : Ahead) (d : Fin 4) : U8 := if d = 3 then a.scx.getD s el
 
 /-- The line's M-cycle as the netlist's line takes the access. -/
 def mcN (x : LineAcc) (a : Ahead) (s : U8) : McIn :=
-  ⟨x.dma, x.write, a.lcd, fun d => ((0#u8, 0#u8), (x.free d, scxAt s a d))⟩
+  ⟨x.dma, x.write, a.lcd, fun d => ((quietBus, quietBus), (x.free d, scxAt s a d))⟩
 
 /-- The netlist's line's M-cycle, with the mixer's SCX beside it: whether
 mode 3 ended in each dot, and the byte the CPU's OAM read takes. -/

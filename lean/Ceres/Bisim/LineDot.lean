@@ -335,18 +335,31 @@ structure NetLine where
   oamY : Std.Array U8 40#usize
   oamT : Std.Array U8 40#usize
   oamA : Std.Array U8 40#usize
+  /-- The store's index lines (`index_lines`), and whether the CPU was on
+  FExx with its read strobe high after the edge before (`line_latches`). -/
+  index : U8
+  reading : Bool
 
 /-- The Ys OAM gives the line's dot from `n.h`: its two edges', the line's
 own. -/
 def ysOf (n : NetLine) : U8 × U8 := 
   (ceres_core.oam_ys.yAt n.oamY n.h.val, ceres_core.oam_ys.yAt n.oamY (n.h.val + 1))
 
-/-- The line's dot's input: a slot no proof reads (the Ys OAM gives the
-scan are the line's own now, `ysOf`; the CPU's OAM write is an input beside
-it, `Sketch/DmgOam.lean`'s `WIn`), the inputs render takes that the scan
-does not drive, and the mixer's SCX (ceres's, which the netlist's dot does
-not read). -/
-abbrev LineIn := (U8 × U8) × ((Free × Free) × U8)
+/-- The line's dot's input: what OAM's latches take in from the CPU and the
+DMA at its two edges besides the CPU's address and the DMA's run
+(`OamBus`, read by `line_latches` only: the Ys OAM gives the scan are the
+line's own, `ysOf`; the CPU's OAM write is an input beside it,
+`Sketch/DmgOam.lean`'s `WIn`), the inputs render takes that the scan does
+not drive, and the mixer's SCX (ceres's, which the netlist's dot does not
+read). -/
+abbrev LineIn := (ppu.display.objects.relation.OamBus × ppu.display.objects.relation.OamBus) ×
+  ((Free × Free) × U8)
+
+/-- OAM's bus with neither the CPU's read nor the DMA's source on it (what
+the line took before `line_latches`; `Sketch/DmgOamRead.lean`'s `mcN` gives
+it until the M-cycle's read and DMA reach the line's edges). -/
+def quietBus : ppu.display.objects.relation.OamBus :=
+  { rd := false, clk_t4 := false, dma_index := 0#u8, source := none }
 
 /-- The next line's LY: one more, back to 0 after line 153. -/
 def nextLy (ly : U8) : U8 := if ly.val < 153 then ⟨BitVec.ofNat _ (ly.val + 1)⟩ else 0#u8
