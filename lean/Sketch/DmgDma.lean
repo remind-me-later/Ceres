@@ -1581,6 +1581,133 @@ theorem latched_mid (kFl : ceres_core.rest.KaniScanFlags)
   obtain ⟨ix, rd, hL⟩ := lineDotDL_scanning2 n i false hs hn'
   exact ⟨_, hL, rl_index ix rd hr⟩
 
+/-! ### The scan's last dots with OAM's latches settled -/
+
+section scan_tail
+open ppu.display.objects.relation
+
+/-- `pipe_at` at an edge position from `-6` to `162` leaves the fetch's flags
+off: outside mode 3 up to `153`, at the sprite's rest (`SPRITE_DONE`, 5) after. -/
+theorem fetch_off_of_pipe (p : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
+    (hb1 : -6 ≤ h.val) (hb2 : h.val ≤ 162)
+    (hp : ceres_core.ppu.display.background.relation.rest.pipe_at p h = ok true) :
+    fetch_read p = ok false ∧ fetch_hold p = ok false := by
+  unfold ceres_core.ppu.display.background.relation.rest.pipe_at at hp
+  have hc : ¬ (h <= (-7)#i32) := by scalar_tac
+  by_cases hA : h ≤ 153#i32
+  · simp only [hc, hA, ↓reduceIte] at hp
+    obtain ⟨b, hb, hp⟩ := bind_eq_ok hp
+    obtain ⟨b1, -, hp⟩ := bind_eq_ok hp
+    obtain ⟨b2, -, hp⟩ := bind_eq_ok hp
+    obtain ⟨i, -, hp⟩ := bind_eq_ok hp
+    simp only [Result.ok.injEq] at hp
+    have hb3 : b = true := by cases b <;> simp_all
+    subst hb3
+    unfold ceres_core.ppu.display.background.relation.rest.out_of_mode3 at hb
+    simp only [Result.ok.injEq] at hb
+    have hm : p.mode3 = false := by
+      simp only [Bool.and_eq_true] at hb
+      simp at hb
+      exact hb.1
+    unfold fetch_read fetch_hold
+    simp only [lift, bind_ok]
+    simp [hm]
+  · simp only [hc, hA, ↓reduceIte] at hp
+    obtain ⟨b, -, hp⟩ := bind_eq_ok hp
+    obtain ⟨b1, -, hp⟩ := bind_eq_ok hp
+    obtain ⟨i, -, hp⟩ := bind_eq_ok hp
+    obtain ⟨b2, -, hp⟩ := bind_eq_ok hp
+    simp only [Result.ok.injEq] at hp
+    have hs : p.sprite.step = 5#u8 := by
+      simp only [ceres_core.ppu.display.background.relation.SPRITE_DONE, Bool.and_eq_true,
+        decide_eq_true_eq] at hp
+      tauto
+    have h56 : p.sprite.step &&& 6#u8 = 4#u8 := by rw [hs]; rfl
+    unfold fetch_read fetch_hold
+    simp only [lift, bind_ok, h56]
+    simp
+
+/-- The scan's last dots (`153` to `161`: the scan stops, mode 3's
+pipeline starts with its sprite fetch at rest), the CPU off FExx, with
+OAM's latches settled (the DMA off): the dot is the plain one but for the
+index lines, and the pair stays related. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
+    (hlo : 153 ≤ n.h.val) (hhi : n.h.val ≤ 161) (hr0 : RL .scan n c)
+    (hf1 : i.2.1.1.addr.val / 256 ≠ 254) (hf2 : i.2.1.2.addr.val / 256 ≠ 254)
+    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+  obtain ⟨-, ⟨hfl0, hly⟩, hpa0, hst0, -⟩ := hr0
+  have hfl : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧ flags_at n.side.scan hp = ok true := hfl0
+  have hpa : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧
+      ceres_core.ppu.display.background.relation.rest.pipe_at n.pipe hp = ok true := hpa0
+  have hst : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧
+      store_at n.side n.odd n.pipe.xs n.oamX hp = ok true := hst0
+  obtain ⟨hp0, hpv, hpf⟩ := hfl
+  obtain ⟨hq, hqv, hpp⟩ := hpa
+  obtain ⟨hw, hwv, hps⟩ := hst
+  have eqq : hq = hp0 := IScalar.eq_of_val_eq (by omega)
+  have eqw : hw = hp0 := IScalar.eq_of_val_eq (by omega)
+  rw [eqq] at hpp
+  rw [eqw] at hps
+  -- the first edge (at `n.h`) and the store's, from the scan's state at `n.h - 1`
+  obtain ⟨h1, n1, e1, p1, x1, r1, hh1, hn1, he1, hp1, hx1, hr1, -, hfa1, hpa1, hsa1, -⟩ :=
+    ceres_core.rest.store_line_edge kFl kRest kX kS n.oamX (ysOf n).1 i.2.1.1 (by omega)
+      (by omega) hly hpf hpp hps
+  have hv1 : h1.val = n.h.val := by
+    have := ceres_core.rest.add_val hh1 (by scalar_tac) (by scalar_tac)
+    simp at this
+    omega
+  have hs1' : h1 = n.h := IScalar.eq_of_val_eq hv1
+  subst hs1'
+  -- the second edge (at `n.h + 1`)
+  obtain ⟨a, n2, e2, p2, x2, r2, ha, hn2, he2, hp2, hx2, hr2, -, hfa2, hpa2, hsa2, -⟩ :=
+    ceres_core.rest.store_line_edge (p := { p1 with xs := r1.1 }) kFl kRest kX kS n.oamX
+      (ysOf n).2 i.2.1.2 (by omega) (by omega) hly hfa1 hpa1 hsa1
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.rest.add_val ha (by scalar_tac) (by scalar_tac)
+    simpa using this
+  have hq' : QuietAt n i := by
+    unfold QuietAt
+    refine ⟨hf1, hf2, ?_⟩
+    intro n1' e1' p1' hn1' he1' hp1'
+    rw [net_edge_dma_off n.side n.h n.line (ysOf n).1 (by omega), hn1] at hn1'
+    obtain rfl := Result.ok_injective hn1'
+    rw [he1] at he1'
+    obtain rfl := Result.ok_injective he1'
+    rw [hp1] at hp1'
+    obtain rfl := Result.ok_injective hp1'
+    have hf := fetch_off_of_pipe _ _ (by omega) (by omega) hpa1
+    rw [fetch_read_xs, fetch_hold_xs] at hf
+    refine ⟨hf.1, hf.2, ?_⟩
+    intro x1' r1' a' n2' e2' p2' hx hr ha' hn2' he2' hp2'
+    rw [hx1] at hx
+    obtain rfl := Result.ok_injective hx
+    rw [store_edge_dma_off p1.xs n.odd n1 n.h n.line x1 (by omega), hr1] at hr
+    obtain rfl := Result.ok_injective hr
+    rw [ha] at ha'
+    obtain rfl := Result.ok_injective ha'
+    rw [net_edge_dma_off n1 a n.line (ysOf n).2 (by omega), hn2] at hn2'
+    obtain rfl := Result.ok_injective hn2'
+    rw [he2] at he2'
+    obtain rfl := Result.ok_injective he2'
+    rw [hp2] at hp2'
+    obtain rfl := Result.ok_injective hp2'
+    have hf2' := fetch_off_of_pipe _ a (by omega) (by omega) hpa2
+    rw [fetch_read_xs, fetch_hold_xs] at hf2'
+    exact hf2'
+  have hd : lineDotD n i false = ok (o, n') := by
+    rw [lineDotD_off n i (by omega)]
+    exact hn
+  obtain ⟨ix, hL⟩ := lineDotDL_quietAt n i (by omega) hq' hd
+  exact ⟨{ n' with index := ix, reading := false }, hL, rl_index ix false hr⟩
+
+end scan_tail
+
 /-! ### Line 0's first line with OAM's latches settled -/
 
 section first_line
