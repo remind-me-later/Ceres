@@ -600,4 +600,98 @@ theorem gmid1_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : Kani
     Or.inr (Or.inr ⟨j, y, lo, by simp only; omega, ?_, hsa'⟩)⟩
   exact gWin_next hw hh hav he1 he2
 
+/-- A window's last dot with both ghosts, from window 2 to 38: its last
+edge, ceres's read of the next sprite hidden by the window's run, the next
+window's first edge; Kani's ghost claim leaves the ghosts alike on the
+sprites read, anchoring the next window. -/
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-ghosts-dma-agree
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem gmid3_window_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma)
+    (kG : KaniGhostsWindow) (k : KaniScanFlags) (kRest : KaniRestScan) (kX : KaniScanKeepsXs)
+    (kS : KaniStoreEdgeDma) {line oamX} {s : NetG} {t : CerG} {j y lo}
+    (hst : s.1.1.1.2 = t.1.2) (hly : line.ly < 144#u8) (hfl : FlagsAt s.1.1.1)
+    (hpa : PipeAt (s.1.1.2, s.1.1.1.2)) (hh : s.1.1.1.2.val = 4 * (j.val : Int) + 1)
+    (hj38 : j.val ≤ 38) (hw : GWin line oamX j 3 (trk s) t.1.1 t.2 y lo)
+    (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (y2 : U8) (r : Bool)
+    (hrun : lo = r ∨ j.val % 2 = 1) (hf : 38 ≤ j.val → y2 = tailY t.1.1 y lo) (f : Free × Free) :
+    ∃ s' t', lineStoreD line oamX s ((y, y2, r, lo), f) = ok ((), s') ∧
+      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧ GRel line oamX s' t' := by
+  obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
+  obtain ⟨⟨c, h'⟩, gc⟩ := t
+  simp only at hst hh hw hsa hfl hpa hf
+  subst hst
+  have hj := gWin_range hw
+  obtain ⟨n', c'', b, hn, hc, hb, -⟩ := mid3_dot_dma kStep kTail (gWin_mid3 hw) hh y2 r hrun hf
+  rcases hw with ⟨-, n0, o0, g0, h0, h1, h2, ⟨⟨xs0, hm, hmv, hs0⟩, ha, hr⟩, hv0, hv1, hv2, hq⟩ |
+      ⟨rfl, -⟩
+  swap
+  · simp at hj38
+  have hr : related_dma n0 c line j lo = ok true := by
+    rcases hr with ⟨-, -, hr⟩ | ⟨rfl, -⟩
+    · exact hr
+    · simp at hj38
+  obtain ⟨n4, c', hw4, hc', hr'⟩ := window_ok_dma kStep y r hr hj.1 hj38 hrun
+  have hrd : reads h = true := by simp [reads, hh]; omega
+  have e'' : c'' = c' := by
+    rw [cerScanD_eq line c h b _ (by omega) (by omega), hrd] at hc
+    simp only [↓reduceIte, hc', bind_ok, Result.ok.injEq, Prod.mk.injEq] at hc
+    exact hc.2.1.symm
+  rw [e''] at hc
+  have hrb : lo = r ∨ (h.val + 3) % 8 = 0 := by
+    rcases hrun with e | e
+    · exact Or.inl e
+    · right; omega
+  obtain ⟨p', o', g', hL, hfl', hpa', hsa', -, q1, he1, ⟨xs1, hs1⟩, a, hav, he2⟩ :=
+    line_store_dot_dma (oamX := oamX) (f := f) k kRest kX kS hfl hpa hsa hrb hly
+      (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
+  simp only at he1 hs1 he2
+  replace hav : a.val = h.val + 1 := hav
+  have hq4 : gChain line oamX (n0, o0, g0) [(h0, y, lo), (h1, y, lo), (h2, y, lo), (h, y, r)] =
+      ok q1 := by
+    have : [(h0, y, lo), (h1, y, lo), (h2, y, lo), (h, y, r)] =
+        winEdges h0 h1 h2 y lo 3 ++ [(h, y, r)] := rfl
+    rw [this, gChain_append, hq, bind_ok]
+    simp [trk, gChain, he1]
+  obtain ⟨j1, gc', hj1, hgc, hal⟩ := ghosts_window kG hj.1 hj38 hrun hr hmv hs0 ha
+    (by omega) (by omega) (by omega) (by omega) hq4
+  have hj1v : j1.val = j.val + 1 := by
+    have := U8.add_spec (x := j) (y := 1#u8) (by scalar_tac)
+    rw [hj1] at this
+    simpa using this
+  have hread : c.read = j1 := by
+    rw [related_dma_read hr]
+    apply UScalar.eq_of_val_eq
+    rw [core.num.U8.wrapping_add_val_eq, hj1v]
+    simp only [show (1#u8 : U8).val = 1 from rfl]
+    exact Nat.mod_eq_of_lt (by simp [U8.size, U8.numBits]; omega)
+  have hn4 : n4 = q1.1 := by
+    have h4 := gChain_net hq4
+    rw [netChain_window (j := j) (by omega) hv0 (by omega) (by omega) (by omega), hw4,
+      Result.ok.injEq] at h4
+    exact h4
+  subst hn4
+  have hr1 := hr' j1 hj1v
+  have hc1 : cerGD line oamX ((c, h), gc) (y, y2, r, lo) = ok ((), ((c', b), gc')) := by
+    rw [cerGD_eq hc, hrd]
+    simp [hread, hgc]
+  obtain ⟨b1, hb1⟩ := i32_next a 1 (by constructor <;> omega) (by omega)
+  obtain ⟨b2, hb2⟩ := i32_next a 2 (by constructor <;> omega) (by omega)
+  refine ⟨_, _, hL, hc1, rfl, hly, hfl', hpa',
+    Or.inr (Or.inl ⟨j1, y2, r, by simp only; omega, Or.inl ⟨by omega, q1.1, q1.2.1, q1.2.2, a,
+      b1, b2, ⟨⟨xs1, h, by omega, hs1⟩, by rw [hj1v]; exact hal, ?_⟩, by omega, by omega,
+      by omega, ?_⟩, hsa'⟩)⟩
+  · by_cases h37 : j.val ≤ 37
+    · exact Or.inl ⟨by omega, by omega, hr1⟩
+    · have e39 : j1 = 39#u8 := UScalar.eq_of_val_eq (by simp; omega)
+      subst e39
+      refine Or.inr ⟨rfl, hr1, ?_⟩
+      rw [hf (by omega), read_dma_latches hc']
+      rfl
+  · simp [winEdges, gChain, he2, trk]
+
 end ceres_core.rest
