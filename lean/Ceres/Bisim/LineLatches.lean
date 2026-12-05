@@ -492,4 +492,172 @@ theorem lineDotDL_idle (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 9
 
 end idle
 
+/-! ### A quiet dot: `lineDotDL` is `lineDotD`
+
+With the CPU off FExx, no read of it pending and no sprite fetch, OAM's
+latches settle as the scan's and the store's edges leave them: the dot is
+`lineDotD`'s but for the index lines (`lineDotDL_quiet`). -/
+
+/-- A dot OAM's latches take quietly: the CPU's address off FExx at both
+edges, its read not pending from the dot before, and the pipeline out of
+mode 3 after both edges (no sprite fetch). -/
+def QuietDot (n : NetLine) (i : LineIn) : Prop :=
+  i.2.1.1.addr.val / 256 ≠ 254 ∧ i.2.1.2.addr.val / 256 ≠ 254 ∧ n.reading = false ∧
+  ∀ e p, NetPipeline.edge n.pipe e = ok p → p.mode3 = false ∧
+    ∀ (xs : Std.Array U8 10#usize) e' p', NetPipeline.edge { p with xs := xs } e' = ok p' →
+      p'.mode3 = false
+
+/-- OAM's latches with the scan not scanning and no fetch: `settle` closes them
+as `closedAt` (precharged where `run` is off or the DMA's clock is up). -/
+theorem lq_settle_closed (l : ceres_netlist.oam.NetOamLatches) (inp : ceres_netlist.oam.OamInputs)
+    (y : U8) (hs : inp.scanning = false) (hf : inp.fetch_read = false)
+    (hh : inp.fetch_hold = false) :
+    ceres_netlist.oam.NetOamLatches.settle l inp y = ok (closedAt l inp.run inp.dma_phi) := by
+  unfold ceres_netlist.oam.NetOamLatches.settle ceres_netlist.oam.OamInputs.latch_open
+    ceres_netlist.oam.OamInputs.mode2 ceres_netlist.oam.OamInputs.precharge
+  simp [ceres_netlist.oam.OamInputs.mode2, hs, hf, hh, closedAt, bind_ok]
+  split <;> simp_all
+
+/-- An edge beside the DMA that ends not scanning closes OAM's Y latches as `closedAt`. -/
+theorem lq_net_closed {S D : NetSide} {h : I32} {line : Line} {y : U8} {r phi : Bool}
+    (hphi : dma_phi h = ok phi) (hd : net_edge_dma S h line y r = ok D)
+    (hs : D.scan.scanning = false) : D.latches = closedAt S.latches r phi := by
+  unfold net_edge_dma at hd
+  obtain ⟨i, hi, hd⟩ := bind_eq_ok hd
+  obtain ⟨i1, hi1, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hb, hd⟩ := bind_eq_ok hd
+  obtain ⟨b1, hb1, hd⟩ := bind_eq_ok hd
+  obtain ⟨b2, hb2, hd⟩ := bind_eq_ok hd
+  obtain ⟨ns, hns, hd⟩ := bind_eq_ok hd
+  obtain ⟨i2, hi2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b3, hb3, hd⟩ := bind_eq_ok hd
+  obtain ⟨b4, hb4, hd⟩ := bind_eq_ok hd
+  obtain ⟨nol, hnol, hd⟩ := bind_eq_ok hd
+  obtain ⟨o, ho, hT⟩ := bind_eq_ok hd
+  obtain ⟨hsc', hlat⟩ := save_tail3 hT
+  have e3 : b3 = phi := Result.ok_injective (hb3.symm.trans hphi)
+  subst e3
+  rw [hsc'] at hs
+  have e := lq_settle_closed S.latches
+    { scanning := ns.scanning, run := r, dma_phi := b3, wuvu := b1, wosu := b4,
+      fetch_read := false, fetch_hold := false } y hs rfl rfl
+  rw [e, Result.ok.injEq] at hnol
+  exact hlat.trans hnol.symm
+
+/-- A store's edge beside the DMA that ends not scanning closes OAM's odd latches. -/
+theorem lq_store_closed {xs : Array U8 10#usize} {odd : ceres_netlist.oam.NetOamLatches}
+    {net : NetSide} {h : I32} {line : Line} {x : U8} {r phi : Bool}
+    {res : (Array U8 10#usize) × ceres_netlist.oam.NetOamLatches}
+    (hphi : dma_phi h = ok phi) (hs : net.scan.scanning = false)
+    (hd : store_edge_dma xs odd net h line x r = ok res) : res.2 = closedAt odd r phi := by
+  have h1 := store_edge_dma_odd hd
+  obtain ⟨oi, hoi, h2⟩ := bind_eq_ok h1
+  unfold scan_oam_inputs_dma at hoi
+  obtain ⟨b, hb, hoi⟩ := bind_eq_ok hoi
+  obtain ⟨b1, hb1, hoi⟩ := bind_eq_ok hoi
+  obtain ⟨b2, hb2, hoi⟩ := bind_eq_ok hoi
+  simp only [Result.ok.injEq] at hoi
+  subst hoi
+  have e3 : b = phi := Result.ok_injective (hb.symm.trans hphi)
+  have e := lq_settle_closed odd
+    { scanning := net.scan.scanning, run := r, dma_phi := b, wuvu := b1, wosu := b2,
+      fetch_read := false, fetch_hold := false } x hs rfl rfl
+  rw [e, Result.ok.injEq, e3] at h2
+  exact h2.symm
+
+/-- `line_latches` on a dot outside the scan (or with the scan running on the
+line's own state) leaves the net and the odd latches, and reads nothing off
+FExx. -/
+theorem lq_line_latches (net : NetSide) (odd eb ob : ceres_netlist.oam.NetOamLatches)
+    (reading : Bool) (p : NetPipeline) (ix : U8) (h : I32) (addr : U16) (r phi : Bool)
+    (bus : OamBus) (oam : OamArrays) (hphi : dma_phi h = ok phi)
+    (hfx : addr.val / 256 ≠ 254) (hm : p.mode3 = false)
+    (hg : reading = false ∨ r = false ∨ bus.source = none)
+    (hd : net.scan.scanning = true ∨ (net.scan.scanning = false ∧
+      net.latches = closedAt eb r phi ∧ odd = closedAt ob r phi)) :
+    line_latches net odd eb ob reading p ix h addr r bus oam = ok (false, net, odd) := by
+  rcases hd with h1 | ⟨hs, he, ho⟩
+  · obtain ⟨i, hi, hiv⟩ := shr8_ok addr
+    have hi' : i ≠ 254#u16 := by
+      intro e
+      apply hfx
+      rw [← hiv, e]
+      rfl
+    unfold line_latches
+    rw [hi]
+    simp [h1, hi']
+  · exact line_latches_quiet net odd eb ob reading p ix h addr r bus oam phi hphi hs hm hfx hg he ho
+
+theorem endLine_index_read (X : NetLine) (ix : U8) (rd : Bool) :
+    endLine { X with index := ix, reading := rd } = { endLine X with index := ix, reading := rd } := by
+  unfold endLine
+  split <;> rfl
+
+/-- A quiet dot with OAM's latches settled (`lineDotDL`) is `lineDotD`'s,
+but for the store's index lines and the CPU's read (none). -/
+theorem lineDotDL_quiet (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 9000)
+    (hq : QuietDot n i) {o m} (hd : lineDotD n i r = ok (o, m)) :
+    ∃ ix, lineDotDL n i r = ok (o, { m with index := ix, reading := false }) := by
+  unfold QuietDot at hq
+  obtain ⟨hf1, hf2, hrd, hpipe⟩ := hq
+  have hh10 : n.h.val ≤ 10000 := by omega
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2', hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  have ha10 : a.val ≤ 10000 := by omega
+  obtain ⟨phi1, hphi1⟩ := dma_phi_ok n.h hh10
+  obtain ⟨phi2, hphi2⟩ := dma_phi_ok a ha10
+  have hpm1 : p1.mode3 = false := (hpipe _ _ hp1).1
+  have hpm2 : p2.mode3 = false := (hpipe _ _ hp1).2 _ _ _ hp2
+  -- the first edge: its line_latches leave the net and the odd latches
+  have hd1 : n1.scan.scanning = true ∨ (n1.scan.scanning = false ∧
+      n1.latches = closedAt n.side.latches r phi1 ∧ r1.2 = closedAt n.odd r phi1) := by
+    by_cases hsc : n1.scan.scanning = true
+    · exact Or.inl hsc
+    · have hs : n1.scan.scanning = false := by simpa using hsc
+      exact Or.inr ⟨hs, lq_net_closed hphi1 hn1 hs, lq_store_closed hphi1 hs hr1⟩
+  have hq1 : line_latches n1 r1.2 n.side.latches n.odd n.reading ({ p1 with xs := r1.1 })
+      n.index n.h i.2.1.1.addr r i.1.1 (arraysOf n) = ok (false, n1, r1.2) :=
+    lq_line_latches n1 r1.2 n.side.latches n.odd n.reading ({ p1 with xs := r1.1 }) n.index
+      n.h i.2.1.1.addr r phi1 i.1.1 (arraysOf n) hphi1 hf1 hpm1 (Or.inl hrd) hd1
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index { p1 with xs := r1.1 } n1
+  -- the second edge
+  have hd2 : n2.scan.scanning = true ∨ (n2.scan.scanning = false ∧
+      n2.latches = closedAt n1.latches r phi2 ∧ r2.2 = closedAt r1.2 r phi2) := by
+    by_cases hsc : n2.scan.scanning = true
+    · exact Or.inl hsc
+    · have hs : n2.scan.scanning = false := by simpa using hsc
+      exact Or.inr ⟨hs, lq_net_closed hphi2 hn2 hs, lq_store_closed hphi2 hs hr2⟩
+  have hq2 : line_latches n2 r2.2 n1.latches r1.2 false ({ p2 with xs := r2.1 }) ix1 a
+      i.2.1.2.addr r i.1.2 (arraysOf n) = ok (false, n2, r2.2) :=
+    lq_line_latches n2 r2.2 n1.latches r1.2 false ({ p2 with xs := r2.1 }) ix1 a
+      i.2.1.2.addr r phi2 i.1.2 (arraysOf n) hphi2 hf2 hpm2 (Or.inl rfl) hd2
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 { p2 with xs := r2.1 } n2
+  have hL : lineDotDL n i r = ok (p1.mode3 && !s1 && s2, endLine { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2, index := ix2, reading := false }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hn2, he2, hp2, hs2', hx2, hr2, hq2,
+      hix2, hbb, bind_ok]
+  refine ⟨ix2, ?_⟩
+  rw [hL]
+  exact congrArg (fun m' => (ok (p1.mode3 && !s1 && s2, m') : Result (Bool × NetLine)))
+    (endLine_index_read { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 } ix2 false)
+
 end ceres_core.linedot
