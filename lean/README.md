@@ -553,7 +553,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   OAM or the LCD's switch.
 - `Sketch/DmgScanDma.lean`: the scan beside an OAM DMA, on the line. So
   far ceres's ghost step in the claims as the glue's
-  (`ghost_dot_eq_read`).
+  (`ghost_dot_eq_read`); ceres's scan dot beside a DMA `d`
+  (`cerScanBeside`), its plain dot with the DMA the PPU holds
+  (`cerScanBeside_seen`), and its model's read beside `d` the claims'
+  (`cer_model_reads_dma`, from `model_reads_oam`).
 - `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
   four dots from E, the CPU's OAM write in the first, the LCD's switch in
   the last, an OAM DMA beside any of them. `m_steps`: the relation holds,

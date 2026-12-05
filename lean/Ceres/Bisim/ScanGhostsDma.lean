@@ -1227,4 +1227,130 @@ theorem gscan_starts {line oamX count ns held n0 c0 h} {p : NetPipeline} {o : Ne
     ⟨count, ns, held, n0, c0, o, p.xs, hc, hl, hn, hce, rfl, hs, by simp [leadSoFar, gChain, trk],
       rfl⟩, ⟨_, hpv, hs⟩⟩⟩
 
+/-! ### Edges with the DMA running read no X
+
+OAM's odd latches are closed while the DMA runs, so such an edge, a chain
+of them, and the store's edge do not depend on OAM's X (`gEdge_run_free`,
+`gChain_run_free`, `store_edge_dma_run_free`). -/
+
+theorem bind_congr_ok {α β : Type} (m : Result α) (f g : α → Result β)
+    (h : ∀ a, m = ok a → f a = g a) : (m >>= f) = (m >>= g) := by
+  show Std.bind m f = Std.bind m g
+  cases m with
+  | ret a => rw [Std.bind_ok, Std.bind_ok]; exact h a rfl
+  | vis i k =>
+    cases i with
+    | fail e =>
+      rw [Std.bind_vis, Std.bind_vis]
+      congr 1
+      funext x
+      exact PEmpty.elim x
+  | div => rw [Std.bind_div, Std.bind_div]
+
+theorem x_of_ok (a : Std.Array U8 40#usize) (k : U8) : ∃ v, x_of a k = ok v := by
+  unfold x_of
+  split
+  · have hk : k.val < 40 := by scalar_tac
+    have hlen : a.val.length = 40 := by have := a.property; simpa using this
+    have hlt : k.val < a.val.length := by omega
+    exact ⟨a.val[k.val]'hlt, by simp [Array.index_usize, lift, List.getElem?_eq_getElem hlt]⟩
+  · exact ⟨0#u8, rfl⟩
+
+theorem x_bind_indep {β : Type} (ox ox' : Std.Array U8 40#usize) (idx : U8)
+    (F : U8 → Result β) (hF : ∀ v v', F v = F v') :
+    (x_of ox idx >>= F) = (x_of ox' idx >>= F) := by
+  obtain ⟨v, hv⟩ := x_of_ok ox idx
+  obtain ⟨v', hv'⟩ := x_of_ok ox' idx
+  rw [hv, hv']
+  show Std.bind _ F = Std.bind _ F
+  rw [Std.bind_ok, Std.bind_ok]
+  exact hF v v'
+
+
+theorem latch_closed (oi : OamInputs) (hr : oi.run = true) (hf : oi.fetch_read = false) :
+    OamInputs.latch_open oi = ok false := by
+  simp [OamInputs.latch_open, OamInputs.mode2, hr, hf]
+
+theorem settle_indep (odd : NetOamLatches) (oi : OamInputs) (hl : OamInputs.latch_open oi = ok false)
+    (x x' : U8) : NetOamLatches.settle odd oi x = NetOamLatches.settle odd oi x' := by
+  simp [NetOamLatches.settle, hl]
+
+theorem scan_run_facts (n : NetSide) (h : I32) (oi : OamInputs)
+    (hs : scan_oam_inputs_dma n h true = ok oi) : oi.run = true ∧ oi.fetch_read = false := by
+  unfold scan_oam_inputs_dma at hs
+  revert hs
+  cases ppu.display.objects.relation.dma_phi h <;>
+    cases ppu.display.objects.relation.wuvu h <;>
+    cases ppu.display.objects.relation.wosu h <;>
+    (intro hs
+     simp at hs <;> (subst hs; simp))
+
+theorem ghost_run_indep (gx : Std.Array U8 40#usize) (idx : U8) (held v v' : U8) :
+    ppu.display.objects.relation.ghost_step gx idx false true held v
+      = ppu.display.objects.relation.ghost_step gx idx false true held v' := by
+  unfold ppu.display.objects.relation.ghost_step
+  simp
+
+theorem settle_scan_indep (odd : NetOamLatches) (n : NetSide) (h : I32) (v v' : U8) :
+    (do let oi ← scan_oam_inputs_dma n h true; NetOamLatches.settle odd oi v)
+      = (do let oi ← scan_oam_inputs_dma n h true; NetOamLatches.settle odd oi v') := by
+  refine bind_congr_ok _ _ _ (fun oi hoi => ?_)
+  obtain ⟨hr, hf⟩ := scan_run_facts n h oi hoi
+  rw [settle_indep odd oi (latch_closed oi hr hf) v v']
+
+theorem open_of_run (n : NetSide) (h : I32) (op : Bool)
+    (hop : (do let oi ← scan_oam_inputs_dma n h true; OamInputs.latch_open oi) = ok op) :
+    op = false := by
+  revert hop
+  cases hs : scan_oam_inputs_dma n h true with
+  | ret oi =>
+    intro hop
+    have hf := scan_run_facts n h oi hs
+    simp [latch_closed oi hf.1 hf.2] at hop
+    exact hop
+  | vis i k =>
+    intro hop
+    simp [Std.bind_vis] at hop
+  | div =>
+    intro hop
+    rw [Std.bind_div] at hop
+    exact absurd hop (by simp)
+
+/-- The store's edge with the DMA running does not depend on the X given. -/
+theorem store_edge_dma_run_free (xs : Std.Array U8 10#usize) (o : NetOamLatches) (n : NetSide)
+    (h : I32) (line : Line) (x x' : U8) :
+    store_edge_dma xs o n h line x true = store_edge_dma xs o n h line x' true := by
+  unfold store_edge_dma
+  refine bind_congr_ok _ _ _ ?_
+  intro oi hoi
+  obtain ⟨hr, hf⟩ := scan_run_facts n h oi hoi
+  rw [settle_indep o oi (latch_closed oi hr hf) x x']
+
+theorem gEdge_run_free (line : Line) (ox ox' : Std.Array U8 40#usize)
+    (q : NetSide × NetOamLatches × Std.Array U8 40#usize) (h : I32) (y : U8) :
+    gEdge line ox q h y true = gEdge line ox' q h y true := by
+  unfold gEdge
+  refine bind_congr_ok _ _ _ (fun n1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun op hop => ?_)
+  have hop' := open_of_run n1 h op hop
+  subst hop'
+  refine x_bind_indep ox ox' _ _ (fun v v' => ?_)
+  rw [ghost_run_indep q.2.2 n1.scan.index q.2.1.first v v']
+  refine bind_congr_ok _ _ _ (fun g _ => ?_)
+  exact congrArg (fun m => m >>= fun o => ok (n1, o, g)) (settle_scan_indep q.2.1 n1 h v v')
+
+theorem gChain_run_free (line : Line) (ox ox' : Std.Array U8 40#usize)
+    (q : NetSide × NetOamLatches × Std.Array U8 40#usize) (es : List (I32 × U8 × Bool))
+    (hr : ∀ e ∈ es, e.2.2 = true) :
+    gChain line ox q es = gChain line ox' q es := by
+  induction es generalizing q with
+  | nil => simp [gChain]
+  | cons e es ih =>
+    have he : e.2.2 = true := hr e (by simp)
+    have hr' : ∀ f ∈ es, f.2.2 = true := fun f hf => hr f (by simp [hf])
+    simp only [gChain]
+    rw [he, gEdge_run_free]
+    refine bind_congr_ok _ _ _ (fun q' _ => ?_)
+    exact ih q' hr'
+
 end ceres_core.rest
