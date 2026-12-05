@@ -956,6 +956,156 @@ pub(crate) const fn store_edge_dma(
     );
 }
 
+/// What OAM's latches take in at an edge from the CPU and the OAM DMA
+/// besides the CPU's address (the pipeline's `Free`) and the DMA's run and
+/// clock (the line's): the CPU's read strobe and the clocks' `clk_t4`, the
+/// DMA's address's low byte, and the byte its source drives onto OAM's data
+/// lines while it copies from the bus or VRAM (`hdl/rtl/oam.vhd`).
+#[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+pub(crate) struct OamBus {
+    pub rd: bool,
+    pub clk_t4: bool,
+    pub dma_index: u8,
+    pub source: Option<u8>,
+}
+
+/// OAM as the line holds it: each sprite's Y, X, tile and attributes.
+#[derive(Clone, Copy)]
+pub(crate) struct OamArrays {
+    pub y: [u8; 40],
+    pub x: [u8; 40],
+    pub tile: [u8; 40],
+    pub attr: [u8; 40],
+}
+
+/// OAM's word `w` (its even byte and its odd one): sprite `w / 2`'s Y and
+/// X, or its tile and attributes; none past the last.
+const fn oam_word(oam: &OamArrays, w: u8) -> Option<(u8, u8)> {
+    if w >= 80 {
+        return None;
+    }
+    let k = (w >> 1) as usize;
+    if w & 1 == 0 {
+        Some((oam.y[k], oam.x[k]))
+    } else {
+        Some((oam.tile[k], oam.attr[k]))
+    }
+}
+
+/// The sprite fetch reads OAM, and holds the second latches, as the
+/// pipeline's edge leaves it (`NetRender::fetch_read`, `fetch_hold`).
+// @hw die: TUVO WEFY TACU VAPE, SAKY TYSO
+pub(crate) const fn fetch_read(pipe: &NetPipeline) -> bool {
+    pipe.mode3 & (pipe.sprite.step & 6 == 0) & !pipe.sprite.tyfo
+}
+
+pub(crate) const fn fetch_hold(pipe: &NetPipeline) -> bool {
+    pipe.mode3 & (pipe.sprite.step & 6 == 0) & !((pipe.sprite.step & 1 == 0) & pipe.sprite.tyfo)
+}
+
+/// OAM's latches after the line's edge `h`, outside the scan: settled
+/// again from where they were before it (`even`, `odd`), which the scan's
+/// and the store's edges took as closed. They open on the sprite fetch's
+/// read or the CPU's (on FExx, `rd` high, `clk_t4` low), or as the CPU's
+/// read ends while the DMA's source drives the data lines (`reading`: the
+/// CPU was on FExx with `rd` high after the edge before; the read strobe
+/// glitches as `clk_t4` falls); they are precharged unless the CPU is on
+/// FExx or the DMA runs between its clock's pulses, or the fetch holds
+/// them. The data lines carry the DMA's source's byte, else OAM's word at
+/// the address OAM's mux selects: the DMA's, the fetched sprite's tile and
+/// attributes (`index`, the store's index lines), or the CPU's. Returns
+/// whether the CPU is on FExx with `rd` high, for the next edge. In the
+/// scan the latches are the scan's and the store's (`net`, `odd_after`).
+// @hw die: BOTA, AJEP XUJA ASYT BODE; CUFE XUJY AVER BYCU COTA
+#[expect(
+    clippy::too_many_arguments,
+    reason = "OAM's inputs, from the line's parts"
+)]
+pub(crate) const fn line_latches(
+    net: &mut NetSide,
+    odd: &mut NetOamLatches,
+    before: (NetOamLatches, NetOamLatches),
+    reading: bool,
+    pipe: &NetPipeline,
+    index: u8,
+    h: i32,
+    addr: u16,
+    run: bool,
+    bus: OamBus,
+    oam: &OamArrays,
+) -> bool {
+    let fexx = addr >> 8 == 0xFE;
+    let on_oam = fexx & bus.rd;
+    if net.scan.scanning {
+        return on_oam;
+    }
+    let read = fetch_read(pipe);
+    let cpu_read = on_oam & !bus.clk_t4;
+    let glitch = reading & !on_oam & run & bus.source.is_some();
+    let (mut even, mut odd_now) = before;
+    if read | cpu_read | glitch {
+        let w = if run {
+            bus.dma_index >> 1
+        } else if pipe.mode3 {
+            index.wrapping_mul(2).wrapping_add(1)
+        } else {
+            (addr as u8) >> 1
+        };
+        let data = match bus.source {
+            Some(b) => {
+                if run {
+                    Some((b, b))
+                } else {
+                    oam_word(oam, w)
+                }
+            }
+            None => oam_word(oam, w),
+        };
+        if let Some((e, o)) = data {
+            even.first = e;
+            odd_now.first = o;
+        }
+    }
+    if (!(fexx | run) | dma_phi(h)) & !fetch_hold(pipe) {
+        even.second = even.first;
+        odd_now.second = odd_now.first;
+    }
+    net.latches = even;
+    *odd = odd_now;
+    on_oam
+}
+
+/// A slot's sprite, or `index` for an empty slot.
+const fn slot_or(slot: Option<u8>, index: u8) -> u8 {
+    match slot {
+        Some(k) => k,
+        None => index,
+    }
+}
+
+/// The store's index lines after the line's edge: outside rendering (mode
+/// 3, the sprites enabled) the sprite the scan read last, in it the lowest
+/// slot whose X matches the pixel counter's, else as they were.
+// @hw die: the store's index lines (settle.rs's `store.index`)
+pub(crate) const fn index_lines(index: u8, pipe: &NetPipeline, net: &NetSide) -> u8 {
+    if !(pipe.mode3 & !pipe.inputs.ceno) {
+        return net.scanned;
+    }
+    let matches = pipe.matches(&pipe.inputs);
+    let mut lines = index;
+    let mut found = false;
+    let mut slot = 0;
+    while slot < SLOTS {
+        if !found & (matches & (1 << slot) != 0) {
+            found = true;
+            lines = slot_or(net.slots[slot as usize], lines);
+        }
+        slot += 1;
+    }
+    lines
+}
+
 /// The X OAM gives for sprite `k`: `oam_x`'s (0 past the last).
 pub(crate) const fn x_of(oam_x: &[u8; 40], k: u8) -> u8 {
     if k < 40 { oam_x[k as usize] } else { 0 }

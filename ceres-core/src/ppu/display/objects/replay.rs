@@ -22,8 +22,9 @@
 
 use {
     super::{
-        Free, Line, NO_SPRITES, NetOamLatches, NetPipeline, NetSide, first_side_at, net_edge,
-        reset_rest, scan_inputs, store_edge, x_of,
+        Free, Line, NO_SPRITES, NetOamLatches, NetPipeline, NetSide, OamArrays, OamBus, fetch_read,
+        first_side_at, index_lines, line_latches, net_edge, reset_rest, scan_inputs, store_edge,
+        x_of,
     },
     crate::{
         CgbMode, Model,
@@ -72,24 +73,17 @@ struct NetLine {
     line: Line,
     oam_x: [u8; 40],
     oam_y: [u8; 40],
-    /// The store's index lines: the sprite the fetch reads.
+    oam_tile: [u8; 40],
+    oam_attr: [u8; 40],
+    /// The store's index lines (`index_lines`), and whether the CPU was on
+    /// `FExx` with `rd` high after the edge before (`line_latches`).
     index: u8,
-    /// The CPU was on `FExx` with `rd` high after the edge before.
-    cpu_on_oam: bool,
+    reading: bool,
     /// The latches were last opened by the CPU's read (or its glitch), not
     /// the scan's or the fetch's.
     from_cpu: bool,
     /// The line ended so, and whether a DMA ran in its next lead-in.
     ended_from_cpu: bool,
-}
-
-/// The sprite fetch reads OAM, and holds the second latches
-/// (`NetRender::fetch_read`, `fetch_hold`), as the pipeline's edge leaves
-/// it.
-const fn fetch_flags(p: &NetPipeline) -> (bool, bool) {
-    let s = &p.sprite;
-    let early = p.mode3 & (s.step & 6 == 0);
-    (early & !s.tyfo, early & !((s.step & 1 == 0) & s.tyfo))
 }
 
 /// `spriteOf`: the sprite whose Y OAM gives the edge `h`.
@@ -128,8 +122,10 @@ impl NetLine {
             },
             oam_x: [0; 40],
             oam_y: [0; 40],
+            oam_tile: [0; 40],
+            oam_attr: [0; 40],
             index: chip.render.store.index,
-            cpu_on_oam: false,
+            reading: false,
             from_cpu: false,
             ended_from_cpu: false,
         }
@@ -141,72 +137,16 @@ impl NetLine {
         for k in 0..40 {
             self.oam_y[k] = oam.ram_even[2 * k];
             self.oam_x[k] = oam.ram_odd[2 * k];
+            self.oam_tile[k] = oam.ram_even[2 * k + 1];
+            self.oam_attr[k] = oam.ram_odd[2 * k + 1];
         }
-    }
-
-    /// OAM's latches (the even, the odd) after an edge outside the scan,
-    /// from `latches` before it. They open on the sprite fetch's read or
-    /// the CPU's (on `FExx`, `rd` high, `clk_t4` low), or as the CPU's read
-    /// ends while the DMA's source drives the data lines (the strobe's
-    /// glitch as `clk_t4` falls); they are precharged unless the CPU is on
-    /// `FExx` or the DMA runs between its clock's pulses, or the fetch holds
-    /// them. The data lines carry the DMA's byte while it copies from the
-    /// bus or VRAM, else OAM's word at the address the mux selects: the
-    /// CPU's, the DMA's, or the fetched sprite's tile and attributes.
-    fn settle_out(
-        &mut self,
-        latches: (NetOamLatches, NetOamLatches),
-        c: &NetOamInputs,
-        ram: &([u8; 80], [u8; 80]),
-    ) -> (NetOamLatches, NetOamLatches) {
-        let (read, hold) = fetch_flags(&self.pipe);
-        let fexx = c.addr >> 8 == 0xFE;
-        let cpu_read = fexx & c.rd & !c.clk_t4;
-        let glitch =
-            self.cpu_on_oam & !(fexx & c.rd) & c.dma_run & (c.dma_addr_ext | c.vram_to_oam);
-        self.cpu_on_oam = fexx & c.rd;
-        if cpu_read | glitch {
-            self.from_cpu = true;
-        } else if read {
-            self.from_cpu = false;
-        } else {
-            // The latches keep what opened them last.
-        }
-        let (mut even, mut odd) = latches;
-        if read | cpu_read | glitch {
-            let word = if c.dma_run {
-                c.dma_index >> 1
-            } else if self.pipe.mode3 {
-                self.index * 2 + 1
-            } else {
-                c.addr.to_le_bytes()[0] >> 1
-            };
-            let data = if c.dma_addr_ext {
-                Some((c.d, c.d))
-            } else if c.vram_to_oam {
-                Some((c.md, c.md))
-            } else {
-                let word = usize::from(word);
-                ram.0.get(word).zip(ram.1.get(word)).map(|(e, o)| (*e, *o))
-            };
-            if let Some((e, o)) = data {
-                even.first = e;
-                odd.first = o;
-            }
-        }
-        if (!(fexx | c.dma_run) | c.dma_phi) & !hold {
-            even.second = even.first;
-            odd.second = odd.first;
-        }
-        (even, odd)
     }
 
     /// One of the line's dot's edges, and past the second (an even `h`), the
     /// line's end (`endLine`). Outside the scan OAM's latches settle again
-    /// from where they were, as `oam.vhd` has them (`settle_out`): the CPU's
-    /// and the DMA's inputs from the chip (`c`, OAM's RAM `ram`), the
-    /// sprite fetch's from the line's pipeline.
-    fn edge(&mut self, free: Free, c: &NetOamInputs, ram: &([u8; 80], [u8; 80])) {
+    /// from where they were (`line_latches`), the CPU's strobe and the
+    /// DMA's run, address and source from the chip (`c`).
+    fn edge(&mut self, free: Free, c: &NetOamInputs) {
         let h = self.h;
         let latches = (self.side.latches, self.odd);
         net_edge(&mut self.side, h, self.line, self.oam_y[sprite_of(h)]);
@@ -224,24 +164,48 @@ impl NetLine {
             self.line,
             x,
         );
-        if self.side.scan.scanning {
+        let bus = OamBus {
+            rd: c.rd,
+            clk_t4: c.clk_t4,
+            dma_index: c.dma_index,
+            source: if c.dma_addr_ext {
+                Some(c.d)
+            } else if c.vram_to_oam {
+                Some(c.md)
+            } else {
+                None
+            },
+        };
+        let oam = OamArrays {
+            y: self.oam_y,
+            x: self.oam_x,
+            tile: self.oam_tile,
+            attr: self.oam_attr,
+        };
+        let on_oam = (c.addr >> 8 == 0xFE) & c.rd;
+        let cpu_read = on_oam & !c.clk_t4;
+        let glitch = self.reading & !on_oam & c.dma_run & bus.source.is_some();
+        if self.side.scan.scanning | fetch_read(&self.pipe) {
             self.from_cpu = false;
+        } else if cpu_read | glitch {
+            self.from_cpu = true;
         } else {
-            (self.side.latches, self.odd) = self.settle_out(latches, c, ram);
+            // The latches keep what opened them last.
         }
-        // The store's index lines: the scanned sprite outside rendering,
-        // the selected slot's in it.
-        let pipe = &self.pipe;
-        if pipe.mode3 & !pipe.inputs.ceno {
-            let matches = pipe.matches(&pipe.inputs);
-            if matches != 0
-                && let Some(k) = self.side.slots[matches.trailing_zeros() as usize]
-            {
-                self.index = k;
-            }
-        } else {
-            self.index = self.side.scanned;
-        }
+        self.reading = line_latches(
+            &mut self.side,
+            &mut self.odd,
+            latches,
+            self.reading,
+            &self.pipe,
+            self.index,
+            h,
+            free.addr,
+            c.dma_run,
+            bus,
+            &oam,
+        );
+        self.index = index_lines(self.index, &self.pipe, &self.side);
         self.h += 1;
         if self.h == LINE_END {
             self.h = LINE_START;
@@ -555,7 +519,6 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64) -> Found {
             line = None;
             continue;
         }
-        let ram = (run.chip.render.oam.ram_even, run.chip.render.oam.ram_odd);
         l.edge(
             Free {
                 lcdc: i.lcdc,
@@ -567,7 +530,6 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64) -> Found {
                 data: i.data,
             },
             &run.chip.render.oam_inputs(),
-            &ram,
         );
         // One difference is enough: start again at a later line. OAM's
         // latches, reported, are taken from the chip.

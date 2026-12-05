@@ -1808,6 +1808,22 @@ structure ppu.display.objects.relation.LeadYs where
   y1 : Std.U8
   y2 : Std.U8
 
+/-- [ceres_core::ppu::display::objects::relation::OamBus]
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 966:0-971:1 -/
+structure ppu.display.objects.relation.OamBus where
+  rd : Bool
+  clk_t4 : Bool
+  dma_index : Std.U8
+  source : Option Std.U8
+
+/-- [ceres_core::ppu::display::objects::relation::OamArrays]
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 975:0-980:1 -/
+structure ppu.display.objects.relation.OamArrays where
+  y : Array Std.U8 40#usize
+  x : Array Std.U8 40#usize
+  tile : Array Std.U8 40#usize
+  attr : Array Std.U8 40#usize
+
 /-- [ceres_core::ppu::display::timing::Delays]
     Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 369:0-376:1 -/
 structure ppu.display.timing.Delays where
