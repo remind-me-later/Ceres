@@ -395,6 +395,34 @@ CGB is left to check, since there is no netlist for it.
   netlist's.
 - **Needs:** a test ROM; a DMG-CPU B.
 
+### A CPU read of OAM as the OAM scan stops
+
+- **Measure:** `test_roms/oam_read_at_scan_end.asm` on a DMG-CPU B and a
+  DMG-CPU C: forty sprites alike (Y 0, X 80, tile 60, attributes 88), and a
+  CPU read of OAM swept over the end of mode 2, one M-cycle a line on lines
+  40 to 47.
+- **The evidence:** none.
+- **The netlist:** the scan stops (BESU falls) with CENO still high, so the
+  comparator saves for a few half dots more (153 to 161 in the proofs'
+  count), while the pipeline is in mode 3 already and OAM's mux gives the
+  scan's sprite's (39's) tile and attributes. A CPU read there opens OAM's
+  latches on that word: sprite 39 is compared with its tile number for a Y
+  and saved with its attributes for an X. On the model (hdl/trace-blocks.sh:
+  the comparator's Y goes to the tile there) the ROM draws a black sprite at
+  X 80 to 87 on line 44, the one line whose read spans the stop; with
+  attributes 0 the sprite is saved at X 0, which shows only as a longer mode
+  3.
+- **Ceres today:** compares sprite 39's Y; draws nothing there. The proofs
+  leave the case out (`ScanTailCpu` in `lean/Sketch/DmgDma.lean`, under
+  `cpu-does-not-address-oam`).
+- **Outcomes:** the sprite on line 44: ceres should latch the CPU's reads as
+  the scan stops (`latch_cpu_read`, parked). No sprite: the chip's latches
+  close before the comparator saves, or CENO falls sooner than the netlist's.
+- **Needs:** a flash cart, a camera or an LCD logic analyser, a DMG-CPU B and
+  a C. The ROM's mode 2 reads also meet the OAM corruption bug; its sprites
+  are alike so that the bug changes nothing, which a capture confirms if
+  the picture has only that sprite.
+
 ### A CPU read of the unusable area
 
 - **Measure:** reads of FEA0 to FEFF on a DMG-CPU B with OAM free (VBlank,

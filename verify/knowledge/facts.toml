@@ -250,6 +250,15 @@ race = "width"
 tests = ["age-test-roms/oam/oam-write-dmgC.gb"]
 note = "On dmg-sim the write strobe falls 0.3 ns after the scan's address reaches OAM, before the RAM's column lines select its word; the model wrote the CPU's byte into the scan's words 39 and 0 for a few deltas. AGE's ROM reads FE00 as 00 then on dmg-sim, 81 on a DMG-CPU C, where its row of results depends on when the LCD was last turned off."
 
+[cpu-read-as-scan-stops]
+title = "A CPU read of OAM as the OAM scan stops, CENO still high, makes the comparator see sprite 39's tile for its Y and save its attributes for its X"
+models = ["dmg"]
+netlist = "differs"
+hardware = "none"
+open = ["doc/hardware-tests.md#a-cpu-read-of-oam-as-the-oam-scan-stops"]
+needs = ["flash-cart", "camera", "dmg-b", "dmg-c"]
+note = "Measured on the model with test_roms/oam_read_at_scan_end.asm: a black sprite at X 80 on line 44, which ceres does not draw. The proofs leave it out (ScanTailCpu)."
+
 [oam-read-as-mode-3-ends]
 title = "A CPU read of OAM in the M-cycle where mode 3 ends after F and before G takes the byte render's address left in OAM's first latches"
 models = ["dmg"]

@@ -1,27 +1,31 @@
 ; SPDX-License-Identifier: MIT
 ;
 ; A CPU read of OAM at the end of the OAM scan, where the scan has stopped
-; but its comparator still saves (CENO high, the scan's half dots 153 to
-; 161): in the netlist the read loads OAM's latches with the CPU's word, and
-; sprite 39's Y compare sees that word's Y rather than sprite 39's. Ceres
-; compares sprite 39's own Y (`ScanTailCpu` in lean/Sketch/DmgDma.lean, left
-; out under `cpu-does-not-address-oam`).
+; but its comparator still saves (CENO high; the netlist's half dots 153 to
+; 161, `ScanTailCpu` in lean/Sketch/DmgDma.lean, left out of the proof under
+; `cpu-does-not-address-oam`). The pipeline is in mode 3 there already, so
+; OAM's mux selects the tile and attributes of the scan's sprite (39), and a
+; CPU read opens OAM's latches on them: sprite 39's Y compare sees its tile
+; number in place of its Y. Ceres compares sprite 39's Y.
 ;
-; Sprite 0 is on lines 40 to 47 at X 32 (tile 1, light gray). Sprite 39 is
-; off the screen (Y 0) at X 80 (tile 3, black). Every line the CPU reads
-; sprite 0's Y (LD A, [$FE00]) in M-cycle READ_BASE + (LY & 7) of the line
-; loop, so lines 40 to 47 sweep the read over 8 M-cycles around the scan's
-; end. Where the netlist's sprite 39 takes sprite 0's Y, a black sprite
-; appears at X 80 on that line; where the read lands while the scan runs,
-; nothing changes.
+; The 40 sprites are alike: Y 0 (off the screen), X 80, tile 60, attributes
+; 88 (Y flip, OBP1). The latched word gives the save its Y and X: tile 60,
+; taken for a Y, puts a sprite on lines 44 to 51, and the attributes, taken
+; for an X, at X 80 (attributes 0 would save it at X 0, off the screen, which
+; only shows as a longer mode 3). Every line the CPU reads
+; OAM (LD A, [$FE00]) in M-cycle READ_BASE + (LY & 7) of the line loop, so
+; lines 40 to 47 sweep the read over 8 M-cycles around the scan's end (mode
+; 2 + 16 to + 23, as the model's STAT has it). On the model (the netlist)
+; only line 44's read spans the scan's stop with CENO high (hdl/trace-blocks
+; shows the comparator's Y going to 3C there), so a black sprite at X 80 on
+; line 44 is the netlist's effect; ceres draws none.
 ;
-; A CPU access to OAM in mode 2 corrupts it (the OAM bug); sprites 1 to 39
-; are all alike (Y 0, X 88, tile 3), so a corrupted row of them is the same
-; row. Sprite 0 is in row 0, which the reads here, late in the scan, do not
-; reach.
+; A CPU access to OAM in mode 2 corrupts it on ceres (the OAM bug, which the
+; netlist does not describe); with every row alike, a corrupted row is the
+; same row, so the bug changes nothing here.
 ;
 ;   make oam_read_at_scan_end.gb
-;   hdl/compare-ceres.sh test_roms/oam_read_at_scan_end.gb 0.06
+;   BOOT=tiny hdl/compare-ceres.sh test_roms/oam_read_at_scan_end.gb 0.12
 
 INCLUDE "common.inc"
 
@@ -53,24 +57,16 @@ main:
 	xor a
 	fill_bc
 
-	; OAM: sprite 0, then 39 alike.
+	; OAM: 40 sprites alike.
 	ld hl, $FE00
-	ld a, 40 + 16
-	ld [hl+], a
-	ld a, 32 + 8
-	ld [hl+], a
-	ld a, 1
-	ld [hl+], a
-	xor a
-	ld [hl+], a
 .oam_rest:
 	xor a
 	ld [hl+], a
 	ld a, 80 + 8
 	ld [hl+], a
-	ld a, 3
+	ld a, 60
 	ld [hl+], a
-	xor a
+	ld a, 80 + 8            ; attributes (Y flip, OBP1), also an X: 80
 	ld [hl+], a
 	ld a, l
 	cp $A0
@@ -82,6 +78,7 @@ main:
 	ld a, $E4
 	ldh [rBGP], a
 	ldh [rOBP0], a
+	ldh [rOBP1], a
 
 	ld a, LCDC_SPRITES
 	ldh [rLCDC], a
@@ -135,7 +132,7 @@ sled2_end:
 
 tiles:
 	tile_solid 0
-	tile_solid 1
-	tile_solid 2
-	tile_solid 3
+	REPT 60
+		tile_solid 3
+	ENDR
 tiles_end:

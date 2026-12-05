@@ -107,17 +107,27 @@ differ in each bit) it would also show the formulas.
 
 ### oam_read_at_scan_end
 
-[oam_read_at_scan_end](oam_read_at_scan_end.asm) reads sprite 0's Y at the
-end of the scan, where the scan has stopped but its comparator still saves
-(the netlist's half dots 153 to 161, `ScanTailCpu` in
-`lean/Sketch/DmgDma.lean`). In the netlist that read loads OAM's latches
-with the CPU's word, so sprite 39's Y compare could see sprite 0's Y and
-draw sprite 39 (black, at X 80) on lines 40 to 47. Measured on the model,
-with the reads swept over mode 2 + 16 to + 23: no sprite 39 at any of them.
-Ceres draws no sprite on those lines at all, because its OAM bug (row 0x80
-over row 0, above) has wiped sprite 0: the ROM does not test ceres until
-its mode 2 reads are kept off the bug, and whether a read lands on the
-netlist's half dots 153 to 161 is not checked dot by dot yet.
+[oam_read_at_scan_end](oam_read_at_scan_end.asm) reads OAM as the scan
+stops, where its comparator still saves (CENO high; the netlist's half dots
+153 to 161, `ScanTailCpu` in `lean/Sketch/DmgDma.lean`). The pipeline is in
+mode 3 there, so OAM's mux gives sprite 39's tile and attributes, and the
+CPU's read opens OAM's latches on them: the comparator takes sprite 39's
+tile for its Y and the save its attributes for its X. The forty sprites are
+alike (Y 0, X 80, tile 60, attributes 88), so on the model a black sprite
+appears at X 80 to 87 on line 44, the one line of the sweep whose read
+spans the scan's stop (hdl/trace-blocks.sh shows the comparator's Y go to
+the tile there); ceres draws nothing. With every row alike, ceres's OAM bug
+changes nothing.
+
+```bash
+make oam_read_at_scan_end.gb
+BOOT=tiny PIXELS=1 ../hdl/compare-ceres.sh test_roms/oam_read_at_scan_end.gb 0.2
+```
+
+Measured (2026-12): the model's frames have the sprite on line 44 (a sprite
+fetch at x80, mode 3 three M-cycles longer); ceres's have no sprite. The
+fact is `cpu-read-as-scan-stops`, and what a capture would decide is in
+[the hardware tests](../doc/hardware-tests.md#a-cpu-read-of-oam-as-the-oam-scan-stops).
 
 ## Failures that no ROM here catches yet
 
