@@ -1952,4 +1952,97 @@ theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.
   obtain ⟨hf1, hf2⟩ := hk h153 hhi
   exact latched_tail kFl kRest kX kS h153 hhi hr0 hf1 hf2 hn hr
 
+/-! ### The line with the LCD's switch, OAM's latches settled -/
+
+/-- The netlist's dot with the LCD's switch, OAM's latches settled (the
+DMA off): the line's dot `lineDotDL`. -/
+def netLcdDotL (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
+  if i.1 && n.on then do
+    let (o, l) ← lineDotDL n.blocks i.2 false
+    ok (o, ⟨l, true⟩)
+  else do
+    let l ← offDot n.blocks i.2
+    ok (false, ⟨l, i.1⟩)
+
+/-- `KLcd`, and the CPU on OAM at the scan's last dots (`ScanTailCpu`),
+whose latches ceres does not follow. -/
+-- @assumes cpu-does-not-address-oam
+def KLcdL (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
+  KLcd n c i j ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
+
+/-- A phase other than the scan's keeps its relation with the LCD's switch
+under other latches, index lines and CPU's read. -/
+theorem rlcd_latchesIdx {k : Phase} (hk : k ≠ .scan) {m m' : NetLine} {c : CerFull}
+    (hl : LatchesIdx m m') (hr : RLcd k ⟨m, true⟩ c) : RLcd k ⟨m', true⟩ c := by
+  unfold LatchesIdx at hl
+  rw [hl]
+  cases k with
+  | scan => exact absurd rfl hk
+  | _ => exact hr
+
+/-- The relation with the LCD's switch, the LCD on, out of line 0's first
+line: the line's. -/
+theorem rl_of_rlcd {k : Phase} {l : NetLine} {c : CerFull} (hk : k ≠ .first)
+    (h : RLcd k ⟨l, true⟩ c) : RL k l c := by
+  cases k with
+  | off => exact absurd h.1 (by simp)
+  | first => exact absurd rfl hk
+  | _ => exact h.2
+
+/-- The line's phases with the LCD's switch, OAM's latches settled (the DMA
+off): `lcd_phases_first`'s, but for the CPU on OAM at the scan's last dots. -/
+-- @assumes scan-first-dot-latches-only
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+theorem lcd_phases_latched (kF : ceres_core.scan.KaniFirstDot)
+    (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
+    (kE : ceres_core.rest.KaniScanEnded) (kEdge : ceres_core.rest.KaniFirstEdge)
+    (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
+        (k' = .first → k = .off ∨ k = .first))) :
+    ∀ k, StepsInto netLcdDotL cerLcdDot RDILcd (fun o p => o = p) KLcdL (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c) := by
+  intro k n c hr i j hij
+  rcases hL k n c hr i j hij with hK | ⟨o, n', p, c', hn, hc, ho, k', hk', hfs, hff⟩
+  · exact Or.inl (Or.inl hK)
+  by_cases hb : (i.1 && n.on) = true
+  swap
+  · refine Or.inr ⟨o, n', p, c', ?_, hc, ho, k', hk'⟩
+    have hb' : (i.1 && n.on) = false := by simpa using hb
+    simpa [netLcdDotL, netLcdDot, hb'] using hn
+  have hon : n.on = true := by simp at hb; exact hb.2
+  have hi1 : i.1 = true := by simp at hb; exact hb.1
+  simp only [netLcdDot, hb, ↓reduceIte] at hn
+  obtain ⟨⟨o0, l⟩, hl, hn⟩ := bind_eq_ok hn
+  simp at hn
+  obtain ⟨rfl, rfl⟩ := hn
+  have hlift : ∀ l'', lineDotDL n.blocks i.2 false = ok (o0, l'') → RLcd k' ⟨l'', true⟩ c' →
+      ∃ o n' p c', netLcdDotL n i = ok (o, n') ∧ cerLcdDot c j = ok (p, c') ∧ o = p ∧
+        ∃ k', RLcd k' n' c' := by
+    intro l'' h1 h2
+    exact ⟨o0, ⟨l'', true⟩, p, c', by simp [netLcdDotL, hb, h1], hc, ho, k', h2⟩
+  cases k with
+  | off => exact absurd hr.1 (by simp [hon])
+  | first =>
+    obtain ⟨-, hfn, hfc⟩ := hr
+    obtain ⟨-, -, ⟨d, -, hdv, hd83⟩, -, -⟩ := hfc
+    have hks : k' ≠ .scan := hfs rfl
+    obtain ⟨l'', h1, hLI⟩ := latched_first_line kEdge hfn (by omega) hl
+    exact Or.inr (hlift l'' h1 (rlcd_latchesIdx hks hLI hk'))
+  | scan =>
+    have hrl := hr.2
+    by_cases hT : ScanTailCpu n.blocks i.2
+    · exact Or.inl (Or.inr ⟨hi1, hon, hT⟩)
+    have hkf : k' ≠ .first := fun h => by simpa using hff h
+    obtain ⟨l'', h1, h2⟩ := latched_scan kF kFl kRest kX kS hrl hT hl (rl_of_rlcd hkf hk')
+    exact Or.inr (hlift l'' h1 (rlcd_of h2))
+  | _ =>
+    have hrl := hr.2
+    have hkf : k' ≠ .first := fun h => by simpa using hff h
+    obtain ⟨he, hlo, hhi⟩ := rl_ended (by simp) hrl
+    obtain ⟨l'', h1, h2⟩ := latched_transfer kE he hlo hhi hl (rl_of_rlcd hkf hk')
+    exact Or.inr (hlift l'' h1 (rlcd_of h2))
+
 end ceres_core.sketch.dmg.line
