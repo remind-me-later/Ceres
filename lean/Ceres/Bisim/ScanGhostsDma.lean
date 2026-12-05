@@ -833,4 +833,153 @@ theorem gmid3_40_end (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (kT : K
   refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, hend, hgal, hfl', hpa',
     ⟨lo, hsa'⟩, h163 (by omega)⟩
 
+/-! ### The lead-in's dots with both ghosts -/
+
+/-- A fitting lead-in dot keeps the store's run but at an A edge. -/
+theorem lead_hrun {k ys rs} {i : ScanInD} (hk : k < 6) (hf : leadFitsD k ys rs i)
+    (h0 : k = 0 → i.2.2.1 = rs.1) :
+    leadRun rs (k - 1) = i.2.2.1 ∨ ((2 * (k : Int) - 7) + 3) % 8 = 0 := by
+  obtain ⟨-, hf⟩ := hf
+  match k, hk with
+  | 0, _ => exact Or.inl (by simp [leadRun, h0 rfl])
+  | 1, _ => exact Or.inl (by simp_all [leadRun])
+  | 2, _ => exact Or.inr (by decide)
+  | 3, _ | 5, _ => exact Or.inl (by simp_all [leadRun])
+  | 4, _ => exact Or.inl (by simp_all [leadRun])
+
+theorem leadCerD_next {k : Nat} (hk : k < 6) (line : Line) (c0 : CeresSide) (ys : LeadYs)
+    (rs : LeadRuns) (p : ScanIn) (i : ScanInD) :
+    leadCerD line c0 (ysNext k ys p) (runsNext k rs i) k = leadCerD line c0 ys rs k := by
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [leadCerD, ysNext, runsNext]
+
+/-- Ceres's ghost over a lead-in dot: its read of sprite 0 in dot 2, of 1
+in dot 4, hidden by the run of the dot before. -/
+theorem leadGC_succ {k : Nat} (hk : k < 6) (oamX g0 : Std.Array U8 40#usize) (rs : LeadRuns) :
+    leadGC oamX g0 rs (k + 1) = (do
+      let g ← leadGC oamX g0 rs k
+      if reads (leadH k) then
+        ceres_ghost_read g (if k = 2 then 0#u8 else 1#u8) (leadRun rs (k - 1)) oamX
+      else ok g) := by
+  rw [reads_leadH hk]
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [leadGC, leadRun]
+
+/-- The runs a fitting dot brings keep the first, the store's at `-8`. -/
+theorem runsNext_first {k ys rs} {i : ScanInD} (hk : k < 6) (hf : leadFitsD k ys rs i)
+    (h0 : k = 0 → i.2.2.1 = rs.1) : (runsNext k rs i).1 = rs.1 := by
+  match k, hk with
+  | 0, _ => simp [runsNext, h0 rfl]
+  | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [runsNext]
+
+/-- Ceres's ghost read of a sprite 0 to 39 goes through. -/
+theorem ceres_ghost_read_ok (g oamX : Std.Array U8 40#usize) (k : U8) (hid : Bool)
+    (hk : k.val < 40) : ∃ g', ceres_ghost_read g k hid oamX = ok g' := by
+  unfold ceres_ghost_read
+  have hb : ∃ bf : U8, (if k = 0#u8 then ok 39#u8 else k - 1#u8) = ok bf ∧ bf.val < 40 := by
+    split
+    · exact ⟨39#u8, rfl, by simp⟩
+    · rename_i hne
+      have hk0 : k.val ≠ 0 := fun e => hne (UScalar.eq_of_val_eq (by simpa using e))
+      obtain ⟨bf, hbf, hbv⟩ := ceres_core.scan.spec_ok_exists
+        (UScalar.sub_spec (x := k) (y := 1#u8) (by simp; omega))
+      exact ⟨bf, hbf, by simp at hbv; omega⟩
+  obtain ⟨bf, hbf, hbv⟩ := hb
+  have hx : ∃ x, (if hid then (do let i1 ← lift (UScalar.cast .Usize bf); Std.Array.index_usize g i1)
+      else (do let i1 ← lift (UScalar.cast .Usize k); Std.Array.index_usize oamX i1)) = ok x := by
+    split
+    · obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
+        (Std.Array.index_usize_spec g (UScalar.cast .Usize bf) (by simp; scalar_tac))
+      exact ⟨x, by simp [lift, hx]⟩
+    · obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
+        (Std.Array.index_usize_spec oamX (UScalar.cast .Usize k) (by simp; scalar_tac))
+      exact ⟨x, by simp [lift, hx]⟩
+  obtain ⟨x, hx⟩ := hx
+  obtain ⟨g', hg', -⟩ := ceres_core.scan.spec_ok_exists
+    (Std.Array.update_spec g (UScalar.cast .Usize k) x (by simp; scalar_tac))
+  exact ⟨g', by rw [hbf, bind_ok, hx, bind_ok]; simp [lift, hg']⟩
+
+/-- A lead-in dot but the last with both ghosts, its inputs fitting (the
+first dot's run the store's): both sides step, the track over the dot's
+edges, ceres's ghost over its read. -/
+-- @assumes scan-lead-in-dma-agrees
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem glead_step (kLead : KaniScanLeadInDma) (k : KaniScanFlags) (kRest : KaniRestScan)
+    (kX : KaniScanKeepsXs) (kS : KaniStoreEdgeDma) {line oamX} {s : NetG} {t : CerG}
+    {kk : Nat} {ys : LeadYs} {rs : LeadRuns}
+    (hst : s.1.1.1.2 = t.1.2) (hly : line.ly < 144#u8) (hfl : FlagsAt s.1.1.1)
+    (hpa : PipeAt (s.1.1.2, s.1.1.1.2)) (hk : kk < 6) (hh : s.1.1.1.2.val = 2 * (kk : Int) - 7)
+    (hg : GLead line oamX kk ys rs t.1.1 (trk s) t.2)
+    (hsa : StoreAtD s.2 (leadRun rs (kk - 1)) s.1.1.1 s.1.1.2 s.1.2) (i : ScanInD)
+    (hf : leadFitsD kk ys rs i) (h0 : kk = 0 → i.2.2.1 = rs.1) (f : Free × Free) :
+    ∃ s' t', lineStoreD line oamX s (i, f) = ok ((), s') ∧
+      cerGD line oamX t i = ok ((), t') ∧ GRel line oamX s' t' := by
+  obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
+  obtain ⟨⟨c, h'⟩, gc⟩ := t
+  simp only [trk] at hst hh hg hsa hfl hpa
+  subst hst
+  have hw := gLead_leadWD (q := (n, o, g)) (by omega) hg
+  obtain ⟨n', c', b, ys', rs', hn, hc, hb, -, hys, hrs⟩ := lead_dot_dma kLead i hk hw hh hf
+  subst hys hrs
+  have hrb := lead_hrun hk hf h0
+  obtain ⟨p', o', g', hL, hfl', hpa', hsa', -, q1, he1, -, a, hav, he2⟩ :=
+    line_store_dot_dma (oamX := oamX) (f := f) k kRest kX kS hfl hpa hsa
+      (by rcases hrb with e | e
+          · exact Or.inl e
+          · right; simp only; omega)
+      hly (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
+  simp only at he1 he2 hsa'
+  replace hav : a.val = h.val + 1 := hav
+  have hH : h = leadH kk := IScalar.eq_of_val_eq (by rw [leadH_val kk hk]; exact hh)
+  subst hH
+  have hA : a = leadH1 kk := IScalar.eq_of_val_eq (by rw [leadH1_val kk hk]; exact hav)
+  subst hA
+  obtain ⟨count, ns, held, n0, c0, o0, xs0, hcnt, hl, hn0, hce, hC, hs0, hq, hgc⟩ := hg
+  have hfits := ysNext_fits hk hf.1
+  have hru := runsNext_fits hk hf
+  have hcr := leadCerD_read hce (by omega) hC
+  have hc' : (if reads (leadH kk) then ceres_read_dma c line i.1 i.2.2.2 else ok c) = ok c' := by
+    rw [cerScanD_eq line c (leadH kk) b i (by rw [hb, leadH_val kk hk]; push_cast; omega)
+      (by rw [leadH_val kk hk]; omega)] at hc
+    obtain ⟨c2, hc2, hc⟩ := bind_eq_ok hc
+    simp only [Result.ok.injEq, Prod.mk.injEq] at hc
+    rw [hc2, hc.2.1]
+  obtain ⟨gc', hgc'⟩ : ∃ gc',
+      (if reads (leadH kk) then ceres_ghost_read gc c.read i.2.2.2 oamX else ok gc) = ok gc' := by
+    split
+    · exact ceres_ghost_read_ok _ _ _ _ (by rw [hcr]; split_ifs <;> omega)
+    · exact ⟨gc, rfl⟩
+  have hidx : reads (leadH kk) = true →
+      c.read = (if kk = 2 then 0#u8 else 1#u8) ∧ i.2.2.2 = leadRun (runsNext kk rs i) (kk - 1) := by
+    intro hrd
+    have hk24 : kk = 2 ∨ kk = 4 := by rw [reads_leadH hk] at hrd; simpa using hrd
+    refine ⟨UScalar.eq_of_val_eq ?_, leadFitsD_hidden hk hf hrd⟩
+    rcases hk24 with rfl | rfl <;> simp_all
+  refine ⟨_, ((c', b), gc'), hL, by rw [cerGD_eq hc]; simp [hgc'], rfl, hly, hfl', hpa',
+    Or.inl ⟨kk + 1, ysNext kk ys (i.1, i.2.1), runsNext kk rs i, by omega, by simpa using hb,
+      ⟨count, ns, held, n0, c0, o0, xs0, hcnt, hl, hn0, hce, ?_, ?_, ?_, ?_⟩, ?_⟩⟩
+  · rw [leadCerD_succ line c0 _ _ kk hk, leadCerD_next hk, hC, bind_ok, hfits]
+    by_cases hrd : reads (leadH kk) = true
+    · rw [(hidx hrd).2] at hc'
+      exact hc'
+    · simp only [Bool.not_eq_true] at hrd
+      simp only [hrd, Bool.false_eq_true, ↓reduceIte] at hc' ⊢
+      exact hc'
+  · rw [runsNext_first hk hf h0]; exact hs0
+  · rw [leadSoFar_succ, leadSoFar_next hk, gChain_append, hq, bind_ok]
+    simp [leadDot, hfits, hru, gChain, he1, he2, trk]
+  · rw [leadGC_succ hk, leadGC_next hk, hgc, bind_ok]
+    by_cases hrd : reads (leadH kk) = true
+    · obtain ⟨e1, e2⟩ := hidx hrd
+      rw [e1, e2] at hgc'
+      exact hgc'
+    · simp only [Bool.not_eq_true] at hrd
+      simp only [hrd, Bool.false_eq_true, ↓reduceIte] at hgc' ⊢
+      exact hgc'
+  · simp only [Nat.add_sub_cancel, hru]
+    exact hsa'
+
 end ceres_core.rest
