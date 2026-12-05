@@ -131,6 +131,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   start (`GLead`) or a window's anchor (`AnchorG`, `GWin`) with the
   ghosts alike on the sprites read; at the scan's end they are alike on
   all 40 (`GEnd`).
+  It ends with the scan on a frozen copy of OAM's X, which the DMA
+  writes during the scan (`scan_ghost_steps_dmaX`, `KGX`, `NetFresh`,
+  `AgreeAt`).
 - `Ceres/Bisim/StartDma.lean`: mode 3's start after the scan beside an
   OAM DMA (`StartMapD`, `mapping-mode3-start-dma`, open until measured):
   the store and ceres's objects joined through the two ghosts, alike on

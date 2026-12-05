@@ -1353,4 +1353,230 @@ theorem gChain_run_free (line : Line) (ox ox' : Std.Array U8 40#usize)
     refine bind_congr_ok _ _ _ (fun q' _ => ?_)
     exact ih q' hr'
 
+/-! ### The scan on a frozen copy of OAM's X
+
+The DMA writes OAM during the scan, so OAM's X as the line holds it in a
+dot (`cur`) may differ from the copy `GRel` was built with. The dot is the
+same on either where it runs with the DMA or reads the same X
+(`lineStoreD_fresh`, `cerGD_fresh`); `scan_ghost_steps_dmaX` steps on some
+frozen copy, leaving out a dot no copy works for (`KGX`). -/
+
+
+/-- Sprite `k` is far from the one the scan reads at the half dot `h`
+(`(h + 3) / 4`): more than two sprites away, and not sprite 39 in the
+lead-in (the netlist's index is 39 as the line starts). -/
+def FarFrom (h : Int) (k : Nat) : Prop :=
+  ¬ (h ≤ 5 ∧ k = 39) ∧ ((k : Int) > (h + 3) / 4 + 2 ∨ (k : Int) < (h + 3) / 4 - 2)
+
+/-- The two copies of OAM's X agree near the sprite the scan reads at `h`. -/
+def AgreeAt (ox cur : Std.Array U8 40#usize) (h : Int) : Prop :=
+  ∀ k, k < 40 → ox.val[k]! ≠ cur.val[k]! → FarFrom h k
+
+/-- The netlist's dot reads the same X on either copy: at the scan's index
+after each of its two edges. -/
+def NetFresh (line : Line) (ox cur : Std.Array U8 40#usize) (s : NetG) (i : ScanInD) : Prop :=
+  ∀ n1, net_edge_dma s.1.1.1.1 s.1.1.1.2 line i.1 i.2.2.1 = ok n1 →
+    x_of ox n1.scan.index = x_of cur n1.scan.index ∧
+    ∀ a n2, s.1.1.1.2 + 1#i32 = ok a → net_edge_dma n1 a line i.2.1 i.2.2.1 = ok n2 →
+      x_of ox n2.scan.index = x_of cur n2.scan.index
+
+theorem x_bind_two {β : Type} (ox cur : Std.Array U8 40#usize) (idx : U8) (F G : U8 → Result β)
+    (h : ∀ v w, F v = G w) : (x_of ox idx >>= F) = (x_of cur idx >>= G) := by
+  obtain ⟨v, hv⟩ := x_of_ok ox idx
+  obtain ⟨w, hw⟩ := x_of_ok cur idx
+  rw [hv, hw]
+  show Std.bind _ F = Std.bind _ G
+  rw [Std.bind_ok, Std.bind_ok]
+  exact h v w
+
+/-- P1: the netlist's dot is the same on either copy, if it runs with the
+DMA or reads the same X on both. -/
+theorem lineStoreD_fresh {line : Line} {ox cur : Std.Array U8 40#usize} {s : NetG}
+    {i : ScanInD} {f : Free × Free} (hf : i.2.2.1 = true ∨ NetFresh line ox cur s i) :
+    lineStoreD line ox s (i, f) = lineStoreD line cur s (i, f) := by
+  unfold lineStoreD
+  dsimp only
+  refine bind_congr_ok _ _ _ (fun n1 hn1 => ?_)
+  refine bind_congr_ok _ _ _ (fun e1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun p1 _ => ?_)
+  rcases hf with hr | hfr
+  · rw [hr]
+    apply x_bind_two
+    intro v w
+    refine bind_congr_ok _ _ _ (fun op1 hop => ?_)
+    have h1 := open_of_run n1 s.1.1.1.2 op1 hop
+    subst h1
+    rw [ghost_run_indep s.2 n1.scan.index s.1.2.first v w,
+      store_edge_dma_run_free p1.xs s.1.2 n1 s.1.1.1.2 line v w]
+    refine bind_congr_ok _ _ _ (fun g1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun r1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun a _ => ?_)
+    refine bind_congr_ok _ _ _ (fun n2 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun e2 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun p2 _ => ?_)
+    apply x_bind_two
+    intro v2 w2
+    refine bind_congr_ok _ _ _ (fun op2 hop2 => ?_)
+    have h2 := open_of_run n2 a op2 hop2
+    subst h2
+    rw [ghost_run_indep g1 n2.scan.index r1.2.first v2 w2,
+      store_edge_dma_run_free p2.xs r1.2 n2 a line v2 w2]
+  · obtain ⟨hx1, hx2⟩ := hfr n1 hn1
+    rw [hx1]
+    refine bind_congr_ok _ _ _ (fun x1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun op1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun g1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun r1 _ => ?_)
+    refine bind_congr_ok _ _ _ (fun a ha => ?_)
+    refine bind_congr_ok _ _ _ (fun n2 hn2 => ?_)
+    rw [hx2 a n2 ha hn2]
+
+/-- At a read dot, ceres's read is the sprite `(h + 3) / 4`. -/
+theorem gRel_read {line : Line} {oamX : Std.Array U8 40#usize} {s : NetG} {t : CerG}
+    (hg : GRel line oamX s t) (hr : reads t.1.2 = true) :
+    (t.1.1.read.val : Int) = (t.1.2.val + 3) / 4 := by
+  obtain ⟨hh, -, -, -, hr'⟩ := hg
+  rw [← hh] at hr ⊢
+  simp only [reads, decide_eq_true_eq] at hr
+  rcases hr' with ⟨k, ys, rs, hk, hv, hl, -⟩ | ⟨j, y, lo, hv, hw, -⟩ | ⟨j, y, lo, hv, hw, -⟩
+  · obtain ⟨count, ns, held, n0, c0, o0, xs0, -, -, -, hce, hc, -⟩ := hl
+    rw [leadCerD_read hce hk hc]
+    split_ifs <;> omega
+  · omega
+  · rcases hw with ⟨hj39, n0, o0, g0, h0, h1, h2, ha, -⟩ | ⟨hj40, -⟩
+    · unfold AnchorG at ha
+      obtain ⟨-, -, hrel⟩ := ha
+      have hd : related_dma n0 t.1.1 line j lo = ok true := by
+        rcases hrel with ⟨-, -, hd⟩ | ⟨-, hd, -⟩
+        · exact hd
+        · exact hd
+      have hv1 : t.1.1.read.val = j.val + 1 := by
+        rw [related_dma_read hd, core.num.U8.wrapping_add_val_eq]
+        simp [U8.size, U8.numBits]
+        omega
+      omega
+    · have : j.val = 40 := by rw [hj40]; rfl
+      omega
+
+/-- The ghost read of a hidden sprite takes no OAM X. -/
+theorem ghost_read_hid (gx o o' : Std.Array U8 40#usize) (k : U8) :
+    ceres_ghost_read gx k true o = ceres_ghost_read gx k true o' := by
+  unfold ceres_ghost_read
+  simp
+
+/-- The ghost read of a shown sprite takes OAM X at `k`: the copies agree there. -/
+theorem ghost_read_agree (gx ox cur : Std.Array U8 40#usize) (k : U8) (hk : k.val < 40)
+    (he : ox.val[k.val]! = cur.val[k.val]!) :
+    ceres_ghost_read gx k false ox = ceres_ghost_read gx k false cur := by
+  have hlen : ox.val.length = 40 := by have := ox.property; simpa using this
+  have hlen' : cur.val.length = 40 := by have := cur.property; simpa using this
+  have hlt : k.val < ox.val.length := by omega
+  have hlt' : k.val < cur.val.length := by omega
+  have e := he
+  rw [getElem!_pos ox.val k.val hlt, getElem!_pos cur.val k.val hlt'] at e
+  unfold ceres_ghost_read
+  simp [Std.Array.index_usize, lift, List.getElem?_eq_getElem hlt, List.getElem?_eq_getElem hlt', e]
+
+/-- P2: ceres's dot is the same on either copy, if its read is hidden or the
+copies agree near the scan (ceres reads sprite `t.1.1.read`). -/
+theorem cerGD_fresh {line : Line} {ox cur : Std.Array U8 40#usize} {s : NetG} {t : CerG}
+    {i : ScanInD} (hg : GRel line ox s t)
+    (hf : i.2.2.2 = true ∨ AgreeAt ox cur s.1.1.1.2.val) :
+    cerGD line ox t i = cerGD line cur t i := by
+  have hh := hg.1
+  rw [hh] at hf
+  unfold cerGD
+  by_cases hrd : reads t.1.2 = true
+  · have hR := gRel_read hg hrd
+    have hrd' := hrd
+    simp only [reads, decide_eq_true_eq] at hrd'
+    have hlt : t.1.1.read.val < 40 := by omega
+    have hgr : ceres_ghost_read t.2 t.1.1.read i.2.2.2 ox
+        = ceres_ghost_read t.2 t.1.1.read i.2.2.2 cur := by
+      by_cases hid : i.2.2.2 = true
+      · rw [hid]
+        exact ghost_read_hid _ _ _ _
+      · have hf' : i.2.2.2 = false := by simpa using hid
+        rw [hf']
+        rcases hf with h | hag
+        · exact absurd h hid
+        · have hk : ox.val[t.1.1.read.val]! = cur.val[t.1.1.read.val]! := by
+            by_contra hne
+            have := hag _ hlt hne
+            unfold FarFrom at this
+            omega
+          exact ghost_read_agree _ _ _ _ hlt hk
+    rw [if_pos hrd, if_pos hrd, hgr]
+  · rw [if_neg hrd, if_neg hrd]
+
+
+/-- P3a: a window's first state whose chunk ran with the DMA takes any copy. -/
+theorem gWin_refreeze_run {line : Line} {ox cur : Std.Array U8 40#usize} {j : U8} {q c gc y}
+    (hj : j.val ≤ 39) (hw : GWin line ox j 1 q c gc y true) : GWin line cur j 1 q c gc y true := by
+  rcases hw with ⟨-, n0, o0, g0, h0, h1, h2, ha, hv0, hv1, hv2, hq⟩ | ⟨rfl, -⟩
+  · refine Or.inl ⟨hj, n0, o0, g0, h0, h1, h2, ha, hv0, hv1, hv2, ?_⟩
+    have hr : ∀ e ∈ winEdges h0 h1 h2 y true 1, e.2.2 = true := by
+      intro e he
+      simp [winEdges] at he
+      rw [he]
+    exact (gChain_run_free line cur ox (n0, o0, g0) _ hr).trans hq
+  · exact absurd hj (by simp)
+
+/-- The netlist's scan dot beside the DMA on OAM's X as the line holds it
+in the dot (`x.2`). -/
+def lineStoreDX (line : Line) (s : NetG)
+    (x : (ScanInD × (Free × Free)) × Std.Array U8 40#usize) := lineStoreD line x.2 s x.1
+
+/-- Ceres's, the same. -/
+def cerGDX (line : Line) (t : CerG) (y : ScanInD × Std.Array U8 40#usize) := cerGD line y.2 t y.1
+
+/-- The scan with both ghosts on some frozen copy of OAM's X. -/
+def GRelX (line : Line) (s : NetG) (t : CerG) : Prop := ∃ ox, GRel line ox s t
+
+/-- What the scan on a frozen copy leaves out: `ScanDotKD`'s, and a dot no
+frozen copy the scan's relation holds reads as OAM's X is: the netlist's
+edges without the DMA at an index whose X differs, or ceres's read not
+hidden with OAM's X near the scan differing (an X the DMA wrote in the
+chunk, read after it stopped). -/
+def KGX (line : Line) (s : NetG) (t : CerG)
+    (_ : (ScanInD × (Free × Free)) × Std.Array U8 40#usize) (y : ScanInD × Std.Array U8 40#usize) :
+    Prop :=
+  ScanDotKD line s.1.1.1 t.1 y.1 y.1 ∨
+    ∀ ox, GRel line ox s t → ¬ ((y.1.2.2.1 = true ∨ NetFresh line ox y.2 s y.1) ∧
+      (y.1.2.2.2 = true ∨ AgreeAt ox y.2 s.1.1.1.2.val))
+
+/-- The scan's dot beside the DMA with the store and both ghosts, on OAM's X
+as the line holds it in each dot: the relation on some frozen copy, the dot
+the same on it where it runs with the DMA or reads the same X. -/
+-- @assumes scan-lead-in-dma-agrees
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-ghosts-dma-agree
+-- @assumes scan-ghosts-lead-in-dma-agree
+-- @assumes scan-ghosts-tail-dma-agree
+theorem scan_ghost_steps_dmaX (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDma)
+    (kTail : KaniScanTailDma) (kG : KaniGhostsWindow) (kL : KaniGhostsLeadIn)
+    (kT : KaniGhostsTail) (k : KaniScanFlags) (kRest : KaniRestScan) (kX : KaniScanKeepsXs)
+    (kS : KaniStoreEdgeDma) (line : Line) :
+    StepsInto (lineStoreDX line) (cerGDX line) (fun x y => x.1.1 = y.1 ∧ x.2 = y.2)
+      (fun _ _ => True) (KGX line) (GRelX line)
+      (fun s t => GRelX line s t ∨ GEnd line s t) := by
+  rintro s t - ⟨⟨i, f⟩, cur⟩ ⟨j, cur'⟩ ⟨hij, hcur⟩
+  simp only at hij hcur
+  subst hij hcur
+  by_cases hfr : ∃ ox, GRel line ox s t ∧ (i.2.2.1 = true ∨ NetFresh line ox cur s i) ∧
+      (i.2.2.2 = true ∨ AgreeAt ox cur s.1.1.1.2.val)
+  · obtain ⟨ox, hg, h1, h2⟩ := hfr
+    have e1 := lineStoreD_fresh (i := i) (f := f) (s := s) h1
+    have e2 := cerGD_fresh (cur := cur) (i := i) hg h2
+    rcases scan_ghost_steps_dma kStep kLead kTail kG kL kT k kRest kX kS line ox s t hg (i, f) i
+        rfl with hk | ⟨o, s', p, t', hL, hc, -, hr⟩
+    · exact Or.inl (Or.inl hk)
+    · refine Or.inr ⟨o, s', p, t', by simpa [lineStoreDX, ← e1] using hL,
+        by simpa [cerGDX, ← e2] using hc, trivial, ?_⟩
+      rcases hr with hr | hr
+      · exact Or.inl ⟨ox, hr⟩
+      · exact Or.inr hr
+  · exact Or.inl (Or.inr fun ox hg h => hfr ⟨ox, hg, h⟩)
+
 end ceres_core.rest
