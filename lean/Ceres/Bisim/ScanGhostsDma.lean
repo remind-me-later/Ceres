@@ -204,4 +204,170 @@ theorem ghosts_lead_in (kL : KaniGhostsLeadIn) {count ns held o0 xs0 oamX line n
   subst hq
   exact (ghosts_alike_iff _ _ 2#u8).1 hb1
 
+/-! ### The track's netlist and ceres's reads -/
+
+/-- The netlist's scan over a list of edges beside the DMA. -/
+def netChain (line : Line) : NetSide → List (I32 × U8 × Bool) → Result NetSide
+  | n, [] => ok n
+  | n, e :: es => do let n' ← net_edge_dma n e.1 line e.2.1 e.2.2; netChain line n' es
+
+/-- The track's flip-flops are the netlist's scan. -/
+theorem gChain_net {line oamX q es q'} (h : gChain line oamX q es = ok q') :
+    netChain line q.1 es = ok q'.1 := by
+  induction es generalizing q with
+  | nil => simp only [gChain, Result.ok.injEq] at h; subst h; rfl
+  | cons e es ih =>
+    simp only [gChain] at h
+    obtain ⟨q1, h1, h⟩ := bind_eq_ok h
+    have e1 : net_edge_dma q.1 e.1 line e.2.1 e.2.2 = ok q1.1 := by
+      unfold gEdge at h1
+      obtain ⟨n1, hn1, h1⟩ := bind_eq_ok h1
+      obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+      obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+      obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+      obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+      rw [Result.ok.injEq] at h1
+      subst h1
+      exact hn1
+    simp only [netChain, e1, bind_ok]
+    exact ih h
+
+/-- A window's four edges are `net_window_dma`'s. -/
+theorem netChain_window {line n j y lo hi} {h0 h1 h2 h3 : I32} (hj : j.val ≤ 100)
+    (hv0 : h0.val = 4 * (j.val : Int) - 2) (hv1 : h1.val = h0.val + 1)
+    (hv2 : h2.val = h0.val + 2) (hv3 : h3.val = h0.val + 3) :
+    netChain line n [(h0, y, lo), (h1, y, lo), (h2, y, lo), (h3, y, hi)] =
+      net_window_dma n line j y lo hi := by
+  have e := fun m => ceres_core.scan.edge2D_eq line m h1 h2 y y lo (by omega) (by omega)
+  rw [ceres_core.scan.net_window_dma_split n line j y lo hi hj h0 h1 h3 hv0 hv1 hv3]
+  simp [netChain, e]
+
+/-- Ceres's read is of the sprite after the window's. -/
+theorem related_dma_read {n c line j lo} (h : related_dma n c line j lo = ok true) :
+    c.read = core.num.U8.wrapping_add j 1#u8 := by
+  unfold related_dma at h
+  split at h
+  · obtain ⟨b, hb, h⟩ := bind_eq_ok h
+    simp only [Result.ok.injEq, Bool.and_eq_true] at h
+    rw [h.1] at hb
+    unfold related_but_save at hb
+    unbind hb [lift]
+    obtain ⟨_, -, _, -, _, -, _, -, _, -, _, -, _, -, _, -, -, -, -, -, -, -, -, -, hb, -⟩ := hb
+    simpa using hb
+  · unfold related at h
+    unbind h [lift]
+    obtain ⟨_, -, _, -, _, -, _, -, _, -, _, -, _, -, _, -, _, -, -, -, -, -, -, -, -, -, h, -⟩ := h
+    simpa using h
+
+/-- Ceres's read moves to the next sprite. -/
+theorem read_dma_read {c line y hid c'} (h : ceres_read_dma c line y hid = ok c')
+    (hr : c.read.val < 255) : c'.read.val = c.read.val + 1 := by
+  unfold ceres_read_dma at h
+  obtain ⟨r, -, h⟩ := bind_eq_ok h
+  obtain ⟨⟨⟨seen, _⟩, ol⟩, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  obtain ⟨⟨a, i⟩, -, h⟩ := bind_eq_ok h
+  obtain ⟨i1, hi1, h⟩ := bind_eq_ok h
+  rw [Result.ok.injEq] at h
+  subst h
+  have := U8.add_spec (x := c.read) (y := 1#u8) (by scalar_tac)
+  rw [hi1] at this
+  simpa using this
+
+theorem netChain_append (line : Line) (n : NetSide) (es fs) :
+    netChain line n (es ++ fs) = (do let n' ← netChain line n es; netChain line n' fs) := by
+  induction es generalizing n with
+  | nil => simp [netChain]
+  | cons e es ih =>
+    simp only [List.cons_append, netChain]
+    cases net_edge_dma n e.1 line e.2.1 e.2.2 <;> simp [ih]
+
+/-! ### The lead-in's edges a dot at a time -/
+
+open ceres_core.scan
+
+/-- The second edge of the lead-in's dot `k`. -/
+def leadH1 : Nat → I32
+  | 0 => (-6)#i32
+  | 1 => (-4)#i32
+  | 2 => (-2)#i32
+  | 3 => 0#i32
+  | 4 => 2#i32
+  | _ => 4#i32
+
+theorem leadH1_val (k : Nat) (hk : k < 6) : (leadH1 k).val = (leadH k).val + 1 := by
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [leadH1, leadH]
+
+/-- The lead-in's dot `k`'s two edges. -/
+def leadDot (ys : LeadYs) (rs : LeadRuns) (k : Nat) : List (I32 × U8 × Bool) :=
+  [(leadH k, (leadYs ys k).1, leadRun rs k), (leadH1 k, (leadYs ys k).2, leadRun rs k)]
+
+/-- The lead-in's first `k` dots' edges. -/
+def leadSoFar (ys : LeadYs) (rs : LeadRuns) (k : Nat) : List (I32 × U8 × Bool) :=
+  (List.range k).flatMap (leadDot ys rs)
+
+theorem leadSoFar_succ (ys : LeadYs) (rs : LeadRuns) (k : Nat) :
+    leadSoFar ys rs (k + 1) = leadSoFar ys rs k ++ leadDot ys rs k := by
+  simp [leadSoFar, List.range_succ, List.flatMap_append]
+
+/-- The claim's lead-in is its six dots and the edge `5`. -/
+theorem leadEdges_eq (ys : LeadYs) (rs : LeadRuns) :
+    leadEdges ys rs = leadSoFar ys rs 6 ++ [(5#i32, ys.y2, rs.2.2)] := by
+  simp [leadEdges, leadSoFar, leadDot, List.range_succ, leadH, leadH1, leadYs, leadRun]
+
+/-- The Ys and runs a dot brings leave the dots before it as they were. -/
+theorem leadSoFar_next {k : Nat} (hk : k < 6) (ys : LeadYs) (rs : LeadRuns) (p : ScanIn)
+    (i : ScanInD) : leadSoFar (ysNext k ys p) (runsNext k rs i) k = leadSoFar ys rs k := by
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ =>
+    simp [leadSoFar, leadDot, List.range_succ, ysNext, runsNext, leadYs, leadRun]
+
+/-- The netlist's lead-in is its edges'. -/
+theorem leadNetD_chain (line : Line) (n0 : NetSide) (ys : LeadYs) (rs : LeadRuns) :
+    ∀ k, k ≤ 6 → leadNetD line n0 ys rs k = netChain line n0 (leadSoFar ys rs k)
+  | 0, _ => by simp [leadNetD, leadSoFar, netChain]
+  | k + 1, hk => by
+    rw [leadNetD, leadNetD_chain line n0 ys rs k (by omega), leadSoFar_succ, netChain_append]
+    have e := fun m => edge2D_eq line m (leadH k) (leadH1 k) (leadYs ys k).1 (leadYs ys k).2
+      (leadRun rs k) (leadH1_val k (by omega)) (by rw [leadH_val k (by omega)]; omega)
+    simp [e, leadDot, netChain]
+
+/-- Ceres's ghost over the lead-in's first `k` dots, from `g0`: its reads
+of sprites 0 and 1, in dots 2 and 4, hidden by the run of the dot before. -/
+def leadGC (oamX g0 : Std.Array U8 40#usize) (rs : LeadRuns) : Nat → Result (Std.Array U8 40#usize)
+  | 0 | 1 | 2 => ok g0
+  | 3 | 4 => ceres_ghost_read g0 0#u8 rs.1 oamX
+  | _ => do let g ← ceres_ghost_read g0 0#u8 rs.1 oamX; ceres_ghost_read g 1#u8 rs.2.1 oamX
+
+theorem leadGC_next {k : Nat} (hk : k < 6) (oamX g0 : Std.Array U8 40#usize) (rs : LeadRuns)
+    (i : ScanInD) : leadGC oamX g0 (runsNext k rs i) k = leadGC oamX g0 rs k := by
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [leadGC, runsNext]
+
+/-- Where the lead-in's dots read. -/
+theorem reads_leadH {k : Nat} (hk : k < 6) : reads (leadH k) = decide (k = 2 ∨ k = 4) := by
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ => simp [reads, leadH]
+
+/-- The sprite ceres reads next over the lead-in. -/
+theorem leadCerD_read {line held c0 ys rs k c} (hce : ceres_at_line_end held = ok c0)
+    (hk : k ≤ 6) (hc : leadCerD line c0 ys rs k = ok c) :
+    c.read.val = if k ≤ 2 then 0 else if k ≤ 4 then 1 else 2 := by
+  have h0 : c0.read.val = 0 := by
+    simp only [ceres_at_line_end, Result.ok.injEq] at hce; subst hce; rfl
+  match k, hk with
+  | 0, _ | 1, _ | 2, _ =>
+    simp only [leadCerD, Result.ok.injEq] at hc; subst hc; simpa using h0
+  | 3, _ | 4, _ =>
+    simp only [leadCerD] at hc
+    have := read_dma_read hc (by omega)
+    simp; omega
+  | 5, _ | 6, _ =>
+    simp only [leadCerD] at hc
+    obtain ⟨c1, hc1, hc⟩ := bind_eq_ok hc
+    have e1 := read_dma_read hc1 (by omega)
+    have e2 := read_dma_read hc (by omega)
+    simp; omega
+
 end ceres_core.rest
