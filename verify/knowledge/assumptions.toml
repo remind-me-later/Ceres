@@ -440,7 +440,11 @@ title = "ppu::display::objects::relation::tail_dma_agrees holds for every argume
 evidence = "proved"
 
 [scan-lead-in-agrees]
-title = "ppu::display::objects::relation::lead_in_agrees holds for every argument: from the line's end, the scan's first windows leave the pair related at window 2"
+title = "ppu::display::objects::relation::lead_in_agrees holds for every argument: from the line's end, whatever the latches hold after the line's first edge, the scan's first windows leave the pair related at window 2"
+evidence = "proved"
+
+[scan-first-dot-latches-only]
+title = "ppu::display::objects::relation::first_dot_latches_only holds for every argument: from the line's end, whatever the latches hold after the line's first edge, the edge -6 leaves the scan, its index and the slots as from the latches that edge left"
 evidence = "proved"
 
 [scan-tail-agrees]

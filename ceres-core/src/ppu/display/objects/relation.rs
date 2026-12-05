@@ -557,6 +557,51 @@ pub(crate) const fn lead_in_agrees(
     related(&net, &ceres, line, 2)
 }
 
+/// The scan's flip-flops alike, field by field.
+const fn same_scan(a: &NetScan, b: &NetScan) -> bool {
+    (a.start_scan == b.start_scan)
+        & (a.anel == b.anel)
+        & (a.scanning == b.scanning)
+        & (a.ceno == b.ceno)
+        & (a.index == b.index)
+        & (a.byba == b.byba)
+        & (a.doba == b.doba)
+        & (a.not_saving == b.not_saving)
+        & (a.count == b.count)
+}
+
+/// From the line's end, the line's first edge (`-7`), then whatever the
+/// latches hold after it (`mid`, the CPU's access to OAM there) or what
+/// the edge left: the edge `-6`, the scan's first, leaves the scan, its
+/// index and the slots alike (it saves no sprite), the latches apart.
+pub(crate) const fn first_dot_latches_only(
+    count: u8,
+    not_saving: bool,
+    latches: NetOamLatches,
+    mid: NetOamLatches,
+    line: Line,
+    y39: u8,
+    y0: u8,
+) -> bool {
+    if !((count <= SLOTS) & (line.ly < 144)) {
+        return true;
+    }
+    let mut a = net_at_line_end(count, not_saving, latches);
+    net_edge(&mut a, -7, line, y39);
+    let mut b = net_at_line_end(count, not_saving, latches);
+    net_edge(&mut b, -7, line, y39);
+    b.latches = mid;
+    net_edge(&mut a, -6, line, y0);
+    net_edge(&mut b, -6, line, y0);
+    let mut alike = same_scan(&a.scan, &b.scan) & (a.scanned == b.scanned);
+    let mut i = 0;
+    while i < 10 {
+        alike &= same_slot(a.slots[i], b.slots[i]);
+        i += 1;
+    }
+    alike
+}
+
 /// From window 39 to mode 3: the netlist's edges `154` to `162`, windows
 /// 39 and 40 and the falling edge that ends the scan's last dot (mode 3's
 /// first dot is `163` and `164`), OAM still giving sprite 39's Y; ceres
@@ -1888,6 +1933,9 @@ mod tests {
                 first: next(&mut x),
                 second: next(&mut x),
             };
+            assert!(first_dot_latches_only(
+                count, not_saving, latches, mid, line, ys[39], ys[0]
+            ));
             assert!(lead_in_agrees(
                 count,
                 not_saving,

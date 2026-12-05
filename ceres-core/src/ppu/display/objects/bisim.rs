@@ -561,6 +561,28 @@ fn netlist_scan_lead_in() {
     ));
 }
 
+/// The scan's first edge (`relation::first_dot_latches_only`): from the
+/// line's end, whatever the latches hold after the line's first edge, the
+/// edge `-6` leaves the scan, its index and the slots as it would from the
+/// latches the first edge left.
+// @assumes transcription-scan
+// @assumes transcription-oam-latches
+// @assumes mapping-half-dot
+// @discharges scan-first-dot-latches-only
+#[kani::proof]
+#[kani::unwind(11)]
+fn netlist_scan_first_dot_latches() {
+    assert!(super::relation::first_dot_latches_only(
+        kani::any(),
+        kani::any(),
+        any_odd(),
+        any_odd(),
+        any_line(),
+        kani::any(),
+        kani::any()
+    ));
+}
+
 /// The scan's end (`relation::tail_agrees`): from a pair related at window 39,
 /// the netlist's scan stops, and its slots hold ceres's first ten sprites.
 // @assumes transcription-scan
