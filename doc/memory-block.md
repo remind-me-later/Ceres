@@ -192,9 +192,13 @@ Instead:
          DMA wrote in a chunk, read after it stopped, which its order
          rules out: its first write is a Y, and no X is among its last
          two M-cycles; to discharge with `gWin_refreeze_run` and its
-         `AgreeAt` twin). Left: the scan's
-         phase beside the DMA on the line, from these, then the scan out
-         of `KDma`;
+         `AgreeAt` twin). Ceres's scan dots beside the DMA are the
+         claims' (`cer_scan_lead_dma`, `cer_scan_mid_dma`,
+         `cer_scan_tail_dma`), and the netlist's dot beside the DMA now
+         runs its run (`netDDotR`; outside the scan only OAM's latches
+         change, which the line does not read there, `dma_dot_run`).
+         Left: the scan's phase beside the DMA on the line, from these,
+         then the scan out of `KDma`;
        - tying the two. What the machine sets the PPU to see is modelled
          (`Sketch/DmgDmaWired.lean`'s `seenOf`, from the fields ceres's
          DMA M-cycle now shows, `CeresOut`: its phase, source and modulo

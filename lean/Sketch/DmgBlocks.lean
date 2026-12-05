@@ -162,7 +162,9 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
   have hP := s_steps (oam_phases hL kW kani kR kE kEnd kH kEdge)
-    (fun _ _ _ _ _ _ hr hi hx hK => dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK)
+    (fun _ _ _ _ _ _ hr hi hx hK =>
+      ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
+        dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)
     kani kE kEnd kH kG kD kL kRD kEdge kExcl
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
@@ -220,7 +222,7 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says
   that the two copies on a side are one. The same goes for LCDC's enable.
 - The OAM DMA beside the line. The line takes one in HBlank, VBlank,
-  mode 3 and with the LCD off (`dma_dot`; elsewhere `KDma`), its run and its writes from the
+  mode 3 and with the LCD off (`dma_dot`, `dma_dot_run`; elsewhere `KDma`), its run and its writes from the
   DMA's own M-cycle (`DmgDmaWired.lean`). What ceres's PPU sees of it in
   each dot is what the machine sets, from ceres's DMA (`seenOf`), but for
   the bytes it copied, which the memory reads (`bytesC`, any); the byte

@@ -339,7 +339,7 @@ both of the second's edges end, FF otherwise; FF past OAM's 160 bytes (FEA0
 to FEFF), where OAM's RAM has no word and its bit lines keep the precharge
 (`unusable-area-reads`). -/
 def netRead (l : NetLcdLine) (x : McIn) (a : U16) : Result U8 := do
-  let (_, l1) ← netDDot l (x.dma 0, (x.write, (l.on, x.dots 0)))
+  let (_, l1) ← netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0)))
   if (x.dma 1).isSome then ok 255#u8 else do
     let f ← netFrees l1 (l.on, x.dots 1)
     ok (if f.1 && f.2 && decide (a.val < 65184) then netOamByte l1.blocks (a.val - 65024)
@@ -371,12 +371,12 @@ theorem iterate_two {S I O : Type} {f : S → I → Result (O × S)} {s : S} {i0
   obtain ⟨⟨o1, s2⟩, h1, -⟩ := bind_eq_ok h'
   exact ⟨o0, s1, o1, s2, h0, h1⟩
 
-theorem netDDot_plain {l : NetLcdLine} {x : DIn} (hd : x.1 = none) (hw : x.2.1 = none) {r}
-    (h : netDDot l x = ok r) : netLcdDot l x.2.2 = ok r := by
+theorem netDDotR_plain {l : NetLcdLine} {x : DIn} (hd : x.1 = none) (hw : x.2.1 = none) {r}
+    (h : netDDotR l x = ok r) : netLcdDot l x.2.2 = ok r := by
   obtain ⟨d, w, i⟩ := x
   simp only at hd hw
   subst hd hw
-  unfold netDDot netWDot at h
+  unfold netDDotR netWDot at h
   obtain ⟨r', hr, h⟩ := bind_eq_ok h
   rw [hr, ← Result.ok_injective h]
 
@@ -476,9 +476,9 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     simp only [bind_ok]
     rfl
   have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
-    netDDot_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
+    netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
   have hl2 : netLcdDot l1 (l.on, x.dots 1) = ok (o1, l2) :=
-    netDDot_plain (x := (x.dma 1, (none, (l.on, x.dots 1)))) hd1' rfl h1
+    netDDotR_plain (x := (x.dma 1, (none, (l.on, x.dots 1)))) hd1' rfl h1
   have hcp : netOamByte l1.blocks (a.val - 65024) = netOamByte l.blocks (a.val - 65024) :=
     netOamByte_congr (netLcdDot_copy hl1) _
   -- Free as G and H end, the byte; held, FF.

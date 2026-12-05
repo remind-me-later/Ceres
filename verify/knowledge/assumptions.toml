@@ -101,7 +101,7 @@ rests_on = ["glue-memories-through-hooks"]
 [dma-outside-the-scan]
 title = "On the netlist, the OAM DMA changes nothing of the line's scan and pipeline but in the scan: the pixel pipeline reads no OAM, and the store's X are the scan's"
 evidence = "measured"
-how = "ceres-core's objects::relation::replay, net_line_is_the_chips, follows the line through a DMA but in the scan: no difference over 253,048,171 edges of 84 ROMs (Gambatte's oamdma, Mooneye's and gbmicrotest's DMA ROMs), 781 of them beside a DMA in mode 3, 87,607 in VBlank and 4,768 elsewhere, and 65 scans that start within a line of one. Mode 3's are few, and the line's proofs take a DMA in HBlank, mode 3, VBlank and with the LCD off alone."
+how = "ceres-core's objects::relation::replay, net_line_is_the_chips, follows the line through a DMA but in the scan: no difference over 253,048,171 edges of 84 ROMs (Gambatte's oamdma, Mooneye's and gbmicrotest's DMA ROMs), 781 of them beside a DMA in mode 3, 87,607 in VBlank and 4,768 elsewhere, and 65 scans that start within a line of one. Mode 3's are few, and the line's proofs take a DMA in HBlank, mode 3, VBlank and with the LCD off alone. The proofs' netlist runs the DMA's run in the line's dot there, and that it changes only OAM's latches where the scan is ended is proved (lean/Ceres/Bisim/LineDotDma.lean's lineDotD_run_idle); what stays measured is that the netlist's line is that dot."
 rests_on = ["readable-model-is-dmg-sim", "transcription-net-line"]
 
 [transcription-net-line-off]
