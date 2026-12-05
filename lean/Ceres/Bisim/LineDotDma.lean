@@ -269,6 +269,44 @@ theorem store_line_edge_dma (k : KaniScanFlags) (kRest : KaniRestScan) (kX : Kan
     simp only [decide_eq_true_eq] at hc23
     rw [← hc23]
 
+/-- The ghost's track over the netlist's edge `h` beside the DMA, its run
+`r`: the scan's flip-flops, OAM's odd latches and the ghost, as both
+`lineStoreD`'s edges and the claims' (`ghost_edge`) move them. -/
+def gEdge (line : Line) (oamX : Std.Array U8 40#usize)
+    (q : NetSide × NetOamLatches × Std.Array U8 40#usize) (h : I32) (y : U8) (r : Bool) :
+    Result (NetSide × NetOamLatches × Std.Array U8 40#usize) := do
+  let n1 ← net_edge_dma q.1 h line y r
+  let op ← (do let oi ← scan_oam_inputs_dma n1 h r; OamInputs.latch_open oi)
+  let x ← x_of oamX n1.scan.index
+  let g ← ghost_step q.2.2 n1.scan.index op r q.2.1.first x
+  let o ← (do let oi ← scan_oam_inputs_dma n1 h r; NetOamLatches.settle q.2.1 oi x)
+  ok (n1, o, g)
+
+/-- `gEdge` over a list of edges, each its `h`, Y and run. -/
+def gChain (line : Line) (oamX : Std.Array U8 40#usize) :
+    (NetSide × NetOamLatches × Std.Array U8 40#usize) → List (I32 × U8 × Bool) →
+      Result (NetSide × NetOamLatches × Std.Array U8 40#usize)
+  | q, [] => ok q
+  | q, e :: es => do let q' ← gEdge line oamX q e.1 e.2.1 e.2.2; gChain line oamX q' es
+
+theorem gChain_append (line : Line) (oamX : Std.Array U8 40#usize) (q) (es fs) :
+    gChain line oamX q (es ++ fs) = (do let q' ← gChain line oamX q es; gChain line oamX q' fs) := by
+  induction es generalizing q with
+  | nil => simp [gChain]
+  | cons e es ih =>
+    simp only [List.cons_append, gChain]
+    cases gEdge line oamX q e.1 e.2.1 e.2.2 <;> simp [ih]
+
+/-- The store's edge leaves OAM's odd latches as they settle, whatever
+slots' X it is given. -/
+theorem store_edge_dma_odd {xs o n h line x r res}
+    (hs : store_edge_dma xs o n h line x r = ok res) :
+    (do let oi ← scan_oam_inputs_dma n h r; NetOamLatches.settle o oi x) = ok res.2 := by
+  unfold store_edge_dma at hs
+  unbind hs
+  obtain ⟨oi, hoi, o1, ho1, -, -, -, -, xs1, -, rfl⟩ := hs
+  simp [hoi, ho1]
+
 /-- The netlist's dot in the scan with the store beside the DMA, its run
 over both edges the input's (`ScanInD`): `lineStore`'s, the edges
 `net_edge_dma` and `store_edge_dma`, carrying the ghost of the X the scan's
@@ -323,7 +361,10 @@ theorem line_store_dot_dma (k : KaniScanFlags) (kRest : KaniRestScan) (kX : Kani
     ∃ p' o' gx', lineStoreD line oamX (((s, p), o), gx) (i, f) = ok ((), (((s', p'), o'), gx')) ∧
       FlagsAt s' ∧ PipeAt (p', s'.2) ∧ StoreAtD gx' i.2.2.1 s' p' o' ∧
       (s'.2.val = 163 → ∃ q, before_start p' = ok q ∧
-        NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p' q = ok true) := by
+        NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p' q = ok true) ∧
+      ∃ q1, gEdge line oamX (s.1, o, gx) s.2 i.1 i.2.2.1 = ok q1 ∧
+        (∃ xs1, store_at_dma q1.1 q1.2.1 xs1 q1.2.2 s.2 i.2.2.1 = ok true) ∧
+        ∃ a : I32, a.val = s.2.val + 1 ∧ gEdge line oamX q1 a i.2.1 i.2.2.1 = ok (s'.1, o', gx') := by
   obtain ⟨n, h0⟩ := s
   obtain ⟨hp, hpv, hpf⟩ := hfl
   obtain ⟨hq, hqv, hpp⟩ := hpa
@@ -353,10 +394,14 @@ theorem line_store_dot_dma (k : KaniScanFlags) (kRest : KaniRestScan) (kX : Kani
   simp only [bind_ok, Result.ok.injEq, Prod.mk.injEq, true_and] at hn
   subst hn
   have hab : a.val = b.val - 1 := by simp [hbv, hav]; omega
+  have ho1 := store_edge_dma_odd hr1
+  have ho2 := store_edge_dma_odd hr2
   refine ⟨{ p2 with xs := r2.1 }, r2.2, g2, ?_, ⟨a, hab, hf2⟩, ⟨a, hab, hpa2⟩, ⟨a, hab, hs2⟩,
-    fun h163 => h162 (by simp only at h163; omega)⟩
-  simp only [lineStoreD, hn1, he1, hp1, hx1, hop1, hg1, hr1, ha, hn2, he2, hp2, hx2, hop2, hg2, hr2,
-    hb, bind_ok]
+    fun h163 => h162 (by simp only at h163; omega), (n1, r1.2, g1), ?_, ⟨r1.1, hs1⟩, a, hav, ?_⟩
+  · simp only [lineStoreD, hn1, he1, hp1, hx1, hop1, hg1, hr1, ha, hn2, he2, hp2, hx2, hop2, hg2,
+      hr2, hb, bind_ok]
+  · simp only [gEdge, hn1, hop1, hx1, hg1, ho1, bind_ok]
+  · simp only [gEdge, hn2, hop2, hx2, hg2, ho2, bind_ok]
 
 end ceres_core.rest
 

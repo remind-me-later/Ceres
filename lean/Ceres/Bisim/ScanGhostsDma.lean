@@ -1,0 +1,207 @@
+import Ceres.Bisim.Ghosts
+open Aeneas Aeneas.Std Result ceres_core.bisim
+
+/-!
+# The two ghosts through the scan beside an OAM DMA
+
+The netlist's ghost of the X the scan's reads latched (`lineStoreD`'s,
+`ghost_step`) and ceres's (`ceres_ghost_read`, as `glue::scan::ghost_dot`
+has it) agree on the sprites read, from Kani's ghost claims
+(`ghosts_lead_in_agree`, `ghosts_window_agree`, `ghosts_tail_agree`).
+
+The claims run the store's edges with their own slots' X; the ghost and
+OAM's odd latches do not read them, so both sides' edges are one track,
+`gEdge`: the scan's flip-flops, the odd latches and the ghost.
+-/
+
+namespace ceres_core.rest
+open ppu.display.objects.relation
+open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
+
+/-- A claim's edge (`ghost_edge`) is the track's. -/
+theorem ghost_edge_gEdge {n o xs g oamX h line y r g' n' o' xs'}
+    (he : ghost_edge n o xs g oamX h line y r = ok (g', n', o', xs')) :
+    gEdge line oamX (n, o, g) h y r = ok (n', o', g') := by
+  unfold ghost_edge at he
+  obtain ⟨n1, hn1, he⟩ := bind_eq_ok he
+  obtain ⟨oi, hoi, he⟩ := bind_eq_ok he
+  obtain ⟨op, hop, he⟩ := bind_eq_ok he
+  obtain ⟨x, hx, he⟩ := bind_eq_ok he
+  obtain ⟨g1, hg1, he⟩ := bind_eq_ok he
+  obtain ⟨⟨xs1, o1⟩, hs, he⟩ := bind_eq_ok he
+  simp only [Aeneas.Std.uncurry_apply_pair, Result.ok.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := he
+  have ho := store_edge_dma_odd hs
+  simp only [gEdge, hn1, hoi, hop, hx, hg1, bind_ok] at ho ⊢
+  rw [ho, bind_ok]
+
+/-- Edges the track runs alike: one's result is the other's. -/
+theorem gEdge_det {line oamX q h y r a b} (ha : gEdge line oamX q h y r = ok a)
+    (hb : gEdge line oamX q h y r = ok b) : a = b := by
+  rw [ha, Result.ok.injEq] at hb; exact hb
+
+/-- What `netlist_scan_ghosts_dma` proves, on the track: window `j` (2 to
+38), from a pair related at `j` and the store at its edge before, the
+ghosts alike on sprites 0 to `j`, leaves them alike on 0 to `j + 1`, after
+ceres's read of sprite `j + 1`, hidden by the run into the window. -/
+-- @assumes scan-ghosts-dma-agree
+theorem ghosts_window (kG : KaniGhostsWindow) {n0 c o0 xs0 g0 gc oamX line j y lo hi q4}
+    {hm h1 h2 h3 h4 : I32} (hj2 : 2 ≤ j.val) (hj38 : j.val ≤ 38) (hrun : lo = hi ∨ j.val % 2 = 1)
+    (hr : related_dma n0 c line j lo = ok true) (hmv : hm.val = 4 * (j.val : Int) - 3)
+    (hs : store_at_dma n0 o0 xs0 g0 hm lo = ok true) (ha : GhostsAlike g0 gc j.val)
+    (hv1 : h1.val = hm.val + 1) (hv2 : h2.val = hm.val + 2) (hv3 : h3.val = hm.val + 3)
+    (hv4 : h4.val = hm.val + 4)
+    (hq : gChain line oamX (n0, o0, g0) [(h1, y, lo), (h2, y, lo), (h3, y, lo), (h4, y, hi)] =
+      ok q4) :
+    ∃ j1 gc', j + 1#u8 = ok j1 ∧ ceres_ghost_read gc j1 lo oamX = ok gc' ∧
+      GhostsAlike q4.2.2 gc' (j.val + 1) := by
+  have k := kG n0 c o0 xs0 g0 gc oamX line j y lo hi
+  unfold ghosts_window_agree at k
+  have hodd : (decide (lo = hi) || decide (j &&& 1#u8 = 1#u8)) = true := by
+    rcases hrun with e | e
+    · simp [e]
+    · have : j &&& 1#u8 = 1#u8 := by
+        apply UScalar.eq_of_val_eq
+        rw [UScalar.val_and]
+        simp only [show (1#u8 : U8).val = 1 from rfl]
+        rw [Nat.and_one_is_mod]
+        exact e
+      simp [this]
+  have hc : (decide (j ≥ 2#u8) && decide (j ≤ 38#u8) &&
+      (decide (lo = hi) || decide (j &&& 1#u8 = 1#u8))) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨⟨by scalar_tac, by scalar_tac⟩, hodd⟩
+  have hjv : (UScalar.hcast .I32 j).val = j.val := by
+    rw [UScalar.hcast_val_eq]; simp [Int.bmod]; omega
+  obtain ⟨m4, hm4, hm4v⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.mul_spec (x := 4#i32) (y := UScalar.hcast .I32 j) (by scalar_tac) (by scalar_tac))
+  have hsub : m4 - 3#i32 = ok hm := by
+    obtain ⟨w, hw, hwv⟩ := ceres_core.scan.spec_ok_exists
+      (IScalar.sub_spec (x := m4) (y := 3#i32) (by scalar_tac) (by scalar_tac))
+    rw [hw, IScalar.eq_of_val_eq (show w.val = hm.val by scalar_tac)]
+  have a1 : hm + 1#i32 = ok h1 := ceres_core.mode3.i32_add_eq (by scalar_tac)
+  have a2 : hm + 2#i32 = ok h2 := ceres_core.mode3.i32_add_eq (by scalar_tac)
+  have a3 : hm + 3#i32 = ok h3 := ceres_core.mode3.i32_add_eq (by scalar_tac)
+  have a4 : hm + 4#i32 = ok h4 := ceres_core.mode3.i32_add_eq (by scalar_tac)
+  have hal : ghosts_alike g0 gc j = ok true := (ghosts_alike_iff g0 gc j).2 ha
+  simp only [lift, bind_ok, hc, ↓reduceIte, hm4, hsub, hr, hs, hal, Bool.and_self, a1, a2, a3,
+    a4] at k
+  obtain ⟨⟨ga, na, oa, xa⟩, e1, k⟩ := bind_eq_ok k
+  obtain ⟨⟨gb, nb, ob, xb⟩, e2, k⟩ := bind_eq_ok k
+  obtain ⟨⟨gc3, nc, oc, xc⟩, e3, k⟩ := bind_eq_ok k
+  obtain ⟨⟨gd, nd, od, xd⟩, e4, k⟩ := bind_eq_ok k
+  obtain ⟨j1, hj1, k⟩ := bind_eq_ok k
+  obtain ⟨gc', hgc, k⟩ := bind_eq_ok k
+  refine ⟨j1, gc', hj1, hgc, ?_⟩
+  have hj1v : j1.val = j.val + 1 := by
+    have := U8.add_spec (x := j) (y := 1#u8) (by scalar_tac)
+    rw [hj1] at this
+    simpa using this
+  rw [← hj1v]
+  refine (ghosts_alike_iff _ _ _).1 ?_
+  simp only [gChain, ghost_edge_gEdge e1, ghost_edge_gEdge e2, ghost_edge_gEdge e3,
+    ghost_edge_gEdge e4, bind_ok, Result.ok.injEq] at hq
+  subst hq
+  exact k
+
+/-- The tail's edges, `154` to `162`, OAM giving `y`, the run `lo` up to
+window 39's last edge, `hi` from it. -/
+def tailEdges (y : U8) (lo hi : Bool) : List (I32 × U8 × Bool) :=
+  [(154#i32, y, lo), (155#i32, y, lo), (156#i32, y, lo), (157#i32, y, hi), (158#i32, y, hi),
+    (159#i32, y, hi), (160#i32, y, hi), (161#i32, y, hi), (162#i32, y, hi)]
+
+/-- What `netlist_scan_ghosts_tail_dma` proves, on the track: from a pair
+related at window 39 and the store at its edge before, the ghosts alike on
+all 40 sprites, the tail leaves them so. -/
+-- @assumes scan-ghosts-tail-dma-agree
+theorem ghosts_tail (kT : KaniGhostsTail) {m c o0 xs0 g0 gc oamX line lo hi q}
+    (hr : related_dma m c line 39#u8 lo = ok true)
+    (hs : store_at_dma m o0 xs0 g0 153#i32 lo = ok true) (ha : GhostsAlike g0 gc 39)
+    (hq : gChain line oamX (m, o0, g0) (tailEdges c.latches.y lo hi) = ok q) :
+    GhostsAlike q.2.2 gc 39 := by
+  have k := kT m c o0 xs0 g0 gc oamX line lo hi
+  have hal : ghosts_alike g0 gc 39#u8 = ok true := (ghosts_alike_iff g0 gc 39#u8).2 ha
+  unfold ghosts_tail_agree at k
+  simp only [hr, hs, hal, bind_ok, Bool.and_self, ↓reduceIte] at k
+  obtain ⟨⟨g1, n1, o1, x1⟩, e1, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g2, n2, o2, x2⟩, e2, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g3, n3, o3, x3⟩, e3, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g4, n4, o4, x4⟩, e4, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g5, n5, o5, x5⟩, e5, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g6, n6, o6, x6⟩, e6, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g7, n7, o7, x7⟩, e7, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g8, n8, o8, x8⟩, e8, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g9, n9, o9, x9⟩, e9, k⟩ := bind_eq_ok k
+  obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
+  obtain ⟨b4, -, k⟩ := bind_eq_ok k
+  simp only [Result.ok.injEq, Bool.and_eq_true] at k
+  rw [k.1] at hb3
+  simp only [tailEdges, gChain, ghost_edge_gEdge e1, ghost_edge_gEdge e2, ghost_edge_gEdge e3,
+    ghost_edge_gEdge e4, ghost_edge_gEdge e5, ghost_edge_gEdge e6, ghost_edge_gEdge e7,
+    ghost_edge_gEdge e8, ghost_edge_gEdge e9, bind_ok, Result.ok.injEq] at hq
+  subst hq
+  exact (ghosts_alike_iff _ _ 39#u8).1 hb3
+
+/-- The lead-in's edges, `-7` to `5`, OAM giving `ys`, the runs `rs`
+(`lead_in_dma`'s). -/
+def leadEdges (ys : LeadYs) (rs : Bool × Bool × Bool) : List (I32 × U8 × Bool) :=
+  [((-7)#i32, ys.y39, rs.1), ((-6)#i32, ys.y0, rs.1), ((-5)#i32, ys.y0, rs.1),
+    ((-4)#i32, ys.y0, rs.1), ((-3)#i32, ys.y0, rs.2.1), ((-2)#i32, ys.y1, rs.2.1),
+    ((-1)#i32, ys.y1, rs.2.1), (0#i32, ys.y1, rs.2.1), (1#i32, ys.y1, rs.2.1),
+    (2#i32, ys.y2, rs.2.1), (3#i32, ys.y2, rs.2.1), (4#i32, ys.y2, rs.2.1),
+    (5#i32, ys.y2, rs.2.2)]
+
+/-- What `netlist_scan_ghosts_lead_in_dma` proves, on the track: from the
+line's end, the store at `-8` and both ghosts all the X OAM's first odd
+latch holds, the lead-in leaves them alike on sprites 0 to 2, ceres having
+read 0 (hidden by the first run) and 1 and 2 (by the second). -/
+-- @assumes scan-ghosts-lead-in-dma-agree
+theorem ghosts_lead_in (kL : KaniGhostsLeadIn) {count ns held o0 xs0 oamX line n0 q}
+    (ys : LeadYs) (rs : Bool × Bool × Bool) (hc : count ≤ ceres_netlist.oam_scan.SLOTS)
+    (hl : line.ly < 144#u8) (hn : net_at_line_end count ns ⟨held, held⟩ = ok n0)
+    (hs : store_at_dma n0 o0 xs0 (Std.Array.repeat 40#usize o0.first) (-8)#i32 rs.1 = ok true)
+    (hq : gChain line oamX (n0, o0, Std.Array.repeat 40#usize o0.first) (leadEdges ys rs) = ok q) :
+    ∃ gc1 gc2 gc3, ceres_ghost_read (Std.Array.repeat 40#usize o0.first) 0#u8 rs.1 oamX = ok gc1 ∧
+      ceres_ghost_read gc1 1#u8 rs.2.1 oamX = ok gc2 ∧
+      ceres_ghost_read gc2 2#u8 rs.2.1 oamX = ok gc3 ∧ GhostsAlike q.2.2 gc3 2 := by
+  obtain ⟨r0, r1, r2⟩ := rs
+  have k := kL count ns held o0 xs0 oamX line ys (r0, r1, r2)
+  unfold ghosts_lead_in_agree at k
+  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) && decide (line.ly < 144#u8)) =
+      true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hc, hl⟩
+  simp only at hs
+  simp only [hn, bind_ok] at k
+  simp only [Aeneas.Std.uncurry_apply_pair] at k
+  rw [hs] at k
+  simp only [bind_ok, Bool.and_true, hcond, ↓reduceIte] at k
+  obtain ⟨⟨g1, n1, o1, x1⟩, e1, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g2, n2, o2, x2⟩, e2, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g3, n3, o3, x3⟩, e3, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g4, n4, o4, x4⟩, e4, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g5, n5, o5, x5⟩, e5, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g6, n6, o6, x6⟩, e6, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g7, n7, o7, x7⟩, e7, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g8, n8, o8, x8⟩, e8, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g9, n9, o9, x9⟩, e9, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g10, n10, o10, x10⟩, e10, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g11, n11, o11, x11⟩, e11, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g12, n12, o12, x12⟩, e12, k⟩ := bind_eq_ok k
+  obtain ⟨⟨g13, n13, o13, x13⟩, e13, k⟩ := bind_eq_ok k
+  obtain ⟨c1, hc1, k⟩ := bind_eq_ok k
+  obtain ⟨c2, hc2, k⟩ := bind_eq_ok k
+  obtain ⟨c3, hc3, k⟩ := bind_eq_ok k
+  obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
+  obtain ⟨b2, -, k⟩ := bind_eq_ok k
+  simp only [Result.ok.injEq, Bool.and_eq_true] at k
+  rw [k.1] at hb1
+  refine ⟨c1, c2, c3, hc1, hc2, hc3, ?_⟩
+  simp only [leadEdges, gChain, ghost_edge_gEdge e1, ghost_edge_gEdge e2, ghost_edge_gEdge e3,
+    ghost_edge_gEdge e4, ghost_edge_gEdge e5, ghost_edge_gEdge e6, ghost_edge_gEdge e7,
+    ghost_edge_gEdge e8, ghost_edge_gEdge e9, ghost_edge_gEdge e10, ghost_edge_gEdge e11,
+    ghost_edge_gEdge e12, ghost_edge_gEdge e13, bind_ok, Result.ok.injEq] at hq
+  subst hq
+  exact (ghosts_alike_iff _ _ 2#u8).1 hb1
+
+end ceres_core.rest
