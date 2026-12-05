@@ -17,6 +17,7 @@ OAM's odd latches do not read them, so both sides' edges are one track,
 namespace ceres_core.rest
 open ppu.display.objects.relation
 open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
+open ceres_core.ppu.display.background.relation.rest
 
 /-- A claim's edge (`ghost_edge`) is the track's. -/
 theorem ghost_edge_gEdge {n o xs g oamX h line y r g' n' o' xs'}
@@ -369,5 +370,234 @@ theorem leadCerD_read {line held c0 ys rs k c} (hce : ceres_at_line_end held = o
     have e1 := read_dma_read hc1 (by omega)
     have e2 := read_dma_read hc (by omega)
     simp; omega
+
+/-! ### Both ghosts through the scan's dots -/
+
+/-- The netlist's state in the scan beside the DMA with its store and its
+ghost (`lineStoreD`'s). -/
+abbrev NetG := (((NetSide × I32) × NetPipeline) × NetOamLatches) × Std.Array U8 40#usize
+
+/-- Ceres's model in the scan with its ghost. -/
+abbrev CerG := (CeresSide × I32) × Std.Array U8 40#usize
+
+/-- The netlist's track: its scan, OAM's odd latches, its ghost. -/
+def trk (s : NetG) : NetSide × NetOamLatches × Std.Array U8 40#usize := (s.1.1.1.1, s.1.2, s.2)
+
+/-- Ceres's dot beside the DMA with its ghost: where it reads, the sprite
+it reads takes the X its latches take (`glue::scan::ghost_dot`). -/
+def cerGD (line : Line) (oamX : Std.Array U8 40#usize) (t : CerG) (i : ScanInD) :
+    Result (Unit × CerG) := do
+  let g ← if reads t.1.2 then ceres_ghost_read t.2 t.1.1.read i.2.2.2 oamX else ok t.2
+  let r ← cerScanD line t.1 i
+  ok ((), (r.2, g))
+
+theorem cerGD_eq {line oamX c h gc i c' b} (hc : cerScanD line (c, h) i = ok ((), (c', b))) :
+    cerGD line oamX ((c, h), gc) i = (do
+      let g ← if reads h then ceres_ghost_read gc c.read i.2.2.2 oamX else ok gc
+      ok ((), ((c', b), g))) := by
+  simp [cerGD, hc]
+
+/-- Both ghosts at the line's start: all the X OAM's first odd latch
+holds. -/
+def rep (o : NetOamLatches) : Std.Array U8 40#usize := Std.Array.repeat 40#usize o.first
+
+/-- The lead-in after `k` dots with both ghosts: from the line's end, the
+store at `-8` with the ghost `rep`, the track its edges on, ceres's ghost
+its reads on. -/
+def GLead (line : Line) (oamX : Std.Array U8 40#usize) (k : Nat) (ys : LeadYs) (rs : LeadRuns)
+    (c : CeresSide) (q : NetSide × NetOamLatches × Std.Array U8 40#usize)
+    (gc : Std.Array U8 40#usize) : Prop :=
+  ∃ count ns held n0 c0 o0 xs0, count ≤ ceres_netlist.oam_scan.SLOTS ∧ line.ly < 144#u8 ∧
+    net_at_line_end count ns ⟨held, held⟩ = ok n0 ∧ ceres_at_line_end held = ok c0 ∧
+    leadCerD line c0 ys rs k = ok c ∧ store_at_dma n0 o0 xs0 (rep o0) (-8)#i32 rs.1 = ok true ∧
+    gChain line oamX (n0, o0, rep o0) (leadSoFar ys rs k) = ok q ∧
+    leadGC oamX (rep o0) rs k = ok gc
+
+theorem gLead_leadWD {line oamX k ys rs c q gc} (hk : k ≤ 6) (hg : GLead line oamX k ys rs c q gc) :
+    LeadWD line k q.1 c ys rs := by
+  obtain ⟨count, ns, held, n0, c0, o0, xs0, hc, hl, hn, hce, hC, -, hq, -⟩ := hg
+  exact ⟨count, ns, held, n0, c0, hc, hl, hn, hce,
+    by rw [leadNetD_chain line n0 ys rs k hk]; exact gChain_net hq, hC⟩
+
+/-- A window's anchor with both ghosts: the store at its edge before, the
+ghosts alike on the sprites read, and the pair related as `AnchorD` has
+it (up to 39). -/
+def AnchorG (line : Line) (j : U8) (n0 : NetSide) (o0 : NetOamLatches)
+    (g0 : Std.Array U8 40#usize) (c : CeresSide) (gc : Std.Array U8 40#usize) (y : U8)
+    (lo : Bool) : Prop :=
+  (∃ (xs0 : Std.Array U8 10#usize) (hm : I32), hm.val = 4 * (j.val : Int) - 3 ∧ store_at_dma n0 o0 xs0 g0 hm lo = ok true) ∧
+    GhostsAlike g0 gc j.val ∧
+    ((2 ≤ j.val ∧ j.val ≤ 38 ∧ related_dma n0 c line j lo = ok true) ∨
+      (j = 39#u8 ∧ related_dma n0 c line j lo = ok true ∧ y = c.latches.y))
+
+theorem anchorG_anchorD {line j n0 o0 g0 c gc y lo} (ha : AnchorG line j n0 o0 g0 c gc y lo) :
+    AnchorD line j n0 c y lo := by
+  rcases ha.2.2 with ⟨h2, h38, hr⟩ | ⟨rfl, hr, hy⟩
+  · exact Or.inl ⟨h2, h38, hr⟩
+  · exact Or.inr (Or.inl ⟨rfl, hr, hy⟩)
+
+/-- A window's first `k` edges. -/
+def winEdges (h0 h1 h2 : I32) (y : U8) (lo : Bool) (k : Nat) : List (I32 × U8 × Bool) :=
+  ([(h0, y, lo), (h1, y, lo), (h2, y, lo)]).take k
+
+/-- Window `j` with both ghosts, `k` of its edges run (1 or 3): from its
+anchor (window 40's, window 39's), the track the edges on, ceres's ghost
+as at the anchor. -/
+def GWin (line : Line) (oamX : Std.Array U8 40#usize) (j : U8) (k : Nat)
+    (q : NetSide × NetOamLatches × Std.Array U8 40#usize) (c : CeresSide)
+    (gc : Std.Array U8 40#usize) (y : U8) (lo : Bool) : Prop :=
+  (j.val ≤ 39 ∧ ∃ (n0 : NetSide) (o0 : NetOamLatches) (g0 : Std.Array U8 40#usize)
+    (h0 h1 h2 : I32), AnchorG line j n0 o0 g0 c gc y lo ∧
+    h0.val = 4 * (j.val : Int) - 2 ∧ h1.val = 4 * (j.val : Int) - 1 ∧
+    h2.val = 4 * (j.val : Int) ∧ gChain line oamX (n0, o0, g0) (winEdges h0 h1 h2 y lo k) = ok q) ∨
+  (j = 40#u8 ∧ ∃ n0 o0 g0 l39, AnchorG line 39#u8 n0 o0 g0 c gc y l39 ∧
+    gChain line oamX (n0, o0, g0) ((tailEdges y l39 lo).take (4 + k)) = ok q)
+
+theorem tailEdges_split (y : U8) (lo hi : Bool) (k : Nat) :
+    (tailEdges y lo hi).take (4 + k) =
+      [(154#i32, y, lo), (155#i32, y, lo), (156#i32, y, lo), (157#i32, y, hi)] ++
+        ([(158#i32, y, hi), (159#i32, y, hi), (160#i32, y, hi), (161#i32, y, hi),
+          (162#i32, y, hi)]).take k := by
+  match k with
+  | 0 | 1 | 2 | 3 | 4 => simp [tailEdges]
+  | k + 5 => simp [tailEdges, List.take_of_length_le]
+
+/-- Window 40's anchor: window 39 run from its own. -/
+theorem anchor40 {line oamX m o0 g0 c gc y l39 lo q} {es : List (I32 × U8 × Bool)}
+    (ha : AnchorG line 39#u8 m o0 g0 c gc y l39)
+    (hq : gChain line oamX (m, o0, g0)
+      ([(154#i32, y, l39), (155#i32, y, l39), (156#i32, y, l39), (157#i32, y, lo)] ++ es) = ok q) :
+    ∃ n0, AnchorD line 40#u8 n0 c y lo ∧ netChain line n0 es = ok q.1 := by
+  have hn := gChain_net hq
+  rw [netChain_append] at hn
+  obtain ⟨n0, h4, hn⟩ := bind_eq_ok hn
+  rw [netChain_window (j := 39#u8) (by simp) (by simp) (by simp) (by simp) (by simp)] at h4
+  obtain ⟨-, -, hr⟩ := ha
+  rcases hr with ⟨-, h38, -⟩ | ⟨-, hr, hy⟩
+  · simp at h38
+  · exact ⟨n0, Or.inr (Or.inr ⟨rfl, hy, m, l39, hr, h4⟩), hn⟩
+
+theorem gWin_mid1 {line oamX j q c gc y lo} (hw : GWin line oamX j 1 q c gc y lo) :
+    Mid1D line j q.1 c y lo := by
+  rcases hw with ⟨-, n0, o0, g0, h0, h1, h2, ha, hv0, -, -, hq⟩ | ⟨rfl, n0, o0, g0, l39, ha, hq⟩
+  · have hn := gChain_net hq
+    simp only [winEdges, List.take, netChain] at hn
+    obtain ⟨n1, hn1, hn⟩ := bind_eq_ok hn
+    rw [Result.ok.injEq] at hn
+    subst hn
+    exact ⟨n0, h0, anchorG_anchorD ha, hv0, hn1⟩
+  · rw [tailEdges_split] at hq
+    obtain ⟨n0', ha', hn⟩ := anchor40 ha hq
+    simp only [List.take, netChain] at hn
+    obtain ⟨n1, hn1, hn⟩ := bind_eq_ok hn
+    rw [Result.ok.injEq] at hn
+    subst hn
+    exact ⟨n0', 158#i32, ha', by simp, hn1⟩
+
+theorem gWin_mid3 {line oamX j q c gc y lo} (hw : GWin line oamX j 3 q c gc y lo) :
+    Mid3D line j q.1 c y lo := by
+  rcases hw with ⟨hj, n0, o0, g0, h0, h1, h2, ha, hv0, hv1, hv2, hq⟩ |
+      ⟨rfl, n0, o0, g0, l39, ha, hq⟩
+  · have hn := gChain_net hq
+    have e := fun m => edge2D_eq line m h1 h2 y y lo (by omega) (by omega)
+    simp only [winEdges, List.take, netChain] at hn
+    obtain ⟨n1, hn1, hn⟩ := bind_eq_ok hn
+    obtain ⟨n2, hn2, hn⟩ := bind_eq_ok hn
+    obtain ⟨n3, hn3, hn⟩ := bind_eq_ok hn
+    rw [Result.ok.injEq] at hn
+    subst hn
+    exact ⟨n0, h0, h1, anchorG_anchorD ha, hv0, hv1, by simp [e, hn1, hn2, hn3]⟩
+  · rw [tailEdges_split] at hq
+    obtain ⟨n0', ha', hn⟩ := anchor40 ha hq
+    have e := fun m => edge2D_eq line m 159#i32 160#i32 y y lo (by simp) (by simp)
+    simp only [List.take, netChain] at hn
+    obtain ⟨n1, hn1, hn⟩ := bind_eq_ok hn
+    obtain ⟨n2, hn2, hn⟩ := bind_eq_ok hn
+    obtain ⟨n3, hn3, hn⟩ := bind_eq_ok hn
+    rw [Result.ok.injEq] at hn
+    subst hn
+    exact ⟨n0', 158#i32, 159#i32, ha', by simp, by simp, by simp [e, hn1, hn2, hn3]⟩
+
+/-- The scan's pairs between its dots beside the DMA with the store and
+both ghosts: the scan's flags, the pipeline and the store as the store's
+dot takes them (the store's run the dot before's), and the scan's place
+with both ghosts (`GLead`, `GWin`). -/
+def GRel (line : Line) (oamX : Std.Array U8 40#usize) (s : NetG) (t : CerG) : Prop :=
+  s.1.1.1.2 = t.1.2 ∧ line.ly < 144#u8 ∧ FlagsAt s.1.1.1 ∧ PipeAt (s.1.1.2, s.1.1.1.2) ∧
+    ((∃ (k : Nat) (ys : LeadYs) (rs : LeadRuns), k ≤ 6 ∧ s.1.1.1.2.val = 2 * (k : Int) - 7 ∧
+        GLead line oamX k ys rs t.1.1 (trk s) t.2 ∧
+        StoreAtD s.2 (leadRun rs (k - 1)) s.1.1.1 s.1.1.2 s.1.2) ∨
+      (∃ (j : U8) (y : U8) (lo : Bool), s.1.1.1.2.val = 4 * (j.val : Int) - 1 ∧
+        GWin line oamX j 1 (trk s) t.1.1 t.2 y lo ∧ StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) ∨
+      (∃ (j : U8) (y : U8) (lo : Bool), s.1.1.1.2.val = 4 * (j.val : Int) + 1 ∧
+        GWin line oamX j 3 (trk s) t.1.1 t.2 y lo ∧ StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2))
+
+theorem gRel_scanRel {line oamX s t} (hg : GRel line oamX s t) : ScanRelD line s.1.1.1 t.1 := by
+  obtain ⟨hh, -, -, -, hr⟩ := hg
+  refine ⟨hh, ?_⟩
+  rcases hr with ⟨k, ys, rs, hk, hv, hl, -⟩ | ⟨j, y, lo, hv, hw, -⟩ | ⟨j, y, lo, hv, hw, -⟩
+  · exact Or.inl ⟨k, ys, rs, hk, hv, gLead_leadWD hk hl⟩
+  · exact Or.inr (Or.inl ⟨j, y, lo, hv, gWin_mid1 hw⟩)
+  · exact Or.inr (Or.inr ⟨j, y, lo, hv, gWin_mid3 hw⟩)
+
+/-- A window's first edge run, the next two: its first three. -/
+theorem gWin_next {line oamX j q c gc y lo q1 q'} {h a : I32}
+    (hw : GWin line oamX j 1 q c gc y lo) (hh : h.val = 4 * (j.val : Int) - 1)
+    (ha : a.val = h.val + 1) (he1 : gEdge line oamX q h y lo = ok q1)
+    (he2 : gEdge line oamX q1 a y lo = ok q') : GWin line oamX j 3 q' c gc y lo := by
+  rcases hw with ⟨hj, n0, o0, g0, h0, h1, h2, han, hv0, hv1, hv2, hq⟩ |
+      ⟨rfl, n0, o0, g0, l39, han, hq⟩
+  · have e1 : h1 = h := IScalar.eq_of_val_eq (by omega)
+    have e2 : h2 = a := IScalar.eq_of_val_eq (by omega)
+    subst e1 e2
+    refine Or.inl ⟨hj, n0, o0, g0, h0, h1, h2, han, hv0, hv1, hv2, ?_⟩
+    have : winEdges h0 h1 h2 y lo 3 = winEdges h0 h1 h2 y lo 1 ++ [(h1, y, lo), (h2, y, lo)] := rfl
+    rw [this, gChain_append, hq, bind_ok]
+    simp [gChain, he1, he2]
+  · have e1 : h = 159#i32 := IScalar.eq_of_val_eq (by simp at hh ⊢; omega)
+    have e2 : a = 160#i32 := IScalar.eq_of_val_eq (by simp at hh ⊢; omega)
+    subst e1 e2
+    refine Or.inr ⟨rfl, n0, o0, g0, l39, han, ?_⟩
+    have : (tailEdges y l39 lo).take (4 + 3) =
+        (tailEdges y l39 lo).take (4 + 1) ++ [(159#i32, y, lo), (160#i32, y, lo)] := by
+      simp [tailEdges]
+    rw [this, gChain_append, hq, bind_ok]
+    simp [gChain, he1, he2]
+
+theorem gWin_range {line oamX j k q c gc y lo} (hw : GWin line oamX j k q c gc y lo) :
+    2 ≤ j.val ∧ j.val ≤ 40 := by
+  rcases hw with ⟨hj, _, _, _, _, _, _, ha, -⟩ | ⟨rfl, -⟩
+  · have := anchorD_range (anchorG_anchorD ha); omega
+  · simp
+
+/-- A window's middle dot with both ghosts: ceres reads nothing; the track
+runs the window's next two edges. -/
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem gmid1_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : KaniScanFlags)
+    (kRest : KaniRestScan) (kX : KaniScanKeepsXs) (kS : KaniStoreEdgeDma) {line oamX}
+    {s : NetG} {t : CerG} {j y lo} (hg : GRel line oamX s t)
+    (hh : s.1.1.1.2.val = 4 * (j.val : Int) - 1) (hw : GWin line oamX j 1 (trk s) t.1.1 t.2 y lo)
+    (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (hid : Bool) (f : Free × Free) :
+    ∃ s' t', lineStoreD line oamX s ((y, y, lo, hid), f) = ok ((), s') ∧
+      cerGD line oamX t (y, y, lo, hid) = ok ((), t') ∧ GRel line oamX s' t' := by
+  obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
+  obtain ⟨⟨c, h'⟩, gc⟩ := t
+  obtain ⟨hst, hly, hfl, hpa, -⟩ := hg
+  simp only at hst hh hw hsa hfl hpa
+  subst hst
+  have hj := gWin_range hw
+  obtain ⟨n', b, hn, hc, hb, -⟩ := mid1_dot_dma kStep kTail (gWin_mid1 hw) hh hid
+  obtain ⟨p', o', g', hL, hfl', hpa', hsa', -, q1, he1, -, a, hav, he2⟩ :=
+    line_store_dot_dma (oamX := oamX) (f := f) k kRest kX kS hfl hpa hsa (Or.inl rfl) hly
+      (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
+  have hrd : reads h = false := by simp [reads, hh]
+  refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, rfl, hly, hfl', hpa',
+    Or.inr (Or.inr ⟨j, y, lo, by simp only; omega, ?_, hsa'⟩)⟩
+  exact gWin_next hw hh hav he1 he2
 
 end ceres_core.rest
