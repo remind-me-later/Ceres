@@ -539,7 +539,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   which its dots leave), which a write sets byte by byte (`netOamByte`,
   `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is
   `DmgDma.lean`'s.
-- `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`).
+- `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`;
+  ceres's dot in a visible line's scan is the scan's model's beside it,
+  `cerScanBeside`, as `cerFullDot` takes it there, `rl_noscan` elsewhere).
   In HBlank, VBlank, mode 3 and with the LCD off, where no dot of the
   line reads OAM, the PPU's dot beside any DMA it sees leaves the line's
   relation (`hb_beside`, on `hblank_beside`, whose phase is HBlank's with

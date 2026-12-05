@@ -124,21 +124,8 @@ end ghosts
 
 /-! ### Ceres's scan dot beside a DMA -/
 
-/-- The model's dot on the PPU as it sees the DMA `d`. -/
-noncomputable def cerModelD (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
-    Result ppu.display.objects.relation.CeresSide :=
-  if c.mh.val ≤ 151 then do
-    let (_, p1, _) ← ppu.display.Ppu.unit_start (putDma c.ppu d) noInts
-    ppu.display.glue.scan.model_dot p1 c.model c.mh
-  else ppu.display.glue.scan.model_dot (putDma c.ppu d) c.model c.mh
-
-/-- Ceres's dot in the scan beside the DMA `d`. -/
-noncomputable def cerScanBeside (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
-    Result (Bool × CerFull) := do
-  let m ← cerModelD c d
-  let (q, _) ← ppuDot (putDma c.ppu d) noInts
-  let p' := putDma q (seenDma c.ppu)
-  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩)
+-- `cerModelD` and `cerScanBeside` are `Sketch/DmgDma.lean`'s, where
+-- `cerDDot` takes the scan's branch with them.
 
 theorem cerModelD_seen (c : CerFull) : cerModelD c (seenDma c.ppu) = cerModel c := by
   simp [cerModelD, cerModel, putDma_seen]

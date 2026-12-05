@@ -576,15 +576,34 @@ def netDDot (l : NetLcdLine) (x : DIn) : Result (Bool × NetLcdLine) :=
   | none => netWDot l x.2
   | some w => netLcdDot (netPut l w) x.2.2
 
-/-- Ceres's: the DMA's write, then the PPU's dot as it sees the DMA (in
-mode 3's states past the scan ceres's line's, `cerM3Beside`, elsewhere
-`cerBeside`), or, the LCD off, nothing. -/
+/-- The model's dot on the PPU as it sees the DMA `d`. -/
+noncomputable def cerModelD (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
+    Result ppu.display.objects.relation.CeresSide :=
+  if c.mh.val ≤ 151 then do
+    let (_, p1, _) ← ppu.display.Ppu.unit_start (putDma c.ppu d) noInts
+    ppu.display.glue.scan.model_dot p1 c.model c.mh
+  else ppu.display.glue.scan.model_dot (putDma c.ppu d) c.model c.mh
+
+/-- Ceres's dot in the scan beside the DMA `d`. -/
+noncomputable def cerScanBeside (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
+    Result (Bool × CerFull) := do
+  let m ← cerModelD c d
+  let (q, _) ← ppuDot (putDma c.ppu d) noInts
+  let p' := putDma q (seenDma c.ppu)
+  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩)
+
+/-- Ceres's: the DMA's write, then the PPU's dot as it sees the DMA (in a
+visible line's scan the scan's model beside it, `cerScanBeside`, as
+`cerFullDot` takes it there; in mode 3's states past the scan ceres's
+line's, `cerM3Beside`; elsewhere `cerBeside`), or, the LCD off, nothing. -/
 noncomputable def cerDDot (c : CerFull) (y : CerDIn) : Result (Bool × CerFull) :=
   match y.1 with
   | none => cerWDot c y.2
   | some (d, w) =>
     if lcdOn c.ppu then
-      (if !inScan c.mh && m3State c.ppu.pace.state then cerM3Beside (cerPut c w) (y.2.2.2, d)
+      (if inScan c.mh && decide (c.ppu.core.d.current_line.val < 144) then
+        cerScanBeside (cerPut c w) d
+      else if !inScan c.mh && m3State c.ppu.pace.state then cerM3Beside (cerPut c w) (y.2.2.2, d)
         else cerBeside (cerPut c w) d)
     else ok (false, cerPut c w)
 
@@ -626,6 +645,30 @@ def KDma (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
     RLcd .scan n c ∨ RLcd .first n c ∨
     ((RLcd .mode3 n c ∨ RLcd .start n c) ∧ ∃ d w, y.1 = some (d, w) ∧
       KDotD (netPut n w).blocks (cerPut c w) x.2.2.2 (y.2.2.2, d))
+
+/-- Outside the scan's phases (HBlank, VBlank, mode 3, its start) ceres's
+dot does not take the scan's branch. -/
+theorem rl_noscan {k : Phase} {n : NetLine} {c : CerFull}
+    (hk : k = .hblank ∨ k = .vblank ∨ k = .mode3 ∨ k = .start) (hr : RL k n c) :
+    (inScan c.mh && decide (c.ppu.core.d.current_line.val < 144)) = false := by
+  have hout : c.mh = n.h → 163 ≤ n.h.val →
+      (inScan c.mh && decide (c.ppu.core.d.current_line.val < 144)) = false := by
+    intro hmh hlo
+    have : inScan c.mh = false := by
+      simp only [inScan, decide_eq_false_iff_not, not_and, not_le]
+      intro _
+      rw [hmh]
+      omega
+    simp [this]
+  rcases hk with rfl | rfl | rfl | rfl
+  · obtain ⟨-, ⟨-, -, hlo, -⟩, hmh, -⟩ := hr
+    exact hout hmh hlo
+  · obtain ⟨-, hvi, hmh, -, -, ⟨L, hL, -, hLy⟩, -⟩ := hr
+    exact vb_guard hvi hmh hL hLy
+  · obtain ⟨-, ⟨-, -, hlo, -⟩, hmh, -⟩ := hr
+    exact hout hmh hlo
+  · obtain ⟨-, ⟨⟨-, -, hlo, -⟩, -⟩, hmh, -⟩ := hr
+    exact hout hmh hlo
 
 /-- A dot with the DMA on keeps the line's relation, but for `KDma`. -/
 -- @assumes glue-memories-through-hooks
@@ -706,7 +749,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       subst ho
       refine ⟨o, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inl rfl))) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case start =>
       have hr' : RLcd .start (netPut n w') (cerPut c w') := by
@@ -723,7 +766,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       subst ho
       refine ⟨o, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inr rfl))) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case hblank =>
       have hm3 : m3State c.ppu.pace.state = false := hblank_not_m3 hr.2.2.2.2.1
@@ -734,7 +777,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       obtain ⟨n', c', hn, hc, k', hr2⟩ := hb_beside kE kEnd kH kHB kS x.2.2.2 d hr'.2
       refine ⟨false, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inl rfl) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case vblank =>
       have hm3 : m3State c.ppu.pace.state = false := by
@@ -762,7 +805,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       obtain ⟨n', c', hn, hc, hr2⟩ := vb_beside kE kEnd kH kV kHB kS x.2.2.2 d hr'.2 hv'
       refine ⟨false, ⟨n', true⟩, c', ?_, ?_, .vblank, rfl, hr2⟩
       · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inl rfl)) hr.2]
 /-! ### The netlist's OAM latches outside the scan
 
 With the DMA running the netlist's dot changes its OAM latches where the
@@ -1102,7 +1145,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).1 (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).2.1 (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).2.2 hn hr2
       refine ⟨o, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inl rfl))) hr.2]
       · cases k' <;> first | exact hr3.elim | exact ⟨rfl, hr3⟩
     case start =>
       have hr' : RLcd .start (netPut n w') (cerPut c w') := by
@@ -1121,7 +1164,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).1 (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).2.1 (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).2.2 hn hr2
       refine ⟨o, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inr rfl))) hr.2]
       · cases k' <;> first | exact hr3.elim | exact ⟨rfl, hr3⟩
     case hblank =>
       have hm3 : m3State c.ppu.pace.state = false := hblank_not_m3 hr.2.2.2.2.1
@@ -1134,7 +1177,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         (rl_ended (Or.inl rfl) hr'.2).1 (rl_ended (Or.inl rfl) hr'.2).2.1 (rl_ended (Or.inl rfl) hr'.2).2.2 hn hr2
       refine ⟨false, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inl rfl) hr.2]
       · cases k' <;> first | exact hr3.elim | exact ⟨rfl, hr3⟩
     case vblank =>
       have hm3 : m3State c.ppu.pace.state = false := by
@@ -1164,6 +1207,6 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         (rl_ended (Or.inr (Or.inl rfl)) hr'.2).1 (rl_ended (Or.inr (Or.inl rfl)) hr'.2).2.1 (rl_ended (Or.inr (Or.inl rfl)) hr'.2).2.2 hn hr2
       refine ⟨false, ⟨n'', true⟩, c', ?_, ?_, .vblank, rfl, hr3⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
-      · simp [cerDDot, hy, hon, hb, hm3, hc]
+      · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inl rfl)) hr.2]
 
 end ceres_core.sketch.dmg.line
