@@ -894,4 +894,179 @@ theorem lineDotDL_scanning2 (n : NetLine) (i : LineIn) (r : Bool)
   exact congrArg (fun m' => (ok (p1.mode3 && !s1 && s2, m') : Result (Bool × NetLine)))
     (endLine_index_read { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 } ix2 bb)
 
+/-! ### A quiet dot by the fetch's flags
+
+With the DMA off, the CPU off FExx and the dot's pipelines fetching no
+sprite, OAM's latches settle as the scan's and the store's edges leave
+them, whether the scan runs or not and whatever the pipeline's mode
+(`lineDotDL_quietAt`; past the scan the pipeline is in mode 3 already,
+its sprite fetch at rest). -/
+
+/-- A dot OAM's latches take quietly, the DMA off: the CPU's address off
+FExx at both edges, and the pipelines the dot's edges make not fetching a
+sprite (`fetch_read`, `fetch_hold` false). The CPU's read pending from the
+dot before matters only beside the DMA. -/
+def QuietAt (n : NetLine) (i : LineIn) : Prop :=
+  i.2.1.1.addr.val / 256 ≠ 254 ∧ i.2.1.2.addr.val / 256 ≠ 254 ∧
+  ∀ n1 e1 p1, net_edge_dma n.side n.h n.line (ysOf n).1 false = ok n1 →
+    ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 → NetPipeline.edge n.pipe e1 = ok p1 →
+    fetch_read p1 = ok false ∧ fetch_hold p1 = ok false ∧
+    ∀ (xs : Std.Array U8 10#usize) a n2 e2 p2, n.h + 1#i32 = ok a →
+      net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 →
+      ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e2 →
+      NetPipeline.edge { p1 with xs := xs } e2 = ok p2 →
+      fetch_read p2 = ok false ∧ fetch_hold p2 = ok false
+
+/-- The fetch's flags read only the mode and the sprite, not the store's
+sequence `xs`: the same for any `xs`. -/
+theorem fetch_read_xs (p : NetPipeline) (x : Std.Array U8 10#usize) :
+    fetch_read { p with xs := x } = fetch_read p := by
+  unfold fetch_read; rfl
+
+theorem fetch_hold_xs (p : NetPipeline) (x : Std.Array U8 10#usize) :
+    fetch_hold { p with xs := x } = fetch_hold p := by
+  unfold fetch_hold; rfl
+
+/-- With the scan running, `line_latches` leaves the latches and returns `false`
+off FExx, whatever the pipeline. -/
+theorem lqa_scan (net : NetSide) (odd eb ob : ceres_netlist.oam.NetOamLatches)
+    (reading : Bool) (p : NetPipeline) (ix : U8) (h : I32) (addr : U16) (r : Bool) (bus : OamBus)
+    (oam : OamArrays) (hsc : net.scan.scanning = true) (hfx : addr.val / 256 ≠ 254) :
+    line_latches net odd eb ob reading p ix h addr r bus oam = ok (false, net, odd) := by
+  obtain ⟨i, hi, hiv⟩ := shr8_ok addr
+  have hi' : i ≠ 254#u16 := by
+    intro e
+    apply hfx
+    rw [← hiv, e]
+    rfl
+  unfold line_latches
+  rw [hi]
+  simp [hsc, hi']
+
+/-- `line_latches_quiet` with the fetch's flags off in place of mode 3. -/
+theorem line_latches_quiet_f (net : NetSide) (odd eb ob : ceres_netlist.oam.NetOamLatches)
+    (reading : Bool) (p : NetPipeline) (ix : U8) (h : I32) (addr : U16) (r : Bool) (bus : OamBus)
+    (oam : OamArrays) (phi : Bool) (hphi : dma_phi h = ok phi)
+    (hs : net.scan.scanning = false) (hfr : fetch_read p = ok false)
+    (hfh : fetch_hold p = ok false) (hfx : addr.val / 256 ≠ 254)
+    (hg : reading = false ∨ r = false ∨ bus.source = none)
+    (he : net.latches = closedAt eb r phi) (ho : odd = closedAt ob r phi) :
+    line_latches net odd eb ob reading p ix h addr r bus oam = ok (false, net, odd) := by
+  obtain ⟨i, hi, hiv⟩ := shr8_ok addr
+  have hi254 : i ≠ 254#u16 := by
+    intro h
+    apply hfx
+    rw [← hiv, h]
+    rfl
+  have hw : ∃ w, latch_word r p.mode3 ix addr bus.dma_index = ok w := by
+    unfold latch_word
+    split
+    · obtain ⟨z, hz, -⟩ := ceres_core.scan.spec_ok_exists
+        (UScalar.ShiftRight_IScalar_spec bus.dma_index (1#i32) (by scalar_tac) (by scalar_tac))
+      exact ⟨z, hz⟩
+    · split
+      · simp only [lift, bind_ok]; exact ⟨_, rfl⟩
+      · simp only [lift, bind_ok]
+        obtain ⟨z, hz, -⟩ := ceres_core.scan.spec_ok_exists
+          (UScalar.ShiftRight_IScalar_spec (UScalar.cast UScalarTy.U8 addr) (1#i32) (by scalar_tac)
+            (by scalar_tac))
+        exact ⟨z, hz⟩
+  obtain ⟨w, hw⟩ := hw
+  have hopen : ((false || (decide (i = 254#u16) && bus.rd && !bus.clk_t4)) ||
+      (reading && !(decide (i = 254#u16) && bus.rd) && r &&
+        core.option.Option.is_some bus.source)) = false := by
+    rcases hg with hg | hg | hg <;> simp [hg, hi254, core.option.Option.is_some]
+  have he' : net = { net with latches := closedAt eb r phi } := by rw [← he]
+  unfold line_latches
+  rw [hi]
+  simp only [bind_ok, hs, hfr, hw, hphi, hfh, Bool.false_eq_true, ↓reduceIte]
+  simp only [hi254, decide_false, Bool.false_and, Bool.false_or, Bool.or_false]
+  rcases hg with hg | hg | hg
+  all_goals simp only [hg, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
+    core.option.Option.is_some, bind_ok]
+  all_goals (rw [ho]; conv_rhs => rw [he'])
+  all_goals (cases r <;> cases phi <;> (try (simp at hg; done)) <;> simp [closedAt, settle_out])
+
+/-- A quiet dot, the DMA off, with OAM's latches settled (`lineDotDL`) is
+`lineDotD`'s, but for the store's index lines and the CPU's read (none). -/
+theorem lineDotDL_quietAt (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
+    (hq : QuietAt n i) {o m} (hd : lineDotD n i false = ok (o, m)) :
+    ∃ ix, lineDotDL n i false = ok (o, { m with index := ix, reading := false }) := by
+  obtain ⟨hf1, hf2, hpipe⟩ := hq
+  have hh10 : n.h.val ≤ 10000 := by omega
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2', hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  have ha10 : a.val ≤ 10000 := by omega
+  obtain ⟨phi1, hphi1⟩ := dma_phi_ok n.h hh10
+  obtain ⟨phi2, hphi2⟩ := dma_phi_ok a ha10
+  obtain ⟨hfr1, hfh1, hrest⟩ := hpipe _ _ _ hn1 he1 hp1
+  obtain ⟨hfr2, hfh2⟩ := hrest _ _ _ _ _ ha hn2 he2 hp2
+  have hfr1' : fetch_read { p1 with xs := r1.1 } = ok false := by
+    rw [fetch_read_xs]; exact hfr1
+  have hfh1' : fetch_hold { p1 with xs := r1.1 } = ok false := by
+    rw [fetch_hold_xs]; exact hfh1
+  have hfr2' : fetch_read { p2 with xs := r2.1 } = ok false := by
+    rw [fetch_read_xs]; exact hfr2
+  have hfh2' : fetch_hold { p2 with xs := r2.1 } = ok false := by
+    rw [fetch_hold_xs]; exact hfh2
+  -- the first edge: its line_latches leave the net and the odd latches
+  have hd1 : n1.scan.scanning = true ∨ (n1.scan.scanning = false ∧
+      n1.latches = closedAt n.side.latches false phi1 ∧ r1.2 = closedAt n.odd false phi1) := by
+    by_cases hsc : n1.scan.scanning = true
+    · exact Or.inl hsc
+    · have hs : n1.scan.scanning = false := by simpa using hsc
+      exact Or.inr ⟨hs, lq_net_closed hphi1 hn1 hs, lq_store_closed hphi1 hs hr1⟩
+  have hq1 : line_latches n1 r1.2 n.side.latches n.odd n.reading ({ p1 with xs := r1.1 })
+      n.index n.h i.2.1.1.addr false i.1.1 (arraysOf n) = ok (false, n1, r1.2) := by
+    rcases hd1 with hsc | ⟨hs, he, ho⟩
+    · exact lqa_scan n1 r1.2 n.side.latches n.odd n.reading ({ p1 with xs := r1.1 }) n.index
+        n.h i.2.1.1.addr false i.1.1 (arraysOf n) hsc hf1
+    · exact line_latches_quiet_f n1 r1.2 n.side.latches n.odd n.reading ({ p1 with xs := r1.1 })
+        n.index n.h i.2.1.1.addr false i.1.1 (arraysOf n) phi1 hphi1 hs hfr1' hfh1' hf1
+        (Or.inr (Or.inl rfl)) he ho
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index { p1 with xs := r1.1 } n1
+  -- the second edge
+  have hd2 : n2.scan.scanning = true ∨ (n2.scan.scanning = false ∧
+      n2.latches = closedAt n1.latches false phi2 ∧ r2.2 = closedAt r1.2 false phi2) := by
+    by_cases hsc : n2.scan.scanning = true
+    · exact Or.inl hsc
+    · have hs : n2.scan.scanning = false := by simpa using hsc
+      exact Or.inr ⟨hs, lq_net_closed hphi2 hn2 hs, lq_store_closed hphi2 hs hr2⟩
+  have hq2 : line_latches n2 r2.2 n1.latches r1.2 false ({ p2 with xs := r2.1 }) ix1 a
+      i.2.1.2.addr false i.1.2 (arraysOf n) = ok (false, n2, r2.2) := by
+    rcases hd2 with hsc | ⟨hs, he, ho⟩
+    · exact lqa_scan n2 r2.2 n1.latches r1.2 false ({ p2 with xs := r2.1 }) ix1 a
+        i.2.1.2.addr false i.1.2 (arraysOf n) hsc hf2
+    · exact line_latches_quiet_f n2 r2.2 n1.latches r1.2 false ({ p2 with xs := r2.1 }) ix1 a
+        i.2.1.2.addr false i.1.2 (arraysOf n) phi2 hphi2 hs hfr2' hfh2' hf2
+        (Or.inr (Or.inl rfl)) he ho
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 { p2 with xs := r2.1 } n2
+  have hL : lineDotDL n i false = ok (p1.mode3 && !s1 && s2, endLine { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2, index := ix2, reading := false }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hn2, he2, hp2, hs2', hx2, hr2, hq2,
+      hix2, hbb, bind_ok]
+  refine ⟨ix2, ?_⟩
+  rw [hL]
+  exact congrArg (fun m' => (ok (p1.mode3 && !s1 && s2, m') : Result (Bool × NetLine)))
+    (endLine_index_read { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 } ix2 false)
+
 end ceres_core.linedot

@@ -1393,4 +1393,192 @@ theorem latched_transfer (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i :
     exact rl_scan_start_latchesIdx (h_neg7_of_scan hlo hhi hn hr) hL hr
   · exact rl_latchesIdx hk hL hr
 
+/-! ### The scan's dots with OAM's latches settled -/
+
+/-- A dot keeps OAM's Ys (`oamY`). -/
+theorem lineDot_oamY {n n' : NetLine} {i : LineIn} {o : Bool} (h : lineDot n i = ok (o, n')) :
+    n'.oamY = n.oamY := by
+  unfold lineDot at h
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨s1, -, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨s2, -, h⟩ := bind_eq_ok h
+  obtain ⟨x2, hx2, h⟩ := bind_eq_ok h
+  obtain ⟨r2, hr2, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  unfold endLine
+  split <;> rfl
+
+/-- Flags at `-6` are the scan's `scanning` (`h <= 153` there). -/
+theorem scanning_of_flags {s : ceres_netlist.oam_scan.NetScan} {h : Std.I32}
+    (hh : h = (-6)#i32) (hf : ppu.display.objects.relation.flags_at s h = ok true) :
+    s.scanning = true := by
+  subst hh
+  unfold ppu.display.objects.relation.flags_at at hf
+  simp at hf
+  simp_all
+
+/-- The scan's first dot (`-7`), with OAM's latches settled (the DMA off):
+where the plain dot leaves the pair related, so does it. -/
+-- @assumes scan-first-dot-latches-only
+theorem latched_first (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.KaniScanFlags)
+    {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
+    (hh : n.h.val = -7) (hr0 : RL .scan n c) (hn : lineDot n i = ok (o, n'))
+    (hr : RL k' n' c') :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+  have hr0u := hr0
+  simp only [RL] at hr0u
+  obtain ⟨hS0, ⟨hF0, hly0⟩, -, -, -⟩ := hr0u
+  have hF0' : ceres_core.rest.FlagsAt (n.side, n.h) := hF0
+  unfold ceres_core.scan.ScanRelY at hS0
+  obtain ⟨-, hcase0⟩ := hS0
+  have hh' : n.h = (-7)#i32 := IScalar.eq_of_val_eq (by rw [hh]; rfl)
+  have hd : lineDotD n i false = ok (o, n') := by
+    rw [lineDotD_off n i (by omega)]
+    exact hn
+  rcases hcase0 with ⟨k0, hk0, hs0, hw0⟩ | ⟨j0, hs0, -⟩ | ⟨j0, hs0, -⟩
+  · have hs0' : n.h.val = 2 * (k0 : Int) - 7 := hs0
+    have hk00 : k0 = 0 := by omega
+    subst hk00
+    unfold ceres_core.scan.LeadW at hw0
+    obtain ⟨count, ns, latches, mid0, held0, n0, c0, hc, hl0, hn0, hce0, hln0, hlc0⟩ := hw0
+    have e0 : n0 = n.side := by
+      have h2 := hln0
+      simp only [ceres_core.scan.leadNet, Result.ok.injEq] at h2
+      exact h2
+    subst e0
+    have hFD : ∀ n1 a l (xs : Std.Array U8 10#usize) odd odd_mid x ra,
+        ppu.display.objects.relation.net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1 →
+        ppu.display.objects.relation.net_edge n1 (-6)#i32 n.line (ysOf n).2 = ok a →
+        ppu.display.objects.relation.store_edge xs odd a (-6)#i32 n.line x = ok ra →
+        ∃ b rb, ppu.display.objects.relation.net_edge { n1 with latches := l } (-6)#i32 n.line
+            (ysOf n).2 = ok b ∧
+          ppu.display.objects.relation.store_edge xs odd_mid b (-6)#i32 n.line x = ok rb ∧
+          b = { a with latches := b.latches } ∧ rb.1 = ra.1 := by
+      intro n1 a l xs odd odd_mid x ra h1 ha hsa
+      exact ceres_core.scan.first_dot_alike_ex kF l hc hl0 hn0 h1 ha xs odd odd_mid x hsa
+    have hs6 : ∀ n1 l b, ppu.display.objects.relation.net_edge n.side (-7)#i32 n.line
+        (ysOf n).1 = ok n1 →
+        ppu.display.objects.relation.net_edge { n1 with latches := l } (-6)#i32 n.line
+          (ysOf n).2 = ok b → b.scan.scanning = true := by
+      intro n1 l b h1 h2
+      obtain ⟨hp, hpv, hpf⟩ := hF0'
+      have hpv' : hp.val = n.h.val - 1 := hpv
+      obtain ⟨h', n', he', hn', -, hf'⟩ :=
+        ceres_core.rest.flags_edge kFl (ysOf n).1 (h := hp) (by omega) (by omega) hly0 hpf
+      have hv' : h'.val = -7 := by
+        have := ceres_core.rest.add_val he' (by scalar_tac) (by scalar_tac)
+        simp at this
+        omega
+      have e7 : h' = (-7)#i32 := IScalar.eq_of_val_eq (by rw [hv']; rfl)
+      subst e7
+      have hn1 : n' = n1 := Result.ok_injective (hn'.symm.trans h1)
+      rw [hn1] at hf'
+      obtain ⟨h'', b'', he'', hb'', -, hf''⟩ :=
+        ceres_core.rest.flags_edge kFl (ysOf n).2 (net := { n1 with latches := l }) (h := (-7)#i32)
+          (by decide) (by decide) hly0 hf'
+      have hv'' : h''.val = -6 := by
+        have := ceres_core.rest.add_val he'' (by scalar_tac) (by scalar_tac)
+        simp at this
+        omega
+      have e6 : h'' = (-6)#i32 := IScalar.eq_of_val_eq (by rw [hv'']; rfl)
+      subst e6
+      have hb_eq : b'' = b := Result.ok_injective (hb''.symm.trans h2)
+      rw [hb_eq] at hf''
+      exact scanning_of_flags rfl hf''
+    obtain ⟨m', l, n1, hL, hLI, h1, h2⟩ := ceres_core.linedot.lineDotDL_first n i hh' hFD hs6 hd
+    by_cases hk : k' = .scan
+    · subst hk
+      obtain ⟨m, hm, hst, hml, -⟩ := lineDot_store hn
+      have hmh : m.h.val = n.h.val + 2 := by
+        have := lineStore_h hst
+        simpa using this
+      have hne : m.h.val ≠ 905 := by omega
+      have hnm : n' = m := by rw [hm, endLine_of_ne hne]
+      have hmh' : n'.h.val = -5 := by rw [hnm]; omega
+      have hline' : n'.line = n.line := by rw [hnm, hml]
+      have hY : n'.oamY = n.oamY := lineDot_oamY hn
+      exact ⟨m', hL, rl_scan_first hh hr0 hr hmh' hline' hY hLI h1 h2⟩
+    · exact ⟨m', hL, rl_latchesIdx hk hLI hr⟩
+  · exfalso
+    have hs' : n.h.val = 4 * (j0.val : Int) - 1 := hs0
+    omega
+  · exfalso
+    have hs' : n.h.val = 4 * (j0.val : Int) + 1 := hs0
+    omega
+
+/-- The scan's `flags_at` in its running span (`-6` to `153`) says it scans. -/
+theorem flags_at_scanning {scan : ceres_netlist.oam_scan.NetScan} {h : I32}
+    (hlo : -6 ≤ h.val) (hhi : h.val ≤ 153)
+    (hf : ppu.display.objects.relation.flags_at scan h = ok true) :
+    scan.scanning = true := by
+  unfold ppu.display.objects.relation.flags_at at hf
+  have c1 : (h <= (-7)#i32) = false := by simp; scalar_tac
+  have c2 : (h >= 158#i32) = false := by simp; scalar_tac
+  simp only [c1, c2, Bool.false_eq_true] at hf
+  split at hf
+  · simp_all
+  · split at hf
+    · simp_all
+    · obtain ⟨idx, -, h2⟩ := bind_eq_ok hf
+      simp_all
+
+/-- A dot of the scan with the scan running at both its edges (`-5` to
+`151`), with OAM's latches settled (the DMA off): the latches are the
+scan's, and the pair stays related as the plain dot leaves it. -/
+-- @assumes scan-outputs
+theorem latched_mid (kFl : ceres_core.rest.KaniScanFlags)
+    {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
+    (hlo : -5 ≤ n.h.val) (hhi : n.h.val ≤ 151) (hr0 : RL .scan n c)
+    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+  have hb : n.h.val ≤ 9000 := by omega
+  have hn' : lineDotD n i false = ok (o, n') := by
+    rw [lineDotD_off n i hb]; exact hn
+  have hr0' := hr0
+  unfold RL at hr0'
+  obtain ⟨-, ⟨hF, hly⟩, -, -, -⟩ := hr0'
+  simp only [scanSide] at hF
+  obtain ⟨hp, hpv, hfp⟩ := hF
+  dsimp only at hpv hfp
+  obtain ⟨h1, m1, hh1, hm1, -, hf1⟩ := ceres_core.rest.flags_edge kFl (net := n.side) (h := hp)
+    (line := n.line) (ysOf n).1 (by omega) (by omega) hly hfp
+  have hv1 : h1.val = n.h.val := by
+    have := ceres_core.rest.add_val hh1 (by scalar_tac) (by scalar_tac); simp at this; omega
+  have hs1 : h1 = n.h := IScalar.eq_of_val_eq hv1
+  rw [hs1] at hm1 hf1
+  have hs : ∀ n1, ppu.display.objects.relation.net_edge_dma n.side n.h n.line (ysOf n).1 false
+      = ok n1 → n1.scan.scanning = true ∧
+      ∀ a n2, n.h + 1#i32 = ok a →
+        ppu.display.objects.relation.net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 →
+        n2.scan.scanning = true := by
+    intro n1 hn1
+    rw [net_edge_dma_off _ _ _ _ (by omega), hm1] at hn1
+    have e1 := Result.ok_injective hn1
+    rw [e1] at hf1
+    refine ⟨flags_at_scanning (by omega) (by omega) hf1, ?_⟩
+    intro a n2 ha hn2
+    obtain ⟨h2, m2, hh2, hm2, -, hf2⟩ := ceres_core.rest.flags_edge kFl (net := n1) (h := n.h)
+      (line := n.line) (ysOf n).2 (by omega) (by omega) hly hf1
+    have hav : a.val = n.h.val + 1 := by
+      have := ceres_core.rest.add_val ha (by scalar_tac) (by scalar_tac); simpa using this
+    have hv2 : h2.val = n.h.val + 1 := by
+      have := ceres_core.rest.add_val hh2 (by scalar_tac) (by scalar_tac); simpa using this
+    have has : a = h2 := IScalar.eq_of_val_eq (by omega)
+    rw [← has] at hm2 hf2
+    rw [net_edge_dma_off _ _ _ _ (by omega), hm2] at hn2
+    have e2 := Result.ok_injective hn2
+    rw [e2] at hf2
+    exact flags_at_scanning (by omega) (by omega) hf2
+  obtain ⟨ix, rd, hL⟩ := lineDotDL_scanning2 n i false hs hn'
+  exact ⟨_, hL, rl_index ix rd hr⟩
+
 end ceres_core.sketch.dmg.line
