@@ -1908,4 +1908,48 @@ theorem latched_first_line (kE : ceres_core.rest.KaniFirstEdge) {n n' : NetLine}
 
 end first_line
 
+/-! ### The scan's dots, put together -/
+
+/-- The CPU on OAM (FExx) at an edge of the scan's last dots (`153` to
+`161`): the one dot of the scan whose latches ceres does not follow. -/
+def ScanTailCpu (n : NetLine) (i : LineIn) : Prop :=
+  153 ≤ n.h.val ∧ n.h.val ≤ 161 ∧
+    (i.2.1.1.addr.val / 256 = 254 ∨ i.2.1.2.addr.val / 256 = 254)
+
+/-- The scan's dots are odd, from `-7` to `161`. -/
+theorem rl_scan_h {n : NetLine} {c : CerFull} (hr : RL .scan n c) :
+    -7 ≤ n.h.val ∧ n.h.val ≤ 161 ∧ n.h.val % 2 = 1 := by
+  obtain ⟨⟨-, ⟨k, hk, hh, -⟩ | ⟨j, hh, hm⟩ | ⟨j, hh, hm⟩⟩, -⟩ := hr
+  · simp only [scanSide] at hh; omega
+  · obtain ⟨_, _, ha, -⟩ := hm
+    have := ceres_core.scan.anchor_range ha
+    simp only [scanSide] at hh; omega
+  · obtain ⟨_, _, _, ha, -⟩ := hm
+    have := ceres_core.scan.anchor_range ha
+    simp only [scanSide] at hh; omega
+
+/-- A dot of the scan with OAM's latches settled (the DMA off), but for
+the CPU on OAM at its last dots: where the plain dot leaves the pair
+related, so does it. -/
+-- @assumes scan-first-dot-latches-only
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.KaniScanFlags)
+    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
+    (kS : ceres_core.rest.KaniStoreEdge)
+    {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
+    (hr0 : RL .scan n c) (hk : ¬ ScanTailCpu n i)
+    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+  obtain ⟨hlo, hhi, hodd⟩ := rl_scan_h hr0
+  by_cases h7 : n.h.val = -7
+  · exact latched_first kF kFl h7 hr0 hn hr
+  by_cases h151 : n.h.val ≤ 151
+  · exact latched_mid kFl (by omega) h151 hr0 hn hr
+  have h153 : 153 ≤ n.h.val := by omega
+  simp only [ScanTailCpu, not_and, not_or] at hk
+  obtain ⟨hf1, hf2⟩ := hk h153 hhi
+  exact latched_tail kFl kRest kX kS h153 hhi hr0 hf1 hf2 hn hr
+
 end ceres_core.sketch.dmg.line
