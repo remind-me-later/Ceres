@@ -1,4 +1,5 @@
 import Sketch.DmgOam
+import Ceres.Bisim.LineDotDma
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -762,4 +763,177 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       refine ⟨false, ⟨n', true⟩, c', ?_, ?_, .vblank, rfl, hr2⟩
       · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
       · simp [cerDDot, hy, hon, hb, hm3, hc]
+/-! ### The netlist's OAM latches outside the scan
+
+With the DMA running the netlist's dot changes its OAM latches where the
+plain one would not (`ceres_core.linedot.lineDotD_run_idle`); the line's
+relation does not read them outside the scan, nor at its first state. -/
+
+section latches
+open ceres_core.linedot ceres_core.bisim
+
+/-- Outside the scan, the line's relation reads none of the netlist's OAM
+latches. -/
+theorem rl_latchesOnly {k : Phase} (hk : k ≠ .scan) {m m' : NetLine} {c : CerFull}
+    (hl : LatchesOnly m m') (hr : RL k m c) : RL k m' c := by
+  unfold LatchesOnly at hl
+  generalize m'.side.latches = l at hl
+  generalize m'.odd = o at hl
+  subst hl
+  cases k with
+  | scan => exact absurd rfl hk
+  | off => exact hr.elim
+  | first => exact hr.elim
+  | _ => exact hr
+
+/-- The store's loop body, given a slot-equal netlist side: the body reads the slots only. -/
+theorem store_body_slots {net net' : ppu.display.objects.relation.NetSide}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {h : I32} {ok1 : Bool}
+    {i : Std.Usize} (hs : net'.slots = net.slots) (hi : i < 10#usize) :
+    ppu.display.objects.relation.store_at_loop.body net' xs oamX h ok1 i =
+      ppu.display.objects.relation.store_at_loop.body net xs oamX h ok1 i := by
+  unfold ppu.display.objects.relation.store_at_loop.body
+  simp only [if_pos hi, hs]
+
+theorem store_body_ge {net : ppu.display.objects.relation.NetSide}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {h : I32} {ok1 : Bool}
+    {i : Std.Usize} (hi : ¬ i < 10#usize) :
+    ppu.display.objects.relation.store_at_loop.body net xs oamX h ok1 i =
+      ok (.done (net, ok1)) := by
+  unfold ppu.display.objects.relation.store_at_loop.body
+  simp only [if_neg hi]
+
+theorem store_body_lt {net : ppu.display.objects.relation.NetSide}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {h : I32} {ok1 : Bool}
+    {i : Std.Usize} {r : ControlFlow (Bool × Std.Usize) (ppu.display.objects.relation.NetSide × Bool)}
+    (hi : i < 10#usize)
+    (hr : ppu.display.objects.relation.store_at_loop.body net xs oamX h ok1 i = ok r) :
+    ∃ (b1 : Bool) (s1 : Std.Usize), r = .cont (b1, s1) ∧ s1.val = i.val + 1 := by
+  unfold ppu.display.objects.relation.store_at_loop.body at hr
+  rw [if_pos hi] at hr
+  obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+  obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+  obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+  obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+  obtain ⟨i2, hi2, hr⟩ := bind_eq_ok hr
+  obtain rfl := Result.ok_injective hr
+  refine ⟨_, i2, rfl, ?_⟩
+  have := ceres_core.scan.spec_ok_exists (UScalar.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+  obtain ⟨z, hz, hzv⟩ := this
+  rw [hi2] at hz
+  obtain rfl := Result.ok_injective hz
+  simpa using hzv
+
+/-- The store's loop, from a netlist side with the same slots: it returns the side it is given,
+so the same result, with the side's latches (and the rest) as they are. -/
+theorem store_loop_latches {net net' : ppu.display.objects.relation.NetSide}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {h : I32}
+    (hs : net'.slots = net.slots) :
+    ∀ (n : Nat) (ok1 : Bool) (i : Std.Usize) (b : Bool), 10 - i.val ≤ n →
+      ppu.display.objects.relation.store_at_loop net xs oamX h ok1 i = ok (net, b) →
+      ppu.display.objects.relation.store_at_loop net' xs oamX h ok1 i = ok (net', b) := by
+  have ge : ∀ (ok1 : Bool) (i : Std.Usize) (b : Bool), ¬ i < 10#usize →
+      ppu.display.objects.relation.store_at_loop net xs oamX h ok1 i = ok (net, b) →
+      ppu.display.objects.relation.store_at_loop net' xs oamX h ok1 i = ok (net', b) := by
+    intro ok1 i b hi hl
+    rw [ceres_core.sketch.dmg.line.store_at_loop_step] at hl
+    rw [ceres_core.sketch.dmg.line.store_at_loop_step]
+    rw [store_body_ge hi] at hl
+    rw [store_body_ge hi]
+    simp only [bind_ok, Result.ok.injEq, Prod.mk.injEq, true_and] at hl ⊢
+    exact hl
+  intro n
+  induction n with
+  | zero =>
+    intro ok1 i b hi hl
+    have hi10 : ¬ i < 10#usize := by
+      intro h10
+      have : i.val < 10 := by scalar_tac
+      omega
+    exact ge ok1 i b hi10 hl
+  | succ n ih =>
+    intro ok1 i b hi hl
+    by_cases hi10 : i < 10#usize
+    · rw [ceres_core.sketch.dmg.line.store_at_loop_step] at hl
+      rw [ceres_core.sketch.dmg.line.store_at_loop_step]
+      rw [store_body_slots hs hi10]
+      obtain ⟨r, hr, hl⟩ := bind_eq_ok hl
+      obtain ⟨b1, s1, rfl, hv⟩ := store_body_lt hi10 hr
+      rw [hr]
+      have h10 : i.val < 10 := by scalar_tac
+      simp only [bind_ok] at hl ⊢
+      exact ih b1 s1 b (by omega) hl
+    · exact ge ok1 i b hi10 hl
+
+/-- The store at `hp = -8` (the scan's first edge's half dot): the same as on a side with
+the same slots, scanned and scan, whatever its latches (`store_at` reads none of them). -/
+theorem store_at_lead_latches {net : ppu.display.objects.relation.NetSide}
+    {l : ceres_netlist.oam.NetOamLatches} {odd odd' : ceres_netlist.oam.NetOamLatches}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {hp : I32}
+    (hh : hp.val = -8)
+    (h0 : ppu.display.objects.relation.store_at net odd xs oamX hp = ok true) :
+    ppu.display.objects.relation.store_at { net with latches := l } odd' xs oamX hp = ok true := by
+  unfold ppu.display.objects.relation.store_at at h0 ⊢
+  obtain ⟨⟨net1, ok1⟩, hl, h1⟩ := bind_eq_ok h0
+  have e := ceres_core.sketch.dmg.line.store_at_loop_net hl
+  subst e
+  rw [store_loop_latches (net := net1) (net' := { net1 with latches := l }) rfl 10 true 0#usize ok1 (by simp) hl]
+  have a1 : decide (hp ≤ (-6)#i32) = true := decide_eq_true (by scalar_tac)
+  have a2 : decide (hp ≤ (-3)#i32) = true := decide_eq_true (by scalar_tac)
+  simp only [bind_ok, a1, a2, Bool.true_or, Bool.or_true] at h1 ⊢
+  exact h1
+
+/-- `net_at_line_end` passes its latches on, and nothing else depends on them. -/
+theorem net_at_line_end_latches {count : Std.U8} {ns : Bool} {l l' : ceres_netlist.oam.NetOamLatches}
+    {side : ppu.display.objects.relation.NetSide}
+    (h : ppu.display.objects.relation.net_at_line_end count ns l = ok side) :
+    ppu.display.objects.relation.net_at_line_end count ns l' = ok { side with latches := l' } := by
+  unfold ppu.display.objects.relation.net_at_line_end at h ⊢
+  have e := Result.ok_injective h
+  subst e
+  rfl
+
+theorem rl_scan_start_latchesOnly {m m' : NetLine} {c : CerFull} (hh : m.h.val = -7)
+    (hl : LatchesOnly m m') (hr : RL .scan m c) : RL .scan m' c := by
+  unfold LatchesOnly at hl
+  generalize m'.side.latches = l at hl
+  generalize m'.odd = o at hl
+  subst hl
+  simp only [RL] at hr ⊢
+  obtain ⟨hS, ⟨hF, hly⟩, hP, hSt, hSF⟩ := hr
+  refine ⟨?_, ⟨hF, hly⟩, hP, ?_, hSF⟩
+  · unfold ceres_core.scan.ScanRelY at hS ⊢
+    obtain ⟨hst, hcase⟩ := hS
+    refine ⟨hst, ?_⟩
+    rcases hcase with ⟨k, hk, hs, hw⟩ | ⟨j, hs, hm⟩ | ⟨j, hs, hm⟩
+    · have hs' : m.h.val = 2 * (k : Int) - 7 := hs
+      have hk0 : k = 0 := by omega
+      subst hk0
+      unfold ceres_core.scan.LeadW at hw
+      obtain ⟨count, ns, latches, held, n0, c0, hc, hl1, hn, hce, hln, hlc⟩ := hw
+      have e0 : n0 = m.side := by
+        have h2 := hln
+        simp only [ceres_core.scan.leadNet, Result.ok.injEq] at h2
+        exact h2
+      subst e0
+      refine Or.inl ⟨0, hk, ?_, count, ns, l, held, { m.side with latches := l }, c0, hc, hl1,
+        net_at_line_end_latches hn, hce, rfl, hlc⟩
+      change m.h.val = 2 * ((0 : Nat) : Int) - 7
+      omega
+    · exfalso
+      have hs' : m.h.val = 4 * (j.val : Int) - 1 := hs
+      omega
+    · exfalso
+      have hs' : m.h.val = 4 * (j.val : Int) + 1 := hs
+      omega
+  · unfold ceres_core.rest.StoreAt at hSt ⊢
+    obtain ⟨hp, hhp, hs⟩ := hSt
+    refine ⟨hp, hhp, ?_⟩
+    have hp8 : hp.val = -8 := by
+      change hp.val = m.h.val - 1 at hhp
+      omega
+    exact store_at_lead_latches (net := m.side) (l := l) hp8 hs
+
+end latches
+
 end ceres_core.sketch.dmg.line
