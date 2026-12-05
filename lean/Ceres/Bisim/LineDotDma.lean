@@ -474,4 +474,314 @@ theorem lineDotD_of_store {n : NetLine} {i : LineIn} {r hid : Bool} {gx s}
   exact ⟨p1.mode3 && !s1 && s2,
     by simp [lineDotD, hn1, he1, hp1, hs1, hx1, hr1, ha, hn2, he2, hp2, hs2, hx2, hr2, hb]⟩
 
+/-! ### The line's dot with the DMA running, the scan ended
+
+The line's dot with an OAM DMA running (`lineDotD n i true`) is the plain
+one (`lineDot`) but for the OAM latches, the Y latches (`side.latches`) and
+the odd ones (`odd`), where the scan is ended at both edges
+(`lineDotD_run_idle`). With the run, `precharge` is off where `dma_phi` is
+low, so the latches' `second` may differ; with the scan ended (not
+scanning, no `ceno`), `latch_open` is false and the save gives no slot, so
+nothing else reads them. On `scanning` alone it is false: with `ceno` kept
+after a stop, a save fires on the latches' `second`, which the run
+changes, into `side.slots`. -/
+
+/-- Two line states the same but for their OAM latches. -/
+def LatchesOnly (m m' : NetLine) : Prop :=
+  m' = { m with side := { m.side with latches := m'.side.latches }, odd := m'.odd }
+
+/-- The scan ended (`scan_ended`: not scanning, no `ceno`, so no save)
+before the dot and after each of its edges, whatever the latches and run. -/
+def NotScanning (n : NetLine) : Prop :=
+  scan_ended n.side.scan = ok true ∧
+  ∀ (l : ceres_netlist.oam.NetOamLatches) (r : Bool) n1, net_edge_dma { n.side with latches := l } n.h
+      n.line (ysOf n).1 r = ok n1 → scan_ended n1.scan = ok true ∧
+    ∀ a (l' : ceres_netlist.oam.NetOamLatches) n2, n.h + 1#i32 = ok a →
+      net_edge_dma { n1 with latches := l' } a n.line (ysOf n).2 r = ok n2 →
+        scan_ended n2.scan = ok true
+
+theorem save_ok (s : ceres_netlist.oam_scan.NetScan) (w : Bool) (y ly : U8) (tall : Bool) :
+    ∃ o, ceres_netlist.oam_scan.NetScan.save s w y ly tall = ok o := by
+  obtain ⟨b, hb⟩ := y_match_ok y ly tall
+  unfold ceres_netlist.oam_scan.NetScan.save ceres_netlist.oam_scan.NetScan.save_enable
+  simp only [hb, bind_ok]
+  split <;> exact ⟨_, rfl⟩
+
+theorem save_some_lt {s : ceres_netlist.oam_scan.NetScan} {w : Bool} {y ly : U8} {tall : Bool}
+    {c : U8} (h : ceres_netlist.oam_scan.NetScan.save s w y ly tall = ok (some c)) :
+    c.val < 10 := by
+  unfold ceres_netlist.oam_scan.NetScan.save at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  split at h
+  · rename_i hcond
+    simp only [Result.ok.injEq, Option.some.injEq] at h
+    subst h
+    have hl : s.count.val < 10 := by
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+      have := hcond.2
+      simp [ceres_netlist.oam_scan.SLOTS] at this
+      scalar_tac
+    exact hl
+  · simp at h
+
+/-- The DMA edge exists wherever the plain one does (its scan's edge takes
+no Y while the scan has no `ceno`). -/
+theorem net_edge_dma_exists {S S' : ppu.display.objects.relation.NetSide} {P : ppu.display.objects.relation.NetSide}
+    {h : I32} {line : ppu.display.objects.relation.Line} {y y' : U8} {r : Bool}
+    (hh : h.val ≤ 10000) (hc : S.scan.ceno = false) (hS : S'.scan = S.scan)
+    (hp : ppu.display.objects.relation.net_edge S h line y = ok P) :
+    ∃ D, ppu.display.objects.relation.net_edge_dma S' h line y' r = ok D := by
+  unfold ppu.display.objects.relation.net_edge at hp
+  obtain ⟨i, hi, hp⟩ := bind_eq_ok hp
+  obtain ⟨i1, hi1, hp⟩ := bind_eq_ok hp
+  obtain ⟨b, hb, hp⟩ := bind_eq_ok hp
+  obtain ⟨b1, hb1, hp⟩ := bind_eq_ok hp
+  obtain ⟨b2, hb2, hp⟩ := bind_eq_ok hp
+  obtain ⟨ns, hns, hp⟩ := bind_eq_ok hp
+  obtain ⟨i2, hi2, hp⟩ := bind_eq_ok hp
+  obtain ⟨b3, hb3, hp⟩ := bind_eq_ok hp
+  obtain ⟨nol, hnol, hp⟩ := bind_eq_ok hp
+  obtain ⟨o, ho, hp⟩ := bind_eq_ok hp
+  obtain ⟨d3, hd3⟩ := dma_phi_ok h hh
+  have hns' : ceres_netlist.oam_scan.NetScan.edge S'.scan
+      { rising := (i != 0#i32), wuvu_before := b, wuvu_after := b1, wosu_before := b2,
+        vclk := ((h >= (-7)#i32) && (h <= 0#i32)), ly := line.ly } S'.latches.second line.tall
+      = ok ns := by
+    rw [hS, edge_y_free hc _ S'.latches.second S.latches.second]
+    exact hns
+  obtain ⟨nolD, hnolD⟩ := settle_ok S'.latches
+    { scanning := ns.scanning, run := r, dma_phi := d3, wuvu := b1, wosu := b3,
+      fetch_read := false, fetch_hold := false } y'
+  obtain ⟨oD, hoD⟩ := save_ok ns b3 nolD.second line.ly line.tall
+  unfold ppu.display.objects.relation.net_edge_dma
+  simp only [hi, hi1, hb, hb1, hb2, hns', hd3, hb3, hnolD, hoD, bind_ok]
+  rcases oD with _ | c
+  · split_ifs <;> simp only [bind_ok] <;> exact ⟨_, rfl⟩
+  · have hc10 := save_some_lt hoD
+    have key : ∀ x : U8, ∃ a, S'.slots.update (UScalar.cast UScalarTy.Usize c) (some x) = ok a := by
+      intro x
+      have hlt : (UScalar.cast UScalarTy.Usize c).val < S'.slots.length := by
+        simp only [Array.length]
+        scalar_tac
+      obtain ⟨a, ha, -⟩ := ceres_core.scan.spec_ok_exists (Array.update_spec S'.slots _ (some x) hlt)
+      exact ⟨a, ha⟩
+    split_ifs <;> simp only [bind_ok, lift] <;>
+      first
+      | (obtain ⟨a, ha⟩ := key S'.scan.index; simp only [ha, bind_ok]; exact ⟨_, rfl⟩)
+      | (obtain ⟨a, ha⟩ := key S'.scanned; simp only [ha, bind_ok]; exact ⟨_, rfl⟩)
+
+/-- Plain and DMA edges from sides with the same scan, scanned and slots (the
+latches free): the same scan, scanned and slots, once the scan has no `ceno`
+after the DMA edge. -/
+theorem net_edge_pair {S S' P D : ppu.display.objects.relation.NetSide}
+    {h : I32} {line : ppu.display.objects.relation.Line} {y y' : U8} {r : Bool}
+    (hc : S.scan.ceno = false) (hS : S'.scan = S.scan) (hsc : S'.scanned = S.scanned)
+    (hsl : S'.slots = S.slots)
+    (hp : ppu.display.objects.relation.net_edge S h line y = ok P)
+    (hd : ppu.display.objects.relation.net_edge_dma S' h line y' r = ok D)
+    (hDc : D.scan.ceno = false) :
+    P.scan = D.scan ∧ P.scanned = D.scanned ∧ P.slots = S.slots ∧ D.slots = S.slots := by
+  unfold ppu.display.objects.relation.net_edge at hp
+  unfold ppu.display.objects.relation.net_edge_dma at hd
+  obtain ⟨i, hi, hp⟩ := bind_eq_ok hp
+  obtain ⟨i1, hi1, hp⟩ := bind_eq_ok hp
+  obtain ⟨b, hb, hp⟩ := bind_eq_ok hp
+  obtain ⟨b1, hb1, hp⟩ := bind_eq_ok hp
+  obtain ⟨b2, hb2, hp⟩ := bind_eq_ok hp
+  obtain ⟨ns, hns, hp⟩ := bind_eq_ok hp
+  obtain ⟨i2, hi2, hp⟩ := bind_eq_ok hp
+  obtain ⟨b3, hb3, hp⟩ := bind_eq_ok hp
+  obtain ⟨nol, hnol, hp⟩ := bind_eq_ok hp
+  obtain ⟨o, ho, hp⟩ := bind_eq_ok hp
+  obtain ⟨j, hj, e1⟩ := bind_eq_ok hd
+  obtain ⟨j1, hj1, e2⟩ := bind_eq_ok e1
+  obtain ⟨c, hc1, e3⟩ := bind_eq_ok e2
+  obtain ⟨c1, hc2, e4⟩ := bind_eq_ok e3
+  obtain ⟨c2, hc3, e5⟩ := bind_eq_ok e4
+  obtain ⟨ms, hms, e6⟩ := bind_eq_ok e5
+  obtain ⟨j2, hj2, e7⟩ := bind_eq_ok e6
+  obtain ⟨d3, hd3, e8⟩ := bind_eq_ok e7
+  obtain ⟨c4, hc4, e9⟩ := bind_eq_ok e8
+  obtain ⟨nolD, hnolD, e10⟩ := bind_eq_ok e9
+  obtain ⟨oD, hoD, hdF⟩ := bind_eq_ok e10
+  rw [hi] at hj; simp only [Result.ok.injEq] at hj; subst hj
+  rw [hi1] at hj1; simp only [Result.ok.injEq] at hj1; subst hj1
+  rw [hb] at hc1; simp only [Result.ok.injEq] at hc1; subst hc1
+  rw [hb1] at hc2; simp only [Result.ok.injEq] at hc2; subst hc2
+  rw [hb2] at hc3; simp only [Result.ok.injEq] at hc3; subst hc3
+  rw [hS, hsc, hi2] at hj2; simp only [Result.ok.injEq] at hj2; subst hj2
+  rw [hb3] at hc4; simp only [Result.ok.injEq] at hc4; subst hc4
+  rw [hS, edge_y_free hc _ S'.latches.second S.latches.second] at hms
+  rw [hns] at hms
+  simp only [Result.ok.injEq] at hms
+  subst hms
+  have hDs := save_tail hdF
+  have hPs := save_tail hp
+  have hnsc : ns.ceno = false := by
+    rw [← hDs.1]; exact hDc
+  have ho0 : o = none := by
+    rw [save_off hnsc] at ho
+    simp only [Result.ok.injEq] at ho
+    exact ho.symm
+  have hoD0 : oD = none := by
+    rw [save_off hnsc] at hoD
+    simp only [Result.ok.injEq] at hoD
+    exact hoD.symm
+  subst ho0 hoD0
+  simp only [Result.ok.injEq] at hp hdF
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [hPs.1, hDs.1]
+  · rw [hPs.2, hDs.2]
+  · rw [← hp]
+  · rw [← hdF, hsl]
+
+theorem wuvu_ex (h : I32) (hh : h.val ≤ 10000) : ∃ b, ppu.display.objects.relation.wuvu h = ok b := by
+  obtain ⟨i, hi, -⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.add_spec (x := h) (y := 912#i32) (by scalar_tac) (by scalar_tac))
+  unfold ppu.display.objects.relation.wuvu
+  simp [hi, lift]
+
+theorem wosu_ex (h : I32) (hh : h.val ≤ 10000) : ∃ b, ppu.display.objects.relation.wosu h = ok b := by
+  obtain ⟨i, hi, -⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.add_spec (x := h) (y := 913#i32) (by scalar_tac) (by scalar_tac))
+  unfold ppu.display.objects.relation.wosu
+  simp [hi, lift]
+
+/-- The store's edge with the scan's `ceno` low keeps the slots' X, plain
+or beside the DMA. -/
+theorem store_plain_xs {xs : Array U8 10#usize} {odd : ceres_netlist.oam.NetOamLatches}
+    {N : ppu.display.objects.relation.NetSide} {h : I32} {line : ppu.display.objects.relation.Line}
+    {x : U8} {xs1 : Array U8 10#usize} {o1 : ceres_netlist.oam.NetOamLatches}
+    (hc : N.scan.ceno = false)
+    (hs : ppu.display.objects.relation.store_edge xs odd N h line x = ok (xs1, o1)) : xs1 = xs := by
+  unfold ppu.display.objects.relation.store_edge at hs
+  obtain ⟨oi, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨odd1, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨b, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨o, ho, hs⟩ := bind_eq_ok hs
+  rw [save_off hc] at ho
+  simp only [Result.ok.injEq] at ho
+  subst ho
+  obtain ⟨xs', hx, hs⟩ := bind_eq_ok hs
+  simp only [ceres_netlist.render_edge.save_x, Result.ok.injEq, Prod.mk.injEq] at hx hs
+  rw [← hs.1, ← hx]
+
+theorem store_dma_xs {xs : Array U8 10#usize} {odd : ceres_netlist.oam.NetOamLatches}
+    {N : ppu.display.objects.relation.NetSide} {h : I32} {line : ppu.display.objects.relation.Line}
+    {x : U8} {r : Bool} {xs1 : Array U8 10#usize} {o1 : ceres_netlist.oam.NetOamLatches}
+    (hc : N.scan.ceno = false)
+    (hs : ppu.display.objects.relation.store_edge_dma xs odd N h line x r = ok (xs1, o1)) :
+    xs1 = xs := by
+  unfold ppu.display.objects.relation.store_edge_dma at hs
+  obtain ⟨oi, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨odd1, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨b, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨o, ho, hs⟩ := bind_eq_ok hs
+  rw [save_off hc] at ho
+  simp only [Result.ok.injEq] at ho
+  subst ho
+  obtain ⟨xs', hx, hs⟩ := bind_eq_ok hs
+  simp only [ceres_netlist.render_edge.save_x, Result.ok.injEq, Prod.mk.injEq] at hx hs
+  rw [← hs.1, ← hx]
+
+theorem store_dma_ex (xs : Array U8 10#usize) (odd : ceres_netlist.oam.NetOamLatches)
+    (N : ppu.display.objects.relation.NetSide) (h : I32) (line : ppu.display.objects.relation.Line)
+    (x : U8) (r : Bool) (hh : h.val ≤ 10000) (hc : N.scan.ceno = false) :
+    ∃ res, ppu.display.objects.relation.store_edge_dma xs odd N h line x r = ok res := by
+  obtain ⟨d, hd⟩ := dma_phi_ok h hh
+  obtain ⟨wu, hwu⟩ := wuvu_ex h hh
+  obtain ⟨ws, hws⟩ := wosu_ex h hh
+  obtain ⟨L, hL⟩ := settle_ok odd
+    { scanning := N.scan.scanning, run := r, dma_phi := d, wuvu := wu, wosu := ws,
+      fetch_read := false, fetch_hold := false } x
+  unfold ppu.display.objects.relation.store_edge_dma ppu.display.objects.relation.scan_oam_inputs_dma
+  simp only [hd, hwu, hws, bind_ok, hL, save_off hc]
+  simp only [ceres_netlist.render_edge.save_x, bind_ok]
+  exact ⟨_, rfl⟩
+
+/-- The line's end keeps the latches apart: two lines alike but for their
+side's latches and odd latches end alike but for those. -/
+theorem endLine_latches {X Y : NetLine} (hh : X.h = Y.h) (hl : X.line = Y.line)
+    (hp : X.pipe = Y.pipe) (hsc : X.side.scan = Y.side.scan)
+    (hsd : X.side.scanned = Y.side.scanned) (hsl : X.side.slots = Y.side.slots)
+    (hx : X.oamX = Y.oamX) (hy : X.oamY = Y.oamY) (ht : X.oamT = Y.oamT) (ha : X.oamA = Y.oamA) :
+    LatchesOnly (endLine X) (endLine Y) := by
+  unfold LatchesOnly endLine
+  rw [hh, hl]
+  split_ifs with h905
+  all_goals (simp only [hp, hsc, hsd, hsl, hx, hy, ht, ha, hh, hl])
+
+theorem lineDotD_run_idle (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
+    (hs : NotScanning n) {o m} (hd : lineDot n i = ok (o, m)) :
+    ∃ m', lineDotD n i true = ok (o, m') ∧ LatchesOnly m m' := by
+  obtain ⟨hs0, hs2⟩ := hs
+  have hc0 : n.side.scan.ceno = false := ended_ceno hs0
+  have hh10 : n.h.val ≤ 10000 := by omega
+  unfold lineDot at hd
+  obtain ⟨n1p, h1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1p, he1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1p, hp1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1p, hs1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1p, hx1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1p, hr1p, hd⟩ := bind_eq_ok hd
+  obtain ⟨ap, hap, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2p, hn2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2p, he2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2p, hp2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2p, hs2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨x2p, hx2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2p, hr2p, hd⟩ := bind_eq_ok hd
+  obtain ⟨bp, hbp, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  -- the DMA's first edge, and the plain's scan
+  obtain ⟨D1, hD1⟩ := net_edge_dma_exists (S := n.side) (S' := n.side) (y := (ysOf n).1)
+    (y' := (ysOf n).1) (r := true) hh10 hc0 rfl h1p
+  have hD1c : D1.scan.ceno = false := ended_ceno (hs2 n.side.latches true D1 hD1).1
+  obtain ⟨pe1s, pe1c, pe1l, pe1d⟩ := net_edge_pair hc0 rfl rfl rfl h1p hD1 hD1c
+  have hne : n1p.scan.ceno = false := by rw [pe1s]; exact hD1c
+  have he1d : ceres_core.rest.outInputs D1.scan n.h i.2.1.1 = ok e1p := by
+    rw [← pe1s]; exact he1p
+  have hxd1 : ppu.display.objects.relation.x_of n.oamX D1.scan.index = ok x1p := by
+    rw [← pe1s]; exact hx1p
+  obtain ⟨⟨xs1, o1⟩, hst1⟩ := store_dma_ex p1p.xs n.odd D1 n.h n.line x1p true hh10 hD1c
+  have hxs1 : xs1 = p1p.xs := store_dma_xs hD1c hst1
+  rcases r1p with ⟨xs1p, o1p⟩
+  have hxs1p : xs1p = p1p.xs := store_plain_xs hne hr1p
+  -- the DMA's second edge
+  have hapv : ap.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val hap
+    simpa using this
+  have hap10 : ap.val ≤ 10000 := by omega
+  obtain ⟨D2, hD2⟩ := net_edge_dma_exists (S := n1p) (S' := D1) (y := (ysOf n).2)
+    (y' := (ysOf n).2) (r := true) (h := ap) (by omega) hne pe1s.symm hn2p
+  have hD2c : D2.scan.ceno = false :=
+    ended_ceno ((hs2 n.side.latches true D1 hD1).2 ap D1.latches D2 hap hD2)
+  obtain ⟨pe2s, pe2c, pe2l, pe2d⟩ := net_edge_pair hne pe1s.symm pe1c.symm
+    (pe1d.trans pe1l.symm) hn2p hD2 hD2c
+  have he2d : ceres_core.rest.outInputs D2.scan ap i.2.1.2 = ok e2p := by
+    rw [← pe2s]; exact he2p
+  have hxd2 : ppu.display.objects.relation.x_of n.oamX D2.scan.index = ok x2p := by
+    rw [← pe2s]; exact hx2p
+  unfold lineDotD
+  simp only [hD1, bind_ok, he1d, hp1p, hs1p, hxd1, hst1]
+  subst hxs1
+  subst hxs1p
+  simp only [hap, bind_ok]
+  simp only [hD2, bind_ok, he2d, hp2p, hs2p, hxd2]
+  obtain ⟨⟨xs2, o2d⟩, hst2⟩ := store_dma_ex p2p.xs o1 D2 ap n.line x2p true hap10 hD2c
+  have hxs2 : xs2 = p2p.xs := store_dma_xs hD2c hst2
+  simp only [hst2, bind_ok]
+  subst hxs2
+  simp only [hbp, bind_ok]
+  have hn2c : n2p.scan.ceno = false := by rw [pe2s]; exact hD2c
+  rcases r2p with ⟨xs2p, o2p⟩
+  have hxs2p : xs2p = p2p.xs := store_plain_xs hn2c hr2p
+  subst hxs2p
+  subst hm
+  refine ⟨endLine { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }, ?_, ?_⟩
+  · rw [← ho]
+  · dsimp only
+    exact endLine_latches (X := { n with side := n2p, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2p }) (Y := { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }) rfl rfl rfl pe2s pe2c (pe2l.trans pe2d.symm) rfl rfl rfl rfl
+
 end ceres_core.linedot
