@@ -1,4 +1,4 @@
-import Sketch.DmgLcd
+import Sketch.DmgLatched
 import Ceres.Bisim.OamWrite
 open Aeneas Aeneas.Std Result
 
