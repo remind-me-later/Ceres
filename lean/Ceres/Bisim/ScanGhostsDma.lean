@@ -18,6 +18,7 @@ namespace ceres_core.rest
 open ppu.display.objects.relation
 open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
 open ceres_core.ppu.display.background.relation.rest
+open ceres_core.ppu.display.background.relation.pipeline
 
 /-- A claim's edge (`ghost_edge`) is the track's. -/
 theorem ghost_edge_gEdge {n o xs g oamX h line y r g' n' o' xs'}
@@ -693,5 +694,143 @@ theorem gmid3_window_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma)
       rw [hf (by omega), read_dma_latches hc']
       rfl
   · simp [winEdges, gChain, he2, trk]
+
+/-- A tail anchor's Y is the one ceres's latches hold. -/
+theorem anchor39_y {line n0 o0 g0 c gc y lo} (ha : AnchorG line 39#u8 n0 o0 g0 c gc y lo) :
+    related_dma n0 c line 39#u8 lo = ok true ∧ y = c.latches.y := by
+  rcases ha.2.2 with ⟨-, h38, -⟩ | ⟨-, hr, hy⟩
+  · simp at h38
+  · exact ⟨hr, hy⟩
+
+/-- Window 39's last dot with both ghosts: no read; window 40's first
+edge, its run the dot's. -/
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem gmid3_39_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : KaniScanFlags)
+    (kRest : KaniRestScan) (kX : KaniScanKeepsXs) (kS : KaniStoreEdgeDma) {line oamX}
+    {s : NetG} {t : CerG} {y lo}
+    (hst : s.1.1.1.2 = t.1.2) (hly : line.ly < 144#u8) (hfl : FlagsAt s.1.1.1)
+    (hpa : PipeAt (s.1.1.2, s.1.1.1.2)) (hh : s.1.1.1.2.val = 4 * 39 + 1)
+    (hw : GWin line oamX 39#u8 3 (trk s) t.1.1 t.2 y lo)
+    (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (y2 : U8) (r : Bool)
+    (hf : y2 = tailY t.1.1 y lo) (f : Free × Free) :
+    ∃ s' t', lineStoreD line oamX s ((y, y2, r, lo), f) = ok ((), s') ∧
+      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧ GRel line oamX s' t' := by
+  obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
+  obtain ⟨⟨c, h'⟩, gc⟩ := t
+  simp only at hst hh hw hsa hfl hpa hf
+  subst hst
+  obtain ⟨n', c', b, hn, hc, hb, -⟩ :=
+    mid3_dot_dma kStep kTail (h := h) (gWin_mid3 hw) (by simp; omega) y2 r (Or.inr (by simp))
+      (fun _ => hf)
+  simp at hb
+  rcases hw with ⟨-, n0, o0, g0, h0, h1, h2, ha, hv0, hv1, hv2, hq⟩ | ⟨h40, -⟩
+  swap
+  · simp at h40
+  have hy := (anchor39_y ha).2
+  have ht : tailY c y lo = y := by rw [hy]; unfold tailY; split <;> rfl
+  subst hf
+  rw [ht] at hn hc ⊢
+  have hrd : reads h = false := by simp [reads, hh]
+  have ec : c' = c := by
+    rw [cerScanD_eq line c h b _ (by omega) (by omega), hrd] at hc
+    simp only [Bool.false_eq_true, ↓reduceIte, bind_ok, Result.ok.injEq, Prod.mk.injEq] at hc
+    exact hc.2.1.symm
+  rw [ec] at hc
+  obtain ⟨p', o', g', hL, hfl', hpa', hsa', -, q1, he1, -, a, hav, he2⟩ :=
+    line_store_dot_dma (oamX := oamX) (f := f) k kRest kX kS hfl hpa hsa (Or.inr (by simp; omega))
+      hly (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
+  simp only at he1 he2
+  replace hav : a.val = h.val + 1 := hav
+  have e0 : h0 = 154#i32 := IScalar.eq_of_val_eq (by simp at hv0 ⊢; omega)
+  have e1 : h1 = 155#i32 := IScalar.eq_of_val_eq (by simp at hv1 ⊢; omega)
+  have e2 : h2 = 156#i32 := IScalar.eq_of_val_eq (by simp at hv2 ⊢; omega)
+  have e3 : h = 157#i32 := IScalar.eq_of_val_eq (by simp; omega)
+  have e4 : a = 158#i32 := IScalar.eq_of_val_eq (by simp; omega)
+  subst e0 e1 e2 e3 e4
+  refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, rfl, hly, hfl', hpa',
+    Or.inr (Or.inl ⟨40#u8, y, r, by simp; omega,
+      Or.inr ⟨rfl, n0, o0, g0, lo, ha, ?_⟩, hsa'⟩)⟩
+  have : (tailEdges y lo r).take (4 + 1) = winEdges 154#i32 155#i32 156#i32 y lo 3 ++
+      [(157#i32, y, r), (158#i32, y, r)] := by simp [tailEdges, winEdges]
+  rw [this, gChain_append, hq, bind_ok]
+  simp [gChain, trk, he1, he2]
+
+/-- The scan ended beside the DMA with both ghosts: the scan's end, the
+store at its last edge, and the ghosts alike on all 40 sprites. -/
+def GEnd (line : Line) (s : NetG) (t : CerG) : Prop :=
+  ScanEndD line s.1.1.1 t.1 ∧ GhostsAlike s.2 t.2 39 ∧ FlagsAt s.1.1.1 ∧
+    PipeAt (s.1.1.2, s.1.1.1.2) ∧ (∃ rb, StoreAtD s.2 rb s.1.1.1 s.1.1.2 s.1.2) ∧
+    ∃ q, before_start s.1.1.2 = ok q ∧
+      NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq s.1.1.2 q = ok true
+
+/-- Window 40's last dot with both ghosts: the scan's last edge; Kani's
+tail ghost claim leaves the ghosts alike on all 40 sprites. -/
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-ghosts-tail-dma-agree
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem gmid3_40_end (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (kT : KaniGhostsTail)
+    (k : KaniScanFlags) (kRest : KaniRestScan) (kX : KaniScanKeepsXs) (kS : KaniStoreEdgeDma)
+    {line oamX} {s : NetG} {t : CerG} {y lo}
+    (hst : s.1.1.1.2 = t.1.2) (hly : line.ly < 144#u8) (hfl : FlagsAt s.1.1.1)
+    (hpa : PipeAt (s.1.1.2, s.1.1.1.2)) (hh : s.1.1.1.2.val = 4 * 40 + 1)
+    (hw : GWin line oamX 40#u8 3 (trk s) t.1.1 t.2 y lo)
+    (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (y2 : U8)
+    (hf : y2 = tailY t.1.1 y lo) (f : Free × Free) :
+    ∃ s' t', lineStoreD line oamX s ((y, y2, lo, lo), f) = ok ((), s') ∧
+      cerGD line oamX t (y, y2, lo, lo) = ok ((), t') ∧ GEnd line s' t' := by
+  obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
+  obtain ⟨⟨c, h'⟩, gc⟩ := t
+  simp only at hst hh hw hsa hfl hpa hf
+  subst hst
+  obtain ⟨n', c', b, hn, hc, hb, hnext⟩ :=
+    mid3_dot_dma kStep kTail (h := h) (gWin_mid3 hw) (by simp; omega) y2 lo (Or.inl rfl)
+      (fun _ => hf)
+  simp at hb
+  rcases hw with ⟨h39, -⟩ | ⟨-, n0, o0, g0, l39, ha, hq⟩
+  · simp at h39
+  obtain ⟨hr, hy⟩ := anchor39_y ha
+  have ht : tailY c y lo = y := by rw [hy]; unfold tailY; split <;> rfl
+  subst hf
+  rw [ht] at hn hc ⊢
+  have hrd : reads h = false := by simp [reads, hh]
+  have ec : c' = c := by
+    rw [cerScanD_eq line c h b _ (by omega) (by omega), hrd] at hc
+    simp only [Bool.false_eq_true, ↓reduceIte, bind_ok, Result.ok.injEq, Prod.mk.injEq] at hc
+    exact hc.2.1.symm
+  rw [ec] at hc hnext
+  have hend : ScanEndD line (n', b) (c, b) := by
+    rcases hnext with ⟨j', hj', _, _, ha', -⟩ | ⟨-, he⟩
+    · have := anchorD_range ha'
+      rw [hj'] at this
+      simp at this
+    · exact ⟨rfl, by omega, he⟩
+  obtain ⟨p', o', g', hL, hfl', hpa', hsa', h163, q1, he1, -, a, hav, he2⟩ :=
+    line_store_dot_dma (oamX := oamX) (f := f) (i := (y, y, lo, lo)) k kRest kX kS hfl hpa hsa
+      (Or.inl rfl) hly (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
+  simp only at he1 he2 h163
+  replace hav : a.val = h.val + 1 := hav
+  have e3 : h = 161#i32 := IScalar.eq_of_val_eq (by simp; omega)
+  have e4 : a = 162#i32 := IScalar.eq_of_val_eq (by simp; omega)
+  subst e3 e4
+  obtain ⟨⟨xs0, hm, hmv, hs0⟩, hal, -⟩ := ha
+  have e5 : hm = 153#i32 := IScalar.eq_of_val_eq (by simp at hmv ⊢; omega)
+  subst e5
+  have hq9 : gChain line oamX (n0, o0, g0) (tailEdges y l39 lo) = ok (n', o', g') := by
+    have : tailEdges y l39 lo = (tailEdges y l39 lo).take (4 + 3) ++
+        [(161#i32, y, lo), (162#i32, y, lo)] := by simp [tailEdges]
+    rw [this, gChain_append, hq, bind_ok]
+    simp [gChain, trk, he1, he2]
+  have hgal := ghosts_tail kT hr hs0 hal (by rw [← hy]; exact hq9)
+  refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, hend, hgal, hfl', hpa',
+    ⟨lo, hsa'⟩, h163 (by omega)⟩
 
 end ceres_core.rest
