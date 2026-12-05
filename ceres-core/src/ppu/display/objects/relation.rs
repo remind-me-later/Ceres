@@ -979,17 +979,63 @@ pub(crate) struct OamArrays {
     pub attr: [u8; 40],
 }
 
-/// OAM's word `w` (its even byte and its odd one): sprite `w / 2`'s Y and
-/// X, or its tile and attributes; none past the last.
-const fn oam_word(oam: &OamArrays, w: u8) -> Option<(u8, u8)> {
+/// A byte of OAM's word `w`, the even (`odd` false) or the odd: sprite
+/// `w / 2`'s Y or X, or its tile or attributes; none past the last.
+const fn word_byte(oam: &OamArrays, w: u8, odd: bool) -> Option<u8> {
     if w >= 80 {
         return None;
     }
     let k = (w >> 1) as usize;
-    if w & 1 == 0 {
-        Some((oam.y[k], oam.x[k]))
+    let byte = if w & 1 == 0 {
+        if odd { oam.x[k] } else { oam.y[k] }
+    } else if odd {
+        oam.attr[k]
     } else {
-        Some((oam.tile[k], oam.attr[k]))
+        oam.tile[k]
+    };
+    Some(byte)
+}
+
+/// The word OAM's mux selects outside the scan: the DMA's address's, the
+/// fetched sprite's tile and attributes (`index`, the store's index lines)
+/// in mode 3, else the CPU's address's.
+#[expect(clippy::cast_possible_truncation, reason = "the address's low byte")]
+const fn latch_word(run: bool, mode3: bool, index: u8, addr: u16, dma_index: u8) -> u8 {
+    if run {
+        dma_index >> 1
+    } else if mode3 {
+        index.wrapping_mul(2).wrapping_add(1)
+    } else {
+        (addr as u8) >> 1
+    }
+}
+
+/// The byte OAM's data lines carry to the even latches (`odd` false) or
+/// the odd ones: the DMA's source's while it runs, else OAM's word `w`'s.
+const fn data_byte(oam: &OamArrays, w: u8, run: bool, source: Option<u8>, odd: bool) -> Option<u8> {
+    match source {
+        Some(b) => {
+            if run {
+                Some(b)
+            } else {
+                word_byte(oam, w, odd)
+            }
+        }
+        None => word_byte(oam, w, odd),
+    }
+}
+
+/// Two latches settled from `l`: the first take the data lines' byte while
+/// they are open (`data`), the second the first while the RAM is
+/// precharged.
+const fn settle_out(l: NetOamLatches, data: Option<u8>, precharge: bool) -> NetOamLatches {
+    let first = match data {
+        Some(d) => d,
+        None => l.first,
+    };
+    NetOamLatches {
+        first,
+        second: if precharge { first } else { l.second },
     }
 }
 
@@ -1005,17 +1051,17 @@ pub(crate) const fn fetch_hold(pipe: &NetPipeline) -> bool {
 }
 
 /// OAM's latches after the line's edge `h`, outside the scan: settled
-/// again from where they were before it (`even`, `odd`), which the scan's
+/// again from where they were before it (`even_before`, `odd_before`), which the scan's
 /// and the store's edges took as closed. They open on the sprite fetch's
-/// read or the CPU's (on FExx, `rd` high, `clk_t4` low), or as the CPU's
+/// read or the CPU's (on `FExx`, `rd` high, `clk_t4` low), or as the CPU's
 /// read ends while the DMA's source drives the data lines (`reading`: the
-/// CPU was on FExx with `rd` high after the edge before; the read strobe
+/// CPU was on `FExx` with `rd` high after the edge before; the read strobe
 /// glitches as `clk_t4` falls); they are precharged unless the CPU is on
-/// FExx or the DMA runs between its clock's pulses, or the fetch holds
+/// `FExx` or the DMA runs between its clock's pulses, or the fetch holds
 /// them. The data lines carry the DMA's source's byte, else OAM's word at
 /// the address OAM's mux selects: the DMA's, the fetched sprite's tile and
 /// attributes (`index`, the store's index lines), or the CPU's. Returns
-/// whether the CPU is on FExx with `rd` high, for the next edge. In the
+/// whether the CPU is on `FExx` with `rd` high, for the next edge. In the
 /// scan the latches are the scan's and the store's (`net`, `odd_after`).
 // @hw die: BOTA, AJEP XUJA ASYT BODE; CUFE XUJY AVER BYCU COTA
 #[expect(
@@ -1025,7 +1071,8 @@ pub(crate) const fn fetch_hold(pipe: &NetPipeline) -> bool {
 pub(crate) const fn line_latches(
     net: &mut NetSide,
     odd: &mut NetOamLatches,
-    before: (NetOamLatches, NetOamLatches),
+    even_before: NetOamLatches,
+    odd_before: NetOamLatches,
     reading: bool,
     pipe: &NetPipeline,
     index: u8,
@@ -1040,39 +1087,23 @@ pub(crate) const fn line_latches(
     if net.scan.scanning {
         return on_oam;
     }
-    let read = fetch_read(pipe);
-    let cpu_read = on_oam & !bus.clk_t4;
-    let glitch = reading & !on_oam & run & bus.source.is_some();
-    let (mut even, mut odd_now) = before;
-    if read | cpu_read | glitch {
-        let w = if run {
-            bus.dma_index >> 1
-        } else if pipe.mode3 {
-            index.wrapping_mul(2).wrapping_add(1)
-        } else {
-            (addr as u8) >> 1
-        };
-        let data = match bus.source {
-            Some(b) => {
-                if run {
-                    Some((b, b))
-                } else {
-                    oam_word(oam, w)
-                }
-            }
-            None => oam_word(oam, w),
-        };
-        if let Some((e, o)) = data {
-            even.first = e;
-            odd_now.first = o;
-        }
-    }
-    if (!(fexx | run) | dma_phi(h)) & !fetch_hold(pipe) {
-        even.second = even.first;
-        odd_now.second = odd_now.first;
-    }
-    net.latches = even;
-    *odd = odd_now;
+    let open = fetch_read(pipe)
+        | (on_oam & !bus.clk_t4)
+        | (reading & !on_oam & run & bus.source.is_some());
+    let w = latch_word(run, pipe.mode3, index, addr, bus.dma_index);
+    let even_data = if open {
+        data_byte(oam, w, run, bus.source, false)
+    } else {
+        None
+    };
+    let odd_data = if open {
+        data_byte(oam, w, run, bus.source, true)
+    } else {
+        None
+    };
+    let precharge = (!(fexx | run) | dma_phi(h)) & !fetch_hold(pipe);
+    net.latches = settle_out(even_before, even_data, precharge);
+    *odd = settle_out(odd_before, odd_data, precharge);
     on_oam
 }
 

@@ -195,7 +195,8 @@ impl NetLine {
         self.reading = line_latches(
             &mut self.side,
             &mut self.odd,
-            latches,
+            latches.0,
+            latches.1,
             self.reading,
             &self.pipe,
             self.index,
