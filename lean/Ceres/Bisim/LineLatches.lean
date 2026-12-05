@@ -911,10 +911,11 @@ def QuietAt (n : NetLine) (i : LineIn) : Prop :=
   ∀ n1 e1 p1, net_edge_dma n.side n.h n.line (ysOf n).1 false = ok n1 →
     ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 → NetPipeline.edge n.pipe e1 = ok p1 →
     fetch_read p1 = ok false ∧ fetch_hold p1 = ok false ∧
-    ∀ (xs : Std.Array U8 10#usize) a n2 e2 p2, n.h + 1#i32 = ok a →
+    ∀ x1 r1 a n2 e2 p2, x_of n.oamX n1.scan.index = ok x1 →
+      store_edge_dma p1.xs n.odd n1 n.h n.line x1 false = ok r1 → n.h + 1#i32 = ok a →
       net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 →
       ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e2 →
-      NetPipeline.edge { p1 with xs := xs } e2 = ok p2 →
+      NetPipeline.edge { p1 with xs := r1.1 } e2 = ok p2 →
       fetch_read p2 = ok false ∧ fetch_hold p2 = ok false
 
 /-- The fetch's flags read only the mode and the sprite, not the store's
@@ -1019,7 +1020,7 @@ theorem lineDotDL_quietAt (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
   obtain ⟨phi1, hphi1⟩ := dma_phi_ok n.h hh10
   obtain ⟨phi2, hphi2⟩ := dma_phi_ok a ha10
   obtain ⟨hfr1, hfh1, hrest⟩ := hpipe _ _ _ hn1 he1 hp1
-  obtain ⟨hfr2, hfh2⟩ := hrest _ _ _ _ _ ha hn2 he2 hp2
+  obtain ⟨hfr2, hfh2⟩ := hrest _ _ _ _ _ _ hx1 hr1 ha hn2 he2 hp2
   have hfr1' : fetch_read { p1 with xs := r1.1 } = ok false := by
     rw [fetch_read_xs]; exact hfr1
   have hfh1' : fetch_hold { p1 with xs := r1.1 } = ok false := by

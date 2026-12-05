@@ -1581,4 +1581,204 @@ theorem latched_mid (kFl : ceres_core.rest.KaniScanFlags)
   obtain ⟨ix, rd, hL⟩ := lineDotDL_scanning2 n i false hs hn'
   exact ⟨_, hL, rl_index ix rd hr⟩
 
+/-! ### Line 0's first line with OAM's latches settled -/
+
+section first_line
+open ceres_core.ppu.display.objects.relation
+
+/-- `NotScanning` with the scan only held low: not scanning and CENO low before
+the dot and after each of its edges, for the run `r` and any latches. -/
+def NotScanningC (n : NetLine) (r : Bool) : Prop :=
+  n.side.scan.scanning = false ∧ n.side.scan.ceno = false ∧
+  ∀ (l : ceres_netlist.oam.NetOamLatches) (n1 : ceres_core.ppu.display.objects.relation.NetSide),
+    net_edge_dma { n.side with latches := l } n.h n.line (ysOf n).1 r = ok n1 →
+    (n1.scan.scanning = false ∧ n1.scan.ceno = false) ∧
+    ∀ (a : I32) (l' : ceres_netlist.oam.NetOamLatches)
+      (n2 : ceres_core.ppu.display.objects.relation.NetSide),
+      n.h + 1#i32 = ok a → net_edge_dma { n1 with latches := l' } a n.line (ysOf n).2 r = ok n2 →
+      n2.scan.scanning = false ∧ n2.scan.ceno = false
+
+/-- `lineDotDL_idle` from `NotScanningC`: the same proof, with CENO's facts from it. -/
+theorem lineDotDL_idle_c (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 9000)
+    (hs : NotScanningC n r) {o m} (hd : lineDotD n i r = ok (o, m)) :
+    ∃ m', lineDotDL n i r = ok (o, m') ∧ LatchesIdx m m' := by
+  obtain ⟨-, -, hs2⟩ := hs
+  have hh10 : n.h.val ≤ 10000 := by omega
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2', hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  rcases r1 with ⟨xs1, o1⟩
+  rcases r2 with ⟨xs2, o2⟩
+  have hd1 := hs2 n.side.latches n1 hn1
+  have hn1c : n1.scan.ceno = false := hd1.1.2
+  have hn2' := hd1.2 a n1.latches n2 ha hn2
+  have hn2c : n2.scan.ceno = false := hn2'.2
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  have ha10 : a.val ≤ 10000 := by omega
+  have hxs2 : xs2 = p2.xs := store_dma_xs hn2c hr2
+  subst hxs2
+  -- the second edge's latches, the index lines, the store and the CPU's read
+  obtain ⟨q1, hq1, hq1P⟩ := line_latches_ok n1 o1 n.side.latches n.odd n.reading
+    { p1 with xs := xs1 } n.index n.h hh10 i.2.1.1.addr r i.1.1 (arraysOf n)
+  have hq1s : q1.2.1.scan = n1.scan := by
+    have := congrArg (fun s : NetSide => s.scan) hq1P
+    exact this
+  have hq1c : q1.2.1.scanned = n1.scanned := by
+    have := congrArg (fun s : NetSide => s.scanned) hq1P
+    exact this
+  have hq1l : q1.2.1.slots = n1.slots := by
+    have := congrArg (fun s : NetSide => s.slots) hq1P
+    exact this
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index { p1 with xs := xs1 } q1.2.1
+  obtain ⟨D2, hD2, hDsc, hDsd, hDsl⟩ := net_edge_dma_latch (S := n1) (S' := q1.2.1)
+    (y := (ysOf n).2) (r := r) ha10 hn1c hq1s hq1c hq1l hn2 hn2c
+  have hD2c : D2.scan.ceno = false := by rw [hDsc]; exact hn2c
+  obtain ⟨⟨xs2', o2'⟩, hst2⟩ := store_dma_ex p2.xs q1.2.2 D2 a n.line x2 r ha10 hD2c
+  have hxs2' : xs2' = p2.xs := store_dma_xs hD2c hst2
+  subst hxs2'
+  obtain ⟨q2, hq2, hq2P⟩ := line_latches_ok D2 o2' q1.2.1.latches q1.2.2 q1.1
+    { p2 with xs := p2.xs } ix1 a ha10 i.2.1.2.addr r i.1.2 (arraysOf n)
+  have hq2s : q2.2.1.scan = D2.scan := by
+    have := congrArg (fun s : NetSide => s.scan) hq2P
+    exact this
+  have hq2c : q2.2.1.scanned = D2.scanned := by
+    have := congrArg (fun s : NetSide => s.scanned) hq2P
+    exact this
+  have hq2l : q2.2.1.slots = D2.slots := by
+    have := congrArg (fun s : NetSide => s.slots) hq2P
+    exact this
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 { p2 with xs := p2.xs } q2.2.1
+  have hL : lineDotDL n i r = ok (p1.mode3 && !s1 && s2, endLine { n with side := q2.2.1, h := b, pipe := { p2 with xs := p2.xs }, odd := q2.2.2, index := ix2, reading := q2.1 }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hD2, hDsc, he2, hp2, hs2', hx2,
+      hst2, hq2, hix2, hbb, bind_ok]
+  refine ⟨_, hL, ?_⟩
+  apply endLine_latchesIdx
+  all_goals first
+    | rfl
+    | (simp [hq2s, hDsc]; done)
+    | (simp [hq2c, hDsd]; done)
+    | simp [hq2l, hDsl]
+
+theorem s4_eq_fields {s t : ceres_netlist.oam_scan.NetScan}
+    (h : ceres_netlist.oam_scan.NetScan.Insts.CoreCmpPartialEqNetScan.eq s t = ok true) :
+    s.scanning = t.scanning ∧ s.ceno = t.ceno := by
+  unfold ceres_netlist.oam_scan.NetScan.Insts.CoreCmpPartialEqNetScan.eq at h
+  repeat' split at h
+  all_goals simp_all
+
+theorem s4_first_scan_idle {h : I32} {ns : ceres_netlist.oam_scan.NetScan}
+    (hns : ceres_core.ppu.display.objects.relation.first_scan h = ok ns) :
+    ns.scanning = false ∧ ns.ceno = false := by
+  unfold ceres_core.ppu.display.objects.relation.first_scan at hns
+  obtain ⟨i, -, hns⟩ := bind_eq_ok hns
+  split at hns <;> (simp only [Result.ok.injEq] at hns; subst hns; simp)
+
+theorem s4_first_side_idle {net : ceres_core.ppu.display.objects.relation.NetSide} {h : I32}
+    (hs : ceres_core.ppu.display.objects.relation.first_side_at net h = ok true) :
+    net.scan.scanning = false ∧ net.scan.ceno = false := by
+  unfold ceres_core.ppu.display.objects.relation.first_side_at at hs
+  obtain ⟨ns, hns, hs⟩ := bind_eq_ok hs
+  obtain ⟨b, hb, hs⟩ := bind_eq_ok hs
+  obtain ⟨b1, -, hs⟩ := bind_eq_ok hs
+  simp only [Result.ok.injEq, Bool.and_eq_true] at hs
+  have hbt : b = true := hs.1.1
+  rw [hbt] at hb
+  have e := s4_eq_fields hb
+  have f := s4_first_scan_idle hns
+  exact ⟨e.1.trans f.1, e.2.trans f.2⟩
+
+/-- One edge beside the DMA, from a side and pipeline in line 0's shapes at `h`
+(`0` to `165`), with any latches: the edge at `a = h + 1` gives a side in line 0's
+shapes at `a`, and a pipeline in them too (from `first_line_edge`). -/
+theorem s4_first_edge (kE : ceres_core.rest.KaniFirstEdge)
+    {S : ceres_core.ppu.display.objects.relation.NetSide} {h a : I32}
+    {p : ceres_netlist.render_edge.NetPipeline}
+    (line : ceres_core.ppu.display.objects.relation.Line)
+    (oamX : Std.Array Std.U8 40#usize) (y : Std.U8)
+    (o : ceres_netlist.oam.NetOamLatches)
+    (f : ceres_core.ppu.display.background.relation.rest.Free)
+    (l : ceres_netlist.oam.NetOamLatches)
+    (hlo : 0 ≤ h.val) (hhi : h.val ≤ 165)
+    (hs : ceres_core.ppu.display.objects.relation.first_side_at S h = ok true)
+    (hp : ceres_core.ppu.display.background.relation.rest.first_pipe_at p h = ok true)
+    (ha : h + 1#i32 = ok a) :
+    ∃ n' p', ceres_core.ppu.display.objects.relation.net_edge { S with latches := l } a line y
+        = ok n' ∧
+      ceres_core.ppu.display.objects.relation.first_side_at n' a = ok true ∧
+      ceres_core.ppu.display.background.relation.rest.first_pipe_at p' a = ok true := by
+  obtain ⟨h', n', -, p1, -, r, hh, hn, -, -, -, -, -, hs', hp', -⟩ :=
+    ceres_core.rest.first_line_edge kE (n := { S with latches := l }) (o := o) (line := line)
+      oamX y f hlo hhi hs hp
+  rw [ha] at hh
+  simp only [Result.ok.injEq] at hh
+  subst hh
+  exact ⟨n', _, hn, hs', hp'⟩
+
+/-- Line 0's scan not scanning, CENO low, at its dots `h` (`1` to `165`, odd) and
+after both of its edges, whatever the latches: `FirstN`'s shapes give both. -/
+theorem s4_notScanning_line0 (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : LineIn}
+    (hf : FirstN n) (h165 : n.h.val ≤ 165) : NotScanningC n false := by
+  obtain ⟨hlo, -, -, ⟨hp, hpv, hs, hpa⟩, -⟩ := hf
+  have hb10 : n.h.val ≤ 10000 := by omega
+  obtain ⟨b, hb, -⟩ := ceres_core.scan.i32_add (x := hp) (y := 1#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hbh : b = n.h := IScalar.eq_of_val_eq (by
+    have := ceres_core.mode3.i32_add_val hb
+    simp at this
+    omega)
+  rw [hbh] at hb
+  have hsc := s4_first_side_idle hs
+  refine ⟨hsc.1, hsc.2, fun l n1 hd => ?_⟩
+  rw [net_edge_dma_off _ _ _ _ hb10] at hd
+  obtain ⟨n', p1, hn', hs1, hp1⟩ := s4_first_edge kE n.line n.oamX (ysOf n).1 n.odd i.2.1.1 l
+    (by omega) (by omega) hs hpa hb
+  rw [hn'] at hd
+  simp only [Result.ok.injEq] at hd
+  subst hd
+  refine ⟨s4_first_side_idle hs1, fun a l' n2 ha hd2 => ?_⟩
+  have hav : a.val ≤ 10000 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simp at this
+    omega
+  rw [net_edge_dma_off _ _ _ _ hav] at hd2
+  obtain ⟨n3, -, hn3, hs3, -⟩ := s4_first_edge kE n.line n.oamX (ysOf n).2 n.odd i.2.1.2 l'
+    (by omega) h165 hs1 hp1 ha
+  rw [hn3] at hd2
+  simp only [Result.ok.injEq] at hd2
+  subst hd2
+  exact s4_first_side_idle hs3
+
+/-- Line 0's dots after the LCD is turned on, up to mode 3's start (`1` to
+`165`), with OAM's latches settled (the DMA off): the scan does not run
+on that line, so the dot is the plain one but for the latches, the index
+lines and the CPU's read. -/
+theorem latched_first_line (kE : ceres_core.rest.KaniFirstEdge) {n n' : NetLine} {i : LineIn}
+    {o : Bool} (hf : FirstN n) (h165 : n.h.val ≤ 165) (hn : lineDot n i = ok (o, n')) :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' := by
+  have hb : n.h.val ≤ 9000 := by omega
+  have hd : lineDotD n i false = ok (o, n') := by
+    rw [lineDotD_off n i hb]
+    exact hn
+  exact lineDotDL_idle_c n i false hb (s4_notScanning_line0 kE (i := i) hf h165) hd
+
+end first_line
+
 end ceres_core.sketch.dmg.line
