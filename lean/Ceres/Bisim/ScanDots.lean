@@ -809,4 +809,198 @@ theorem scan_starts_pinned {count ns latches held line n0 c0} {h : I32} (Y : Std
   ⟨rfl, Or.inl ⟨0, by omega, by simp [hh], count, ns, latches, none, held, n0, c0, hc, hl, hn, hce,
     rfl, rfl⟩⟩
 
+/-! ### The scan's first edge, whatever the latches
+
+From the line's end, whatever OAM's latches hold after the line's first
+edge (the CPU's access to OAM there), the edge `-6` and the store's edge
+after it leave the side as from the latches that edge left, but for the
+latches, and the pipeline's X alike (`netlist_scan_first_dot_latches`). -/
+
+/-- What Kani proves of the scan's first edge (`netlist_scan_first_dot_latches`). -/
+def KaniFirstDot : Prop :=
+  ∀ count ns latches mid line y39 y0 xs odd odd_mid x,
+    first_dot_latches_only count ns latches mid line y39 y0 xs odd odd_mid x = ok true
+
+theorem same_slot_iff (o o1 : Option Std.U8) :
+    same_slot o o1 = ok (decide (o = o1)) := by
+  unfold same_slot
+  cases o <;> cases o1 <;> simp
+
+theorem same_scan_eq {a b : ceres_netlist.oam_scan.NetScan}
+    (h : same_scan a b = ok true) : a = b := by
+  unfold same_scan at h
+  simp only [ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  cases a; cases b
+  simp_all
+
+theorem first_dot_loop_step (a a1 : Array (Option Std.U8) 10#usize)
+    (xa xb : Array Std.U8 10#usize) (alike : Bool) (i : Std.Usize) :
+    first_dot_latches_only_loop a a1 xa xb alike i =
+      Std.bind (first_dot_latches_only_loop.body a a1 xa xb alike i) fun r =>
+        match r with
+        | .cont (b', s) => first_dot_latches_only_loop a a1 xa xb b' s
+        | .done y => ok y := by
+  unfold first_dot_latches_only_loop
+  rw [loop]
+  congr 1
+  funext r
+  rcases r with ⟨b', s⟩ | y <;> rfl
+
+theorem first_dot_loop_iff (a a1 : Array (Option Std.U8) 10#usize)
+    (xa xb : Array Std.U8 10#usize) (n : Nat) :
+    ∀ (i : Std.Usize) (alike : Bool), 10 - i.val ≤ n → i.val ≤ 10 →
+      first_dot_latches_only_loop a a1 xa xb alike i =
+        ok (decide (alike = true ∧ ∀ j, i.val ≤ j → j < 10 →
+          a.val[j]! = a1.val[j]! ∧ xa.val[j]! = xb.val[j]!)) := by
+  induction n with
+  | zero =>
+    intro i alike hn hi
+    have hnot : ¬ (i < 10#usize) := by
+      rw [UScalar.lt_equiv]; simp; omega
+    have key : ∀ j, i.val ≤ j → j < 10 →
+        a.val[j]! = a1.val[j]! ∧ xa.val[j]! = xb.val[j]! :=
+      fun j h1 h2 => absurd h2 (by omega)
+    rw [first_dot_loop_step]
+    unfold first_dot_latches_only_loop.body
+    simp only [hnot, ↓reduceIte, bind_ok]
+    rw [show decide (alike = true ∧ ∀ j, i.val ≤ j → j < 10 →
+          a.val[j]! = a1.val[j]! ∧ xa.val[j]! = xb.val[j]!) = decide (alike = true) from
+        decide_eq_decide.mpr ⟨fun h => h.1, fun h => ⟨h, key⟩⟩]
+    cases alike <;> rfl
+  | succ n ih =>
+    intro i alike hn hi
+    by_cases hlt : i.val < 10
+    · have hlt' : i < 10#usize := by
+        rw [UScalar.lt_equiv]; simpa using hlt
+      obtain ⟨x, hx, hxv⟩ := ceres_core.scan.spec_ok_exists
+        (Array.index_usize_spec a i (by simp; omega))
+      obtain ⟨y, hy, hyv⟩ := ceres_core.scan.spec_ok_exists
+        (Array.index_usize_spec a1 i (by simp; omega))
+      obtain ⟨u, hu, huv⟩ := ceres_core.scan.spec_ok_exists
+        (Array.index_usize_spec xa i (by simp; omega))
+      obtain ⟨w, hw, hwv⟩ := ceres_core.scan.spec_ok_exists
+        (Array.index_usize_spec xb i (by simp; omega))
+      obtain ⟨k1, hk1, hk1v⟩ := ceres_core.scan.spec_ok_exists
+        (UScalar.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+      have hv : k1.val = i.val + 1 := by simpa using hk1v
+      rw [first_dot_loop_step]
+      unfold first_dot_latches_only_loop.body
+      simp only [hlt', ↓reduceIte, hx, hy, hu, hw, bind_ok, same_slot_iff, hk1]
+      rw [ih k1 _ (by omega) (by omega)]
+      congr 1
+      apply decide_eq_decide.mpr
+      have hbx : i.val < a.val.length := by simp; omega
+      have hby : i.val < a1.val.length := by simp; omega
+      have hbu : i.val < xa.val.length := by simp; omega
+      have hbw : i.val < xb.val.length := by simp; omega
+      have hxe : x = a.val[i.val]! := by rw [hxv, getElem!_pos a.val i.val hbx]
+      have hye : y = a1.val[i.val]! := by rw [hyv, getElem!_pos a1.val i.val hby]
+      have hue : u = xa.val[i.val]! := by rw [huv, getElem!_pos xa.val i.val hbu]
+      have hwe : w = xb.val[i.val]! := by rw [hwv, getElem!_pos xb.val i.val hbw]
+      subst hxe hye hue hwe
+      rw [hv]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      constructor
+      · rintro ⟨⟨h1, h2, h3⟩, h4⟩
+        refine ⟨h1, fun j hj1 hj2 => ?_⟩
+        rcases Nat.eq_or_lt_of_le hj1 with h | h
+        · rw [← h]; exact ⟨h2, h3⟩
+        · exact h4 j (by omega) hj2
+      · rintro ⟨h1, h2⟩
+        obtain ⟨e1, e2⟩ := h2 i.val le_rfl (by omega)
+        exact ⟨⟨h1, e1, e2⟩, fun j hj1 hj2 => h2 j (by omega) hj2⟩
+    · have hi10 : i.val = 10 := by omega
+      have hnot : ¬ (i < 10#usize) := by
+        rw [UScalar.lt_equiv]; simp; omega
+      have key : ∀ j, i.val ≤ j → j < 10 →
+          a.val[j]! = a1.val[j]! ∧ xa.val[j]! = xb.val[j]! :=
+        fun j h1 h2 => absurd h2 (by omega)
+      rw [first_dot_loop_step]
+      unfold first_dot_latches_only_loop.body
+      simp only [hnot, ↓reduceIte, bind_ok]
+      rw [show decide (alike = true ∧ ∀ j, i.val ≤ j → j < 10 →
+          a.val[j]! = a1.val[j]! ∧ xa.val[j]! = xb.val[j]!) = decide (alike = true) from
+        decide_eq_decide.mpr ⟨fun h => h.1, fun h => ⟨h, key⟩⟩]
+      cases alike <;> rfl
+
+/-- From the line's end, whatever the latches hold after the line's first
+edge, the edge `-6` leaves the side as from the latches that edge left, but
+for the latches. -/
+-- @assumes scan-first-dot-latches-only
+theorem first_dot_alike (k : KaniFirstDot) {count ns latches line y39 y0 n0 n1 a b}
+    (mid : ceres_netlist.oam.NetOamLatches)
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns latches = ok n0)
+    (h1 : net_edge n0 (-7)#i32 line y39 = ok n1)
+    (ha : net_edge n1 (-6)#i32 line y0 = ok a)
+    (hb : net_edge { n1 with latches := mid } (-6)#i32 line y0 = ok b)
+    (xs : Std.Array U8 10#usize) (odd odd_mid : ceres_netlist.oam.NetOamLatches) (x : U8)
+    {ra rb} (hsa : store_edge xs odd a (-6)#i32 line x = ok ra)
+    (hsb : store_edge xs odd_mid b (-6)#i32 line x = ok rb) :
+    b = { a with latches := b.latches } ∧ rb.1 = ra.1 := by
+  rcases ra with ⟨xs1, s1⟩
+  rcases rb with ⟨xs2, s2⟩
+  have k := k count ns latches mid line y39 y0 xs odd odd_mid x
+  unfold first_dot_latches_only at k
+  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) &&
+      decide (line.ly < 144#u8)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hc, hl⟩
+  simp only [hcond, ↓reduceIte, hn, h1, ha, hb, hsa, hsb, bind_ok] at k
+  obtain ⟨b2, hs, k⟩ := bind_eq_ok k
+  rw [first_dot_loop_iff _ _ _ _ 10 0#usize _ (by simp) (by simp)] at k
+  simp only [ok.injEq, decide_eq_true_eq, Bool.and_eq_true] at k
+  obtain ⟨⟨hb2, hsc⟩, hslots⟩ := k
+  have hscan : a.scan = b.scan := same_scan_eq (by rw [hs, hb2])
+  have hslots' : a.slots = b.slots := by
+    apply Aeneas.Std.Array.ext
+    apply List.ext_getElem
+    · simp
+    · intro j h1 h2
+      have hj : j < 10 := by simpa using h1
+      have e1 : a.slots.val[j]! = a.slots.val[j] := getElem!_pos a.slots.val j h1
+      have e2 : b.slots.val[j]! = b.slots.val[j] := getElem!_pos b.slots.val j h2
+      rw [← e1, ← e2]
+      exact (hslots j (Nat.zero_le _) hj).1
+  have hxs : xs1 = xs2 := by
+    apply Aeneas.Std.Array.ext
+    apply List.ext_getElem
+    · simp
+    · intro j h1 h2
+      have hj : j < 10 := by simpa using h1
+      have e1 : xs1.val[j]! = xs1.val[j] := getElem!_pos xs1.val j h1
+      have e2 : xs2.val[j]! = xs2.val[j] := getElem!_pos xs2.val j h2
+      rw [← e1, ← e2]
+      exact (hslots j (Nat.zero_le _) hj).2
+  refine ⟨?_, hxs.symm⟩
+  cases a; cases b
+  simp_all
+
+/-- The same from the line's end and the edge `-6` on the side, the `mid` edge
+and its store succeed too: the Kani claim runs them. -/
+-- @assumes scan-first-dot-latches-only
+theorem first_dot_alike_ex (k : KaniFirstDot) {count ns latches line y39 y0 n0 n1 a}
+    (mid : ceres_netlist.oam.NetOamLatches)
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns latches = ok n0)
+    (h1 : net_edge n0 (-7)#i32 line y39 = ok n1)
+    (ha : net_edge n1 (-6)#i32 line y0 = ok a)
+    (xs : Std.Array U8 10#usize) (odd odd_mid : ceres_netlist.oam.NetOamLatches) (x : U8)
+    {ra} (hsa : store_edge xs odd a (-6)#i32 line x = ok ra) :
+    ∃ b rb, net_edge { n1 with latches := mid } (-6)#i32 line y0 = ok b ∧
+      store_edge xs odd_mid b (-6)#i32 line x = ok rb ∧
+      b = { a with latches := b.latches } ∧ rb.1 = ra.1 := by
+  have kk := k count ns latches mid line y39 y0 xs odd odd_mid x
+  unfold first_dot_latches_only at kk
+  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) &&
+      decide (line.ly < 144#u8)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hc, hl⟩
+  rcases ra with ⟨xs1, s1⟩
+  simp only [hcond, ↓reduceIte, hn, h1, ha, hsa, bind_ok] at kk
+  obtain ⟨b, hb, kk⟩ := bind_eq_ok kk
+  obtain ⟨rb, hsb, -⟩ := bind_eq_ok kk
+  obtain ⟨hbe, hre⟩ := first_dot_alike k mid hc hl hn h1 ha hb xs odd odd_mid x hsa hsb
+  exact ⟨b, rb, hb, hsb, hbe, hre⟩
+
 end ceres_core.scan

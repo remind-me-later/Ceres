@@ -739,4 +739,112 @@ theorem lineDotDL_scanning (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val �
     | (simp [hq2c]; done)
     | simp [hq2l]
 
+/-! ### The line's first dot
+
+Its first edge comes before the scan starts, so `line_latches` may leave
+the latches anything there; the scan's first edge then runs from them as
+from the latches the first edge left (`hFD`), and the dot is `lineDotD`'s
+but for the latches (`lineDotDL_first`). -/
+
+/-- The line's first dot (`-7`), the DMA off: with OAM's latches settled
+(`lineDotDL`) it is `lineDotD`'s but for the latches, the index lines and
+the CPU's read, where the scan's first edge, from whatever latches the
+first edge leaves, saves nothing and keeps the pipeline's X (`hFD`,
+`first_dot_alike`); its side is the scan's from the latches
+`line_latches` left after the first edge (`l`). -/
+theorem lineDotDL_first (n : NetLine) (i : LineIn) (hh : n.h = (-7)#i32)
+    (hFD : ∀ n1 a l (xs : Std.Array U8 10#usize) odd odd_mid x ra,
+      net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1 →
+      net_edge n1 (-6)#i32 n.line (ysOf n).2 = ok a →
+      store_edge xs odd a (-6)#i32 n.line x = ok ra →
+      ∃ b rb, net_edge { n1 with latches := l } (-6)#i32 n.line (ysOf n).2 = ok b ∧
+        store_edge xs odd_mid b (-6)#i32 n.line x = ok rb ∧
+        b = { a with latches := b.latches } ∧ rb.1 = ra.1)
+    (hs6 : ∀ n1 l b, net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1 →
+      net_edge { n1 with latches := l } (-6)#i32 n.line (ysOf n).2 = ok b → b.scan.scanning = true)
+    {o m} (hd : lineDotD n i false = ok (o, m)) :
+    ∃ m' l n1, lineDotDL n i false = ok (o, m') ∧ LatchesIdx m m' ∧
+      net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1 ∧
+      net_edge { n1 with latches := l } (-6)#i32 n.line (ysOf n).2 = ok m'.side := by
+  have hh10 : n.h.val ≤ 10000 := by rw [hh]; decide
+  have ha : n.h + 1#i32 = ok (-6)#i32 := by rw [hh]; rfl
+  have hb2 : n.h + 2#i32 = ok (-5)#i32 := by rw [hh]; rfl
+  have ha10 : ((-6)#i32 : I32).val ≤ 10000 := by decide
+  have hne : ∀ X : NetLine, X.h = (-5)#i32 → (endLine X).side = X.side := by
+    intro X hX
+    rw [endLine_of_ne (n := X) (by rw [hX]; decide)]
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha', hd⟩ := bind_eq_ok hd
+  rw [ha] at ha'
+  simp only [Result.ok.injEq] at ha'
+  subst ha'
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2, hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  rw [hb2] at hbb
+  simp only [Result.ok.injEq] at hbb
+  subst hbb
+  -- the plain edges and stores of `lineDotD`
+  have hn1p : net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1 := by
+    rw [← hh, ← net_edge_dma_off n.side n.h n.line (ysOf n).1 hh10]; exact hn1
+  have hn2p : net_edge n1 (-6)#i32 n.line (ysOf n).2 = ok n2 := by
+    rw [← net_edge_dma_off n1 (-6)#i32 n.line (ysOf n).2 ha10]; exact hn2
+  have hr2p : store_edge p2.xs r1.2 n2 (-6)#i32 n.line x2 = ok r2 := by
+    rw [← store_edge_dma_off p2.xs r1.2 n2 (-6)#i32 n.line x2 ha10]; exact hr2
+  -- the DL's first edge's latches
+  obtain ⟨q1, hq1, hq1P⟩ := line_latches_ok n1 r1.2 n.side.latches n.odd n.reading
+    { p1 with xs := r1.1 } n.index n.h hh10 i.2.1.1.addr false i.1.1 (arraysOf n)
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index { p1 with xs := r1.1 } q1.2.1
+  -- the DL's second edge and store
+  obtain ⟨nbD, rb, hnbF, hrbF, hbeq, hrbeq⟩ :=
+    hFD n1 n2 q1.2.1.latches p2.xs r1.2 q1.2.2 x2 r2 hn1p hn2p hr2p
+  have hnbD : net_edge_dma q1.2.1 (-6)#i32 n.line (ysOf n).2 false = ok nbD := by
+    rw [net_edge_dma_off _ _ _ _ ha10, hq1P]; exact hnbF
+  have hsc6 : nbD.scan.scanning = true := hs6 n1 q1.2.1.latches nbD hn1p hnbF
+  have hsc : nbD.scan = n2.scan := by rw [hbeq]
+  have hsd : nbD.scanned = n2.scanned := by rw [hbeq]
+  have hsl : nbD.slots = n2.slots := by rw [hbeq]
+  have he2D : ceres_core.rest.outInputs nbD.scan (-6)#i32 i.2.1.2 = ok e2 := by
+    rw [hsc]; exact he2
+  have hxD : x_of n.oamX nbD.scan.index = ok x2 := by
+    rw [hsc]; exact hx2
+  have hrbD : store_edge_dma p2.xs q1.2.2 nbD (-6)#i32 n.line x2 false = ok rb := by
+    rw [store_edge_dma_off _ _ _ _ _ _ ha10]; exact hrbF
+  obtain ⟨bb, hq2⟩ := line_latches_scanning_ok nbD rb.2 q1.2.1.latches q1.2.2 q1.1
+    { p2 with xs := rb.1 } ix1 (-6)#i32 i.2.1.2.addr false i.1.2 (arraysOf n) hsc6
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 { p2 with xs := rb.1 } nbD
+  have hL : lineDotDL n i false = ok (p1.mode3 && !s1 && s2, endLine { n with
+      side := nbD, h := (-5)#i32, pipe := { p2 with xs := rb.1 }, odd := rb.2,
+      index := ix2, reading := bb }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hnbD, he2D, hp2, hs2, hxD,
+      hrbD, hq2, hix2, hb2, bind_ok]
+  refine ⟨_, q1.2.1.latches, n1, hL, ?_, hn1p, ?_⟩
+  · apply endLine_latchesIdx
+    · rfl
+    · rfl
+    · simp only [hrbeq]
+    · exact hsc.symm
+    · exact hsd.symm
+    · exact hsl.symm
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+  · rw [hne _ rfl]
+    exact hnbF
+
 end ceres_core.linedot

@@ -1,5 +1,6 @@
 import Sketch.DmgOam
 import Ceres.Bisim.LineDotDma
+import Ceres.Bisim.LineLatches
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -1208,5 +1209,142 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
       refine ⟨false, ⟨n'', true⟩, c', ?_, ?_, .vblank, rfl, hr3⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
       · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inl rfl)) hr.2]
+
+/-! ### The scan's relation over the line's first dot, OAM's latches settled -/
+
+/-- The store at `hp ≤ -6` (the scan's first edge's half dot): the same as on a side with
+the same slots, scanned and scan, whatever its latches (`store_at` reads none of them). -/
+theorem store_at_first_latches {net : ppu.display.objects.relation.NetSide}
+    {l : ceres_netlist.oam.NetOamLatches} {odd odd' : ceres_netlist.oam.NetOamLatches}
+    {xs : Std.Array U8 10#usize} {oamX : Std.Array U8 40#usize} {hp : I32}
+    (hh : hp.val ≤ -6)
+    (h0 : ppu.display.objects.relation.store_at net odd xs oamX hp = ok true) :
+    ppu.display.objects.relation.store_at { net with latches := l } odd' xs oamX hp = ok true := by
+  unfold ppu.display.objects.relation.store_at at h0 ⊢
+  obtain ⟨⟨net1, ok1⟩, hl, h1⟩ := bind_eq_ok h0
+  have e := ceres_core.sketch.dmg.line.store_at_loop_net hl
+  subst e
+  rw [store_loop_latches (net := net1) (net' := { net1 with latches := l }) rfl 10 true 0#usize ok1 (by simp) hl]
+  have a1 : decide (hp ≤ (-6)#i32) = true := decide_eq_true (by scalar_tac)
+  have a2 : decide (hp ≤ (-3)#i32) = true := decide_eq_true (by scalar_tac)
+  simp only [bind_ok, a1, a2, Bool.true_or, Bool.or_true] at h1 ⊢
+  exact h1
+
+/-- After the line's first dot (`-7` to `-5`): where the plain dot left the
+pair in the scan's relation (`hr`), the dot with OAM's latches settled
+leaves it so too (`m'`, alike but for the latches, the index lines and the
+CPU's read), its side the scan's first edge from the latches `l` the CPU's
+access left after the line's first edge (`h1`, `h2`). The lead-in takes
+them (`LeadW`'s `mid`), and the store at `-6` reads neither the side's
+latches nor its odd ones. -/
+theorem rl_scan_first {n m m' : NetLine} {c c' : CerFull} (hh : n.h.val = -7)
+    (hr0 : RL .scan n c) (hr : RL .scan m c') (hmh : m.h.val = -5)
+    (hline : m.line = n.line) (hY : m.oamY = n.oamY)
+    (hl : LatchesIdx m m') {l n1}
+    (h1 : ppu.display.objects.relation.net_edge n.side (-7)#i32 n.line (ysOf n).1 = ok n1)
+    (h2 : ppu.display.objects.relation.net_edge { n1 with latches := l } (-6)#i32 n.line
+      (ysOf n).2 = ok m'.side) :
+    RL .scan m' c' := by
+  unfold LatchesIdx at hl
+  have hh' : m'.h = m.h := by rw [hl]
+  have hline' : m'.line = m.line := by rw [hl]
+  have hY' : m'.oamY = m.oamY := by rw [hl]
+  have hX' : m'.oamX = m.oamX := by rw [hl]
+  have hT' : m'.oamT = m.oamT := by rw [hl]
+  have hA' : m'.oamA = m.oamA := by rw [hl]
+  have hP' : m'.pipe = m.pipe := by rw [hl]
+  have hside : m'.side = { m.side with latches := m'.side.latches } := by rw [hl]
+  have hsc : m'.side.scan = m.side.scan := by rw [hside]
+  have hpo : pipeOf m' = pipeOf m := hP'
+  have hLn : m'.line = n.line := hline'.trans hline
+  have hhv : m'.h.val = -5 := by rw [hh']; exact hmh
+  have hnv : n.h.val = -7 := hh
+  have e1 : (ysOf n).1 = (ceres_core.scan.pinYs m'.oamY).y39 := by
+    rw [hY', hY]; simp [ysOf, ceres_core.scan.pinYs, ceres_core.oam_ys.yAt, ceres_core.oam_ys.spriteOf, hnv]
+  have e2 : (ysOf n).2 = (ceres_core.scan.pinYs m'.oamY).y0 := by
+    rw [hY', hY]; simp [ysOf, ceres_core.scan.pinYs, ceres_core.oam_ys.yAt, ceres_core.oam_ys.spriteOf, hnv]
+  have hL : ceres_core.scan.leadNet m'.line n.side (some l) (ceres_core.scan.pinYs m'.oamY) 1 = ok m'.side := by
+    rw [hLn]
+    simp only [ceres_core.scan.leadNet, ceres_core.scan.leadStep, bind_ok]
+    rw [← e1, h1, ← e2]
+    simp only [bind_ok]
+    exact h2
+  simp only [RL] at hr0 ⊢
+  obtain ⟨hS, ⟨hF, hly⟩, hP, hSt, hSF⟩ := hr
+  obtain ⟨hS0, -, -, -, -⟩ := hr0
+  unfold ceres_core.scan.ScanRelY at hS0 hS ⊢
+  obtain ⟨hst0, hcase0⟩ := hS0
+  obtain ⟨hst, hcase⟩ := hS
+  rcases hcase0 with ⟨k0, hk0, hs0, hw0⟩ | ⟨j0, hs0, -⟩ | ⟨j0, hs0, -⟩
+  · have hs0' : n.h.val = 2 * (k0 : Int) - 7 := hs0
+    have hk00 : k0 = 0 := by omega
+    subst hk00
+    unfold ceres_core.scan.LeadW at hw0
+    obtain ⟨count, ns, latches, mid0, held0, n0, c0, hc, hl0, hn0, hce0, hln0, hlc0⟩ := hw0
+    have e0 : n0 = n.side := by
+      have h2 := hln0
+      simp only [ceres_core.scan.leadNet, Result.ok.injEq] at h2
+      exact h2
+    subst e0
+    rcases hcase with ⟨k, hk, hs, hw⟩ | ⟨j, hs, -⟩ | ⟨j, hs, -⟩
+    · have hs' : m.h.val = 2 * (k : Int) - 7 := hs
+      have hk1 : k = 1 := by omega
+      subst hk1
+      unfold ceres_core.scan.LeadW at hw
+      obtain ⟨count1, ns1, latches1, mid1, held1, n01, c01, hc1, hl1, hn1, hce1, hln1, hlc1⟩ := hw
+      have hl0' : m'.line.ly < 144#u8 := by rw [hLn]; exact hl0
+      have hlc' : ceres_core.scan.leadCer m'.line c01 (ceres_core.scan.pinYs m'.oamY) 1 = ok c'.model := by
+        rw [hline', hY']; exact hlc1
+      have hW : ceres_core.scan.LeadW m'.line 1 m'.side c'.model (ceres_core.scan.pinYs m'.oamY) := by
+        unfold ceres_core.scan.LeadW
+        exact ⟨count, ns, latches, some l, held1, n.side, c01, hc, hl0', hn0, hce1, hL, hlc'⟩
+      refine ⟨⟨?_, Or.inl ⟨1, by norm_num, ?_, hW⟩⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
+      · show m'.h = c'.mh
+        rw [hh']; exact hst
+      · show m'.h.val = 2 * ((1 : Nat) : Int) - 7
+        omega
+      · unfold ceres_core.rest.FlagsAt at hF ⊢
+        obtain ⟨hp, hhp, hf⟩ := hF
+        refine ⟨hp, ?_, ?_⟩
+        · show hp.val = m'.h.val - 1
+          rw [hh']; exact hhp
+        · show ppu.display.objects.relation.flags_at m'.side.scan hp = ok true
+          rw [hsc]; exact hf
+      · rw [hline']; exact hly
+      · unfold ceres_core.rest.PipeAt at hP ⊢
+        obtain ⟨hp, hhp, hpa⟩ := hP
+        refine ⟨hp, ?_, ?_⟩
+        · show hp.val = m'.h.val - 1
+          rw [hh']; exact hhp
+        · rw [hpo]; exact hpa
+      · unfold ceres_core.rest.StoreAt at hSt ⊢
+        obtain ⟨hp, hhp, hs2⟩ := hSt
+        have hhp' : hp.val = m.h.val - 1 := hhp
+        have hp6 : hp.val ≤ -6 := by omega
+        refine ⟨hp, ?_, ?_⟩
+        · show hp.val = m'.h.val - 1
+          rw [hh']; exact hhp'
+        · show ppu.display.objects.relation.store_at m'.side m'.odd m'.pipe.xs m'.oamX hp = ok true
+          rw [hside, hP', hX']
+          exact store_at_first_latches (l := m'.side.latches) hp6 hs2
+      · unfold ScanF at hSF ⊢
+        obtain ⟨hL0, hlyS, hG, hOC⟩ := hSF
+        refine ⟨?_, ?_, hG, ?_⟩
+        · rw [hline']; exact hL0
+        · rw [hline']; exact hlyS
+        · unfold OamCopy at hOC ⊢
+          rw [hX', hY', hT', hA']; exact hOC
+    · exfalso
+      have hs' : m.h.val = 4 * (j.val : Int) - 1 := hs
+      omega
+    · exfalso
+      have hs' : m.h.val = 4 * (j.val : Int) + 1 := hs
+      omega
+  · exfalso
+    have hs' : n.h.val = 4 * (j0.val : Int) - 1 := hs0
+    omega
+  · exfalso
+    have hs' : n.h.val = 4 * (j0.val : Int) + 1 := hs0
+    omega
 
 end ceres_core.sketch.dmg.line
