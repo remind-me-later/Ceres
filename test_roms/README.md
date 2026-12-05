@@ -62,6 +62,63 @@ lines.
   but take no pixel in that moment. Until the model is made to draw it, a test
   of this ROM expecting the pixel fails on the model, which is what it is for.
 
+## OAM read by the CPU while the PPU owns it
+
+Two ROMs read OAM from the CPU at chosen M-cycles of mode 2. They are not
+pictures to compare: what they show is in the bus traces (`compare-ceres.sh`
+with `CUTS=1`, which also gives STAT's mode changes to place the reads).
+
+### oam_bug_read_rows
+
+[oam_bug_read_rows](oam_bug_read_rows.asm) fills OAM with distinct bytes
+(byte i is i + 1), reads `$FE00` once, `READ_DELAY` M-cycles after the LYC
+interrupt's wake-up on line 39 (109 + k is M-cycle k of line 40's mode 2),
+and reads all of OAM in VBlank, so the traces list every corrupted byte.
+
+```bash
+for k in $(seq 0 20); do
+  rgbasm -D READ_DELAY=$((109 + k)) -o r$k.o oam_bug_read_rows.asm
+  rgblink -o r$k.gb r$k.o && rgbfix -v -p 0xFF r$k.gb
+done
+BOOT=tiny CUTS=1 NOFRAMES=1 ../hdl/compare-ceres.sh test_roms/r16.gb 0.07
+```
+
+Measured (2026-12), the read in M-cycle k of mode 2:
+
+| k | the model | ceres (SameBoy's rules) |
+| --- | --- | --- |
+| 0 | nothing | nothing |
+| odd, 1 to 19 | nothing | row k takes row k - 1 |
+| 2, 6, 10, 14, 18 | nothing | rows k - 2 and k take row k - 1 |
+| 4, 8, 12 | nothing | rows k - 4, k - 2 and k take row k - 1 |
+| 16 | nothing | rows 12, 14 and 16 take row 15, then row 0 takes row 16 (row 15's bytes: sprite 0 lost) |
+| 20 | nothing | row 0 takes row 19 |
+| 21 (mode 3) | nothing | nothing |
+
+The model corrupts nothing: the netlist does not describe the bug (the
+values come from the RAM's cells when two accesses meet, which is
+electrical; `oam-corruption-bug` in `verify/knowledge/facts.toml`, and
+[the OAM corruption bug](../doc/hardware-tests.md#the-oam-corruption-bug-and-the-wave-rams)).
+So any ROM that reads or writes FExx in mode 2 differs between the model and
+ceres for that reason alone. With distinct bytes, SameBoy's glitch formulas
+come out as whole rows copied. A capture of this ROM on a DMG, for each k,
+is the measurement that table needs; with other fills (rows whose bytes
+differ in each bit) it would also show the formulas.
+
+### oam_read_at_scan_end
+
+[oam_read_at_scan_end](oam_read_at_scan_end.asm) reads sprite 0's Y at the
+end of the scan, where the scan has stopped but its comparator still saves
+(the netlist's half dots 153 to 161, `ScanTailCpu` in
+`lean/Sketch/DmgDma.lean`). In the netlist that read loads OAM's latches
+with the CPU's word, so sprite 39's Y compare could see sprite 0's Y and
+draw sprite 39 (black, at X 80) on lines 40 to 47. Measured on the model,
+with the reads swept over mode 2 + 16 to + 23: no sprite 39 at any of them.
+Ceres draws no sprite on those lines at all, because its OAM bug (row 0x80
+over row 0, above) has wiped sprite 0: the ROM does not test ceres until
+its mode 2 reads are kept off the bug, and whether a read lands on the
+netlist's half dots 153 to 161 is not checked dot by dot yet.
+
 ## Failures that no ROM here catches yet
 
 - **The first displayed picture differs in ceres** (16 of Mealybug's PPU

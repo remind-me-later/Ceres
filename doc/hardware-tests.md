@@ -487,7 +487,12 @@ CGB is left to check, since there is no netlist for it.
   `7-timing_effect` and the combined `oam_bug` as SameBoy does (ignored).
 - **Outcomes:** the corrupted values as a function of the access's timing, so
   that a rule can be fitted where SameBoy's fails.
-- **Needs:** a test ROM; for the mechanism, the die photos of the two RAMs.
+- **The test ROM:** `test_roms/oam_bug_read_rows.asm` reads OAM once at a
+  chosen M-cycle of mode 2 and dumps it in VBlank; its README section has
+  ceres's rows for each M-cycle (the model corrupts nothing), ready to set
+  beside a capture.
+- **Needs:** a capture of that ROM on a B and on a C; for the mechanism, the
+  die photos of the two RAMs.
 
 ### The cartridge bus within an M-cycle
 
