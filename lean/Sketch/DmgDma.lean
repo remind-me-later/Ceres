@@ -1347,4 +1347,50 @@ theorem rl_scan_first {n m m' : NetLine} {c c' : CerFull} (hh : n.h.val = -7)
     have hs' : n.h.val = 4 * (j0.val : Int) + 1 := hs0
     omega
 
+/-! ### The line's phases over a dot with OAM's latches settled -/
+
+/-- The line's phases but the scan read neither OAM's latches nor the
+store's index lines nor the CPU's read. -/
+theorem rl_latchesIdx {k : Phase} (hk : k ≠ .scan) {m m' : NetLine} {c : CerFull}
+    (hl : LatchesIdx m m') (hr : RL k m c) : RL k m' c := by
+  unfold LatchesIdx at hl
+  rw [hl]
+  cases k with
+  | scan => exact absurd rfl hk
+  | _ => exact hr
+
+/-- Nor does the scan read the index lines or the CPU's read. -/
+theorem rl_index {k : Phase} {m : NetLine} {c : CerFull} (ix : U8) (rd : Bool)
+    (hr : RL k m c) : RL k { m with index := ix, reading := rd } c := by
+  cases k <;> exact hr
+
+/-- At the scan's start (`-7`) the scan takes any latches, and neither
+reads the index lines nor the CPU's read. -/
+theorem rl_scan_start_latchesIdx {m m' : NetLine} {c : CerFull} (hh : m.h.val = -7)
+    (hl : LatchesIdx m m') (hr : RL .scan m c) : RL .scan m' c := by
+  have h1 := rl_scan_start_latchesOnly
+    (m' := { m with side := { m.side with latches := m'.side.latches }, odd := m'.odd }) hh rfl hr
+  unfold LatchesIdx at hl
+  rw [hl]
+  exact rl_index m'.index m'.reading h1
+
+/-- Outside the scan the dot with OAM's latches settled leaves the pair
+related as the plain one does: the scan ended, it differs in the latches,
+the index lines and the CPU's read alone, which the next phase does not
+read (at the scan's start, `-7`, the scan takes any latches). -/
+theorem latched_transfer (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn} {o : Bool}
+    {n' : NetLine} {k' : Phase} {c' : CerFull}
+    (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
+    (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
+    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+  rw [← lineDotD_off n i (by omega)] at hn
+  obtain ⟨n'', hn'', hL⟩ := lineDotDL_idle n i false (by omega) (notScanning_ended kE he hlo hhi) hn
+  refine ⟨n'', hn'', ?_⟩
+  rw [lineDotD_off n i (by omega)] at hn
+  by_cases hk : k' = .scan
+  · subst hk
+    exact rl_scan_start_latchesIdx (h_neg7_of_scan hlo hhi hn hr) hL hr
+  · exact rl_latchesIdx hk hL hr
+
 end ceres_core.sketch.dmg.line
