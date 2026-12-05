@@ -847,4 +847,51 @@ theorem lineDotDL_first (n : NetLine) (i : LineIn) (hh : n.h = (-7)#i32)
   · rw [hne _ rfl]
     exact hnbF
 
+/-! ### With the scan running at both edges: the latches are the scan's -/
+
+/-- With the scan running after both of the dot's edges, `line_latches`
+leaves the latches, odd and even, to it: the dot is `lineDotD`'s but for
+the index lines and the CPU's read. -/
+theorem lineDotDL_scanning2 (n : NetLine) (i : LineIn) (r : Bool)
+    (hs : ∀ n1, net_edge_dma n.side n.h n.line (ysOf n).1 r = ok n1 → n1.scan.scanning = true ∧
+      ∀ a n2, n.h + 1#i32 = ok a → net_edge_dma n1 a n.line (ysOf n).2 r = ok n2 →
+        n2.scan.scanning = true)
+    {o m} (hd : lineDotD n i r = ok (o, m)) :
+    ∃ ix rd, lineDotDL n i r = ok (o, { m with index := ix, reading := rd }) := by
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2', hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  obtain ⟨hsc1, hs2⟩ := hs n1 hn1
+  have hsc2 : n2.scan.scanning = true := hs2 a n2 ha hn2
+  -- both edges' `line_latches` leave the side and the odd latches to the scan
+  obtain ⟨b1, hq1⟩ := line_latches_scanning_ok n1 r1.2 n.side.latches n.odd n.reading
+    {p1 with xs := r1.1} n.index n.h i.2.1.1.addr r i.1.1 (arraysOf n) hsc1
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index {p1 with xs := r1.1} n1
+  obtain ⟨bb, hq2⟩ := line_latches_scanning_ok n2 r2.2 n1.latches r1.2 b1 {p2 with xs := r2.1}
+    ix1 a i.2.1.2.addr r i.1.2 (arraysOf n) hsc2
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 {p2 with xs := r2.1} n2
+  have hL : lineDotDL n i r = ok (p1.mode3 && !s1 && s2, endLine { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2, index := ix2, reading := bb }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hn2, he2, hp2, hs2', hx2, hr2, hq2,
+      hix2, hbb, bind_ok]
+  refine ⟨ix2, bb, ?_⟩
+  rw [hL]
+  exact congrArg (fun m' => (ok (p1.mode3 && !s1 && s2, m') : Result (Bool × NetLine)))
+    (endLine_index_read { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 } ix2 bb)
+
 end ceres_core.linedot
