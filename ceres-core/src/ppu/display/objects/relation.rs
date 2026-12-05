@@ -505,8 +505,14 @@ const fn lead_ys(ys: &[u8; 40]) -> LeadYs {
 /// the index moves; ceres's reads of sprites 0, 1 and 2 (at `-3`, `1`,
 /// `5`).
 pub(crate) const fn lead_in(net: &mut NetSide, ceres: &mut CeresSide, line: Line, ys: LeadYs) {
-    let LeadYs { y39, y0, y1, y2 } = ys;
-    net_edge(net, -7, line, y39);
+    net_edge(net, -7, line, ys.y39);
+    lead_in_rest(net, ceres, line, ys);
+}
+
+/// The lead-in past its first edge (`-7`, before the scan starts): the
+/// netlist's edges `-6` to `5` and ceres's three reads.
+pub(crate) const fn lead_in_rest(net: &mut NetSide, ceres: &mut CeresSide, line: Line, ys: LeadYs) {
+    let LeadYs { y0, y1, y2, .. } = ys;
     net_edge(net, -6, line, y0);
     net_edge(net, -5, line, y0);
     net_edge(net, -4, line, y0);
@@ -527,11 +533,15 @@ pub(crate) const fn lead_in(net: &mut NetSide, ceres: &mut CeresSide, line: Line
 
 /// From the line's end, with any Ys for the first sprites and the line
 /// before's scan ended with any count, whatever Y either side's latches
-/// hold (`latches`, ceres's `held`): the pair is related at window 2.
+/// hold (`latches`, ceres's `held`), and whatever the latches hold after
+/// the line's first edge (`mid`: the CPU's access to OAM there, before
+/// the scan starts, opens them or holds off their precharge): the pair is
+/// related at window 2.
 pub(crate) const fn lead_in_agrees(
     count: u8,
     not_saving: bool,
     latches: NetOamLatches,
+    mid: NetOamLatches,
     held: u8,
     line: Line,
     ys: LeadYs,
@@ -540,8 +550,10 @@ pub(crate) const fn lead_in_agrees(
         return true;
     }
     let mut net = net_at_line_end(count, not_saving, latches);
+    net_edge(&mut net, -7, line, ys.y39);
+    net.latches = mid;
     let mut ceres = ceres_at_line_end(held);
-    lead_in(&mut net, &mut ceres, line, ys);
+    lead_in_rest(&mut net, &mut ceres, line, ys);
     related(&net, &ceres, line, 2)
 }
 
@@ -1872,10 +1884,15 @@ mod tests {
                 first: next(&mut x),
                 second: next(&mut x),
             };
+            let mid = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
             assert!(lead_in_agrees(
                 count,
                 not_saving,
                 latches,
+                mid,
                 held,
                 line,
                 lead_ys(&ys)

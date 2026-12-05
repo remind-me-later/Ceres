@@ -108,12 +108,35 @@ def leadYs (ys : LeadYs) : Nat → U8 × U8
   | 4 => (ys.y1, ys.y2)
   | _ => (ys.y2, ys.y2)
 
+/-- The netlist's lead-in dot `k`: its two edges, but in the first dot
+the latches hold `mid` after the line's first edge, if given (the CPU's
+access to OAM opens them there, or holds off their precharge, before the
+scan starts). -/
+def leadStep (line : Line) (mid : Option ceres_netlist.oam.NetOamLatches) (ys : LeadYs) :
+    Nat → NetSide → Result NetSide
+  | 0, n => match mid with
+    | some l => do
+      let n1 ← net_edge n (-7)#i32 line ys.y39
+      net_edge { n1 with latches := l } (-6)#i32 line ys.y0
+    | none => edge2 line n (leadH 0) (leadYs ys 0).1 (leadYs ys 0).2
+  | k + 1, n => edge2 line n (leadH (k + 1)) (leadYs ys (k + 1)).1 (leadYs ys (k + 1)).2
+
 /-- The netlist over the lead-in's first `k` dots (up to 6). -/
-def leadNet (line : Line) (n0 : NetSide) (ys : LeadYs) : Nat → Result NetSide
+def leadNet (line : Line) (n0 : NetSide) (mid : Option ceres_netlist.oam.NetOamLatches)
+    (ys : LeadYs) : Nat → Result NetSide
   | 0 => ok n0
   | k + 1 => do
-    let n ← leadNet line n0 ys k
-    edge2 line n (leadH k) (leadYs ys k).1 (leadYs ys k).2
+    let n ← leadNet line n0 mid ys k
+    leadStep line mid ys k n
+
+/-- A lead-in dot past the first, or the first as its edges leave it: its
+two edges. -/
+theorem leadStep_plain {line mid ys k n} (h : k ≠ 0 ∨ mid = none) :
+    leadStep line mid ys k n = edge2 line n (leadH k) (leadYs ys k).1 (leadYs ys k).2 := by
+  cases k with
+  | zero => rcases h with h | rfl; · exact absurd rfl h
+            rfl
+  | succ k => rfl
 
 /-- Whether ceres reads a sprite in the dot from half dot `h`: at `4k - 3`,
 sprite `k`'s, from `-3` to `153` (`mapping-scan-reads`). -/
@@ -127,9 +150,11 @@ def leadCer (line : Line) (c0 : CeresSide) (ys : LeadYs) : Nat → Result CeresS
   | _ => do let c ← ceres_read c0 line ys.y0; ceres_read c line ys.y1
 
 /-- The lead-in, as its six dots, the edge `5` and ceres's three reads. -/
-theorem lead_in_dots (n0 : NetSide) (c0 : CeresSide) (line : Line) (ys : LeadYs) :
-    lead_in n0 c0 line ys = (do
-      let n ← leadNet line n0 ys 6
+theorem lead_in_rest_dots (n0 n1 : NetSide) (c0 : CeresSide) (line : Line) (ys : LeadYs)
+    (mid : Option ceres_netlist.oam.NetOamLatches)
+    (h1 : net_edge n0 (-7)#i32 line ys.y39 = ok n1) :
+    lead_in_rest { n1 with latches := mid.getD n1.latches } c0 line ys = (do
+      let n ← leadNet line n0 mid ys 6
       let n' ← net_edge n 5#i32 line ys.y2
       let c ← leadCer line c0 ys 6
       let c' ← ceres_read c line ys.y2
@@ -140,21 +165,42 @@ theorem lead_in_dots (n0 : NetSide) (c0 : CeresSide) (line : Line) (ys : LeadYs)
   have a3 := i32_add_eq (-1)#i32 1#i32 0#i32 (by simp) (by scalar_tac) (by scalar_tac)
   have a4 := i32_add_eq 1#i32 1#i32 2#i32 (by simp) (by scalar_tac) (by scalar_tac)
   have a5 := i32_add_eq 3#i32 1#i32 4#i32 (by simp) (by scalar_tac) (by scalar_tac)
-  simp [lead_in, leadNet, leadCer, leadH, leadYs, edge2, a0, a1, a2, a3, a4, a5]
+  cases mid <;>
+    simp [lead_in_rest, leadNet, leadStep, leadCer, leadH, leadYs, edge2, h1, a0, a1, a2, a3, a4,
+      a5]
+
+theorem lead_in_dots (n0 : NetSide) (c0 : CeresSide) (line : Line) (ys : LeadYs) :
+    lead_in n0 c0 line ys = (do
+      let n ← leadNet line n0 none ys 6
+      let n' ← net_edge n 5#i32 line ys.y2
+      let c ← leadCer line c0 ys 6
+      let c' ← ceres_read c line ys.y2
+      ok (n', c')) := by
+  have a0 := i32_add_eq (-7)#i32 1#i32 (-6)#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  have a1 := i32_add_eq (-5)#i32 1#i32 (-4)#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  have a2 := i32_add_eq (-3)#i32 1#i32 (-2)#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  have a3 := i32_add_eq (-1)#i32 1#i32 0#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  have a4 := i32_add_eq 1#i32 1#i32 2#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  have a5 := i32_add_eq 3#i32 1#i32 4#i32 (by simp) (by scalar_tac) (by scalar_tac)
+  simp [lead_in, lead_in_rest, leadNet, leadStep, leadCer, leadH, leadYs, edge2, a0, a1, a2, a3,
+    a4, a5]
 
 /-! ### What runs, from Kani's claims -/
 
 /-- From the line's end, the lead-in runs, and leaves the pair related at
 window 2 (`netlist_scan_lead_in`). -/
 -- @assumes scan-lead-in-agrees
-theorem lead_ok (kLead : KaniScanLeadIn) {count ns latches held line n0 c0} (ys : LeadYs)
+theorem lead_ok (kLead : KaniScanLeadIn) {count ns latches held line n0 c0}
+    (mid : Option ceres_netlist.oam.NetOamLatches) (ys : LeadYs)
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
     (hn : net_at_line_end count ns latches = ok n0) (hce : ceres_at_line_end held = ok c0) :
-    ∃ N N' C C', leadNet line n0 ys 6 = ok N ∧ net_edge N 5#i32 line ys.y2 = ok N' ∧
+    ∃ N N' C C', leadNet line n0 mid ys 6 = ok N ∧ net_edge N 5#i32 line ys.y2 = ok N' ∧
       leadCer line c0 ys 6 = ok C ∧ ceres_read C line ys.y2 = ok C' ∧
       related N' C' line 2#u8 = ok true := by
-  obtain ⟨⟨N', C'⟩, hp, hr⟩ := spec_ok_exists (lead_in_related kLead (ys := ys) hc hl hn hce)
-  rw [lead_in_dots] at hp
+  obtain ⟨n1, h1⟩ := lead_first_ok kLead ys hc hl hn
+  obtain ⟨⟨N', C'⟩, hp, hr⟩ :=
+    spec_ok_exists (lead_in_rest_related kLead (mid.getD n1.latches) hc hl hn h1 hce)
+  rw [lead_in_rest_dots n0 n1 c0 line ys mid h1] at hp
   obtain ⟨N, hN, hp⟩ := bind_eq_ok hp
   obtain ⟨N1, hN1, hp⟩ := bind_eq_ok hp
   obtain ⟨C, hC, hp⟩ := bind_eq_ok hp
@@ -164,8 +210,8 @@ theorem lead_ok (kLead : KaniScanLeadIn) {count ns latches held line n0 c0} (ys 
   exact ⟨N, N1, C, C1, hN, hN1, hC, hC1, hr⟩
 
 /-- A prefix of a run that ends runs. -/
-theorem leadNet_prefix {line n0 ys v} : ∀ {m k : Nat}, leadNet line n0 ys m = ok v → k ≤ m →
-    ∃ u, leadNet line n0 ys k = ok u := by
+theorem leadNet_prefix {line n0 mid ys v} : ∀ {m k : Nat}, leadNet line n0 mid ys m = ok v →
+    k ≤ m → ∃ u, leadNet line n0 mid ys k = ok u := by
   intro m
   induction m generalizing v with
   | zero => intro k h hk; exact ⟨v, by rw [Nat.le_zero.1 hk]; exact h⟩
@@ -438,11 +484,12 @@ theorem mid3_dot (kStep : KaniScanStep) (kTail : KaniScanTail) {line j n c y} {h
     · simp [tail, hw0, hw40, hf162]
 
 /-- The lead-in after `k` dots, from the line's end (the line before's
-scan ended with any count), OAM giving `ys`. -/
+scan ended with any count), OAM giving `ys`, the latches after the line's
+first edge any (`mid`). -/
 def LeadW (line : Line) (k : Nat) (n : NetSide) (c : CeresSide) (ys : LeadYs) : Prop :=
-  ∃ count ns latches held n0 c0, count ≤ ceres_netlist.oam_scan.SLOTS ∧ line.ly < 144#u8 ∧
+  ∃ count ns latches mid held n0 c0, count ≤ ceres_netlist.oam_scan.SLOTS ∧ line.ly < 144#u8 ∧
     net_at_line_end count ns latches = ok n0 ∧ ceres_at_line_end held = ok c0 ∧
-    leadNet line n0 ys k = ok n ∧ leadCer line c0 ys k = ok c
+    leadNet line n0 mid ys k = ok n ∧ leadCer line c0 ys k = ok c
 
 /-- The Ys the lead-in's dot `k` must be given: those of the sprites whose
 window it is in (a new window's are any). -/
@@ -470,11 +517,11 @@ theorem ysNext_fits {k ys i} (hk : k < 6) (hf : leadFits k ys i) :
 
 theorem ysNext_same {line k n c ys} (i : ScanIn) (hk : k < 6) (hw : LeadW line k n c ys) :
     LeadW line k n c (ysNext k ys i) := by
-  obtain ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw
+  obtain ⟨count, ns, latches, mid, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw
   match k, hk with
   | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ =>
-    exact ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce,
-      by simpa [ysNext, leadNet, leadYs] using hN, by simpa [ysNext, leadCer] using hC⟩
+    exact ⟨count, ns, latches, mid, held, n0, c0, hc, hl, hn, hce,
+      by simpa [ysNext, leadNet, leadStep, leadYs] using hN, by simpa [ysNext, leadCer] using hC⟩
 
 theorem leadCer_prefix {line c0 ys C} (h6 : leadCer line c0 ys 6 = ok C) (k : Nat) (hk : k ≤ 6) :
     ∃ c, leadCer line c0 ys k = ok c := by
@@ -500,24 +547,32 @@ theorem lead_dot (kLead : KaniScanLeadIn) {line k n c ys} {h : I32} (i : ScanIn)
   have hw' := ysNext_same i hk hw
   have hi := ysNext_fits hk hf
   generalize hy : ysNext k ys i = ys' at hw' hi
-  obtain ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw'
-  obtain ⟨N, -, C, -, hN6, -, hC6, -, -⟩ := lead_ok kLead ys' hc hl hn hce
+  obtain ⟨count, ns, latches, mid0, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw'
+  -- The first dot runs as its edges leave the latches: before it, `mid`
+  -- has not been taken.
+  have hmid : ∃ mid, leadNet line n0 mid ys' k = ok n ∧ (k ≠ 0 ∨ mid = none) := by
+    by_cases h0 : k = 0
+    · subst h0; exact ⟨none, by simpa [leadNet] using hN, Or.inr rfl⟩
+    · exact ⟨mid0, hN, Or.inl h0⟩
+  clear hN
+  obtain ⟨mid, hN, hpl⟩ := hmid
+  obtain ⟨N, -, C, -, hN6, -, hC6, -, -⟩ := lead_ok kLead mid ys' hc hl hn hce
   obtain ⟨n', hn'⟩ := leadNet_prefix hN6 (k := k + 1) (by omega)
   obtain ⟨c', hc'⟩ := leadCer_prefix hC6 (k + 1) (by omega)
   have hH : h = leadH k := IScalar.eq_of_val_eq (by rw [leadH_val k hk]; exact hh)
   subst hH
   obtain ⟨b, hbv⟩ := i32_next (leadH k) 2 (by rw [leadH_val k hk]; constructor <;> omega) (by omega)
-  rw [leadNet, hN, bind_ok, hi] at hn'
+  rw [leadNet, hN, bind_ok, leadStep_plain hpl, hi] at hn'
   rw [leadCer_succ line c0 ys' k hk, hC, bind_ok, hi] at hc'
   refine ⟨n', c', b, ys', ?_, ?_, by rw [hbv, leadH_val k hk]; push_cast; omega,
-    ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, ?_, ?_⟩, rfl⟩
+    ⟨count, ns, latches, mid, held, n0, c0, hc, hl, hn, hce, ?_, ?_⟩, rfl⟩
   · unfold netScan
     rw [hn', bind_ok, i32_add_eq _ 2#i32 b hbv (by scalar_tac) (by scalar_tac)]
     simp
   · unfold cerScan
     rw [hc', bind_ok, i32_add_eq _ 2#i32 b hbv (by scalar_tac) (by scalar_tac)]
     simp
-  · rw [leadNet, hN, bind_ok, hi]; exact hn'
+  · rw [leadNet, hN, bind_ok, leadStep_plain hpl, hi]; exact hn'
   · rw [leadCer_succ line c0 ys' k hk, hC, bind_ok, hi]; exact hc'
 
 /-- The lead-in's last dot, with sprite 2's Y: its edge `5` and ceres's
@@ -529,8 +584,8 @@ theorem lead_last (kLead : KaniScanLeadIn) (kStep : KaniScanStep) {line n c ys} 
     (i : ScanIn) (hw : LeadW line 6 n c ys) (hh : h.val = 5) (hf : i.1 = ys.y2) :
     ∃ n' c' b, netScan line (n, h) i = ok ((), (n', b)) ∧
       cerScan line (c, h) i = ok ((), (c', b)) ∧ b.val = 7 ∧ Mid1 line 2#u8 n' c' i.2 := by
-  obtain ⟨count, ns, latches, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw
-  obtain ⟨N, N', C, C', hN6, hN', hC6, hC', hr⟩ := lead_ok kLead ys hc hl hn hce
+  obtain ⟨count, ns, latches, mid, held, n0, c0, hc, hl, hn, hce, hN, hC⟩ := hw
+  obtain ⟨N, N', C, C', hN6, hN', hC6, hC', hr⟩ := lead_ok kLead mid ys hc hl hn hce
   rw [hN, Result.ok.injEq] at hN6
   rw [hC, Result.ok.injEq] at hC6
   subst hN6 hC6
@@ -616,7 +671,8 @@ theorem scan_starts {count ns latches held line n0 c0} {h : I32} (ys : LeadYs)
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
     (hn : net_at_line_end count ns latches = ok n0) (hce : ceres_at_line_end held = ok c0)
     (hh : h.val = -7) : ScanRel line (n0, h) (c0, h) :=
-  ⟨rfl, Or.inl ⟨0, ys, by omega, by simp [hh], count, ns, latches, held, n0, c0, hc, hl, hn, hce, rfl, rfl⟩⟩
+  ⟨rfl, Or.inl ⟨0, ys, by omega, by simp [hh], count, ns, latches, none, held, n0, c0, hc, hl, hn,
+    hce, rfl, rfl⟩⟩
 
 /-- The scan's end: the netlist's slots hold ceres's first ten sprites on
 the line, and its scan has stopped (`netlist_scan_tail`). -/
@@ -750,7 +806,7 @@ theorem scan_starts_pinned {count ns latches held line n0 c0} {h : I32} (Y : Std
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
     (hn : net_at_line_end count ns latches = ok n0) (hce : ceres_at_line_end held = ok c0)
     (hh : h.val = -7) : ScanRelY Y line (n0, h) (c0, h) :=
-  ⟨rfl, Or.inl ⟨0, by omega, by simp [hh], count, ns, latches, held, n0, c0, hc, hl, hn, hce, rfl,
-    rfl⟩⟩
+  ⟨rfl, Or.inl ⟨0, by omega, by simp [hh], count, ns, latches, none, held, n0, c0, hc, hl, hn, hce,
+    rfl, rfl⟩⟩
 
 end ceres_core.scan

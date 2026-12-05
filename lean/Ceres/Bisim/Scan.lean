@@ -40,7 +40,8 @@ def KaniScanStep : Prop :=
 
 /-- What Kani proves of the scan's start. -/
 def KaniScanLeadIn : Prop :=
-  ∀ count ns latches held line (ys : LeadYs), lead_in_agrees count ns latches held line ys = ok true
+  ∀ count ns latches mid held line (ys : LeadYs),
+    lead_in_agrees count ns latches mid held line ys = ok true
 
 /-- What Kani proves of the scan's end. -/
 def KaniScanTail : Prop :=
@@ -110,20 +111,53 @@ theorem scan_loop_related (kani : KaniScanStep) line ys net ceres (j : U8)
 termination_by 39 - j.val
 decreasing_by scalar_tac
 
+/-- The line's first edge (`-7`, before the scan starts) runs from the
+line's end. -/
+-- @assumes scan-lead-in-agrees
+theorem lead_first_ok (kani : KaniScanLeadIn) {count ns latches line net0} (ys : LeadYs)
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns latches = ok net0) :
+    ∃ n1, net_edge net0 (-7)#i32 line ys.y39 = ok n1 := by
+  have k := kani count ns latches latches 0#u8 line ys
+  unfold lead_in_agrees at k
+  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) && decide (line.ly < 144#u8)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hc, hl⟩
+  simp only [hcond, ↓reduceIte, hn, bind_ok] at k
+  obtain ⟨n1, h1, -⟩ := bind_eq_ok k
+  exact ⟨n1, h1⟩
+
+/-- The scan's start past the line's first edge, from the line's end,
+whatever the latches hold after that edge (`mid`): the pair is related at
+window 2. -/
+-- @assumes scan-lead-in-agrees
+theorem lead_in_rest_related (kani : KaniScanLeadIn) {count ns latches held line ys net0 n1 ceres0}
+    (mid : ceres_netlist.oam.NetOamLatches)
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns latches = ok net0)
+    (h1 : net_edge net0 (-7)#i32 line ys.y39 = ok n1) (hce : ceres_at_line_end held = ok ceres0) :
+    lead_in_rest { n1 with latches := mid } ceres0 line ys
+      ⦃ (net, ceres) => related net ceres line 2#u8 = ok true ⦄ := by
+  have k := kani count ns latches mid held line ys
+  unfold lead_in_agrees at k
+  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) && decide (line.ly < 144#u8)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨hc, hl⟩
+  simp only [hcond, ↓reduceIte, hn, bind_ok, h1, hce] at k
+  obtain ⟨⟨net, ceres⟩, hp, k⟩ := bind_eq_ok k
+  rw [hp, WP.spec_ok]
+  exact k
+
 /-- The scan's start, from the line's end: the pair is related at window 2. -/
 -- @assumes scan-lead-in-agrees
 theorem lead_in_related (kani : KaniScanLeadIn) {count ns latches held line ys net0 ceres0}
     (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
     (hn : net_at_line_end count ns latches = ok net0) (hce : ceres_at_line_end held = ok ceres0) :
     lead_in net0 ceres0 line ys ⦃ (net, ceres) => related net ceres line 2#u8 = ok true ⦄ := by
-  have k := kani count ns latches held line ys
-  unfold lead_in_agrees at k
-  have hcond : (decide (count ≤ ceres_netlist.oam_scan.SLOTS) && decide (line.ly < 144#u8)) = true := by
-    simp only [Bool.and_eq_true, decide_eq_true_eq]
-    exact ⟨hc, hl⟩
-  simp only [hcond, ↓reduceIte, hn, bind_ok, hce] at k
-  obtain ⟨⟨net, ceres⟩, hp, k⟩ := bind_eq_ok k
-  rw [hp, WP.spec_ok]
+  obtain ⟨n1, h1⟩ := lead_first_ok kani ys hc hl hn
+  have k := lead_in_rest_related kani n1.latches hc hl hn h1 hce
+  unfold lead_in
+  simp only [h1, bind_ok]
   exact k
 
 /-- The scan's end, from a pair related at window 39: the netlist's scan

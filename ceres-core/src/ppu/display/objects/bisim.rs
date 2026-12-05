@@ -539,7 +539,8 @@ fn netlist_scan_ghosts_dma() {
 
 /// The scan's start (`relation::lead_in_agrees`): from the line's end, the
 /// line before's scan ended with any count, any Ys for the first sprites
-/// and any Y in either side's latches, the pair is related at window 2.
+/// and any Y in either side's latches, and any in the netlist's after the
+/// line's first edge, the pair is related at window 2.
 // @assumes transcription-scan
 // @assumes transcription-oam-latches
 // @assumes mapping-half-dot
@@ -552,6 +553,7 @@ fn netlist_scan_lead_in() {
     assert!(super::relation::lead_in_agrees(
         kani::any(),
         kani::any(),
+        any_odd(),
         any_odd(),
         kani::any(),
         any_line(),

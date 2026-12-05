@@ -953,13 +953,13 @@ theorem rl_scan_start_latchesOnly {m m' : NetLine} {c : CerFull} (hh : m.h.val =
       have hk0 : k = 0 := by omega
       subst hk0
       unfold ceres_core.scan.LeadW at hw
-      obtain ⟨count, ns, latches, held, n0, c0, hc, hl1, hn, hce, hln, hlc⟩ := hw
+      obtain ⟨count, ns, latches, mid, held, n0, c0, hc, hl1, hn, hce, hln, hlc⟩ := hw
       have e0 : n0 = m.side := by
         have h2 := hln
         simp only [ceres_core.scan.leadNet, Result.ok.injEq] at h2
         exact h2
       subst e0
-      refine Or.inl ⟨0, hk, ?_, count, ns, l, held, { m.side with latches := l }, c0, hc, hl1,
+      refine Or.inl ⟨0, hk, ?_, count, ns, l, mid, held, { m.side with latches := l }, c0, hc, hl1,
         net_at_line_end_latches hn, hce, rfl, hlc⟩
       change m.h.val = 2 * ((0 : Nat) : Int) - 7
       omega
