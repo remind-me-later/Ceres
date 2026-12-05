@@ -846,4 +846,120 @@ theorem notScanning_ended (k : ceres_core.rest.KaniScanEnded) {n : NetLine}
   rw [hs'] at hend2
   exact hend2
 
+/-! ### The OAM latches outside the scan
+
+With the scan ended the netlist's OAM latches, once alike, stay as they
+are, whatever the DMA's run (`lineDotD_latches_idle`). -/
+
+section latches
+open ceres_core.bisim
+
+/-- A scan ended (`scan_ended`) is not scanning. -/
+theorem scanning_of_ended {s : ceres_netlist.oam_scan.NetScan}
+    (h : scan_ended s = ok true) : s.scanning = false := by
+  unfold scan_ended at h
+  have h' := Result.ok_injective h
+  cases hs : s.scanning
+  · rfl
+  · simp [hs] at h'
+
+/-- Latches with `first = second` keep their record when `second` takes `first`. -/
+theorem latches_eta_eq (l : ceres_netlist.oam.NetOamLatches) (hl : l.first = l.second) :
+    ({ l with second := l.first } : ceres_netlist.oam.NetOamLatches) = l := by
+  cases l
+  simp_all
+
+/-- With the scan not scanning, no fetch and `first = second`, `settle` gives the latches back. -/
+theorem settle_idle (l : ceres_netlist.oam.NetOamLatches) (inp : ceres_netlist.oam.OamInputs)
+    (y : U8) (hs : inp.scanning = false) (hf : inp.fetch_read = false)
+    (hl : l.first = l.second) :
+    ceres_netlist.oam.NetOamLatches.settle l inp y = ok l := by
+  unfold ceres_netlist.oam.NetOamLatches.settle ceres_netlist.oam.OamInputs.latch_open
+    ceres_netlist.oam.OamInputs.mode2 ceres_netlist.oam.OamInputs.precharge
+  simp [ceres_netlist.oam.OamInputs.mode2, hs, hf, latches_eta_eq l hl]
+
+/-- The save's last step leaves the scan and the latches as the edge set them. -/
+theorem save_tail3 {ns : ceres_netlist.oam_scan.NetScan} {nol : ceres_netlist.oam.NetOamLatches}
+    {i2 : U8} {slots : Array (Option U8) 10#usize} {o : Option U8} {n' : NetSide}
+    (h : (match o with
+      | none => ok { scan := ns, latches := nol, scanned := i2, slots := slots }
+      | some slot => do
+        let i3 ← lift (UScalar.cast UScalarTy.Usize slot)
+        let a ← slots.update i3 (some i2)
+        ok ({ scan := ns, latches := nol, scanned := i2, slots := a } : NetSide)) = ok n') :
+    n'.scan = ns ∧ n'.latches = nol := by
+  cases o with
+  | none =>
+    simp only [Result.ok.injEq] at h
+    subst h; exact ⟨rfl, rfl⟩
+  | some _ =>
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    simp only [Result.ok.injEq] at h
+    subst h; exact ⟨rfl, rfl⟩
+
+/-- An edge beside the DMA leaves the latches alone when its scan ends and the
+latches have `first = second`. -/
+theorem net_edge_dma_latches {net n1 : NetSide} {h : I32} {line : Line} {y : U8} {r : Bool}
+    (hl : net.latches.first = net.latches.second)
+    (h1 : net_edge_dma net h line y r = ok n1) (hs : n1.scan.scanning = false) :
+    n1.latches = net.latches := by
+  unfold net_edge_dma at h1
+  obtain ⟨i, hi, h1⟩ := bind_eq_ok h1
+  obtain ⟨i1, hi1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
+  obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
+  obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
+  obtain ⟨ns, hns, h1⟩ := bind_eq_ok h1
+  obtain ⟨i2, hi2, h1⟩ := bind_eq_ok h1
+  obtain ⟨b3, hb3, h1⟩ := bind_eq_ok h1
+  obtain ⟨b4, hb4, h1⟩ := bind_eq_ok h1
+  obtain ⟨nol, hnol, h1⟩ := bind_eq_ok h1
+  obtain ⟨o, ho, hT⟩ := bind_eq_ok h1
+  obtain ⟨hsc', hlat⟩ := save_tail3 hT
+  rw [hsc'] at hs
+  have e := settle_idle net.latches
+    { scanning := ns.scanning, run := r, dma_phi := b3, wuvu := b1, wosu := b4,
+      fetch_read := false, fetch_hold := false } y hs rfl hl
+  rw [e, Result.ok.injEq] at hnol
+  exact hlat.trans hnol.symm
+
+theorem lineDotD_latches_idle (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 9000)
+    (hs : NotScanning n) (hl : n.side.latches.first = n.side.latches.second) {o m}
+    (hd : lineDotD n i r = ok (o, m)) :
+    m.side.latches = n.side.latches := by
+  obtain ⟨-, hs2⟩ := hs
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, -, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, -, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨-, rfl⟩ := hd
+  have hd1 := hs2 n.side.latches r n1 hn1
+  have hl1 : n1.latches = n.side.latches :=
+    net_edge_dma_latches hl hn1 (scanning_of_ended hd1.1)
+  have hl1' : n1.latches.first = n1.latches.second := by rw [hl1]; exact hl
+  have hd2 := hd1.2 a n1.latches n2 ha hn2
+  have hl2 : n2.latches = n1.latches :=
+    net_edge_dma_latches hl1' hn2 (scanning_of_ended hd2)
+  have key : ∀ X : NetLine, (endLine X).side.latches = X.side.latches := by
+    intro X
+    unfold endLine
+    split <;> rfl
+  rw [key]
+  exact hl2.trans hl1
+
+end latches
+
 end ceres_core.linedot

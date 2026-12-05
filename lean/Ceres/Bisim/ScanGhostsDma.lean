@@ -1579,4 +1579,60 @@ theorem scan_ghost_steps_dmaX (kStep : KaniScanStepDma) (kLead : KaniScanLeadInD
       · exact Or.inr hr
   · exact Or.inl (Or.inr fun ox hg h => hfr ⟨ox, hg, h⟩)
 
+/-! ### The Ys and what ceres's read is hidden as
+
+With the DMA running the netlist's scan dot reads none of the Ys it is
+given (the latch is closed), and ceres's reads its Y only where its read
+is not hidden; neither reads the other's flag. -/
+
+/-- A bind whose two sides agree on the first action, `m`, and differ only
+after it, is equal on the continuation. -/
+theorem bind_congr_arg_ok {α β : Type} (m m' : Result α) (f : α → Result β) (h : m = m') :
+    (m >>= f) = (m' >>= f) := by
+  rw [h]
+
+/-- The netlist's edge with the DMA running does not read the Y given: the
+Y only reaches `settle`, whose latch is closed (`latch_closed`). -/
+theorem netEdgeD_run_free (n : NetSide) (h : I32) (line : Line) (y y' : U8) :
+    net_edge_dma n h line y true = net_edge_dma n h line y' true := by
+  unfold net_edge_dma
+  repeat (refine bind_congr_ok _ _ _ (fun _ _ => ?_))
+  apply bind_congr_arg_ok
+  exact settle_indep _ _ (latch_closed _ (by rfl) (by rfl)) y y'
+
+theorem lineStoreD_ys_free {line : Line} {ox : Std.Array U8 40#usize} {s : NetG}
+    {y1 y2 y1' y2' : U8} {hid : Bool} {f : ppu.display.background.relation.rest.Free × ppu.display.background.relation.rest.Free} :
+    lineStoreD line ox s ((y1, y2, true, hid), f) = lineStoreD line ox s ((y1', y2', true, hid), f) := by
+  unfold lineStoreD
+  dsimp only
+  rw [netEdgeD_run_free _ _ _ y1 y1']
+  refine bind_congr_ok _ _ _ (fun n1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun e1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun p1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun x1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun op1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun g1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun r1 _ => ?_)
+  refine bind_congr_ok _ _ _ (fun a _ => ?_)
+  rw [netEdgeD_run_free _ _ _ y2 y2']
+
+/-- Nor does it read what ceres's read is hidden as. -/
+theorem lineStoreD_hid_free {line : Line} {ox : Std.Array U8 40#usize} {s : NetG}
+    {y1 y2 : U8} {r hid hid' : Bool} {f : ppu.display.background.relation.rest.Free × ppu.display.background.relation.rest.Free} :
+    lineStoreD line ox s ((y1, y2, r, hid), f) = lineStoreD line ox s ((y1, y2, r, hid'), f) := by
+  unfold lineStoreD
+  rfl
+
+theorem cerGD_inputs {line : Line} {ox : Std.Array U8 40#usize} {t : CerG}
+    {y1 y2 y2' : U8} {r r' hid : Bool} :
+    cerGD line ox t (y1, y2, r, hid) = cerGD line ox t (y1, y2', r', hid) := by
+  unfold cerGD cerScanD
+  rfl
+
+theorem cerGD_hidden {line : Line} {ox : Std.Array U8 40#usize} {t : CerG}
+    {y1 y1' y2 : U8} {r : Bool} :
+    cerGD line ox t (y1, y2, r, true) = cerGD line ox t (y1', y2, r, true) := by
+  unfold cerGD cerScanD ppu.display.objects.relation.ceres_read_dma
+  simp
+
 end ceres_core.rest
