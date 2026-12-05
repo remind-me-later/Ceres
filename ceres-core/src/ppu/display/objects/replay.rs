@@ -30,7 +30,10 @@ use {
         interrupts::Interrupts,
         ppu::{Ppu, display::glue::lcd::off_at},
     },
-    ceres_netlist::run::{HALF_PERIOD_PS, Run},
+    ceres_netlist::{
+        oam::NetOamInputs,
+        run::{HALF_PERIOD_PS, Run},
+    },
     std::{
         collections::BTreeMap,
         env, fs,
@@ -69,6 +72,24 @@ struct NetLine {
     line: Line,
     oam_x: [u8; 40],
     oam_y: [u8; 40],
+    /// The store's index lines: the sprite the fetch reads.
+    index: u8,
+    /// The CPU was on `FExx` with `rd` high after the edge before.
+    cpu_on_oam: bool,
+    /// The latches were last opened by the CPU's read (or its glitch), not
+    /// the scan's or the fetch's.
+    from_cpu: bool,
+    /// The line ended so, and whether a DMA ran in its next lead-in.
+    ended_from_cpu: bool,
+}
+
+/// The sprite fetch reads OAM, and holds the second latches
+/// (`NetRender::fetch_read`, `fetch_hold`), as the pipeline's edge leaves
+/// it.
+const fn fetch_flags(p: &NetPipeline) -> (bool, bool) {
+    let s = &p.sprite;
+    let early = p.mode3 & (s.step & 6 == 0);
+    (early & !s.tyfo, early & !((s.step & 1 == 0) & s.tyfo))
 }
 
 /// `spriteOf`: the sprite whose Y OAM gives the edge `h`.
@@ -107,6 +128,10 @@ impl NetLine {
             },
             oam_x: [0; 40],
             oam_y: [0; 40],
+            index: chip.render.store.index,
+            cpu_on_oam: false,
+            from_cpu: false,
+            ended_from_cpu: false,
         }
     }
 
@@ -119,10 +144,71 @@ impl NetLine {
         }
     }
 
+    /// OAM's latches (the even, the odd) after an edge outside the scan,
+    /// from `latches` before it. They open on the sprite fetch's read or
+    /// the CPU's (on `FExx`, `rd` high, `clk_t4` low), or as the CPU's read
+    /// ends while the DMA's source drives the data lines (the strobe's
+    /// glitch as `clk_t4` falls); they are precharged unless the CPU is on
+    /// `FExx` or the DMA runs between its clock's pulses, or the fetch holds
+    /// them. The data lines carry the DMA's byte while it copies from the
+    /// bus or VRAM, else OAM's word at the address the mux selects: the
+    /// CPU's, the DMA's, or the fetched sprite's tile and attributes.
+    fn settle_out(
+        &mut self,
+        latches: (NetOamLatches, NetOamLatches),
+        c: &NetOamInputs,
+        ram: &([u8; 80], [u8; 80]),
+    ) -> (NetOamLatches, NetOamLatches) {
+        let (read, hold) = fetch_flags(&self.pipe);
+        let fexx = c.addr >> 8 == 0xFE;
+        let cpu_read = fexx & c.rd & !c.clk_t4;
+        let glitch =
+            self.cpu_on_oam & !(fexx & c.rd) & c.dma_run & (c.dma_addr_ext | c.vram_to_oam);
+        self.cpu_on_oam = fexx & c.rd;
+        if cpu_read | glitch {
+            self.from_cpu = true;
+        } else if read {
+            self.from_cpu = false;
+        } else {
+            // The latches keep what opened them last.
+        }
+        let (mut even, mut odd) = latches;
+        if read | cpu_read | glitch {
+            let word = if c.dma_run {
+                c.dma_index >> 1
+            } else if self.pipe.mode3 {
+                self.index * 2 + 1
+            } else {
+                c.addr.to_le_bytes()[0] >> 1
+            };
+            let data = if c.dma_addr_ext {
+                Some((c.d, c.d))
+            } else if c.vram_to_oam {
+                Some((c.md, c.md))
+            } else {
+                let word = usize::from(word);
+                ram.0.get(word).zip(ram.1.get(word)).map(|(e, o)| (*e, *o))
+            };
+            if let Some((e, o)) = data {
+                even.first = e;
+                odd.first = o;
+            }
+        }
+        if (!(fexx | c.dma_run) | c.dma_phi) & !hold {
+            even.second = even.first;
+            odd.second = odd.first;
+        }
+        (even, odd)
+    }
+
     /// One of the line's dot's edges, and past the second (an even `h`), the
-    /// line's end (`endLine`).
-    fn edge(&mut self, free: Free) {
+    /// line's end (`endLine`). Outside the scan OAM's latches settle again
+    /// from where they were, as `oam.vhd` has them (`settle_out`): the CPU's
+    /// and the DMA's inputs from the chip (`c`, OAM's RAM `ram`), the
+    /// sprite fetch's from the line's pipeline.
+    fn edge(&mut self, free: Free, c: &NetOamInputs, ram: &([u8; 80], [u8; 80])) {
         let h = self.h;
+        let latches = (self.side.latches, self.odd);
         net_edge(&mut self.side, h, self.line, self.oam_y[sprite_of(h)]);
         let mut inputs = scan_inputs(h, free);
         inputs.line_start = self.side.scan.line_start();
@@ -138,6 +224,24 @@ impl NetLine {
             self.line,
             x,
         );
+        if self.side.scan.scanning {
+            self.from_cpu = false;
+        } else {
+            (self.side.latches, self.odd) = self.settle_out(latches, c, ram);
+        }
+        // The store's index lines: the scanned sprite outside rendering,
+        // the selected slot's in it.
+        let pipe = &self.pipe;
+        if pipe.mode3 & !pipe.inputs.ceno {
+            let matches = pipe.matches(&pipe.inputs);
+            if matches != 0
+                && let Some(k) = self.side.slots[matches.trailing_zeros() as usize]
+            {
+                self.index = k;
+            }
+        } else {
+            self.index = self.side.scanned;
+        }
         self.h += 1;
         if self.h == LINE_END {
             self.h = LINE_START;
@@ -147,6 +251,7 @@ impl NetLine {
                 0
             };
             self.side.slots = NO_SPRITES;
+            self.ended_from_cpu = self.from_cpu;
         }
     }
 }
@@ -207,11 +312,19 @@ struct Found {
     ends_unlike: BTreeMap<[&'static str; 2], (u64, String)>,
     /// The ends without a DMA within the line, and with one.
     ends_by: [u64; 2],
+    poisoned: u64,
+    ends_from_cpu: u64,
+    lead_ins_from_cpu_dma: u64,
 }
 
 impl Found {
     /// Compares the line after its edge `h` with the chip: whether they
     /// differ.
+    #[expect(
+        clippy::print_stderr,
+        clippy::too_many_lines,
+        reason = "a test, which reports what it finds"
+    )]
     fn compare(&mut self, l: &NetLine, run: &Run, h: i32) -> bool {
         self.edges += 1;
         self.lines += u64::from(h == LINE_START);
@@ -224,6 +337,20 @@ impl Found {
             ("the scan", l.side.scan == chip.scan),
             ("the pipeline", l.pipe.same_as(&chip.render)),
             (
+                "OAM's latches",
+                (
+                    l.side.latches.first,
+                    l.side.latches.second,
+                    l.odd.first,
+                    l.odd.second,
+                ) == (
+                    oam.first_even,
+                    oam.second_even,
+                    oam.first_odd,
+                    oam.second_odd,
+                ),
+            ),
+            (
                 "OAM's latches in the scan",
                 !scanning
                     || (l.side.latches.second, l.odd.second) == (oam.second_even, oam.second_odd),
@@ -233,6 +360,17 @@ impl Found {
                 !ly_held || l.line.ly == chip.lcd.ly || h == LINE_START,
             ),
         ];
+        if h == LINE_END - 1 {
+            self.ends_from_cpu += u64::from(l.from_cpu);
+        }
+        if (-7..=5).contains(&h) && l.ended_from_cpu && chip.dma.run {
+            self.lead_ins_from_cpu_dma += 1;
+            std::eprintln!(
+                "a DMA in a lead-in after a CPU's read: edge {} h {h} ly {}",
+                run.edge,
+                l.line.ly
+            );
+        }
         if h == LINE_END - 1 {
             self.ends += 1;
             let ends = [
@@ -284,6 +422,40 @@ impl Found {
                 seen.0 += 1;
             }
         }
+        let window = env::var("DEBUG_EDGES").ok().and_then(|v| {
+            let (a, b) = v.split_once('-')?;
+            Some((a.parse::<u64>().ok()?, b.parse::<u64>().ok()?))
+        });
+        if window.is_some_and(|(a, b)| (a..=b).contains(&run.edge))
+            || (window.is_none() && !compared[2].1 && env::var("DEBUG_LATCH").is_ok())
+        {
+            let i = &chip.render.inputs;
+            std::eprintln!(
+                "latch miss edge {} h {h} ly {}: line ({},{}) odd ({},{}), chip ({},{}) odd ({},{}); addr {:04x} rd {} wr {} t4 {} dma run {} phi {} ext {} vram {} index {} d {:02x} scanning {} mode3 {}",
+                run.edge,
+                l.line.ly,
+                l.side.latches.first,
+                l.side.latches.second,
+                l.odd.first,
+                l.odd.second,
+                oam.first_even,
+                oam.second_even,
+                oam.first_odd,
+                oam.second_odd,
+                i.addr,
+                i.rd,
+                i.wr,
+                i.clk_t4,
+                i.dma_run,
+                i.dma_phi,
+                i.dma_addr_ext,
+                i.vram_to_oam,
+                i.dma_index,
+                i.d,
+                chip.scan.scanning,
+                chip.render.mode3,
+            );
+        }
         for (what, _) in compared.into_iter().filter(|c| !c.1) {
             let seen = self.misses.entry((what, h)).or_insert_with(|| {
                 let first = std::format!(
@@ -298,11 +470,14 @@ impl Found {
             });
             seen.0 += 1;
         }
-        compared.into_iter().any(|c| !c.1)
+        compared
+            .into_iter()
+            .any(|(what, same)| !same & (what != "OAM's latches"))
     }
 }
 
 /// Runs the ROM on the chip and the line beside it.
+#[expect(clippy::too_many_lines, reason = "the replay's loop, in one place")]
 fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64) -> Found {
     let mut run = Run::new(rom, boot);
     let mut found = Found::default();
@@ -380,18 +555,48 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64) -> Found {
             line = None;
             continue;
         }
-        l.edge(Free {
-            lcdc: i.lcdc,
-            ly: i.ly,
-            hclk: i.hclk,
-            mode1: i.mode1,
-            cpu_wr_sync: i.cpu_wr_sync,
-            addr: i.addr,
-            data: i.data,
-        });
-        // One difference is enough: start again at a later line.
+        let ram = (run.chip.render.oam.ram_even, run.chip.render.oam.ram_odd);
+        l.edge(
+            Free {
+                lcdc: i.lcdc,
+                ly: i.ly,
+                hclk: i.hclk,
+                mode1: i.mode1,
+                cpu_wr_sync: i.cpu_wr_sync,
+                addr: i.addr,
+                data: i.data,
+            },
+            &run.chip.render.oam_inputs(),
+            &ram,
+        );
+        // One difference is enough: start again at a later line. OAM's
+        // latches, reported, are taken from the chip.
         if found.compare(l, &run, h) {
             line = None;
+        } else {
+            let oam = &run.chip.render.oam;
+            l.side.latches = NetOamLatches {
+                first: oam.first_even,
+                second: oam.second_even,
+            };
+            l.odd = NetOamLatches {
+                first: oam.first_odd,
+                second: oam.second_odd,
+            };
+            // The held latches poisoned at the line's end with a Y the next
+            // line matches: whether the next scan ever reads them.
+            if h == LINE_END - 1 && env::var("POISON").is_ok() {
+                let y = l.line.ly.wrapping_add(16);
+                l.side.latches = NetOamLatches {
+                    first: y,
+                    second: y,
+                };
+                l.odd = NetOamLatches {
+                    first: 0,
+                    second: 0,
+                };
+                found.poisoned += 1;
+            }
         }
     }
     found
@@ -474,6 +679,9 @@ fn net_line_is_the_chips() {
             seen.0 += n;
         }
         all.ends += found.ends;
+        all.poisoned += found.poisoned;
+        all.ends_from_cpu += found.ends_from_cpu;
+        all.lead_ins_from_cpu_dma += found.lead_ins_from_cpu_dma;
         for (sum, n) in all.ends_by.iter_mut().zip(found.ends_by) {
             *sum += n;
         }
@@ -485,6 +693,12 @@ fn net_line_is_the_chips() {
             seen.0 += n;
         }
     }
+    std::eprintln!("{} lines' ends poisoned", all.poisoned);
+    std::eprintln!(
+        "{} lines' ends with the latches from a CPU's read, {} lead-in edges after one with a DMA",
+        all.ends_from_cpu,
+        all.lead_ins_from_cpu_dma
+    );
     std::eprintln!(
         "{} lines' ends followed, without a DMA within the line and with one {:?}",
         all.ends,
