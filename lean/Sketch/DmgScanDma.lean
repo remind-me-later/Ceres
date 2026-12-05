@@ -357,3 +357,375 @@ theorem cer_model_reads_dma (kMR : KaniModelReads)
     · intro _
       unfold ppu.display.glue.scan.search_x
       simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hix, hrx, bind_ok]
+
+/-! ### Ceres's scan dots beside a DMA
+
+Ceres's dot beside an OAM DMA its PPU sees, through the scan: at the
+line's first two dots HBlank's glue (`cer_scan_lead_dma`); through the
+reads, the model's dot the claims' on OAM's Y, hidden as the DMA runs, and
+its ghost of the latched X the claims' read (`cer_scan_mid_dma`); the
+tail's the same (`cer_scan_tail_dma`). -/
+
+section lead
+open ceres_core.bisim
+open ceres_core.ppu.display.glue.hblank (hblank_at model_start)
+
+-- @assumes dma-seen-is-input
+-- @assumes dma-outside-the-scan
+-- @assumes glue-memories-through-hooks
+theorem cer_scan_lead_dma (k : KaniHBlank) {c : CerFull} (d : ppu.display.glue.dma.DmaSeen)
+    (hh : c.mh.val = -7 ∨ c.mh.val = -5) (hb : hblank_at c.ppu = ok true) :
+    ∃ q ints', ppuDot (putDma c.ppu d) noInts = ok (q, ints') ∧ seenDma q = d ∧
+      cerModelD c d = ok c.model ∧
+      cerScanBeside c d = ok (false, ⟨putDma q (seenDma c.ppu),
+        loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh⟩) ∧
+      ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at
+          (putDma q (seenDma c.ppu)) (modelStart (putDma q (seenDma c.ppu))) (-3)#i32 = ok true) ∨
+        (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at (putDma q (seenDma c.ppu)) = ok true)) ∧
+      (0 ≤ ceres_core.glue.lineClock c.ppu → ceres_core.glue.lineClock c.ppu ≤ 909 →
+        ceres_core.glue.lineClock (putDma q (seenDma c.ppu)) = ceres_core.glue.lineClock c.ppu + 2) ∧
+      (putDma q (seenDma c.ppu)).core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
+      OamKept c.ppu (putDma q (seenDma c.ppu)) ∧
+      ∃ L L' e e', ppu.display.glue.scan.line_of c.ppu = ok L ∧
+        ppu.display.glue.scan.line_of (putDma q (seenDma c.ppu)) = ok L' ∧
+        ppu.display.glue.hblank.ends_line c.ppu.pace.state = ok e ∧
+        ppu.display.glue.hblank.ends_line (putDma q (seenDma c.ppu)).pace.state = ok e' ∧
+        L'.tall = L.tall ∧ L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
+  obtain ⟨q, ints', hd, hs, p', hp', hcase, htk, hlat, hok, hline⟩ :=
+    hblank_beside k hb noInts d
+  subst hp'
+  obtain ⟨r, p1, i1, hu⟩ := ppuDot_unit_start hd
+  have hmodel : cerModelD c d = ok c.model := by
+    unfold cerModelD
+    have : c.mh.val ≤ 151 := by omega
+    simp only [this, ↓reduceIte, hu, bind_ok]
+    exact model_dot_lead hh
+  have hcs : cerScanBeside c d = ok (false, ⟨putDma q (seenDma c.ppu),
+      loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh⟩) := by
+    unfold cerScanBeside
+    simp [hmodel, hd]
+  refine ⟨q, ints', hd, hs, hmodel, hcs, ?_, htk, hlat, hok, hline⟩
+  rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
+  · rw [model_start_eq] at hm
+    obtain rfl := Result.ok_injective hm
+    exact Or.inl ⟨hst, hsa⟩
+  · exact Or.inr hn
+
+end lead
+
+-- @assumes glue-memories-through-hooks
+theorem cer_scan_mid_dma (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull}
+    {d : ppu.display.glue.dma.DmaSeen} {gc oamX : Std.Array U8 40#usize}
+    (hh : -3 ≤ c.mh.val ∧ c.mh.val ≤ 151)
+    (hsa : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true)
+    (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
+    (hio : ppu.display.glue.dma.in_oam d = ok true)
+    (hnw : d.runs = false → memory.dma.DmaPhase.written d.phase = ok none)
+    (hox : OamXs c.ppu oamX)
+    (hg : ppu.display.glue.scan.ghost_at c.ppu c.model gc = ok true) :
+    ∃ c' y gc', cerScanBeside c d = ok (false, c') ∧
+      (ceres_core.scan.reads c.mh = true →
+        ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ = ok y) ∧
+      ceres_core.scan.cerScanD (lineOr c.ppu) (c.model, c.mh) (y, y, false, d.runs) =
+        ok ((), (c'.model, c'.mh)) ∧
+      (if ceres_core.scan.reads c.mh then
+        ppu.display.objects.relation.ceres_ghost_read gc c.model.read d.runs oamX else ok gc) =
+        ok gc' ∧
+      ppu.display.glue.scan.ghost_at c'.ppu c'.model gc' = ok true ∧
+      ppu.display.glue.scan.scan_at c'.ppu c'.model c'.mh = ok true ∧
+      ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu c'.ppu := by
+  have h151 : c.mh.val ≤ 151 := hh.2
+  have hr7 : -7 ≤ c.mh.val ∧ c.mh.val ≤ 161 := ⟨by omega, by omega⟩
+  have hs' := scan_next hsa hh.2
+  obtain ⟨p1, i1, cc, h2, p', ints', gx', hu, hcc, hgx, hh2, hq, -, -, hsa2, hl, -, hgh⟩ :=
+    scan_dot_at_dma kSG hs' noInts 0#u8 gc d hio
+  have hv := ceres_core.mode3.i32_add_val hh2
+  have hn : nextHOr c.mh = h2 := nextHOr_of hh2 (by simp at hv; omega)
+  have hcm : cerModelD c d = ok cc := by
+    unfold cerModelD
+    simp [h151, hu, hcc]
+  have hqpp : modelPpuD c d = ok p1 := by
+    unfold modelPpuD
+    simp [h151, hu]
+  have hkeep : ∀ k : U8, ppu.display.glue.oam_byte (putDma p' (seenDma c.ppu)) k =
+      ppu.display.glue.oam_byte c.ppu k := by
+    intro k
+    obtain ⟨-, -, -, -, pk, intsk, -, -, -, -, -, hqk, -, -, -, -, hok, -⟩ :=
+      scan_dot_at_dma kSG hs' noInts k gc d hio
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hqk))
+    exact hok
+  by_cases hrd : ceres_core.scan.reads c.mh = true
+  · obtain ⟨y, x, L, q, hy, hx, hL, hmr, hq0, hidq, hxs, hread⟩ :=
+      cer_model_reads_dma kMR kSG hsa hrd hdmg hio hnw hcm
+    have hqp : q = p1 := Result.ok_injective (hq0.symm.trans hqpp)
+    rw [hqp] at hidq hxs
+    have hc40 : c.model.read.val < 40 := by omega
+    have e : c.model.read.val = ((c.mh.val + 3) / 4).toNat := by omega
+    have hxe : x = oamX.val[c.model.read.val]! := by
+      rw [← e] at hx
+      exact Result.ok_injective (hx.symm.trans (hox c.model.read.val hc40))
+    have hxf : d.runs = false → ppu.display.glue.scan.search_x p1 = ok oamX.val[c.model.read.val]! :=
+      fun hf => by rw [hxs hf, hxe]
+    have hgg := ghost_dot_eq_read (p := p1) (c := c.model) (gx := gc) (oamX := oamX) (h := c.mh)
+      (hid := d.runs) hr7 hrd hc40 hidq hxf
+    have hL' : lineOr c.ppu = L := lineOr_eq hL
+    refine ⟨⟨putDma p' (seenDma c.ppu), loopOr (putDma p' (seenDma c.ppu)) c.loop, 0#u8, cc,
+      nextHOr c.mh⟩, y, gx', ?_, fun _ => hy, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · unfold cerScanBeside
+      simp [hcm, hq]
+    · unfold ceres_core.scan.cerScanD
+      simp [hrd, hL', hmr, hh2, hn]
+    · rw [if_pos hrd, ← hgg]
+      exact hgx
+    · exact hgh hg
+    · show ppu.display.glue.scan.scan_at (putDma p' (seenDma c.ppu)) cc (nextHOr c.mh) = ok true
+      rw [hn]
+      exact hsa2
+    · show ppu.display.glue.scan.line_of (putDma p' (seenDma c.ppu)) =
+        ppu.display.glue.scan.line_of c.ppu
+      exact hl
+    · intro k
+      exact hkeep k
+  · have hnr : ceres_core.scan.reads c.mh = false := by simpa using hrd
+    have hcc' : cc = c.model := model_dot_no_read (p := p1) hr7 hnr hcc
+    subst hcc'
+    have hgc : gc = gx' :=
+      Result.ok_injective ((ghost_dot_no_read (p := p1) (gx := gc) hr7 hnr).symm.trans hgx)
+    refine ⟨⟨putDma p' (seenDma c.ppu), loopOr (putDma p' (seenDma c.ppu)) c.loop, 0#u8, c.model,
+      nextHOr c.mh⟩, 0#u8, gx', ?_, fun h => absurd h hrd, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · unfold cerScanBeside
+      simp [hcm, hq]
+    · unfold ceres_core.scan.cerScanD
+      simp [hnr, hh2, hn]
+    · rw [if_neg hrd, hgc]
+    · exact hgh hg
+    · show ppu.display.glue.scan.scan_at (putDma p' (seenDma c.ppu)) c.model (nextHOr c.mh) = ok true
+      rw [hn]
+      exact hsa2
+    · show ppu.display.glue.scan.line_of (putDma p' (seenDma c.ppu)) =
+        ppu.display.glue.scan.line_of c.ppu
+      exact hl
+    · intro k
+      exact hkeep k
+
+/-- `cer_model_reads_dma` at the scan's last read (153) with the tail's
+PPU: no first unit, so no `KaniScanGlue` (the scan's dot-start facts are
+`scan_at`, given). -/
+-- @assumes glue-memories-through-hooks
+theorem tail_reads_153 (kMR : KaniModelReads) {c : CerFull} {d : ppu.display.glue.dma.DmaSeen}
+    {m : ppu.display.objects.relation.CeresSide}
+    (hs : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true)
+    (hrd : ceres_core.scan.reads c.mh = true) (hv153 : c.mh.val = 153)
+    (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
+    (hio : ppu.display.glue.dma.in_oam d = ok true)
+    (hnw : d.runs = false → memory.dma.DmaPhase.written d.phase = ok none)
+    (hm : cerModelD c d = ok m) :
+    ∃ y x L, ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ =
+        ok y ∧
+      ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)⟩ =
+        ok x ∧
+      ppu.display.glue.scan.line_of c.ppu = ok L ∧
+      ppu.display.objects.relation.ceres_read_dma c.model L y d.runs = ok m ∧
+      (d.runs = false → ppu.display.glue.scan.search_x (putDma c.ppu d) = ok x) ∧
+      (c.model.read.val : Int) = (c.mh.val + 3) / 4 := by
+  have h151' : ¬ c.mh ≤ 151#i32 := by scalar_tac
+  have hidq : ppu.display.objects.PpuCore.dma_hides_object_search (putDma c.ppu d).core =
+      ok d.runs := hides_put d hdmg
+  have hmq : ppu.display.glue.scan.model_dot (putDma c.ppu d) c.model c.mh = ok m := by
+    have hcm : cerModelD c d =
+        ppu.display.glue.scan.model_dot (putDma c.ppu d) c.model c.mh := by
+      unfold cerModelD; simp [show ¬ c.mh.val ≤ 151 by omega]
+    rw [← hcm]; exact hm
+  have hP : (if c.mh ≤ 151#i32 then (do
+      let (_, dmg2, _) ← ppu.display.Ppu.unit_start (putDma c.ppu d) noInts
+      ok dmg2) else ok (putDma c.ppu d)) = ok (putDma c.ppu d) := by
+    simp [h151']
+  simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd
+  obtain ⟨hmod, hlo, hhi⟩ := hrd
+  obtain ⟨i, hi, hiv⟩ := ceres_core.scan.i32_add (x := c.mh) (y := 4#i32) (by scalar_tac)
+    (by scalar_tac)
+  obtain ⟨i1, hi1, hi1v⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec i (y := 4#i32) (by simp))
+  have hone : i1 = 1#i32 := by
+    apply IScalar.eq_of_val_eq
+    rw [hi1v]
+    simp only [show ((4#i32 : I32)).val = 4 from rfl] at hiv ⊢
+    rw [hiv, Int.tmod_eq_emod_of_nonneg (by omega)]
+    simp only [show ((1#i32 : I32)).val = 1 from rfl]
+    omega
+  have h0 := kMR.1 c.ppu c.model c.mh noInts d
+  unfold ppu.display.glue.scan.model_reads_oam at h0
+  simp only [hs, hio, Bool.or_self, Bool.false_eq_true, ↓reduceIte,
+    bind_ok, hi, hi1, hone, bne_self_eq_false] at h0
+  simp only [Bool.false_eq_true, ↓reduceIte, not_true_eq_false, decide_false] at h0
+  unbind h0 [put_dma_eq, hP, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hidq]
+  obtain ⟨i2, hi2, i3, hi3, i4, hi4, i5, hi5, y, hy, i5x, hi5x, x, hx, line, hline, o, ho, w, hw,
+    i6, hi6, e, he, iy, hiy, ry, hry, ix, hix, rx, hrx, after, haft, r9, hr9, r10, hr10,
+    hrd', hly, htall, hrdx⟩ := h0
+  simp only [decide_eq_true_eq] at hly htall hrdx
+  have v2 := ceres_core.mode3.i32_add_val hi2
+  simp only [show ((3#i32 : I32)).val = 3 from rfl] at v2
+  obtain ⟨z3, hz3, hz3v⟩ := IScalar.div_spec (x := i2) (y := 4#i32) (by simp) (by simp)
+  rw [hi3] at hz3
+  obtain rfl := Result.ok_injective hz3
+  have v3 : i3.val = (c.mh.val + 3) / 4 := by
+    rw [hz3v, v2, Int.tdiv_eq_ediv_of_nonneg (by omega)]
+    rfl
+  obtain ⟨z4, hz4, hz4v⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.hcast_inBounds_spec .U8 i3 (by constructor <;> scalar_tac))
+  rw [hi4] at hz4
+  obtain rfl := Result.ok_injective hz4
+  obtain ⟨z5, hz5, hz5v⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.mul_spec (x := i4) (y := 4#u8) (by scalar_tac))
+  rw [hi5] at hz5
+  obtain rfl := Result.ok_injective hz5
+  have h4 : (i4.val : Int) = (c.mh.val + 3) / 4 := by rw [hz4v, v3]
+  have hlt : 4 * ((c.mh.val + 3) / 4).toNat + 1 < 256 := by omega
+  simp only [show ((4#u8 : U8)).val = 4 from rfl] at hz5v
+  have hidx : i5 = ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ := by
+    apply UScalar.eq_of_val_eq
+    rw [hz5v]
+    show i4.val * 4 = (BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)).toNat
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    omega
+  have hidx1 : i5x = ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)⟩ := by
+    have := ceres_core.mode3.u8_add_val hi5x
+    apply UScalar.eq_of_val_eq
+    rw [this, hz5v]
+    show i4.val * 4 + 1 = (BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)).toNat
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+    omega
+  have hread : (c.model.read.val : Int) = (c.mh.val + 3) / 4 := by
+    rw [hi3] at hr10
+    obtain rfl := Result.ok_injective hr10
+    subst hrdx
+    simp only [lift, Result.ok.injEq] at hr9
+    rw [← v3, ← hr9]
+    rw [UScalar.hcast_val_eq]
+    have hr : c.model.read.val < 256 := c.model.read.hBounds
+    simp only [IScalarTy.numBits]
+    rw [Int.bmod_def]
+    split <;> omega
+  have hL : after = line := by
+    obtain ⟨_, _⟩ := after
+    obtain ⟨_, _⟩ := line
+    simp_all
+  subst hL
+  have h153 : c.mh ≤ 153#i32 := by
+    have : c.mh.val ≤ 153 := by omega
+    exact this
+  by_cases hr : d.runs = true
+  · refine ⟨y, x, after, hidx ▸ hy, hidx1 ▸ hx, hline, ?_, ?_, hread⟩
+    · rw [← hmq]
+      unfold ppu.display.glue.scan.model_dot
+      simp only [hi, hi1, hone, bind_ok, h153, decide_true, Bool.and_self, ↓reduceIte,
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hiy, hry, haft, hidq, hr]
+      unfold ppu.display.objects.relation.ceres_read_dma
+      simp
+    · intro h
+      rw [hr] at h
+      cases h
+  · have hr' : d.runs = false := by simpa using hr
+    have ho' : o = none := (Result.ok_injective ((hnw hr').symm.trans ho)).symm
+    subst ho'
+    have hw0 : w = false := (Result.ok_injective (show Result.ok false = Result.ok w from hw)).symm
+    subst hw0
+    simp only [hr', Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hrd'
+    obtain ⟨rfl, rfl⟩ := hrd'
+    refine ⟨ry, rx, after, hidx ▸ hy, hidx1 ▸ hx, hline, ?_, ?_, hread⟩
+    · rw [hr', ← hmq]
+      unfold ppu.display.glue.scan.model_dot
+      simp only [hi, hi1, hone, bind_ok, h153, decide_true, Bool.and_self, ↓reduceIte,
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hiy, hry, haft, hidq, hr',
+        ceres_read_dma_false]
+    · intro _
+      unfold ppu.display.glue.scan.search_x
+      simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hi6, he, hix, hrx, bind_ok]
+
+-- @assumes glue-memories-through-hooks
+theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFull}
+    {d : ppu.display.glue.dma.DmaSeen} {gc oamX : Std.Array U8 40#usize}
+    (hh : 153 ≤ c.mh.val ∧ c.mh.val ≤ 161)
+    (ht : ppu.display.glue.scan.tail_from c.ppu c.model c.mh = ok true)
+    (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
+    (hio : ppu.display.glue.dma.in_oam d = ok true)
+    (hnw : d.runs = false → memory.dma.DmaPhase.written d.phase = ok none)
+    (hox : OamXs c.ppu oamX)
+    (hg : ppu.display.glue.scan.ghost_at c.ppu c.model gc = ok true) :
+    ∃ c' y gc', cerScanBeside c d = ok (false, c') ∧
+      (ceres_core.scan.reads c.mh = true →
+        ppu.display.glue.oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat)⟩ = ok y) ∧
+      ceres_core.scan.cerScanD (lineOr c.ppu) (c.model, c.mh) (y, y, false, d.runs) =
+        ok ((), (c'.model, c'.mh)) ∧
+      (if ceres_core.scan.reads c.mh then
+        ppu.display.objects.relation.ceres_ghost_read gc c.model.read d.runs oamX else ok gc) =
+        ok gc' ∧
+      ppu.display.glue.scan.ghost_at c'.ppu c'.model gc' = ok true ∧
+      ((c.mh = 161#i32 ∧ ppu.display.glue.scan.mode3_start_at c'.ppu c'.model = ok true) ∨
+        (c.mh ≠ 161#i32 ∧ ppu.display.glue.scan.tail_at c'.ppu c'.model c'.mh = ok true)) ∧
+      ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
+      OamKept c.ppu c'.ppu := by
+  have hmh : ¬ c.mh.val ≤ 151 := by omega
+  obtain ⟨c1, p2, i2, gx1, hc1, hgx1, hd2, -, hph, hl, -, hgh⟩ :=
+    tail_dot_at_dma kST ht noInts (0#u8) gc d hio
+  have hkept : OamKept c.ppu (putDma p2 (seenDma c.ppu)) := by
+    intro n
+    obtain ⟨-, p2', i2', -, -, -, hd2', -, -, -, hob', -⟩ :=
+      tail_dot_at_dma kST ht noInts n gc d hio
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hd2.symm.trans hd2'))
+    exact hob'
+  have hmod : cerModelD c d = ok c1 := by
+    unfold cerModelD; rw [if_neg hmh]; exact hc1
+  have hcs : cerScanBeside c d = ok (false, ⟨putDma p2 (seenDma c.ppu),
+      loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1, nextHOr c.mh⟩) := by
+    simp [cerScanBeside, hmod, hd2]
+  have hphase : (c.mh = 161#i32 ∧
+      ppu.display.glue.scan.mode3_start_at (putDma p2 (seenDma c.ppu)) c1 = ok true) ∨
+      (c.mh ≠ 161#i32 ∧ ppu.display.glue.scan.tail_at (putDma p2 (seenDma c.ppu)) c1
+        (nextHOr c.mh) = ok true) := by
+    rcases hph with ⟨h161, hm3⟩ | ⟨hne, h2, hh2, ht2⟩
+    · exact Or.inl ⟨h161, hm3⟩
+    · have hv := ceres_core.mode3.i32_add_val hh2
+      have hne2 : h2.val ≠ 905 := by simp at hv; omega
+      exact Or.inr ⟨hne, by rw [nextHOr_of hh2 hne2]; exact ht2⟩
+  by_cases hrd : ceres_core.scan.reads c.mh = true
+  · have h153 : c.mh.val = 153 := by
+      simp only [ceres_core.scan.reads, decide_eq_true_eq] at hrd; omega
+    have hs : ppu.display.glue.scan.scan_at c.ppu c.model c.mh = ok true := by
+      unfold ppu.display.glue.scan.tail_from at ht
+      have e : c.mh = 153#i32 := IScalar.eq_of_val_eq (by simp; omega)
+      rw [e] at ht ⊢
+      simpa using ht
+    obtain ⟨y, x, L, hy, hx, hL, hread, hsx, hk⟩ :=
+      tail_reads_153 kMR hs hrd h153 hdmg hio hnw hmod
+    have hr : -7 ≤ c.mh.val ∧ c.mh.val ≤ 161 := by omega
+    have hc : c.model.read.val < 40 := by omega
+    have hx' : d.runs = false → ppu.display.glue.scan.search_x (putDma c.ppu d) =
+        ok oamX.val[c.model.read.val]! := by
+      intro hn
+      have e1 : 4 * ((c.mh.val + 3) / 4).toNat + 1 = 4 * c.model.read.val + 1 := by omega
+      have e2 : (⟨BitVec.ofNat 8 (4 * ((c.mh.val + 3) / 4).toNat + 1)⟩ : U8) =
+          ⟨BitVec.ofNat 8 (4 * c.model.read.val + 1)⟩ := by rw [e1]
+      rw [e2] at hx
+      rw [hsx hn]
+      exact hx.symm.trans (hox _ hc)
+    have hgg := (ghost_dot_eq_read hr hrd hc (hides_put d hdmg) hx').symm.trans hgx1
+    have hb : (nextHOr c.mh).val = c.mh.val + 2 := nextHOr_val (by omega) (by omega)
+    refine ⟨⟨putDma p2 (seenDma c.ppu), loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1,
+      nextHOr c.mh⟩, y, gx1, hcs, fun _ => hy, ?_, ?_, hgh hg, hphase, hl, hkept⟩
+    · rw [ceres_core.scan.cerScanD_eq _ _ _ _ _ hb (by omega), if_pos hrd, lineOr_eq hL]
+      simp [hread]
+    · rw [if_pos hrd]; exact hgg
+  · have hn : ceres_core.scan.reads c.mh = false := by simpa using hrd
+    have hr : -7 ≤ c.mh.val ∧ c.mh.val ≤ 161 := by omega
+    have hc1' : c1 = c.model := model_dot_no_read hr hn hc1
+    have hgx : gx1 = gc := by
+      rw [ghost_dot_no_read (p := putDma c.ppu d) hr hn] at hgx1
+      exact (Result.ok_injective hgx1).symm
+    have hb : (nextHOr c.mh).val = c.mh.val + 2 := nextHOr_val (by omega) (by omega)
+    refine ⟨⟨putDma p2 (seenDma c.ppu), loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1,
+      nextHOr c.mh⟩, 0#u8, gx1, hcs, fun h => absurd h hrd, ?_, ?_, hgh hg, hphase, hl, hkept⟩
+    · rw [ceres_core.scan.cerScanD_eq _ _ _ _ _ hb (by omega), if_neg hrd]
+      simp [hc1']
+    · rw [if_neg hrd, hgx]
