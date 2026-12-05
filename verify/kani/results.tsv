@@ -4,7 +4,7 @@
 fault/adc-half-carry-without-carry	ecd579fe96444731	caught	0	bin=kissat-unsat	-
 fault/address-latches-14-bits	ecd579fe96444731	caught	0	bin=kissat-unsat	-
 fault/bus-side-drives-ff0f	ecd579fe96444731	caught	0	bin=kissat-unsat	-
-fault/call-pushes-the-wrong-return	ecd579fe96444731	missed	0	bin=kissat-unsat	-
+fault/call-pushes-the-wrong-return	ecd579fe96444731	caught	0	bin=kissat-unsat	-
 fault/dispatch-chooses-the-vector-late	537e7b7ca5ea1b75	caught	0	bin=kissat-unsat	-
 fault/echo-not-selected	886443ae3a31535e	caught	0	bin=kissat-unsat	-
 fault/ff50-reads-ff	886443ae3a31535e	caught	0	bin=kissat-unsat	-
