@@ -660,4 +660,83 @@ theorem lineDotDL_quiet (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 
   exact congrArg (fun m' => (ok (p1.mode3 && !s1 && s2, m') : Result (Bool × NetLine)))
     (endLine_index_read { n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 } ix2 false)
 
+/-! ### With the scan running: `lineDotDL` is `lineDotD` but for the latches
+
+While the scan runs `line_latches` leaves the latches to it, so the scan's
+edges see `lineDotD`'s; once it has ended the latches settle apart
+(`lineDotDL_scanning`, with `lineDotDL_idle` the line's dots after the
+scan's first edge). -/
+
+/-- With the scan running, `line_latches` returns the side, the odd latches
+and the Bool it computes first, and leaves the side and the latches as they are. -/
+theorem line_latches_scanning_ok (net : NetSide) (odd eb ob : ceres_netlist.oam.NetOamLatches)
+    (reading : Bool) (p : NetPipeline) (ix : U8) (h : I32) (addr : U16)
+    (r : Bool) (bus : OamBus) (oam : OamArrays) (hsc : net.scan.scanning = true) :
+    ∃ b, line_latches net odd eb ob reading p ix h addr r bus oam = ok (b, net, odd) := by
+  obtain ⟨i, hi⟩ := ll1_ushr_ok addr 8#i32 (by scalar_tac) (by scalar_tac)
+  unfold line_latches
+  simp only [hi, bind_ok, hsc, ite_true]
+  exact ⟨_, rfl⟩
+
+/-- With the scan running after the dot's first edge, `line_latches` leaves
+that edge's latches (the scan's own), the second edge runs as `lineDotD`'s,
+and what `line_latches` does after it shows in the latches alone: the dot
+is `lineDotD`'s but for the latches, the index lines and the CPU's read. -/
+theorem lineDotDL_scanning (n : NetLine) (i : LineIn) (r : Bool) (hb : n.h.val ≤ 9000)
+    (hs : ∀ n1, net_edge_dma n.side n.h n.line (ysOf n).1 r = ok n1 → n1.scan.scanning = true)
+    {o m} (hd : lineDotD n i r = ok (o, m)) :
+    ∃ m', lineDotDL n i r = ok (o, m') ∧ LatchesIdx m m' := by
+  unfold lineDotD at hd
+  obtain ⟨n1, hn1, hd⟩ := bind_eq_ok hd
+  obtain ⟨e1, he1, hd⟩ := bind_eq_ok hd
+  obtain ⟨p1, hp1, hd⟩ := bind_eq_ok hd
+  obtain ⟨s1, hs1, hd⟩ := bind_eq_ok hd
+  obtain ⟨x1, hx1, hd⟩ := bind_eq_ok hd
+  obtain ⟨r1, hr1, hd⟩ := bind_eq_ok hd
+  obtain ⟨a, ha, hd⟩ := bind_eq_ok hd
+  obtain ⟨n2, hn2, hd⟩ := bind_eq_ok hd
+  obtain ⟨e2, he2, hd⟩ := bind_eq_ok hd
+  obtain ⟨p2, hp2, hd⟩ := bind_eq_ok hd
+  obtain ⟨s2, hs2', hd⟩ := bind_eq_ok hd
+  obtain ⟨x2, hx2, hd⟩ := bind_eq_ok hd
+  obtain ⟨r2, hr2, hd⟩ := bind_eq_ok hd
+  obtain ⟨b, hbb, hd⟩ := bind_eq_ok hd
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hd
+  obtain ⟨ho, hm⟩ := hd
+  subst ho hm
+  have hsc1 : n1.scan.scanning = true := hs n1 hn1
+  have hh10 : n.h.val ≤ 10000 := by omega
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  have ha10 : a.val ≤ 10000 := by omega
+  -- the first edge's `line_latches` is the scan's: the side and the odd latches stay
+  obtain ⟨b1, hq1⟩ := line_latches_scanning_ok n1 r1.2 n.side.latches n.odd n.reading
+    {p1 with xs := r1.1} n.index n.h i.2.1.1.addr r i.1.1 (arraysOf n) hsc1
+  obtain ⟨ix1, hix1⟩ := index_lines_ok n.index {p1 with xs := r1.1} n1
+  -- the second edge's `line_latches`, from the second edge's latches
+  obtain ⟨q2, hq2, hq2P⟩ := line_latches_ok n2 r2.2 n1.latches r1.2 b1 {p2 with xs := r2.1}
+    ix1 a ha10 i.2.1.2.addr r i.1.2 (arraysOf n)
+  obtain ⟨ix2, hix2⟩ := index_lines_ok ix1 {p2 with xs := r2.1} q2.2.1
+  have hq2s : q2.2.1.scan = n2.scan := by
+    have := congrArg (fun s : NetSide => s.scan) hq2P
+    exact this
+  have hq2c : q2.2.1.scanned = n2.scanned := by
+    have := congrArg (fun s : NetSide => s.scanned) hq2P
+    exact this
+  have hq2l : q2.2.1.slots = n2.slots := by
+    have := congrArg (fun s : NetSide => s.slots) hq2P
+    exact this
+  have hL : lineDotDL n i r = ok (p1.mode3 && !s1 && s2, endLine { n with side := q2.2.1, h := b, pipe := { p2 with xs := r2.1 }, odd := q2.2.2, index := ix2, reading := q2.1 }) := by
+    unfold lineDotDL
+    simp only [hn1, he1, hp1, hs1, hx1, hr1, hq1, hix1, ha, hn2, he2, hp2, hs2', hx2, hr2, hq2,
+      hix2, hbb, bind_ok]
+  refine ⟨_, hL, ?_⟩
+  apply endLine_latchesIdx
+  all_goals first
+    | rfl
+    | (simp [hq2s]; done)
+    | (simp [hq2c]; done)
+    | simp [hq2l]
+
 end ceres_core.linedot
