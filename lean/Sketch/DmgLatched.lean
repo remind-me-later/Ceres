@@ -11,7 +11,7 @@ each edge (`lineDotDL`, `Ceres/Bisim/LineLatches.lean`), the DMA off: it is
 the plain dot but for OAM's latches, the store's odd ones, the index lines
 and the CPU's read, so the line's relation carries over, but for the CPU on
 OAM at the scan's last dots (`ScanTailCpu`). `lcd_phases_latched` steps the
-LCD's phases with it (`netLcdDotL`), from `lcd_phases_first`'s steps of the
+LCD's phases with it (`netLcdDot`), from `lcd_phases_first`'s steps of the
 plain dot.
 -/
 
@@ -416,10 +416,10 @@ theorem latched_transfer (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i :
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
     (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   rw [← lineDotD_off n i (by omega)] at hn
   obtain ⟨n'', hn'', hL⟩ := lineDotDL_idle n i false (by omega) (notScanning_ended kE he hlo hhi) hn
-  refine ⟨n'', hn'', ?_⟩
+  refine ⟨n'', hn'', hL, ?_⟩
   rw [lineDotD_off n i (by omega)] at hn
   by_cases hk : k' = .scan
   · subst hk
@@ -466,7 +466,7 @@ theorem latched_first (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest
     {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
     (hh : n.h.val = -7) (hr0 : RL .scan n c) (hn : lineDot n i = ok (o, n'))
     (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   have hr0u := hr0
   simp only [RL] at hr0u
   obtain ⟨hS0, ⟨hF0, hly0⟩, -, -, -⟩ := hr0u
@@ -539,8 +539,8 @@ theorem latched_first (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest
       have hmh' : n'.h.val = -5 := by rw [hnm]; omega
       have hline' : n'.line = n.line := by rw [hnm, hml]
       have hY : n'.oamY = n.oamY := lineDot_oamY hn
-      exact ⟨m', hL, rl_scan_first hh hr0 hr hmh' hline' hY hLI h1 h2⟩
-    · exact ⟨m', hL, rl_latchesIdx hk hLI hr⟩
+      exact ⟨m', hL, hLI, rl_scan_first hh hr0 hr hmh' hline' hY hLI h1 h2⟩
+    · exact ⟨m', hL, hLI, rl_latchesIdx hk hLI hr⟩
   · exfalso
     have hs' : n.h.val = 4 * (j0.val : Int) - 1 := hs0
     omega
@@ -572,7 +572,7 @@ theorem latched_mid (kFl : ceres_core.rest.KaniScanFlags)
     {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
     (hlo : -5 ≤ n.h.val) (hhi : n.h.val ≤ 151) (hr0 : RL .scan n c)
     (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   have hb : n.h.val ≤ 9000 := by omega
   have hn' : lineDotD n i false = ok (o, n') := by
     rw [lineDotD_off n i hb]; exact hn
@@ -612,7 +612,7 @@ theorem latched_mid (kFl : ceres_core.rest.KaniScanFlags)
     rw [e2] at hf2
     exact flags_at_scanning (by omega) (by omega) hf2
   obtain ⟨ix, rd, hL⟩ := lineDotDL_scanning2 n i false hs hn'
-  exact ⟨_, hL, rl_index ix rd hr⟩
+  exact ⟨_, hL, by unfold LatchesIdx; rfl, rl_index ix rd hr⟩
 
 /-! ### The scan's last dots with OAM's latches settled -/
 
@@ -673,7 +673,7 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     (hlo : 153 ≤ n.h.val) (hhi : n.h.val ≤ 161) (hr0 : RL .scan n c)
     (hf1 : i.2.1.1.addr.val / 256 ≠ 254) (hf2 : i.2.1.2.addr.val / 256 ≠ 254)
     (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   obtain ⟨-, ⟨hfl0, hly⟩, hpa0, hst0, -⟩ := hr0
   have hfl : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧ flags_at n.side.scan hp = ok true := hfl0
   have hpa : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧
@@ -737,7 +737,8 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     rw [lineDotD_off n i (by omega)]
     exact hn
   obtain ⟨ix, hL⟩ := lineDotDL_quietAt n i (by omega) hq' hd
-  exact ⟨{ n' with index := ix, reading := false }, hL, rl_index ix false hr⟩
+  exact ⟨{ n' with index := ix, reading := false }, hL, by unfold LatchesIdx; rfl,
+    rl_index ix false hr⟩
 
 end scan_tail
 
@@ -974,7 +975,7 @@ theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.
     {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
     (hr0 : RL .scan n c) (hk : ¬ ScanTailCpu n i)
     (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   obtain ⟨hlo, hhi, hodd⟩ := rl_scan_h hr0
   by_cases h7 : n.h.val = -7
   · exact latched_first kF kFl h7 hr0 hn hr
@@ -989,7 +990,7 @@ theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.
 
 /-- The netlist's dot with the LCD's switch, OAM's latches settled (the
 DMA off): the line's dot `lineDotDL`. -/
-def netLcdDotL (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
+def netLcdDot (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
   if i.1 && n.on then do
     let (o, l) ← lineDotDL n.blocks i.2 false
     ok (o, ⟨l, true⟩)
@@ -997,11 +998,11 @@ def netLcdDotL (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
     let l ← offDot n.blocks i.2
     ok (false, ⟨l, i.1⟩)
 
-/-- `KLcd`, and the CPU on OAM at the scan's last dots (`ScanTailCpu`),
+/-- `KLcdP`, and the CPU on OAM at the scan's last dots (`ScanTailCpu`),
 whose latches ceres does not follow. -/
 -- @assumes cpu-does-not-address-oam
-def KLcdL (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
-  KLcd n c i j ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
+def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
+  KLcdP n c i j ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
 
 /-- A phase other than the scan's keeps its relation with the LCD's switch
 under other latches, index lines and CPU's read. -/
@@ -1032,10 +1033,10 @@ theorem lcd_phases_latched (kF : ceres_core.scan.KaniFirstDot)
     (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
     (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded) (kEdge : ceres_core.rest.KaniFirstEdge)
-    (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+    (hL : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
         (k' = .first → k = .off ∨ k = .first))) :
-    ∀ k, StepsInto netLcdDotL cerLcdDot RDILcd (fun o p => o = p) KLcdL (RLcd k)
+    ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   intro k n c hr i j hij
   rcases hL k n c hr i j hij with hK | ⟨o, n', p, c', hn, hc, ho, k', hk', hfs, hff⟩
@@ -1044,18 +1045,18 @@ theorem lcd_phases_latched (kF : ceres_core.scan.KaniFirstDot)
   swap
   · refine Or.inr ⟨o, n', p, c', ?_, hc, ho, k', hk'⟩
     have hb' : (i.1 && n.on) = false := by simpa using hb
-    simpa [netLcdDotL, netLcdDot, hb'] using hn
+    simpa [netLcdDot, netLcdDotP, hb'] using hn
   have hon : n.on = true := by simp at hb; exact hb.2
   have hi1 : i.1 = true := by simp at hb; exact hb.1
-  simp only [netLcdDot, hb, ↓reduceIte] at hn
+  simp only [netLcdDotP, hb, ↓reduceIte] at hn
   obtain ⟨⟨o0, l⟩, hl, hn⟩ := bind_eq_ok hn
   simp at hn
   obtain ⟨rfl, rfl⟩ := hn
   have hlift : ∀ l'', lineDotDL n.blocks i.2 false = ok (o0, l'') → RLcd k' ⟨l'', true⟩ c' →
-      ∃ o n' p c', netLcdDotL n i = ok (o, n') ∧ cerLcdDot c j = ok (p, c') ∧ o = p ∧
+      ∃ o n' p c', netLcdDot n i = ok (o, n') ∧ cerLcdDot c j = ok (p, c') ∧ o = p ∧
         ∃ k', RLcd k' n' c' := by
     intro l'' h1 h2
-    exact ⟨o0, ⟨l'', true⟩, p, c', by simp [netLcdDotL, hb, h1], hc, ho, k', h2⟩
+    exact ⟨o0, ⟨l'', true⟩, p, c', by simp [netLcdDot, hb, h1], hc, ho, k', h2⟩
   cases k with
   | off => exact absurd hr.1 (by simp [hon])
   | first =>
@@ -1069,13 +1070,48 @@ theorem lcd_phases_latched (kF : ceres_core.scan.KaniFirstDot)
     by_cases hT : ScanTailCpu n.blocks i.2
     · exact Or.inl (Or.inr ⟨hi1, hon, hT⟩)
     have hkf : k' ≠ .first := fun h => by simpa using hff h
-    obtain ⟨l'', h1, h2⟩ := latched_scan kF kFl kRest kX kS hrl hT hl (rl_of_rlcd hkf hk')
+    obtain ⟨l'', h1, -, h2⟩ := latched_scan kF kFl kRest kX kS hrl hT hl (rl_of_rlcd hkf hk')
     exact Or.inr (hlift l'' h1 (rlcd_of h2))
   | _ =>
     have hrl := hr.2
     have hkf : k' ≠ .first := fun h => by simpa using hff h
     obtain ⟨he, hlo, hhi⟩ := rl_ended (by simp) hrl
-    obtain ⟨l'', h1, h2⟩ := latched_transfer kE he hlo hhi hl (rl_of_rlcd hkf hk')
+    obtain ⟨l'', h1, -, h2⟩ := latched_transfer kE he hlo hhi hl (rl_of_rlcd hkf hk')
     exact Or.inr (hlift l'' h1 (rlcd_of h2))
 
+
+/-- Past the scan (the LCD off, HBlank, VBlank, mode 3 and its start) the
+plain dot's step is the latched dot's: the same output, and the relation the
+plain dot's line keeps, under other latches, index lines and CPU's read. -/
+theorem latched_of_plain (kE : ceres_core.rest.KaniScanEnded) {k k' : Phase}
+    (hk : k = .off ∨ k = .hblank ∨ k = .vblank ∨ k = .mode3 ∨ k = .start)
+    {n np : NetLcdLine} {c c' : CerFull} {i : LcdIn} {o : Bool}
+    (hr : RLcd k n c) (hn : netLcdDotP n i = ok (o, np)) (hr' : RLcd k' np c') :
+    ∃ nl, netLcdDot n i = ok (o, nl) ∧ RLcd k' nl c' := by
+  by_cases hb : (i.1 && n.on) = true
+  · have hon : n.on = true := by simp at hb; exact hb.2
+    have hk2 : k = .hblank ∨ k = .vblank ∨ k = .mode3 ∨ k = .start := by
+      rcases hk with rfl | h
+      · exact absurd hr.1 (by simp [hon])
+      · exact h
+    have hrl : RL k n.blocks c := by
+      rcases hk2 with rfl | rfl | rfl | rfl <;> exact hr.2
+    obtain ⟨he, hlo, hhi⟩ := rl_ended hk2 hrl
+    unfold netLcdDotP at hn
+    simp only [hb, ↓reduceIte] at hn
+    obtain ⟨⟨o1, b1⟩, hd, hn⟩ := bind_eq_ok hn
+    cases Result.ok_injective hn
+    rw [← lineDotD_off n.blocks i.2 (by omega)] at hd
+    obtain ⟨n'', hn'', hL⟩ := lineDotDL_idle n.blocks i.2 false (by omega)
+      (notScanning_ended kE he hlo hhi) hd
+    rw [lineDotD_off n.blocks i.2 (by omega)] at hd
+    refine ⟨⟨n'', true⟩, by simp [netLcdDot, hb, hn''], ?_⟩
+    by_cases hks : k' = .scan
+    · subst hks
+      exact ⟨rfl, rl_scan_start_latchesIdx (h_neg7_of_scan hlo hhi hd hr'.2) hL hr'.2⟩
+    · exact rlcd_latchesIdx hks hL hr'
+  · refine ⟨np, ?_, hr'⟩
+    have hb' : (i.1 && n.on) = false := by simpa using hb
+    have e : netLcdDot n i = netLcdDotP n i := by simp [netLcdDot, netLcdDotP, hb']
+    rw [e, hn]
 end ceres_core.sketch.dmg.line

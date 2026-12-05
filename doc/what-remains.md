@@ -68,6 +68,9 @@ Each `K` is a place the theorem says nothing. Some are real differences
   - ceres's own `CerK` cases;
   - the LCD turned off in mode 3 (`lcd-off-in-mode3`, until NetPipeline
     covers the reset rising in mode 3).
+  - the CPU on OAM at the scan's last dots (`ScanTailCpu` in `KLcd`,
+    `cpu-read-as-scan-stops`), where the netlist's latches take sprite
+    39's tile and attributes.
 
 - **OAM** (`WriteK`, `ReadK`):
   - the OAM bug: the scan's accesses and ceres's row glitches

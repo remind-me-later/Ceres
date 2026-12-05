@@ -575,7 +575,7 @@ OAM where this is claimed. -/
 def netDDot (l : NetLcdLine) (x : DIn) : Result (Bool × NetLcdLine) :=
   match x.1 with
   | none => netWDot l x.2
-  | some w => netLcdDot (netPut l w) x.2.2
+  | some w => netLcdDotP (netPut l w) x.2.2
 
 /-- The model's dot on the PPU as it sees the DMA `d`. -/
 noncomputable def cerModelD (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
@@ -681,7 +681,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
     (kStart : ceres_core.mode3.KaniMode3Start) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests) (kRuns : ceres_core.mode3.KaniRuns)
-    (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+    (hL : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     {k : Phase} {n : NetLcdLine} {c : CerFull} {x : DIn} {y : CerDIn} {w : Option OamWr}
     (hr : RLcd k n c) (hi : RDID x y) (hx : x.1 = some w) (hK : ¬ KDma n c x y) :
@@ -719,7 +719,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
     have hr' := hput (Or.inr rfl) hr
     have hb' : (netPut n w').on = false := hr'.1
     rcases hL .off _ _ hr' x.2.2 y.2.2 hlcd with hk | ⟨o, n', p, c', hn, hc, ho, hr2⟩
-    · exact absurd hk (by simp [KLcd, hb'])
+    · exact absurd hk (by simp [KLcdP, hb'])
     · have hxb : x.2.2.1 = false := by rw [hbit, hb]
       have hyb : y.2.2.1 = false := by rw [← hlcd.1, hxb]
       have hoff : lcdOn (cerPut c w').ppu = false := by rw [rlcd_on hr', hb']
@@ -749,7 +749,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inl hr, d, w', hy, hK'⟩))))) hK
       subst ho
       refine ⟨o, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
-      · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
+      · simp [netDDot, hx, netLcdDotP, hxb, hr'.1, hn]
       · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inl rfl))) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case start =>
@@ -766,7 +766,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inr hr, d, w', hy, hK'⟩))))) hK
       subst ho
       refine ⟨o, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
-      · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
+      · simp [netDDot, hx, netLcdDotP, hxb, hr'.1, hn]
       · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inr (Or.inr rfl))) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case hblank =>
@@ -777,7 +777,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
         | some v => exact rl_hblank_set hr (hadr v hx).1 (hadr v hx).2
       obtain ⟨n', c', hn, hc, k', hr2⟩ := hb_beside kE kEnd kH kHB kS x.2.2.2 d hr'.2
       refine ⟨false, ⟨n', true⟩, c', ?_, ?_, k', ?_⟩
-      · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
+      · simp [netDDot, hx, netLcdDotP, hxb, hr'.1, hn]
       · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inl rfl) hr.2]
       · cases k' <;> first | exact hr2.elim | exact ⟨rfl, hr2⟩
     case vblank =>
@@ -805,7 +805,7 @@ theorem dma_dot (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.rest
       have hv' := hvat hr' hflds.1 hflds.2
       obtain ⟨n', c', hn, hc, hr2⟩ := vb_beside kE kEnd kH kV kHB kS x.2.2.2 d hr'.2 hv'
       refine ⟨false, ⟨n', true⟩, c', ?_, ?_, .vblank, rfl, hr2⟩
-      · simp [netDDot, hx, netLcdDot, hxb, hr'.1, hn]
+      · simp [netDDot, hx, netLcdDotP, hxb, hr'.1, hn]
       · simp [cerDDot, hy, hon, hb, hm3, hc, rl_noscan (Or.inr (Or.inl rfl)) hr.2]
 
 /-! ### The netlist's dot beside a DMA with its run -/
@@ -833,8 +833,8 @@ def netLcdDotR (n : NetLcdLine) (i : LcdIn) (r : Bool) : Result (Bool × NetLcdL
     ok (false, ⟨l, i.1⟩)
 
 theorem netLcdDotR_off {n : NetLcdLine} {i : LcdIn} (r : Bool) (h : (i.1 && n.on) = false) :
-    netLcdDotR n i r = netLcdDot n i := by
-  simp [netLcdDotR, netLcdDot, h]
+    netLcdDotR n i r = netLcdDotP n i := by
+  simp [netLcdDotR, netLcdDotP, h]
 
 /-- The netlist's dot with the DMA, its run in the line's dot. -/
 def netDDotR (l : NetLcdLine) (x : DIn) : Result (Bool × NetLcdLine) :=
@@ -853,7 +853,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
     (kStart : ceres_core.mode3.KaniMode3Start) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests) (kRuns : ceres_core.mode3.KaniRuns)
-    (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+    (hL : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     {k : Phase} {n : NetLcdLine} {c : CerFull} {x : DIn} {y : CerDIn} {w : Option OamWr}
     (hr : RLcd k n c) (hi : RDID x y) (hx : x.1 = some w) (hK : ¬ KDma n c x y) :
@@ -891,7 +891,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
     have hr' := hput (Or.inr rfl) hr
     have hb' : (netPut n w').on = false := hr'.1
     rcases hL .off _ _ hr' x.2.2 y.2.2 hlcd with hk | ⟨o, n', p, c', hn, hc, ho, hr2⟩
-    · exact absurd hk (by simp [KLcd, hb'])
+    · exact absurd hk (by simp [KLcdP, hb'])
     · have hxb : x.2.2.1 = false := by rw [hbit, hb]
       have hyb : y.2.2.1 = false := by rw [← hlcd.1, hxb]
       have hoff : lcdOn (cerPut c w').ppu = false := by rw [rlcd_on hr', hb']

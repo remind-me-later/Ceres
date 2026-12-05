@@ -84,6 +84,43 @@ theorem lineDot_h {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o, n'
     simp
   · rw [endLine_of_ne he, hm]
 
+/-- The latched line's dot moves it as the plain one does. -/
+theorem lineDotDL_store_h {n : NetLine} {i : LineIn} {r : Bool} {o n'}
+    (h : lineDotDL n i r = ok (o, n')) :
+    ∃ m, n' = endLine m ∧ m.h.val = n.h.val + 2 := by
+  unfold lineDotDL at h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := ceres_core.bisim.bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  exact ⟨_, rfl, ceres_core.mode3.i32_add_val hb⟩
+
+theorem lineDotDL_h {n : NetLine} {i : LineIn} {r : Bool} {o n'}
+    (h : lineDotDL n i r = ok (o, n')) :
+    n'.h.val % 8 = (n.h.val + 2) % 8 := by
+  obtain ⟨m, rfl, hm⟩ := lineDotDL_store_h h
+  by_cases he : m.h.val = 905
+  · have : m.h = 905#i32 := IScalar.eq_of_val_eq (by simpa using he)
+    have hv : (endLine m).h = (-7)#i32 := by simp [endLine, this]
+    rw [hv, ← hm, he]
+    simp
+  · rw [endLine_of_ne he, hm]
+
 /-- What a dot with the LCD's switch leaves of the line's clock: the LCD as
 the bit has it; with the LCD on and held on, two half dots on; from the LCD
 off, the line at `h = 1`. -/
@@ -92,6 +129,30 @@ theorem netLcdDot_h {l : NetLcdLine} {i : LcdIn} {o l'} (h : netLcdDot l i = ok 
     (l.on = true → i.1 = true → l'.blocks.h.val % 8 = (l.blocks.h.val + 2) % 8) ∧
     (l.on = false → l'.blocks.h.val = 1) := by
   unfold netLcdDot at h
+  by_cases hb : (i.1 && l.on) = true
+  · rw [ite_t hb] at h
+    obtain ⟨⟨o1, n1⟩, hn, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    simp only [Bool.and_eq_true] at hb
+    exact ⟨hb.1.symm, fun _ _ => lineDotDL_h hn, fun hf => absurd hb.2 (by simp [hf])⟩
+  · rw [ite_f hb] at h
+    obtain ⟨n1, hn, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    refine ⟨rfl, fun h1 h2 => absurd (by simp [h1, h2]) hb, fun _ => ?_⟩
+    unfold offDot at hn
+    obtain ⟨⟨s, p⟩, -, hn⟩ := bind_eq_ok hn
+    have hn' := Result.ok_injective hn
+    rw [← hn']
+    rfl
+
+/-- What a plain dot with the LCD's switch leaves of the line's clock: the LCD as
+the bit has it; with the LCD on and held on, two half dots on; from the LCD
+off, the line at `h = 1`. -/
+theorem netLcdDotP_h {l : NetLcdLine} {i : LcdIn} {o l'} (h : netLcdDotP l i = ok (o, l')) :
+    l'.on = i.1 ∧
+    (l.on = true → i.1 = true → l'.blocks.h.val % 8 = (l.blocks.h.val + 2) % 8) ∧
+    (l.on = false → l'.blocks.h.val = 1) := by
+  unfold netLcdDotP at h
   by_cases hb : (i.1 && l.on) = true
   · rw [ite_t hb] at h
     obtain ⟨⟨o1, n1⟩, hn, h⟩ := bind_eq_ok h
@@ -145,7 +206,7 @@ theorem netDDot_h {l : NetLcdLine} {x : DIn} {o l'} (h : netDDot l x = ok (o, l'
   | none => rw [hx] at h; exact netWDot_h h
   | some w =>
     rw [hx] at h
-    have hw := netLcdDot_h h
+    have hw := netLcdDotP_h h
     have hf : (netPut l w).on = l.on ∧ (netPut l w).blocks.h = l.blocks.h := by
       cases w with
       | none => exact ⟨rfl, rfl⟩
@@ -207,7 +268,7 @@ theorem netLcdDotR_h {l : NetLcdLine} {i : LcdIn} {r : Bool} {o l'}
     simp only [Bool.and_eq_true] at hb
     exact ⟨hb.1.symm, fun _ _ => lineDotD_h hn, fun hf => absurd hb.2 (by simp [hf])⟩
   · rw [netLcdDotR_off r (by simpa using hb)] at h
-    exact netLcdDot_h h
+    exact netLcdDotP_h h
 
 /-- `netDDot_h` with the DMA's run. -/
 theorem netDDotR_h {l : NetLcdLine} {x : DIn} {o l'} (h : netDDotR l x = ok (o, l')) :
@@ -324,7 +385,7 @@ def DmaStep : Prop :=
 
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
 with the M-cycle's known differences. -/
-theorem m_steps
+theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
     (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) :
     Steps netM cerM RMc (List.Forall₂ (fun o p => o = p)) KM RM := by
@@ -368,10 +429,17 @@ theorem m_steps
             by_contra h
             exact hK (Or.inl h)
           have hi' : RDID (some none, i.2) i' := ⟨Or.inl (by simp [he]), by simp, hi.2.2⟩
-          obtain ⟨o, n', d', hn, hc, hr2⟩ := (hD k' n d (some none, i.2) i' none hr' hi' rfl hK).1
-          have hnet : netDDotR n i = netDDot n (some none, i.2) := by
-            simp [netDDotR, netDDot, hx, netWDot, hw0, netPut]
-          exact Or.inr ⟨o, n', o, d', hnet ▸ hn, hc, rfl, hr2⟩
+          obtain ⟨o, n', d', hn, hc, k2, hr2⟩ := (hD k' n d (some none, i.2) i' none hr' hi' rfl hK).1
+          have hnp : netLcdDotP n i.2.2 = ok (o, n') := by simpa [netDDot, netPut] using hn
+          have hk' : k' = .off ∨ k' = .hblank ∨ k' = .vblank ∨ k' = .mode3 ∨ k' = .start := by
+            cases k' with
+            | scan => exact absurd (Or.inr (Or.inr (Or.inr (Or.inl hr')))) hK
+            | first => exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hr'))))) hK
+            | _ => simp
+          obtain ⟨nl, hnl, hrl⟩ := latched_of_plain kE hk' hr' hnp hr2
+          have hnet : netDDotR n i = netLcdDot n i.2.2 := by
+            simp [netDDotR, hx, netWDot, hw0]
+          exact Or.inr ⟨o, nl, o, d', hnet ▸ hnl, hc, rfl, k2, hrl⟩
         have hy : i'.1 = none := hseen
         rcases hP k' n d hr' i.2 i'.2 hi.2.2 with hK | ⟨o, n', p, d', hn, hc, ho, hr2⟩
         · refine Or.inl (Or.inr ⟨hx, ?_⟩)

@@ -113,7 +113,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps)
+    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
     (hLocks : ∀ n c, RS n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccS (lineN a) (lineC b))
@@ -161,7 +161,10 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
             KS KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
-  have hP := s_steps (oam_phases hL kW kani kR kE kEnd kH kEdge)
+  have hLL := lcd_phases_latched kFD kF kRest kX kS kE kEdge
+    (lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
+      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
+  have hP := s_steps (oam_phases hLL hL kW kani kR kE kEnd kH kEdge)
     (fun _ _ _ _ _ _ hr hi hx hK =>
       ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
         dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)

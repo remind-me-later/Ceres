@@ -495,13 +495,13 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   on those two lines, `hPhase` discharged.
 - `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
   dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
-  holds whether its LCD is on (`NetLcdLine`), its dot the line's or, the
-  bit clear, the dot under the reset (`offDot`); ceres's is the line's,
+  holds whether its LCD is on (`NetLcdLine`), its plain dot (`netLcdDotP`)
+  the line's or, the bit clear, the dot under the reset (`offDot`); ceres's is the line's,
   or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
   The LCD off's relation (`RLcd .off`: the netlist's scan's side as line 0
   starts, its pipeline as the reset holds it, LY 0, the line held at
   `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X
-  and Y as in the scan), and the known differences (`KLcd`: the line's, the
+  and Y as in the scan), and the known differences (`KLcdP`: the line's, the
   LCD turned off in mode 3, `lcd-off-in-mode3`). Line 0 after the LCD is
   turned on (`RLcd .first`: the netlist's line from `h = 1`, its reset a
   dot behind ceres's write, beside ceres's line 0 states) to its dot 83;
@@ -513,6 +513,18 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   switch: `line_phases` with the LCD on, the LCD turned off from the scan,
   HBlank, VBlank and line 0 and held off, and turned on into line 0 and its
   mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
+- `Sketch/DmgLatched.lean`: the LCD's dot with OAM's latches as the
+  netlist settles them after each edge (`netLcdDot`, on `lineDotDL`), the
+  dot the layers above step with. It is the plain dot but for the latches,
+  the store's odd ones, the index lines and the CPU's read, which the
+  line's relation reads only at the scan's first dot (`rl_latchesIdx`,
+  `rl_scan_first`). `lcd_phases_latched` steps the LCD's phases with it
+  from `lcd_phases_first`'s steps of the plain dot: the scan dot by dot
+  (`latched_first`, `latched_mid`, `latched_tail`), line 0's first line
+  (`latched_first_line`) and the rest, the scan ended (`latched_transfer`).
+  Its known differences (`KLcd`) add the CPU on OAM at the scan's last
+  dots (`ScanTailCpu`, `cpu-read-as-scan-stops`). Past the scan the plain
+  dot's step is the latched one's (`latched_of_plain`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
   compared there (`mapping-oam-write`): the write is part of the dot that
   starts at the netlist's E, on both sides. Ceres's is its own, at the
@@ -521,7 +533,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   E and F the dot's edges (`lineFrees`, `netFrees`), G the next dot's
   first, where XYMU falls if the dot ends mode 3, and is taken at the
   dot's start (`netWDot`). `oam_phases` is the line's `hPhase` with the
-  writes, on `lcd_phases`: where writes land (the LCD off, line 0 before
+  writes, on `lcd_phases_latched` (and `lcd_phases`, the plain dot's,
+  whose free bits the latched dot keeps past the scan,
+  `plain_of_latched`): where writes land (the LCD off, line 0 before
   its OAM lock, HBlank, VBlank) ceres's lock is off (`hblank_unlocked`,
   `vblank_unlocked`, `off_unlocked`, `first_unlocked`, from the locks as
   the state has them, `frame_locks`, `write_lock`) and OAM is free as the
@@ -542,6 +556,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`;
   ceres's dot in a visible line's scan is the scan's model's beside it,
   `cerScanBeside`, as `cerFullDot` takes it there, `rl_noscan` elsewhere).
+  The dot with the DMA on is the plain one (`netLcdDotP`): OAM's latches
+  beside a running DMA are not settled yet.
   In HBlank, VBlank, mode 3 and with the LCD off, where no dot of the
   line reads OAM, the PPU's dot beside any DMA it sees leaves the line's
   relation (`hb_beside`, on `hblank_beside`, whose phase is HBlank's with

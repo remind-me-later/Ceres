@@ -375,6 +375,66 @@ theorem lineFrees_of_lineDot {n : NetLine} {i : LineIn} {r} (h : lineDot n i = o
     split <;> rfl
 
 
+/-- `lineFrees_of_lineDot` of the dot with OAM's latches settled, the scan
+not running: the free bits read the scan and mode 3's latch, which the
+latches leave. -/
+theorem lineFrees_of_lineDotDL {n : NetLine} {i : LineIn} {r} (hb : n.h.val ≤ 9000)
+    (hs : NotScanning n) (h : lineDotDL n i false = ok r) :
+    ∃ n1 e1 p1 f2, ppu.display.objects.relation.net_edge n.side n.h n.line (ysOf n).1 = ok n1 ∧
+      ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 ∧
+      ceres_netlist.render_edge.NetPipeline.edge n.pipe e1 = ok p1 ∧
+      lineFrees n i = ok (oamFree n1.scan p1, f2) ∧ f2 = oamFree r.2.side.scan r.2.pipe := by
+  obtain ⟨hs0, hs2⟩ := hs
+  have hh10 : n.h.val ≤ 10000 := by omega
+  unfold lineDotDL at h
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨s1, -, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨q1, hq1, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨q2, hq2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  have hd1 := hs2 n.side.latches false n1 hn1
+  have hn1c : n1.scan.ceno = false := ended_ceno hd1.1
+  obtain ⟨q1', hq1', hq1P⟩ := line_latches_ok n1 r1.2 n.side.latches n.odd n.reading
+    { p1 with xs := r1.1 } n.index n.h hh10 i.2.1.1.addr false i.1.1 (arraysOf n)
+  rw [hq1] at hq1'
+  cases Result.ok_injective hq1'
+  have hn2e : ppu.display.objects.relation.net_edge_dma { n1 with latches := q1.2.1.latches } a
+      n.line (ysOf n).2 false = ok n2 := by rw [← hq1P]; exact hn2
+  have hn2c : n2.scan.ceno = false := ended_ceno (hd1.2 a _ n2 ha hn2e)
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  have hq1s : q1.2.1.scan = n1.scan := by rw [hq1P]
+  obtain ⟨D, hD, hDs, -, -⟩ := net_edge_dma_latch (S := q1.2.1) (S' := n1) (y := (ysOf n).2)
+    (r := false) (by omega) (by rw [hq1s]; exact hn1c) hq1s.symm (by rw [hq1P]) (by rw [hq1P])
+    hn2 hn2c
+  rw [net_edge_dma_off _ _ _ _ (by omega)] at hn1 hD
+  rw [store_edge_dma_off _ _ _ _ _ _ (by omega)] at hr1
+  obtain ⟨q2', hq2', hq2P⟩ := line_latches_ok n2 _ _ _ _ _ _ a (by omega) i.2.1.2.addr false
+    i.1.2 (arraysOf n)
+  rw [hq2] at hq2'
+  cases Result.ok_injective hq2'
+  refine ⟨n1, e1, p1, oamFree n2.scan p2, hn1, he1, hp1, ?_, ?_⟩
+  · unfold lineFrees
+    simp only [hn1, he1, hp1, hx1, hr1, ha, hD, hDs, he2, hp2, bind_ok]
+  · rw [← Result.ok_injective h]
+    have hq2s : q2.2.1.scan = n2.scan := by rw [hq2P]
+    unfold endLine
+    split <;> simp [oamFree, hq2s]
+
 /-- An ended scan is not scanning (BESU low). -/
 theorem ended_not_scanning {s : ceres_netlist.oam_scan.NetScan} (h : ppu.display.objects.relation.scan_ended s = ok true) :
     s.scanning = false := by
@@ -758,15 +818,52 @@ theorem drawn_ok (p : ppu.display.Pace) : ∃ b, ppu.display.background.relation
   unfold ppu.display.background.relation.drawn
   split <;> simp
 
-/-- The LCD's line's dot, the LCD on and its bit set, is the line's. -/
+/-- The LCD's plain line's dot, the LCD on and its bit set, is the line's. -/
 theorem netLcdDot_on {l : NetLcdLine} {i : LcdIn} {o l'} (hb : (i.1 && l.on) = true)
-    (h : netLcdDot l i = ok (o, l')) : lineDot l.blocks i.2 = ok (o, l'.blocks) ∧ l'.on = true := by
-  unfold netLcdDot at h
+    (h : netLcdDotP l i = ok (o, l')) : lineDot l.blocks i.2 = ok (o, l'.blocks) ∧ l'.on = true := by
+  unfold netLcdDotP at h
   simp only [hb, ↓reduceIte] at h
   obtain ⟨⟨o1, b1⟩, hd, h⟩ := bind_eq_ok h
   cases Result.ok_injective h
   exact ⟨hd, rfl⟩
 
+
+/-- The plain dot's step, out of the latched one's known differences. -/
+theorem plain_of_steps {k : Phase} {l : NetLcdLine} {c : CerFull} {i : LcdIn} {j : CerLcdIn}
+    (hLP : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c))
+    (hr : RLcd k l c) (hij : RDILcd i j) (hK : ¬ KLcd l c i j) :
+    ∃ o' lp p c', netLcdDotP l i = ok (o', lp) ∧ cerLcdDot c j = ok (p, c') ∧ o' = p ∧
+      ∃ k', RLcd k' lp c' := by
+  rcases hLP k l c hr i j hij with h | h
+  · exact absurd (Or.inl h) hK
+  · exact h
+
+/-- Where the line's scan has ended (HBlank, VBlank, mode 3 and its start),
+the LCD's dot with OAM's latches settled is the plain one's but for the
+latches, the index lines and the CPU's read: the plain dot's line dot, and
+its output. -/
+theorem plain_of_latched (kE : ceres_core.rest.KaniScanEnded) {k : Phase}
+    (hk : k = .hblank ∨ k = .vblank ∨ k = .mode3 ∨ k = .start)
+    {l : NetLcdLine} {c : CerFull} {i : LcdIn} {o o' lp l'} (hr : RLcd k l c)
+    (hb : (i.1 && l.on) = true) (hp : netLcdDotP l i = ok (o', lp))
+    (hn : netLcdDot l i = ok (o, l')) :
+    lineDot l.blocks i.2 = ok (o, lp.blocks) ∧ LatchesIdx lp.blocks l'.blocks := by
+  obtain ⟨hd, -⟩ := netLcdDot_on hb hp
+  have hrl : RL k l.blocks c := by
+    rcases hk with rfl | rfl | rfl | rfl <;> exact hr.2
+  obtain ⟨he, hlo, hhi⟩ := rl_ended hk hrl
+  rw [← lineDotD_off l.blocks i.2 (by omega)] at hd
+  obtain ⟨n'', hn'', hL⟩ := lineDotDL_idle l.blocks i.2 false (by omega)
+    (notScanning_ended kE he hlo hhi) hd
+  unfold netLcdDot at hn
+  simp only [hb, ↓reduceIte] at hn
+  obtain ⟨⟨o1, b1⟩, hd1, hn⟩ := bind_eq_ok hn
+  cases Result.ok_injective hn
+  rw [hd1] at hn''
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hn'')
+  rw [lineDotD_off l.blocks i.2 (by omega)] at hd
+  exact ⟨hd, hL⟩
 
 /-- The model compared with the DMG-B's, equal. -/
 theorem model_eq_dmg {m : Model} (h : Model.Insts.CoreCmpPartialEqModel.eq m .DmgB = ok true) :
@@ -869,8 +966,10 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
     {l : NetLcdLine} {c : CerFull} {x : OamWr} {i : LcdIn} {j : CerLcdIn} {o l' p c'}
     (hr : RLcd .mode3 l c) (hb1 : c.ppu.pace.state ≠ .HBlankStart)
     (hb2 : c.loop.pace.state ≠ .HBlankStart) (hodd : ¬ CerOdd c.ppu) (hon : i.1 = l.on)
-    (hK1 : ¬ KLcd l c i j) (hn : netLcdDot l i = ok (o, l')) (hc : cerLcdDot c j = ok (p, c')) :
+    (hK1 : ¬ KLcd l c i j) {o' lp} (hp : netLcdDotP l i = ok (o', lp))
+    (hn : netLcdDot l i = ok (o, l')) (hc : cerLcdDot c j = ok (p, c')) :
     netWDot l (some x, i) = ok (o, l') ∧ cerWDot c (some x, j) = ok (p, c') := by
+  have hr0 := hr
   obtain ⟨hon', hrel, hidle, hm3⟩ := hr
   have hlock := mode3_locked hm3 hb1
   have hm := in_frame_model (m3_in_frame hm3)
@@ -884,9 +983,9 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
   have hwr := write_blocked (addr := x.1) (v := x.2) hm hlock hrow
   have hi1 : i.1 = true := by rw [hon, hon']
   have hb : (i.1 && l.on) = true := by rw [hi1, hon']; rfl
-  obtain ⟨hld, -⟩ := netLcdDot_on hb hn
+  obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inr (Or.inl rfl))) hr0 hb hp hn
   have hnf : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks i.2) (inC c j.2) :=
-    fun h => hK1 (Or.inl ⟨hi1, hon', Or.inr (Or.inl h)⟩)
+    fun h => hK1 (Or.inl (Or.inl ⟨hi1, hon', Or.inr (Or.inl h)⟩))
   have hnd : ppu.display.background.relation.drawn c.loop.pace = ok false := by
     obtain ⟨b, hbd⟩ := drawn_ok c.loop.pace
     cases b
@@ -920,6 +1019,8 @@ the rest the line leaves out (`WriteK`). -/
 -- @assumes pipeline-first-line
 theorem oam_phases
     (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c))
+    (hLP : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     (kW : KaniWriteKeeps) (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
@@ -969,14 +1070,16 @@ theorem oam_phases
       obtain ⟨-, hrs⟩ := hr
       exact absurd (by omega) (start_not_E hrs)
     | mode3 =>
-      obtain ⟨h1, h2⟩ := held_step (x := x) kani kR kE hr hb1 hb2 hodd hon hK1 hn hc
+      obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
+      obtain ⟨h1, h2⟩ := held_step (x := x) kani kR kE hr hb1 hb2 hodd hon hK1 hp hn hc
       exact ⟨o, l', p, c', h1, h2, ho, hr'⟩
     | hblank =>
       have hr0 := hr
       obtain ⟨hon', hrest, ⟨he, hodd', hlo', hhi'⟩, ⟨-, hat, -⟩⟩ := hr0
       simp only [idleOf] at hrest he hodd' hlo' hhi'
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
-      obtain ⟨hld, -⟩ := netLcdDot_on hb hn
+      obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
+      obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inl rfl) hr hb hp hn
       obtain ⟨f2, hf⟩ := idle_first_free kE kEnd kH he hodd' (Or.inl hlo') hhi' hrest hld
       exact plain_step kW hL (Or.inr (Or.inr (Or.inl rfl))) hr hij
         (frame_model (hblank_at_frame hat)) (hblank_unlocked hr.2) hodd hlo hhi
@@ -988,7 +1091,8 @@ theorem oam_phases
       obtain ⟨he, hodd', hhi', -⟩ := hvi'
       simp only [idleOf] at hrest he hodd' hhi'
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
-      obtain ⟨hld, -⟩ := netLcdDot_on hb hn
+      obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
+      obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inl rfl)) hr hb hp hn
       obtain ⟨f2, hf⟩ := idle_first_free kE kEnd kH he hodd' (hvi.ended_at) hhi' hrest hld
       have hm : c.ppu.core.model = .DmgB := by
         rcases hat with hat | ⟨-, -, hat⟩
@@ -1076,7 +1180,7 @@ theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
     (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps)
+    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDIW (dotsN a) (dotsC b))
@@ -1105,6 +1209,10 @@ theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
             busN busC joyN joyC KW KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
     (oam_phases
+      (lcd_phases_latched kFD kF kRest kX kS kE kEdge
+        (lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL
+          kRD kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide
+          hFirstStart))
       (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB
         kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
       kW kani kR kE kEnd kH kEdge)
