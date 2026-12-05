@@ -198,6 +198,15 @@ struct Found {
     tall_changes: u64,
     /// What differed, at which `h`, how often, and where first.
     misses: BTreeMap<(&'static str, i32), (u64, String)>,
+    /// At the lines' ends (after the edge `904`, as the next scan starts):
+    /// the ends seen, and how often, and where first, the line's OAM
+    /// latches are not the chip's, or either's Y latches not alike. Reported,
+    /// not checked: the line's pipeline reads no OAM (`fetch_read`), where
+    /// mode 3's object fetches latch on the chip.
+    ends: u64,
+    ends_unlike: BTreeMap<[&'static str; 2], (u64, String)>,
+    /// The ends without a DMA within the line, and with one.
+    ends_by: [u64; 2],
 }
 
 impl Found {
@@ -224,6 +233,57 @@ impl Found {
                 !ly_held || l.line.ly == chip.lcd.ly || h == LINE_START,
             ),
         ];
+        if h == LINE_END - 1 {
+            self.ends += 1;
+            let ends = [
+                (
+                    "the Y latches, the line's and the chip's",
+                    (l.side.latches.first, l.side.latches.second)
+                        == (oam.first_even, oam.second_even),
+                ),
+                (
+                    "the odd latches, the line's and the chip's",
+                    (l.odd.first, l.odd.second) == (oam.first_odd, oam.second_odd),
+                ),
+                (
+                    "the chip's Y latches alike",
+                    oam.first_even == oam.second_even,
+                ),
+                (
+                    "the line's Y latches alike",
+                    l.side.latches.first == l.side.latches.second,
+                ),
+            ];
+            let dma = self.last_dma != 0 && run.edge - self.last_dma < EDGES_PER_LINE;
+            self.ends_by[usize::from(dma)] += 1;
+            for (what, _) in ends.into_iter().filter(|c| !c.1) {
+                let what = [
+                    what,
+                    if dma {
+                        "a DMA within the line"
+                    } else {
+                        "no DMA within the line"
+                    },
+                ];
+                let seen = self.ends_unlike.entry(what).or_insert_with(|| {
+                    let first = std::format!(
+                        "edge {} ly {}: line ({}, {}) odd ({}, {}), chip ({}, {}) odd ({}, {})",
+                        run.edge,
+                        l.line.ly,
+                        l.side.latches.first,
+                        l.side.latches.second,
+                        l.odd.first,
+                        l.odd.second,
+                        oam.first_even,
+                        oam.second_even,
+                        oam.first_odd,
+                        oam.second_odd,
+                    );
+                    (0, first)
+                });
+                seen.0 += 1;
+            }
+        }
         for (what, _) in compared.into_iter().filter(|c| !c.1) {
             let seen = self.misses.entry((what, h)).or_insert_with(|| {
                 let first = std::format!(
@@ -413,6 +473,25 @@ fn net_line_is_the_chips() {
                 .or_insert_with(|| (0, std::format!("{name}: {first}")));
             seen.0 += n;
         }
+        all.ends += found.ends;
+        for (sum, n) in all.ends_by.iter_mut().zip(found.ends_by) {
+            *sum += n;
+        }
+        for (key, (n, first)) in found.ends_unlike {
+            let seen = all
+                .ends_unlike
+                .entry(key)
+                .or_insert_with(|| (0, std::format!("{name}: {first}")));
+            seen.0 += n;
+        }
+    }
+    std::eprintln!(
+        "{} lines' ends followed, without a DMA within the line and with one {:?}",
+        all.ends,
+        all.ends_by
+    );
+    for (&[what, when], &(n, ref first)) in &all.ends_unlike {
+        std::eprintln!("at a line's end, not {what} ({when}): {n} times, first {first}");
     }
     std::eprintln!(
         "{count} ROMs: {} edges, {} lines, {} frames' starts, {} starts from the reset, {} at a line, {} object sizes between scans, edges beside the DMA (mode 3, VBlank, else) {:?}, {} scans within a line of one, stops {:?}",
