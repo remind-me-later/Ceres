@@ -131,6 +131,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   start (`GLead`) or a window's anchor (`AnchorG`, `GWin`) with the
   ghosts alike on the sprites read; at the scan's end they are alike on
   all 40 (`GEnd`).
+- `Ceres/Bisim/StartDma.lean`: mode 3's start after the scan beside an
+  OAM DMA (`StartMapD`, `mapping-mode3-start-dma`, open until measured):
+  the store and ceres's objects joined through the two ghosts, alike on
+  all 40 sprites at the scan's end (`gEnd_starting`), not through OAM's X.
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and
@@ -296,7 +300,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   read to the last but one. The scan's end (`KaniScanTail`, `tail_dot`):
   its last read and the tail's four dots lead to mode 3's start, where
   ceres's line is as mode 3's first dot takes it (`mode3_start_inv`,
-  `CerStartInv`). What the line holds ready for mode 3 the scan keeps
+  `CerStartInv`). Beside an OAM DMA the PPU sees, the same dots, each
+  part seeing it and putting back what the PPU held (`scan_dot_at_dma`,
+  `tail_dot_at_dma`). What the line holds ready for mode 3 the scan keeps
   (`line_ready`); the scan's first two dots are HBlank's glue's. At each
   dot that reads, the model reads OAM's Y of the search's sprite as OAM held
   it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`), and
@@ -545,6 +551,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   after the LCD is turned on; in mode 3 beside a DMA from VRAM, whose
   fetches write OAM (`KDotD`); at line 153's end; beside a CPU's write to
   OAM or the LCD's switch.
+- `Sketch/DmgScanDma.lean`: the scan beside an OAM DMA, on the line. So
+  far ceres's ghost step in the claims as the glue's
+  (`ghost_dot_eq_read`).
 - `Sketch/DmgMcycle.lean`: the line over whole M-cycles (`netM`, `cerM`):
   four dots from E, the CPU's OAM write in the first, the LCD's switch in
   the last, an OAM DMA beside any of them. `m_steps`: the relation holds,

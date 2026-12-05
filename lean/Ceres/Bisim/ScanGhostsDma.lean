@@ -433,6 +433,37 @@ theorem gLead_leadWD {line oamX k ys rs c q gc} (hk : k ≤ 6) (hg : GLead line 
   exact ⟨count, ns, held, n0, c0, hc, hl, hn, hce,
     by rw [leadNetD_chain line n0 ys rs k hk]; exact gChain_net hq, hC⟩
 
+/-- At the line's end (`-8`) the store does not depend on the DMA's run:
+no A edge, and the latches' terms start at `-3`. -/
+theorem store_at_dma_m8_run (n : NetSide) (o : NetOamLatches) (xs : Std.Array U8 10#usize)
+    (gx : Std.Array U8 40#usize) (r r' : Bool) :
+    store_at_dma n o xs gx (-8)#i32 r = store_at_dma n o xs gx (-8)#i32 r' := by
+  unfold store_at_dma; simp (config := {decide := true}) [store_at_dma_loop]
+
+theorem storeAtD_m8_run {gx : Std.Array U8 40#usize} {r r' : Bool} {s : NetSide × I32}
+    {p : NetPipeline} {o : NetOamLatches} (hs : s.2.val = -7) (h : StoreAtD gx r s p o) :
+    StoreAtD gx r' s p o := by
+  obtain ⟨hp, hv, hst⟩ := h
+  have hp8 : hp = (-8)#i32 := IScalar.eq_of_val_eq (hv.trans (by rw [hs]; rfl))
+  subst hp8
+  refine ⟨(-8)#i32, hv, ?_⟩
+  rw [← store_at_dma_m8_run s.1 o p.xs gx r r']
+  exact hst
+
+/-- After no dots, the lead-in's first run is any. -/
+theorem gLead_zero_run {line oamX ys rs c q gc} (r : Bool)
+    (h : GLead line oamX 0 ys rs c q gc) : GLead line oamX 0 ys (r, rs.2) c q gc := by
+  obtain ⟨count, ns, held, n0, c0, o0, xs0, hc, hl, hn, hce, hC, hS, hq, hgc⟩ := h
+  have hcd : leadCerD line c0 ys (r, rs.2) 0 = leadCerD line c0 ys rs 0 := rfl
+  have hsf : leadSoFar ys (r, rs.2) 0 = leadSoFar ys rs 0 := rfl
+  have hgc' : leadGC oamX (rep o0) (r, rs.2) 0 = leadGC oamX (rep o0) rs 0 := rfl
+  refine ⟨count, ns, held, n0, c0, o0, xs0, hc, hl, hn, hce, ?_, ?_, ?_, ?_⟩
+  · rw [hcd]; exact hC
+  · rw [store_at_dma_m8_run n0 o0 xs0 (rep o0) rs.1 r] at hS
+    exact hS
+  · rw [hsf]; exact hq
+  · rw [hgc']; exact hgc
+
 /-- A window's anchor with both ghosts: the store at its edge before, the
 ghosts alike on the sprites read, and the pair related as `AnchorD` has
 it (up to 39). -/
@@ -1085,12 +1116,12 @@ theorem glead_last (kLead : KaniScanLeadInDma) (kStep : KaniScanStepDma) (kL : K
   rw [cerGD_eq hc, hrd]
   simp only [hread, hhid, ↓reduceIte, hr3, bind_ok]
 
-/-- The inputs the scan with both ghosts leaves out: `ScanDotKD`'s, and a
-first dot whose run is not the one the store's ghost started with. -/
-def KG (line : Line) (oamX : Std.Array U8 40#usize) (s : NetG) (t : CerG)
+/-- The inputs the scan with both ghosts leaves out: `ScanDotKD`'s (a first
+dot whose run is not the one the store started with is not among them: at
+the line's end the store takes any run, `storeAtD_m8_run`). -/
+def KG (line : Line) (_ : Std.Array U8 40#usize) (s : NetG) (t : CerG)
     (_ : ScanInD × (Free × Free)) (j : ScanInD) : Prop :=
-  ScanDotKD line s.1.1.1 t.1 j j ∨
-    ∃ ys rs, s.1.1.1.2.val = -7 ∧ GLead line oamX 0 ys rs t.1.1 (trk s) t.2 ∧ j.2.2.1 ≠ rs.1
+  ScanDotKD line s.1.1.1 t.1 j j
 
 /-- The scan's dot beside the DMA with the store and both ghosts as a
 block: from the pairs `GRel` relates, a dot leaves them related, or, at
@@ -1123,17 +1154,23 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
         · obtain ⟨s', t', hL, hc, hg'⟩ :=
             glead_step kLead k kRest kX kS hst hly hfl hpa hk6 hh hl hsa i hf h0 f
           exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
-        · simp only [Classical.not_imp] at h0
-          obtain ⟨rfl, hne⟩ := h0
-          exact Or.inl (Or.inr ⟨ys, rs, by simpa using hh, hl, hne⟩)
-      · exact Or.inl (Or.inl (Or.inl ⟨kk, ys, rs, hk, hh,
-          gLead_leadWD hk hl, by simpa [hk6] using hf⟩))
+        · -- The first dot's run, not the store's: at `-8` the store takes any.
+          simp only [Classical.not_imp] at h0
+          obtain ⟨rfl, -⟩ := h0
+          have hh7 : s.1.1.1.2.val = -7 := by simpa using hh
+          obtain ⟨s', t', hL, hc, hg'⟩ :=
+            glead_step (rs := (i.2.2.1, rs.2)) kLead k kRest kX kS hst hly hfl hpa hk6 hh
+              (gLead_zero_run _ hl) (storeAtD_m8_run hh7 hsa) i (by simpa [leadFitsD] using hf)
+              (fun _ => rfl) f
+          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+      · exact Or.inl (Or.inl ⟨kk, ys, rs, hk, hh,
+          gLead_leadWD hk hl, by simpa [hk6] using hf⟩)
     · by_cases hf : i.1 = ys.y2 ∧ i.2.2.2 = rs.2.1
       · obtain ⟨s', t', hL, hc, hg'⟩ :=
           glead_last kLead kStep kL k kRest kX kS hst hly hfl hpa (by simpa using hh) hl hsa i
             hf.1 hf.2 f
         exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
-      · exact Or.inl (Or.inl (Or.inl ⟨6, ys, rs, hk, hh, gLead_leadWD hk hl, by simpa using hf⟩))
+      · exact Or.inl (Or.inl ⟨6, ys, rs, hk, hh, gLead_leadWD hk hl, by simpa using hf⟩)
   · by_cases hf : i.1 = y ∧ i.2.1 = y ∧ i.2.2.1 = lo
     · obtain ⟨i1, i2, i3, i4⟩ := i
       simp only at hf
@@ -1142,7 +1179,7 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
         gmid1_step kStep kTail k kRest kX kS ⟨hst, hly, hfl, hpa, Or.inr (Or.inl ⟨jj, _, _, hh,
           hw, hsa⟩)⟩ hh hw hsa i4 f
       exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
-    · exact Or.inl (Or.inl (Or.inr (Or.inl ⟨jj, _, _, hh, gWin_mid1 hw, hf⟩)))
+    · exact Or.inl (Or.inr (Or.inl ⟨jj, _, _, hh, gWin_mid1 hw, hf⟩))
   · by_cases hf : i.1 = y ∧ (38 ≤ jj.val → i.2.1 = tailY t.1.1 y lo) ∧
         (lo = i.2.2.1 ∨ jj.val % 2 = 1) ∧ i.2.2.2 = lo
     · obtain ⟨i1, i2, i3, i4⟩ := i
@@ -1172,7 +1209,7 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
             gmid3_40_end kStep kTail kT k kRest kX kS hst hly hfl hpa (by simpa using hh) hw hsa i2
               (hf2 (by simp)) f
           exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inr he⟩
-    · exact Or.inl (Or.inl (Or.inr (Or.inr ⟨jj, y, lo, hh, gWin_mid3 hw, hf⟩)))
+    · exact Or.inl (Or.inr (Or.inr ⟨jj, y, lo, hh, gWin_mid3 hw, hf⟩))
 
 /-- The scan's start with both ghosts: from the line's end, both sides'
 latches the same, the store at `-8` with the ghost all the X OAM's first

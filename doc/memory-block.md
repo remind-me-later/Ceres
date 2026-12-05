@@ -176,13 +176,17 @@ Instead:
          (`Ceres/Bisim/Ghosts.lean`, `ghosts_alike_iff`). Lean carries
          both ghosts through the scan's dots with the store
          (`Ceres/Bisim/ScanGhostsDma.lean`, `scan_ghost_steps_dma`): at
-         the scan's end they are alike on all 40 sprites (`GEnd`). Left:
-         `StartMap` beside the DMA taking the store's ghost for OAM's X,
-         and ceres's ghost (`cerGD`, the model's) tied to the glue's
-         (`ghost_dot`, which reads `c.read`; `related_dma_read` gives it
-         at the windows' reads);
-       - ceres's dot in the scan beside the DMA `d` (the glue's claims
-         already take any);
+         the scan's end they are alike on all 40 sprites (`GEnd`); the
+         first dot takes any run, the store at the line's end taking any
+         (`storeAtD_m8_run`). `StartMap` beside the DMA is stated on the
+         two ghosts (`Ceres/Bisim/StartDma.lean`, `StartMapD`, taken as
+         `mapping-mode3-start-dma`, open until measured). Ceres's ghost
+         step in the claims (`ceres_ghost_read`) is the glue's
+         (`ghost_dot_eq_read`), and the PPU's scan dot beside any DMA
+         `d` it sees is the glue's claims' (`scan_dot_at_dma`,
+         `tail_dot_at_dma`, `Ceres/Bisim/ScanGlue.lean`). Left: the scan's
+         phase beside the DMA on the line, from these, then the scan out
+         of `KDma`;
        - tying the two. What the machine sets the PPU to see is modelled
          (`Sketch/DmgDmaWired.lean`'s `seenOf`, from the fields ceres's
          DMA M-cycle now shows, `CeresOut`: its phase, source and modulo

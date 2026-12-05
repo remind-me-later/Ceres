@@ -440,4 +440,95 @@ theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = 
   rw [(loop_of_sleep hl).2.2]
   exact hc
 
+/-- Putting back the DMA the PPU holds leaves the PPU as it was. -/
+theorem put_seen_of {q : ppu.Ppu} {d : ppu.display.glue.dma.DmaSeen} (h : seenDma q = d) :
+    putDma q d = q := by
+  subst h
+  exact putDma_seen q
+
+/-- `scan_dot_at` beside an OAM DMA `d` the PPU sees (the machine puts it
+in before the dot): each part sees `d` and puts back what the PPU held, so
+the dot runs on `putDma p d` and leaves the PPU, what it held put back, at
+the next dot's start. -/
+-- @assumes glue-memories-through-hooks
+theorem scan_dot_at_dma (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : scan_start_from p c h = ok true) (ints n) (gx : Std.Array U8 40#usize)
+    (d : ppu.display.glue.dma.DmaSeen) (hio : in_oam d = ok true) :
+    ∃ p1 i1 c' h2 p' ints' gx', ppu.display.Ppu.unit_start (putDma p d) ints = ok (true, p1, i1) ∧
+      model_dot p1 c h = ok c' ∧ ghost_dot p1 c gx h = ok gx' ∧ h + 2#i32 = ok h2 ∧
+      ppuDot (putDma p d) ints = ok (p', ints') ∧ seenDma p1 = d ∧ seenDma p' = d ∧
+      scan_at (putDma p' (seenDma p)) c' h2 = ok true ∧
+      line_of (putDma p' (seenDma p)) = line_of p ∧
+      oam_byte (putDma p' (seenDma p)) n = oam_byte p n ∧
+      (ghost_at p c gx = ok true → ghost_at (putDma p' (seenDma p)) c' gx' = ok true) := by
+  obtain ⟨_, h1⟩ := k.1 p c h ints n d gx hs
+  unbind h1 [scan_start_agrees, seen_dma_eq, put_dma_eq, putDma_seen]
+  obtain ⟨was, hwas, g0, hg0, r1, p1, ⟨i1, hu1⟩, l1, hl1, b1, hb1, k1, hk1, g1, hg1,
+    rfl, rfl, rfl, rfl, hgg, -⟩ := h1
+  have hsd := same_dma_eq hl1
+  have hp1 := put_seen_of hsd
+  obtain ⟨_, _, _, h2⟩ := k.2.1 _ c h i1 n d gx hb1
+  unbind h2 [scan_machine_agrees, seen_dma_eq, put_dma_eq, putDma_put, seenDma_put, hp1,
+    hio, ite_true]
+  obtain ⟨was2, hwas2, g1', hg1', gx1, hgx1, c1, hc1, p2, ⟨i2, hst⟩, l2, hl2, hh, hhh, b2, hb2,
+    k2, hk2, g2, hg2, rfl, rfl, rfl, hgg2, -, -, -⟩ := h2
+  have hsd2 := same_dma_eq hl2
+  have hp2 := put_seen_of hsd2
+  obtain ⟨_, h3⟩ := k.2.2 _ c1 hh i2 n d gx1 hb2
+  unbind h3 [scan_rest_agrees, seen_dma_eq, put_dma_eq, putDma_put, seenDma_put, hp2]
+  obtain ⟨was3, hwas3, g2', hg2', p3, hue1, r2, p4, ⟨i4, hu2⟩, p5, hue2, l3, hl3, b3, hb3,
+    k3, hk3, g3, hg3, hr2, rfl, rfl, rfl, hgg3, -⟩ := h3
+  have e1 := keeps_of hwas hk1
+  have e2 := keeps_of hwas2 hk2
+  have e3 := keeps_of hwas3 hk3
+  have hd' := same_dma_eq hl3
+  refine ⟨p1, i1, c1, hh, p5, i4, gx1, hu1, hc1, hgx1, hhh, ?_, hsd, hd', hb3,
+    e3.1.trans (e2.1.trans e1.1), e3.2.trans (e2.2.trans e1.2), ?_⟩
+  · have hr2' : r2 = false := by simpa using hr2
+    unfold ppuDot ppu.display.Ppu.run_display
+    simp [hu1, hst, hue1, hu2, hr2', hue2]
+  · intro hg
+    rw [hg0] at hg
+    obtain rfl := Result.ok_injective hg
+    subst hgg
+    rw [hg1] at hg1'
+    obtain rfl := Result.ok_injective hg1'
+    subst hgg2
+    rw [hg2] at hg2'
+    obtain rfl := Result.ok_injective hg2'
+    subst hgg3
+    exact hg3
+
+/-- `tail_dot_at` beside an OAM DMA `d` the PPU sees. -/
+-- @assumes glue-memories-through-hooks
+theorem tail_dot_at_dma (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
+    (hs : tail_from p c h = ok true) (ints n) (gx : Std.Array U8 40#usize)
+    (d : ppu.display.glue.dma.DmaSeen) (hio : in_oam d = ok true) :
+    ∃ c' p' ints' gx', model_dot (putDma p d) c h = ok c' ∧
+      ghost_dot (putDma p d) c gx h = ok gx' ∧
+      ppuDot (putDma p d) ints = ok (p', ints') ∧ seenDma p' = d ∧
+      ((h = 161#i32 ∧ mode3_start_at (putDma p' (seenDma p)) c' = ok true) ∨
+        (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧
+          tail_at (putDma p' (seenDma p)) c' h2 = ok true)) ∧
+      line_of (putDma p' (seenDma p)) = line_of p ∧
+      oam_byte (putDma p' (seenDma p)) n = oam_byte p n ∧
+      (ghost_at p c gx = ok true → ghost_at (putDma p' (seenDma p)) c' gx' = ok true) := by
+  obtain ⟨_, _, _, ht⟩ := k p c h ints n d gx hs
+  unbind ht [tail_agrees, seen_dma_eq, put_dma_eq, putDma_seen, hio, ite_true]
+  obtain ⟨was, hwas, g0, hg0, gx1, hgx1, c1, hc1, p1, i1, hd1, p2, ⟨i2, hd2⟩, l, hl, o1, ho1,
+    b, hb, g1, hg1, rfl, rfl, rfl, hgg, -, -, -⟩ := ht
+  refine ⟨c1, p2, i2, gx1, hc1, hgx1, by simp [ppuDot, hd1, hd2], same_dma_eq hl, ?_,
+    (keeps_of hwas hb).1, (keeps_of hwas hb).2, ?_⟩
+  · by_cases h161 : h = 161#i32
+    · simp only [h161, ↓reduceIte] at ho1
+      exact Or.inl ⟨h161, ho1⟩
+    · simp only [h161, ↓reduceIte] at ho1
+      obtain ⟨h2, hh2, ho1⟩ := bind_eq_ok ho1
+      exact Or.inr ⟨h161, h2, hh2, ho1⟩
+  · intro hg
+    rw [hg0] at hg
+    obtain rfl := Result.ok_injective hg
+    have : g1 = true := by simpa using hgg
+    rw [hg1, this]
+
 end ceres_core.glue
