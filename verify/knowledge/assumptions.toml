@@ -444,7 +444,7 @@ title = "ppu::display::objects::relation::lead_in_agrees holds for every argumen
 evidence = "proved"
 
 [scan-first-dot-latches-only]
-title = "ppu::display::objects::relation::first_dot_latches_only holds for every argument: from the line's end, whatever the latches hold after the line's first edge, the edge -6 leaves the scan, its index and the slots as from the latches that edge left"
+title = "ppu::display::objects::relation::first_dot_latches_only holds for every argument: from the line's end, whatever the latches hold after the line's first edge, the edge -6 leaves the scan, its index and the slots as from the latches that edge left, and the store's edge -6, from any odd latches, the pipeline's X"
 evidence = "proved"
 
 [scan-tail-agrees]

@@ -573,7 +573,10 @@ const fn same_scan(a: &NetScan, b: &NetScan) -> bool {
 /// From the line's end, the line's first edge (`-7`), then whatever the
 /// latches hold after it (`mid`, the CPU's access to OAM there) or what
 /// the edge left: the edge `-6`, the scan's first, leaves the scan, its
-/// index and the slots alike (it saves no sprite), the latches apart.
+/// index and the slots alike (it saves no sprite), the latches apart, and
+/// the store's edge `-6` after it, from any odd latches on either side
+/// (`odd`, `odd_mid`), the pipeline's X alike (`xs`).
+#[expect(clippy::too_many_arguments, reason = "the claim's inputs")]
 pub(crate) const fn first_dot_latches_only(
     count: u8,
     not_saving: bool,
@@ -582,6 +585,10 @@ pub(crate) const fn first_dot_latches_only(
     line: Line,
     y39: u8,
     y0: u8,
+    xs: [u8; 10],
+    odd: NetOamLatches,
+    odd_mid: NetOamLatches,
+    x: u8,
 ) -> bool {
     if !((count <= SLOTS) & (line.ly < 144)) {
         return true;
@@ -593,10 +600,14 @@ pub(crate) const fn first_dot_latches_only(
     b.latches = mid;
     net_edge(&mut a, -6, line, y0);
     net_edge(&mut b, -6, line, y0);
+    let (mut xs_a, mut odd_a) = (xs, odd);
+    let (mut xs_b, mut odd_b) = (xs, odd_mid);
+    store_edge(&mut xs_a, &mut odd_a, &a, -6, line, x);
+    store_edge(&mut xs_b, &mut odd_b, &b, -6, line, x);
     let mut alike = same_scan(&a.scan, &b.scan) & (a.scanned == b.scanned);
     let mut i = 0;
     while i < 10 {
-        alike &= same_slot(a.slots[i], b.slots[i]);
+        alike &= same_slot(a.slots[i], b.slots[i]) & (xs_a[i] == xs_b[i]);
         i += 1;
     }
     alike
@@ -1905,6 +1916,50 @@ mod tests {
     }
 
     #[test]
+    fn first_dot_saves_nothing() {
+        let mut x = 11_u32;
+        for _ in 0..20_000_u32 {
+            let line = Line {
+                ly: next(&mut x) % 144,
+                tall: next(&mut x) & 1 != 0,
+            };
+            let count = next(&mut x) % 11;
+            let not_saving = next(&mut x) & 1 != 0;
+            let latches = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let mid = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let (y39, y0) = (next(&mut x), next(&mut x));
+            let xs = [next(&mut x); 10];
+            let odd = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            let odd_mid = NetOamLatches {
+                first: next(&mut x),
+                second: next(&mut x),
+            };
+            assert!(first_dot_latches_only(
+                count,
+                not_saving,
+                latches,
+                mid,
+                line,
+                y39,
+                y0,
+                xs,
+                odd,
+                odd_mid,
+                next(&mut x)
+            ));
+        }
+    }
+
+    #[test]
     fn scans_stay_related() {
         let mut x = 7_u32;
         for run in 0..20_000_u32 {
@@ -1933,9 +1988,6 @@ mod tests {
                 first: next(&mut x),
                 second: next(&mut x),
             };
-            assert!(first_dot_latches_only(
-                count, not_saving, latches, mid, line, ys[39], ys[0]
-            ));
             assert!(lead_in_agrees(
                 count,
                 not_saving,

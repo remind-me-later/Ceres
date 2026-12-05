@@ -564,7 +564,8 @@ fn netlist_scan_lead_in() {
 /// The scan's first edge (`relation::first_dot_latches_only`): from the
 /// line's end, whatever the latches hold after the line's first edge, the
 /// edge `-6` leaves the scan, its index and the slots as it would from the
-/// latches the first edge left.
+/// latches the first edge left, and the store's edge after it the
+/// pipeline's X, from any odd latches.
 // @assumes transcription-scan
 // @assumes transcription-oam-latches
 // @assumes mapping-half-dot
@@ -579,6 +580,10 @@ fn netlist_scan_first_dot_latches() {
         any_odd(),
         any_line(),
         kani::any(),
+        kani::any(),
+        kani::any(),
+        any_odd(),
+        any_odd(),
         kani::any()
     ));
 }
