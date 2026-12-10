@@ -1,4 +1,6 @@
 import Sketch.DmgMode3Latches
+import Sketch.DmgStartLatches
+import Sketch.DmgLatched
 
 /-!
 # OAM's latches over the line's relation
@@ -17,6 +19,7 @@ open ceres_core.ppu.display.objects.relation (Line NetSide)
 open ceres_core.ppu.display.glue (loop_of oam_byte dot_done)
 open ceres_core.ppu.display.background.relation (Mode3Loop)
 open ceres_core.ppu.display.background.relation.latches
+open ceres_core.ppu.display.glue.scan (mode3_start_at)
 open ceres_core.mode3
 
 /-- A dot OAM's latches are claimed through: both edges' CPU addresses off
@@ -24,13 +27,24 @@ OAM's page, and no DMA ceres's PPU sees. -/
 def Quiet (c : CerFull) (i : LineIn) : Prop :=
   OffOam i.2.1.1.addr ∧ OffOam i.2.1.2.addr ∧ c.ppu.core.d.bus.dma_runs_next = false
 
+theorem offOam_div {a : U16} (h : OffOam a) : a.val / 256 ≠ 254 := by
+  obtain ⟨i, hi, hne⟩ := h
+  obtain ⟨j, hj, hjv, -⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.ShiftRight_IScalar_spec a (8#i32) (by scalar_tac)
+      (by first | scalar_tac | simp [UScalarTy.numBits] | decide))
+  obtain rfl : j = i := Result.ok_injective (hj.symm.trans hi)
+  intro e
+  have h8 : (8#i32).toNat = 8 := by first | rfl | decide | simp
+  rw [h8, Nat.shiftRight_eq_div_pow] at hjv
+  exact hne (UScalar.eq_of_val_eq (by rw [hjv]; exact e))
+
 /-- Before mode 3's first dot: the store holding ceres's objects, both sides'
-latches the same Y and X (`start_latches`), the index lines on a sprite. -/
+latches the same Y and X (`start_latches`). -/
 def StartLatched (n : NetLine) (c : CerFull) : Prop :=
   (∃ y x, ppu.display.glue.latches_of c.ppu = ok (y, x) ∧
     (n.side.latches.first = y ∧ n.side.latches.second = y) ∧
     (n.odd.first = x ∧ n.odd.second = x)) ∧
-  ids_at_rest c.loop n.pipe n.side.slots = ok true ∧ n.index.val < 40
+  ids_at_rest c.loop n.pipe n.side.slots = ok true
 
 /-- The first dot's guard is total. -/
 theorem startGuard_total (kani : KaniMode3Start) (l : Mode3Loop)
@@ -55,7 +69,7 @@ invariant up. -/
 theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns : KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue)
     {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool} {os sf t}
-    (hr : RL .start n c) (hl : StartLatched n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
+    (hr : RL .start n c) (hl : StartLatched n c) (hix : IndexOk n) (hij : RDI i j) (hk : ¬ KDot n c i j)
     (hd : lineDotDL n i false = ok (o, n'))
     (hf : netFed (fedOf n) (fedIn n i) = ok (os, sf))
     (hc : cerStart c.loop (inC c j) = ok (p, t))
@@ -67,7 +81,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   unfold M3F at hf3
   obtain ⟨-, -, -, -, -, hstart, -, hcopy, hse, hlo, hhi, -⟩ := hf3
   have hcinv := hstart (start_before_at hst)
-  obtain ⟨⟨y, x, hlt, hev, hod⟩, hids, hix⟩ := hl
+  obtain ⟨⟨y, x, hlt, hev, hod⟩, hids⟩ := hl
   obtain ⟨hcpu1, hcpu2, hdma⟩ := hq
   have hp : p = false := by
     unfold cerStart at hc
@@ -103,7 +117,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   subst hput
   have hinv1 := hinv rfl
   rw [cerMode3.hGet] at hlp hinv1
-  exact latched3_start kani kL3 kRuns kE kG hst hids hlt hev hod hix
+  exact latched3_start kani kL3 kRuns kE kG hst hids hlt hev hod hix.1
     (notScanning_ended kE hse (Or.inl hlo) (by omega)) hlo hhi hd
     (by simpa only [fedOf, fedIn, hij'] using hfe) hg hc hc1 hck hcpu1 hcpu2 hdma hcopy
     hcinv hinv1 ⟨rfl, hlp⟩
@@ -171,5 +185,113 @@ theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : Kani
       · exact hgd
     exact latched3_end kani kL3 kE kD kLen kR hl hscan hlo hhi hd
       (by simpa only [fedOf, fedIn, hij'] using hfe) hgt hc hc1 hcpu1 hcpu2 hcinv rfl
+
+/-! ### The scan
+
+Its dots claim nothing of the latches until its last, which reaches mode 3's
+start with both sides' alike (`start_latches`). The scan's blocks hold them
+there as they hold the line's relation (`scanLatched`). -/
+
+/-- The line's relation, mode 3's start with the latches alike. -/
+def RLStart (k : Phase) (n : NetLine) (c : CerFull) : Prop :=
+  RL k n c ∧ (k = .start → StartLatched n c)
+
+/-- The scan's end leaves the latches alike: `scan_hEnd`'s facts give
+`start_latches` its own. -/
+-- @assumes mapping-mode3-start
+theorem scan_hEnd_latched (hStart : StartMap) (kS : KaniStartHoldsIds)
+    (kTail : ceres_core.scan.KaniScanTail) {n : NetLine} {c : CerFull} {s t p o c'}
+    (hf : ScanF n c) (ha : afterS c t c') (he : ceres_core.scan.ScanEnd n.line s t)
+    (hbs : ∃ q, ppu.display.background.relation.pipeline.before_start p = ok q ∧
+      ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p q = ok true)
+    (hst : ceres_core.rest.StoreAt n.oamX s p o) :
+    StartLatched (setOdd (setPipe (setScanSide n s) p) o) c' := by
+  obtain ⟨-, -, -, hox⟩ := hf
+  obtain ⟨hmod, hmh, -, hok, hp', hg'⟩ := ha
+  have h163 : s.2.val = 163 := he.2.1
+  have hc163 : c'.mh.val = 163 := by rw [hmh, ← he.1]; exact h163
+  have hp5 : mode3_start_at c'.ppu c'.model = ok true ∧ loop_of c'.ppu = ok c'.loop := by
+    rcases hp' with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h⟩
+    · omega
+    · omega
+    · omega
+    · omega
+    · exact ⟨h.1, h.2.1⟩
+  obtain ⟨hm3, hlp⟩ := hp5
+  have hox' := hox.kept hok
+  have hst' := hst
+  obtain ⟨hp, hpv, -⟩ := hst'
+  have hs : Starting p c'.loop := hStart n.line s t p o n.oamX c'.ppu c'.loop he hbs hst
+    (hmod ▸ hm3) hlp hox'.1.1 (hmod ▸ hg' (by omega))
+  obtain ⟨hids, hy, hx, hf1, hf2, ho1, ho2⟩ :=
+    start_latches kS kTail he hs hst (hmod ▸ hm3) hlp hox'.1.1 (hmod ▸ hg' (by omega))
+  refine ⟨⟨t.1.latches.y, n.oamX.val[39]'(by simp), ?_, ⟨hf1, hf2⟩, ho1, ho2⟩, hids⟩
+  unfold ppu.display.glue.latches_of
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rw [hy, hx]
+
+/-- The scan's blocks, mode 3's start with the latches alike. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes mapping-mode3-start
+noncomputable def scanLatched (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
+    (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap) (kS : KaniStartHoldsIds)
+    (kTail : ceres_core.scan.KaniScanTail) :
+    ScanInLine lineDot cerFullDot RDI KDot RLStart :=
+  let m := scanInLine kH kSG kMR kST hStart
+  { m with
+    hRS := fun n c => ⟨fun h => (m.hRS n c).1 h.1, fun h => ⟨(m.hRS n c).2 h, nofun⟩⟩
+    hN := fun n c i r hr => m.hN n c i r hr.1
+    hC := fun n c i j t hr => m.hC n c i j t hr.1
+    hEnd := fun n c s t p o c' hf ha he hse hbs hst =>
+      ⟨m.hEnd n c s t p o c' hf ha he hse hbs hst,
+        fun _ => scan_hEnd_latched hStart kS kTail hf ha he hbs hst⟩ }
+
+/-- A quiet dot of the scan, with OAM's latches settled: the line stays
+related, and at mode 3's start the latches are alike. -/
+-- @assumes scan-first-dot-latches-only
+-- @assumes mapping-mode3-start
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
+    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
+    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
+    (kX : ceres_core.rest.KaniScanKeepsXs) (kSt : ceres_core.rest.KaniStoreEdge)
+    (kFD : ceres_core.scan.KaniFirstDot) (kH : KaniHBlank) (kSG : KaniScanGlue)
+    (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap)
+    (kS : KaniStartHoldsIds) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
+    (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j) (hq : Quiet c i) :
+    ∃ o n' c' k', lineDotDL n i false = ok (o, n') ∧ cerFullDot c j = ok (o, c') ∧
+      RL k' n' c' ∧ (k' = .start → StartLatched n' c') := by
+  rcases ceres_core.sketch.dmg.scan_phase kStep kLead kTail kRest kF kX kSt
+      (scanLatched kH kSG kMR kST hStart kS kTail) n c ⟨hr, nofun⟩ i j hij with
+    h | ⟨o, n1, p, c', hn, hcc, hop, k', hk1, hk2⟩
+  · exact absurd h hk
+  subst hop
+  obtain ⟨hlo, hhi, -⟩ := rl_scan_h hr
+  have hT : ¬ ScanTailCpu n i := by
+    rintro ⟨-, -, h | h⟩
+    · exact offOam_div hq.1 h
+    · exact offOam_div hq.2.1 h
+  obtain ⟨n'', hd, hLI, hr'⟩ := latched_scan kFD kF kRest kX kSt hr hT hn hk1
+  refine ⟨o, n'', c', k', hd, hcc, hr', fun hs => ?_⟩
+  subst hs
+  have h163 : 163 ≤ n1.h.val := by
+    have h := hk1.2.2
+    unfold M3F at h
+    exact h.2.2.2.2.2.2.2.2.2.1
+  have hh : n1.h.val = n.h.val + 2 := by
+    obtain ⟨m, rfl, hl, -, -⟩ := lineDot_store hn
+    have hm : m.h.val = n.h.val + 2 := lineStore_h hl
+    rw [endLine_of_ne (by omega)]
+    exact hm
+  have h161 : n.h.val = 161 := by omega
+  obtain ⟨m, hdm, -, -, e1, e2, e3⟩ := latched_tail kF kRest kX kSt (by omega) hhi hr
+    (offOam_div hq.1) (offOam_div hq.2.1) hn hk1
+  obtain rfl : m = n'' := (Prod.mk.inj (Result.ok_injective (hdm.symm.trans hd))).2
+  have hs := hk2 rfl
+  unfold StartLatched at hs ⊢
+  rw [e1, e2, e3]
+  exact hs
 
 end ceres_core.sketch.dmg.line

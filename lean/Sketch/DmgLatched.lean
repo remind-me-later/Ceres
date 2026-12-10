@@ -673,7 +673,8 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     (hlo : 153 ≤ n.h.val) (hhi : n.h.val ≤ 161) (hr0 : RL .scan n c)
     (hf1 : i.2.1.1.addr.val / 256 ≠ 254) (hf2 : i.2.1.2.addr.val / 256 ≠ 254)
     (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
-    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
+    ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' ∧
+      n''.side = n'.side ∧ n''.odd = n'.odd ∧ n''.pipe = n'.pipe := by
   obtain ⟨-, ⟨hfl0, hly⟩, hpa0, hst0, -⟩ := hr0
   have hfl : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧ flags_at n.side.scan hp = ok true := hfl0
   have hpa : ∃ hp : Std.I32, hp.val = n.h.val - 1 ∧
@@ -738,7 +739,7 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     exact hn
   obtain ⟨ix, hL⟩ := lineDotDL_quietAt n i (by omega) hq' hd
   exact ⟨{ n' with index := ix, reading := false }, hL, by unfold LatchesIdx; rfl,
-    rl_index ix false hr⟩
+    rl_index ix false hr, rfl, rfl, rfl⟩
 
 end scan_tail
 
@@ -984,7 +985,8 @@ theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.
   have h153 : 153 ≤ n.h.val := by omega
   simp only [ScanTailCpu, not_and, not_or] at hk
   obtain ⟨hf1, hf2⟩ := hk h153 hhi
-  exact latched_tail kFl kRest kX kS h153 hhi hr0 hf1 hf2 hn hr
+  obtain ⟨n'', h1, h2, h3, -⟩ := latched_tail kFl kRest kX kS h153 hhi hr0 hf1 hf2 hn hr
+  exact ⟨n'', h1, h2, h3⟩
 
 /-! ### The line with the LCD's switch, OAM's latches settled -/
 

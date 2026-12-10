@@ -1,6 +1,7 @@
 import Sketch.DmgLineInst
 import Ceres.Bisim.CerLatches
 import Ceres.Bisim.NetLatches
+import Ceres.Bisim.IndexLines
 
 /-!
 # OAM's latches through mode 3
