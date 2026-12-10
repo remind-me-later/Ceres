@@ -39,6 +39,22 @@ def KaniMode3Latches : Prop :=
       ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
       latch_related l' net' s' g' = ok true
 
+/-- What Kani's `netlist_mode3_latches_start` proves: the loop's first dot
+leaves the two related, from the scan's end, where the store holds ceres's
+objects (`ids_held`) and both sides' latches name one sprite. -/
+def KaniMode3LatchesStart : Prop :=
+  ∀ l net s mixer reads rising falling g0,
+    ppu.display.background.relation.start_before l net = ok true →
+    ghost.Ghost.at_rest l.pace.bg = ok g0 →
+    ids_held l net s.ids g0 = ok true → s.taken = s.read →
+    rising.clk = true → falling.clk = false →
+    writes.quiet rising l = ok true → writes.quiet falling l = ok true →
+    writes.writes net rising falling l.mixer_scx = ok true →
+    ∃ l' net' s' before g', latch_first_dot l net s mixer reads rising falling = ok (l', net', s') ∧
+      ghost.Before.of l = ok before ∧
+      ghost.Ghost.after { g0 with age := 0#u8 } before l'.pace = ok g' ∧
+      latch_related l' net' s' g' = ok true
+
 /-! ### The netlist's latches -/
 
 /-- A latch pair holds `b`: its first stage does, and its second, unless the
