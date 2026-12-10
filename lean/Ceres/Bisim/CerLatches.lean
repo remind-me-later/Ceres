@@ -113,4 +113,67 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
   · exact hl2
   · exact hl3
 
+/-- Once the loop has drawn the line, the PPU's dot keeps OAM's latches
+(`drawn_dot_beside`'s). -/
+-- @assumes glue-memories-through-hooks
+theorem cer_drawn_latches (kD : KaniDrawn) (kL : KaniLength) (kR : KaniDrawnRests)
+    {c c' : CerLine} {net g} (hinv : CerInv c)
+    (hr : ppu.display.background.relation.related c.loop net g = ok true)
+    {i : DotIn} (dm : DmaSeen) {t}
+    (hs : cerStep c.loop (cerInD c i dm) = ok (true, t))
+    (hc : cerLineDotD c i dm = ok (true, c')) :
+    latches_of c'.ppu = latches_of c.ppu := by
+  obtain ⟨hdd, ⟨regs, -, hfin⟩, hw, h7⟩ := hinv
+  have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
+  have hbd := related_between hr
+  have hns : isStart c.loop = false := between_not_start hbd
+  have hs0 := hs
+  unfold cerStep ceres_core.mode3.cerDot at hs
+  obtain ⟨d, hd, hs⟩ := bind_eq_ok hs
+  obtain ⟨L0, hL0⟩ := dot_done_loop hdd
+  have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL0 i.1 hdd
+  obtain ⟨hs1, hw1, hc1⟩ := loop_of_sleep hL0
+  cases d with
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte] at hs
+    obtain ⟨_, -, hs⟩ := bind_eq_ok hs
+    simp at hs
+  | true =>
+    have hst := drawn_true hd
+    unfold finish at hfin
+    rw [hd, bind_ok, hL0] at hfin
+    simp only [↓reduceIte] at hfin
+    obtain ⟨hs2, hw2, hc2⟩ := line_done_sleep hfin
+    have hwait : c.loop.pace.wait = 1#i32 := by
+      unfold ppu.display.background.relation.between_dots at hbd
+      rw [hst] at hbd
+      simpa using hbd
+    obtain ⟨hib0, hbf0⟩ := drawn_flags kR hr hd
+    obtain ⟨hib1, hbf1⟩ := line_done_flags hfin
+    obtain ⟨hib2, hbf2⟩ := loop_of_flags hL0
+    have hdf : drawn_from (withMixer c.ppu i.1) = ok true :=
+      drawn_from_of hdP (by simp only [withMixer]; rw [← hs1, hs2, hst])
+        (by simp only [withMixer]; rw [← hw1, hw2, hwait])
+        (by simp only [withMixer]; rw [← hc1, hc2]; exact hcut)
+        (by simp only [withMixer]; rw [← hib2, hib1, hib0])
+        (by simp only [withMixer]; rw [← hbf2, hbf1, hbf0])
+    obtain ⟨q, p', ints', hdot, -, hp', -, -, -, hlat, -⟩ := drawn_dot_beside kD hdf noInts dm
+    unfold cerLineDotD at hc
+    have hstep : loopStep c.loop (cerInD c i dm) = cerStep c.loop (cerInD c i dm) := by
+      simp [loopStep, hns]
+    rw [hstep, hs0] at hc
+    simp only [bind_ok] at hc
+    obtain ⟨⟨q2, i2⟩, hdot2, hc⟩ := bind_eq_ok hc
+    rw [hdot] at hdot2
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hdot2)
+    obtain ⟨_, -, hc⟩ := bind_eq_ok hc
+    simp only [Result.ok.injEq, Prod.mk.injEq, true_and] at hc
+    subst hc
+    have e : (putDma q (seenDma c.ppu)) = p' := by
+      rw [hp']
+      rfl
+    simp only
+    rw [e, hlat]
+    simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
+
 end ceres_core.glue
