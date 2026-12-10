@@ -236,11 +236,12 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
       oam_byte c' k = oam_byte c k ∧
+      ppu.display.glue.latches_of c' = ppu.display.glue.latches_of c ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨c1, h1⟩ := kD.1 c ints k d h
   unfold drawn_start_agrees at h1
   obtain ⟨was, hwas, h1⟩ := bind_eq_ok h1
-  obtain ⟨lt1, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨lt1, hlt1, h1⟩ := bind_eq_ok h1
   obtain ⟨clk, hclk, h1⟩ := bind_eq_ok h1
   obtain ⟨held, hheld, h1⟩ := bind_eq_ok h1
   rw [seen_dma_eq] at hheld
@@ -259,15 +260,19 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨t1, ht1, h1⟩ := bind_eq_ok h1
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
-  obtain ⟨bl1, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨bl1, hbl1, h1⟩ := bind_eq_ok h1
   obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
+  have k1 := (show bl1 = true by
+    have := h1
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at this
+    tauto) ▸ hbl1
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
   obtain ⟨⟨⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, -⟩, rfl⟩, -⟩ := h1
   have hs1 := same_dma_eq hleft
   obtain ⟨c2, h2⟩ := kD.2.1 _ i1 k d hb2
   unfold drawn_machine_agrees at h2
   obtain ⟨was2, hwas2, h2⟩ := bind_eq_ok h2
-  obtain ⟨lt2, -, h2⟩ := bind_eq_ok h2
+  obtain ⟨lt2, hlt2, h2⟩ := bind_eq_ok h2
   obtain ⟨clk2, hclk2, h2⟩ := bind_eq_ok h2
   obtain ⟨held2, hheld2, h2⟩ := bind_eq_ok h2
   rw [seen_dma_eq] at hheld2
@@ -286,7 +291,11 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨b3, hb3, h2⟩ := bind_eq_ok h2
   obtain ⟨b4, hb4, h2⟩ := bind_eq_ok h2
   obtain ⟨b5, hb5, h2⟩ := bind_eq_ok h2
-  obtain ⟨bl2, -, h2⟩ := bind_eq_ok h2
+  obtain ⟨bl2, hbl2, h2⟩ := bind_eq_ok h2
+  have k2 := (show bl2 = true by
+    have := h2
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at this
+    tauto) ▸ hbl2
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h2
   obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, -⟩, rfl⟩, -⟩ := h2
   have hs2 := same_dma_eq hleft2
@@ -295,7 +304,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨c3, h3⟩ := kD.2.2 _ i2 k d hb3
   unfold drawn_rest_agrees at h3
   obtain ⟨was3, hwas3, h3⟩ := bind_eq_ok h3
-  obtain ⟨lt3, -, h3⟩ := bind_eq_ok h3
+  obtain ⟨lt3, hlt3, h3⟩ := bind_eq_ok h3
   obtain ⟨clk3, hclk3, h3⟩ := bind_eq_ok h3
   obtain ⟨held3, hheld3, h3⟩ := bind_eq_ok h3
   rw [seen_dma_eq] at hheld3
@@ -321,7 +330,11 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨t3, ht3, h3⟩ := bind_eq_ok h3
   obtain ⟨b7, hb7, h3⟩ := bind_eq_ok h3
   obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
-  obtain ⟨bl3, -, h3⟩ := bind_eq_ok h3
+  obtain ⟨bl3, hbl3, h3⟩ := bind_eq_ok h3
+  have k3 := (show bl3 = true by
+    have := h3
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at this
+    tauto) ▸ hbl3
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true,
     decide_eq_true_eq, Bool.not_eq_true] at h3
   obtain ⟨⟨⟨⟨⟨⟨hr2, rfl⟩, rfl⟩, rfl⟩, -⟩, rfl⟩, -⟩ := h3
@@ -330,7 +343,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
     rw [putDma_put, ← hs2, putDma_seen]
   rw [hq2] at he1
   simp only [seenDma_put] at hb6 hwas3 hb8 hclk3 hb7
-  refine ⟨d5, putDma d5 (seenDma c), i4, ?_, hs3, rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨d5, putDma d5 (seenDma c), i4, ?_, hs3, rfl, ?_, ?_, ?_, ?_, ?_⟩
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, hr2, he2]
   · have hi143 : i = 143#u8 := by
@@ -349,6 +362,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
       exact Or.inr ⟨fun e => hc (e.trans hi143.symm), hb6⟩
   · exact (keeps_of hwas3 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
   · exact (keeps_of hwas3 hb8).2.trans ((keeps_of hwas2 hb5).2.trans (keeps_of hwas hb1).2)
+  · exact (latches_kept hlt3 k3).trans ((latches_kept hlt2 k2).trans (latches_kept hlt1 k1))
   · intro h0 h909
     have v0 := line_clock_val hclk
     have v1 : t1.val = clk.val + 1 := by
@@ -379,7 +393,7 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
   rw [putDma_seen] at hd
   have hq : putDma q (seenDma c) = q := by rw [← hs, putDma_seen]
   rw [hq] at rest
-  exact ⟨q, ints', hd, rest⟩
+  exact ⟨q, ints', hd, rest.1, rest.2.1, rest.2.2.1, rest.2.2.2.2⟩
 
 /-- The PPU's dot once the loop has drawn the line (`drawn_dot_at`), the line
 drawn and OAM as they were. -/
@@ -405,13 +419,14 @@ theorem drawn_dot_beside (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok t
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
+      ppu.display.glue.latches_of c' = ppu.display.glue.latches_of c ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
-  obtain ⟨q, c', ints', hd, hs, hc', hn, hl, -, ht⟩ := drawn_dot_beside_at kD h ints 0#u8 d
-  refine ⟨q, c', ints', hd, hs, hc', hn, hl, ?_, ht⟩
+  obtain ⟨q, c', ints', hd, hs, hc', hn, hl, -, hlat, ht⟩ := drawn_dot_beside_at kD h ints 0#u8 d
+  refine ⟨q, c', ints', hd, hs, hc', hn, hl, ?_, hlat, ht⟩
   rw [hc']
   refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma c)) hd
     fun k => ?_
-  obtain ⟨q', c'', ints'', hd', -, hc'', -, -, hk, -⟩ := drawn_dot_beside_at kD h ints k d
+  obtain ⟨q', c'', ints'', hd', -, hc'', -, -, hk, -, -⟩ := drawn_dot_beside_at kD h ints k d
   exact ⟨(q', ints''), hd', by rw [← hc'']; exact hk⟩
 
 /-- The drawn line's dot's start, from what a dot left, the PPU in

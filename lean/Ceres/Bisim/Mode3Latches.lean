@@ -140,7 +140,7 @@ a sprite when the fetch reads. -/
 theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
     {p : NetPipeline} {s : Latching} {h : I32} {addr : U16} {bus : OamBus} {oam : OamArrays}
     {e0 o0 : U8} {hold0 : Bool} {i : U16} {phi : Bool}
-    (hscan : net.scan.scanning = false) (hm : p.mode3 = true)
+    (hscan : net.scan.scanning = false)
     (hi : addr >>> 8#i32 = ok i) (hoam : i ≠ 254#u16) (hphi : dma_phi h = ok phi)
     (hlines : fetch_read p = ok true → s.lines.val < 40)
     (hH : Held eb ob s.taken oam e0 o0 hold0) :
@@ -172,35 +172,46 @@ theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
     rw [hh] at this
     exact Result.ok_injective this
   -- the bytes the data lines carry, and what each pair then holds
-  have hdata : ∀ (odd_side : Bool), ∃ w d, latch_word false p.mode3 s.lines addr bus.dma_index = ok w ∧
-      (if fr then data_byte oam w false bus.source odd_side else ok none) = ok d ∧
+  have hrun : fr = true → p.mode3 = true := by
+    intro hf
+    subst hf
+    unfold fetch_read at hfr
+    simp only [lift, bind_ok, Result.ok.injEq, Bool.and_eq_true] at hfr
+    exact hfr.1.1
+  obtain ⟨w0, hw0⟩ : ∃ w, latch_word false p.mode3 s.lines addr bus.dma_index = ok w := by
+    unfold latch_word
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    cases p.mode3
+    · simp only [Bool.false_eq_true, ↓reduceIte, lift, bind_ok]
+      obtain ⟨w, hw, -⟩ := ceres_core.scan.spec_ok_exists
+        (UScalar.ShiftRight_IScalar_spec (UScalar.cast .U8 addr) (1#i32) (by scalar_tac)
+          (by first | scalar_tac | simp [UScalarTy.numBits] | decide))
+      exact ⟨w, hw⟩
+    · simp [lift]
+  have hdata : ∀ (odd_side : Bool), ∃ d,
+      (if fr then data_byte oam w0 false bus.source odd_side else ok none) = ok d ∧
       ((d = none ∧ fr = false) ∨ (fr = true ∧ ∃ hk : s.lines.val < 40,
         d = some (if odd_side then oam.attr.val[s.lines.val]'(by simp; omega)
           else oam.tile.val[s.lines.val]'(by simp; omega)))) := by
     intro side
-    have hw : latch_word false p.mode3 s.lines addr bus.dma_index
-        = ok (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8) := by
-      simp [latch_word, hm, lift]
     cases hf : fr
-    · exact ⟨_, none, hw, by simp, Or.inl ⟨rfl, rfl⟩⟩
+    · exact ⟨_, by simp, Or.inl ⟨rfl, rfl⟩⟩
     · have hk := hlines (hf ▸ hfr)
       obtain ⟨w, hw', hb0, hb1⟩ := word_of_sprite oam hk
-      have ew : w = core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8 := by
-        simp [latch_word, lift] at hw'
-        exact hw'.symm
+      have ew : w = w0 := by
+        rw [hrun hf] at hw0
+        simp [latch_word, lift] at hw' hw0
+        exact hw'.symm.trans hw0
       subst ew
-      refine ⟨_, some (if side then oam.attr.val[s.lines.val]'(by simp; omega)
-        else oam.tile.val[s.lines.val]'(by simp; omega)), hw, ?_, Or.inr ⟨rfl, hk, rfl⟩⟩
-      have : data_byte oam (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8)
-          false bus.source side = word_byte oam
-          (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8) side := by
+      refine ⟨some (if side then oam.attr.val[s.lines.val]'(by simp; omega)
+        else oam.tile.val[s.lines.val]'(by simp; omega)), ?_, Or.inr ⟨rfl, hk, rfl⟩⟩
+      have : data_byte oam w false bus.source side = word_byte oam w side := by
         unfold data_byte
         cases bus.source <;> simp
       simp only [↓reduceIte, this]
       cases side <;> simp [hb0, hb1]
-  obtain ⟨w, de, hw, hde, hce⟩ := hdata false
-  obtain ⟨w', dodd, hw', hdo, hco⟩ := hdata true
-  obtain rfl : w' = w := Result.ok_injective (hw'.symm.trans hw)
+  obtain ⟨de, hde, hce⟩ := hdata false
+  obtain ⟨dodd, hdo, hco⟩ := hdata true
   have step : ∀ (l : NetOamLatches) (b0 : U8) (d : Option U8) (bytes : Std.Array U8 40#usize)
       (side0 : U8), b0 = (if h : s.taken.val < 40 then bytes.val[s.taken.val]'(by simp; omega)
         else side0) → Holds l b0 hold0 →
@@ -222,7 +233,7 @@ theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
   refine ⟨s', { net with latches := even' }, odd', hold, he, hh, ?_, rfl, hHe, hHo⟩
   have hbool : (i = 254#u16) = False := by simp [hoam]
   unfold line_latches
-  simp only [hi, bind_ok, hscan, Bool.false_eq_true, ↓reduceIte, hfr, hw, hphi, hh, hbool,
+  simp only [hi, bind_ok, hscan, Bool.false_eq_true, ↓reduceIte, hfr, hw0, hphi, hh, hbool,
     decide_false, Bool.false_and, Bool.or_false, Bool.and_false, Bool.not_false,
     Bool.true_or, Bool.true_and, Bool.false_or]
   cases hf : fr

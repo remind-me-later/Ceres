@@ -461,7 +461,7 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
         (by simp only [withMixer]; rw [← hc1, hc2]; exact hcut)
         (by simp only [withMixer]; rw [← hib2, hib1, hib0])
         (by simp only [withMixer]; rw [← hbf2, hbf1, hbf0])
-    obtain ⟨q, c', ints', hdot, -, hc', hhb, hln, hok, htk⟩ := drawn_dot_beside kD hdf noInts dm
+    obtain ⟨q, c', ints', hdot, -, hc', hhb, hln, hok, -, htk⟩ := drawn_dot_beside kD hdf noInts dm
     right
     refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts⟩, ?_, rfl, by simp,
       hln.trans (line_of_mixer _ _), (oam_mixer _ _).trans hok, by simp, fun _ => ⟨hhb, htk⟩⟩

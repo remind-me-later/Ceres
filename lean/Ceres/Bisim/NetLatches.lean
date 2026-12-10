@@ -65,7 +65,8 @@ def OffOam (addr : U16) : Prop := ∃ i, addr >>> 8#i32 = ok i ∧ i ≠ 254#u16
 /-- A dot of the netlist's line in mode 3, OAM's latches settled
 (`lineDotDL`), the CPU off OAM and no DMA: from latches holding the sprite
 `taken`, they hold the one `latch_edge` takes at the dot's two edges
-(`p1`, `p2`), and the index lines and slots go on as `latch_edge`'s. -/
+(`p1`, `p2`), and the index lines and slots go on as `latch_edge`'s. Mode 3
+may end at the second edge: the index lines then take the scan's record. -/
 -- @assumes scan-outputs
 theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} {e0 o0 : U8}
     {hold0 : Bool} (hb : n.h.val ≤ 873) (hs : NotScanning n)
@@ -78,14 +79,16 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
       ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 → NetPipeline.edge n.pipe e1 = ok p1 →
       n.h + 1#i32 = ok a → net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 →
       ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e2 → NetPipeline.edge p1 e2 = ok p2 →
-      Rendering p1 ∧ Rendering p2 ∧ (∀ s1, latch_edge s p1 = ok s1 → s1.lines.val < 40)) :
+      Rendering p1 ∧ p2.inputs.ceno = false ∧
+        (∀ s1, latch_edge s p1 = ok s1 → s1.lines.val < 40)) :
     ∀ n1 e1 p1 a n2 e2 p2,
       net_edge_dma n.side n.h n.line (ysOf n).1 false = ok n1 →
       ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 → NetPipeline.edge n.pipe e1 = ok p1 →
       n.h + 1#i32 = ok a → net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 →
       ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e2 → NetPipeline.edge p1 e2 = ok p2 →
       ∃ s1 s2 hold, latch_edge s p1 = ok s1 ∧ latch_edge s1 p2 = ok s2 ∧
-        fetch_hold p2 = ok hold ∧ n'.pipe = p2 ∧ n'.index = s2.lines ∧ n'.side.slots = s.ids ∧
+        fetch_hold p2 = ok hold ∧ n'.pipe = p2 ∧ (p2.mode3 = true → n'.index = s2.lines) ∧
+        (p2.mode3 = false → n'.index = n'.side.scanned) ∧ n'.side.slots = s.ids ∧
         Held n'.side.latches n'.odd s2.taken (arraysOf n) e0 o0 hold := by
   intro n1' e1' p1' a' n2' e2' p2' g1 g2 g3 g4 g5 g6 g7
   obtain ⟨hs0, hs2⟩ := hs
@@ -150,14 +153,14 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
   obtain rfl : e2' = e2 := Result.ok_injective (g6.symm.trans (by rw [hm2s]; exact he2))
   have hp2' : NetPipeline.edge p1' e2' = ok p2 := hp2
   obtain rfl : p2' = p2 := Result.ok_injective (g7.symm.trans hp2')
-  obtain ⟨⟨hm1, hc1⟩, ⟨hm2', hc2⟩, hl1⟩ := hp _ _ _ _ _ _ _ g1 g2 g3 g4 g5 g6 g7
+  obtain ⟨⟨hm1, hc1⟩, hc2, hl1⟩ := hp _ _ _ _ _ _ _ g1 g2 g3 g4 g5 g6 g7
   -- the first edge
   obtain ⟨i1, hi1, ho1⟩ := hcpu1
   obtain ⟨phi1, hphi1⟩ := dma_phi_ok n.h hh10
   have hs1scan : n1'.scan.scanning = false := ended_scanning hd1.1
   obtain ⟨s1, net1, odd1, hold1, he_1, -, hll1, hnet1, hH1⟩ :=
     held_edge (odd := od1) (reading := n.reading) (addr := i.2.1.1.addr) (bus := i.1.1)
-      hs1scan hm1 hi1 ho1 hphi1 (fun _ => hl0) hH
+      hs1scan hi1 ho1 hphi1 (fun _ => hl0) hH
   have hq1v : q = (false, net1, odd1) := by
     have : { p1' with xs := p1'.xs } = p1' := by cases p1'; rfl
     rw [this, hix] at hq
@@ -176,7 +179,7 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
   have hs2scan : n2D.scan.scanning = false := ended_scanning hn2e
   obtain ⟨s2, net2, odd2, hold2, he_2, hh2, hll2, hnet2, hH2⟩ :=
     held_edge (odd := od2) (reading := false) (addr := i.2.1.2.addr) (bus := i.1.2)
-      hs2scan hm2' hi2 ho2 hphi2 (fun _ => hl1 s1 he_1) hH1
+      hs2scan hi2 ho2 hphi2 (fun _ => hl1 s1 he_1) hH1
   have hxs : { p2' with xs := p2'.xs } = p2' := by cases p2'; rfl
   rw [hxs] at hq2 hix2 hn'
   have hq2v : q2 = (false, net2, odd2) := Result.ok_injective (hq2.symm.trans hll2)
@@ -187,14 +190,19 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
     rw [hids1, ← h2]
     have := congrArg (fun s : NetSide => s.slots) hnet2
     exact this
-  have hix2v : ix2 = s2.lines :=
+  have hix2v : p2'.mode3 = true → ix2 = s2.lines := fun hm2' =>
     Result.ok_injective (hix2.symm.trans (index_lines_latch hm2' hc2 he_2 hsl2 rfl))
+  have hix2e : p2'.mode3 = false → ix2 = net2.scanned := by
+    intro hm2'
+    unfold index_lines at hix2
+    simp only [hm2', Bool.false_and, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hix2
+    exact hix2.symm
   have hbv : bb.val = n.h.val + 2 := by
     have := ceres_core.mode3.i32_add_val hbb
     simpa using this
   rw [endLine_of_ne (by simp only; omega)] at hn'
   subst hn'
-  exact ⟨s1, s2, hold2, he_1, he_2, hh2, rfl, hix2v, hsl2.trans hids1, hH2⟩
+  exact ⟨s1, s2, hold2, he_1, he_2, hh2, rfl, hix2v, hix2e, hsl2.trans hids1, hH2⟩
 
 /-- The scan's outputs hold its `ceno`. -/
 theorem out_ceno {scan : ceres_netlist.oam_scan.NetScan} {h : I32} {f e}
