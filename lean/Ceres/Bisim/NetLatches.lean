@@ -1,5 +1,6 @@
 import Ceres.Bisim.Mode3Latches
 import Ceres.Bisim.LineLatches
+import Ceres.Bisim.Mode3Fed
 
 /-!
 # OAM's latches over the netlist's line in mode 3
@@ -194,5 +195,48 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
   rw [endLine_of_ne (by simp only; omega)] at hn'
   subst hn'
   exact ⟨s1, s2, hold2, he_1, he_2, hh2, rfl, hix2v, hsl2.trans hids1, hH2⟩
+
+/-- With the scan ended, the dot's two edges feed the pipeline what the fed
+dot's do (`fedEdges`), whatever the latches. -/
+-- @assumes scan-outputs
+theorem fed_chain (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn} {e s'}
+    (hs : NotScanning n) (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 873)
+    (hf : fedEdges (n.line, (n.side.scan, n.h)) (i.2.2, (i.2.1, ysOf n)) = ok (e, s')) :
+    ∃ n1 a n2, net_edge_dma n.side n.h n.line (ysOf n).1 false = ok n1 ∧
+      ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e.1 ∧ n.h + 1#i32 = ok a ∧
+      net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 ∧
+      ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e.2 := by
+  have he := hs.1
+  unfold fedEdges at hf
+  obtain ⟨s1, hs1, hf⟩ := bind_eq_ok hf
+  obtain ⟨e1, he1, hf⟩ := bind_eq_ok hf
+  obtain ⟨a, ha, hf⟩ := bind_eq_ok hf
+  obtain ⟨s2, hs2, hf⟩ := bind_eq_ok hf
+  obtain ⟨e2, he2, hf⟩ := bind_eq_ok hf
+  obtain ⟨b, -, hf⟩ := bind_eq_ok hf
+  obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective hf)
+  simp only at hs1 he1 ha hs2 he2
+  have hav : a.val = n.h.val + 1 := by
+    have := ceres_core.mode3.i32_add_val ha
+    simpa using this
+  obtain ⟨s1', -, hs1', hend1, -⟩ := ceres_core.rest.ended_edge (line := n.line) kE (ysOf n).1 he
+    (Or.inl hlo) (by omega) i.2.1.1
+  rw [hs1] at hs1'
+  obtain rfl := Result.ok_injective hs1'
+  obtain ⟨s2', -, hs2', hend2, -⟩ := ceres_core.rest.ended_edge (line := n.line) (h := a) kE
+    (ysOf n).2 hend1 (Or.inl (by omega)) (by omega) i.2.1.2
+  rw [hs2] at hs2'
+  obtain rfl := Result.ok_injective hs2'
+  obtain ⟨nol1, i1, hn1, -⟩ := net_edge_idle (y := (ysOf n).1) (ended_ceno he)
+    (by omega) hs1 (ended_ceno hend1)
+  obtain ⟨nol2, i2, hn2, -⟩ := net_edge_idle
+    (side := { n.side with scan := s1, latches := nol1, scanned := i1 })
+    (y := (ysOf n).2) (ended_ceno hend1) (by omega) hs2 (ended_ceno hend2)
+  refine ⟨{ n.side with scan := s1, latches := nol1, scanned := i1 }, a,
+    { n.side with scan := s2, latches := nol2, scanned := i2 }, ?_, he1, ha, ?_, he2⟩
+  · rw [net_edge_dma_off _ _ _ _ (by omega)]
+    exact hn1
+  · rw [net_edge_dma_off _ _ _ _ (by omega)]
+    exact hn2
 
 end ceres_core.mode3
