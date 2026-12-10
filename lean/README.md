@@ -574,11 +574,13 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   after the LCD is turned on; in mode 3 beside a DMA from VRAM, whose
   fetches write OAM (`KDotD`); at line 153's end; beside a CPU's write to
   OAM or the LCD's switch. The netlist's dot with the DMA on runs the
-  DMA's run (`netDDotR`, `netLcdDotR`, on `lineDotD`): outside the scan
-  it is the plain one but for OAM's latches, which the line's relation
-  does not read there (`run_transfer`, from `LineDotDma.lean`'s
-  `lineDotD_run_idle` and `notScanning_ended`, and `rl_latchesOnly`,
-  `rl_scan_start_latchesOnly`), so `dma_dot_run` follows `dma_dot`; the
+  DMA's run, OAM's latches settled after each edge (`netDDotR`,
+  `netLcdDotR`, on `lineDotDL`): outside the scan it is the plain one but
+  for the latches, which the line's relation does not read there
+  (`run_transfer_latched`, on `LineDotDma.lean`'s `lineDotD_run_idle` and
+  `DmgLatched.lean`'s `lineDotDL_idle`), so `dma_dot_run` follows
+  `dma_dot`. The line's bus carries no byte of the DMA's source yet, and
+  nothing is claimed of what the latches hold. The
   M-cycle (`DmgMcycle.lean`'s `netM`, `DmaStep`) takes both, the plain
   dot where the netlist's DMA is off but ceres's PPU sees one.
 - `Sketch/DmgScanDma.lean`: the scan beside an OAM DMA, on the line. So

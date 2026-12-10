@@ -60,8 +60,11 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists them:
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
 the netlist's OAM latches and ceres's the same as each scan starts. The CPU's
 reads now reach both (ceres latches them, the netlist's line takes the read
-strobe); left are the dot beside a DMA's run, mode 3's sprite fetches in its
-Kani relation, and the invariant through HBlank and VBlank.
+strobe), and the netlist's dot beside a DMA's run settles them. Left are
+mode 3's sprite fetches in its Kani relation (the netlist latches the sprite
+its store's index lines name: the relation must say it is the one ceres
+fetches, where it now only counts the objects at each X) and the invariant
+through HBlank and VBlank.
 
 ## 3. Known differences to shrink
 

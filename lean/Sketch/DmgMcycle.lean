@@ -266,7 +266,7 @@ theorem netLcdDotR_h {l : NetLcdLine} {i : LcdIn} {r : Bool} {o l'}
     obtain ⟨⟨o1, n1⟩, hn, h⟩ := bind_eq_ok h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
     simp only [Bool.and_eq_true] at hb
-    exact ⟨hb.1.symm, fun _ _ => lineDotD_h hn, fun hf => absurd hb.2 (by simp [hf])⟩
+    exact ⟨hb.1.symm, fun _ _ => lineDotDL_h hn, fun hf => absurd hb.2 (by simp [hf])⟩
   · rw [netLcdDotR_off r (by simpa using hb)] at h
     exact netLcdDotP_h h
 

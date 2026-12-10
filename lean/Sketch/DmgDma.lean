@@ -823,10 +823,30 @@ theorem run_transfer (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : Lin
     exact rl_scan_start_latchesOnly (h_neg7_of_scan hlo hhi hn hr) hL hr
   · exact rl_latchesOnly hk hL hr
 
-/-- The LCD's dot with the OAM DMA's run `r`. -/
+/-- `run_transfer`, OAM's latches settled after each edge. -/
+theorem run_transfer_latched (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn}
+    {o : Bool} {n' : NetLine} {k' : Phase} {c' : CerFull}
+    (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
+    (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
+    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+    ∃ nl, lineDotDL n i true = ok (o, nl) ∧ RL k' nl c' := by
+  obtain ⟨n'', hn'', hr''⟩ := run_transfer kE he hlo hhi hn hr
+  obtain ⟨nl, hnl, hL⟩ := lineDotDL_idle n i true (by omega) (notScanning_ended kE he hlo hhi) hn''
+  refine ⟨nl, hnl, ?_⟩
+  by_cases hk : k' = .scan
+  · subst hk
+    obtain ⟨m, hm, hO⟩ := lineDotD_run_idle n i (by omega) (notScanning_ended kE he hlo hhi) hn
+    obtain rfl : m = n'' := by
+      rw [hn''] at hm
+      exact (Prod.mk.inj (Result.ok_injective hm)).2.symm
+    have hh : m.h = n'.h := by rw [hO]
+    exact rl_scan_start_latchesIdx (hh ▸ h_neg7_of_scan hlo hhi hn hr) hL hr''
+  · exact rl_latchesIdx hk hL hr''
+
+/-- The LCD's dot with the OAM DMA's run `r`, OAM's latches settled. -/
 def netLcdDotR (n : NetLcdLine) (i : LcdIn) (r : Bool) : Result (Bool × NetLcdLine) :=
   if i.1 && n.on then do
-    let (o, l) ← lineDotD n.blocks i.2 r
+    let (o, l) ← lineDotDL n.blocks i.2 r
     ok (o, ⟨l, true⟩)
   else do
     let l ← offDot n.blocks i.2
@@ -921,7 +941,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         hK' | ⟨o, n', p, c', hn, hc, ho, k', hr2⟩
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inl hr, d, w', hy, hK'⟩))))) hK
       subst ho
-      obtain ⟨n'', hd, hr3⟩ := run_transfer kE
+      obtain ⟨n'', hd, hr3⟩ := run_transfer_latched kE
         (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).1 (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).2.1 (rl_ended (Or.inr (Or.inr (Or.inl rfl))) hr'.2).2.2 hn hr2
       refine ⟨o, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
@@ -940,7 +960,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         hK' | ⟨o, n', p, c', hn, hc, ho, k', hr2⟩
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨Or.inr hr, d, w', hy, hK'⟩))))) hK
       subst ho
-      obtain ⟨n'', hd, hr3⟩ := run_transfer kE
+      obtain ⟨n'', hd, hr3⟩ := run_transfer_latched kE
         (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).1 (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).2.1 (rl_ended (Or.inr (Or.inr (Or.inr rfl))) hr'.2).2.2 hn hr2
       refine ⟨o, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
@@ -953,7 +973,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
         | none => exact hr
         | some v => exact rl_hblank_set hr (hadr v hx).1 (hadr v hx).2
       obtain ⟨n', c', hn, hc, k', hr2⟩ := hb_beside kE kEnd kH kHB kS x.2.2.2 d hr'.2
-      obtain ⟨n'', hd, hr3⟩ := run_transfer kE
+      obtain ⟨n'', hd, hr3⟩ := run_transfer_latched kE
         (rl_ended (Or.inl rfl) hr'.2).1 (rl_ended (Or.inl rfl) hr'.2).2.1 (rl_ended (Or.inl rfl) hr'.2).2.2 hn hr2
       refine ⟨false, ⟨n'', true⟩, c', ?_, ?_, k', ?_⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
@@ -983,7 +1003,7 @@ theorem dma_dot_run (kW : ceres_core.oam_write.KaniWriteKeeps) (kE : ceres_core.
           exact ⟨hf.2.2.2.2, hf.2.1⟩
       have hv' := hvat hr' hflds.1 hflds.2
       obtain ⟨n', c', hn, hc, hr2⟩ := vb_beside kE kEnd kH kV kHB kS x.2.2.2 d hr'.2 hv'
-      obtain ⟨n'', hd, hr3⟩ := run_transfer kE
+      obtain ⟨n'', hd, hr3⟩ := run_transfer_latched kE
         (rl_ended (Or.inr (Or.inl rfl)) hr'.2).1 (rl_ended (Or.inr (Or.inl rfl)) hr'.2).2.1 (rl_ended (Or.inr (Or.inl rfl)) hr'.2).2.2 hn hr2
       refine ⟨false, ⟨n'', true⟩, c', ?_, ?_, .vblank, rfl, hr3⟩
       · simp [netDDotR, hx, netLcdDotR, hxb, hr'.1, hd]
