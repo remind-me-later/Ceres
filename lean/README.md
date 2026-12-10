@@ -574,10 +574,11 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   keep the latches as they are on both sides. `gscan_of_line`
   (`Sketch/DmgScanDma.lean`): from the line's relation at the scan's first
   dot with `LatchedEq`, the pair is related as the scan beside a DMA
-  relates it (`GRel`, the store and both ghosts). `gscan_mid_dot`: a dot
-  from `-3` to `151` beside a DMA keeps that relation, but where the dot's
-  input does not fit it (`KG`: the netlist's OAM Y not the window's, or its
-  DMA run changing where the scan does not take it).
+  relates it (`GRel`, the store and both ghosts). `gscan_dot`: every dot of
+  the scan, from `-7` to `161`, keeps that relation beside a DMA (past the
+  last edge `GEnd`), with the CPU off OAM's page, but where the dot's input
+  does not fit it (`KG`: the netlist's OAM Y not the window's, or its DMA run
+  changing where the scan does not take it).
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

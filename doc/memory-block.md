@@ -200,8 +200,8 @@ Instead:
          Left: the scan's phase beside the DMA on the line, from these,
          then the scan out of `KDma`. Its start is done (`gscan_of_line`:
          from the line's relation with both sides' latches equal, which
-         `latch_rest_level` leaves), and its dots from `-3` to `151`
-         (`gscan_mid_dot`);
+         `latch_rest_level` leaves), and all its dots, `-7` to `161`
+         (`gscan_dot`);
        - tying the two. What the machine sets the PPU to see is modelled
          (`Sketch/DmgDmaWired.lean`'s `seenOf`, from the fields ceres's
          DMA M-cycle now shows, `CeresOut`: its phase, source and modulo

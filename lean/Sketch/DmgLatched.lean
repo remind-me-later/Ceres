@@ -705,7 +705,7 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
   have hav : a.val = n.h.val + 1 := by
     have := ceres_core.rest.add_val ha (by scalar_tac) (by scalar_tac)
     simpa using this
-  have hq' : QuietAt n i := by
+  have hq' : QuietAt n i false := by
     unfold QuietAt
     refine ⟨hf1, hf2, ?_⟩
     intro n1' e1' p1' hn1' he1' hp1'
@@ -737,7 +737,7 @@ theorem latched_tail (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
   have hd : lineDotD n i false = ok (o, n') := by
     rw [lineDotD_off n i (by omega)]
     exact hn
-  obtain ⟨ix, hL⟩ := lineDotDL_quietAt n i (by omega) hq' hd
+  obtain ⟨ix, hL⟩ := lineDotDL_quietAt n i (by omega) hq' (Or.inr rfl) hd
   exact ⟨{ n' with index := ix, reading := false }, hL, by unfold LatchesIdx; rfl,
     rl_index ix false hr, rfl, rfl, rfl⟩
 
