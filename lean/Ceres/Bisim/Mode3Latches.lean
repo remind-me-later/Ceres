@@ -32,6 +32,7 @@ def KaniMode3Latches : Prop :=
   ∀ l net g s mixer reads rising falling,
     ppu.display.background.relation.related l net g = ok true →
     latch_related l net s g = ok true →
+    rising.clk = true → falling.clk = false →
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     ∃ l' net' s' before g', latch_dot l net s mixer reads rising falling = ok (l', net', s') ∧
       ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
