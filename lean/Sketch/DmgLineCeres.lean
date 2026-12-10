@@ -195,7 +195,7 @@ theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = f
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
   obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot k hb noInts
   have hm3 := hblank_not_m3 hb
-  refine ⟨p', ints', hd, ?_, ?_, htk, hlat, hok, hline⟩
+  refine ⟨p', ints', hd, ?_, ?_, htk, hlat.1, hok, hline⟩
   · unfold cerFullDot
     simp [hs, hm3, hd, model_start_eq]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
@@ -261,7 +261,7 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
     simp only [this, ↓reduceIte, hu, bind_ok]
     exact model_dot_lead hh
   have hvis := (hblank_line hb).1
-  refine ⟨p', ints', hd, hmodel, ?_, ?_, htk, hlat, hok, hline⟩
+  refine ⟨p', ints', hd, hmodel, ?_, ?_, htk, hlat.1, hok, hline⟩
   · unfold cerFullDot
     simp [hs, hvis, hmodel, hd]
   · rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
@@ -389,7 +389,7 @@ theorem cer_vblank (k : KaniVBlank) {c : CerFull} (j : U8)
         ppu.display.glue.scan.line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if ceres_core.glue.lineClock c.ppu = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
-  obtain ⟨p', ints', hd, hcase, htk, hok, hline⟩ := vblank_dot k hv noInts
+  obtain ⟨p', ints', hd, hcase, htk, -, hok, hline⟩ := vblank_dot k hv noInts
   have hm3 := vblank_not_m3 hv
   refine ⟨p', ints', hd, ?_, hcase, htk, hok, hline⟩
   unfold cerFullDot

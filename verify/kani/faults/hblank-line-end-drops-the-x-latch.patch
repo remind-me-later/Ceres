@@ -1,0 +1,12 @@
+# The line's end clears OAM's X latch.
+# harness: glue_hblank_line_end
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -373,6 +373,7 @@
+                 self.timing_line_end(line);
+                 self.pace.cfl = 0;
+                 self.d.line_clock = 0;
++                self.d.oam_latches.x = 0;
+                 self.d.line_clock_valid = true;
+                 self.sleep(State::NextLine, 2);
+                 None

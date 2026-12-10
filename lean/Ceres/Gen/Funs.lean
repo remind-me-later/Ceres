@@ -33261,6 +33261,21 @@ def ppu.display.glue.ticked
   let i2 ← half_dot % i1
   ok (i = i2)
 
+/-- [ceres_core::ppu::display::glue::latches_are]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 166:0-168:1 -/
+def ppu.display.glue.latches_are
+  (dmg : ppu.Ppu) (was : (Std.U8 × Std.U8)) : Result Bool := do
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  let (i, i1) := was
+  ok ((pc.d.oam_latches.y = i) && (pc.d.oam_latches.x = i1))
+
+/-- [ceres_core::ppu::display::glue::latches_of]:
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 161:0-163:1 -/
+def ppu.display.glue.latches_of
+  (dmg : ppu.Ppu) : Result (Std.U8 × Std.U8) := do
+  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
+  ok (pc.d.oam_latches.y, pc.d.oam_latches.x)
+
 /-- [ceres_core::ppu::oam::{ceres_core::ppu::PpuCore}::oam]:
     Source: 'ceres-core/src/ppu/oam.rs', lines 60:4-62:5 -/
 def ppu.oam.PpuCore.oam (self : ppu.PpuCore) : Result ppu.oam.Oam := do
@@ -33405,8 +33420,8 @@ def ppu.display.glue.hblank.hblank_agrees
   let clock ←
     ppu.display.glue.line_clock
       { dmg with pace := { dmg.pace with state := s } }
-  let pc ←
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
+  let latches ←
+    ppu.display.glue.latches_of
       { dmg with pace := { dmg.pace with state := s } }
   let was ←
     ppu.display.glue.kept_of { dmg with pace := { dmg.pace with state := s } }
@@ -33435,12 +33450,11 @@ def ppu.display.glue.hblank.hblank_agrees
   let i1 ← was.line.ly + i
   let i2 ← clock + 2#i32
   let b1 ← ppu.display.glue.ticked dmg4 i2
-  let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg4
-  let b2 ←
+  let b2 ← ppu.display.glue.latches_are dmg4 latches
+  let b3 ←
     ppu.display.glue.keeps dmg4 { was with line := { was.line with ly := i1 } }
       k
-  ok ((ok1 && ((b1 && (pc1.d.oam_latches.y = pc.d.oam_latches.y)) && b2)) &&
-    left, dmg4)
+  ok ((ok1 && ((b1 && b2) && b3)) && left, dmg4)
 
 /-- [ceres_core::ppu::display::glue::lcd::dmg_frame]:
     Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 45:0-47:1 -/
@@ -35080,21 +35094,6 @@ def ppu.display.glue.lcd.first_excludes (dmg : ppu.Ppu) : Result Bool := do
   let b3 ← ppu.display.glue.vblank.vblank_at dmg
   let b4 ← ppu.display.glue.lcd.first_from dmg
   ok (¬ (b4 && (((b || b1) || b2) || b3)))
-
-/-- [ceres_core::ppu::display::glue::latches_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 161:0-163:1 -/
-def ppu.display.glue.latches_of
-  (dmg : ppu.Ppu) : Result (Std.U8 × Std.U8) := do
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-  ok (pc.d.oam_latches.y, pc.d.oam_latches.x)
-
-/-- [ceres_core::ppu::display::glue::latches_are]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 166:0-168:1 -/
-def ppu.display.glue.latches_are
-  (dmg : ppu.Ppu) (was : (Std.U8 × Std.U8)) : Result Bool := do
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
-  let (i, i1) := was
-  ok ((pc.d.oam_latches.y = i) && (pc.d.oam_latches.x = i1))
 
 /-- [ceres_core::ppu::display::glue::latches_follow]:
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 175:0-202:1 -/
@@ -37459,7 +37458,7 @@ def ppu.display.glue.vblank.next_ly (ly : Std.U8) : Result Std.U8 := do
   else ok 0#u8
 
 /-- [ceres_core::ppu::display::glue::vblank::vblank_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 131:0-166:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 132:0-168:1 -/
 def ppu.display.glue.vblank.vblank_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -37555,6 +37554,9 @@ def ppu.display.glue.vblank.vblank_agrees
   let was ←
     ppu.display.glue.kept_of { dmg with pace := { dmg.pace with state := s } }
       k
+  let latches ←
+    ppu.display.glue.latches_of
+      { dmg with pace := { dmg.pace with state := s } }
   let held ←
     ppu.display.glue.dma.seen_dma
       { dmg with pace := { dmg.pace with state := s } }
@@ -37578,9 +37580,10 @@ def ppu.display.glue.vblank.vblank_agrees
     else ok was.line.ly
   let i2 ← clock + 2#i32
   let b1 ← ppu.display.glue.ticked dmg4 i2
-  let b2 ←
+  let b2 ← ppu.display.glue.latches_are dmg4 latches
+  let b3 ←
     ppu.display.glue.keeps dmg4 { was with line := { was.line with ly } } k
-  ok ((ok1 && (b1 && b2)) && left, dmg4)
+  ok ((ok1 && ((b1 && b2) && b3)) && left, dmg4)
 
 /-- [ceres_core::ppu::display::objects::relation::wuvu]:
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 100:0-102:1 -/

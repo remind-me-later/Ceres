@@ -219,7 +219,7 @@ DMA the PPU sees (`dma`): the dot runs, leaves the DMA as it was, and leaves,
 what the PPU saw of it before put back, what a dot with no DMA does: the next
 such dot's start, or, from `FrameEnd`'s run, line 0's start as
 HBlank's glue has it; the line's clock (`lineClock`) two half dots on,
-around the line's end; OAM's byte `n` as it was; and the line drawn as it was, but
+around the line's end; OAM's latches and byte `n` as they were; and the line drawn as it was, but
 the next (0 after 153) where the dot from `896` ran its step. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes vblank-present-frame
@@ -230,6 +230,8 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       oam_byte p' n = oam_byte p n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
@@ -247,6 +249,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
   have hclk' : ppu.display.glue.line_clock p = ok clk := hclk
   have v0 := line_clock_val hclk'
   obtain ⟨was, hwas, hk⟩ := bind_eq_ok hk
+  obtain ⟨lts, hlts, hk⟩ := bind_eq_ok hk
   obtain ⟨held, hheld, hk⟩ := bind_eq_ok hk
   have hheld' : seen_dma p = ok held := hheld
   rw [seen_dma_eq] at hheld'
@@ -272,13 +275,15 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
   obtain ⟨ly, hly, hk⟩ := bind_eq_ok hk
   obtain ⟨t2, ht2, hk⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, hk⟩ := bind_eq_ok hk
+  obtain ⟨bl, hbl, hk⟩ := bind_eq_ok hk
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hk
-  obtain ⟨⟨⟨rfl, rfl, rfl⟩, rfl⟩, -⟩ := hk
+  obtain ⟨⟨⟨rfl, ⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := hk
+  have hlat := latches_are_eq hlts hbl
   have vi3 := ceres_core.mode3.i32_sub_val hi3
   simp only [show ((912#i32 : I32)).val = 912 from rfl, show ((16#i32 : I32)).val = 16 from rfl]
     at vi3
-  refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, d2, hput.symm, ?_, ?_, ?_, ?_⟩
+  refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, d2, hput.symm, ?_, ?_, hlat, ?_, ?_⟩
   · split at ho1
     · rename_i hc
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -330,6 +335,8 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       oam_byte p' n = oam_byte p n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
@@ -349,14 +356,16 @@ theorem vblank_dot (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (i
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       lineClock p' = (lineClock p + 2) % 912 ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       OamKept p p' ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   have hf := vblank_facts h
-  obtain ⟨p', ints', hd, hcase, htk, -, hline⟩ := vblank_dot_at k h ints 0#u8
-  refine ⟨p', ints', hd, hcase, htk hf.1, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
-  obtain ⟨q', j', hd', -, -, hn, -⟩ := vblank_dot_at k h ints n
+  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := vblank_dot_at k h ints 0#u8
+  refine ⟨p', ints', hd, hcase, htk hf.1, hlat, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
+  obtain ⟨q', j', hd', -, -, -, hn, -⟩ := vblank_dot_at k h ints n
   exact ⟨(q', j'), hd', hn⟩
 
 /-- A dot of VBlank beside an OAM DMA (`vblank_beside_at`), OAM as it was:
@@ -373,17 +382,19 @@ theorem vblank_beside (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       lineClock p' = (lineClock p + 2) % 912 ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       OamKept p p' ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   have hf := vblank_facts h
-  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, -, hline⟩ := vblank_beside_at k h ints 0#u8 dma
-  refine ⟨q, i', hd, hs, p', hp', hcase, htk hf.1, ?_, hline⟩
+  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, -, hline⟩ := vblank_beside_at k h ints 0#u8 dma
+  refine ⟨q, i', hd, hs, p', hp', hcase, htk hf.1, hlat, ?_, hline⟩
   rw [hp']
   refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma p)) hd
     fun n => ?_
-  obtain ⟨q2, j2, hd2, -, p2, hp2, -, -, hn, -⟩ := vblank_beside_at k h ints n dma
+  obtain ⟨q2, j2, hd2, -, p2, hp2, -, -, -, hn, -⟩ := vblank_beside_at k h ints n dma
   exact ⟨(q2, j2), hd2, by simp only [← hp2]; exact hn⟩
 
 end ceres_core.glue

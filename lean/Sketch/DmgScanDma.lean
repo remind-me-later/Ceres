@@ -391,7 +391,7 @@ theorem cer_scan_lead_dma (k : KaniHBlank) {c : CerFull} (d : ppu.display.glue.d
       loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh⟩) := by
     unfold cerScanBeside
     simp [hmodel, hd]
-  refine ⟨q, ints', hd, hs, hmodel, hcs, ?_, htk, hlat, hok, hline⟩
+  refine ⟨q, ints', hd, hs, hmodel, hcs, ?_, htk, hlat.1, hok, hline⟩
   rcases hcase with ⟨hst, m, hm, hsa⟩ | hn
   · rw [model_start_eq] at hm
     obtain rfl := Result.ok_injective hm

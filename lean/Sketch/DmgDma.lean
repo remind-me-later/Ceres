@@ -151,7 +151,7 @@ theorem vb_beside (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.K
         · exact Or.inr h
         · exact Or.inl h) hr1
   subst hk
-  obtain ⟨q, i2, hq, -, p2, hp2, hcase2, hclk2, hok2, L2, L2', hL2, hL2', ht2, hl2⟩ :=
+  obtain ⟨q, i2, hq, -, p2, hp2, hcase2, hclk2, -, hok2, L2, L2', hL2, hL2', ht2, hl2⟩ :=
     vblank_beside kV hv noInts d
   refine ⟨n', { c with ppu := p2, model := modelStart p2, mh := nextHOr c.mh }, hn,
     by simp [cerBeside, hq, hp2], rl_vblank_swap hr1 rfl ?_ (hclk2.trans hclk1.symm) ?_

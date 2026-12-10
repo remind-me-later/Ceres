@@ -1,0 +1,12 @@
+# A VBlank line's end clears OAM's X latch.
+# harness: glue_vblank_line_step
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -419,6 +419,7 @@
+                 None
+             }
+             State::VBlankLineEnd => {
++                self.d.oam_latches.x = 0;
+                 self.d.current_line += 1;
+                 if self.d.current_line < LAST_LINE {
+                     Some(State::VBlankLine)

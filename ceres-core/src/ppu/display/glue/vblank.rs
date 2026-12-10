@@ -33,7 +33,7 @@ use {
     super::{
         Kept,
         hblank::{ends_line, hblank_at, hblank_line_at},
-        keeps, kept_of, line_clock,
+        keeps, kept_of, latches_are, latches_of, line_clock,
         scan::frame_ok,
         ticked,
     },
@@ -124,7 +124,8 @@ const fn next_ly(ly: u8) -> u8 {
 /// `FrameEnd`'s run, line 0's start as the HBlank glue has it
 /// (`hblank_at`); the LCD timing's clock two half dots on, the line drawn as
 /// it was but the next where the dot ran a line's step (the dot from 896:
-/// `NextLine`, `VBlankLineEnd`, `FrameEnd`), and OAM as it was (`Kept`).
+/// `NextLine`, `VBlankLineEnd`, `FrameEnd`), and OAM and its latches as they
+/// were (`Kept`).
 ///
 /// It does so beside any OAM DMA the PPU sees (`dma`), which it leaves as it
 /// was: put in for the dot, what the PPU saw put back after it.
@@ -137,6 +138,7 @@ pub(crate) fn vblank_agrees(
     let starts = matches!(dmg.pace.state, State::FrameEnd) & (dmg.pace.wait == 1);
     let clock = line_clock(&dmg);
     let was = kept_of(&dmg, k);
+    let latches = latches_of(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
     dmg.run_display(&mut ints);
@@ -161,6 +163,6 @@ pub(crate) fn vblank_agrees(
         },
         byte: was.byte,
     };
-    let kept = ticked(&dmg, clock + 2) & keeps(&dmg, next, k);
+    let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
     (ok & kept & left, dmg)
 }

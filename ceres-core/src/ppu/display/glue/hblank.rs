@@ -41,7 +41,7 @@
 use {
     super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
-        Kept, LONGEST_LINE, keeps, kept_of, line_clock,
+        Kept, LONGEST_LINE, keeps, kept_of, latches_are, latches_of, line_clock,
         scan::{scan_at, scan_frame},
         ticked,
     },
@@ -178,8 +178,8 @@ pub(crate) const fn ends_line(state: State) -> bool {
 /// (`run_display`): it leaves the next dot's start, or, from the search's
 /// first wait, the scan's first read, the model at its start; the LCD
 /// timing's clock two half dots on (the line's, `line_clock`: on line 0
-/// after the LCD is turned on, `LineEnd`'s resync drops its lead), OAM's Y
-/// latch, which the scan's model starts from (`model_start`), held, the line
+/// after the LCD is turned on, `LineEnd`'s resync drops its lead), OAM's
+/// latches, whose Y the scan's model starts from (`model_start`), held, the line
 /// the next one once `NextLine` has run, and OAM as it was (`Kept`).
 ///
 /// It does so beside any OAM DMA the PPU sees (`dma`), which it leaves as it
@@ -192,7 +192,7 @@ pub(crate) fn hblank_agrees(
 ) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
     let clock = line_clock(&dmg);
-    let latch = dmg.d.oam_latches.y;
+    let latches = latches_of(&dmg);
     let was = kept_of(&dmg, k);
     let ending = ends_line(dmg.pace.state);
     let held = seen_dma(&dmg);
@@ -213,6 +213,6 @@ pub(crate) fn hblank_agrees(
         },
         byte: was.byte,
     };
-    let kept = ticked(&dmg, clock + 2) & (dmg.d.oam_latches.y == latch) & keeps(&dmg, next, k);
+    let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
     (ok & kept & left, dmg)
 }

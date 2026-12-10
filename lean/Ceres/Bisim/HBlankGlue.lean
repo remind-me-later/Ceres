@@ -29,11 +29,22 @@ open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 def KaniHBlank : Prop :=
   ∀ ppu ints n dma, hblank_from ppu = ok true → ∃ p, hblank_agrees ppu ints n dma = ok (true, p)
 
+/-- `latches_are`'s: both latches as `latches_of` had them. -/
+theorem latches_are_eq {p q : ppu.Ppu} {l} (h : ppu.display.glue.latches_of p = ok l)
+    (h' : ppu.display.glue.latches_are q l = ok true) :
+    q.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      q.core.d.oam_latches.x = p.core.d.oam_latches.x := by
+  simp only [ppu.display.glue.latches_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok,
+    Result.ok.injEq] at h
+  subst h
+  simpa [ppu.display.glue.latches_are, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+    Result.ok.injEq] using h'
+
 /-- A dot from mode 3's end to the scan's first read, the PPU seeing the DMA
 `dma`, which it leaves; what it saw before put back, the dot leaves the next
 such dot's start, or, from the search's first wait, the scan's first read,
 the model at its start; the line's clock (`lineClock`) two half dots on,
-OAM's Y latch held, OAM's byte `n` as it was, and the line drawn as it was,
+OAM's latches held, OAM's byte `n` as it was, and the line drawn as it was,
 but LY one more where the dot leaves the line's end (`ends_line`:
 `NextLine`'s run). -/
 -- @assumes glue-memories-through-hooks
@@ -45,7 +56,8 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
-      p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       oam_byte p' n = oam_byte p n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
@@ -62,9 +74,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
   have hp : ({ p with pace := { p.pace with state := p.pace.state } } : ppu.Ppu) = p := rfl
   simp only at hk
   obtain ⟨clk, hclk, hk⟩ := bind_eq_ok hk
-  obtain ⟨pc, hpc, hk⟩ := bind_eq_ok hk
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
-  subst hpc
+  obtain ⟨lts, hlts, hk⟩ := bind_eq_ok hk
   obtain ⟨was, hwas, hk⟩ := bind_eq_ok hk
   obtain ⟨e, he, hk⟩ := bind_eq_ok hk
   obtain ⟨held, hheld, hk⟩ := bind_eq_ok hk
@@ -91,12 +101,11 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
   obtain ⟨ly1, hly1, hk⟩ := bind_eq_ok hk
   obtain ⟨t2, ht2, hk⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, hk⟩ := bind_eq_ok hk
-  obtain ⟨pc1, hpc1, hk⟩ := bind_eq_ok hk
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc1
-  subst hpc1
+  obtain ⟨bl, hbl, hk⟩ := bind_eq_ok hk
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at hk
-  obtain ⟨⟨⟨rfl, ⟨rfl, hlat⟩, rfl⟩, rfl⟩, -⟩ := hk
+  obtain ⟨⟨⟨rfl, ⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := hk
+  have hlat := latches_are_eq hlts hbl
   refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, _, rfl, ?_, ?_, hlat,
     (keeps_eq hb2).2.trans (kept_of_eq hwas).2.symm, ?_⟩
   · cases lead
@@ -130,7 +139,8 @@ theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
-      p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       oam_byte p' n = oam_byte p n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
@@ -149,7 +159,8 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
-      p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       OamKept p p' ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
@@ -173,7 +184,8 @@ theorem hblank_beside (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
-      p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+      (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
+        p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
       OamKept p p' ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
