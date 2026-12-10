@@ -69,4 +69,48 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     · exact hl2
     · exact hl3
 
+/-- The same over the loop's first dot (`cer_line_start_beside`'s). -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv c) {i : DotIn}
+    (dm : DmaSeen) (hv : dma.from_vram dm = ok false) {p t}
+    (hs : ceres_core.mode3.cerStart c.loop (cerInD c i dm) = ok (p, t))
+    (hc : cerLineDotD c i dm = ok (p, c')) (hk : ¬ CerKD c i dm) :
+    ∃ q lt, latches_of c.ppu = ok lt ∧ latches_follow q lt = ok true ∧
+      latches_of c'.ppu = latches_of q ∧
+      loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
+      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
+  obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
+  have hst : c.ppu.pace.state = .Mode3Start ∨ c.ppu.pace.state = .FirstLineVramLock := by
+    rcases hcase with ⟨-, -, h⟩ | ⟨-, -, h⟩
+    · exact Or.inl h
+    · exact Or.inr h
+  have hc443 : c.loop.pace.cfl ≤ 443#i32 := by
+    rcases hcase with ⟨h, -, -⟩ | ⟨h, -, -⟩ <;> rw [h] <;> decide
+  have hLP := loop_of_mixer hL i.1
+  have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL i.1 hdd
+  have hfP : first_dot (withMixer c.ppu i.1) = ok true := hfd
+  obtain ⟨hs1, -, hc1⟩ := loop_of_sleep hL
+  have hstart := next_first hdP hfP (by simp only [withMixer]; rw [← hc1]; exact hc443)
+  have hns : isStart c.loop = true := by
+    rcases hst with h | h <;> simp [isStart, hs1, h]
+  rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
+    hl2, hl3, hdm, hopen, hkept⟩
+  · exact absurd (Or.inl hwy) hk
+  refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
+      simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
+    ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (hkept k).trans (by
+      simp [oam_byte, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+        ceres_core.ppu.oam.PpuCore.oam])⟩
+  all_goals
+    unfold cerLineDotD at hc
+    obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc
+    rw [hdot] at hc
+    simp only [bind_ok] at hc
+    obtain ⟨r', -, hc⟩ := bind_eq_ok hc
+    simp only [Result.ok.injEq, Prod.mk.injEq] at hc
+    obtain ⟨-, rfl⟩ := hc
+  · exact hl2
+  · exact hl3
+
 end ceres_core.glue

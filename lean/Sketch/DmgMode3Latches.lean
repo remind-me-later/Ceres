@@ -16,7 +16,7 @@ namespace ceres_core.sketch.dmg.line
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 open ceres_netlist.render_edge (NetPipeline)
 open ceres_core.ppu.display.objects.relation (Line NetSide)
-open ceres_core.ppu.display.glue (loop_of oam_byte)
+open ceres_core.ppu.display.glue (loop_of oam_byte dot_done)
 open ceres_core.ppu.display.background.relation (Mode3Loop)
 open ceres_core.ppu.display.background.relation.latches
 open ceres_core.mode3 (Held)
@@ -371,6 +371,168 @@ theorem fetch_byte {q : ppu.Ppu} {pc} {a : U16} {k v : U8}
     lift, ea]
   exact hrd
 
+/-- The PPU's place after the state machine's step is the loop's, and its
+DMA the one it saw. -/
+theorem cer_place {p : ppu.Ppu} {c1 : CerLine} {t : Mode3Loop} {q : ppu.Ppu}
+    (hdd : dot_done p = ok true) (hinv1 : CerInv c1) (hl1 : c1.loop = t)
+    (hloop : ppu.display.glue.loop_of c1.ppu = ppu.display.glue.loop_of (putDma q (seenDma p)))
+    (hdm : seenDma q = seenDma p) (hdma : p.core.d.bus.dma_runs_next = false) :
+    (q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.pace.objs = t.pace.objs) ∧
+      (q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle) := by
+  have hidle : p.core.d.bus.dma_phase = .Idle := in_frame_idle (dot_done_parts hdd).1
+  refine ⟨?_, (congrArg ppu.display.glue.dma.DmaSeen.runs_next hdm).trans hdma,
+    (congrArg ppu.display.glue.dma.DmaSeen.phase hdm).trans hidle⟩
+  obtain ⟨hdd1, ⟨regs, -, hfin⟩, -⟩ := hinv1
+  obtain ⟨L, hL⟩ := ceres_core.glue.dot_done_loop hdd1
+  rw [hl1, hL] at hfin
+  rw [hL] at hloop
+  have a1 := finish_keeps hfin
+  have a2 := loop_of_fetch hloop.symm
+  exact ⟨a2.1.symm.trans a1.1, a2.2.1.symm.trans a1.2.1, a2.2.2.symm.trans a1.2.2⟩
+
+/-- Ceres's latches after a dot, from the invariant's before it and what the
+PPU's dot left of them. -/
+theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0 r : U8}
+    {t : Mode3Loop} {q : ppu.Ppu} {lt : U8 × U8}
+    (hCer : CerHeld n c s e0 o0) (hT : n'.oamT = n.oamT) (hA : n'.oamA = n.oamA)
+    (hcopy : OamCopy c.ppu n)
+    (hgo : ∀ f, Fetching c.loop.pace.state → fetched_index c.loop = ok (some f) →
+      (Fetching t.pace.state ∧ fetched_index t = ok (some f)) ∨
+        (t.pace.state = .Mode3ObjectAttributes ∧ t.pace.wait = 2#i32))
+    (hr : (t.pace.state = .Mode3ObjectAttributes ∧ t.pace.wait = 2#i32 ∧
+        (∀ f, fetched_index t = ok (some f) → r = f)) ∨
+      (¬ (t.pace.state = .Mode3ObjectAttributes ∧ t.pace.wait = 2#i32) ∧ r = s.read))
+    (hfb : ∀ f, fetched_index t = ok (some f) → f.val < 40) (hsbr : sb.read = r)
+    (hlt : ppu.display.glue.latches_of c.ppu = ok lt)
+    (hfo : ppu.display.glue.latches_follow q lt = ok true)
+    (hlt' : ppu.display.glue.latches_of c'.ppu = ppu.display.glue.latches_of q)
+    (hq : q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.pace.objs = t.pace.objs)
+    (hopen : q.core.d.bus.oam_ppu_blocked = false)
+    (hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
+    (hkept : OamKept c.ppu q) (hcl : c'.loop = t) :
+    CerHeld n' c' sb e0 o0 := by
+  obtain ⟨y0, x0, hlt0, hwas0⟩ := hCer
+  obtain rfl : lt = (y0, x0) := Result.ok_injective (hlt.symm.trans hlt0)
+  unfold CerHeld
+  rw [hcl, hlt', hT, hA, hsbr]
+  rcases follow_cases hfo with ⟨hnot, hsame⟩ | ⟨hwhere, hbytes⟩
+  · rw [hq.1, hq.2.1] at hnot
+    have hrs : r = s.read := by
+      rcases hr with ⟨h1, h2, -⟩ | ⟨-, h⟩
+      · exact absurd ⟨h1, h2⟩ hnot
+      · exact h
+    refine ⟨y0, x0, hsame, ?_⟩
+    rcases hwas0 with ⟨h1, h2⟩ | ⟨hf0, f, hf, h1, h2⟩
+    · exact Or.inl ⟨by rw [hrs]; exact h1, by rw [hrs]; exact h2⟩
+    · rcases hgo f hf0 hf with ⟨a, b⟩ | a
+      · exact Or.inr ⟨a, f, b, h1, h2⟩
+      · exact absurd a hnot
+  · obtain ⟨f, a, b, y, x, pc, hf, ha, hb, hpc, hy, hx, hyx⟩ := hbytes t hq.2.2.symm
+    have hf4 := hfb f hf
+    have byte : ∀ (a : U16) (v : U8) (off : Nat), off < 4 → a.val = 4 * f.val + off →
+        ppu.display.objects.PpuCore.oam_read_fetch pc a = ok v →
+        oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * f.val + off)⟩ = ok v := by
+      intro a v off ho ha hv'
+      have e : (⟨BitVec.ofNat 8 (4 * f.val + off)⟩ : U8).val = 4 * f.val + off := by
+        change (BitVec.ofNat 8 (4 * f.val + off)).toNat = _
+        rw [BitVec.toNat_ofNat]
+        omega
+      rw [← hkept]
+      exact fetch_byte hpc hv' hopen hqdma.1 hqdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
+    have hy' := byte a y 2 (by omega) ha hy
+    have hx' := byte b x 3 (by omega) hb hx
+    obtain ⟨ht, hat⟩ := hcopy.2 f.val hf4
+    rw [hy'] at ht
+    rw [hx'] at hat
+    have ey : y = spriteByte n.oamT e0 f := by
+      rw [Result.ok_injective ht]
+      unfold spriteByte
+      rw [dite_eq_left hf4]
+      exact getElem!_pos _ _ _
+    have ex : x = spriteByte n.oamA o0 f := by
+      rw [Result.ok_injective hat]
+      unfold spriteByte
+      rw [dite_eq_left hf4]
+      exact getElem!_pos _ _ _
+    refine ⟨y, x, hyx, ?_⟩
+    rcases hwhere with hw | hw
+    · rw [hq.1] at hw
+      exact Or.inr ⟨hw, f, hf, ey, ex⟩
+    · rw [hq.1, hq.2.1] at hw
+      have : r = f := by
+        rcases hr with ⟨-, -, h⟩ | ⟨h, -⟩
+        · exact h f hf
+        · exact absurd hw h
+      exact Or.inl ⟨by rw [this]; exact ey, by rw [this]; exact ex⟩
+
+/-- The netlist's side of a dot: past the scan, the CPU off OAM and no DMA,
+its latches go on beside the line's two edges. -/
+-- @assumes scan-outputs
+theorem net_after (kE : ceres_core.rest.KaniScanEnded) {n n' : NetLine} {i : LineIn} {o : Bool}
+    {s sc sa sb : Latching} {e0 o0 : U8} {hold0 : Bool} {e s' net1 net2}
+    (hscan : NotScanning n) (hlo : 163 ≤ n.h.val) (hn : n.h.val ≤ 873)
+    (hd : lineDotDL n i false = ok (o, n'))
+    (hfe : ceres_core.mode3.fedEdges (n.line, (n.side.scan, n.h)) (i.2.2, (i.2.1, ysOf n)) =
+      ok (e, s'))
+    (hnet1 : NetPipeline.edge n.pipe e.1 = ok net1) (h2 : NetPipeline.edge net1 e.2 = ok net2)
+    (hm1 : net1.mode3 = true) (hm2 : net2.mode3 = true)
+    (hids : n.side.slots = s.ids) (hix : n.index = s.lines) (hs40 : s.lines.val < 40)
+    (hH : Held n.side.latches n.odd s.taken (arraysOf n) e0 o0 hold0)
+    (hcpu1 : ceres_core.mode3.OffOam i.2.1.1.addr) (hcpu2 : ceres_core.mode3.OffOam i.2.1.2.addr)
+    {r : U8} (hsc : sc = { s with read := r }) (hsa : latch_edge sc net1 = ok sa)
+    (hsb : latch_edge sa net2 = ok sb) (hnamed : sb.named = true) :
+    n'.pipe = net2 ∧ n'.index = sb.lines ∧ n'.side.slots = sb.ids ∧ sb.read = r ∧
+      arraysOf n' = arraysOf n ∧
+      ∃ hold, ppu.display.objects.relation.fetch_hold n'.pipe = ok hold ∧
+        Held n'.side.latches n'.odd sb.taken (arraysOf n') e0 o0 hold := by
+  subst hsc
+  have hra : sa.read = r := latch_edge_keeps_read hsa
+  have hrb : sb.read = r := (latch_edge_keeps_read hsb).trans hra
+  have hsn1 : latch_edge s net1 = ok { sa with read := s.read } := by
+    have := latch_edge_read s.read hsa
+    exact this
+  have hsn2 : latch_edge { sa with read := s.read } net2 = ok { sb with read := s.read } := by
+    have := latch_edge_read s.read hsb
+    exact this
+  have hsa40 : sa.lines.val < 40 :=
+    (latch_edge_named hsa (latch_edge_named hsb hnamed).1).2.1
+  obtain ⟨m1, a, m2, hm1e, he1, ha, hm2e, he2, hceno⟩ :=
+    ceres_core.mode3.fed_chain kE hscan hlo hn hfe
+  have hin1 : net1.inputs = e.1 := edge_inputs hnet1
+  have hin2 : net2.inputs = e.2 := edge_inputs h2
+  obtain ⟨s1, s2, hold, k1, k2, kh, hpipe, hidx, hslots, hheld⟩ :=
+    ceres_core.mode3.net_dot_latches (s := s) (e0 := e0) (o0 := o0) (hold0 := hold0) hn hscan hd
+      hids hix hs40 hcpu1 hcpu2 hH (by
+        intro n1 e1 p1 a' n2 e2' p2 q1 q2 q3 q4 q5 q6 q7
+        rw [hm1e] at q1
+        obtain rfl := Result.ok_injective q1
+        rw [he1] at q2
+        obtain rfl := Result.ok_injective q2
+        rw [hnet1] at q3
+        obtain rfl := Result.ok_injective q3
+        rw [ha] at q4
+        obtain rfl := Result.ok_injective q4
+        rw [hm2e] at q5
+        obtain rfl := Result.ok_injective q5
+        rw [he2] at q6
+        obtain rfl := Result.ok_injective q6
+        rw [h2] at q7
+        obtain rfl := Result.ok_injective q7
+        refine ⟨⟨hm1, by rw [hin1]; exact hceno.1⟩, ⟨hm2, by rw [hin2]; exact hceno.2⟩, ?_⟩
+        intro x hx
+        rw [hsn1] at hx
+        obtain rfl := Result.ok_injective hx
+        exact hsa40) m1 e.1 net1 a m2 e.2 net2 hm1e he1 hnet1 ha hm2e he2 h2
+  rw [hsn1] at k1
+  obtain rfl := Result.ok_injective k1
+  rw [hsn2] at k2
+  obtain rfl := Result.ok_injective k2
+  have harr := lineDotDL_oam hd
+  refine ⟨hpipe, hidx, ?_, hrb, harr, hold, by rw [hpipe]; exact kh, by rw [harr]; exact hheld⟩
+  rw [hslots]
+  exact ((ceres_core.mode3.latch_edge_ids hsn2).trans
+    (ceres_core.mode3.latch_edge_ids hsn1)).symm
+
 /-- A dot of mode 3 that does not end it keeps the latches' invariant: the
 netlist's line with OAM's latches settled (`n'`), the CPU off OAM and no
 DMA, and ceres's line (`c1`). -/
@@ -469,7 +631,7 @@ theorem latched3_step (kani : ceres_core.mode3.KaniMode3Dot)
     unfold ceres_core.mode3.cerDot at this
     simp only [hdr, bind_ok, Bool.false_eq_true, ↓reduceIte, hl5] at this
     simpa using this
-  subst ht
+  subst l4
   rw [hnet1] at hld
   simp only [bind_ok] at hld
   obtain ⟨sa, hsa, hld⟩ := bind_eq_ok hld
@@ -480,77 +642,32 @@ theorem latched3_step (kani : ceres_core.mode3.KaniMode3Dot)
   obtain ⟨rfl, rfl, rfl⟩ := hld
   have hrel' := step_related kani hrel hg hcd hnet1 h2 hbef haft
   -- ceres's latch only changes the sprite read
-  have hsc' : ∃ r, sc = { s with read := r } ∧
-      ((l4.pace.state = .Mode3ObjectAttributes ∧ l4.pace.wait = 2#i32 ∧
-          (∀ f, fetched_index l4 = ok (some f) → r = f)) ∨
-        (¬ (l4.pace.state = .Mode3ObjectAttributes ∧ l4.pace.wait = 2#i32) ∧ r = s.read)) :=
-    latch_ceres_read hsc
-  obtain ⟨r, rfl, hr⟩ := hsc'
-  obtain ⟨hnamed, hlines, hfb⟩ := latch_related_parts hlat'
-  obtain ⟨-, hs40, hf40⟩ := latch_related_parts hlat
-  have hra : sa.read = r := latch_edge_keeps_read hsa
-  have hrb : sb.read = r := (latch_edge_keeps_read hsb).trans hra
-  have hsn1 : latch_edge s net1 = ok { sa with read := s.read } := by
-    have := latch_edge_read s.read hsa
-    exact this
-  have hsn2 : latch_edge { sa with read := s.read } net2 = ok { sb with read := s.read } :=
-    by
-    have := latch_edge_read s.read hsb
-    exact this
-  have hsa40 : sa.lines.val < 40 := (latch_edge_named hsb hnamed).1 |> fun h => (latch_edge_named hsa h).2.1
-  -- the netlist's latches, over the same edges
-  obtain ⟨m1, a, m2, hm1e, he1, ha, hm2e, he2, hceno⟩ :=
-    ceres_core.mode3.fed_chain kE hscan (by omega : 163 ≤ n.h.val) hn hfe
-  have hin1 : net1.inputs = e.1 := edge_inputs hnet1
-  have hin2 : net2.inputs = e.2 := edge_inputs h2
+  obtain ⟨r, hsceq, hr⟩ := latch_ceres_read hsc
+  obtain ⟨hnamed, -, hfb⟩ := latch_related_parts hlat'
+  obtain ⟨-, hs40, -⟩ := latch_related_parts hlat
   have hm2 : net2.mode3 = true := ceres_core.mode3.related_mode3 kRuns hrel'
-  obtain ⟨s1, s2, hold, k1, k2, kh, hpipe, hidx, hslots, hheld⟩ :=
-    ceres_core.mode3.net_dot_latches (s := s) (e0 := e0) (o0 := o0) (hold0 := hold0) hn hscan hd
-      hids hix hs40 hcpu1 hcpu2 hH (by
-        intro n1 e1 p1 a' n2 e2' p2 q1 q2 q3 q4 q5 q6 q7
-        rw [hm1e] at q1
-        obtain rfl := Result.ok_injective q1
-        rw [he1] at q2
-        obtain rfl := Result.ok_injective q2
-        rw [hnet1] at q3
-        obtain rfl := Result.ok_injective q3
-        rw [ha] at q4
-        obtain rfl := Result.ok_injective q4
-        rw [hm2e] at q5
-        obtain rfl := Result.ok_injective q5
-        rw [he2] at q6
-        obtain rfl := Result.ok_injective q6
-        rw [h2] at q7
-        obtain rfl := Result.ok_injective q7
-        refine ⟨⟨hm1, by rw [hin1]; exact hceno.1⟩, ⟨hm2, by rw [hin2]; exact hceno.2⟩, ?_⟩
-        intro x hx
-        rw [hsn1] at hx
-        obtain rfl := Result.ok_injective hx
-        exact hsa40) m1 e.1 net1 a m2 e.2 net2 hm1e he1 hnet1 ha hm2e he2 h2
-  rw [hsn1] at k1
-  obtain rfl := Result.ok_injective k1
-  rw [hsn2] at k2
-  obtain rfl := Result.ok_injective k2
-  have harr := lineDotDL_oam hd
+  obtain ⟨hpipe, hidx, hslots, hrb, harr, hold, kh, hheld⟩ :=
+    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1 hm2 hids hix hs40 hH hcpu1 hcpu2 hsceq hsa hsb
+      hnamed
   -- ceres's latches
   have hcinv : CerInv (toLine c) := hinv hns
   have hv : ppu.display.glue.dma.from_vram (seenDma c.ppu) = ok false :=
     from_vram_idle (in_frame_idle (dot_done_parts hcinv.1).1)
   obtain ⟨q, lt, hlt, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
     ceres_core.glue.cer_dot_latches kG kLen (c := toLine c) hcinv hrel (seenDma c.ppu) hv
-      (t := l4) hc hc1 hkc
-  have hstart : ceres_core.glue.isStart c.loop = false := by
+      (t := t) hc hc1 hkc
+  have hstart : isStart c.loop = false := by
     revert hns
-    unfold AtStart ceres_core.glue.isStart
+    unfold AtStart isStart
     cases c.loop.pace.state <;> simp
-  have hl1 : c1.loop = l4 := by
+  have hl1 : c1.loop = t := by
     have := hc1
     unfold ceres_core.glue.cerLineDot ceres_core.glue.cerLineDotD ceres_core.glue.loopStep at this
     rw [show isStart (toLine c).loop = false from hstart] at this
     simp only [Bool.false_eq_true, ↓reduceIte] at this
     obtain ⟨⟨d', l'⟩, hd', this⟩ := bind_eq_ok this
-    have e : ceres_core.mode3.cerStep c.loop (ceres_core.glue.cerInD (toLine c) (dotIn j)
-        (seenDma c.ppu)) = ok (false, l4) := hc
+    have e : ceres_core.mode3.cerStep c.loop (cerInD (toLine c) (dotIn j) (seenDma c.ppu)) =
+        ok (false, t) := hc
     simp only [toLine] at hd' e
     rw [e] at hd'
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hd')
@@ -559,90 +676,197 @@ theorem latched3_step (kani : ceres_core.mode3.KaniMode3Dot)
     simp only [Result.ok.injEq, Prod.mk.injEq] at this
     obtain ⟨-, rfl⟩ := this
     rfl
-  have hq : q.pace.state = l4.pace.state ∧ q.pace.wait = l4.pace.wait ∧
-      q.pace.objs = l4.pace.objs := by
-    obtain ⟨hdd, ⟨regs, -, hfin⟩, -⟩ := hinv1
-    obtain ⟨L, hL⟩ := ceres_core.glue.dot_done_loop hdd
-    rw [hl1, hL] at hfin
-    rw [hL] at hloop
-    have a1 := finish_keeps hfin
-    have a2 := loop_of_fetch hloop.symm
-    exact ⟨a2.1.symm.trans a1.1, a2.2.1.symm.trans a1.2.1, a2.2.2.symm.trans a1.2.2⟩
-  -- the fetched sprite's bytes in OAM
-  have hidle : c.ppu.core.d.bus.dma_phase = .Idle := in_frame_idle (dot_done_parts hcinv.1).1
-  have hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle :=
-    ⟨(congrArg ppu.display.glue.dma.DmaSeen.runs_next hdm).trans hdma,
-      (congrArg ppu.display.glue.dma.DmaSeen.phase hdm).trans hidle⟩
-  have hCer' : CerHeld n' c' sb e0 o0 := by
-    obtain ⟨y0, x0, hlt0, hwas0⟩ := hCer
-    obtain rfl : lt = (y0, x0) := Result.ok_injective (hlt.symm.trans hlt0)
-    have harr' := harr
-    simp only [ceres_core.linedot.arraysOf] at harr'
-    injection harr' with _ _ hT hA
-    unfold CerHeld
-    rw [hc'.1, hc'.2, hlt', hT, hA, hrb]
-    rcases follow_cases hfo with ⟨hnot, hsame⟩ | ⟨hwhere, hbytes⟩
-    · rw [hq.1, hq.2.1] at hnot
-      have hrs : r = s.read := by
-        rcases hr with ⟨h1, h2, -⟩ | ⟨-, h⟩
-        · exact absurd ⟨h1, h2⟩ hnot
-        · exact h
-      refine ⟨y0, x0, hsame, ?_⟩
-      rcases hwas0 with ⟨h1, h2⟩ | ⟨hf0, f, hf, h1, h2⟩
-      · exact Or.inl ⟨by rw [hrs]; exact h1, by rw [hrs]; exact h2⟩
-      · have ew : was = some f := by
-          rw [hf] at hwas
-          exact (Result.ok_injective hwas).symm
-        rcases fetching_goes hfg hf0 ew with ⟨a, b⟩ | a
-        · exact Or.inr ⟨a, f, b, h1, h2⟩
-        · exact absurd a hnot
-    · obtain ⟨f, a, b, y, x, pc, hf, ha, hb, hpc, hy, hx, hyx⟩ := hbytes l4 hq.2.2.symm
-      have hf4 := hfb f hf
-      have byte : ∀ (a : U16) (v : U8) (off : Nat), off < 4 → a.val = 4 * f.val + off →
-          ppu.display.objects.PpuCore.oam_read_fetch pc a = ok v →
-          oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * f.val + off)⟩ = ok v := by
-        intro a v off ho ha hv'
-        have e : (⟨BitVec.ofNat 8 (4 * f.val + off)⟩ : U8).val = 4 * f.val + off := by
-          change (BitVec.ofNat 8 (4 * f.val + off)).toNat = _
-          rw [BitVec.toNat_ofNat]
-          omega
-        change oam_byte (toLine c).ppu _ = _
-        rw [← hkept]
-        exact fetch_byte hpc hv' hopen hqdma.1 hqdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
-      have hy' := byte a y 2 (by omega) ha hy
-      have hx' := byte b x 3 (by omega) hb hx
-      obtain ⟨ht, hat⟩ := hcopy.2 f.val hf4
-      rw [hy'] at ht
-      rw [hx'] at hat
-      have ey : y = spriteByte n.oamT e0 f := by
-        rw [Result.ok_injective ht]
-        unfold spriteByte
-        rw [dite_eq_left hf4]
-        exact getElem!_pos _ _ _
-      have ex : x = spriteByte n.oamA o0 f := by
-        rw [Result.ok_injective hat]
-        unfold spriteByte
-        rw [dite_eq_left hf4]
-        exact getElem!_pos _ _ _
-      refine ⟨y, x, hyx, ?_⟩
-      rcases hwhere with hw | hw
-      · rw [hq.1] at hw
-        exact Or.inr ⟨hw, f, hf, ey, ex⟩
-      · rw [hq.1, hq.2.1] at hw
-        have : r = f := by
-          rcases hr with ⟨-, -, h⟩ | ⟨h, -⟩
-          · exact h f hf
-          · exact absurd hw h
-        exact Or.inl ⟨by rw [this]; exact ey, by rw [this]; exact ex⟩
-  refine ⟨sb, g', e0, o0, hold, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨hq, hqdma⟩ := cer_place hcinv.1 hinv1 hl1 hloop hdm hdma
+  have hT : n'.oamT = n.oamT := congrArg (·.tile) harr
+  have hA : n'.oamA = n.oamA := congrArg (·.attr) harr
+  have hCer' : CerHeld n' c' sb e0 o0 :=
+    cerHeld_after (t := t) hCer hT hA hcopy
+      (fun f hf0 hf => fetching_goes hfg hf0 (by
+        rw [hf] at hwas
+        exact (Result.ok_injective hwas).symm))
+      hr hfb hrb hlt hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept hc'.2
+  refine ⟨sb, g', e0, o0, hold, ?_, ?_, hslots, hidx, kh, hheld, hCer'⟩
   · rw [hc'.2, hpipe]; exact hrel'
   · rw [hc'.2, hpipe]; exact hlat'
-  · rw [hslots]
-    exact ((ceres_core.mode3.latch_edge_ids hsn2).trans
-      (ceres_core.mode3.latch_edge_ids hsn1)).symm
-  · exact hidx
-  · rw [hpipe]; exact kh
-  · rw [harr]; exact hheld
-  · exact hCer'
+
+/-- The first dot's related pair, with the ghost the latches' claim has
+(the dot's age rests at none, whichever background it starts from), mode 3
+going on from its first edge. -/
+theorem first_related (kani : ceres_core.mode3.KaniMode3Start) {l net mixer reads rising falling}
+    (hg : ceres_core.mode3.startGuard l net rising falling = ok true)
+    {l' net1 net2 before g0 g'}
+    (hg0 : ppu.display.background.relation.ghost.Ghost.at_rest l.pace.bg = ok g0)
+    (hc : ceres_core.ppu.display.background.relation.ceres_first_dot { l with mixer_scx := mixer }
+      reads = ok l')
+    (h1 : NetPipeline.edge net rising = ok net1) (h2 : NetPipeline.edge net1 falling = ok net2)
+    (hb : ppu.display.background.relation.ghost.Before.of l = ok before)
+    (hgh : ppu.display.background.relation.ghost.Ghost.after { g0 with age := 0#u8 } before
+      l'.pace = ok g') :
+    ppu.display.background.relation.related l' net2 g' = ok true ∧ net1.mode3 = true := by
+  obtain ⟨l2, n3, k⟩ := kani l net mixer reads rising falling
+  unfold ceres_core.ppu.display.background.relation.start_agrees at k
+  unfold ceres_core.mode3.startGuard at hg
+  obtain ⟨b, hbb, hg⟩ := bind_eq_ok hg
+  obtain ⟨b1, hb1, hg⟩ := bind_eq_ok hg
+  obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
+  obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
+  obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
+  obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
+  rw [Result.ok.injEq] at hg
+  simp only [hbb, hb1, hb2, hb3, hb4, hb5, bind_ok, Bool.and_assoc] at k hg
+  simp only [hg, ↓reduceIte] at k
+  have hsnap : ppu.display.background.relation.ghost.Before.of { l with mixer_scx := mixer } =
+      ok before := hb
+  rw [hsnap] at k
+  simp only [bind_ok, hc, h1, h2] at k
+  obtain ⟨s1, -, k⟩ := bind_eq_ok k
+  obtain ⟨g1, hg1, k⟩ := bind_eq_ok k
+  obtain ⟨s2, -, k⟩ := bind_eq_ok k
+  have eg : ({ g1 with age := 0#u8 } : ppu.display.background.relation.ghost.Ghost) =
+      { g0 with age := 0#u8 } := by
+    unfold ppu.display.background.relation.ghost.Ghost.at_rest at hg0 hg1
+    obtain ⟨_, -, hg0⟩ := bind_eq_ok hg0
+    obtain ⟨_, -, hg0⟩ := bind_eq_ok hg0
+    obtain ⟨_, -, hg1⟩ := bind_eq_ok hg1
+    obtain ⟨_, -, hg1⟩ := bind_eq_ok hg1
+    rw [Result.ok.injEq] at hg0 hg1
+    subst hg0 hg1
+    rfl
+  rw [eg, hgh] at k
+  simp only [bind_ok] at k
+  obtain ⟨r, hr, k⟩ := bind_eq_ok k
+  simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at k
+  obtain ⟨⟨hm, -, -, e7⟩, rfl, rfl⟩ := k
+  subst e7
+  exact ⟨hr, hm⟩
+
+/-- Mode 3's first dot sets the latches' invariant up, from the scan's end:
+the store holding ceres's objects, and each side's latches the same bytes
+(`start_latches`), none fetched on the line yet. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+-- @assumes mode3-hooks-keep-pace
+-- @assumes mapping-mode3-start
+-- @assumes scan-outputs
+theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
+    (kL3 : ceres_core.mode3.KaniMode3LatchesStart) (kRuns : ceres_core.mode3.KaniRuns)
+    (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue)
+    {n n' : NetLine} {c : CerFull} {i : LineIn} {j : U8} {o : Bool} {e s' t}
+    {c1 : ceres_core.glue.CerLine} {y x : U8}
+    (hstart : ceres_core.mode3.Starting n.pipe c.loop)
+    (hids : ids_at_rest c.loop n.pipe n.side.slots = ok true)
+    (hlt : ppu.display.glue.latches_of c.ppu = ok (y, x))
+    (hev : n.side.latches.first = y ∧ n.side.latches.second = y)
+    (hod : n.odd.first = x ∧ n.odd.second = x) (hix : n.index.val < 40)
+    (hscan : NotScanning n) (hlo : 163 ≤ n.h.val) (hn : n.h.val ≤ 873)
+    (hd : lineDotDL n i false = ok (o, n'))
+    (hfe : ceres_core.mode3.fedEdges (n.line, (n.side.scan, n.h)) (i.2.2, (i.2.1, ysOf n)) =
+      ok (e, s'))
+    (hg : ceres_core.mode3.startGuard c.loop n.pipe e.1 e.2 = ok true)
+    (hc : ceres_core.mode3.cerStart c.loop (inC c j) = ok (false, t))
+    (hc1 : ceres_core.glue.cerLineDot (toLine c) (dotIn j) = ok (false, c1))
+    (hkc : ¬ ceres_core.glue.CerK (toLine c) (dotIn j))
+    (hcpu1 : ceres_core.mode3.OffOam i.2.1.1.addr) (hcpu2 : ceres_core.mode3.OffOam i.2.1.2.addr)
+    (hdma : c.ppu.core.d.bus.dma_runs_next = false) (hcopy : OamCopy c.ppu n)
+    (hcinv : CerStartInv (toLine c)) (hinv1 : CerInv c1) {c' : CerFull}
+    (hc' : c'.ppu = c1.ppu ∧ c'.loop = t) : Latched3 n' c' := by
+  have hat : AtStart c.loop.pace.state := start_before_at hstart
+  have hnf : ¬ Fetching c.loop.pace.state := by
+    rcases hat with h | h <;> rw [h] <;> simp [Fetching]
+  -- the netlist's two edges and ceres's first dot
+  have hg' := hg
+  unfold ceres_core.mode3.startGuard at hg'
+  obtain ⟨b, hb, hg'⟩ := bind_eq_ok hg'
+  obtain ⟨b1, hb1, hg'⟩ := bind_eq_ok hg'
+  obtain ⟨b2, hb2, hg'⟩ := bind_eq_ok hg'
+  obtain ⟨b3, hb3, hg'⟩ := bind_eq_ok hg'
+  obtain ⟨b4, hb4, hg'⟩ := bind_eq_ok hg'
+  obtain ⟨b5, hb5, hg'⟩ := bind_eq_ok hg'
+  rw [Result.ok.injEq] at hg'
+  have hconj := hg'
+  simp only [Bool.and_eq_true] at hconj
+  obtain ⟨⟨⟨⟨⟨⟨-, hclk1⟩, hclk2⟩, hqa⟩, hqb⟩, hqw⟩, -⟩ := hconj
+  subst hqa hqb hqw
+  obtain ⟨g0, hg0⟩ : ∃ g0, ppu.display.background.relation.ghost.Ghost.at_rest c.loop.pace.bg =
+      ok g0 := by
+    unfold ids_at_rest at hids
+    obtain ⟨g0, hg0, -⟩ := bind_eq_ok hids
+    exact ⟨g0, hg0⟩
+  have hheld : ids_held c.loop n.pipe n.side.slots g0 = ok true := by
+    unfold ids_at_rest at hids
+    rwa [hg0, bind_ok] at hids
+  set s : Latching := ⟨n.side.slots, n.index, 40#u8, 40#u8, true⟩ with hs
+  obtain ⟨l2, net3, s3, before, g', hld, hbef, haft, hlat'⟩ :=
+    kL3 c.loop n.pipe s j (inC c j).2 e.1 e.2 g0 hstart hg0 hheld rfl hix rfl hclk1
+      (by simpa using hclk2) hb1 hb2 hb3
+  have hcd : ceres_core.ppu.display.background.relation.ceres_first_dot
+      { c.loop with mixer_scx := j } (inC c j).2 = ok t := by
+    unfold ceres_core.mode3.cerStart at hc
+    obtain ⟨l1, hl1, hc⟩ := bind_eq_ok hc
+    simp only [Result.ok.injEq, Prod.mk.injEq, true_and] at hc
+    rw [← hc]
+    exact hl1
+  unfold latch_first_dot at hld
+  obtain ⟨l5, hl5, hld⟩ := bind_eq_ok hld
+  rw [hcd] at hl5
+  obtain rfl := Result.ok_injective hl5
+  obtain ⟨sc, hsc, hld⟩ := bind_eq_ok hld
+  obtain ⟨net1, hnet1, hld⟩ := bind_eq_ok hld
+  obtain ⟨sa, hsa, hld⟩ := bind_eq_ok hld
+  obtain ⟨net2, h2, hld⟩ := bind_eq_ok hld
+  obtain ⟨sb, hsb, hld⟩ := bind_eq_ok hld
+  simp only [Result.ok.injEq, Prod.mk.injEq] at hld
+  obtain ⟨rfl, rfl, rfl⟩ := hld
+  -- the related pair, with the latches' ghost
+  obtain ⟨hrel', hm1⟩ := first_related kani hg hg0 hcd hnet1 h2 hbef haft
+  obtain ⟨r, hsceq, hr⟩ := latch_ceres_read hsc
+  obtain ⟨hnamed, -, hfb⟩ := latch_related_parts hlat'
+  have hm2 : net2.mode3 = true := ceres_core.mode3.related_mode3 kRuns hrel'
+  have hH : Held n.side.latches n.odd s.taken (arraysOf n) y x false := by
+    have h40 : ¬ (40#u8 : U8).val < 40 := by decide
+    refine ⟨?_, ?_⟩ <;> simp only [hs, dite_eq_right h40, ceres_core.mode3.Holds]
+    · exact ⟨hev.1, fun _ => hev.2⟩
+    · exact ⟨hod.1, fun _ => hod.2⟩
+  obtain ⟨hpipe, hidx, hslots, hrb, harr, hold, kh, hheld'⟩ :=
+    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1 hm2 rfl rfl hix hH hcpu1 hcpu2 hsceq hsa hsb
+      hnamed
+  -- ceres's latches
+  have hv : ppu.display.glue.dma.from_vram (seenDma c.ppu) = ok false :=
+    from_vram_idle (in_frame_idle (dot_done_parts hcinv.1).1)
+  obtain ⟨q, lt, hlt0, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
+    ceres_core.glue.cer_start_latches kG (c := toLine c) hcinv (seenDma c.ppu) hv
+      (p := false) (t := t) hc hc1 hkc
+  have hl1 : c1.loop = t := by
+    have := hc1
+    unfold ceres_core.glue.cerLineDot ceres_core.glue.cerLineDotD ceres_core.glue.loopStep at this
+    have his : isStart (toLine c).loop = true := by
+      change isStart c.loop = true
+      rcases hat with h | h <;> simp [isStart, h]
+    rw [his] at this
+    simp only [↓reduceIte] at this
+    obtain ⟨⟨d', l'⟩, hd', this⟩ := bind_eq_ok this
+    have e : ceres_core.mode3.cerStart c.loop (cerInD (toLine c) (dotIn j) (seenDma c.ppu)) =
+        ok (false, t) := hc
+    simp only [toLine] at hd' e
+    rw [e] at hd'
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hd')
+    obtain ⟨_, -, this⟩ := bind_eq_ok this
+    obtain ⟨_, -, this⟩ := bind_eq_ok this
+    simp only [Result.ok.injEq, Prod.mk.injEq] at this
+    obtain ⟨-, rfl⟩ := this
+    rfl
+  obtain ⟨hq, hqdma⟩ := cer_place hcinv.1 hinv1 hl1 hloop hdm hdma
+  have hT : n'.oamT = n.oamT := congrArg (·.tile) harr
+  have hA : n'.oamA = n.oamA := congrArg (·.attr) harr
+  have hCer : CerHeld n c s y x := by
+    have h40 : ¬ (40#u8 : U8).val < 40 := by decide
+    refine ⟨y, x, hlt, Or.inl ?_⟩
+    simp only [hs, spriteByte, dite_eq_right h40, and_self]
+  have hCer' : CerHeld n' c' sb y x :=
+    cerHeld_after (t := t) hCer hT hA hcopy (fun f hf => absurd hf hnf) hr hfb hrb hlt0 hfo
+      (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept hc'.2
+  refine ⟨sb, g', y, x, hold, ?_, ?_, hslots, hidx, kh, hheld', hCer'⟩
+  · rw [hc'.2, hpipe]; exact hrel'
+  · rw [hc'.2, hpipe]; exact hlat'
 
 end ceres_core.sketch.dmg.line
