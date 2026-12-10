@@ -492,7 +492,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       simp [cerLcdDot, off_at_lcd hat, hj]
     · have hj : j.1 = true := hb ▸ hi
       have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
-      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, hline2⟩ := lcd_on_dot kOn hfrom
+      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, -, hline2⟩ := lcd_on_dot kOn hfrom
       obtain ⟨hl0, hlr, hlly, hlh⟩ := hl
       refine Or.inr ⟨false, ⟨l, true⟩, false, { c with ppu := p2, mh := firstH },
         by rw [hnet, hi], by simp [cerLcdDot, off_at_lcd hat, hj, hw, hdot], rfl, .first, ⟨rfl,
@@ -518,7 +518,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
         (by simpa using hm3) (Or.inr (Or.inr (Or.inl hpa)))
       have hframe := first_at_frame hfa
       have hlcd := (frame_lcd_off_from hframe).2
-      obtain ⟨p', i', hw, hoff, hkept, hline'⟩ := lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, hframe])
+      obtain ⟨p', i', hw, hoff, hkept, -, hline'⟩ := lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, hframe])
       refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' },
         by simp [netLcdDotP, hi, hd], by simp [cerLcdDot, hlcd, hj, hw], rfl, .off, ⟨rfl, hl,
         hoff, ?_, (hxs.kept hkept).of_eq hx hy ht ha⟩, by simp⟩
@@ -532,7 +532,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       have h165 : n.blocks.h.val ≤ 165 := by omega
       obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hlt, hla, hbs⟩ := first_dot_line kEdge (i := i.2) hfn h165
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
-      obtain ⟨p', i', hdot, hfa', hdo', hkept, hline'⟩ := first_dot_step kFirst hff
+      obtain ⟨p', i', hdot, hfa', hdo', hkept, -, hline'⟩ := first_dot_step kFirst hff
       obtain ⟨d', hd'v, hdo''⟩ := hdo' d hdo
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hlo : 1 ≤ n.blocks.h.val := hfn.1
@@ -602,7 +602,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       (by rcases hp with hp | hp
           · exact Or.inl hp
           · exact Or.inr (Or.inl hp))
-    obtain ⟨p', i', hw, hoff, hkept, hline'⟩ :=
+    obtain ⟨p', i', hw, hoff, hkept, -, hline'⟩ :=
       lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
     obtain ⟨L, hL, hLt⟩ := rl_line hrl hk3
     refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' }, ?_, ?_, rfl, .off, ⟨rfl, hl,

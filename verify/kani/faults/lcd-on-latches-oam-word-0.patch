@@ -1,0 +1,12 @@
+# Turning the LCD on latches OAM's first word.
+# harness: glue_lcd_on
+--- a/ceres-core/src/ppu/mod.rs
++++ b/ceres-core/src/ppu/mod.rs
+@@ -523,6 +523,7 @@
+             self.pace.restart();
+             self.d.restart();
+             self.timing_lcd_on(ints);
++            self.latch_cpu_read(0xFE00);
+         } else if !is_on && was_on {
+             self.lcd_off();
+             self.timing_lcd_off(ints);

@@ -155,11 +155,11 @@ ppu::display::glue::proofs::glue_drawn_start	87250ccb14b06ad8	ppu::display::glue
 ppu::display::glue::proofs::glue_drawn_start	87250ccb14b06ad8	ppu::display::glue::proofs::glue_drawn_start	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_first_enters	a2bfdda348f85800	ppu::display::glue::proofs::glue_first_enters	line 0's dot 84	SATISFIED
 ppu::display::glue::proofs::glue_first_excludes	fe4d73859078be83	ppu::display::glue::proofs::glue_first_excludes	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_line	94255b341f15475b	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_mode3	56d0edb099174bbf	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_oam_lock	4ed372a6a42edd83	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_palettes_lock	047b5a25fdcf51ec	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_vram_lock	fc2b1c6a5d3de746	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_line	3436eb1def9ca969	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_mode3	0685cfdb995312bc	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_oam_lock	1a5ba36fc6b166e7	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_palettes_lock	5cb46cad22f84bc3	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_vram_lock	fbe1f2373012d98c	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_frame_end	45ac1244a45dbb6b	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED
 ppu::display::glue::proofs::glue_frame_end	45ac1244a45dbb6b	ppu::display::glue::proofs::vblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_hdma	46082d36f3a39ee9	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
@@ -178,8 +178,8 @@ ppu::display::glue::proofs::glue_hblank_scan_start	1424ddf0879f8144	ppu::display
 ppu::display::glue::proofs::glue_hblank_scan_start	1424ddf0879f8144	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_unlock	f1fbb7839cf31df5	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_hblank_unlock	f1fbb7839cf31df5	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_lcd_off	6edfa12eba230856	ppu::display::glue::proofs::glue_lcd_off	the LCD turned off	SATISFIED
-ppu::display::glue::proofs::glue_lcd_on	0aa81bcd6573fde3	ppu::display::glue::proofs::glue_lcd_on	the LCD turned on	SATISFIED
+ppu::display::glue::proofs::glue_lcd_off	e3ad386e207df75a	ppu::display::glue::proofs::glue_lcd_off	the LCD turned off	SATISFIED
+ppu::display::glue::proofs::glue_lcd_on	5616b6ba69ae2a62	ppu::display::glue::proofs::glue_lcd_on	the LCD turned on	SATISFIED
 ppu::display::glue::proofs::glue_line153_compare	5501812e89b28011	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED
 ppu::display::glue::proofs::glue_line153_compare	5501812e89b28011	ppu::display::glue::proofs::vblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_line153_compare_zero	1ab4498e1a733e72	ppu::display::glue::proofs::vblank_in	a dot of VBlank	SATISFIED

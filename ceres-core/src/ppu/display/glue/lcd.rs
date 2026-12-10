@@ -25,7 +25,7 @@ use {
     super::{
         Kept, dot_done, first_dot,
         hblank::hblank_at,
-        keeps, kept_of, oam_locks_at,
+        keeps, kept_of, latches_are, latches_of, oam_locks_at,
         scan::{frame_ok, line_ready},
         unit_start_from,
         vblank::vblank_at,
@@ -77,9 +77,10 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
 
 /// The LCD turned off: the CPU's LCDC write clearing bit 7 alone leaves the
 /// PPU off (`off_at`), drawing line 0 (LCDC's object size as it was), OAM's
-/// byte `k` as it was.
+/// byte `k` and its latches as they were.
 pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latches = latches_of(&dmg);
     dmg.write_lcdc(dmg.lcdc & !LCDC_ON_B, &mut ints);
     let line0 = Kept {
         line: Line {
@@ -88,7 +89,10 @@ pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool
         },
         byte: was.byte,
     };
-    (off_at(&dmg) & keeps(&dmg, line0, k), dmg)
+    (
+        off_at(&dmg) & keeps(&dmg, line0, k) & latches_are(&dmg, latches),
+        dmg,
+    )
 }
 
 /// When a state of line 0 after the LCD is turned on runs next, as the dot
@@ -167,14 +171,18 @@ pub(crate) fn first_from(dmg: &Ppu) -> bool {
 }
 
 /// A dot of line 0 before mode 3's loop, the PPU's two units
-/// (`run_display`): it leaves the next dot's start, the line drawn and OAM
-/// as they were.
+/// (`run_display`): it leaves the next dot's start, the line drawn, OAM and
+/// its latches as they were.
 pub(crate) fn first_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let dot = first_dot_of(&dmg);
     let was = kept_of(&dmg, k);
+    let latches = latches_of(&dmg);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
-    let ok = first_at(&dmg) & (first_dot_of(&dmg) == dot + 1) & keeps(&dmg, was, k);
+    let ok = first_at(&dmg)
+        & (first_dot_of(&dmg) == dot + 1)
+        & keeps(&dmg, was, k)
+        & latches_are(&dmg, latches);
     (ok, dmg)
 }
 
@@ -201,13 +209,18 @@ pub(crate) fn lcd_on_from(dmg: &Ppu) -> bool {
 
 /// The LCD turned on: the CPU's LCDC write setting bit 7, then the PPU's
 /// dot, leaves line 0's first dot's start after the write's (`first_at`,
-/// dot 1), the line drawn (line 0, LCDC's object size) and OAM as they were.
+/// dot 1), the line drawn (line 0, LCDC's object size), OAM and its latches
+/// as they were.
 pub(crate) fn lcd_on_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latches = latches_of(&dmg);
     dmg.write_lcdc(dmg.lcdc | LCDC_ON_B, &mut ints);
     dmg.run_display(&mut ints);
     dmg.run_display(&mut ints);
-    let ok = first_at(&dmg) & (first_dot_of(&dmg) == 1) & keeps(&dmg, was, k);
+    let ok = first_at(&dmg)
+        & (first_dot_of(&dmg) == 1)
+        & keeps(&dmg, was, k)
+        & latches_are(&dmg, latches);
     (ok, dmg)
 }
 

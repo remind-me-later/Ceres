@@ -1,0 +1,12 @@
+# Line 0's first state after the LCD is turned on clears OAM's X latch.
+# harness: glue_first_line
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -192,6 +192,7 @@
+                 self.stat &= !STAT_MODE_B;
+                 self.d.cpu.unlock_all();
+                 self.pace.cfl = MODE2_LENGTH - 4;
++                self.d.oam_latches.x = 0;
+                 self.d.line_clock = 0;
+                 self.sleep(State::FirstLineOamLock, MODE2_LENGTH - 4);
+                 None
