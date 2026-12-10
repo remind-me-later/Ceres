@@ -1001,6 +1001,21 @@ theorem quiet_scan_dma (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core
   obtain rfl : q2 = p2 := Result.ok_injective (hq2.symm.trans hp2)
   exact off _ _ (by omega) (by omega) hpa2
 
+/-- The Ys a dot of the scan can be taken with: the line's own, or, where
+the DMA runs and hides ceres's read, any two, since neither side reads the
+ones given then (`lineStoreD_ys_free`, `cerGD_hidden`, `cerGD_inputs`). So a
+DMA's write to a sprite's Y in the scan's window is no difference. -/
+def DotYs (n : NetLine) (r hidden : Bool) (y1 y2 : U8) : Prop :=
+  (r = true ∧ hidden = true) ∨ (y1 = (ysOf n).1 ∧ y2 = (ysOf n).2)
+
+/-- What a dot of the scan beside a DMA leaves out: the DMA scan's known
+difference (`KGX`) for every Ys the dot can be taken with (`DotYs`). -/
+def KScan (n : NetLine) (t : CerG) (gx : Std.Array U8 40#usize) (i : LineIn) (r hidden : Bool) :
+    Prop :=
+  ∀ y1 y2, DotYs n r hidden y1 y2 →
+    KGX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) t
+      (((y1, y2, r, hidden), freeOf i), n.oamX) ((y1, y2, r, hidden), n.oamX)
+
 /-- The netlist's dot of the scan beside a DMA, from the DMA scan's
 relation and ceres's side of the dot: related again, or, at the scan's end,
 ended with the ghosts alike. -/
@@ -1020,8 +1035,7 @@ theorem gscan_net_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
     (hrd : n.reading = false ∨ r = false)
     (hcd : cerGD n.line n.oamX t (scanInD n r hidden) = ok ((), t'))
-    (hK : ¬ KGX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) t
-      ((scanInD n r hidden, freeOf i), n.oamX) (scanInD n r hidden, n.oamX)) :
+    (hK : ¬ KScan n t gx i r hidden) :
     ∃ n' gx', lineDotDL n i r = ok (false, n') ∧
       (GRelX n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) t' ∨
         GEnd n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) t') ∧
@@ -1029,10 +1043,27 @@ theorem gscan_net_dot (kStep : ceres_core.scan.KaniScanStepDma)
       n'.oamT = n.oamT ∧ n'.oamA = n.oamA ∧ n'.reading = false := by
   have hg0 := hg
   obtain ⟨_, -, hly, hF, hP, -⟩ := hg
+  obtain ⟨y1, y2, hy, hk0⟩ : ∃ y1 y2, DotYs n r hidden y1 y2 ∧
+      ¬ KGX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) t
+        (((y1, y2, r, hidden), freeOf i), n.oamX) ((y1, y2, r, hidden), n.oamX) := by
+    simpa only [KScan, Classical.not_forall, exists_prop] using hK
   rcases ceres_core.rest.scan_ghost_steps_dmaX kStep kLead kTail kG kL kT kFl kRest kX kS n.line
-      _ _ hg0 ((scanInD n r hidden, freeOf i), n.oamX) (scanInD n r hidden, n.oamX) ⟨rfl, rfl⟩ with
+      _ _ hg0 (((y1, y2, r, hidden), freeOf i), n.oamX) ((y1, y2, r, hidden), n.oamX)
+      ⟨rfl, rfl⟩ with
     hk | ⟨_, s', _, t'', hL, hc, -, hrel⟩
-  · exact absurd hk hK
+  · exact absurd hk hk0
+  -- The dot with the line's own Ys is the same.
+  replace hL : ceres_core.rest.lineStoreD n.line n.oamX
+      ((((n.side, n.h), n.pipe), n.odd), gx) (scanInD n r hidden, freeOf i) = ok ((), s') := by
+    rcases hy with ⟨rfl, -⟩ | ⟨rfl, rfl⟩
+    · exact (ceres_core.rest.lineStoreD_ys_free).trans hL
+    · exact hL
+  replace hc : cerGD n.line n.oamX t (scanInD n r hidden) = ok ((), t'') := by
+    rcases hy with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
+    · unfold scanInD
+      rw [ceres_core.rest.cerGD_hidden (y1' := y1), ceres_core.rest.cerGD_inputs (y2' := y2)]
+      exact hc
+    · exact hc
   obtain rfl := (Prod.mk.inj (Result.ok_injective (hc.symm.trans hcd))).2
   have hst : ceres_core.rest.lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
       ((((ysOf n).1, (ysOf n).2, r, hidden)), i.2.1) = ok ((), s') := hL
@@ -1237,7 +1268,7 @@ theorem gscan_cer_dot (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanG
 dot, the DMA's run in it, and ceres's dot with the DMA its PPU sees keep the
 DMA scan's relation on some copy of OAM's X (`GRelX`; past the scan's last edge `GEnd`), ceres's PPU
 and ghost and OAM's copy, but where the dot's input does not fit that
-relation (`KG`). The CPU is off OAM's page at both edges, and no read of its
+relation (`KScan`). The CPU is off OAM's page at both edges, and no read of its
 waits from the dot before where the DMA runs. -/
 -- @assumes dma-seen-is-input
 -- @assumes dma-outside-the-scan
@@ -1265,8 +1296,7 @@ theorem gscan_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (hgd : GhostD c gc)
     (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
     (hrd : n.reading = false ∨ r = false)
-    (hK : ¬ KGX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc)
-      ((scanInD n r d.runs, freeOf i), n.oamX) (scanInD n r d.runs, n.oamX)) :
+    (hK : ¬ KScan n ((c.model, c.mh), gc) gx i r d.runs) :
     ∃ n' c' gx' gc', lineDotDL n i r = ok (false, n') ∧ cerScanBeside c d = ok (false, c') ∧
       (GRelX n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) ((c'.model, c'.mh), gc') ∨
         GEnd n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) ((c'.model, c'.mh), gc')) ∧
@@ -1507,8 +1537,7 @@ theorem gscan_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
     (hrd : n.reading = false ∨ r = false)
     (hK : ∀ gx gc, GRelX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc) →
-      ¬ KGX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc)
-        ((scanInD n r d.runs, freeOf i), n.oamX) (scanInD n r d.runs, n.oamX)) :
+      ¬ KScan n ((c.model, c.mh), gc) gx i r d.runs) :
     ∃ n' c', lineDotDL n i r = ok (false, n') ∧ cerScanBeside c d = ok (false, c') ∧
       n'.reading = false ∧ (GScan n' c' ∨ RL .start n' c') := by
   obtain ⟨⟨gx, gc, hg, hgd⟩, hp, hmh, hlo, hhi, hodd, hline, hc⟩ := h

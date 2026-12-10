@@ -576,9 +576,11 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   dot with `LatchedEq`, the pair is related as the scan beside a DMA
   relates it (`GRel`, the store and both ghosts). `gscan_dot`: every dot of
   the scan, from `-7` to `161`, keeps that relation beside a DMA (past the
-  last edge `GEnd`), with the CPU off OAM's page, but where the dot's input
-  does not fit it (`KG`: the netlist's OAM Y not the window's, or its DMA run
-  changing where the scan does not take it). `gscan_end`: at the scan's end
+  last edge `GEnd`), with the CPU off OAM's page, but where the dot does not
+  fit it for any Ys it can be taken with (`KScan`: the DMA's run changing
+  where the scan does not take it, or, without a DMA, the netlist's OAM Y not
+  the window's). With the DMA running the Ys are free, so its writes to OAM's
+  Ys are no difference. `gscan_end`: at the scan's end
   the two are related as mode 3's start takes them (`RL .start`), by the
   assumption `mapping-mode3-start-dma`. `gscan_step` puts a dot and the end
   together on the relation `GScan` (the DMA scan's on some copy of OAM's X,

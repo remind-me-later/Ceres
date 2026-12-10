@@ -92,9 +92,9 @@ the DMA in the scan (`KDma`).
     (`gscan_dot`), and its end into mode 3's start (`gscan_end`, assuming
     `mapping-mode3-start-dma`), as one step with the DMA's writes
     (`gscan_step`, `gscan_set`). Left are taking `GScan` into the line's
-    relation and the scan out of `KDma` (`memory-block.md` step 3). The dots'
-    known difference `KG` is not narrowed yet: it takes in a DMA writing a
-    sprite's Y within its window;
+    relation and the scan out of `KDma` (`memory-block.md` step 3). A dot's
+    known difference (`KScan`) is the DMA's run changing where the scan does
+    not take it;
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
     switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.
