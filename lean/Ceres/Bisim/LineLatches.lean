@@ -152,32 +152,32 @@ theorem ll1_matches_ok (p : NetPipeline) (i : EdgeInputs) :
       0#u16 0#usize (by simp))
   exact ⟨m, by simp [NetPipeline.matches, lift, hm]⟩
 
-theorem ll1_index_loop_step (net : NetSide) (m : Std.U16) (lines : Std.U8) (found : Bool)
-    (slot : Std.U8) :
-    index_lines_loop net m lines found slot =
-      Std.bind (index_lines_loop.body m net lines found slot) fun r =>
+theorem ll1_index_loop_step (m : Std.U16) (slots : Std.Array (Option Std.U8) 10#usize)
+    (lines : Std.U8) (found : Bool) (slot : Std.U8) :
+    lowest_slot_loop m slots lines found slot =
+      Std.bind (lowest_slot_loop.body m slots lines found slot) fun r =>
         match r with
-        | .cont (net1, lines1, found1, slot1) => index_lines_loop net1 m lines1 found1 slot1
+        | .cont (lines1, found1, slot1) => lowest_slot_loop m slots lines1 found1 slot1
         | .done y => ok y := by
-  unfold index_lines_loop
+  unfold lowest_slot_loop
   rw [loop]
   congr 1
   funext r
-  rcases r with ⟨net1, lines1, found1, slot1⟩ | y <;> rfl
+  rcases r with ⟨lines1, found1, slot1⟩ | y <;> rfl
 
 /-- The store's index loop, from any slot up to the last, goes through the slots. -/
-theorem ll1_index_loop_spec (net : NetSide) (m : Std.U16) (lines : Std.U8) (found : Bool)
-    (slot : Std.U8) (hs : slot.val ≤ 10) :
-    index_lines_loop net m lines found slot ⦃ _ => True ⦄ := by
+theorem ll1_index_loop_spec (m : Std.U16) (slots : Std.Array (Option Std.U8) 10#usize)
+    (lines : Std.U8) (found : Bool) (slot : Std.U8) (hs : slot.val ≤ 10) :
+    lowest_slot_loop m slots lines found slot ⦃ _ => True ⦄ := by
   rw [ll1_index_loop_step]
-  unfold index_lines_loop.body
+  unfold lowest_slot_loop.body
   by_cases hj : slot < ceres_netlist.oam_scan.SLOTS
   · simp only [hj, ↓reduceIte]
     have hj' : slot.val < 10 := by simpa [ceres_netlist.oam_scan.SLOTS] using hj
     step
     simp only [lift, bind_ok]
     split
-    · obtain ⟨o, ho⟩ := ll1_slots_ok net.slots slot hj'
+    · obtain ⟨o, ho⟩ := ll1_slots_ok slots slot hj'
       simp only [lift, ho, bind_ok]
       step
       step
@@ -245,9 +245,9 @@ theorem index_lines_ok (ix : U8) (p : NetPipeline) (net : NetSide) :
   unfold index_lines
   split
   · obtain ⟨m, hm⟩ := ll1_matches_ok p p.inputs
-    simp only [hm, bind_ok]
+    simp only [hm, bind_ok, lowest_slot]
     obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
-      (ll1_index_loop_spec net m ix false 0#u8 (by scalar_tac))
+      (ll1_index_loop_spec m net.slots ix false 0#u8 (by scalar_tac))
     exact ⟨x, hx⟩
   · exact ⟨net.scanned, rfl⟩
 

@@ -45,7 +45,7 @@ pub(super) const fn strobe_misses_start(net: &NetPipeline, rising: &EdgeInputs) 
 /// The CPU writes SCX's low bits with `scx`'s in a dot's edges, if at all:
 /// while it strobes SCX's address the data bus carries them, and if they are
 /// not the latch's, the strobe comes with the dot's first edge.
-pub(super) const fn writes(
+pub(crate) const fn writes(
     net: &NetPipeline,
     rising: &EdgeInputs,
     falling: &EdgeInputs,

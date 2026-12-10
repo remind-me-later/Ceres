@@ -1401,7 +1401,7 @@ structure ppu.display.Pace where
   window : ppu.display.window.Window
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 114:0-124:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 121:0-131:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   fetcher : ppu.display.fetcher.Fetcher
@@ -1436,7 +1436,7 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 150:0-153:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 157:0-160:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
@@ -1503,7 +1503,7 @@ inductive ppu.display.mode3.Step where
 | AfterPixel : ppu.display.mode3.Step
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 169:0-176:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 176:0-183:1 -/
 structure ppu.display.background.relation.Hooks where
   fetcher : ppu.display.fetcher.Fetcher
   reads : ppu.display.background.relation.Reads

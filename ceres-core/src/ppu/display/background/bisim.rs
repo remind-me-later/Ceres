@@ -109,8 +109,9 @@
 
 use {
     super::relation::{
-        DRAWS_AGAIN, Ghost, INSIDE, Mode3Loop, expected, quiet, related, related_but_pipeline,
-        signed, start_agrees, start_before, step_agrees,
+        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, expected, ids_held, latch_dot,
+        latch_first_dot, latch_related, quiet, related, related_but_pipeline, signed, start_agrees,
+        start_before, step_agrees, writes,
     },
     crate::ppu::display::{Pace, state::State},
     ceres_netlist::render_edge::{EdgeInputs, NetFetcher, NetPipeline, NetSpriteFetch},
@@ -439,6 +440,370 @@ fn netlist_mode3_expected_carries() {
     let g = any_ghost();
     let net = expected(&l, &any_pipeline(), g);
     assert!(net == expected(&l, &net, g));
+}
+
+/// The latches' sprites stay related (`relation::latch_related`) through a
+/// dot from a related pair, whatever the store's slots hold that holds
+/// ceres's objects.
+fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
+    let mut s: Latching = kani::any();
+    let related = related_but_pipeline(&l, &net, g) && latch_related(&l, &net, &s, g);
+    // Some pair is related, so the proof is not vacuous.
+    kani::cover!(related, "a related pair");
+    if related {
+        let rising = quiet_inputs(&l, true);
+        let falling = quiet_inputs(&l, false);
+        let before = Before::of(&l);
+        latch_dot(
+            &mut l,
+            &mut net,
+            &mut s,
+            kani::any(),
+            kani::any(),
+            rising,
+            falling,
+        );
+        assert!(latch_related(&l, &net, &s, g.after(before, &l.pace)));
+    }
+}
+
+/// `latches_dot` from the `i`th of `DOT_PAIRS`, as `dot_pair` builds them.
+fn latches_from(i: usize) {
+    let (state, since_push, window) = DOT_PAIRS[i];
+    let (l, net, g) = dot_pair(state, since_push, window);
+    latches_dot(l, net, g);
+}
+
+/// `latches_dot` from the `i`th of `WINDOW_PAIRS`, as `window_pair` builds
+/// them.
+fn latches_in_window(i: usize) {
+    let (window, object) = WINDOW_PAIRS[i];
+    let (l, net, g, _) = window_pair(window, object);
+    latches_dot(l, net, g);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_pixel() {
+    latches_from(0);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_wait() {
+    latches_from(1);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_fetch_pushed() {
+    latches_from(2);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_fetch_after_push() {
+    latches_from(3);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_fetch_after_two() {
+    latches_from(4);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_attributes() {
+    latches_from(5);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_low() {
+    latches_from(6);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_high() {
+    latches_from(7);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_drawn() {
+    latches_from(8);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_pixel() {
+    latches_from(9);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_wait() {
+    latches_from(10);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_fetch_pushed() {
+    latches_from(11);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_fetch_after_push() {
+    latches_from(12);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_fetch() {
+    latches_from(13);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_attributes() {
+    latches_from(14);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_low() {
+    latches_from(15);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_high() {
+    latches_from(16);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_wait() {
+    latches_from(17);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_fetch_pushed() {
+    latches_from(18);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_fetch_after_push() {
+    latches_from(19);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_fetch() {
+    latches_from(20);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_attributes() {
+    latches_from(21);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_low() {
+    latches_from(22);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_inside_high() {
+    latches_from(23);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_window_reached() {
+    latches_in_window(0);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_window_starting() {
+    latches_in_window(1);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_window_starting_wait() {
+    latches_in_window(2);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_window_inside() {
+    latches_in_window(3);
+}
+
+/// Ceres's first dot of the loop leaves the latches' sprites related, from
+/// both sides' as they were (the scan's), the store holding ceres's
+/// objects.
+// @assumes transcription-render-edge
+// @assumes mapping-mode3-start
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_start() {
+    let mut l = any_loop();
+    let mut net = any_pipeline();
+    let mut s: Latching = kani::any();
+    let mixer_scx = kani::any();
+    let (rising, falling) = (any_inputs(), any_inputs());
+    let starts = start_before(&l, &net)
+        && ids_held(&l, &net, &s.ids, Ghost::at_rest(&l.pace.bg))
+        && (s.taken == s.read)
+        && rising.clk
+        && !falling.clk
+        && quiet(&rising, &l)
+        && quiet(&falling, &l)
+        && writes(&net, &rising, &falling, l.mixer_scx);
+    kani::cover!(starts, "a line's start");
+    if starts {
+        let before = Before::of(&l);
+        latch_first_dot(
+            &mut l,
+            &mut net,
+            &mut s,
+            mixer_scx,
+            kani::any(),
+            rising,
+            falling,
+        );
+        let rest = Ghost {
+            age: 0,
+            ..Ghost::at_rest(&l.pace.bg)
+        };
+        assert!(latch_related(&l, &net, &s, rest.after(before, &l.pace)));
+    }
 }
 
 /// A dot from every related pair where the loop sleeps after a pixel.

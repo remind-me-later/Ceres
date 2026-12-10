@@ -24,7 +24,7 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 233 Kani harnesses, all verified;
+- 262 Kani harnesses, all verified;
 - the knowledge base's assumptions: 41 proved, 28 measured, 10 replayed, 2
   typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
@@ -60,11 +60,12 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists them:
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
 the netlist's OAM latches and ceres's the same as each scan starts. The CPU's
 reads now reach both (ceres latches them, the netlist's line takes the read
-strobe), and the netlist's dot beside a DMA's run settles them. Left are
-mode 3's sprite fetches in its Kani relation (the netlist latches the sprite
-its store's index lines name: the relation must say it is the one ceres
-fetches, where it now only counts the objects at each X) and the invariant
-through HBlank and VBlank.
+strobe), and the netlist's dot beside a DMA's run settles them. Through mode
+3 the two latches name the same sprite at the line's end (Kani's
+`netlist_mode3_latches_*`, on `relation::latch_related`); Lean does not use
+it yet. Left are carrying it into the line's relation (with the claim that
+ceres's PPU latches the bytes of the sprite named, which the glue's stubs
+leave out) and the invariant through HBlank and VBlank.
 
 ## 3. Known differences to shrink
 

@@ -1,0 +1,14 @@
+# The netlist's store gives the highest matching slot's sprite.
+# harness: netlist_mode3_latches_attributes
+diff --git a/ceres-core/src/ppu/display/objects/relation.rs b/ceres-core/src/ppu/display/objects/relation.rs
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -1201,7 +1201,7 @@
+     let mut found = false;
+     let mut slot = 0;
+     while slot < SLOTS {
+-        if !found & (matches & (1 << slot) != 0) {
++        if matches & (1 << slot) != 0 {
+             found = true;
+             lines = slot_or(slots[slot as usize], lines);
+         }

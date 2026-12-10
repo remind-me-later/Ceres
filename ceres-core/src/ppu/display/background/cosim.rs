@@ -15,8 +15,9 @@ use crate::ppu::display::{
 use core::fmt::Write as _;
 use {
     super::relation::{
-        Before, Ghost, INSIDE, Mode3Loop, Reads, before_start, ceres_dot, ceres_first_dot,
-        expected, related, signed, start_agrees, start_before, step_agrees,
+        Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, before_start, ceres_dot,
+        ceres_first_dot, expected, latch_dot, latch_first_dot, latch_related, related, signed,
+        start_agrees, start_before, step_agrees,
     },
     ceres_netlist::render_edge::{
         EdgeInputs, NO_X, NetFetcher, NetPipeline, NetSpriteFetch, SLOTS,
@@ -130,6 +131,7 @@ impl Walk {
         for (i, &x) in line.objects.iter().enumerate() {
             // Ceres's are sorted descending, the next one last.
             pace.objs.entries[line.objects.len() - 1 - i].x = x;
+            pace.objs.entries[line.objects.len() - 1 - i].index = i as u8;
             xs[i] = x;
         }
         let l = Mode3Loop {
@@ -994,6 +996,85 @@ fn lead_in_window_objects_stay_related() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/// The sprite each side's OAM latches took last stays related at every dot
+/// (`relation::latch_related`), and is the same at the line's end: lines
+/// with objects alone and in pairs, anywhere, the window off or armed.
+#[test]
+fn latches_stay_related() {
+    let mut sets: Vec<Vec<u8>> = vec![vec![], vec![8, 8, 8, 16, 17, 17, 100, 100, 166, 167]];
+    for x in 0..=167_u8 {
+        sets.push(vec![x]);
+        for e in [0, 1, 2, 5, 8] {
+            if x <= 167 - e {
+                sets.push(vec![x, x + e]);
+            }
+        }
+    }
+    let wxs = [
+        None,
+        Some(0),
+        Some(1),
+        Some(7),
+        Some(8),
+        Some(15),
+        Some(80),
+        Some(165),
+    ];
+    for scx in 0..8 {
+        for wx in wxs {
+            for xs in &sets {
+                // The window at WX 0 leaves out the objects at X 0 to 7.
+                if wx == Some(0) && xs.iter().any(|&x| x < 8) {
+                    continue;
+                }
+                let line = Line {
+                    scx,
+                    wx,
+                    objects: xs,
+                };
+                let mut w = Walk::start(&line);
+                let mut ids = [None; SLOTS];
+                for (id, slot) in (0..).zip(ids.iter_mut().take(xs.len())) {
+                    *slot = Some(id);
+                }
+                let mut s = Latching {
+                    ids,
+                    lines: 39,
+                    taken: 0xEE,
+                    read: 0xEE,
+                };
+                let reads = keeping(&w.l);
+                let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));
+                let before = Before::of(&w.l);
+                latch_first_dot(&mut w.l, &mut w.net, &mut s, scx, reads, rising, falling);
+                w.g = Ghost {
+                    age: 0,
+                    ..Ghost::at_rest(&w.l.pace.bg)
+                }
+                .after(before, &w.l.pace);
+                loop {
+                    assert!(
+                        latch_related(&w.l, &w.net, &s, w.g),
+                        "SCX {scx}, WX {wx:?}, objects {xs:?}: {:?} at {}",
+                        w.l.pace.objs.count,
+                        w.l.pace.bg.position
+                    );
+                    let drawn = matches!(w.l.pace.state, State::HBlankStart);
+                    let reads = keeping(&w.l);
+                    let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));
+                    let before = Before::of(&w.l);
+                    latch_dot(&mut w.l, &mut w.net, &mut s, scx, reads, rising, falling);
+                    w.g = w.g.after(before, &w.l.pace);
+                    if drawn {
+                        break;
+                    }
+                }
+                assert_eq!(s.taken, s.read, "SCX {scx}, WX {wx:?}, objects {xs:?}");
             }
         }
     }

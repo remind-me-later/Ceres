@@ -1191,14 +1191,19 @@ pub(crate) const fn index_lines(index: u8, pipe: &NetPipeline, net: &NetSide) ->
     if !(pipe.mode3 & !pipe.inputs.ceno) {
         return net.scanned;
     }
-    let matches = pipe.matches(&pipe.inputs);
+    lowest_slot(index, pipe.matches(&pipe.inputs), &net.slots)
+}
+
+/// The sprite of the lowest slot among `matches`, or `index` (none matches,
+/// or that slot is empty).
+pub(crate) const fn lowest_slot(index: u8, matches: u16, slots: &[Option<u8>; 10]) -> u8 {
     let mut lines = index;
     let mut found = false;
     let mut slot = 0;
     while slot < SLOTS {
         if !found & (matches & (1 << slot) != 0) {
             found = true;
-            lines = slot_or(net.slots[slot as usize], lines);
+            lines = slot_or(slots[slot as usize], lines);
         }
         slot += 1;
     }

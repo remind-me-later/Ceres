@@ -91,12 +91,20 @@ use {
 };
 
 mod ghost;
+mod latches;
 mod objects;
 mod pipeline;
 mod window;
 mod writes;
 
-pub(crate) use {ghost::*, pipeline::*, window::*, writes::quiet};
+#[cfg(any(kani, test))]
+pub(crate) use latches::*;
+pub(crate) use {
+    ghost::*,
+    pipeline::*,
+    window::*,
+    writes::{quiet, writes},
+};
 #[cfg_attr(
     not(test),
     expect(clippy::wildcard_imports, reason = "the check's parts share its items")
