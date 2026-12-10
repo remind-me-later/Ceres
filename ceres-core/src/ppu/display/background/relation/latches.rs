@@ -37,6 +37,8 @@ pub(crate) struct Latching {
     pub lines: u8,
     pub taken: u8,
     pub read: u8,
+    /// The index lines have named one of OAM's sprites after every edge.
+    pub named: bool,
 }
 
 /// An edge of the netlist's: its latches take the index lines' sprite while
@@ -46,6 +48,7 @@ const fn latch_edge(s: &mut Latching, net: &NetPipeline) {
         s.taken = s.lines;
     }
     s.lines = lowest_slot(s.lines, net.matches(&net.inputs), &s.ids);
+    s.named &= s.lines < Oam::OBJECTS;
 }
 
 /// The sprite ceres fetches next.
@@ -176,7 +179,7 @@ pub(crate) const fn ids_at_rest(
 
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the
 /// index lines at the slot the pixel counter matches, if it matches one,
-/// naming one of OAM's sprites.
+/// naming one of OAM's sprites, as they have after every edge.
 pub(crate) const fn latch_related(
     l: &Mode3Loop,
     net: &NetPipeline,
@@ -187,6 +190,7 @@ pub(crate) const fn latch_related(
         & ids_held(l, net, &s.ids, g)
         & (lowest_slot(s.lines, net.matches(&net.inputs), &s.ids) == s.lines)
         & (s.lines < Oam::OBJECTS)
+        & s.named
 }
 
 /// Ceres's loop leaves a sprite's fetch only past its attributes: a dot

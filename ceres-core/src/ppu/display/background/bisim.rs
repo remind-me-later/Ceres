@@ -835,6 +835,7 @@ fn netlist_mode3_latches_start() {
         && ids_held(&l, &net, &s.ids, Ghost::at_rest(&l.pace.bg))
         && (s.taken == s.read)
         && (s.lines < 40)
+        && s.named
         && rising.clk
         && !falling.clk
         && quiet(&rising, &l)

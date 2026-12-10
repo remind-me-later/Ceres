@@ -1429,12 +1429,13 @@ inductive ppu.display.background.relation.window.WindowPhase where
 | Inside : ppu.display.background.relation.window.WindowPhase
 
 /-- [ceres_core::ppu::display::background::relation::latches::Latching]
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 35:0-40:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 35:0-42:1 -/
 structure ppu.display.background.relation.latches.Latching where
   ids : Array (Option Std.U8) 10#usize
   lines : Std.U8
   taken : Std.U8
   read : Std.U8
+  named : Bool
 
 /-- [ceres_core::ppu::display::mode3::Mode3Flow]
     Source: 'ceres-core/src/ppu/display/mode3.rs', lines 23:0-26:1 -/

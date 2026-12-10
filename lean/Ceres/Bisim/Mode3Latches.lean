@@ -48,7 +48,7 @@ def KaniMode3LatchesStart : Prop :=
   ∀ l net s mixer reads rising falling g0,
     ppu.display.background.relation.start_before l net = ok true →
     ghost.Ghost.at_rest l.pace.bg = ok g0 →
-    ids_held l net s.ids g0 = ok true → s.taken = s.read → s.lines.val < 40 →
+    ids_held l net s.ids g0 = ok true → s.taken = s.read → s.lines.val < 40 → s.named = true →
     rising.clk = true → falling.clk = false →
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     writes.writes net rising falling l.mixer_scx = ok true →
@@ -157,7 +157,8 @@ theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
     obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
       (ceres_core.linedot.ll1_index_loop_spec m s.ids s.lines false 0#u8 (by scalar_tac))
     exact ⟨x, hx⟩
-  set s' : Latching := { (if fr then { s with taken := s.lines } else s) with lines := ix } with hs'
+  set s' : Latching := { (if fr then { s with taken := s.lines } else s) with
+    lines := ix, named := s.named && (ix < ceres_core.ppu.oam.Oam.OBJECTS) } with hs'
   have he : latch_edge s p = ok s' := by
     unfold latch_edge
     rw [hfr, bind_ok]

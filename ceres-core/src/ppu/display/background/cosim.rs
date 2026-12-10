@@ -1047,6 +1047,7 @@ fn latches_stay_related() {
                     lines: 39,
                     taken: 0xEE,
                     read: 0xEE,
+                    named: true,
                 };
                 let reads = keeping(&w.l);
                 let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));

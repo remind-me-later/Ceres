@@ -2,13 +2,13 @@
 # With no slot matching, the index lines name no sprite of OAM.
 --- a/ceres-core/src/ppu/display/background/relation/latches.rs
 +++ b/ceres-core/src/ppu/display/background/relation/latches.rs
-@@ -46,6 +46,9 @@
+@@ -48,6 +48,9 @@
          s.taken = s.lines;
      }
      s.lines = lowest_slot(s.lines, net.matches(&net.inputs), &s.ids);
 +    if net.matches(&net.inputs) == 0 {
 +        s.lines = 40;
 +    }
+     s.named &= s.lines < Oam::OBJECTS;
  }
  
- /// The sprite ceres fetches next.
