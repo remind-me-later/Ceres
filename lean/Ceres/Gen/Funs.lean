@@ -21650,8 +21650,17 @@ def ppu.display.background.relation.latches.ids_at_rest
   let g ← ppu.display.background.relation.ghost.Ghost.at_rest l.pace.bg
   ppu.display.background.relation.latches.ids_held l net ids g
 
+/-- [ceres_core::ppu::display::background::relation::latches::fetches_in_oam]:
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 199:0-204:1 -/
+def ppu.display.background.relation.latches.fetches_in_oam
+  (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
+  let o ← ppu.display.background.relation.latches.fetched_index l
+  match o with
+  | none => ok true
+  | some f => ok (f < ppu.oam.Oam.OBJECTS)
+
 /-- [ceres_core::ppu::display::background::relation::latches::latch_related]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 183:0-194:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 184:0-196:1 -/
 def ppu.display.background.relation.latches.latch_related
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -21663,11 +21672,12 @@ def ppu.display.background.relation.latches.latch_related
   let b1 ← ppu.display.background.relation.latches.ids_held l net s.ids g
   let i ← ceres_netlist.render_edge.NetPipeline.matches net net.inputs
   let i1 ← ppu.display.objects.relation.lowest_slot s.lines i s.ids
-  ok ((((b && b1) && (i1 = s.lines)) && (s.lines < ppu.oam.Oam.OBJECTS)) &&
-    s.named)
+  let b2 ← ppu.display.background.relation.latches.fetches_in_oam l
+  ok (((((b && b1) && (i1 = s.lines)) && (s.lines < ppu.oam.Oam.OBJECTS)) &&
+    s.named) && b2)
 
 /-- [ceres_core::ppu::display::background::relation::latches::fetch_goes_on]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 202:0-216:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 212:0-226:1 -/
 def ppu.display.background.relation.latches.fetch_goes_on
   (before : ppu.display.state.State) (was : Option Std.U8)
   (l : ppu.display.background.relation.Mode3Loop) :
@@ -23242,7 +23252,7 @@ def ppu.display.background.relation.ceres_dot
   else ok { l with pace := p }
 
 /-- [ceres_core::ppu::display::background::relation::latches::latch_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 219:0-238:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 229:0-248:1 -/
 def ppu.display.background.relation.latches.latch_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -23285,7 +23295,7 @@ def ppu.display.background.relation.ceres_first_dot
   ok l1
 
 /-- [ceres_core::ppu::display::background::relation::latches::latch_first_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 241:0-257:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 251:0-267:1 -/
 def ppu.display.background.relation.latches.latch_first_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)

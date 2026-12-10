@@ -179,7 +179,8 @@ pub(crate) const fn ids_at_rest(
 
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the
 /// index lines at the slot the pixel counter matches, if it matches one,
-/// naming one of OAM's sprites, as they have after every edge.
+/// naming one of OAM's sprites, as they have after every edge; the sprite
+/// ceres fetches next one of OAM's too.
 pub(crate) const fn latch_related(
     l: &Mode3Loop,
     net: &NetPipeline,
@@ -191,6 +192,15 @@ pub(crate) const fn latch_related(
         & (lowest_slot(s.lines, net.matches(&net.inputs), &s.ids) == s.lines)
         & (s.lines < Oam::OBJECTS)
         & s.named
+        & fetches_in_oam(l)
+}
+
+/// The sprite ceres fetches next is one of OAM's.
+const fn fetches_in_oam(l: &Mode3Loop) -> bool {
+    match fetched_index(l) {
+        Some(f) => f < Oam::OBJECTS,
+        None => true,
+    }
 }
 
 /// Ceres's loop leaves a sprite's fetch only past its attributes, from a
