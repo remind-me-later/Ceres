@@ -94,7 +94,6 @@ pub(crate) const fn latches_agree(l: &Mode3Loop, s: &Latching) -> bool {
 /// fetched yet, with its index and X; ceres's list is in its order (X, then
 /// index, descending), the slots' sprites are in index order, and an empty
 /// slot holds no X.
-#[expect(clippy::many_single_char_names, reason = "the relation's parts")]
 pub(crate) const fn ids_held(
     l: &Mode3Loop,
     net: &NetPipeline,
@@ -119,12 +118,11 @@ pub(crate) const fn ids_held(
             let mut held = false;
             let mut slot = 0;
             while slot < SLOTS {
-                held |= match ids[slot] {
-                    Some(k) => {
-                        (k == e.index) & (net.xs[slot] == e.x) & (net.fetched & (1 << slot) == 0)
-                    }
-                    None => false,
-                };
+                held |= holds(
+                    ids[slot],
+                    e.index,
+                    (net.xs[slot] == e.x) & (net.fetched & (1 << slot) == 0),
+                );
                 slot += 1;
             }
             ok &= held;
@@ -138,16 +136,29 @@ pub(crate) const fn ids_held(
     let mut last: i32 = -1;
     let mut slot = 0;
     while slot < SLOTS {
-        match ids[slot] {
-            Some(k) => {
-                ok &= k as i32 > last;
-                last = k as i32;
-            }
-            None => ok &= net.xs[slot] == NO_X,
-        }
+        let (sound, index) = in_order(ids[slot], last, net.xs[slot]);
+        ok &= sound;
+        last = index;
         slot += 1;
     }
     ok
+}
+
+/// The slot holds the sprite `index`, at an X that is `at`.
+const fn holds(slot: Option<u8>, index: u8, at: bool) -> bool {
+    match slot {
+        Some(k) => (k == index) & at,
+        None => false,
+    }
+}
+
+/// A slot after one that held `last`: its sprite comes later in OAM, or it
+/// is empty and holds no X. And the last sprite held so far.
+const fn in_order(slot: Option<u8>, last: i32, x: u8) -> (bool, i32) {
+    match slot {
+        Some(k) => (k as i32 > last, k as i32),
+        None => (x == NO_X, last),
+    }
 }
 
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the

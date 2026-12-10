@@ -1,0 +1,210 @@
+import Ceres.Bisim.Mode3
+import Ceres.Bisim.LineLatches
+open Aeneas Aeneas.Std Result ceres_core.bisim
+
+/-!
+# OAM's latches through mode 3
+
+Which sprite's tile and attributes each side's latches took last
+(`ceres-core/src/ppu/display/background/relation/latches.rs`): the
+netlist's as its sprite fetch reads, ceres's as it reads the sprite.
+`KaniMode3Latches` is what Kani's `netlist_mode3_latches_*` harnesses prove
+of a dot, and `KaniMode3LatchesStart` of the line's first: the two stay
+related (`latch_related`), by where ceres's loop sleeps, and name the same
+sprite once the line is drawn.
+
+`held_edge` is the netlist's side of it: at an edge of mode 3, the CPU off
+OAM and no OAM DMA, `line_latches` leaves OAM's latches holding the tile and
+attributes of the sprite `latch_edge` takes (`Held`).
+-/
+
+namespace ceres_core.mode3
+
+open ceres_core.ppu.display.background.relation
+open ceres_core.ppu.display.background.relation.latches
+open ceres_core.ppu.display.objects.relation
+open ceres_netlist.render_edge
+open ceres_netlist.oam
+
+/-- What Kani's dot harnesses of the latches prove, together
+(`netlist_mode3_dot_split`: their pairs are every related one). -/
+def KaniMode3Latches : Prop :=
+  ∀ l net g s mixer reads rising falling,
+    ppu.display.background.relation.related l net g = ok true →
+    latch_related l net s g = ok true →
+    writes.quiet rising l = ok true → writes.quiet falling l = ok true →
+    ∃ l' net' s' before g', latch_dot l net s mixer reads rising falling = ok (l', net', s') ∧
+      ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
+      latch_related l' net' s' g' = ok true
+
+/-! ### The netlist's latches -/
+
+/-- A latch pair holds `b`: its first stage does, and its second, unless the
+sprite fetch holds it. -/
+def Holds (l : NetOamLatches) (b : U8) (hold : Bool) : Prop :=
+  l.first = b ∧ (hold = false → l.second = b)
+
+/-- OAM's even and odd latches hold the tile and attributes of sprite
+`taken`, or, none fetched on the line yet (`taken` past the last), what the
+scan left (`e0`, `o0`). -/
+def Held (even odd : NetOamLatches) (taken : U8) (oam : OamArrays) (e0 o0 : U8) (hold : Bool) :
+    Prop :=
+  Holds even (if h : taken.val < 40 then oam.tile.val[taken.val]'(by simp; omega) else e0) hold ∧
+    Holds odd (if h : taken.val < 40 then oam.attr.val[taken.val]'(by simp; omega) else o0) hold
+
+/-- The sprite fetch holds the latches whenever it reads. -/
+theorem fetch_read_holds {p : NetPipeline} (h : fetch_read p = ok true) :
+    fetch_hold p = ok true := by
+  unfold fetch_read at h
+  unfold fetch_hold
+  simp only [lift, bind_ok, Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨⟨hm, hs⟩, ht⟩ := h
+  simp [hm, hs, ht]
+
+/-- A settling pair holds the byte its data lines carry, or, closed, what it
+held. -/
+theorem holds_settle {l : NetOamLatches} {b d : U8} {data : Option U8} {hold0 hold : Bool}
+    (hl : Holds l b hold0)
+    (hd : (data = none ∧ d = b) ∨ (data = some d ∧ hold = true)) :
+    ∃ l', settle_out l data (!hold) = ok l' ∧ Holds l' d hold := by
+  unfold settle_out
+  rcases hd with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · cases hold
+    · refine ⟨⟨l.first, l.first⟩, by simp, ?_⟩
+      exact ⟨hl.1, fun _ => hl.1⟩
+    · exact ⟨l, by simp, hl.1, by simp⟩
+  · exact ⟨⟨d, l.second⟩, by simp, rfl, by simp⟩
+
+/-- The word of sprite `k`'s tile and attributes, and the bytes OAM holds
+there. -/
+theorem word_of_sprite (oam : OamArrays) {k : U8} (hk : k.val < 40) :
+    ∃ w, latch_word false true k 0#u16 0#u8 = ok w ∧
+      word_byte oam w false = ok (some (oam.tile.val[k.val]'(by simp; omega))) ∧
+      word_byte oam w true = ok (some (oam.attr.val[k.val]'(by simp; omega))) := by
+  refine ⟨core.num.U8.wrapping_add (core.num.U8.wrapping_mul k 2#u8) 1#u8,
+    by simp [latch_word, lift], ?_⟩
+  set w := core.num.U8.wrapping_add (core.num.U8.wrapping_mul k 2#u8) 1#u8 with hw
+  have hwv : w.val = 2 * k.val + 1 := by
+    simp only [hw, core.num.U8.wrapping_add_val_eq, core.num.U8.wrapping_mul_val_eq,
+      UScalar.size, U8.size, U8.numBits, UScalarTy.numBits, show (2#u8 : U8).val = 2 from rfl,
+      show (1#u8 : U8).val = 1 from rfl]
+    omega
+  have h80 : ¬ w ≥ 80#u8 := by scalar_tac
+  obtain ⟨i, hi, hiv⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.ShiftRight_IScalar_spec w 1#i32 (by scalar_tac) (by simp [UScalarTy.numBits]))
+  have hik : i.val = k.val := by
+    rw [hiv.1]
+    simp [hwv, Nat.shiftRight_eq_div_pow]
+    omega
+  obtain ⟨j, hj, hjv⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.cast_inBounds_spec .Usize i (by scalar_tac))
+  have hjk : j.val = k.val := by omega
+  have h1 : (w &&& 1#u8) = 1#u8 := by
+    apply UScalar.eq_of_val_eq
+    simp [UScalar.val_and, hwv]
+  constructor
+  all_goals
+    unfold word_byte
+    simp only [h80, ↓reduceIte, hi, hj, lift, bind_ok, h1]
+    simp [Array.index_usize, hjk, hik, hk]
+
+/-- An edge of mode 3's, the CPU off OAM and no DMA: the netlist's latches
+go on holding the sprite `latch_edge` takes, as long as the index lines name
+a sprite when the fetch reads. -/
+theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
+    {p : NetPipeline} {s : Latching} {h : I32} {addr : U16} {bus : OamBus} {oam : OamArrays}
+    {e0 o0 : U8} {hold0 : Bool} {i : U16} {phi : Bool}
+    (hscan : net.scan.scanning = false) (hm : p.mode3 = true)
+    (hi : addr >>> 8#i32 = ok i) (hoam : i ≠ 254#u16) (hphi : dma_phi h = ok phi)
+    (hlines : fetch_read p = ok true → s.lines.val < 40)
+    (hH : Held eb ob s.taken oam e0 o0 hold0) :
+    ∃ s' net' odd' hold, latch_edge s p = ok s' ∧ fetch_hold p = ok hold ∧
+      line_latches net odd eb ob reading p s.lines h addr false bus oam
+        = ok (false, net', odd') ∧
+      net' = { net with latches := net'.latches } ∧
+      Held net'.latches odd' s'.taken oam e0 o0 hold := by
+  obtain ⟨fr, hfr⟩ := ceres_core.linedot.ll1_fetch_read_ok p
+  obtain ⟨hold, hh⟩ := ceres_core.linedot.ll1_fetch_hold_ok p
+  obtain ⟨m, hmm⟩ := ceres_core.linedot.ll1_matches_ok p p.inputs
+  obtain ⟨ix, hix⟩ : ∃ ix, lowest_slot s.lines m s.ids = ok ix := by
+    unfold lowest_slot
+    obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
+      (ceres_core.linedot.ll1_index_loop_spec m s.ids s.lines false 0#u8 (by scalar_tac))
+    exact ⟨x, hx⟩
+  set s' : Latching := { (if fr then { s with taken := s.lines } else s) with lines := ix } with hs'
+  have he : latch_edge s p = ok s' := by
+    unfold latch_edge
+    rw [hfr, bind_ok]
+    cases fr <;> simp [hmm, hix, hs']
+  have htaken : s'.taken = if fr then s.lines else s.taken := by
+    cases fr <;> simp [hs']
+  have hfrh : fr = true → hold = true := by
+    intro hf
+    subst hf
+    have := fetch_read_holds hfr
+    rw [hh] at this
+    exact Result.ok_injective this
+  -- the bytes the data lines carry, and what each pair then holds
+  have hdata : ∀ (odd_side : Bool), ∃ w d, latch_word false p.mode3 s.lines addr bus.dma_index = ok w ∧
+      (if fr then data_byte oam w false bus.source odd_side else ok none) = ok d ∧
+      ((d = none ∧ fr = false) ∨ (fr = true ∧ ∃ hk : s.lines.val < 40,
+        d = some (if odd_side then oam.attr.val[s.lines.val]'(by simp; omega)
+          else oam.tile.val[s.lines.val]'(by simp; omega)))) := by
+    intro side
+    have hw : latch_word false p.mode3 s.lines addr bus.dma_index
+        = ok (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8) := by
+      simp [latch_word, hm, lift]
+    cases hf : fr
+    · exact ⟨_, none, hw, by simp, Or.inl ⟨rfl, rfl⟩⟩
+    · have hk := hlines (hf ▸ hfr)
+      obtain ⟨w, hw', hb0, hb1⟩ := word_of_sprite oam hk
+      have ew : w = core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8 := by
+        simp [latch_word, lift] at hw'
+        exact hw'.symm
+      subst ew
+      refine ⟨_, some (if side then oam.attr.val[s.lines.val]'(by simp; omega)
+        else oam.tile.val[s.lines.val]'(by simp; omega)), hw, ?_, Or.inr ⟨rfl, hk, rfl⟩⟩
+      have : data_byte oam (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8)
+          false bus.source side = word_byte oam
+          (core.num.U8.wrapping_add (core.num.U8.wrapping_mul s.lines 2#u8) 1#u8) side := by
+        unfold data_byte
+        cases bus.source <;> simp
+      simp only [↓reduceIte, this]
+      cases side <;> simp [hb0, hb1]
+  obtain ⟨w, de, hw, hde, hce⟩ := hdata false
+  obtain ⟨w', dodd, hw', hdo, hco⟩ := hdata true
+  obtain rfl : w' = w := Result.ok_injective (hw'.symm.trans hw)
+  have step : ∀ (l : NetOamLatches) (b0 : U8) (d : Option U8) (bytes : Std.Array U8 40#usize)
+      (side0 : U8), b0 = (if h : s.taken.val < 40 then bytes.val[s.taken.val]'(by simp; omega)
+        else side0) → Holds l b0 hold0 →
+      ((d = none ∧ fr = false) ∨ (fr = true ∧ ∃ hk : s.lines.val < 40,
+        d = some (bytes.val[s.lines.val]'(by simp; omega)))) →
+      ∃ l', settle_out l d (!hold) = ok l' ∧
+        Holds l' (if h : s'.taken.val < 40 then bytes.val[s'.taken.val]'(by simp; omega)
+          else side0) hold := by
+    intro l b0 d bytes side0 hb0 hl hc
+    rcases hc with ⟨rfl, hf⟩ | ⟨hf, hk, rfl⟩
+    · have e : s'.taken = s.taken := by rw [htaken, hf]; rfl
+      simp only [e]
+      exact holds_settle hl (Or.inl ⟨rfl, hb0.symm⟩)
+    · have e : s'.taken = s.lines := by rw [htaken, hf]; rfl
+      simp only [e, hk, ↓reduceDIte]
+      exact holds_settle hl (Or.inr ⟨rfl, hfrh hf⟩)
+  obtain ⟨even', hse, hHe⟩ := step eb _ de oam.tile e0 rfl hH.1 (by simpa using hce)
+  obtain ⟨odd', hso, hHo⟩ := step ob _ dodd oam.attr o0 rfl hH.2 (by simpa using hco)
+  refine ⟨s', { net with latches := even' }, odd', hold, he, hh, ?_, rfl, hHe, hHo⟩
+  have hbool : (i = 254#u16) = False := by simp [hoam]
+  unfold line_latches
+  simp only [hi, bind_ok, hscan, Bool.false_eq_true, ↓reduceIte, hfr, hw, hphi, hh, hbool,
+    decide_false, Bool.false_and, Bool.or_false, Bool.and_false, Bool.not_false,
+    Bool.true_or, Bool.true_and, Bool.false_or]
+  cases hf : fr
+  · rw [hf] at hde hdo
+    simp only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hde hdo ⊢
+    subst hde hdo
+    simp [hse, hso]
+  · rw [hf] at hde hdo
+    simp only [↓reduceIte] at hde hdo ⊢
+    simp [hde, hdo, hse, hso]
+
+end ceres_core.mode3

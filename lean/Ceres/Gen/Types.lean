@@ -1401,7 +1401,7 @@ structure ppu.display.Pace where
   window : ppu.display.window.Window
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 121:0-131:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 122:0-132:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   fetcher : ppu.display.fetcher.Fetcher
@@ -1428,6 +1428,14 @@ inductive ppu.display.background.relation.window.WindowPhase where
   ppu.display.background.relation.window.WindowPhase
 | Inside : ppu.display.background.relation.window.WindowPhase
 
+/-- [ceres_core::ppu::display::background::relation::latches::Latching]
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 32:0-37:1 -/
+structure ppu.display.background.relation.latches.Latching where
+  ids : Array (Option Std.U8) 10#usize
+  lines : Std.U8
+  taken : Std.U8
+  read : Std.U8
+
 /-- [ceres_core::ppu::display::mode3::Mode3Flow]
     Source: 'ceres-core/src/ppu/display/mode3.rs', lines 23:0-26:1 -/
 @[discriminant isize]
@@ -1436,7 +1444,7 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 157:0-160:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 158:0-161:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
@@ -1503,7 +1511,7 @@ inductive ppu.display.mode3.Step where
 | AfterPixel : ppu.display.mode3.Step
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 176:0-183:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 177:0-184:1 -/
 structure ppu.display.background.relation.Hooks where
   fetcher : ppu.display.fetcher.Fetcher
   reads : ppu.display.background.relation.Reads

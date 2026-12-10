@@ -113,6 +113,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   the window. `scan_dot_steps_dma` is the dot as a block; the known
   difference (`ScanDotKD`) adds a run changing off an A edge and a read
   hidden other than by the run of the dot before (`mapping-scan-dma-order`).
+- `Ceres/Bisim/Mode3Latches.lean`: OAM's latches through mode 3.
+  `KaniMode3Latches` states what Kani's `netlist_mode3_latches_*` prove of a
+  dot (both sides' latches name one sprite, `latch_related`), and
+  `held_edge` that at the netlist's edge `line_latches` holds the tile and
+  attributes of that sprite (`Held`), the CPU off OAM and no DMA. The
+  line's theorem does not use them yet.
 - `Ceres/Bisim/LineDotDma.lean`: the line's dot beside the DMA's run. With
   the DMA off the scan's and the store's edges are the plain ones
   (`net_edge_dma_off`, `store_edge_dma_off`); with it, the scan's
