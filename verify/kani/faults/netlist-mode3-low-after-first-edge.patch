@@ -1,0 +1,18 @@
+# The netlist's mode 3 latch is low past the first dot's first edge.
+# harness: netlist_mode3_start
+--- a/ceres-netlist/src/render_edge.rs
++++ b/ceres-netlist/src/render_edge.rs
+@@ -562,9 +562,12 @@
+         let clk_fell = clk_edge & !i.clk;
+         let restart = self.restart();
+         // @hw die: XYMU (nor_latch); VOGA (dffr)
+-        if !(i.ppu_reset | self.voga) & i.stop_scan & !self.mode3 {
++        if !(i.ppu_reset | self.voga) & i.stop_scan & !self.mode3 & !i.clk {
+             c.mode3 = Some(true);
+         }
++        if i.clk & !self.fetcher.started & (self.fetcher.count == 4) {
++            c.mode3 = Some(false);
++        }
+         if !i.line_start & clk_rose {
+             c.voga = Some(before.stop_mode3);
+         }
