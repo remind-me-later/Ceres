@@ -29,6 +29,16 @@ OAM's page, and no DMA ceres's PPU sees. -/
 def Quiet (c : CerFull) (i : LineIn) : Prop :=
   OffOam i.2.1.1.addr ∧ OffOam i.2.1.2.addr ∧ c.ppu.core.d.bus.dma_runs_next = false
 
+/-- Quiet but for CPU writes to OAM: neither edge reads it (its address off
+OAM's page, or `rd` low), and ceres's PPU sees no DMA. OAM's latches open
+on reads alone, so HBlank's and VBlank's dots need no more. -/
+def NoRead (c : CerFull) (i : LineIn) : Prop :=
+  (OffOam i.2.1.1.addr ∨ i.1.1.rd = false) ∧ (OffOam i.2.1.2.addr ∨ i.1.2.rd = false) ∧
+    c.ppu.core.d.bus.dma_runs_next = false
+
+theorem Quiet.noRead {c i} (h : Quiet c i) : NoRead c i :=
+  ⟨Or.inl h.1, Or.inl h.2.1, h.2.2⟩
+
 theorem offOam_div {a : U16} (h : OffOam a) : a.val / 256 ≠ 254 := by
   obtain ⟨i, hi, hne⟩ := h
   obtain ⟨j, hj, hjv, -⟩ := ceres_core.scan.spec_ok_exists
@@ -346,12 +356,19 @@ theorem rest_fetch_read {p : NetPipeline}
 second take it or keep theirs. -/
 theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr bus oam r}
     (he : line_latches net odd eb ob rd p ix h addr false bus oam = ok r)
-    (hs : net.scan.scanning = false) (hf : fetch_read p = ok false) (hc : OffOam addr) :
+    (hs : net.scan.scanning = false) (hf : fetch_read p = ok false)
+    (hc : OffOam addr ∨ bus.rd = false) :
     ∃ pc, settle_out eb none pc = ok r.2.1.latches ∧ settle_out ob none pc = ok r.2.2 := by
-  obtain ⟨i, hi, hne⟩ := hc
+  obtain ⟨i, hi, -⟩ := ceres_core.scan.spec_ok_exists
+    (UScalar.ShiftRight_IScalar_spec addr (8#i32) (by scalar_tac) (by scalar_tac))
   unfold line_latches at he
   rw [hi, bind_ok] at he
-  simp only [hs, Bool.false_eq_true, ↓reduceIte, hf, bind_ok, hne, decide_false, Bool.false_and,
+  have hon : (decide (i = 254#u16) && bus.rd) = false := by
+    rcases hc with ⟨k, hk, hne⟩ | h
+    · obtain rfl : k = i := Result.ok_injective (hk.symm.trans hi)
+      simp [hne]
+    · simp [h]
+  simp only [hs, Bool.false_eq_true, ↓reduceIte, hf, bind_ok, hon, Bool.false_and,
     Bool.false_or, Bool.and_false] at he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
@@ -378,7 +395,8 @@ theorem net_rest_latches (kE : ceres_core.rest.KaniScanEnded)
     (hse : scan_ended n.side.scan = ok true) (hodd : n.h.val % 2 = 1)
     (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
     (hp : ceres_core.rest.HRest n.pipe)
-    (hc1 : OffOam i.2.1.1.addr) (hc2 : OffOam i.2.1.2.addr)
+    (hc1 : OffOam i.2.1.1.addr ∨ i.1.1.rd = false)
+    (hc2 : OffOam i.2.1.2.addr ∨ i.1.2.rd = false)
     (hd : lineDotDL n i false = ok (o, n'))
     (he : ceres_core.mode3.Holds n.side.latches y hold)
     (ho : ceres_core.mode3.Holds n.odd x hold) :
@@ -460,7 +478,7 @@ theorem latch_rest (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.
     {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool}
     (hr : RL k n c) (hl : LatchedH n c)
     (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c'))
-    (hq : Quiet c i) : LatchedH n' c' ∧ n'.pipe.mode3 = false := by
+    (hq : NoRead c i) : LatchedH n' c' ∧ n'.pipe.mode3 = false := by
   obtain ⟨y, x, hold, hlt, he, ho⟩ := hl
   obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
   have facts : n.h.val % 2 = 1 ∧ ceres_core.rest.HRest n.pipe ∧
@@ -661,6 +679,16 @@ theorem latchOk_of_latchedH {k : Phase} {n : NetLine} {c : CerFull} (hl : Latche
     rw [(rl_m3_phase (Or.inr rfl) hr).1] at hm
     simp at hm
 
+/-- The CPU and DMA a dot of the phase takes: in HBlank and VBlank no read of
+OAM, elsewhere the CPU off OAM's page altogether. -/
+def QuietIn : Phase → CerFull → LineIn → Prop
+  | .hblank, c, i => NoRead c i
+  | .vblank, c, i => NoRead c i
+  | _, c, i => Quiet c i
+
+theorem Quiet.in {c i} (k : Phase) (h : Quiet c i) : QuietIn k c i := by
+  cases k <;> first | exact h | exact h.noRead
+
 /-- Any quiet dot of the line, with OAM's latches settled, keeps the latches'
 invariant into whatever phase it reaches, and the sprite indices OAM's. -/
 -- @assumes glue-memories-through-hooks
@@ -684,7 +712,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
     (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank)
     {k k' : Phase} {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o : Bool}
     (hr : RL k n c) (hl : LatchOk k n c) (hix : IndexOk n) (hij : RDI i j)
-    (hk : ¬ KDot n c i j) (hq : Quiet c i)
+    (hk : ¬ KDot n c i j) (hq : QuietIn k c i)
     (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (o, c'))
     (hr' : RL k' n' c') : LatchOk k' n' c' ∧ IndexOk n' := by
   refine ⟨?_, lineDotDL_index hd hix⟩
