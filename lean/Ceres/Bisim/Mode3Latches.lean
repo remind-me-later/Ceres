@@ -10,7 +10,8 @@ Which sprite's tile and attributes each side's latches took last
 netlist's as its sprite fetch reads, ceres's as it reads the sprite.
 `KaniMode3Latches` is what Kani's `netlist_mode3_latches_*` harnesses prove
 of a dot, and `KaniMode3LatchesStart` of the line's first: the two stay
-related (`latch_related`), by where ceres's loop sleeps, and name the same
+related (`latch_related`), by where ceres's loop sleeps (a fetch is left
+only past its attributes, `fetch_goes_on`), and name the same
 sprite once the line is drawn.
 
 `held_edge` is the netlist's side of it: at an edge of mode 3, the CPU off
@@ -37,7 +38,8 @@ def KaniMode3Latches : Prop :=
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     ∃ l' net' s' before g', latch_dot l net s mixer reads rising falling = ok (l', net', s') ∧
       ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
-      latch_related l' net' s' g' = ok true
+      latch_related l' net' s' g' = ok true ∧
+      fetch_goes_on l.pace.state l'.pace.state = ok true
 
 /-- What Kani's `netlist_mode3_latches_start` proves: the loop's first dot
 leaves the two related, from the scan's end, where the store holds ceres's

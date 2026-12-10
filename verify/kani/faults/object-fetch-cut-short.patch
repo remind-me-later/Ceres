@@ -1,0 +1,13 @@
+# harness: netlist_mode3_latches_fetch_pushed
+# Ceres leaves an object's fetch for a pixel without reading its attributes.
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -113,7 +113,7 @@
+         }
+         State::Mode3ObjectWait => unless_aborted(pace.object_fetch_aborted, Step::WaitForTile),
+         State::Mode3ObjectFetch => {
+-            unless_aborted(pace.object_fetch_aborted, Step::ReadObjectAttributes)
++            unless_aborted(true, Step::ReadObjectAttributes)
+         }
+         State::Mode3ObjectAttributes => {
+             unless_aborted(pace.object_fetch_aborted, Step::ReadObjectLow)

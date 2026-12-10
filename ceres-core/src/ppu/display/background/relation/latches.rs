@@ -184,6 +184,18 @@ pub(crate) const fn latch_related(
         & (lowest_slot(s.lines, net.matches(&net.inputs), &s.ids) == s.lines)
 }
 
+/// Ceres's loop leaves a sprite's fetch only past its attributes: a dot
+/// from its wait or its fetch stays in them or reads the attributes. (Ceres
+/// may latch the sprite early, as it waits: its latch is `read`'s again by
+/// then.)
+pub(crate) const fn fetch_goes_on(before: State, after: State) -> bool {
+    !matches!(before, State::Mode3ObjectWait | State::Mode3ObjectFetch)
+        | matches!(
+            after,
+            State::Mode3ObjectWait | State::Mode3ObjectFetch | State::Mode3ObjectAttributes
+        )
+}
+
 /// `step_agrees`'s dot with the latches followed.
 pub(crate) fn latch_dot(
     l: &mut Mode3Loop,

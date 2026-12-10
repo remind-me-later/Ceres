@@ -109,9 +109,9 @@
 
 use {
     super::relation::{
-        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, expected, ids_held, latch_dot,
-        latch_first_dot, latch_related, quiet, related, related_but_pipeline, signed, start_agrees,
-        start_before, step_agrees, writes,
+        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, expected, fetch_goes_on, ids_held,
+        latch_dot, latch_first_dot, latch_related, quiet, related, related_but_pipeline, signed,
+        start_agrees, start_before, step_agrees, writes,
     },
     crate::ppu::display::{
         Pace,
@@ -505,6 +505,7 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
         let rising = quiet_inputs(&l, true);
         let falling = quiet_inputs(&l, false);
         let before = Before::of(&l);
+        let state = l.pace.state;
         latch_dot(
             &mut l,
             &mut net,
@@ -515,6 +516,7 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
             falling,
         );
         assert!(latch_related(&l, &net, &s, g.after(before, &l.pace)));
+        assert!(fetch_goes_on(state, l.pace.state));
     }
 }
 
