@@ -240,6 +240,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨c1, h1⟩ := kD.1 c ints k d h
   unfold drawn_start_agrees at h1
   obtain ⟨was, hwas, h1⟩ := bind_eq_ok h1
+  obtain ⟨lt1, -, h1⟩ := bind_eq_ok h1
   obtain ⟨clk, hclk, h1⟩ := bind_eq_ok h1
   obtain ⟨held, hheld, h1⟩ := bind_eq_ok h1
   rw [seen_dma_eq] at hheld
@@ -258,13 +259,15 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨t1, ht1, h1⟩ := bind_eq_ok h1
   obtain ⟨b, hb, h1⟩ := bind_eq_ok h1
   obtain ⟨b1, hb1, h1⟩ := bind_eq_ok h1
+  obtain ⟨bl1, -, h1⟩ := bind_eq_ok h1
   obtain ⟨b2, hb2, h1⟩ := bind_eq_ok h1
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
-  obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl, rfl⟩, rfl⟩, -⟩ := h1
+  obtain ⟨⟨⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, -⟩, rfl⟩, -⟩ := h1
   have hs1 := same_dma_eq hleft
   obtain ⟨c2, h2⟩ := kD.2.1 _ i1 k d hb2
   unfold drawn_machine_agrees at h2
   obtain ⟨was2, hwas2, h2⟩ := bind_eq_ok h2
+  obtain ⟨lt2, -, h2⟩ := bind_eq_ok h2
   obtain ⟨clk2, hclk2, h2⟩ := bind_eq_ok h2
   obtain ⟨held2, hheld2, h2⟩ := bind_eq_ok h2
   rw [seen_dma_eq] at hheld2
@@ -283,14 +286,16 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨b3, hb3, h2⟩ := bind_eq_ok h2
   obtain ⟨b4, hb4, h2⟩ := bind_eq_ok h2
   obtain ⟨b5, hb5, h2⟩ := bind_eq_ok h2
+  obtain ⟨bl2, -, h2⟩ := bind_eq_ok h2
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h2
-  obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := h2
+  obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, -⟩, rfl⟩, -⟩ := h2
   have hs2 := same_dma_eq hleft2
   have hq1 : putDma (putDma q1 (seenDma c)) d = q1 := by rw [putDma_put, ← hs1, putDma_seen]
   rw [hq1] at hst
   obtain ⟨c3, h3⟩ := kD.2.2 _ i2 k d hb3
   unfold drawn_rest_agrees at h3
   obtain ⟨was3, hwas3, h3⟩ := bind_eq_ok h3
+  obtain ⟨lt3, -, h3⟩ := bind_eq_ok h3
   obtain ⟨clk3, hclk3, h3⟩ := bind_eq_ok h3
   obtain ⟨held3, hheld3, h3⟩ := bind_eq_ok h3
   rw [seen_dma_eq] at hheld3
@@ -316,9 +321,10 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨t3, ht3, h3⟩ := bind_eq_ok h3
   obtain ⟨b7, hb7, h3⟩ := bind_eq_ok h3
   obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
+  obtain ⟨bl3, -, h3⟩ := bind_eq_ok h3
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true,
     decide_eq_true_eq, Bool.not_eq_true] at h3
-  obtain ⟨⟨⟨⟨⟨hr2, rfl⟩, rfl⟩, rfl⟩, rfl⟩, -⟩ := h3
+  obtain ⟨⟨⟨⟨⟨⟨hr2, rfl⟩, rfl⟩, rfl⟩, -⟩, rfl⟩, -⟩ := h3
   have hs3 := same_dma_eq hleft3
   have hq2 : putDma (putDma q2 (seenDma (putDma q1 (seenDma c)))) d = q2 := by
     rw [putDma_put, ← hs2, putDma_seen]

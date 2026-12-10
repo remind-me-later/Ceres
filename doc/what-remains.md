@@ -63,9 +63,10 @@ reads now reach both (ceres latches them, the netlist's line takes the read
 strobe), and the netlist's dot beside a DMA's run settles them. Through mode
 3 the two latches name the same sprite at the line's end (Kani's
 `netlist_mode3_latches_*`, on `relation::latch_related`); Lean does not use
-it yet. Left are carrying it into the line's relation (with the claim that
-ceres's PPU latches the bytes of the sprite named, which the glue's stubs
-leave out) and the invariant through HBlank and VBlank.
+it yet. The glue's claims say when ceres's PPU latches the bytes of the
+sprite it fetches (`latches_follow`), and that no other step moves its
+latches; Lean does not use that yet either. Left are carrying both into the
+line's relation and the invariant through HBlank and VBlank.
 
 ## 3. Known differences to shrink
 

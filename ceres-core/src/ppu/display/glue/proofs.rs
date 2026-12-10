@@ -82,8 +82,13 @@ fn any_read(core: &mut PpuCore, _: &Pace) {
     core.d.fetcher = kani::any();
 }
 
-fn any_oam_byte(_: &PpuCore, _: u16) -> u8 {
-    kani::any()
+/// A byte of OAM as the sprite fetch reads it: any, the same at each read of
+/// an address in a dot (`latches_follow` reads it again). A sprite's tile and
+/// its attributes are any two (registers no dot of the PPU writes), told
+/// apart by sprite.
+fn any_oam_byte(core: &PpuCore, addr: u16) -> u8 {
+    let salt = if addr & 1 == 0 { core.obp0 } else { core.obp1 };
+    salt.wrapping_add(addr.to_le_bytes()[0] >> 2)
 }
 
 fn any_address(_: &PpuCore, _: &Pace) -> u16 {

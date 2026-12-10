@@ -102,6 +102,7 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
       scan.line_of c1 = scan.line_of c ∧ oam_byte c1 k = oam_byte c k := by
   unfold unit_start_agrees at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
+  obtain ⟨lt, -, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨held, hheld, h⟩ := bind_eq_ok h
@@ -125,9 +126,10 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
   obtain ⟨mf, hmf, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
+  obtain ⟨b4, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq] at h
-  obtain ⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, -⟩, rfl⟩, rfl⟩ := h
   refine ⟨q1, i1, hu, same_dma_eq hleft, rfl, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩
@@ -160,6 +162,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
   rw [hv, bind_ok] at h
   simp only [Bool.false_eq_true, ↓reduceIte] at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
+  obtain ⟨lt, -, h⟩ := bind_eq_ok h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
@@ -176,6 +179,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
   rw [seen_dma_eq] at hds
   obtain rfl := Result.ok_injective hds
   obtain ⟨left, hleft, h⟩ := bind_eq_ok h
+  obtain ⟨follow, -, h⟩ := bind_eq_ok h
   obtain ⟨d3, hd3, h⟩ := bind_eq_ok h
   rw [put_dma_eq] at hd3
   obtain rfl := Result.ok_injective hd3
@@ -195,7 +199,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
     obtain ⟨-, hc2⟩ := h
     rw [← hc2]
     simp only [Bool.and_eq_true] at hb
-    obtain ⟨⟨⟨⟨hb0, hb1'⟩, hb2'⟩, hb3'⟩, hl'⟩ := hb
+    obtain ⟨⟨⟨⟨⟨hb0, hb1'⟩, hb2'⟩, hb3'⟩, -⟩, hl'⟩ := hb
     rw [hb0] at hs; rw [hb1'] at hsr; rw [hb2'] at hrf; rw [hb3'] at hb3; rw [hl'] at hleft
     have hf : first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock) := by
       clear * - hm
@@ -226,6 +230,7 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
       scan.line_of c3 = scan.line_of c2 ∧ oam_byte c3 k = oam_byte c2 k := by
   unfold unit_rest_agrees at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
+  obtain ⟨lt, -, h⟩ := bind_eq_ok h
   obtain ⟨before, hb, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨held, hheld, h⟩ := bind_eq_ok h
@@ -251,9 +256,10 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
   obtain ⟨b2, hdd, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
+  obtain ⟨b4, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
     ne_eq, decide_eq_true_eq, Bool.not_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, rfl⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨rfl, -⟩, hk⟩, rfl⟩, -⟩, rfl⟩, rfl⟩ := h
   refine ⟨q2a, q2b, i3, q3, he1, hu, he2, same_dma_eq hleft, rfl, ?_, keeps_of hwas hb3⟩
   rcases hk with hw | ⟨⟨rfl, rfl⟩, rfl⟩
   · exact Or.inl ⟨before, hb, hw⟩

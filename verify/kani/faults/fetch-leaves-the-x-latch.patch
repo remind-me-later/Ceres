@@ -1,0 +1,14 @@
+# harness: glue_machine_fetch
+# The fetch leaves the X latch as it was, rather than holding the attributes.
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+index 56c425bb..e9db5746 100644
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -323,7 +323,6 @@ impl Mode3Ppu for PpuCore {
+         self.d.obj_fetch.tile = self.oam_read_fetch(base + Oam::ENTRY_TILE);
+         self.d.obj_fetch.flags = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES);
+         self.d.oam_latches.y = self.d.obj_fetch.tile;
+-        self.d.oam_latches.x = self.d.obj_fetch.flags;
+     }
+ 
+     fn read_object_low(&mut self, pace: &Pace) {

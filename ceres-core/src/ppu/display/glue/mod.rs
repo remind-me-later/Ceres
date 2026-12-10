@@ -157,6 +157,50 @@ pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
     on_line(dmg, kept.line) & (oam_byte(dmg, k) == kept.byte)
 }
 
+/// OAM's latches, ceres's: the Y and X the scan compares.
+pub(crate) fn latches_of(dmg: &Ppu) -> (u8, u8) {
+    (dmg.d.oam_latches.y, dmg.d.oam_latches.x)
+}
+
+/// OAM's latches are `was`.
+pub(crate) fn latches_are(dmg: &Ppu, was: (u8, u8)) -> bool {
+    (dmg.d.oam_latches.y == was.0) & (dmg.d.oam_latches.x == was.1)
+}
+
+/// OAM's latches after the state machine's step, from `was`: once the loop
+/// has read a sprite's attributes (it sleeps two dots), they hold its tile
+/// and attributes; while it waits for the tile or starts the fetch, they
+/// may already (`latch_object`); else they are as they were.
+#[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
+fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
+    // The tile and attributes the sprite fetch reads of the sprite the loop
+    // fetches, if it has one left.
+    let count = dmg.pace.objs.count;
+    let fetched = if (count >= 1) & (count <= 10) {
+        let base = u16::from(dmg.pace.objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
+        latches_are(
+            dmg,
+            (
+                dmg.oam_read_fetch(base + Oam::ENTRY_TILE),
+                dmg.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES),
+            ),
+        )
+    } else {
+        false
+    };
+    match dmg.pace.state {
+        State::Mode3ObjectAttributes => {
+            if dmg.pace.wait == 2 {
+                fetched
+            } else {
+                latches_are(dmg, was)
+            }
+        }
+        State::Mode3ObjectWait | State::Mode3ObjectFetch => latches_are(dmg, was) | fetched,
+        _ => latches_are(dmg, was),
+    }
+}
+
 /// The CPU's OAM locks, read and write, as the DMG's state machine leaves
 /// them in a state it sleeps in (`proofs`' table, by state).
 const fn oam_locks_of(state: State, index: u8) -> (bool, bool) {
@@ -506,6 +550,7 @@ pub(crate) fn unit_start_agrees(
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     let held = seen_dma(&dmg);
@@ -518,7 +563,11 @@ pub(crate) fn unit_start_agrees(
         & same_registers(&registers(&dmg), &regs)
         & machine_from(&dmg);
     (
-        runs & dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k) & left,
+        runs & dmg.d.half_dot
+            & (matched | kept)
+            & keeps(&dmg, was, k)
+            & latches_are(&dmg, latched)
+            & left,
         dmg,
     )
 }
@@ -587,6 +636,7 @@ pub(crate) fn machine_agrees(
         return (true, dmg);
     }
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let l = loop_of(&dmg);
     let before = dmg.d.fetcher.clone();
     let regs = registers(&dmg);
@@ -596,10 +646,11 @@ pub(crate) fn machine_agrees(
     put_dma(&mut dmg, dma);
     dmg.step_state_machine(&mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
+    let follow = latches_follow(&dmg, latched);
     put_dma(&mut dmg, held);
     let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
-    let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k) & left
+    let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k) & follow & left
         && (dmg.pace.cfl - dmg.pace.wait <= cfl);
     (ok, dmg)
 }
@@ -631,6 +682,7 @@ pub(crate) fn unit_rest_agrees(
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let before = loop_of(&dmg);
     let regs = registers(&dmg);
     let held = seen_dma(&dmg);
@@ -644,7 +696,12 @@ pub(crate) fn unit_rest_agrees(
     let kept =
         same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs) & dot_done(&dmg);
     (
-        !runs & !dmg.d.half_dot & (matched | kept) & keeps(&dmg, was, k) & left,
+        !runs
+            & !dmg.d.half_dot
+            & (matched | kept)
+            & keeps(&dmg, was, k)
+            & latches_are(&dmg, latched)
+            & left,
         dmg,
     )
 }
@@ -686,13 +743,14 @@ pub(crate) fn drawn_start_agrees(
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let clock = line_clock(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
     let runs = dmg.unit_start(&mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
-    let kept = ticked(&dmg, clock + 1) & keeps(&dmg, was, k);
+    let kept = ticked(&dmg, clock + 1) & keeps(&dmg, was, k) & latches_are(&dmg, latched);
     (runs & drawn_machine_from(&dmg) & kept & left, dmg)
 }
 
@@ -725,6 +783,7 @@ pub(crate) fn drawn_machine_agrees(
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let clock = line_clock(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
@@ -732,7 +791,11 @@ pub(crate) fn drawn_machine_agrees(
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     (
-        drawn_rest_from(&dmg) & ticked(&dmg, clock) & keeps(&dmg, was, k) & left,
+        drawn_rest_from(&dmg)
+            & ticked(&dmg, clock)
+            & keeps(&dmg, was, k)
+            & latches_are(&dmg, latched)
+            & left,
         dmg,
     )
 }
@@ -760,6 +823,7 @@ pub(crate) fn drawn_rest_agrees(
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
+    let latched = latches_of(&dmg);
     let clock = line_clock(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
@@ -774,7 +838,12 @@ pub(crate) fn drawn_rest_agrees(
         hblank::hblank_at(&dmg)
     };
     (
-        !runs & next & ticked(&dmg, clock + 1) & keeps(&dmg, was, k) & left,
+        !runs
+            & next
+            & ticked(&dmg, clock + 1)
+            & keeps(&dmg, was, k)
+            & latches_are(&dmg, latched)
+            & left,
         dmg,
     )
 }
