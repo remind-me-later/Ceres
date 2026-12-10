@@ -90,8 +90,9 @@ the DMA in the scan (`KDma`).
     equal, the line's relation gives the DMA scan's (`gscan_of_line`,
     `Sketch/DmgScanDma.lean`), as are all its dots, `-7` to `161`
     (`gscan_dot`), and its end into mode 3's start (`gscan_end`, assuming
-    `mapping-mode3-start-dma`). Left are the line's relation carrying the
-    ghost and the scan out of `KDma` (`memory-block.md` step 3). The dots'
+    `mapping-mode3-start-dma`), as one step with the DMA's writes
+    (`gscan_step`, `gscan_set`). Left are taking `GScan` into the line's
+    relation and the scan out of `KDma` (`memory-block.md` step 3). The dots'
     known difference `KG` is not narrowed yet: it takes in a DMA writing a
     sprite's Y within its window;
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
