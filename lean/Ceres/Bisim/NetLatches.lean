@@ -196,6 +196,17 @@ theorem net_dot_latches {n n' : NetLine} {i : LineIn} {o : Bool} {s : Latching} 
   subst hn'
   exact ⟨s1, s2, hold2, he_1, he_2, hh2, rfl, hix2v, hsl2.trans hids1, hH2⟩
 
+/-- The scan's outputs hold its `ceno`. -/
+theorem out_ceno {scan : ceres_netlist.oam_scan.NetScan} {h : I32} {f e}
+    (k : ceres_core.rest.outInputs scan h f = ok e) : e.ceno = scan.ceno := by
+  unfold ceres_core.rest.outInputs at k
+  obtain ⟨_, -, k⟩ := bind_eq_ok k
+  obtain ⟨_, -, k⟩ := bind_eq_ok k
+  obtain ⟨_, -, k⟩ := bind_eq_ok k
+  rw [Result.ok.injEq] at k
+  subst k
+  rfl
+
 /-- With the scan ended, the dot's two edges feed the pipeline what the fed
 dot's do (`fedEdges`), whatever the latches. -/
 -- @assumes scan-outputs
@@ -205,7 +216,8 @@ theorem fed_chain (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn
     ∃ n1 a n2, net_edge_dma n.side n.h n.line (ysOf n).1 false = ok n1 ∧
       ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e.1 ∧ n.h + 1#i32 = ok a ∧
       net_edge_dma n1 a n.line (ysOf n).2 false = ok n2 ∧
-      ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e.2 := by
+      ceres_core.rest.outInputs n2.scan a i.2.1.2 = ok e.2 ∧
+      e.1.ceno = false ∧ e.2.ceno = false := by
   have he := hs.1
   unfold fedEdges at hf
   obtain ⟨s1, hs1, hf⟩ := bind_eq_ok hf
@@ -233,7 +245,8 @@ theorem fed_chain (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn
     (side := { n.side with scan := s1, latches := nol1, scanned := i1 })
     (y := (ysOf n).2) (ended_ceno hend1) (by omega) hs2 (ended_ceno hend2)
   refine ⟨{ n.side with scan := s1, latches := nol1, scanned := i1 }, a,
-    { n.side with scan := s2, latches := nol2, scanned := i2 }, ?_, he1, ha, ?_, he2⟩
+    { n.side with scan := s2, latches := nol2, scanned := i2 }, ?_, he1, ha, ?_, he2, (out_ceno he1).trans (ended_ceno hend1),
+    (out_ceno he2).trans (ended_ceno hend2)⟩
   · rw [net_edge_dma_off _ _ _ _ (by omega)]
     exact hn1
   · rw [net_edge_dma_off _ _ _ _ (by omega)]

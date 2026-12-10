@@ -11,6 +11,7 @@ import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
 import Sketch.DmgStartLatches
+import Sketch.DmgMode3Latches
 import Sketch.DmgLcd
 import Sketch.DmgOam
 import Sketch.DmgDma

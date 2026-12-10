@@ -28,7 +28,8 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     (hc : cerLineDotD c i dm = ok (false, c')) (hk : ¬ CerKD c i dm) :
     ∃ q lt, latches_of c.ppu = ok lt ∧ latches_follow q lt = ok true ∧
       latches_of c'.ppu = latches_of q ∧
-      loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) := by
+      loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
+      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
   obtain ⟨hdd, ⟨regs, hregs, hfin⟩, hw, h7⟩ := hinv
   have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
   have hbd := related_between hr
@@ -50,11 +51,13 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     have hstart := next_dot hdP hLP hloop ceres_core.mode3.longest_line
       (ceres_core.mode3.le_longest hcut)
     rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
-      hl2, hl3⟩
+      hl2, hl3, hdm, hopen, hkept⟩
     · exact absurd (Or.inl hwy) hk
     refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
         simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
-      ▸ hlt, hfo, ?_, ?_⟩
+      ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (hkept k).trans (by
+        simp [oam_byte, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+          ceres_core.ppu.oam.PpuCore.oam])⟩
     all_goals
       unfold cerLineDotD at hc
       obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc

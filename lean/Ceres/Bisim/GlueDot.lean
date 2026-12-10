@@ -362,6 +362,48 @@ theorem in_frame_idle {p : ppu.Ppu} (h : in_frame p = ok true) :
   generalize p.core.d.bus.dma_phase = ph
   cases ph <;> simp
 
+/-- In the glue's frame OAM is open to the PPU's reads. -/
+theorem in_frame_open {p : ppu.Ppu} (h : in_frame p = ok true) :
+    p.core.d.bus.oam_ppu_blocked = false := by
+  unfold in_frame at h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  obtain ⟨b1, -, h⟩ := bind_eq_ok h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
+  obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨b3, -, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at h
+  tauto
+
+/-- What the state machine's step leaves has OAM open, and no OAM DMA. -/
+theorem unit_rest_open {p : ppu.Ppu} (h : unit_rest_from p = ok true) :
+    p.core.d.bus.oam_ppu_blocked = false ∧ p.core.d.bus.dma_phase = .Idle := by
+  unfold unit_rest_from at h
+  obtain ⟨⟨s, drawn⟩, hs, h⟩ := bind_eq_ok h
+  have e : s = p.pace.state := by
+    cases hst : p.pace.state <;> simp only [hst, Result.ok.injEq, Prod.mk.injEq] at hs <;>
+      exact hs.1.symm
+  subst e
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  split_ifs at h with hc
+  · have eb : b = true := by
+      simp only [Bool.and_eq_true] at hc
+      exact hc.1.1.1.1.1
+    subst eb
+    unfold in_line at hb
+    obtain ⟨f, hf, hb⟩ := bind_eq_ok hb
+    have ef : f = true := by
+      simp only [Result.ok.injEq, Bool.and_eq_true] at hb
+      exact hb.1
+    subst ef
+    exact ⟨in_frame_open hf, in_frame_idle hf⟩
+  · simp at h
+
 /-- From a dot's start, or the state machine's, there is no OAM DMA. -/
 theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_phase = .Idle := by
   unfold at_dot at h
@@ -449,10 +491,11 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
     ∃ qd ints' q lt, ppuDot (putDma c d) ints = ok (qd, ints') ∧
       ppu.display.glue.latches_of c = ok lt ∧ ppu.display.glue.latches_follow q lt = ok true ∧
       ppu.display.glue.latches_of (putDma qd (seenDma c)) = ppu.display.glue.latches_of q ∧
-      loop_of (putDma qd (seenDma c)) = loop_of (putDma q (seenDma c)) := by
+      loop_of (putDma qd (seenDma c)) = loop_of (putDma q (seenDma c)) ∧
+      seenDma q = d ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c q := by
   obtain ⟨c1, h1⟩ := unit_start_holds kani h ints 0#u8 d
   obtain ⟨q1, i1, hu1, hs1, rfl, hk1, -, -, hlt1⟩ := unit_start_parts h1
-  rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨-, -, hm1⟩
+  rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hlp, -, hm1⟩
   · exact Or.inl (Or.inl ⟨q1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
   obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 0#u8 d
   obtain ⟨q2, i2, l, regs, first, reads, l', hst, hs2, rfl, -, -, -, -, -, -, -, hrf, -, -, lt,
@@ -468,7 +511,26 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
   · exact Or.inl (Or.inr ⟨q1, i1, q2, i2, q2a, q2b, i3, q3, hu1, hst, he1, hu2, he2,
       (loop_of_pace hl2').2 ▸ hw⟩)
   right
-  refine ⟨q3, i3, q2, lt, ?_, hlt1 ▸ hlt, hfo, ?_, ?_⟩
+  have hopen := (unit_rest_open hrf).1
+  refine ⟨q3, i3, q2, lt, ?_, hlt1 ▸ hlt, hfo, ?_, ?_, hs2, hopen, ?_⟩
+  rotate_left 3
+  · intro k
+    obtain ⟨c1', h1'⟩ := unit_start_holds kani h ints k d
+    obtain ⟨q1', i1', hu1', -, rfl, hk1', -, hk0, -⟩ := unit_start_parts h1'
+    rw [hu1] at hu1'
+    simp only [Result.ok.injEq, Prod.mk.injEq, true_and] at hu1'
+    obtain ⟨rfl, rfl⟩ := hu1'
+    rcases hk1' with ⟨l0, hl0, hw⟩ | ⟨-, -, hm1'⟩
+    · exact absurd (loop_of_pace (hlp.trans hl0)).2.symm hw
+    obtain ⟨c2', h2'⟩ := machine_holds kani hm1' i1 k d
+    obtain ⟨q2', i2', -, -, -, -, -, hst', -, rfl, -, -, -, -, -, -, -, -, -, hk2, -⟩ :=
+      machine_parts h2' hv
+    rw [hq1, hst] at hst'
+    simp only [Result.ok.injEq, Prod.mk.injEq] at hst'
+    obtain ⟨rfl, rfl⟩ := hst'
+    have e : oam_byte (putDma q2 (seenDma (putDma q1 (seenDma c)))) k = oam_byte q2 k := by
+      simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
+    exact e.symm.trans (hk2.trans hk0)
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, he2]
   · simp only [seenDma_put] at hlt3
