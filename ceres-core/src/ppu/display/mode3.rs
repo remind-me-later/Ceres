@@ -65,6 +65,9 @@ pub(super) trait Mode3Ppu {
     /// The tile fetcher's read of this dot.
     fn fetcher_read(&mut self, pace: &Pace);
     /// The object fetch's reads: its attributes, its row's two bytes.
+    /// An object waits for the background fetcher to be done with its tile,
+    /// far enough on that the DMG's netlist has started the object's fetch.
+    fn latch_object(&mut self, pace: &Pace);
     fn read_object_attributes(&mut self, pace: &Pace);
     fn read_object_low(&mut self, pace: &Pace);
     fn read_object_high(&mut self, pace: &Pace);
@@ -176,6 +179,9 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
             Step::WaitForTile => {
                 let started_after_line = pace.window.started_after_line;
                 pace.window.started_after_line = false;
+                if pace.bg.step >= FetcherStep::DataLowT2 {
+                    p.latch_object(pace);
+                }
                 if started_after_line {
                     // The window's start restarted the fetcher: the
                     // object waits for the window's first tile and the
@@ -294,6 +300,20 @@ impl Mode3Ppu for PpuCore {
 
     fn fetcher_read(&mut self, pace: &Pace) {
         self.read_tile(pace);
+    }
+
+    // The netlist opens OAM's latches on the sprite's tile and attributes as
+    // its fetch starts, before ceres reads them: a fetch cut short in between
+    // (LCDC's object bit) still leaves them there for a scan that a DMA hides
+    // from OAM.
+    // @fact oam-scan-during-dma
+    fn latch_object(&mut self, pace: &Pace) {
+        if self.is_cgb_hardware() {
+            return;
+        }
+        let base = u16::from(pace.objs.fetched().index) * Oam::ENTRY_SIZE;
+        self.d.oam_latches.y = self.oam_read_fetch(base + Oam::ENTRY_TILE);
+        self.d.oam_latches.x = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES);
     }
 
     fn read_object_attributes(&mut self, pace: &Pace) {

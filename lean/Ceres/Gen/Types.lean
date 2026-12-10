@@ -1448,7 +1448,7 @@ def ppu.display.window.Pace.mode3_window.closure :=
   ppu.display.fetcher.Fetcher
 
 /-- Trait declaration: [ceres_core::ppu::display::mode3::Mode3Ppu]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-77:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-80:1 -/
 structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   objects_enabled : Self → Result Bool
   mixer_scx : Self → Result Std.U8
@@ -1457,6 +1457,7 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   cgb_hardware : Self → Result Bool
   fetcher : Self → Result ppu.display.fetcher.Fetcher
   fetcher_read : Self → ppu.display.Pace → Result Self
+  latch_object : Self → ppu.display.Pace → Result Self
   read_object_attributes : Self → ppu.display.Pace → Result Self
   read_object_low : Self → ppu.display.Pace → Result Self
   read_object_high : Self → ppu.display.Pace → Result Self
@@ -1466,23 +1467,23 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   signal_mode3_end : Self → Result Self
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 237:67-237:79 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 243:67-243:79 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_3 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 153:33-153:67 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 156:33-156:67 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_2 (P : Type _) :=
   ppu.display.background.Background
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 138:52-138:64 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 141:52-141:64 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 103:25-105:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 106:25-108:5 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure (P : Type _) := Unit
 

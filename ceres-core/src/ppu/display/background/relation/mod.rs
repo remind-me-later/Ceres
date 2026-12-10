@@ -204,6 +204,7 @@ impl Mode3Ppu for Hooks {
         self.fetcher = self.reads.read.clone();
     }
 
+    fn latch_object(&mut self, _: &Pace) {}
     fn read_object_attributes(&mut self, _: &Pace) {}
 
     fn read_object_low(&mut self, _: &Pace) {}

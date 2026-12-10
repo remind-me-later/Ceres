@@ -127,7 +127,10 @@ CGB is left to check, since there is no netlist for it.
   `ceres-core/src/ppu/display/objects/mod.rs`), on every model; on the DMG,
   since 2026-10-29, a sprite fetch during a DMA takes the DMA's byte as the
   netlist's does (`oam_read_fetch`), where it read the OAM pair at the
-  DMA's address before, as SameBoy does (the CGBs still do). It passes
+  DMA's address before, as SameBoy does (the CGBs still do). The DMG also
+  latches a sprite's tile and attributes as its fetch starts, as the netlist
+  does, so a fetch that LCDC's object bit cuts short still leaves them there
+  (`latch_object` in `ppu/display/mode3.rs`, since 2026-12-10). It passes
   `strikethrough` on the DMG, CGB-C and CGB-E, and all of gambatte's `oamdma`
   ROMs on both models. Earlier rules each failed one of the two: reading
   `0xFF` during the DMA failed `strikethrough`, and keeping the scan's last Y
