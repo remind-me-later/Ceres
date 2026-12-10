@@ -571,7 +571,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   ceres's). `latch_rest_level`: an HBlank or VBlank dot with the CPU off
   OAM's page at its second edge brings the netlist's second latches level.
   `latch_rest_dma`: with the CPU off OAM's page, those dots beside a DMA
-  keep the latches as they are on both sides.
+  keep the latches as they are on both sides. `gscan_of_line`
+  (`Sketch/DmgScanDma.lean`): from the line's relation at the scan's first
+  dot with `LatchedEq`, the pair is related as the scan beside a DMA
+  relates it (`GRel`, the store and both ghosts).
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

@@ -1,4 +1,4 @@
-import Sketch.DmgDma
+import Sketch.DmgLatchDma
 import Ceres.Bisim.StartDma
 open Aeneas Aeneas.Std Result ceres_core
 
@@ -716,3 +716,150 @@ theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFu
     · rw [ceres_core.scan.cerScanD_eq _ _ _ _ _ hb (by omega), if_neg hrd]
       simp [hc1']
     · rw [if_neg hrd, hgx]
+
+/-! ### The scan's start beside a DMA
+
+The scan beside a DMA is related by `GRel`, the store and both ghosts with
+it (`ScanGhostsDma.lean`). It starts from the line's relation at the scan's
+first dot with both sides' latches equal (`LatchedEq`, which
+`latch_rest_level` leaves). -/
+
+namespace ceres_core.sketch.dmg.line
+open ceres_core.bisim ceres_core.linedot
+open ceres_core.mode3 (Holds)
+open ceres_core.rest (GRel rep gscan_starts)
+open ceres_core.ppu.display.objects.relation (net_at_line_end ceres_at_line_end store_at_dma)
+
+/-- The store's loop over empty slots changes nothing, at the line's
+start. -/
+theorem store_loop_empty (net : NetSide) (hs : net.slots = ppu.display.objects.relation.NO_SPRITES)
+    (hsc : net.scan.scanning = false) (xs : Std.Array U8 10#usize) (gx : Std.Array U8 40#usize)
+    (ok1 : Bool) :
+    ppu.display.objects.relation.store_at_dma_loop net xs gx (-8)#i32 ok1 0#usize =
+      ok (net, ok1) := by
+  have step : ∀ (b : Bool) (i : Usize), i.val < 10 → ∃ j : Usize, j.val = i.val + 1 ∧
+      ppu.display.objects.relation.store_at_dma_loop.body net xs gx (-8)#i32 b i =
+        ok (ControlFlow.cont (b, j)) := by
+    intro b i hi
+    obtain ⟨o, ho, hov⟩ := ceres_core.scan.spec_ok_exists
+      (Std.Array.index_usize_spec ppu.display.objects.relation.NO_SPRITES i
+        (by simp [ppu.display.objects.relation.NO_SPRITES]; scalar_tac))
+    obtain rfl : o = none := by
+      rw [hov]
+      have : ∀ k (hk : k < 10), (ppu.display.objects.relation.NO_SPRITES).val[k]'(by
+          simpa [ppu.display.objects.relation.NO_SPRITES] using hk) = none := by
+        intro k hk
+        simp only [ppu.display.objects.relation.NO_SPRITES, Std.Array.make]
+        match k, hk with
+        | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ => rfl
+      exact this _ hi
+    obtain ⟨x, hx, -⟩ := ceres_core.scan.spec_ok_exists
+      (Std.Array.index_usize_spec xs i (by simp; scalar_tac))
+    obtain ⟨j, hj, hjv⟩ := ceres_core.scan.spec_ok_exists
+      (UScalar.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+    have hi10 : i < 10#usize := by scalar_tac
+    refine ⟨j, by simpa using hjv, ?_⟩
+    unfold ppu.display.objects.relation.store_at_dma_loop.body
+    simp (config := {decide := true}) [hi10, hs, ho, hx, hj, hsc,
+      ppu.display.objects.relation.same_slot, ppu.display.objects.relation.slot_holds,
+      ppu.display.objects.relation.slot_passed]
+  have run : ∀ (m : Nat) (b : Bool) (i : Usize), i.val + m = 10 →
+      ppu.display.objects.relation.store_at_dma_loop net xs gx (-8)#i32 b i = ok (net, b) := by
+    intro m
+    induction m with
+    | zero =>
+      intro b i hi
+      have hi10 : ¬ i < 10#usize := by scalar_tac
+      unfold ppu.display.objects.relation.store_at_dma_loop
+      rw [loop.eq_def]
+      simp [ppu.display.objects.relation.store_at_dma_loop.body, hi10]
+    | succ m ih =>
+      intro b i hi
+      obtain ⟨j, hj, hb⟩ := step b i (by omega)
+      have := ih b j (by omega)
+      unfold ppu.display.objects.relation.store_at_dma_loop at this ⊢
+      rw [loop.eq_def]
+      simp only [hb, bind_ok]
+      exact this
+  exact run 10 ok1 0#usize (by simp)
+
+/-- At the line's start the store is empty: it holds whatever the odd
+latches, the pipeline's X and the ghost. -/
+theorem store_at_dma_start (count : U8) (ns : Bool) (l o : ceres_netlist.oam.NetOamLatches)
+    (xs : Std.Array U8 10#usize) (gx : Std.Array U8 40#usize) (rb : Bool) {n0 : NetSide}
+    (hn : net_at_line_end count ns l = ok n0) :
+    store_at_dma n0 o xs gx (-8)#i32 rb = ok true := by
+  unfold net_at_line_end at hn
+  cases Result.ok_injective hn
+  unfold store_at_dma
+  rw [store_loop_empty _ rfl rfl]
+  obtain ⟨v, hv⟩ := ceres_core.rest.x_of_ok gx 39#u8
+  simp (config := {decide := true}) [hv]
+  obtain ⟨i1, h1, -⟩ := ceres_core.scan.i32_add (x := (-8)#i32) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  obtain ⟨i2, h2, -⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec i1 (y := 4#i32) (by decide))
+  obtain ⟨i3, h3, -⟩ := ceres_core.scan.i32_add (x := (-8)#i32) (y := 11#i32) (by scalar_tac)
+    (by scalar_tac)
+  simp [h1, h2, h3, lift]
+
+/-- The scan's first dot with both sides' latches equal: related with the
+store and both ghosts, the ghosts all the X the latches hold. -/
+theorem gscan_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.val = -7)
+    (hl : LatchedEq n c) :
+    GRel n.line n.oamX ((((scanSide n, pipeOf n), oddOf n), rep (oddOf n)))
+      ((c.model, c.mh), rep (oddOf n)) := by
+  obtain ⟨hrel, ⟨hfl, hly⟩, hpa, -, hF⟩ := hr
+  obtain ⟨y, x, hlt, ⟨he1, he2⟩, -⟩ := hl
+  obtain ⟨hh2, hrel⟩ := hrel
+  have hsh : (scanSide n).2.val = -7 := hh
+  have hmh : c.mh.val = -7 := (congrArg IScalar.val hh2).symm.trans hsh
+  obtain ⟨-, -, ⟨hppu, -⟩, -⟩ := hF
+  have hmodel : c.model = modelStart c.ppu := by
+    rcases hppu with ⟨-, -, -, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩
+    · exact h
+    all_goals omega
+  rcases hrel with ⟨k, hk, hv, hw⟩ | ⟨j, hv, -⟩ | ⟨j, hv, -⟩
+  rotate_left
+  · omega
+  · omega
+  obtain rfl : k = 0 := by omega
+  obtain ⟨count, ns, latches, mid, held, n0, c0, hc, -, hn, hce, hN, hC⟩ := hw
+  have e0 : n0 = (scanSide n).1 := by
+    simpa [ceres_core.scan.leadNet] using hN
+  have e1 : c0 = c.model := by
+    simpa [ceres_core.scan.leadCer] using hC
+  have hlat : latches = ⟨y, y⟩ := by
+    have h := hn
+    unfold net_at_line_end at h
+    have e := congrArg NetSide.latches (Result.ok_injective h)
+    rw [e0] at e
+    simp only at e
+    rw [e]
+    have hb := he2 rfl
+    show n.side.latches = _
+    generalize n.side.latches = l at he1 hb ⊢
+    obtain ⟨a, b⟩ := l
+    simp only at he1 hb
+    rw [he1, hb]
+  have hheld : held = y := by
+    have h := hce
+    unfold ceres_at_line_end at h
+    have e := congrArg (fun s => s.latches.y) (Result.ok_injective h)
+    simp only at e
+    rw [e, e1, hmodel]
+    unfold ppu.display.glue.latches_of at hlt
+    simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hlt
+    exact (Prod.mk.inj (Result.ok_injective hlt)).1
+  subst hlat hheld
+  have hs : scanSide n = (n0, n.h) := by rw [e0]; rfl
+  have ht : (c.model, c.mh) = (c0, n.h) := by
+    rw [e1]
+    exact congrArg _ (IScalar.eq_of_val_eq (by rw [hmh, hh]))
+  rw [hs] at hfl hpa ⊢
+  rw [ht]
+  refine gscan_starts (rb := false) (ceres_core.scan.pinYs n.oamY) hc hly hn hce hh hfl hpa
+    ⟨(-8)#i32, by simp [hh], ?_⟩
+  exact store_at_dma_start count ns _ _ _ _ false hn
+
+end ceres_core.sketch.dmg.line

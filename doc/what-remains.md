@@ -86,6 +86,10 @@ the DMA in the scan (`KDma`).
     with the CPU off OAM's page (`latch_rest_dma`, `Sketch/DmgLatchDma.lean`),
     as is the second latches catching up with the first
     (`latch_rest_level`);
+  - the scan beside a DMA on the line. Its start is done: with the latches
+    equal, the line's relation gives the DMA scan's (`gscan_of_line`,
+    `Sketch/DmgScanDma.lean`). Left are its dots and its end, and then the
+    scan out of `KDma` (`memory-block.md` step 3);
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
     switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.

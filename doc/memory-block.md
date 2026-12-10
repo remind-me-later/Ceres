@@ -198,7 +198,9 @@ Instead:
          runs its run (`netDDotR`; outside the scan only OAM's latches
          change, which the line does not read there, `dma_dot_run`).
          Left: the scan's phase beside the DMA on the line, from these,
-         then the scan out of `KDma`;
+         then the scan out of `KDma`. Its start is done (`gscan_of_line`:
+         from the line's relation with both sides' latches equal, which
+         `latch_rest_level` leaves);
        - tying the two. What the machine sets the PPU to see is modelled
          (`Sketch/DmgDmaWired.lean`'s `seenOf`, from the fields ceres's
          DMA M-cycle now shows, `CeresOut`: its phase, source and modulo
