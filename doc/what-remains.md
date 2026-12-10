@@ -68,13 +68,16 @@ the DMA in the scan (`KDma`).
   phase a line goes through with the LCD on: the scan reaches mode 3's start
   with both sides' alike, mode 3 keeps them, and they stay alike through
   HBlank and VBlank to the next scan. A dot is quiet where neither CPU
-  address is on OAM's page and ceres's PPU sees no DMA.
+  address is on OAM's page and ceres's PPU sees no DMA. In HBlank and VBlank
+  CPU writes to OAM are quiet too, and `latch_rest_read` takes a dot of a CPU
+  read there.
 - **Left:**
   - the LCD off and line 0's first line after it is turned on, which has no
     scan to make the latches alike;
-  - dots with the CPU on OAM. In HBlank and VBlank both sides latch what the
-    CPU reads, so they should stay alike; in mode 3 and the scan they may
-    not until both next read OAM;
+  - the CPU on OAM in mode 3 and the scan, where the latches may differ until
+    both next read OAM. In HBlank and VBlank, the read's dot
+    (`latch_rest_read`) is not yet composed with ceres's read, which latches
+    at its M-cycle's start;
   - dots beside a DMA, where the line's netlist is not yet fed the DMA's
     source byte;
   - the theorem itself: `latch_step` is one dot, on the line alone, and

@@ -556,7 +556,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `latch_rest` take the phases a dot at a time (in HBlank and VBlank neither
   side's latches take anything), and `latch_step` composes them: a quiet dot
   (`Quiet`: neither CPU address on OAM's page, no DMA ceres's PPU sees)
-  keeps the invariant into whatever phase it reaches. The netlist's sprite
+  keeps the invariant into whatever phase it reaches. HBlank and VBlank ask
+  less of the CPU (`NoRead`: no edge opens the latches, so writes pass), and
+  `latch_rest_read` takes a dot on which it reads OAM there, ceres's latches
+  already holding the word. The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
   Nothing above uses it yet (`doc/what-remains.md`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

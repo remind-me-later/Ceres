@@ -542,3 +542,9 @@ info: 'ceres_core.sketch.dmg.line.latch_step' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.latch_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_rest_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_rest_read
