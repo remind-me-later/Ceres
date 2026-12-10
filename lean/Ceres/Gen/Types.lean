@@ -1429,7 +1429,7 @@ inductive ppu.display.background.relation.window.WindowPhase where
 | Inside : ppu.display.background.relation.window.WindowPhase
 
 /-- [ceres_core::ppu::display::background::relation::latches::Latching]
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 32:0-37:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 35:0-40:1 -/
 structure ppu.display.background.relation.latches.Latching where
   ids : Array (Option Std.U8) 10#usize
   lines : Std.U8

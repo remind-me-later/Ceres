@@ -1,0 +1,69 @@
+import Ceres.Bisim.GlueLine
+
+/-!
+# OAM's latches over ceres's line in mode 3
+
+Ceres's side of the latches' proof, on the real PPU: how its OAM latches
+move in a dot of the line that does not end mode 3 (`ppu_dot_latches`).
+-/
+
+open Aeneas Aeneas.Std Result
+
+namespace ceres_core.glue
+
+open ceres_core.bisim
+open ceres_core.ppu.display.glue
+open ceres_core.ppu.display.glue.dma
+open ceres_core.mode3 (DotIn cerStep KaniLength)
+
+/-- A dot of ceres's line that does not end mode 3 moves the PPU's latches
+as its state machine's step has them follow (`latches_follow`), on the PPU
+`q` that step leaves, whose loop is the line's after the dot. -/
+-- @assumes glue-memories-through-hooks
+-- @assumes glue-stubs-cover-hooks
+theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {net g}
+    (hinv : CerInv c) (hr : ppu.display.background.relation.related c.loop net g = ok true)
+    {i : DotIn} (dm : DmaSeen) (hv : dma.from_vram dm = ok false) {t}
+    (hs : cerStep c.loop (cerInD c i dm) = ok (false, t))
+    (hc : cerLineDotD c i dm = ok (false, c')) (hk : ¬ CerKD c i dm) :
+    ∃ q lt, latches_of c.ppu = ok lt ∧ latches_follow q lt = ok true ∧
+      latches_of c'.ppu = latches_of q ∧
+      loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) := by
+  obtain ⟨hdd, ⟨regs, hregs, hfin⟩, hw, h7⟩ := hinv
+  have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
+  have hbd := related_between hr
+  have hs0 := hs
+  unfold cerStep ceres_core.mode3.cerDot at hs
+  obtain ⟨d, hd, hs⟩ := bind_eq_ok hs
+  obtain ⟨L0, hL0⟩ := dot_done_loop hdd
+  have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL0 i.1 hdd
+  cases d with
+  | true => simp at hs
+  | false =>
+    unfold finish at hfin
+    rw [hd, bind_ok] at hfin
+    simp only [Bool.false_eq_true, ↓reduceIte] at hfin
+    have hL : loop_of c.ppu = ok c.loop := hfin.symm
+    have hLP := loop_of_mixer hL i.1
+    have hloop : in_loop { c.loop with mixer_scx := i.1 }.pace = ok true :=
+      between_in_loop hbd (drawn_false hd)
+    have hstart := next_dot hdP hLP hloop ceres_core.mode3.longest_line
+      (ceres_core.mode3.le_longest hcut)
+    rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
+      hl2, hl3⟩
+    · exact absurd (Or.inl hwy) hk
+    refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
+        simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
+      ▸ hlt, hfo, ?_, ?_⟩
+    all_goals
+      unfold cerLineDotD at hc
+      obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc
+      rw [hdot] at hc
+      simp only [bind_ok] at hc
+      obtain ⟨r', -, hc⟩ := bind_eq_ok hc
+      simp only [Result.ok.injEq, Prod.mk.injEq] at hc
+      obtain ⟨-, rfl⟩ := hc
+    · exact hl2
+    · exact hl3
+
+end ceres_core.glue

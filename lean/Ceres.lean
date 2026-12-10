@@ -36,5 +36,6 @@ import Ceres.Bisim.LcdGlue
 import Ceres.Bisim.FirstLine
 import Ceres.Bisim.Mode3Fed
 import Ceres.Bisim.Mode3Latches
+import Ceres.Bisim.CerLatches
 import Ceres.Bisim.LineDot
 import Ceres.Axioms

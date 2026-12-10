@@ -22,7 +22,10 @@
     expect(clippy::wildcard_imports, reason = "the check's parts share its items")
 )]
 use super::*;
-use crate::ppu::display::objects::relation::{fetch_read, lowest_slot};
+use crate::ppu::{
+    Oam,
+    display::objects::relation::{fetch_read, lowest_slot},
+};
 
 /// What the latches need beside the loop and the pipeline: the sprite each
 /// slot of the store holds, the store's index lines, and the sprite each
@@ -152,11 +155,11 @@ const fn holds(slot: Option<u8>, index: u8, at: bool) -> bool {
     }
 }
 
-/// A slot after one that held `last`: its sprite comes later in OAM, or it
-/// is empty and holds no X. And the last sprite held so far.
+/// A slot after one that held `last`: its sprite, one of OAM's, comes later
+/// in it, or the slot is empty and holds no X. And the last sprite held so far.
 const fn in_order(slot: Option<u8>, last: i32, x: u8) -> (bool, i32) {
     match slot {
-        Some(k) => (k as i32 > last, k as i32),
+        Some(k) => ((k as i32 > last) & (k < Oam::OBJECTS), k as i32),
         None => (x == NO_X, last),
     }
 }
@@ -172,7 +175,8 @@ pub(crate) const fn ids_at_rest(
 }
 
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the
-/// index lines at the slot the pixel counter matches, if it matches one.
+/// index lines at the slot the pixel counter matches, if it matches one,
+/// naming one of OAM's sprites.
 pub(crate) const fn latch_related(
     l: &Mode3Loop,
     net: &NetPipeline,
@@ -182,6 +186,7 @@ pub(crate) const fn latch_related(
     latches_agree(l, s)
         & ids_held(l, net, &s.ids, g)
         & (lowest_slot(s.lines, net.matches(&net.inputs), &s.ids) == s.lines)
+        & (s.lines < Oam::OBJECTS)
 }
 
 /// Ceres's loop leaves a sprite's fetch only past its attributes: a dot

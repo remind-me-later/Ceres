@@ -1,0 +1,14 @@
+# harness: netlist_mode3_latches_pixel
+# With no slot matching, the index lines name no sprite of OAM.
+--- a/ceres-core/src/ppu/display/background/relation/latches.rs
++++ b/ceres-core/src/ppu/display/background/relation/latches.rs
+@@ -46,6 +46,9 @@
+         s.taken = s.lines;
+     }
+     s.lines = lowest_slot(s.lines, net.matches(&net.inputs), &s.ids);
++    if net.matches(&net.inputs) == 0 {
++        s.lines = 40;
++    }
+ }
+ 
+ /// The sprite ceres fetches next.

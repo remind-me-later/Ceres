@@ -48,7 +48,7 @@ def KaniMode3LatchesStart : Prop :=
   ∀ l net s mixer reads rising falling g0,
     ppu.display.background.relation.start_before l net = ok true →
     ghost.Ghost.at_rest l.pace.bg = ok g0 →
-    ids_held l net s.ids g0 = ok true → s.taken = s.read →
+    ids_held l net s.ids g0 = ok true → s.taken = s.read → s.lines.val < 40 →
     rising.clk = true → falling.clk = false →
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     writes.writes net rising falling l.mixer_scx = ok true →
