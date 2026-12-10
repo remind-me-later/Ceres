@@ -58,15 +58,27 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists them:
   (`next-access-from-reads`).
 
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
-the netlist's OAM latches and ceres's the same as each scan starts. The CPU's
-reads now reach both (ceres latches them, the netlist's line takes the read
-strobe), and the netlist's dot beside a DMA's run settles them. Through mode
-3 the two latches name the same sprite at the line's end (Kani's
-`netlist_mode3_latches_*`, on `relation::latch_related`); Lean does not use
-it yet. The glue's claims say when ceres's PPU latches the bytes of the
-sprite it fetches (`latches_follow`), and that no other step moves its
-latches; Lean does not use that yet either. Left are carrying both into the
-line's relation and the invariant through HBlank and VBlank.
+the netlist's OAM latches and ceres's the same as each scan starts. The
+assumptions are taken by the scan's claims beside a DMA, where a DMA hides
+the first reads and they keep what the latches held, so this comes before
+the DMA in the scan (`KDma`).
+
+- **Done:** the CPU's reads reach both sides' latches. Mode 3, a dot at a
+  time (`Sketch/DmgMode3Latches.lean`): the first dot sets the latches'
+  invariant up, each later dot keeps it, and the dot that ends mode 3 leaves
+  the netlist's latches holding ceres's two bytes.
+- **Not connected:** the line's theorem does not use these, and
+  `start_latches` (the scan's end) is not yet what feeds the first dot.
+  Their side conditions are for the line to discharge: no CPU address on
+  OAM's page and no DMA ceres's PPU sees, a real sprite on the store's index
+  lines as mode 3 starts, and ceres's line invariants before and after.
+- **Left:** a layer over the line's relation carrying them; the same equality
+  through HBlank, VBlank and line 0 to the next scan start, which needs the
+  netlist's sprite fetch idle there; then the two assumptions go.
+- **Open question:** what a DMA or a CPU on OAM in mode 3 leaves behind.
+  Neither is claimed anything of, and the latches may differ from then until
+  both sides next read OAM, so the equality at the scan's start has to be
+  conditional on that, as a known difference or a flag the relation carries.
 
 ## 3. Known differences to shrink
 

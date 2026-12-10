@@ -117,8 +117,17 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `KaniMode3Latches` states what Kani's `netlist_mode3_latches_*` prove of a
   dot (both sides' latches name one sprite, `latch_related`), and
   `held_edge` that at the netlist's edge `line_latches` holds the tile and
-  attributes of that sprite (`Held`), the CPU off OAM and no DMA. The
-  line's theorem does not use them yet.
+  attributes of that sprite (`Held`), the CPU off OAM and no DMA. It also
+  states the claims of the first dot (`KaniMode3LatchesStart`) and of the
+  store at the scan's end (`KaniStartHoldsIds`). These are transcriptions of
+  the harnesses by hand.
+- `Ceres/Bisim/NetLatches.lean`, `Ceres/Bisim/CerLatches.lean` and
+  `Ceres/Bisim/StartLatches.lean`: the two sides of the latches over a dot.
+  The netlist's latches follow its line's two edges (`net_dot_latches`, on
+  the edges the fed dot feeds the pipeline, `fed_chain`); ceres's follow its
+  state machine's step (`cer_dot_latches`, its first dot's
+  `cer_start_latches`, past the line `cer_drawn_latches`); and the scan's
+  end leaves the netlist's even latches on the last Y (`scan_end_latches`).
 - `Ceres/Bisim/LineDotDma.lean`: the line's dot beside the DMA's run. With
   the DMA off the scan's and the store's edges are the plain ones
   (`net_edge_dma_off`, `store_edge_dma_off`); with it, the scan's
@@ -533,6 +542,16 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   Its known differences (`KLcd`) add the CPU on OAM at the scan's last
   dots (`ScanTailCpu`, `cpu-read-as-scan-stops`). Past the scan the plain
   dot's step is the latched one's (`latched_of_plain`).
+- `Sketch/DmgStartLatches.lean` and `Sketch/DmgMode3Latches.lean`: OAM's
+  latches alike on both sides, towards retiring
+  `scan-latches-equal-at-start`. `start_latches`: at mode 3's start the
+  store holds ceres's objects and both sides' latches the same Y and X.
+  `latched3_start`, `latched3_step` and `latched3_end`: mode 3's first dot
+  sets the invariant up (`Latched3`: the netlist's latches the bytes of the
+  sprite it took last, ceres's of the one it read last or is fetching), each
+  later dot keeps it, and the dot ending mode 3 leaves the netlist's holding
+  ceres's (`LatchedH`). The CPU is off OAM's page and no DMA runs. Nothing
+  above uses them yet (`doc/what-remains.md`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
   compared there (`mapping-oam-write`): the write is part of the dot that
   starts at the netlist's E, on both sides. Ceres's is its own, at the
