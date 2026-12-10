@@ -15,7 +15,8 @@ sprite once the line is drawn.
 
 `held_edge` is the netlist's side of it: at an edge of mode 3, the CPU off
 OAM and no OAM DMA, `line_latches` leaves OAM's latches holding the tile and
-attributes of the sprite `latch_edge` takes (`Held`).
+attributes of the sprite `latch_edge` takes (`Held`), and
+`index_lines_latch` that the line's index lines go on as `latch_edge`'s.
 -/
 
 namespace ceres_core.mode3
@@ -207,5 +208,27 @@ theorem held_edge {net : NetSide} {odd eb ob : NetOamLatches} {reading : Bool}
   · rw [hf] at hde hdo
     simp only [↓reduceIte] at hde hdo ⊢
     simp [hde, hdo, hse, hso]
+
+/-- The line's index lines after a mode 3 edge are the ones `latch_edge`
+keeps, while the store's slots are the sprites it names: the next edge's
+`held_edge` reads the lines this one left. -/
+theorem index_lines_latch {net : NetSide} {p : NetPipeline} {s s' : Latching} {ix : U8}
+    (hm : p.mode3 = true) (hc : p.inputs.ceno = false) (he : latch_edge s p = ok s')
+    (hslots : net.slots = s.ids) (hix : ix = s.lines) :
+    index_lines ix p net = ok s'.lines := by
+  unfold latch_edge at he
+  obtain ⟨fr, -, he⟩ := bind_eq_ok he
+  obtain ⟨s1, hs1, he⟩ := bind_eq_ok he
+  obtain ⟨m, hmm, he⟩ := bind_eq_ok he
+  obtain ⟨l, hl, he⟩ := bind_eq_ok he
+  have h1 : s1.lines = s.lines ∧ s1.ids = s.ids := by
+    cases fr <;> simp only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at hs1 <;>
+      subst hs1 <;> exact ⟨rfl, rfl⟩
+  simp only [Result.ok.injEq] at he
+  subst he
+  unfold index_lines
+  simp only [hm, hc, Bool.not_false, Bool.and_self, ↓reduceIte, hmm, bind_ok, hslots, hix]
+  rw [← h1.1, ← h1.2]
+  exact hl
 
 end ceres_core.mode3
