@@ -22,3 +22,4 @@ import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
 import Sketch.DmgCpu
 import Sketch.Axioms
+import Sketch.DmgLatchLayer
