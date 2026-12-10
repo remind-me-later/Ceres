@@ -351,3 +351,64 @@ fn unusable_reads_by_what_holds_oam() {
         "reads of the unusable area that take another byte than FF"
     );
 }
+
+/// What the CPU puts on OAM's inputs in a read of FE00-FEFF, per phase A to
+/// H: `r` the read strobe, `t` `clk_t4`, `a` the read's address.
+fn run_bus(rom: Vec<u8>, boot_rom: Vec<u8>, tally: &mut BTreeMap<String, u64>) {
+    let mut run = Run::new(rom, boot_rom);
+    let mut bus = [(false, false, 0); PHASES];
+    for _ in 0..EDGES {
+        let access = run.step();
+        let phase = run.chip.clocks.phase() as usize;
+        if let Some(slot) = bus.get_mut(phase) {
+            let i = run.chip.render.oam_inputs();
+            *slot = (i.rd, i.clk_t4, i.addr);
+        }
+        let Some(access) = access else {
+            continue;
+        };
+        if !run.booted || access.write || access.addr >> 8 != 0xFE {
+            continue;
+        }
+        let seen: Vec<_> = bus
+            .iter()
+            .map(|&(rd, clk_t4, addr)| {
+                [
+                    if rd { 'r' } else { '-' },
+                    if clk_t4 { 't' } else { '-' },
+                    if addr == access.addr { 'a' } else { '-' },
+                ]
+                .iter()
+                .collect::<String>()
+            })
+            .collect();
+        *tally.entry(seen.join(" ")).or_default() += 1;
+    }
+}
+
+#[test]
+#[ignore = "needs the test ROMs and dmg-sim's boot ROM"]
+#[expect(clippy::expect_used, reason = "a test, which needs its files")]
+fn oam_reads_on_the_bus() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let boot_rom =
+        fs::read(root.join("external/reference-implementations/dmg-sim/boot/quickboot.bin"))
+            .expect("dmg-sim's quick boot ROM");
+    let mut tally = BTreeMap::new();
+    for rom in &roms(&root) {
+        run_bus(fs::read(rom).expect("a ROM"), boot_rom.clone(), &mut tally);
+    }
+    for (seen, count) in &tally {
+        eprintln!("  {seen}: {count}");
+    }
+    assert!(!tally.is_empty(), "no read of OAM");
+    // E to H: the strobe and the address, clk_t4 in G and H alone.
+    for seen in tally.keys() {
+        let phases: Vec<_> = seen.split(' ').collect();
+        assert_eq!(
+            phases.get(PHASE_E..),
+            Some(&["r-a", "r-a", "rta", "rta"][..]),
+            "{seen}"
+        );
+    }
+}

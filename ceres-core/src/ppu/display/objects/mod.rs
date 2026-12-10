@@ -182,6 +182,17 @@ pub(super) struct ObjectFetch {
 }
 
 impl PpuCore {
+    /// The CPU reads OAM at `addr` while OAM is free (neither the PPU nor
+    /// the DMA holds it): on the DMG OAM's latches take the word it
+    /// addresses, its even byte and its odd, and hold them until the next
+    /// read (the netlist's `oam.vhd`: the CPU's read opens them). The next
+    /// scan's first comparison sees them where a DMA hides its reads.
+    pub(in crate::ppu) const fn latch_cpu_read(&mut self, addr: u16) {
+        let word = addr & !1;
+        self.d.oam_latches.y = self.oam.read(word);
+        self.d.oam_latches.x = self.oam.read(word | 1);
+    }
+
     /// OAM as the PPU reads it (SameBoy's `oam_read`): blocked in STOP mode,
     /// and while a DMA runs it sees the byte pair the DMA is writing.
     pub(super) fn oam_read(&self, addr: u16) -> u8 {

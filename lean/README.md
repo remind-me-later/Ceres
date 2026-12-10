@@ -81,8 +81,10 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`write_blocked`); and, on Kani's `glue_oam_write_keeps`, it keeps what
   the glue takes of the PPU where writes land (`write_keeps_of`).
 - `Ceres/Bisim/OamRead.lean`: ceres's CPU read of OAM on the DMG
-  (`Ppu::cpu_read_oam_area`): its locks off and no OAM DMA, OAM's byte, the
-  PPU kept (`read_plain`); FF and the PPU kept with its read lock alone on
+  (`Ppu::cpu_read_oam_area`): its locks off and no OAM DMA, OAM's byte, OAM's
+  latches taking the word read (`read_plain`; on Kani's `glue_oam_read_keeps`
+  that keeps what the line's glue takes of the PPU, `read_keeps_of`);
+  FF and the PPU kept with its read lock alone on
   and the search off rows 0 and 0xA0 (`read_locked`), with its write lock on
   and the search on no row (`read_write_locked`), or with an OAM DMA on
   (`read_dma`).
@@ -602,7 +604,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   before its OAM lock (`first_frees`), mode 3 (the dot short of its last
   keeps the pair in mode 3's relation, `mode3_stay`, and OAM is held as the
   next dot's first edge ends, `mode3_first_held`; ceres's write lock on),
-  the whole of OAM held alike (`rlcd_copy`). The reads it leaves out
+  the whole of OAM held alike (`rlcd_copy`). Where the read gets through,
+  ceres's latches take its word, which keeps the line related (`rlcd_read`,
+  `cer_read_rel`), and the M-cycle runs from there; the netlist's line takes
+  the read strobe in the dots from E and G (`readBus`). The reads it leaves out
   (`ReadK`): the writes' (`WriteM`: the OAM bug, the scan, mode 3's last
   dot, where the netlist takes render's latched byte, line 0 from its OAM
   lock), a DMA that starts or ends between E and G, and the unusable area's

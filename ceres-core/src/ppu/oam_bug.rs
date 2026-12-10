@@ -404,6 +404,9 @@ impl Ppu {
         // @fact oam-read-as-mode-3-ends: OAM's byte, also where the
         // netlist's read takes the byte render latched.
         if addr < UNUSABLE_START {
+            if !self.is_cgb_hardware() {
+                self.latch_cpu_read(addr);
+            }
             self.oam.read(addr)
         } else {
             // @fact unusable-area-reads: 00 on the DMG, the netlist's FF.

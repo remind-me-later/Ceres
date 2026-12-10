@@ -25,6 +25,7 @@ with ceres's locks off, where ceres's DMG reads 00 (`unusable-area-reads`).
 -/
 
 namespace ceres_core.sketch.dmg.line
+open ceres_core.oam_read (latched KaniReadKeeps read_keeps_of)
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
@@ -401,9 +402,151 @@ theorem cerDDot_plain {c : CerFull} {y : CerDIn} (hd : y.1 = none) (hw : y.2.1 =
   subst hd hw
   simp only [cerDDot, cerWDot, bind_ok]
 
+/-- A CPU read of OAM that gets through keeps the line's relation where
+reads get through: the LCD off's, line 0's, HBlank's and VBlank's. -/
+-- @assumes glue-memories-through-hooks
+theorem rlcd_read (kR : KaniReadKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull} {a : U16}
+    {y x : U8} (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c)
+    (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
+    (hl : ppu.display.objects.PpuCore.latch_cpu_read c.ppu.core a = ok (latched c.ppu y x).core) :
+    RLcd k l { c with ppu := latched c.ppu y x } := by
+  have hcopy : ∀ n, OamCopy c.ppu n → OamCopy (latched c.ppu y x) n :=
+    fun n h => h.kept (fun _ => by
+      simp only [ppu.display.glue.oam_byte, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+        ppu.oam.PpuCore.oam, latched, bind_ok])
+  rcases hk with rfl | rfl | rfl | rfl
+  · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr
+    obtain ⟨-, -, e, -, -, el⟩ :=
+      read_keeps_of kR hlo hhi hl (Or.inr (Or.inr (Or.inl hat)))
+    exact ⟨hon, hoff, by rw [e]; exact hat, el _ hline, hcopy _ hxy⟩
+  · obtain ⟨hon, hfn, ⟨c1, hat, ⟨d, hdo, hdv⟩, hline, hxy⟩⟩ := hr
+    obtain ⟨-, -, -, e, ed, el⟩ :=
+      read_keeps_of kR hlo hhi hl (Or.inr (Or.inr (Or.inr hat)))
+    exact ⟨hon, hfn, c1, by rw [e]; exact hat, ⟨d, ed _ hdo, hdv⟩, el _ hline, hcopy _ hxy⟩
+  · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, hly, ⟨L, hL, hL'⟩, hxy, hsc⟩⟩ := hr
+    obtain ⟨e, -, -, -, -, el⟩ := read_keeps_of kR hlo hhi hl (Or.inl hat)
+    exact ⟨hon, hrest, hidle, c1, by rw [e]; exact hat, hclk, hly, ⟨L, el _ hL, hL'⟩,
+      hcopy _ hxy, hsc⟩
+  · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, ⟨L, hL, hL'⟩, hxy, hsc⟩⟩ := hr
+    have hany : ppu.display.glue.hblank.hblank_at c.ppu = ok true ∨
+        ppu.display.glue.vblank.vblank_at c.ppu = ok true ∨
+        ppu.display.glue.lcd.off_at c.ppu = ok true ∨
+        ppu.display.glue.lcd.first_at c.ppu = ok true := by
+      rcases hat with e | ⟨-, -, e⟩
+      · exact Or.inr (Or.inl e)
+      · exact Or.inl e
+    obtain ⟨eh, ev, -, -, -, el⟩ := read_keeps_of kR hlo hhi hl hany
+    refine ⟨hon, hrest, hidle, c1, ?_, hclk, ⟨L, el _ hL, hL'⟩, hcopy _ hxy, hsc⟩
+    rcases hat with e | ⟨e1, e2, e⟩
+    · exact Or.inl (by rw [ev]; exact e)
+    · exact Or.inr ⟨e1, e2, by rw [eh]; exact e⟩
+
+/-- Where the read is no known difference, ceres's read runs and leaves the
+line related: OAM's latches take the word where it gets through. -/
+-- @assumes mapping-oam-read
+-- @assumes glue-memories-through-hooks
+theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge)
+    (kR : KaniReadKeeps) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16}
+    (hr : RM l c) (hxy : RMc x y) (hlo : 65024 ≤ a.val) (hR : ¬ ReadK c x a) :
+    ∃ b c0, cerRead c y a = ok (b, c0) ∧ RM l c0 := by
+  obtain ⟨⟨k, hrk⟩, hal⟩ := hr
+  obtain ⟨-, -, -, -, hdma⟩ := hxy
+  have hwm : ¬ WriteM c := fun h => hR (Or.inl h)
+  have hodd : ¬ CerOdd c.ppu := fun h => hwm (Or.inl h)
+  have hm : c.ppu.core.model = .DmgB := by
+    cases k
+    case off => exact off_model hrk.2.2.1
+    case first => exact frame_model (first_at_frame hrk.2.2.2.1)
+    case start => exact in_frame_model (m3_in_frame hrk.2.2.2)
+    case mode3 => exact in_frame_model (m3_in_frame hrk.2.2.2)
+    all_goals exact frame_model (rl_frame hrk.2 (by simp))
+  have hff : c.ppu.core.d.cpu.oam_write_blocked = true ∨ (y.dma 0).isSome = true →
+      cerRead c y a = ok (255#u8, c) := by
+    intro h
+    unfold cerRead
+    cases hwb : c.ppu.core.d.cpu.oam_write_blocked
+    · have hds : (y.dma 0).isSome = true := by simpa [hwb] using h
+      rw [hds, ceres_core.oam_read.read_dma hwb]
+      simp only [bind_ok]
+      rfl
+    · have hrow : c.ppu.pace.objs.accessed_oam_row = 255#u8 ∨
+          c.ppu.pace.objs.accessed_oam_row.val < 8 := by
+        by_cases e : c.ppu.pace.objs.accessed_oam_row = 255#u8
+        · exact Or.inl e
+        · right
+          by_contra hc8
+          exact hodd (Or.inr ⟨hwb, e, by omega⟩)
+      rw [ceres_core.oam_read.read_write_locked hm hwb hrow]
+      simp only [bind_ok]
+      rfl
+  by_cases hd0 : (y.dma 0).isSome = true
+  · exact ⟨_, c, hff (Or.inr hd0), ⟨k, hrk⟩, hal⟩
+  have hy0 : y.dma 0 = none := by simpa using hd0
+  have hd0' : x.dma 0 = none := by
+    have h := (hdma 0).1.zero
+    rw [hy0] at h
+    simpa using h
+  -- Where ceres's locks are off: the word latched.
+  have hopen : c.ppu.core.d.cpu.oam_read_blocked = false →
+      c.ppu.core.d.cpu.oam_write_blocked = false →
+      (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
+      ∃ b c0, cerRead c y a = ok (b, c0) ∧ RM l c0 := by
+    intro hrb hwb hk
+    have hun : a.val < 65184 := by
+      by_contra h
+      exact hR (Or.inr (Or.inr ⟨by omega, hrb, hwb, hd0'⟩))
+    obtain ⟨y', x', hl, hp⟩ :=
+      ceres_core.oam_read.read_plain (p := c.ppu) hlo hun hm hwb hrb
+    obtain ⟨b, hb⟩ : ∃ b, ppu.display.glue.oam_byte c.ppu
+        ⟨BitVec.ofNat 8 (a.val - 65024)⟩ = ok b := by
+      rw [ceres_core.oam_read.oam_byte_read c.ppu hlo hun]
+      exact ceres_core.oam_read.oam_read_ok _ _
+        (by rw [ceres_core.oam_read.low_byte hlo hun]; omega)
+    refine ⟨b, { c with ppu := latched c.ppu y' x' }, ?_,
+      ⟨k, rlcd_read kR hk hrk hlo hun hl⟩, hal⟩
+    unfold cerRead
+    rw [hy0]
+    simp only [Option.isSome_none]
+    rw [hp, hb]
+    simp only [bind_ok]
+    try simp only [Aeneas.Std.uncurry_apply_pair]
+    try rfl
+  cases k
+  case off =>
+    obtain ⟨hrb, hwb⟩ := off_open hrk.2.2.1
+    exact hopen hrb hwb (by simp)
+  case first =>
+    obtain ⟨-, hfn, hfc⟩ := hrk
+    have hfc' := hfc
+    obtain ⟨-, -, ⟨d, hdo, hdv, -⟩, -, -⟩ := hfc'
+    have hd0 : 0 ≤ d.val := by have h1 := hfn.1; omega
+    have hst : c.ppu.pace.state = .FirstLine ∨ c.ppu.pace.state = .FirstLineOamLock := by
+      rcases first_dot_state hdo hd0 with e | e | e | e | e
+      · exact Or.inl e
+      · exact Or.inr e
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e)))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e)))))) hwm
+    obtain ⟨hrb, hwb⟩ := first_open hfc hst
+    exact hopen hrb hwb (by simp)
+  case scan =>
+    exact absurd (Or.inr (Or.inl (scan_write_state hrk.2 (hal hrk.1)))) hwm
+  case start => exact absurd (hal hrk.1) (start_not_E hrk.2)
+  case mode3 =>
+    have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
+    exact ⟨_, c, hff (Or.inl (mode3_locked hrk.2.2.2 hb1)), ⟨.mode3, hrk⟩, hal⟩
+  case hblank =>
+    obtain ⟨hon, hp, hi, hg⟩ := hrk
+    obtain ⟨hrb, hwb⟩ := hblank_open ⟨hp, hi, hg⟩ (hal hon)
+    exact hopen hrb hwb (by simp)
+  case vblank =>
+    obtain ⟨hon, hp, hvi, hg⟩ := hrk
+    obtain ⟨hrb, hwb⟩ := vblank_open ⟨hp, hvi, hg⟩ (hal hon)
+    exact hopen hrb hwb (by simp)
+
 /-- Where the M-cycle runs and neither it nor the read is a known
 difference, both lines read the same byte, and ceres's read leaves its
-line. -/
+line related. -/
 -- @assumes mapping-oam-read
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
@@ -414,12 +557,13 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
     (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl)
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) (kR : KaniReadKeeps)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {os l'}
     (hr : RM l c) (hxy : RMc x y) (hw : x.write = none)
     (hlo : 65024 ≤ a.val)
-    (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) (hR : ¬ ReadK c x a) :
-    ∃ b, netRead l x a = ok b ∧ cerRead c y a = ok (b, c) := by
+    (hn : netM l x = ok (os, l')) (hK : ∀ b c0, cerRead c y a = ok (b, c0) → ¬ KM l c0 x y)
+    (hR : ¬ ReadK c x a) :
+    ∃ b c0, netRead l x a = ok b ∧ cerRead c y a = ok (b, c0) ∧ RM l c0 := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   obtain ⟨hwy, -, -, hd, hdma⟩ := hxy
   have hon := rlcd_on hrk
@@ -460,7 +604,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       rfl
   -- The OAM DMA on in the second dot: both FF.
   by_cases hd1 : (x.dma 1).isSome = true
-  · refine ⟨255#u8, ?_, hff (Or.inr (by rw [hy0, hdd, hd1]))⟩
+  · refine ⟨255#u8, c, ?_, hff (Or.inr (by rw [hy0, hdd, hd1])), ⟨⟨k, hrk⟩, hal⟩⟩
     simp [netRead, h0, hd1]
   have hd1' : x.dma 1 = none := by simpa using hd1
   have hd0' : x.dma 0 = none := by
@@ -476,19 +620,26 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       c.ppu.core.d.cpu.oam_write_blocked = false → a.val < 65184 := fun hrb hwb => by
     by_contra h
     exact hR (Or.inr (Or.inr ⟨by omega, hrb, hwb, hd0'⟩))
-  -- Ceres's read where its locks are off: OAM's byte, the netlist's.
+  -- Ceres's read where its locks are off: OAM's byte, the netlist's, the
+  -- word latched.
   have hopen : c.ppu.core.d.cpu.oam_read_blocked = false →
       c.ppu.core.d.cpu.oam_write_blocked = false →
-      cerRead c y a = ok (netOamByte l.blocks (a.val - 65024), c) := by
-    intro hrb hwb
+      (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
+      ∃ c0, cerRead c y a = ok (netOamByte l.blocks (a.val - 65024), c0) ∧ RM l c0 := by
+    intro hrb hwb hk
     have hcopy := (oamCopy_iff.1 (rlcd_copy hrk)) (a.val - 65024)
       (by have := hun hrb hwb; omega)
+    obtain ⟨y', x', hl, hp⟩ :=
+      ceres_core.oam_read.read_plain (p := c.ppu) hlo (hun hrb hwb) hm hwb hrb
+    refine ⟨{ c with ppu := latched c.ppu y' x' }, ?_,
+      ⟨k, rlcd_read kR hk hrk hlo (hun hrb hwb) hl⟩, hal⟩
     unfold cerRead
     rw [hy0']
     simp only [Option.isSome_none]
-    rw [ceres_core.oam_read.read_plain hlo (hun hrb hwb) hwb hrb, hcopy]
+    rw [hp, hcopy]
     simp only [bind_ok]
-    rfl
+    try simp only [Aeneas.Std.uncurry_apply_pair]
+    try rfl
   have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
     netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
   have hl2 : netLcdDot l1 (l.on, x.dots 1) = ok (o1, l2) :=
@@ -507,7 +658,8 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
   case off =>
     obtain ⟨hoff, -, hat, -, -⟩ := hrk
     obtain ⟨hrb, hwb⟩ := off_open hat
-    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
+    obtain ⟨c0, hc0r, hr0⟩ := hopen hrb hwb (by simp)
+    refine ⟨_, c0, hfree (hun hrb hwb) ?_, hc0r, hr0⟩
     have hl1on : l1.on = false := by rw [(netLcdDot_h hl1).1, hoff]
     simp [netFrees, hoff]
   case first =>
@@ -532,7 +684,8 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       simp [netLcdDot, hon', hdn'']
     rw [hl1] at hl1'
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1')
-    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
+    obtain ⟨c0, hc0r, hr0⟩ := hopen hrb hwb (by simp)
+    refine ⟨_, c0, hfree (hun hrb hwb) ?_, hc0r, hr0⟩
     simp [netFrees, hon', first_frees kEdge (i := x.dots 1) hfn'' (by rw [hn''h]; omega)]
   case scan =>
     have hE := hal hrk.1
@@ -546,7 +699,8 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
     have hb2 : c.loop.pace.state ≠ .HBlankStart :=
       fun e => hwm (Or.inr (Or.inr (Or.inr (Or.inl e))))
     have hcer := hff (Or.inl (mode3_locked hm3 hb1))
-    refine ⟨255#u8, ?_, hcer⟩
+    refine ⟨255#u8, c, ?_, hcer, ⟨⟨.mode3, hon', hrl⟩, hal⟩⟩
+    have hK := hK _ _ hcer
     -- The first dot: mode 3's, ending nothing, into mode 3's relation.
     have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
       unfold KM; rw [hon]
@@ -591,7 +745,8 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
-    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
+    obtain ⟨c0, hc0r, hr0⟩ := hopen hrb hwb (by simp)
+    refine ⟨_, c0, hfree (hun hrb hwb) ?_, hc0r, hr0⟩
     simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd' (Or.inl hlo')
       (by omega) hp hl1b]
   case vblank =>
@@ -607,7 +762,8 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
-    refine ⟨_, hfree (hun hrb hwb) ?_, hopen hrb hwb⟩
+    obtain ⟨c0, hc0r, hr0⟩ := hopen hrb hwb (by simp)
+    refine ⟨_, c0, hfree (hun hrb hwb) ?_, hc0r, hr0⟩
     simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd' hea
       (by omega) hp hl1b]
 
@@ -642,10 +798,13 @@ def RMcR (x : McIn × Option U16) (y : CerMcIn × Option U16) : Prop :=
   RMc x.1 y.1 ∧ x.2 = y.2 ∧
     ∀ a, x.2 = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.1.write = none
 
-/-- The known differences: the M-cycle's (`KM`), the read's (`ReadK`). -/
+/-- The known differences: the M-cycle's (`KM`), from ceres's state as its
+read left it, and the read's (`ReadK`). -/
 def KMR (l : NetLcdLine) (c : CerFull) (x : McIn × Option U16) (y : CerMcIn × Option U16) :
     Prop :=
-  KM l c x.1 y.1 ∨ ∃ a, x.2 = some a ∧ ReadK c x.1 a
+  (x.2 = none ∧ KM l c x.1 y.1) ∨
+    ∃ a, x.2 = some a ∧
+      (ReadK c x.1 a ∨ ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1)
 
 /-- The line's M-cycle steps with the CPU's OAM reads: the same byte read
 on both sides, but the known differences. -/
@@ -656,18 +815,18 @@ theorem mr_steps
     (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
     (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
     (kG : KaniGlue) (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) :
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) (kR : KaniReadKeeps) :
     Steps netMR cerMR RMcR (fun o p => o = p) KMR RM := by
   rintro l c hr x y ⟨hm, hrd, hadr⟩
-  by_cases hK : KM l c x.1 y.1
-  · exact Or.inl (Or.inl hK)
-  rcases m_steps kE hP hD l c hr x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc, ho, hr'⟩
-  · exact absurd hk hK
-  have hos : os = ps := ceres_core.sketch.forall2_eq_list ho
-  subst hos
   cases hx : x.2 with
   | none =>
     have hy : y.2 = none := by rw [← hrd, hx]
+    by_cases hK : KM l c x.1 y.1
+    · exact Or.inl (Or.inl ⟨hx, hK⟩)
+    rcases m_steps kE hP hD l c hr x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc, ho, hr'⟩
+    · exact absurd hk hK
+    have hos : os = ps := ceres_core.sketch.forall2_eq_list ho
+    subst hos
     right
     refine ⟨(os, none), l', (os, none), c', ?_, ?_, rfl, hr'⟩
     · simp [netMR, hn, hx]
@@ -675,10 +834,20 @@ theorem mr_steps
   | some a =>
     have hy : y.2 = some a := by rw [← hrd, hx]
     by_cases hR : ReadK c x.1 a
-    · exact Or.inl (Or.inr ⟨a, hx, hR⟩)
+    · exact Or.inl (Or.inr ⟨a, hx, Or.inl hR⟩)
     obtain ⟨hlo, -, hw⟩ := hadr a hx
-    obtain ⟨b, hnb, hcb⟩ :=
-      read_agrees kani kE kEnd kH kG kD kL kRD kEdge kX hr hm hw hlo hn hK hR
+    by_cases hK : ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1
+    · exact Or.inl (Or.inr ⟨a, hx, Or.inr hK⟩)
+    obtain ⟨b, c0, hcb, hr0⟩ := cer_read_rel kX kEdge kR hr hm hlo hR
+    rcases m_steps kE hP hD l c0 hr0 x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc, ho, hr'⟩
+    · exact absurd ⟨b, c0, hcb, hk⟩ hK
+    obtain ⟨b', c1, hnb, hcb', -⟩ :=
+      read_agrees kani kE kEnd kH kG kD kL kRD kEdge kX kR hr hm hw hlo hn
+        (fun b2 c2 h hk => hK ⟨b2, c2, h, hk⟩) hR
+    rw [hcb] at hcb'
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hcb')
+    have hos : os = ps := ceres_core.sketch.forall2_eq_list ho
+    subst hos
     right
     refine ⟨(os, some b), l', (os, some b), c', ?_, ?_, rfl, hr'⟩
     · simp [netMR, hn, hx, hnb]
@@ -717,9 +886,21 @@ structure LineAcc where
 the write to come leaves it. -/
 def scxAt (s : U8) (a : Ahead) (d : Fin 4) : U8 := if d = 3 then a.scx.getD s else s
 
+/-- OAM's bus at a dot's two edges as the CPU's read drives it, in the
+line's M-cycle from E: the read strobe high at E to H and at no other phase
+(`rd`), the clocks' `clk_t4` in G and H, the second dot
+(`mapping-oam-read`). The read's address is `Free`'s, and the DMA's source is
+left off: beside a DMA the line's dot does not settle OAM's latches. -/
+def readBus (read : Option U16) (d : Fin 4) :
+    ceres_core.ppu.display.objects.relation.OamBus ×
+      ceres_core.ppu.display.objects.relation.OamBus :=
+  let b : ceres_core.ppu.display.objects.relation.OamBus :=
+    { quietBus with rd := read.isSome && d.val < 2, clk_t4 := d.val == 1 }
+  (b, b)
+
 /-- The line's M-cycle as the netlist's line takes the access. -/
 def mcN (x : LineAcc) (a : Ahead) (s : U8) : McIn :=
-  ⟨x.dma, x.write, a.lcd, fun d => ((quietBus, quietBus), (x.free d, scxAt s a d))⟩
+  ⟨x.dma, x.write, a.lcd, fun d => (readBus x.read d, (x.free d, scxAt s a d))⟩
 
 /-- The netlist's line's M-cycle, with the mixer's SCX beside it: whether
 mode 3 ended in each dot, and the byte the CPU's OAM read takes. -/
@@ -772,12 +953,12 @@ theorem s_steps
     (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
     (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
     (kG : KaniGlue) (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) :
+    (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) (kR : KaniReadKeeps) :
     Steps netS cerS RSc (fun o p => o = p) KS RS := by
   rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨x, a⟩ ⟨y, a'⟩ ⟨⟨hw, hadr, hrd, hradr, hdma⟩, ha⟩
   simp only at hst ha
   subst hst ha
-  rcases mr_steps hP hD kani kE kEnd kH kG kD kL kRD kEdge kX l c hr
+  rcases mr_steps hP hD kani kE kEnd kH kG kD kL kRD kEdge kX kR l c hr
       (mcN x a s, x.read) (mcC y a s, y.read)
       ⟨⟨hw, hadr, rfl, fun _ => rfl, hdma⟩, hrd, hradr⟩ with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
   · exact Or.inl hk

@@ -29077,7 +29077,7 @@ def ppu.oam.Oam.read
   Array.index_usize self.bytes i1
 
 /-- [ceres_core::ppu::oam_bug::unusable_index]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 471:0-479:1 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 474:0-482:1 -/
 def ppu.oam_bug.unusable_index
   (model : Model) (low : Std.U8) : Result (Option Std.Usize) := do
   match model with
@@ -29213,7 +29213,7 @@ def ppu.oam_bug.PpuCore.read_unusable
     ok (i1 ||| i2)
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::oam_read_row]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 218:4-224:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 229:4-235:5 -/
 def ppu.display.objects.PpuCore.oam_read_row
   (self : ppu.PpuCore) (addr : Std.U8) : Result Std.U8 := do
   if addr < ppu.oam.Oam.SIZE
@@ -29226,7 +29226,7 @@ def ppu.display.objects.PpuCore.oam_read_row
     ppu.oam_bug.PpuCore.read_unusable self i1
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::oam_read]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 187:4-201:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 198:4-212:5 -/
 def ppu.display.objects.PpuCore.oam_read
   (self : ppu.PpuCore) (addr : Std.U16) : Result Std.U8 := do
   if self.d.bus.oam_ppu_blocked
@@ -29257,7 +29257,7 @@ def ppu.display.objects.PpuCore.oam_read
         else ppu.oam.Oam.read self.oam addr
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{impl core::ops::function::FnOnce<(), (u8, u8)> for ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}<'_0, '_1>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 298:58-303:9 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 309:58-314:9 -/
 def
   ppu.display.objects.Ppu.add_object_from_index.closure.Insts.CoreOpsFunctionFnOnceTuplePairU8U8.call_once
   (c : ppu.display.objects.Ppu.add_object_from_index.closure) (_ : Unit) :
@@ -29272,7 +29272,7 @@ def
   ok (i2, i4)
 
 /-- Trait implementation: [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{impl core::ops::function::FnOnce<(), (u8, u8)> for ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}<'_0, '_1>}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 298:58-303:9 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 309:58-314:9 -/
 @[reducible]
 def
   ppu.display.objects.Ppu.add_object_from_index.closure.Insts.CoreOpsFunctionFnOnceTuplePairU8U8
@@ -29284,7 +29284,7 @@ def
 }
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::search_sees_dma_ahead]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 247:4-250:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 258:4-261:5 -/
 def ppu.display.objects.PpuCore.search_sees_dma_ahead
   (self : ppu.PpuCore) : Result Bool := do
   let lead ← if self.double_speed
@@ -29296,7 +29296,7 @@ def ppu.display.objects.PpuCore.search_sees_dma_ahead
   else ok false
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::search_dma_runs]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 239:4-245:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 250:4-256:5 -/
 def ppu.display.objects.PpuCore.search_dma_runs
   (self : ppu.PpuCore) : Result Bool := do
   let b ← ppu.display.objects.PpuCore.search_sees_dma_ahead self
@@ -29305,7 +29305,7 @@ def ppu.display.objects.PpuCore.search_dma_runs
   else ok self.d.bus.dma_runs
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::dma_hides_object_search]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 263:4-265:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 274:4-276:5 -/
 def ppu.display.objects.PpuCore.dma_hides_object_search
   (self : ppu.PpuCore) : Result Bool := do
   if self.d.bus.cpu_idle
@@ -29317,7 +29317,7 @@ def ppu.display.objects.PpuCore.dma_hides_object_search
   else ppu.display.objects.PpuCore.search_dma_runs self
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::search_dma_phase]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 229:4-235:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 240:4-246:5 -/
 def ppu.display.objects.PpuCore.search_dma_phase
   (self : ppu.PpuCore) : Result memory.dma.DmaPhase := do
   let b ← ppu.display.objects.PpuCore.search_sees_dma_ahead self
@@ -29490,7 +29490,7 @@ def ppu.display.objects.OamLatches.latch
               ok (p, { y, x })
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 295:4-334:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 306:4-345:5 -/
 def ppu.display.objects.Ppu.add_object_from_index
   (self : ppu.Ppu) (index : Std.U8) : Result ppu.Ppu := do
   let i ← lift (core.convert.num.FromU16U8.from index)
@@ -30673,7 +30673,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mix_pixel
 @[global_simps, irreducible] def ppu.ATTR_DMG_PALETTE_B : Std.U8 := 16#u8
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::opri_index_priority]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 285:4-287:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 296:4-298:5 -/
 def ppu.display.objects.PpuCore.opri_index_priority
   (self : ppu.PpuCore) : Result Bool := do
   let b ← ppu.display.PpuCore.is_cgb_hardware self
@@ -30756,7 +30756,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.push_object
   ppu.display.mode3.PpuCore.overlay_object_row self pace
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::object_line_address]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 267:4-280:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 278:4-291:5 -/
 def ppu.display.objects.PpuCore.object_line_address
   (self : ppu.PpuCore) (y : Std.U8) (tile : Std.U8) (flags : Std.U8) :
   Result Std.U16
@@ -30857,7 +30857,7 @@ def ppu.oam.Oam.ENTRY_ATTRIBUTES : Std.U16 := 3#u16
 @[global_simps, irreducible] def ppu.oam.Oam.ENTRY_TILE : Std.U16 := 2#u16
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::oam_read_fetch]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 210:4-215:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 221:4-226:5 -/
 def ppu.display.objects.PpuCore.oam_read_fetch
   (self : ppu.PpuCore) (addr : Std.U16) : Result Std.U8 := do
   let b ← ppu.display.PpuCore.is_cgb_hardware self
@@ -33079,7 +33079,7 @@ def ppu.display.timing.PpuCore.timing_lcd_on
   else ok ({ self1 with d := { self1.d with timing := lt } }, ints)
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::abort_object_fetch_on_obj_disable]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 392:4-402:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 403:4-413:5 -/
 def ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable
   (self : ppu.Ppu) (val : Std.U8) : Result ppu.Ppu := do
   let b ← ppu.display.PpuCore.is_cgb_hardware self.core
@@ -33112,7 +33112,7 @@ def ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable
     else ok self
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::set_obj_size_fetch]:
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 289:4-291:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 300:4-302:5 -/
 def ppu.display.objects.PpuCore.set_obj_size_fetch
   (self : ppu.PpuCore) (big : Bool) : Result ppu.PpuCore := do
   ok
@@ -35543,7 +35543,7 @@ def ppu.display.Display.impl.cpu
   ok self.cpu
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 435:16-446:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 438:16-449:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35591,7 +35591,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 435:16-446:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 438:16-449:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35603,7 +35603,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35640,7 +35640,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35652,7 +35652,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
 @[rust_loop_body]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body
   (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
@@ -35689,7 +35689,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body
     ok (cont (iter1, p))
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 452:16-457:17 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
 @[rust_loop]
 def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
   (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
@@ -35701,7 +35701,7 @@ def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 415:4-466:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 418:4-469:5 -/
 def ppu.oam_bug.Ppu.cpu_write_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (val : Std.U8) (dma_blocked : Bool) :
   Result ppu.Ppu
@@ -35814,6 +35814,57 @@ def ppu.display.glue.oam.write_keeps
         then ppu.display.glue.line_clock dmg
         else ok 0#i32
       let dmg1 ← ppu.oam_bug.Ppu.cpu_write_oam_area dmg addr val false
+      let now ← ppu.display.glue.scan.line_of dmg1
+      let clock_kept ←
+        if hblank || vblank
+        then do
+             let i ← ppu.display.glue.line_clock dmg1
+             ok (i = clock)
+        else ok true
+      let b ← ppu.display.glue.hblank.hblank_at dmg1
+      let b1 ← ppu.display.glue.vblank.vblank_at dmg1
+      let b2 ← ppu.display.glue.lcd.off_at dmg1
+      let b3 ← ppu.display.glue.lcd.first_at dmg1
+      let i ← ppu.display.glue.lcd.first_dot_of dmg1
+      ok ((((((((b = hblank) && (b1 = vblank)) && (b2 = off)) && (b3 = first))
+        && (i = dot)) && (now.ly = line.ly)) && (now.tall = line.tall)) &&
+        clock_kept)
+    else ok true
+  else ok true
+
+/-- [ceres_core::ppu::display::objects::{ceres_core::ppu::PpuCore}::latch_cpu_read]:
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 190:4-194:5 -/
+def ppu.display.objects.PpuCore.latch_cpu_read
+  (self : ppu.PpuCore) (addr : Std.U16) : Result ppu.PpuCore := do
+  let i ← lift (~~~ 1#u16)
+  let word ← lift (addr &&& i)
+  let i1 ← ppu.oam.Oam.read self.oam word
+  let i2 ← lift (word ||| 1#u16)
+  let i3 ← ppu.oam.Oam.read self.oam i2
+  ok { self with d := { self.d with oam_latches := { y := i1, x := i3 } } }
+
+/-- [ceres_core::ppu::display::glue::oam::read_keeps]:
+    Source: 'ceres-core/src/ppu/display/glue/oam.rs', lines 68:0-95:1 -/
+def ppu.display.glue.oam.read_keeps
+  (dmg : ppu.Ppu) (addr : Std.U16) : Result Bool := do
+  if (addr >= 65024#u16) && (addr < 65184#u16)
+  then
+    let hblank ← ppu.display.glue.hblank.hblank_at dmg
+    let vblank ← ppu.display.glue.vblank.vblank_at dmg
+    let off ← ppu.display.glue.lcd.off_at dmg
+    let first ← ppu.display.glue.lcd.first_at dmg
+    if ((hblank || vblank) || off) || first
+    then
+      let dot ← ppu.display.glue.lcd.first_dot_of dmg
+      let line ← ppu.display.glue.scan.line_of dmg
+      let clock ←
+        if hblank || vblank
+        then ppu.display.glue.line_clock dmg
+        else ok 0#i32
+      let (pc, deref_mut_back) ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut dmg
+      let pc1 ← ppu.display.objects.PpuCore.latch_cpu_read pc addr
+      let dmg1 := deref_mut_back pc1
       let now ← ppu.display.glue.scan.line_of dmg1
       let clock_kept ←
         if hblank || vblank
@@ -39983,7 +40034,7 @@ def ppu.oam_bug.Ppu.oam_read_row_corruption
     | _ => ok self
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_read_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 390:4-412:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 390:4-415:5 -/
 def ppu.oam_bug.Ppu.cpu_read_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (dma_blocked : Bool) :
   Result (Std.U8 × ppu.Ppu)
@@ -40009,8 +40060,20 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
             ok (255#u8, self1)
         else
           if addr < memory.UNUSABLE_START
-          then let i ← ppu.oam.Oam.read pc.oam addr
-               ok (i, self)
+          then
+            let b1 ← ppu.display.PpuCore.is_cgb_hardware pc
+            let self1 ←
+              if b1
+              then ok self
+              else
+                do
+                let (pc1, deref_mut_back) ←
+                  ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
+                let pc2 ← ppu.display.objects.PpuCore.latch_cpu_read pc1 addr
+                ok (deref_mut_back pc2)
+            let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
+            let i ← ppu.oam.Oam.read pc1.oam addr
+            ok (i, self1)
           else let i ← ppu.oam_bug.PpuCore.read_unusable pc addr
                ok (i, self)
     else
@@ -40031,8 +40094,20 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
           ok (255#u8, self1)
       else
         if addr < memory.UNUSABLE_START
-        then let i ← ppu.oam.Oam.read pc.oam addr
-             ok (i, self)
+        then
+          let b ← ppu.display.PpuCore.is_cgb_hardware pc
+          let self1 ←
+            if b
+            then ok self
+            else
+              do
+              let (pc1, deref_mut_back) ←
+                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
+              let pc2 ← ppu.display.objects.PpuCore.latch_cpu_read pc1 addr
+              ok (deref_mut_back pc2)
+          let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
+          let i ← ppu.oam.Oam.read pc1.oam addr
+          ok (i, self1)
         else let i ← ppu.oam_bug.PpuCore.read_unusable pc addr
              ok (i, self)
 

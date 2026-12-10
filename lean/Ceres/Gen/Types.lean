@@ -1771,7 +1771,7 @@ structure ppu.display.objects.relation.Line where
   tall : Bool
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 298:58-303:9 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 309:58-314:9 -/
 def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::display::objects::SizeChange}::large::{closure}]

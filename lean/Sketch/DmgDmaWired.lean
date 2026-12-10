@@ -244,6 +244,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
+    (kRL : ceres_core.oam_read.KaniReadKeeps)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
@@ -320,7 +321,8 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         subst hfe
         exact ⟨h1, h2, h3, h4, h5, h6, h7, rfl⟩)
   exact dmg_agrees_parts kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-    kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD
+    kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW
+    kFD kRL
     hLocks (hD.wire hMem)
     (fun a b h => by
       obtain ⟨h1, h2, h3⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩

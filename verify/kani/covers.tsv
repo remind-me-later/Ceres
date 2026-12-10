@@ -204,6 +204,10 @@ ppu::display::glue::proofs::glue_machine_window	95b24a0e510b330d	ppu::display::g
 ppu::display::glue::proofs::glue_machine_window	95b24a0e510b330d	ppu::display::glue::proofs::machine_holds	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	95b24a0e510b330d	ppu::display::glue::proofs::machine_holds	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	95b24a0e510b330d	ppu::display::glue::proofs::machine_holds	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_oam_read_keeps	647af5c125f1a6db	ppu::display::glue::proofs::glue_oam_read_keeps	a read in HBlank	SATISFIED
+ppu::display::glue::proofs::glue_oam_read_keeps	647af5c125f1a6db	ppu::display::glue::proofs::glue_oam_read_keeps	a read in VBlank	SATISFIED
+ppu::display::glue::proofs::glue_oam_read_keeps	647af5c125f1a6db	ppu::display::glue::proofs::glue_oam_read_keeps	a read on line 0	SATISFIED
+ppu::display::glue::proofs::glue_oam_read_keeps	647af5c125f1a6db	ppu::display::glue::proofs::glue_oam_read_keeps	a read with the LCD off	SATISFIED
 ppu::display::glue::proofs::glue_oam_write_keeps	661974d63a33caa4	ppu::display::glue::proofs::glue_oam_write_keeps	a write in HBlank	SATISFIED
 ppu::display::glue::proofs::glue_oam_write_keeps	661974d63a33caa4	ppu::display::glue::proofs::glue_oam_write_keeps	a write in VBlank	SATISFIED
 ppu::display::glue::proofs::glue_oam_write_keeps	661974d63a33caa4	ppu::display::glue::proofs::glue_oam_write_keeps	a write on line 0	SATISFIED

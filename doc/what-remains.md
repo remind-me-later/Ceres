@@ -24,9 +24,9 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 223 Kani harnesses, all verified;
-- the knowledge base's assumptions: 33 proved, 28 measured, 10 replayed, 2
-  typed, 3 facts and 18 open;
+- 233 Kani harnesses, all verified;
+- the knowledge base's assumptions: 41 proved, 28 measured, 10 replayed, 2
+  typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -56,6 +56,12 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists them:
   probe (`closeAhead`). It is the real machine only if the CPU decides its
   next access from what it read before the M-cycle's last dot
   (`next-access-from-reads`).
+
+Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
+the netlist's OAM latches and ceres's the same as each scan starts. The CPU's
+reads now reach both (ceres latches them, the netlist's line takes the read
+strobe); left are the dot beside a DMA's run, mode 3's sprite fetches in its
+Kani relation, and the invariant through HBlank and VBlank.
 
 ## 3. Known differences to shrink
 

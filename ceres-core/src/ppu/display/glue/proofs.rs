@@ -32,7 +32,7 @@ use {
             lcd_off_from, lcd_on_agrees, lcd_on_from, off_at,
         },
         machine_agrees, machine_from,
-        oam::write_keeps,
+        oam::{read_keeps, write_keeps},
         scan::{
             ghost_at, ghost_starts, model_reads_oam, scan_at, scan_machine_agrees,
             scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
@@ -599,6 +599,24 @@ fn glue_oam_write_keeps() {
     kani::cover!(off_at(&ppu), "a write with the LCD off");
     kani::cover!(first_at(&ppu), "a write on line 0");
     assert!(write_keeps(ppu, addr, kani::any()));
+}
+
+/// A CPU read of OAM that gets through keeps what the glue takes of the PPU
+/// there (`oam::read_keeps`).
+// @assumes glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_oam_read_keeps() {
+    let ppu = any_dmg();
+    let addr: u16 = kani::any();
+    kani::cover!(
+        hblank_at(&ppu) & (addr >= 0xFE00) & (addr < 0xFEA0),
+        "a read in HBlank"
+    );
+    kani::cover!(vblank_at(&ppu), "a read in VBlank");
+    kani::cover!(off_at(&ppu), "a read with the LCD off");
+    kani::cover!(first_at(&ppu), "a read on line 0");
+    assert!(read_keeps(ppu, addr));
 }
 
 /// What the scan's step must not reach: mode 3's loop and end, HBlank,

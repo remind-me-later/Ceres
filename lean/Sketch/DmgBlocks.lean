@@ -114,6 +114,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
+    (kRL : ceres_core.oam_read.KaniReadKeeps)
     (hLocks : ∀ n c, RS n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccS (lineN a) (lineC b))
@@ -168,7 +169,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (fun _ _ _ _ _ _ hr hi hx hK =>
       ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
         dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)
-    kani kE kEnd kH kG kD kL kRD kEdge kExcl
+    kani kE kEnd kH kG kD kL kRD kEdge kExcl kRL
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))

@@ -1,0 +1,13 @@
+# The CPU read of OAM also drops the line clock's resync.
+# harness: glue_oam_read_keeps
+diff --git a/ceres-core/src/ppu/display/objects/mod.rs b/ceres-core/src/ppu/display/objects/mod.rs
+--- a/ceres-core/src/ppu/display/objects/mod.rs
++++ b/ceres-core/src/ppu/display/objects/mod.rs
+@@ -189,6 +189,7 @@
+     /// scan's first comparison sees them where a DMA hides its reads.
+     pub(in crate::ppu) const fn latch_cpu_read(&mut self, addr: u16) {
+         let word = addr & !1;
++        self.d.line_clock_valid = false;
+         self.d.oam_latches.y = self.oam.read(word);
+         self.d.oam_latches.x = self.oam.read(word | 1);
+     }
