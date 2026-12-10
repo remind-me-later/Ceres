@@ -323,7 +323,8 @@ pub(crate) fn ceres_first_dot(l: &mut Mode3Loop, reads: Reads) {
 /// line before (its position back at the lead-in's start, and no blank pixel
 /// inserted; the window idle or armed), with the mixer's SCX in this dot
 /// (the loop has the dot before's, as in `step_agrees`), and any reads
-/// of the PPU's: both related, and mode 3 goes on.
+/// of the PPU's: both related, and mode 3 goes on, held from the dot's first
+/// edge.
 pub(crate) fn start_agrees(
     l: &mut Mode3Loop,
     net: &mut NetPipeline,
@@ -347,12 +348,13 @@ pub(crate) fn start_agrees(
     ceres_first_dot(l, reads);
     net.edge(rising);
     let stopped_early = net.stop_mode3();
+    let held = net.mode3;
     net.edge(falling);
     let rest = Ghost {
         age: 0,
         ..Ghost::at_rest(&l.pace.bg)
     };
-    !stopped_early & !net.stop_mode3() & related(l, net, rest.after(snapshot, &l.pace))
+    held & !stopped_early & !net.stop_mode3() & related(l, net, rest.after(snapshot, &l.pace))
 }
 
 /// The two sides before the loop's first dot, as `start_agrees` takes

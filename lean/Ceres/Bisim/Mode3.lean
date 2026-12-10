@@ -311,8 +311,9 @@ theorem mode3_start (kani : KaniMode3Start) {l net mixer reads rising falling}
   obtain ⟨b7, hb7, k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Prod.mk.injEq] at k
   obtain ⟨hk, rfl, rfl⟩ := k
-  cases s1 <;> cases s2 <;> simp at hk
-  subst hk
+  simp only [Bool.and_eq_true] at hk
+  obtain ⟨-, e1, e2, rfl⟩ := hk
+  cases s1 <;> cases s2 <;> simp at e1 e2
   exact ⟨l1, n2, hl1, by simp [netDot, hn1, hs1, hn2, hs2], g1, hb7⟩
 
 /-- Ceres's first dot of the loop as a block's step: mode 3 goes on. -/
