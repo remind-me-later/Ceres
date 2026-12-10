@@ -88,8 +88,11 @@ the DMA in the scan (`KDma`).
     (`latch_rest_level`);
   - the scan beside a DMA on the line. Its start is done: with the latches
     equal, the line's relation gives the DMA scan's (`gscan_of_line`,
-    `Sketch/DmgScanDma.lean`). Left are its dots and its end, and then the
-    scan out of `KDma` (`memory-block.md` step 3);
+    `Sketch/DmgScanDma.lean`), as are its dots from `-3` to `151`
+    (`gscan_mid_dot`). Left are the first two and the last five dots and the
+    end, then the scan out of `KDma` (`memory-block.md` step 3). The dots'
+    known difference `KG` is not narrowed yet: it takes in a DMA writing a
+    sprite's Y within its window;
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
     switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.
