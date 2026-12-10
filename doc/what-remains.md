@@ -72,16 +72,20 @@ the DMA in the scan (`KDma`).
   CPU writes to OAM are quiet too, and `latch_rest_read` takes a dot of a CPU
   read there.
 - **Left:**
-  - the LCD off and line 0's first line after it is turned on, which has no
-    scan to make the latches alike;
+  - the LCD turned off part way through the scan, or in mode 3. The LCD off,
+    its switching and line 0 after it are done (`latch_lcd`,
+    `Sketch/DmgLatchLcd.lean`);
+  - the netlist model holds its latches while the LCD is off even where the
+    CPU reads OAM, which the chip's would open on: an OAM read with the LCD
+    off needs the model's LCD-off dot changed;
   - the CPU on OAM in mode 3 and the scan, where the latches may differ until
     both next read OAM. In HBlank and VBlank, the read's dot
     (`latch_rest_read`) is not yet composed with ceres's read, which latches
     at its M-cycle's start;
   - dots beside a DMA, where the line's netlist is not yet fed the DMA's
     source byte;
-  - the theorem itself: `latch_step` is one dot, on the line alone, and
-    nothing above runs it. The DMA's claims in the scan would take its
+  - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
+    switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.
 
 ## 3. Known differences to shrink

@@ -23,3 +23,4 @@ import Sketch.DmgDmaWired
 import Sketch.DmgCpu
 import Sketch.Axioms
 import Sketch.DmgLatchLayer
+import Sketch.DmgLatchLcd

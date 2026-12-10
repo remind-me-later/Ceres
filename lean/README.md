@@ -559,9 +559,15 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   keeps the invariant into whatever phase it reaches. HBlank and VBlank ask
   less of the CPU (`NoRead`: no edge opens the latches, so writes pass), and
   `latch_rest_read` takes a dot on which it reads OAM there, ceres's latches
-  already holding the word. The netlist's sprite
+  already holding the word.
+- `Sketch/DmgLatchLcd.lean`: `latch_lcd`, the same with the LCD's switch
+  (`LatchLcd`): both sides' latches stay alike while the LCD is off, when it
+  is turned on or off, and on line 0 up to mode 3's start, where the scan
+  does not run. It does not cover the LCD turned off part way through the
+  scan, or in mode 3. Nothing above uses it yet (`doc/what-remains.md`).
+
+- The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
-  Nothing above uses it yet (`doc/what-remains.md`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
   compared there (`mapping-oam-write`): the write is part of the dot that
   starts at the netlist's E, on both sides. Ceres's is its own, at the

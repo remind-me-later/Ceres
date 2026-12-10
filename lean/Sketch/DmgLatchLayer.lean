@@ -362,7 +362,8 @@ theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr bus oam r}
     (he : line_latches net odd eb ob rd p ix h addr false bus oam = ok r)
     (hs : net.scan.scanning = false) (hf : fetch_read p = ok false)
     (hc : Closed addr bus) :
-    ∃ pc, settle_out eb none pc = ok r.2.1.latches ∧ settle_out ob none pc = ok r.2.2 := by
+    ∃ pc, settle_out eb none pc = ok r.2.1.latches ∧ settle_out ob none pc = ok r.2.2 ∧
+      (OffOam addr → ppu.display.objects.relation.fetch_hold p = ok false → pc = true) := by
   obtain ⟨i, hi, -⟩ := ceres_core.scan.spec_ok_exists
     (UScalar.ShiftRight_IScalar_spec addr (8#i32) (by scalar_tac) (by scalar_tac))
   unfold line_latches at he
@@ -376,12 +377,16 @@ theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr bus oam r}
   simp only [hs, Bool.false_eq_true, ↓reduceIte, hf, bind_ok, hon, Bool.false_and,
     Bool.false_or, Bool.and_false] at he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
-  obtain ⟨_, -, he⟩ := bind_eq_ok he
-  obtain ⟨_, -, he⟩ := bind_eq_ok he
+  obtain ⟨b2, -, he⟩ := bind_eq_ok he
+  obtain ⟨b3, hb3, he⟩ := bind_eq_ok he
   obtain ⟨nol, h1, he⟩ := bind_eq_ok he
   obtain ⟨o1, h2, he⟩ := bind_eq_ok he
   cases Result.ok_injective he
-  exact ⟨_, h1, h2⟩
+  refine ⟨_, h1, h2, fun hoff hh => ?_⟩
+  obtain ⟨k, hk, hne⟩ := hoff
+  obtain rfl : k = i := Result.ok_injective (hk.symm.trans hi)
+  obtain rfl := Result.ok_injective (hb3.symm.trans hh)
+  simp [hne]
 
 /-- The netlist's OAM word `w` is ceres's: its two bytes. -/
 theorem word_byte_copy {p : ppu.Ppu} {n : NetLine} (hc : OamCopy p n) {w : U8} (hw : w.val < 80)
@@ -590,10 +595,10 @@ theorem net_rest_latches (kE : ceres_core.rest.KaniScanEnded)
   refine net_rest_dot (P0 := P) (P1 := P) (P2 := P) kE kEnd kH hse hodd hlo hhi hp hd ?_ ?_
     ⟨he, ho⟩
   · intro net odd eb ob rd p ix h r hq hs _ hf hP
-    obtain ⟨_, a, b⟩ := line_latches_rest hq hs hf hc1
+    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc1
     exact ⟨holds_settle a hP.1, holds_settle b hP.2⟩
   · intro net odd eb ob rd p ix h r hq hs _ hf hP
-    obtain ⟨_, a, b⟩ := line_latches_rest hq hs hf hc2
+    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc2
     exact ⟨holds_settle a hP.1, holds_settle b hP.2⟩
 
 /-- HBlank's and VBlank's dots: the netlist's pipeline rests, and ceres's
