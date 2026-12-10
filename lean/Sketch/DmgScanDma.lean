@@ -1,5 +1,6 @@
 import Sketch.DmgLatchDma
 import Ceres.Bisim.StartDma
+import Ceres.Bisim.StartDma
 open Aeneas Aeneas.Std Result ceres_core
 
 /-!
@@ -1060,8 +1061,7 @@ theorem gscan_net_dot (kStep : ceres_core.scan.KaniScanStepDma)
 first read, the X its latches hold; from `-3` on, `ghost_at`'s. -/
 def GhostD (c : CerFull) (gc : Std.Array U8 40#usize) : Prop :=
   (c.mh.val < -3 → gc = Std.Array.repeat 40#usize c.ppu.core.d.oam_latches.x) ∧
-    (-3 ≤ c.mh.val → c.mh.val ≤ 161 →
-      ppu.display.glue.scan.ghost_at c.ppu c.model gc = ok true)
+    (-3 ≤ c.mh.val → ppu.display.glue.scan.ghost_at c.ppu c.model gc = ok true)
 
 /-- Ceres's side of the DMA scan's input from the claims' own: the model's
 read of OAM's Y, and its ghost's of the X. -/
@@ -1184,7 +1184,7 @@ theorem gscan_cer_dot (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanG
       simp only
       rw [hlat.2]
       exact hgx
-    · intro h3 _
+    · intro h3
       simp only at h3 ⊢
       have h5 : c.mh.val = -5 := by omega
       have hst : c.ppu.pace.state = .OamScanObject := hf.2.2.1.1 (k5 h5)
@@ -1206,22 +1206,22 @@ theorem gscan_cer_dot (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanG
   · exact lead (Or.inr h5) hb hmd (fun x => by omega) (fun _ => htm)
   · -- The scan's reads.
     obtain ⟨c', y, gc', hdot, hy, hcer, hgr, hgh, hsa', hl, hkept⟩ :=
-      cer_scan_mid_dma kMR kSG ⟨hlo, hmid⟩ hsa hdmg hio hnw hox (hgd.2 hlo (by omega))
+      cer_scan_mid_dma kMR kSG ⟨hlo, hmid⟩ hsa hdmg hio hnw hox (hgd.2 hlo)
     have hn := next hcer
     rw [hL] at hcer
     refine ⟨c', gc', hdot, cerGD_of hmh ⟨by omega, hhi⟩ hcopy.1.2 hy hcer hgr, ?_,
-      hl.trans hline, hkept, fun x => by omega, fun _ _ => hgh⟩
+      hl.trans hline, hkept, fun x => by omega, fun _ => hgh⟩
     by_cases h149 : c.mh.val ≤ 149
     · exact Or.inr (Or.inr (Or.inl ⟨by omega, by omega, hsa'⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega,
         tail_from_153 (by omega) hsa'⟩)))
   · -- The scan's tail.
     obtain ⟨c', y, gc', hdot, hy, hcer, hgr, hgh, hcase, hl, hkept⟩ :=
-      cer_scan_tail_dma kMR kST ⟨hlo, htl⟩ htf hdmg hio hnw hox (hgd.2 (by omega) htl)
+      cer_scan_tail_dma kMR kST ⟨hlo, htl⟩ htf hdmg hio hnw hox (hgd.2 (by omega))
     have hn := next hcer
     rw [hL] at hcer
     refine ⟨c', gc', hdot, cerGD_of hmh ⟨by omega, hhi⟩ hcopy.1.2 hy hcer hgr, ?_,
-      hl.trans hline, hkept, fun x => by omega, fun _ _ => hgh⟩
+      hl.trans hline, hkept, fun x => by omega, fun _ => hgh⟩
     rcases hcase with ⟨h161e, hm3⟩ | ⟨h161, hta⟩
     · have h161 : c.mh.val = 161 := by rw [h161e]; rfl
       obtain ⟨l, hl3, -⟩ := mode3_start_inv hm3
@@ -1278,6 +1278,126 @@ theorem gscan_dot (kStep : ceres_core.scan.KaniScanStepDma)
     gscan_net_dot kStep kLead kTail kG kL kT kFl kRest kX kS hg hlo hhi h1 h2 hrd hcd hK
   exact ⟨n', c', gx', gc', hDL, hdot, hrel, hh, hl, hr, hp', hl',
     (hcopy.kept hkept).of_eq hx hy ht ha, hgd'⟩
+
+/-- The store's check beside a DMA leaves the scan's side as it was. -/
+theorem store_at_dma_loop_net {net : NetSide} {xs gx : _} {h : I32} {ok1 i net1 b}
+    (hl : ppu.display.objects.relation.store_at_dma_loop net xs gx h ok1 i = ok (net1, b)) :
+    net1 = net := by
+  have step : ppu.display.objects.relation.store_at_dma_loop net xs gx h ok1 i =
+      Std.bind (ppu.display.objects.relation.store_at_dma_loop.body net xs gx h ok1 i) fun r =>
+        match r with
+        | .cont (b, s) => ppu.display.objects.relation.store_at_dma_loop net xs gx h b s
+        | .done y => ok y := by
+    unfold ppu.display.objects.relation.store_at_dma_loop
+    rw [loop]
+    congr 1
+    funext r
+    rcases r with ⟨b, s⟩ | y <;> rfl
+  rw [step] at hl
+  obtain ⟨r, hr, hl⟩ := bind_eq_ok hl
+  unfold ppu.display.objects.relation.store_at_dma_loop.body at hr
+  split at hr
+  · obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨i2, hi2, hr⟩ := bind_eq_ok hr
+    obtain rfl := Result.ok_injective hr
+    have hv : i2.val = i.val + 1 := by
+      obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
+        (UScalar.add_spec (x := i) (y := 1#usize) (by scalar_tac))
+      rw [hi2] at hz
+      obtain rfl := Result.ok_injective hz
+      simpa using hzv
+    exact store_at_dma_loop_net (i := i2) hl
+  · obtain rfl := Result.ok_injective hr
+    simp only [Result.ok.injEq, Prod.mk.injEq] at hl
+    exact hl.1.symm
+termination_by 10 - i.val
+decreasing_by scalar_tac
+
+/-- A passed check of the store beside a DMA past the scan: the netlist's
+record of the last sprite scanned is the last. -/
+theorem store_at_dma_scanned {net : NetSide} {odd : ceres_netlist.oam.NetOamLatches}
+    {xs : Std.Array U8 10#usize} {gx : Std.Array U8 40#usize} {hp : I32} {r : Bool}
+    (h : ppu.display.objects.relation.store_at_dma net odd xs gx hp r = ok true)
+    (h154 : 154 ≤ hp.val) : net.scanned = 39#u8 := by
+  unfold ppu.display.objects.relation.store_at_dma at h
+  obtain ⟨⟨net1, ok1⟩, hl, h⟩ := bind_eq_ok h
+  have e := store_at_dma_loop_net hl
+  obtain ⟨⟨i, first⟩, hif, h⟩ := bind_eq_ok h
+  have hi : i = net1.scanned := by
+    split at hif
+    · obtain ⟨_, -, hif⟩ := bind_eq_ok hif
+      obtain ⟨_, -, hif⟩ := bind_eq_ok hif
+      obtain ⟨_, -, hif⟩ := bind_eq_ok hif
+      exact (Prod.mk.inj (Result.ok_injective hif)).1.symm
+    · exact (Prod.mk.inj (Result.ok_injective hif)).1.symm
+  obtain ⟨sc, hsc, h⟩ := bind_eq_ok h
+  have c1 : (hp >= 154#i32) = true := by simp; scalar_tac
+  have hs : sc = 39#u8 := by
+    simp only [c1, Bool.or_true, decide_true, ↓reduceIte, Result.ok.injEq] at hsc
+    exact hsc.symm
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [← e, ← hi, h.1.1.1.2, hs]
+
+/-- At the scan's end beside a DMA, the two lines are related as mode 3's
+start takes them (`RL .start`): the store through both ghosts (`StartMapD`),
+the rest as after a plain scan. -/
+-- @assumes mapping-mode3-start-dma
+theorem gscan_end (hS : StartMapD) {n : NetLine} {c : CerFull}
+    {gx gc : Std.Array U8 40#usize}
+    (hg : GEnd n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc))
+    (hp : ScanPpu c) (hmh : c.mh.val = n.h.val)
+    (hline : ppu.display.glue.scan.line_of c.ppu = ok n.line) (hcopy : OamCopy c.ppu n)
+    (hgd : GhostD c gc) (hly : n.line.ly < 144#u8) : RL .start n c := by
+  have hg0 := hg
+  obtain ⟨hend, -, hfl, -, ⟨rb, hsa⟩, -⟩ := hg
+  have h163 : n.h.val = 163 := hend.2.1
+  have hc163 : c.mh.val = 163 := by omega
+  obtain ⟨hm3, hlp, hr0⟩ : ppu.display.glue.scan.mode3_start_at c.ppu c.model = ok true ∧
+      ppu.display.glue.loop_of c.ppu = ok c.loop ∧ c.restarts = 0#u8 := by
+    rcases hp with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h⟩
+    · omega
+    · omega
+    · omega
+    · omega
+    · exact h
+  obtain ⟨l, hl0, hinv⟩ := mode3_start_inv hm3
+  rw [hlp] at hl0
+  obtain rfl := Result.ok_injective hl0
+  obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
+  obtain ⟨hcfl, hstate⟩ : c.loop.pace.cfl = 89#i32 ∧ c.ppu.pace.state = .Mode3Start := by
+    rcases hcase with ⟨h1, -, h3⟩ | ⟨-, h, -⟩
+    · exact ⟨h1, h3⟩
+    · simp at h
+  have hw := first_dot_wait hfd
+  obtain ⟨hls, hlw, -⟩ := loop_of_sleep hlp
+  -- The netlist's scan, ended.
+  have hse : ppu.display.objects.relation.scan_ended n.side.scan = ok true := by
+    obtain ⟨h', hh', hf⟩ := hfl
+    dsimp only [scanSide] at hh' hf
+    unfold ppu.display.objects.relation.flags_at at hf
+    have c1 : (h' >= 158#i32) = true := by simp; scalar_tac
+    simp only [c1, Bool.or_true, decide_true, ↓reduceIte] at hf
+    exact hf
+  have hsc : n.side.scanned = 39#u8 := by
+    obtain ⟨h', hv, hsa⟩ := hsa
+    dsimp only [scanSide] at hv hsa
+    exact store_at_dma_scanned hsa (by omega)
+  have hstart := gEnd_starting hS hg0 hm3 hlp (hgd.2 (by omega))
+  refine ⟨hstart,
+    ⟨⟨hse, by simp only [fedOf]; omega, by simp only [fedOf]; omega, by simp only [fedOf]; omega⟩,
+      by simp only [fedOf]; omega⟩,
+    IScalar.eq_of_val_eq hmh, by rw [hstate]; rfl, hline, hly, by
+      have hw' : c.loop.pace.wait.val = 1 := by rw [hlw]; simpa [toLine] using congrArg IScalar.val hw
+      rw [hcfl, hw', h163]; rfl,
+    fun _ => ⟨hdd, hL, hfd, Or.inl ⟨hcfl, hr0, hstate⟩⟩,
+    fun h => absurd (Or.inl (hls.trans hstate)) h, hcopy, hse, by omega, by omega, hsc⟩
 
 end dots
 

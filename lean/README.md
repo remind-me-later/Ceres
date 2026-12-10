@@ -578,7 +578,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the scan, from `-7` to `161`, keeps that relation beside a DMA (past the
   last edge `GEnd`), with the CPU off OAM's page, but where the dot's input
   does not fit it (`KG`: the netlist's OAM Y not the window's, or its DMA run
-  changing where the scan does not take it).
+  changing where the scan does not take it). `gscan_end`: at the scan's end
+  the two are related as mode 3's start takes them (`RL .start`), by the
+  assumption `mapping-mode3-start-dma`.
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
