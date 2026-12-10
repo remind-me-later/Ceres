@@ -33,10 +33,10 @@ theorem offOam_div {a : U16} (h : OffOam a) : a.val / 256 ≠ 254 := by
   obtain ⟨i, hi, hne⟩ := h
   obtain ⟨j, hj, hjv, -⟩ := ceres_core.scan.spec_ok_exists
     (UScalar.ShiftRight_IScalar_spec a (8#i32) (by scalar_tac)
-      (by first | scalar_tac | simp [UScalarTy.numBits] | decide))
+      (by scalar_tac))
   obtain rfl : j = i := Result.ok_injective (hj.symm.trans hi)
   intro e
-  have h8 : (8#i32).toNat = 8 := by first | rfl | decide | simp
+  have h8 : (8#i32).toNat = 8 := by rfl
   rw [h8, Nat.shiftRight_eq_div_pow] at hjv
   exact hne (UScalar.eq_of_val_eq (by rw [hjv]; exact e))
 
@@ -329,7 +329,7 @@ theorem rest_fetch_read {p : NetPipeline}
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   have hbt : b = true := by
     cases b
-    · simp only [bind_ok, Bool.false_and] at h
+    · simp only [Bool.false_and] at h
       obtain ⟨_, -, h⟩ := bind_eq_ok h
       obtain ⟨_, -, h⟩ := bind_eq_ok h
       simp at h
@@ -610,10 +610,10 @@ theorem rl_rest_phase {k : Phase} (hk : k = .hblank ∨ k = .vblank) {n : NetLin
 /-- Between two dots of mode 3, ceres's PPU is in mode 3's states. -/
 theorem m3_of_inv {n : NetLine} {c : CerFull} {l : ceres_core.glue.CerLine}
     (hI : CerInv (cerMode3.cl (cerMode3.put c l))) (hl : Latched3 n (cerMode3.put c l))
-    {t : Mode3Loop} (ht : (cerMode3.cl (cerMode3.put c l)).loop = t) :
+    {t : Mode3Loop} (_ht : (cerMode3.cl (cerMode3.put c l)).loop = t) :
     m3State (cerMode3.put c l).ppu.pace.state = true := by
   obtain ⟨_, g, _, _, _, hg, -⟩ := hl
-  rw [cerMode3.hGet] at hI ht
+  rw [cerMode3.hGet] at hI
   have hsl := inv_sleep hI
   have hg' : ppu.display.background.relation.related l.loop n.pipe g = ok true := by
     simpa only [cerMode3] using hg

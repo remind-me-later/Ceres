@@ -15,6 +15,7 @@ import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
 import Sketch.DmgCpu
 import Sketch.DmgOamRead
+import Sketch.DmgLatchLayer
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -535,3 +536,9 @@ info: 'ceres_core.sketch.dmg.line.rl_mode3_set' depends on axioms: [propext, Cla
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.rl_mode3_set
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_step

@@ -63,22 +63,23 @@ assumptions are taken by the scan's claims beside a DMA, where a DMA hides
 the first reads and they keep what the latches held, so this comes before
 the DMA in the scan (`KDma`).
 
-- **Done:** the CPU's reads reach both sides' latches. Mode 3, a dot at a
-  time (`Sketch/DmgMode3Latches.lean`): the first dot sets the latches'
-  invariant up, each later dot keeps it, and the dot that ends mode 3 leaves
-  the netlist's latches holding ceres's two bytes.
-- **Not connected:** the line's theorem does not use these, and
-  `start_latches` (the scan's end) is not yet what feeds the first dot.
-  Their side conditions are for the line to discharge: no CPU address on
-  OAM's page and no DMA ceres's PPU sees, a real sprite on the store's index
-  lines as mode 3 starts, and ceres's line invariants before and after.
-- **Left:** a layer over the line's relation carrying them; the same equality
-  through HBlank, VBlank and line 0 to the next scan start, which needs the
-  netlist's sprite fetch idle there; then the two assumptions go.
-- **Open question:** what a DMA or a CPU on OAM in mode 3 leaves behind.
-  Neither is claimed anything of, and the latches may differ from then until
-  both sides next read OAM, so the equality at the scan's start has to be
-  conditional on that, as a known difference or a flag the relation carries.
+- **Done, for quiet dots:** `latch_step` (`Sketch/DmgLatchLayer.lean`)
+  keeps the latches' invariant beside the line's relation through every
+  phase a line goes through with the LCD on: the scan reaches mode 3's start
+  with both sides' alike, mode 3 keeps them, and they stay alike through
+  HBlank and VBlank to the next scan. A dot is quiet where neither CPU
+  address is on OAM's page and ceres's PPU sees no DMA.
+- **Left:**
+  - the LCD off and line 0's first line after it is turned on, which has no
+    scan to make the latches alike;
+  - dots with the CPU on OAM. In HBlank and VBlank both sides latch what the
+    CPU reads, so they should stay alike; in mode 3 and the scan they may
+    not until both next read OAM;
+  - dots beside a DMA, where the line's netlist is not yet fed the DMA's
+    source byte;
+  - the theorem itself: `latch_step` is one dot, on the line alone, and
+    nothing above runs it. The DMA's claims in the scan would take its
+    invariant, with the cases above as known differences.
 
 ## 3. Known differences to shrink
 

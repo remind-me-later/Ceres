@@ -550,8 +550,15 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   sets the invariant up (`Latched3`: the netlist's latches the bytes of the
   sprite it took last, ceres's of the one it read last or is fetching), each
   later dot keeps it, and the dot ending mode 3 leaves the netlist's holding
-  ceres's (`LatchedH`). The CPU is off OAM's page and no DMA runs. Nothing
-  above uses them yet (`doc/what-remains.md`).
+  ceres's (`LatchedH`). The CPU is off OAM's page and no DMA runs.
+- `Sketch/DmgLatchLayer.lean`: the latches beside the line's relation
+  (`LatchOk`, by phase). `latch_scan`, `latch_start`, `latch_mode3` and
+  `latch_rest` take the phases a dot at a time (in HBlank and VBlank neither
+  side's latches take anything), and `latch_step` composes them: a quiet dot
+  (`Quiet`: neither CPU address on OAM's page, no DMA ceres's PPU sees)
+  keeps the invariant into whatever phase it reaches. The netlist's sprite
+  indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
+  Nothing above uses it yet (`doc/what-remains.md`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
   compared there (`mapping-oam-write`): the write is part of the dot that
   starts at the netlist's E, on both sides. Ceres's is its own, at the
