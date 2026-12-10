@@ -55,6 +55,12 @@ def KaniMode3LatchesStart : Prop :=
       ghost.Ghost.after { g0 with age := 0#u8 } before l'.pace = ok g' ∧
       latch_related l' net' s' g' = ok true
 
+/-- What Kani's `netlist_mode3_latches_scanned` proves: from the scan's end,
+the store holds ceres's objects (`ids_held`, `KaniMode3LatchesStart`'s). -/
+def KaniStartHoldsIds : Prop :=
+  ∀ l net side odd model oam_x h,
+    ppu.display.glue.scan.start_holds_ids l net side odd model oam_x h = ok true
+
 /-! ### The netlist's latches -/
 
 /-- A latch pair holds `b`: its first stage does, and its second, unless the

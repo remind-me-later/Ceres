@@ -1,0 +1,13 @@
+# The list is taken as sorted the other way at one X.
+# harness: netlist_mode3_latches_scanned
+--- a/ceres-core/src/ppu/display/background/relation/latches.rs
++++ b/ceres-core/src/ppu/display/background/relation/latches.rs
+@@ -128,7 +128,7 @@
+             ok &= held;
+             if i >= 1 {
+                 let before = l.pace.objs.entries[i - 1];
+-                ok &= (before.x > e.x) | ((before.x == e.x) & (before.index > e.index));
++                ok &= (before.x > e.x) | ((before.x == e.x) & (before.index < e.index));
+             }
+         }
+         i += 1;

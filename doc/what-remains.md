@@ -24,7 +24,7 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 262 Kani harnesses, all verified;
+- 263 Kani harnesses, all verified;
 - the knowledge base's assumptions: 41 proved, 28 measured, 10 replayed, 2
   typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.

@@ -161,6 +161,16 @@ const fn in_order(slot: Option<u8>, last: i32, x: u8) -> (bool, i32) {
     }
 }
 
+/// `ids_held` with nothing fetched yet: what the latches' relation takes as
+/// the line's loop starts (`glue::scan::start_holds_ids`, from the scan's).
+pub(crate) const fn ids_at_rest(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    ids: &[Option<u8>; MAX_OBJECTS],
+) -> bool {
+    ids_held(l, net, ids, Ghost::at_rest(&l.pace.bg))
+}
+
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the
 /// index lines at the slot the pixel counter matches, if it matches one.
 pub(crate) const fn latch_related(

@@ -61,11 +61,12 @@
 use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
-        background::relation::{LAST_WX, length},
+        background::relation::{LAST_WX, Mode3Loop, ids_at_rest, length},
         glue::dma::{DmaSeen, in_oam, put_dma, same_dma, seen_dma},
         glue::hblank::model_start,
         glue::{dot_done, first_dot, keeps, kept_of, oam_byte, oam_locks_at},
-        objects::relation::{CeresSide, Line, ceres_read_dma, x_of},
+        objects::ObjectSearch,
+        objects::relation::{CeresSide, Line, NetSide, ceres_read_dma, slots_are, store_at, x_of},
         pos,
     },
     crate::{
@@ -74,6 +75,7 @@ use {
         memory::DmaPhase,
         ppu::{LCDC_OBJ_SIZE_B, LCDC_WIN_EN_B, Oam, Ppu},
     },
+    ceres_netlist::{oam::NetOamLatches, render_edge::NetPipeline},
 };
 
 /// The objects a line holds.
@@ -175,8 +177,7 @@ const fn unpack(sprite: Option<u8>) -> (bool, u8) {
 /// descending). With the indices distinct and the order total, that is the
 /// list the model's sprites make, inserted in order. Each entry's X is the
 /// one its read latched, OAM's but beside an OAM DMA (`ghost_at`).
-const fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
-    let objs = &dmg.pace.objs;
+const fn entries_match(objs: &ObjectSearch, model: &CeresSide) -> bool {
     let mut ok = (model.found <= MAX_OBJECTS) & (objs.count == model.found);
     let mut last: i32 = -1;
     let mut k = 0;
@@ -204,7 +205,7 @@ const fn entries_match(dmg: &Ppu, model: &CeresSide) -> bool {
         if at < objs.count {
             let e = objs.entries[at];
             ok &= e.index < Oam::OBJECTS;
-            if at + 1 < objs.count {
+            if (at + 1 < MAX_OBJECTS) && (at + 1 < objs.count) {
                 let next = objs.entries[at + 1];
                 ok &= (e.x > next.x) | (e.x == next.x) & (e.index > next.index);
             }
@@ -229,7 +230,12 @@ pub(crate) fn ghost_at(dmg: &Ppu, c: &CeresSide, gx: &[u8; 40]) -> bool {
     if (c.read > Oam::OBJECTS) | (objs.count > MAX_OBJECTS) {
         return false;
     }
-    let mut ok = dmg.d.oam_latches.x == gx[read_before(c.read) as usize];
+    (dmg.d.oam_latches.x == gx[read_before(c.read) as usize]) & entries_hold_x(objs, gx)
+}
+
+/// Each entry of the PPU's list has its sprite's X in `gx`.
+const fn entries_hold_x(objs: &ObjectSearch, gx: &[u8; 40]) -> bool {
+    let mut ok = objs.count <= MAX_OBJECTS;
     let mut at = 0;
     while at < MAX_OBJECTS {
         if at < objs.count {
@@ -239,6 +245,41 @@ pub(crate) fn ghost_at(dmg: &Ppu, c: &CeresSide, gx: &[u8; 40]) -> bool {
         at += 1;
     }
     ok
+}
+
+/// As mode 3 starts, the netlist's store holds each of ceres's sprites in a
+/// slot with its index and X (`latches::ids_held`, which the claim on OAM's
+/// latches through mode 3 takes): from the scan's end, where the slots are
+/// the model's saves (`slots_are`) with OAM's Xs (`store_at`), and the PPU's
+/// list the model's sprites, inserted, with the same Xs. None is fetched.
+pub(crate) fn start_holds_ids(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    side: &NetSide,
+    odd: NetOamLatches,
+    model: &CeresSide,
+    oam_x: &[u8; 40],
+    h: i32,
+) -> bool {
+    !start_scanned(&l.pace.objs, net, side, odd, model, oam_x, h)
+        || ids_at_rest(l, net, &side.slots)
+}
+
+/// `start_holds_ids`' premise, the scan's end's.
+pub(crate) const fn start_scanned(
+    objs: &ObjectSearch,
+    net: &NetPipeline,
+    side: &NetSide,
+    odd: NetOamLatches,
+    model: &CeresSide,
+    oam_x: &[u8; 40],
+    h: i32,
+) -> bool {
+    slots_are(side, model, model.found)
+        && entries_match(objs, model)
+        && entries_hold_x(objs, oam_x)
+        && ((h > -7) && store_at(side, odd, &net.xs, oam_x, h))
+        && (net.fetched == 0)
 }
 
 /// The ghost after the model's dot from `h` (`model_dot`, on the PPU as it
@@ -291,7 +332,7 @@ pub(crate) fn scan_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         & (objs.count == c.found)
         & (dmg.d.oam_latches.y == c.latches.y)
         & no_size_change
-        & entries_match(dmg, c)
+        & entries_match(&dmg.pace.objs, c)
 }
 
 /// A dot's start in the scan, from the model's half dot `h`.
@@ -516,7 +557,7 @@ fn tail_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         & (objs.found == objs.count)
         & (dmg.d.oam_latches.y == c.latches.y)
         & no_size_change
-        & entries_match(dmg, c)
+        & entries_match(&dmg.pace.objs, c)
 }
 
 /// A dot's start in the scan's tail, from `h` (155 to 163).

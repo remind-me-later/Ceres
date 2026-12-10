@@ -92,6 +92,8 @@ use {
 
 mod ghost;
 mod latches;
+
+pub(crate) use latches::ids_at_rest;
 mod objects;
 mod pipeline;
 mod window;

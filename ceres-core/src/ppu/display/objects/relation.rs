@@ -179,7 +179,7 @@ const fn same_slot(a: Option<u8>, b: Option<u8>) -> bool {
 
 /// The slots below `n` hold ceres's first `n` sprites, and those from `n`
 /// on are empty.
-const fn slots_are(net: &NetSide, ceres: &CeresSide, n: usize) -> bool {
+pub(crate) const fn slots_are(net: &NetSide, ceres: &CeresSide, n: usize) -> bool {
     let mut ok = true;
     let mut i = 0;
     while i < 10 {

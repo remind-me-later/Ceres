@@ -113,7 +113,12 @@ use {
         latch_first_dot, latch_related, quiet, related, related_but_pipeline, signed, start_agrees,
         start_before, step_agrees, writes,
     },
-    crate::ppu::display::{Pace, state::State},
+    crate::ppu::display::{
+        Pace,
+        glue::scan::{start_holds_ids, start_scanned},
+        objects::OamLatches,
+        state::State,
+    },
     ceres_netlist::render_edge::{EdgeInputs, NetFetcher, NetPipeline, NetSpriteFetch},
 };
 
@@ -189,6 +194,52 @@ fn any_carried(l: &Mode3Loop) -> NetPipeline {
         sovy: false,
         inputs: quiet_inputs(l, false),
         ..any_pipeline()
+    }
+}
+
+/// Any slots in the netlist's store and any list of ceres's search, which are
+/// all the claim reads of the scan's two sides.
+fn any_scanned() -> (NetSide, CeresSide) {
+    let mut slots = [None; 10];
+    let mut first = [None; 10];
+    for (slot, entry) in slots.iter_mut().zip(&mut first) {
+        *slot = kani::any::<bool>().then(kani::any);
+        *entry = kani::any::<bool>().then(kani::any);
+    }
+    let latches = any_odd_latches();
+    (
+        NetSide {
+            scan: NetScan {
+                start_scan: false,
+                anel: false,
+                scanning: false,
+                ceno: false,
+                index: kani::any(),
+                byba: true,
+                doba: true,
+                not_saving: true,
+                count: 0,
+            },
+            latches,
+            scanned: kani::any(),
+            slots,
+        },
+        CeresSide {
+            latches: OamLatches {
+                y: kani::any(),
+                x: kani::any(),
+            },
+            read: kani::any(),
+            first,
+            found: kani::any(),
+        },
+    )
+}
+
+fn any_odd_latches() -> NetOamLatches {
+    NetOamLatches {
+        first: kani::any(),
+        second: kani::any(),
     }
 }
 
@@ -804,6 +855,34 @@ fn netlist_mode3_latches_start() {
         };
         assert!(latch_related(&l, &net, &s, rest.after(before, &l.pace)));
     }
+}
+
+/// The scan's end gives the latches' claim its store (`start_holds_ids`):
+/// any list, slots and Xs.
+// @assumes transcription-render-edge
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_mode3_latches_scanned() {
+    // The loop any at all: the scan's facts say what they need of it.
+    let l = Mode3Loop {
+        pace: kani::any(),
+        fetcher: kani::any(),
+        mixer_scx: kani::any(),
+        objects_enabled: kani::any(),
+        window_enabled: kani::any(),
+        wx: kani::any(),
+    };
+    let net = any_pipeline();
+    let (side, model) = any_scanned();
+    let oam_x = kani::any();
+    let h = kani::any();
+    let odd = any_odd_latches();
+    kani::cover!(
+        start_scanned(&l.pace.objs, &net, &side, odd, &model, &oam_x, h)
+            & (l.pace.objs.count == 10),
+        "a full line's scan"
+    );
+    assert!(start_holds_ids(&l, &net, &side, odd, &model, &oam_x, h));
 }
 
 /// A dot from every related pair where the loop sleeps after a pixel.
@@ -1484,7 +1563,7 @@ use {
         end_agrees, first_pipe_at, hblank_agrees, hblank_rest, pipe_at, reset_rest, scan_agrees,
     },
     crate::ppu::display::objects::relation::{
-        Line, NetSide, first_agrees, first_side_at, first_side_ends, off_agrees,
+        CeresSide, Line, NetSide, first_agrees, first_side_at, first_side_ends, off_agrees,
     },
     ceres_netlist::{oam::NetOamLatches, oam_scan::NetScan},
 };
