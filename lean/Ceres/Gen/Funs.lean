@@ -21667,12 +21667,13 @@ def ppu.display.background.relation.latches.latch_related
     s.named)
 
 /-- [ceres_core::ppu::display::background::relation::latches::fetch_goes_on]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 200:0-206:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 202:0-216:1 -/
 def ppu.display.background.relation.latches.fetch_goes_on
-  (before : ppu.display.state.State) (after : ppu.display.state.State) :
+  (before : ppu.display.state.State) (was : Option Std.U8)
+  (l : ppu.display.background.relation.Mode3Loop) :
   Result Bool
   := do
-  let b ←
+  let fetching ←
     match before with
     | ppu.display.state.State.LcdOn => ok false
     | ppu.display.state.State.FirstLine => ok false
@@ -21715,8 +21716,8 @@ def ppu.display.background.relation.latches.fetch_goes_on
     | ppu.display.state.State.Line153CompareZero => ok false
     | ppu.display.state.State.Line153LycGlitch => ok false
     | ppu.display.state.State.FrameEnd => ok false
-  let b1 ←
-    match after with
+  let attributes ←
+    match before with
     | ppu.display.state.State.LcdOn => ok false
     | ppu.display.state.State.FirstLine => ok false
     | ppu.display.state.State.FirstLineOamLock => ok false
@@ -21732,8 +21733,8 @@ def ppu.display.background.relation.latches.fetch_goes_on
     | ppu.display.state.State.Mode3Start => ok false
     | ppu.display.state.State.Mode3 => ok false
     | ppu.display.state.State.Mode3WindowDelay => ok false
-    | ppu.display.state.State.Mode3ObjectWait => ok true
-    | ppu.display.state.State.Mode3ObjectFetch => ok true
+    | ppu.display.state.State.Mode3ObjectWait => ok false
+    | ppu.display.state.State.Mode3ObjectFetch => ok false
     | ppu.display.state.State.Mode3ObjectAttributes => ok true
     | ppu.display.state.State.Mode3ObjectLow => ok false
     | ppu.display.state.State.Mode3ObjectHigh => ok false
@@ -21758,7 +21759,53 @@ def ppu.display.background.relation.latches.fetch_goes_on
     | ppu.display.state.State.Line153CompareZero => ok false
     | ppu.display.state.State.Line153LycGlitch => ok false
     | ppu.display.state.State.FrameEnd => ok false
-  ok ((¬ b) || b1)
+  let same ←
+    match was with
+    | none => ok false
+    | some k => ppu.display.background.relation.latches.is_fetched l k
+  match l.pace.state with
+  | ppu.display.state.State.LcdOn => ok (¬ fetching)
+  | ppu.display.state.State.FirstLine => ok (¬ fetching)
+  | ppu.display.state.State.FirstLineOamLock => ok (¬ fetching)
+  | ppu.display.state.State.FirstLineMode3 => ok (¬ fetching)
+  | ppu.display.state.State.FirstLinePalettesLock => ok (¬ fetching)
+  | ppu.display.state.State.FirstLineVramLock => ok (¬ fetching)
+  | ppu.display.state.State.LineOamWriteLock => ok (¬ fetching)
+  | ppu.display.state.State.LineLy => ok (¬ fetching)
+  | ppu.display.state.State.OamScanStart => ok (¬ fetching)
+  | ppu.display.state.State.OamScanNext => ok (¬ fetching)
+  | ppu.display.state.State.OamScanObject => ok (¬ fetching)
+  | ppu.display.state.State.Mode3PalettesLock => ok (¬ fetching)
+  | ppu.display.state.State.Mode3Start => ok (¬ fetching)
+  | ppu.display.state.State.Mode3 => ok (¬ fetching)
+  | ppu.display.state.State.Mode3WindowDelay => ok (¬ fetching)
+  | ppu.display.state.State.Mode3ObjectWait => ok ((¬ fetching) || same)
+  | ppu.display.state.State.Mode3ObjectFetch => ok ((¬ fetching) || same)
+  | ppu.display.state.State.Mode3ObjectAttributes =>
+    ok (((fetching && same) && (l.pace.wait = 2#i32)) || (attributes && same))
+  | ppu.display.state.State.Mode3ObjectLow => ok (¬ fetching)
+  | ppu.display.state.State.Mode3ObjectHigh => ok (¬ fetching)
+  | ppu.display.state.State.Mode3Pixel => ok (¬ fetching)
+  | ppu.display.state.State.HBlankStart => ok (¬ fetching)
+  | ppu.display.state.State.HBlankHdma => ok (¬ fetching)
+  | ppu.display.state.State.HBlankPalettesUnlock => ok (¬ fetching)
+  | ppu.display.state.State.LineEnd => ok (¬ fetching)
+  | ppu.display.state.State.NextLine => ok (¬ fetching)
+  | ppu.display.state.State.Mode3Abort => ok (¬ fetching)
+  | ppu.display.state.State.LongLineEnd => ok (¬ fetching)
+  | ppu.display.state.State.AbortedLineStart => ok (¬ fetching)
+  | ppu.display.state.State.VBlankLine => ok (¬ fetching)
+  | ppu.display.state.State.VBlankLy => ok (¬ fetching)
+  | ppu.display.state.State.VBlankLyCompare => ok (¬ fetching)
+  | ppu.display.state.State.VBlankLineRest => ok (¬ fetching)
+  | ppu.display.state.State.VBlankLineEnd => ok (¬ fetching)
+  | ppu.display.state.State.Line153 => ok (¬ fetching)
+  | ppu.display.state.State.Line153Ly => ok (¬ fetching)
+  | ppu.display.state.State.Line153LyZero => ok (¬ fetching)
+  | ppu.display.state.State.Line153Compare => ok (¬ fetching)
+  | ppu.display.state.State.Line153CompareZero => ok (¬ fetching)
+  | ppu.display.state.State.Line153LycGlitch => ok (¬ fetching)
+  | ppu.display.state.State.FrameEnd => ok (¬ fetching)
 
 /-- [ceres_core::ppu::display::background::relation::drawn]:
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 264:0-266:1 -/
@@ -23195,7 +23242,7 @@ def ppu.display.background.relation.ceres_dot
   else ok { l with pace := p }
 
 /-- [ceres_core::ppu::display::background::relation::latches::latch_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 209:0-228:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 219:0-238:1 -/
 def ppu.display.background.relation.latches.latch_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -23238,7 +23285,7 @@ def ppu.display.background.relation.ceres_first_dot
   ok l1
 
 /-- [ceres_core::ppu::display::background::relation::latches::latch_first_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 231:0-247:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 241:0-257:1 -/
 def ppu.display.background.relation.latches.latch_first_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)

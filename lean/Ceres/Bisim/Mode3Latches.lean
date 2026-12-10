@@ -39,7 +39,7 @@ def KaniMode3Latches : Prop :=
     ∃ l' net' s' before g', latch_dot l net s mixer reads rising falling = ok (l', net', s') ∧
       ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
       latch_related l' net' s' g' = ok true ∧
-      fetch_goes_on l.pace.state l'.pace.state = ok true
+      ∃ was, fetched_index l = ok was ∧ fetch_goes_on l.pace.state was l' = ok true
 
 /-- What Kani's `netlist_mode3_latches_start` proves: the loop's first dot
 leaves the two related, from the scan's end, where the store holds ceres's

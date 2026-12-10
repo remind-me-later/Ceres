@@ -52,7 +52,7 @@ const fn latch_edge(s: &mut Latching, net: &NetPipeline) {
 }
 
 /// The sprite ceres fetches next.
-const fn fetched_index(l: &Mode3Loop) -> Option<u8> {
+pub(crate) const fn fetched_index(l: &Mode3Loop) -> Option<u8> {
     let count = l.pace.objs.count;
     if (count >= 1) & (count <= MAX_OBJECTS) {
         Some(l.pace.objs.entries[count - 1].index)
@@ -193,16 +193,26 @@ pub(crate) const fn latch_related(
         & s.named
 }
 
-/// Ceres's loop leaves a sprite's fetch only past its attributes: a dot
-/// from its wait or its fetch stays in them or reads the attributes. (Ceres
-/// may latch the sprite early, as it waits: its latch is `read`'s again by
-/// then.)
-pub(crate) const fn fetch_goes_on(before: State, after: State) -> bool {
-    !matches!(before, State::Mode3ObjectWait | State::Mode3ObjectFetch)
-        | matches!(
-            after,
-            State::Mode3ObjectWait | State::Mode3ObjectFetch | State::Mode3ObjectAttributes
-        )
+/// Ceres's loop leaves a sprite's fetch only past its attributes, from a
+/// dot's start in `before`, fetching `was`: from the sprite's wait or its
+/// fetch it stays in them or reads the attributes, the sprite the same, and
+/// it comes to the attributes from those alone, with the two dots of their
+/// read to sleep. (Ceres may latch the sprite early, as it waits: its latch
+/// is `read`'s again once the attributes are read.)
+pub(crate) const fn fetch_goes_on(before: State, was: Option<u8>, l: &Mode3Loop) -> bool {
+    let fetching = matches!(before, State::Mode3ObjectWait | State::Mode3ObjectFetch);
+    let attributes = matches!(before, State::Mode3ObjectAttributes);
+    let same = match was {
+        Some(k) => is_fetched(l, k),
+        None => false,
+    };
+    match l.pace.state {
+        State::Mode3ObjectWait | State::Mode3ObjectFetch => !fetching | same,
+        State::Mode3ObjectAttributes => {
+            (fetching & same & (l.pace.wait == 2)) | (attributes & same)
+        }
+        _ => !fetching,
+    }
 }
 
 /// `step_agrees`'s dot with the latches followed.
