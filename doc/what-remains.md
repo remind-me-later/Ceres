@@ -82,8 +82,10 @@ the DMA in the scan (`KDma`).
     both next read OAM. In HBlank and VBlank, the read's dot
     (`latch_rest_read`) is not yet composed with ceres's read, which latches
     at its M-cycle's start;
-  - dots beside a DMA, where the line's netlist is not yet fed the DMA's
-    source byte;
+  - dots beside a DMA in mode 3 and the scan. HBlank's and VBlank's are done
+    with the CPU off OAM's page (`latch_rest_dma`, `Sketch/DmgLatchDma.lean`),
+    as is the second latches catching up with the first
+    (`latch_rest_level`);
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
     switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.

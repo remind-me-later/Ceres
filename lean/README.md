@@ -566,6 +566,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   does not run. It does not cover the LCD turned off part way through the
   scan, or in mode 3. Nothing above uses it yet (`doc/what-remains.md`).
 
+- `Sketch/DmgLatchDma.lean`: what the scan beside an OAM DMA needs of the
+  latches it starts from (`LatchedEq`: both stages of each side's, equal to
+  ceres's). `latch_rest_level`: an HBlank or VBlank dot with the CPU off
+  OAM's page at its second edge brings the netlist's second latches level.
+  `latch_rest_dma`: with the CPU off OAM's page, those dots beside a DMA
+  keep the latches as they are on both sides.
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

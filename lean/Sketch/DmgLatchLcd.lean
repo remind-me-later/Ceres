@@ -649,11 +649,11 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
         refine net_first_dot (P0 := P) (P1 := P) (P2 := Q) kEdge hfn h165 hdl ?_ ?_
           ⟨he.1, ho.1⟩
         · intro net odd eb ob rd p ix h r hline' hsc hf _ hP
-          obtain ⟨pc, a, b, -⟩ := line_latches_rest hline' hsc hf (Or.inl hq'.1)
+          obtain ⟨pc, a, b, -⟩ := line_latches_rest hline' hsc hf (Or.inl hq'.1) (Or.inl rfl)
           cases pc <;> simp [settle_out] at a b <;> rw [← a, ← b] <;> exact hP
         · intro net odd eb ob rd p ix h r hline' hsc hf hfh hP
-          obtain ⟨pc, a, b, hpc⟩ := line_latches_rest hline' hsc hf (Or.inl hq'.2.1)
-          obtain rfl := hpc hq'.2.1 hfh
+          obtain ⟨pc, a, b, hpc⟩ := line_latches_rest hline' hsc hf (Or.inl hq'.2.1) (Or.inl rfl)
+          obtain rfl := hpc.1 rfl hq'.2.1 hfh
           simp [settle_out] at a b
           rw [← a, ← b]
           exact ⟨⟨hP.1, hP.1⟩, hP.2, hP.2⟩

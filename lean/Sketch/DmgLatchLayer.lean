@@ -357,13 +357,15 @@ theorem rest_fetch_read {p : NetPipeline}
   exact ⟨hm, by simp [fetch_read, hm, lift]⟩
 
 /-- A latches' step with nothing read: the first latches keep their byte, the
-second take it or keep theirs. -/
-theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr bus oam r}
-    (he : line_latches net odd eb ob rd p ix h addr false bus oam = ok r)
+second take it or keep theirs. Beside a DMA's run, no CPU read of OAM just
+before. -/
+theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr run bus oam r}
+    (he : line_latches net odd eb ob rd p ix h addr run bus oam = ok r)
     (hs : net.scan.scanning = false) (hf : fetch_read p = ok false)
-    (hc : Closed addr bus) :
+    (hc : Closed addr bus) (hrd : run = false ∨ rd = false) :
     ∃ pc, settle_out eb none pc = ok r.2.1.latches ∧ settle_out ob none pc = ok r.2.2 ∧
-      (OffOam addr → ppu.display.objects.relation.fetch_hold p = ok false → pc = true) := by
+      (run = false → OffOam addr → ppu.display.objects.relation.fetch_hold p = ok false →
+        pc = true) ∧ (OffOam addr → r.1 = false) := by
   obtain ⟨i, hi, -⟩ := ceres_core.scan.spec_ok_exists
     (UScalar.ShiftRight_IScalar_spec addr (8#i32) (by scalar_tac) (by scalar_tac))
   unfold line_latches at he
@@ -374,19 +376,24 @@ theorem line_latches_rest {net : NetSide} {odd eb ob rd p ix h addr bus oam r}
       simp [hne]
     · simp [h]
     · simp [h]
-  simp only [hs, Bool.false_eq_true, ↓reduceIte, hf, bind_ok, hon, Bool.false_and,
-    Bool.false_or, Bool.and_false] at he
+  have hglitch : ∀ b b' : Bool, (rd && b && run && b') = false := by
+    intro b b'
+    rcases hrd with h | h <;> simp [h]
+  have hoff : OffOam addr → decide (i = 254#u16) = false := by
+    rintro ⟨k, hk, hne⟩
+    obtain rfl : k = i := Result.ok_injective (hk.symm.trans hi)
+    simp [hne]
+  simp only [hs, Bool.false_eq_true, ↓reduceIte, hf, bind_ok, hon, hglitch,
+    Bool.or_false] at he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
-  obtain ⟨b2, -, he⟩ := bind_eq_ok he
-  obtain ⟨b3, hb3, he⟩ := bind_eq_ok he
+  obtain ⟨phi, -, he⟩ := bind_eq_ok he
+  obtain ⟨hold, hhold, he⟩ := bind_eq_ok he
   obtain ⟨nol, h1, he⟩ := bind_eq_ok he
   obtain ⟨o1, h2, he⟩ := bind_eq_ok he
   cases Result.ok_injective he
-  refine ⟨_, h1, h2, fun hoff hh => ?_⟩
-  obtain ⟨k, hk, hne⟩ := hoff
-  obtain rfl : k = i := Result.ok_injective (hk.symm.trans hi)
-  obtain rfl := Result.ok_injective (hb3.symm.trans hh)
-  simp [hne]
+  refine ⟨_, h1, h2, fun hrun ho hh => ?_, fun ho => by simp [hoff ho]⟩
+  obtain rfl := Result.ok_injective (hhold.symm.trans hh)
+  simp [hoff ho, hrun]
 
 /-- The netlist's OAM word `w` is ceres's: its two bytes. -/
 theorem word_byte_copy {p : ppu.Ppu} {n : NetLine} (hc : OamCopy p n) {w : U8} (hw : w.val < 80)
@@ -495,25 +502,28 @@ theorem holds_settle {l l' : ceres_netlist.oam.NetOamLatches} {b pc hold}
   · exact ⟨hh.1, fun _ => hh.1⟩
 
 /-- A dot with the scan ended and the pipeline at rest: what each edge's
-settle does to OAM's latches, with the sprite fetch off, the dot does. -/
+settle does to OAM's latches, with the sprite fetch off, the dot does, the
+CPU's read of OAM carried from edge to edge. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 theorem net_rest_dot (kE : ceres_core.rest.KaniScanEnded)
     (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
-    {n n' : NetLine} {i : LineIn} {o : Bool}
-    {P0 P1 P2 : ceres_netlist.oam.NetOamLatches → ceres_netlist.oam.NetOamLatches → Prop}
+    {n n' : NetLine} {i : LineIn} {o r : Bool}
+    {P0 P1 P2 : ceres_netlist.oam.NetOamLatches → ceres_netlist.oam.NetOamLatches → Bool → Prop}
     (hse : scan_ended n.side.scan = ok true) (hodd : n.h.val % 2 = 1)
     (hlo : ceres_core.rest.EndedAt n.line n.h) (hhi : n.h.val ≤ 903)
     (hp : ceres_core.rest.HRest n.pipe)
-    (hd : lineDotDL n i false = ok (o, n'))
-    (h1e : ∀ {net odd eb ob rd p ix h r},
-      line_latches net odd eb ob rd p ix h i.2.1.1.addr false i.1.1 (arraysOf n) = ok r →
-      net.scan.scanning = false → p.mode3 = false → fetch_read p = ok false → P0 eb ob → P1 r.2.1.latches r.2.2)
-    (h2e : ∀ {net odd eb ob rd p ix h r},
-      line_latches net odd eb ob rd p ix h i.2.1.2.addr false i.1.2 (arraysOf n) = ok r →
-      net.scan.scanning = false → p.mode3 = false → fetch_read p = ok false → P1 eb ob → P2 r.2.1.latches r.2.2)
-    (h0 : P0 n.side.latches n.odd) :
-    P2 n'.side.latches n'.odd ∧ n'.pipe.mode3 = false := by
+    (hd : lineDotDL n i r = ok (o, n'))
+    (h1e : ∀ {net odd eb ob p ix h res},
+      line_latches net odd eb ob n.reading p ix h i.2.1.1.addr r i.1.1 (arraysOf n) = ok res →
+      net.scan.scanning = false → p.mode3 = false → fetch_read p = ok false →
+      P0 eb ob n.reading → P1 res.2.1.latches res.2.2 res.1)
+    (h2e : ∀ {net odd eb ob rd p ix h res},
+      line_latches net odd eb ob rd p ix h i.2.1.2.addr r i.1.2 (arraysOf n) = ok res →
+      net.scan.scanning = false → p.mode3 = false → fetch_read p = ok false →
+      P1 eb ob rd → P2 res.2.1.latches res.2.2 res.1)
+    (h0 : P0 n.side.latches n.odd n.reading) :
+    P2 n'.side.latches n'.odd n'.reading ∧ n'.pipe.mode3 = false := by
   unfold lineDotDL at hd
   obtain ⟨n1, h1, hd⟩ := bind_eq_ok hd
   obtain ⟨e1, hE1, hd⟩ := bind_eq_ok hd
@@ -568,7 +578,7 @@ theorem net_rest_dot (kE : ceres_core.rest.KaniScanEnded)
     simp only [decide_eq_true_eq] at h
     simp at h
     tauto
-  have res : P2 q2.2.1.latches q2.2.2 :=
+  have res : P2 q2.2.1.latches q2.2.2 q2.1 :=
     h2e hq2 (off _ hs2) (rest_fetch_read r2').1 (rest_fetch_read r2').2
       (h1e hq1 (off _ hs1) (rest_fetch_read r1').1
         (by rw [fetch_read_xs]; exact (rest_fetch_read r1').2) h0)
@@ -591,14 +601,15 @@ theorem net_rest_latches (kE : ceres_core.rest.KaniScanEnded)
     (ho : ceres_core.mode3.Holds n.odd x hold) :
     (ceres_core.mode3.Holds n'.side.latches y hold ∧ ceres_core.mode3.Holds n'.odd x hold) ∧
       n'.pipe.mode3 = false := by
-  let P := fun e o => ceres_core.mode3.Holds e y hold ∧ ceres_core.mode3.Holds o x hold
+  let P := fun e o (_ : Bool) =>
+    ceres_core.mode3.Holds e y hold ∧ ceres_core.mode3.Holds o x hold
   refine net_rest_dot (P0 := P) (P1 := P) (P2 := P) kE kEnd kH hse hodd hlo hhi hp hd ?_ ?_
     ⟨he, ho⟩
-  · intro net odd eb ob rd p ix h r hq hs _ hf hP
-    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc1
+  · intro net odd eb ob p ix h res hq hs _ hf hP
+    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc1 (Or.inl rfl)
     exact ⟨holds_settle a hP.1, holds_settle b hP.2⟩
-  · intro net odd eb ob rd p ix h r hq hs _ hf hP
-    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc2
+  · intro net odd eb ob rd p ix h res hq hs _ hf hP
+    obtain ⟨_, a, b, -⟩ := line_latches_rest hq hs hf hc2 (Or.inl rfl)
     exact ⟨holds_settle a hP.1, holds_settle b hP.2⟩
 
 /-- HBlank's and VBlank's dots: the netlist's pipeline rests, and ceres's
@@ -692,10 +703,11 @@ theorem latch_rest_read (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     LatchedH n' c' ∧ n'.pipe.mode3 = false := by
   obtain ⟨hse, hlo', hhi'⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
   obtain ⟨hodd, hp, p', ints', -, hc', ey, ex⟩ := rest_facts kHB kV hk hr hcf
-  let P := fun e o => ceres_core.mode3.Holds e y true ∧ ceres_core.mode3.Holds o x true
-  have net := net_rest_dot (P0 := fun _ _ => True) (P1 := fun _ _ => True) (P2 := P) kE kEnd kH
+  let P := fun e o (_ : Bool) =>
+    ceres_core.mode3.Holds e y true ∧ ceres_core.mode3.Holds o x true
+  have net := net_rest_dot (P0 := fun _ _ _ => True) (P1 := fun _ _ _ => True) (P2 := P) kE kEnd kH
     hse hodd hlo' hhi' hp hd (fun _ _ _ _ _ => trivial) (by
-      intro net odd eb ob rd p ix h r hq hs hm hf _
+      intro net odd eb ob rd p ix h res hq hs hm hf _
       refine line_latches_read hq hs hf hm hlo hhi hrd hclk ?_
       intro w hw
       exact word_byte_copy hcopy (by omega) (by rw [hw]; exact hy) (by rw [hw]; exact hx))

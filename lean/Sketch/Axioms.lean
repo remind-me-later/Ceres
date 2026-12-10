@@ -17,6 +17,7 @@ import Sketch.DmgCpu
 import Sketch.DmgOamRead
 import Sketch.DmgLatchLayer
 import Sketch.DmgLatchLcd
+import Sketch.DmgLatchDma
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -555,3 +556,15 @@ info: 'ceres_core.sketch.dmg.line.latch_lcd' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.latch_lcd
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_rest_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_rest_level
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_rest_dma' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_rest_dma
