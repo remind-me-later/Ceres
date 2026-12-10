@@ -1,0 +1,15 @@
+# harness: netlist_scan_tail
+# OAM's latches are held through the scan's tail.
+--- a/ceres-core/src/ppu/display/objects/relation.rs
++++ b/ceres-core/src/ppu/display/objects/relation.rs
+@@ -131,7 +131,9 @@
+         fetch_read: false,
+         fetch_hold: false,
+     };
+-    net.latches.settle(inputs, y);
++    if h < 154 {
++        net.latches.settle(inputs, y);
++    }
+     if let Some(slot) = net
+         .scan
+         .save(wosu(h), net.latches.second, line.ly, line.tall)

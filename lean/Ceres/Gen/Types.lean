@@ -1818,7 +1818,7 @@ structure ppu.display.objects.relation.LeadYs where
   y2 : Std.U8
 
 /-- [ceres_core::ppu::display::objects::relation::OamBus]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1034:0-1039:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1037:0-1042:1 -/
 structure ppu.display.objects.relation.OamBus where
   rd : Bool
   clk_t4 : Bool
@@ -1826,7 +1826,7 @@ structure ppu.display.objects.relation.OamBus where
   source : Option Std.U8
 
 /-- [ceres_core::ppu::display::objects::relation::OamArrays]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1043:0-1048:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1046:0-1051:1 -/
 structure ppu.display.objects.relation.OamArrays where
   y : Array Std.U8 40#usize
   x : Array Std.U8 40#usize

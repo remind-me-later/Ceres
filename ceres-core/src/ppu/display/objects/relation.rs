@@ -643,6 +643,9 @@ pub(crate) const fn tail_agrees(net: NetSide, ceres: &CeresSide, line: Line) -> 
         & !scan.anel
         & !scan.ceno
         & (scan.count <= SLOTS)
+        // OAM's even latches hold sprite 39's Y, as ceres's do.
+        & (net.latches.first == y39)
+        & (net.latches.second == y39)
         & slots_are(&net, ceres, ceres.found)
 }
 
