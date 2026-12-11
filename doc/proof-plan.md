@@ -42,24 +42,65 @@ The same check belongs to the other fixed inputs: the joypad's and serial
 port's interrupt rises are zero (`decodeN`, `decodeC`), which part 5
 replaces.
 
-### 1b. Measure how far real programs get
+### 1b. How far real programs get (measured)
 
 `Agree` says nothing past the first known difference of a run, so a rare
 case early in every program costs more than a common one late in a few.
-Nothing measures this today.
 
-A test that runs ceres over the test ROMs and some commercial-style ROMs and
-reports, for each, the first M-cycle some `K` would excuse, by name. The
-conditions are re-stated in Rust, so it is a measurement, not a proof. Its
-table sets the order inside parts 2, 3 and 6.
+A temporary probe in ceres's CPU bus recorded the first frame each case was
+met, over the 1,085 `.gb` ROMs of `external/test-roms`, 300 frames each, as
+a DMG-CPU B from the state after the boot ROM (2026-12-11, not committed):
 
-### 1c. The starting states
+| Case | ROMs | |
+|---|---|---|
+| a write of LCDC's bits 0 to 6 | 481 | 44% |
+| a write of a palette | 344 | 32% |
+| a write of a PPU register in mode 3 | 164 | 15% |
+| an illegal opcode | 118 | 11% |
+| a write of SCY, WX or WY | 63, 56, 43 | 4 to 6% |
+| STOP | 27 | 2% |
+| the CPU on OAM in the scan | 19 | 2% |
+| the CPU on OAM on line 0 | 13 | 1% |
+| the other cases of the DMA, the LCD turned off in mode 3, FEA0 | 8 or fewer | |
 
-No theorem exhibits two related states, so nothing yet shows the premises
-`RCpu`, `RS`, the blocks' relations and `SideRelated` hold together
-anywhere. `rm_off` gives the line's. Do the others for the power-on state
-and state `dmg_agrees_boot`: `Agree` from those two states. It finds
-relations that are too strong early, and it is cheap.
+290 ROMs (27%) meet none of these; with the register writes taken, 909
+(84%) would meet none. So part 2 comes first by far.
+
+What this does not say:
+
+- These are test ROMs, which seek out edge cases, not games. Many of the
+  illegal opcodes are likely a suite's breakpoint.
+- The probe does not see mode 3's own guards (the window, the lead-in), the
+  CPU's cases at interrupt entry and HALT, or the latches' (`ScanTailCpu`).
+- From power-on every run meets `KReg` in the boot ROM, which writes BGP and
+  LCDC.
+- The APU's registers (written by 12%) and the joypad and serial port (18%)
+  are hypotheses of the theorem, not known differences.
+
+### 1c. The starting states (checked in Rust, not stated in Lean)
+
+No theorem exhibits two related states, so nothing in Lean shows the premises
+`RCpu`, `RS`, the blocks' relations and `SideRelated` hold together anywhere.
+
+A temporary test ran `NetChip` from power-on and asked each block's relation
+about a new ceres DMG (2026-12-11, not committed). They meet at one instant:
+the end of D in the M-cycle whose H is the CPU's first access. There the line
+timing, IF and the bus side are related as they are. Three things are not:
+
+| Block | Why | What to do |
+|---|---|---|
+| timer | `NetTimer::POWER_ON` has `enable_race_counts` set | start with it clear, as `related` asks (fact `timer-enable-race`) |
+| OAM DMA | FF46 is 00 on the netlist, FF in ceres | related with the netlist's set to FF; record with `power-on-state` |
+| PPU | ceres's `PpuCore::cgb_mode` is CGB until the first T-cycle sets it, so `off_at` fails | set it in `Ppu::new` |
+
+Not checked: the CPU core, OAM's and VRAM's contents, and the line's
+`OffN`.
+
+To do, with the next change of ceres-core (which makes every Kani verdict
+stale anyway): the `Ppu::new` fix, the test committed, and the netlist's
+start (those two fields set) as a definition. `dmg_agrees_boot` then takes
+the relations at those states as premises until ceres's constructors are
+translated.
 
 ## 2. PPU registers into the line
 
@@ -74,10 +115,11 @@ The pattern OAM's writes followed:
    with the new value (as `oam_write::write_keeps`).
 5. The dot each write lands in, measured (`mapping-lcdc-write` exists).
 
-By phase, easiest first: LCD off and VBlank, HBlank, scan, mode 3. Most
-programs write these registers in the first two. In mode 3 each register is
-its own timing question; keep `K` there and take them one at a time, as SCX
-was.
+Start with the palettes and SCY: nothing compared depends on them, so each
+needs only a claim that the write keeps the line's relations, in every phase
+at once. Then LCDC, WY and WX, which change timing, by phase, easiest first:
+LCD off and VBlank, HBlank, scan, mode 3. In mode 3 each register is its own
+timing question; keep `K` there and take them one at a time, as SCX was.
 
 ## 3. VRAM into the line, and the memory block gone
 
