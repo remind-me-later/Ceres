@@ -20,6 +20,7 @@ import Sketch.DmgScanPin
 import Sketch.DmgScanLcd
 import Sketch.DmgMcycle
 import Sketch.DmgOamRead
+import Sketch.DmgVram
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
 import Sketch.DmgCpu
