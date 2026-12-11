@@ -3,14 +3,15 @@
 # harness: netlist_sm83_interrupt_entry
 --- a/ceres-core/src/sm83/mod.rs
 +++ b/ceres-core/src/sm83/mod.rs
-@@ -344,17 +344,13 @@
-         let old_enable = (self.sp == io_addr(IE)).then(|| bus.read_ie() & INT_MASK);
+@@ -401,6 +401,7 @@
+         let old_enable = bus.read_ie() & INT_MASK;
  
          bus.write(self.sp, lo);
 +        bus.defer(2);
  
-         let flags = old_flags.unwrap_or_else(|| bus.read_if() & INT_MASK);
-         let enable = old_enable.unwrap_or_else(|| bus.read_ie() & INT_MASK);
+         let flags = if over_flags {
+             old_flags
+@@ -415,11 +416,6 @@
  
          let queue = enable & flags;
  
@@ -20,5 +21,5 @@
 -        bus.defer(2);
 -
          if queue != 0 {
-             let bit = (queue.trailing_zeros() & 7) as u8;
+             let bit = lowest_bit(queue);
              bus.ack_interrupt(1 << bit);
