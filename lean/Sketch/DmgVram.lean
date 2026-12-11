@@ -53,4 +53,42 @@ theorem vram_lock {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
   cases hs : p.pace.state <;> rw [hs] at hv <;> simp only [Result.ok.injEq, Prod.mk.injEq] at hv <;>
     simp [vramFree, vramHeld, ← hv.1, ← hv.2]
 
+
+/-! ### Render's mode 3 latch as the netlist's dot's edges end -/
+
+/-- Whether render's mode 3 latch (XYMU) is high after each of the line's dot's
+two edges, as `lineDot` runs them (`lineFrees`' edges, without the scan). -/
+def lineMode3 (n : NetLine) (i : LineIn) : Result (Bool × Bool) := do
+  let n1 ← ppu.display.objects.relation.net_edge n.side n.h n.line (ysOf n).1
+  let e1 ← ceres_core.rest.outInputs n1.scan n.h i.2.1.1
+  let p1 ← ceres_netlist.render_edge.NetPipeline.edge n.pipe e1
+  let x1 ← ppu.display.objects.relation.x_of n.oamX n1.scan.index
+  let r1 ← ppu.display.objects.relation.store_edge p1.xs n.odd n1 n.h n.line x1
+  let a ← n.h + 1#i32
+  let n2 ← ppu.display.objects.relation.net_edge n1 a n.line (ysOf n).2
+  let e2 ← ceres_core.rest.outInputs n2.scan a i.2.1.2
+  let p2 ← ceres_netlist.render_edge.NetPipeline.edge { p1 with xs := r1.1 } e2
+  ok (p1.mode3, p2.mode3)
+
+/-- Where OAM is free as an edge ends, mode 3's latch is low. -/
+theorem lineMode3_of_frees {n : NetLine} {i : LineIn} {f1 f2 : Bool}
+    (h : lineFrees n i = ok (f1, f2)) :
+    ∃ m1 m2, lineMode3 n i = ok (m1, m2) ∧ (f1 = true → m1 = false) ∧ (f2 = true → m2 = false) := by
+  unfold lineFrees at h
+  unfold lineMode3
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  refine ⟨p1.mode3, p2.mode3, ?_, ?_, ?_⟩
+  · simp only [hn1, he1, hp1, hx1, hr1, ha, hn2, he2, hp2, bind_ok]
+  · intro hf; exact (by simpa [oamFree] using hf : _ ∧ _).2
+  · intro hf; exact (by simpa [oamFree] using hf : _ ∧ _).2
+
 end ceres_core.sketch.dmg.line
