@@ -247,7 +247,30 @@ As `memory-block.md` steps 3 and 4:
    assumption nothing uses) and lands with the first Lean theorem that
    `@assumes` it, the VRAM read on the line (`DmgOamRead.lean`'s template:
    `netRead`/`cerRead`, `RMcR`, `mr_steps`, `readOf`).
-2. The glue's `Kept` gains one VRAM byte at a symbolic address.
+2. **Done in Rust (d132f898), run in Kani:** `glue::oam_locks_at` holds
+   VRAM's two locks too (`vram_locks_of`, checked at every unit by
+   `oam_locks_follow_the_state`, which fails if the table is a unit off), and
+   `off_at` says the LCD timing is off and no object fetch runs
+   (`lcd_off` clears it): 2.3's Rust change. `Kept` does **not** gain a VRAM
+   byte: a harness's memories are at power-on (`glue-memories-through-hooks`),
+   so a Kani claim of a VRAM byte would say nothing; "a dot writes no VRAM"
+   goes in as a typed assumption instead, as the OAM's was (the writers are
+   `write_vram`, `write_hdma` and `write_vbk` only, none run by
+   `run_display`), with a unit test that runs a frame over random VRAM.
+   `read_vram` and `write_vram` are translated.
+   The Lean route, in order (each a commit):
+   - 3a. `NetLine` gets VRAM (`vram`, 8192 bytes) and `VramCopy p n`, as
+     `OamCopy`; a `VramKept` frame property for ceres's dots (the assumption).
+   - 3b. The locks: `vram_read_lock`/`vram_write_lock` by state, as
+     `read_lock`/`write_lock`, and the netlist's level of mode 3 at the
+     M-cycle's edges (`lineMode3Off`, as `lineFrees` without the scan).
+   - 3c. The read: `netVramRead`/`cerVramRead`, `RMcR`-like, per phase as
+     `read_agrees` (the scan's lock at sprite 38 against mode 3's rise is the
+     delicate part: no read falls between, by `h mod 8`), `mapping-vram-access`
+     lands here.
+   - 3d. The write, the same with E, F, G.
+   - 3e. `lineReadOf`/`OamWr` widened to VRAM's page; `hMem`'s VRAM part goes.
+   - 3f. The DMA from VRAM reads the line's.
 3. CPU reads and writes under the locks, then the DMA from VRAM (mode 3's
    stays a `K`: `dma-from-vram-fetch-address`).
 4. The DMA's source byte from the bus side or the line, the CPU's OAM write
