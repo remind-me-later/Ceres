@@ -44,7 +44,14 @@ and `hMem`, `hMemRead`, `hLine` go with it.
 
 ## 2. Gaps between the parts
 
-The closing section of `lean/Sketch/DmgBlocks.lean` lists them:
+The order and design of the work is in `proof-plan.md`.
+
+- **PPU register writes are dropped.** A write to LCDC's bits 0 to 6, SCY,
+  WY, WX or a palette reaches no block on either side, and no `K` excuses
+  it: the two sides agree, but the composed machine is not the DMG for such
+  a program (`proof-plan.md`, 1a).
+
+The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
 
 - **The line timing is held twice on each side.** The M-cycle blocks hold
   it (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h`
