@@ -339,6 +339,8 @@ structure NetLine where
   FExx with its read strobe high after the edge before (`line_latches`). -/
   index : U8
   reading : Bool
+  /-- The registers the CPU writes and no edge does, which render holds. -/
+  regs : ppu.display.glue.CpuRegisters
 
 /-- The Ys OAM gives the line's dot from `n.h`: its two edges', the line's
 own. -/

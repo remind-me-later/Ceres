@@ -112,7 +112,7 @@ theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
       model_dot p1 c h = ok c' ∧ ghost_dot p1 c gx h = ok gx' ∧ h + 2#i32 = ok h2 ∧
       ppuDot p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
       line_of p1 = line_of p ∧ line_of p' = line_of p ∧
-      oam_byte p1 n = oam_byte p n ∧ oam_byte p' n = oam_byte p n ∧
+      ByteKept p p1 n ∧ ByteKept p p' n ∧
       (ghost_at p c gx = ok true → ghost_at p' c' gx' = ok true) := by
   obtain ⟨_, h1⟩ := k.1 p c h ints n (seenDma p) gx hs
   unbind h1 [scan_start_agrees, seen_dma_eq, put_dma_eq, putDma_seen]
@@ -135,7 +135,7 @@ theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
   have e2 := keeps_of hwas2 hk2
   have e3 := keeps_of hwas3 hk3
   refine ⟨p1, i1, c1, hh, p5, i4, gx1, hu1, hc1, hgx1, hhh, ?_, hb3, e1.1,
-    e3.1.trans (e2.1.trans e1.1), e1.2, e3.2.trans (e2.2.trans e1.2), ?_⟩
+    e3.1.trans (e2.1.trans e1.1), e1.2, (e1.2.trans e2.2).trans e3.2, ?_⟩
   · have hr2' : r2 = false := by simpa using hr2
     unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, hue1, hu2, hr2', hue2]
@@ -348,7 +348,7 @@ theorem tail_dot_at (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
       ppuDot p ints = ok (p', ints') ∧
       ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) ∧
-      line_of p' = line_of p ∧ oam_byte p' n = oam_byte p n ∧
+      line_of p' = line_of p ∧ ByteKept p p' n ∧
       (ghost_at p c gx = ok true → ghost_at p' c' gx' = ok true) := by
   obtain ⟨_, _, _, ht⟩ := k p c h ints n (seenDma p) gx hs
   have hio : in_oam (seenDma p) = ok true := frame_in_oam (tail_from_frame hs)
@@ -459,7 +459,7 @@ theorem scan_dot_at_dma (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I3
       ppuDot (putDma p d) ints = ok (p', ints') ∧ seenDma p1 = d ∧ seenDma p' = d ∧
       scan_at (putDma p' (seenDma p)) c' h2 = ok true ∧
       line_of (putDma p' (seenDma p)) = line_of p ∧
-      oam_byte (putDma p' (seenDma p)) n = oam_byte p n ∧
+      ByteKept p (putDma p' (seenDma p)) n ∧
       (ghost_at p c gx = ok true → ghost_at (putDma p' (seenDma p)) c' gx' = ok true) := by
   obtain ⟨_, h1⟩ := k.1 p c h ints n d gx hs
   unbind h1 [scan_start_agrees, seen_dma_eq, put_dma_eq, putDma_seen]
@@ -483,7 +483,7 @@ theorem scan_dot_at_dma (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I3
   have e3 := keeps_of hwas3 hk3
   have hd' := same_dma_eq hl3
   refine ⟨p1, i1, c1, hh, p5, i4, gx1, hu1, hc1, hgx1, hhh, ?_, hsd, hd', hb3,
-    e3.1.trans (e2.1.trans e1.1), e3.2.trans (e2.2.trans e1.2), ?_⟩
+    e3.1.trans (e2.1.trans e1.1), (e1.2.trans e2.2).trans e3.2, ?_⟩
   · have hr2' : r2 = false := by simpa using hr2
     unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, hue1, hu2, hr2', hue2]
@@ -511,7 +511,7 @@ theorem tail_dot_at_dma (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I3
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧
           tail_at (putDma p' (seenDma p)) c' h2 = ok true)) ∧
       line_of (putDma p' (seenDma p)) = line_of p ∧
-      oam_byte (putDma p' (seenDma p)) n = oam_byte p n ∧
+      ByteKept p (putDma p' (seenDma p)) n ∧
       (ghost_at p c gx = ok true → ghost_at (putDma p' (seenDma p)) c' gx' = ok true) := by
   obtain ⟨_, _, _, ht⟩ := k p c h ints n d gx hs
   unbind ht [tail_agrees, seen_dma_eq, put_dma_eq, putDma_seen, hio, ite_true]

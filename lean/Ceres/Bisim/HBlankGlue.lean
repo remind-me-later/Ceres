@@ -58,7 +58,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      oam_byte p' n = oam_byte p n ∧
+      ByteKept p p' n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
@@ -107,7 +107,8 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
   obtain ⟨⟨⟨rfl, ⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := hk
   have hlat := latches_are_eq hlts hbl
   refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, _, rfl, ?_, ?_, hlat,
-    (keeps_eq hb2).2.trans (kept_of_eq hwas).2.symm, ?_⟩
+    ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
+      (keeps_eq hb2).2.2.trans (kept_of_eq hwas).2.2.symm⟩, ?_⟩
   · cases lead
     · simp only [Bool.false_eq_true, ↓reduceIte] at ho1
       exact Or.inr ⟨fun he => by simpa using hl.2 he, ho1⟩
@@ -141,7 +142,7 @@ theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      oam_byte p' n = oam_byte p n ∧
+      ByteKept p p' n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by

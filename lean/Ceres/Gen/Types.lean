@@ -1040,7 +1040,7 @@ structure interrupts.Interrupts where
   ifr : Std.U8
 
 /-- [ceres_core::Model]
-    Source: 'ceres-core/src/lib.rs', lines 506:0-520:1
+    Source: 'ceres-core/src/lib.rs', lines 508:0-522:1
     Visibility: public -/
 @[discriminant isize]
 inductive Model where
@@ -1058,7 +1058,7 @@ inductive Model where
 | Agb : Model
 
 /-- [ceres_core::CgbMode]
-    Source: 'ceres-core/src/lib.rs', lines 535:0-540:1
+    Source: 'ceres-core/src/lib.rs', lines 537:0-542:1
     Visibility: public -/
 @[discriminant isize]
 inductive CgbMode where
@@ -1788,14 +1788,27 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 96:21-96:76 -/
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
+/-- [ceres_core::ppu::display::glue::CpuRegisters]
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 141:0-150:1 -/
+structure ppu.display.glue.CpuRegisters where
+  lcdc : Std.U8
+  scy : Std.U8
+  scx : Std.U8
+  wy : Std.U8
+  wx : Std.U8
+  bgp : Std.U8
+  obp0 : Std.U8
+  obp1 : Std.U8
+
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 142:0-145:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 182:0-186:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
+  registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 379:0-384:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 423:0-428:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

@@ -82,7 +82,7 @@ def OamXs (p : ppu.Ppu) (xs : Std.Array U8 40#usize) : Prop :=
   ∀ k : Nat, k < 40 → oam_byte p ⟨BitVec.ofNat 8 (4 * k + 1)⟩ = ok xs.val[k]!
 
 theorem OamXs.kept {p p' : ppu.Ppu} {xs} (h : OamXs p xs) (hk : OamKept p p') : OamXs p' xs :=
-  fun k hk' => (hk _).trans (h k hk')
+  fun k hk' => (hk _).1.trans (h k hk')
 
 /-- OAM's Ys as the netlist's line holds them: each sprite's byte 0. -/
 def OamYs (p : ppu.Ppu) (ys : Std.Array U8 40#usize) : Prop :=
@@ -93,7 +93,7 @@ def OamXY (p : ppu.Ppu) (xs ys : Std.Array U8 40#usize) : Prop := OamXs p xs ∧
 
 theorem OamXY.kept {p p' : ppu.Ppu} {xs ys} (h : OamXY p xs ys) (hk : OamKept p p') :
     OamXY p' xs ys :=
-  ⟨h.1.kept hk, fun k hk' => (hk _).trans (h.2 k hk')⟩
+  ⟨h.1.kept hk, fun k hk' => (hk _).1.trans (h.2 k hk')⟩
 
 /-- OAM's tiles and attributes as the netlist's line holds them: each
 sprite's bytes 2 and 3. -/
@@ -103,16 +103,18 @@ def OamTA (p : ppu.Ppu) (ts ats : Std.Array U8 40#usize) : Prop :=
 
 /-- The whole of OAM as the netlist's line holds it. -/
 def OamCopy (p : ppu.Ppu) (n : NetLine) : Prop :=
-  OamXY p n.oamX n.oamY ∧ OamTA p n.oamT n.oamA
+  OamXY p n.oamX n.oamY ∧ OamTA p n.oamT n.oamA ∧
+    ppu.display.glue.cpu_registers_of p = ok n.regs
 
 theorem OamCopy.kept {p p' : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (hk : OamKept p p') :
     OamCopy p' n :=
-  ⟨h.1.kept hk, fun k hk' => ⟨(hk _).trans (h.2 k hk').1, (hk _).trans (h.2 k hk').2⟩⟩
+  ⟨h.1.kept hk, fun k hk' => ⟨(hk _).1.trans (h.2.1 k hk').1, (hk _).1.trans (h.2.1 k hk').2⟩,
+    (hk 0#u8).2.trans h.2.2⟩
 
 /-- Lines that hold the same copy of OAM. -/
 theorem OamCopy.of_eq {p : ppu.Ppu} {n m : NetLine} (h : OamCopy p n) (hx : m.oamX = n.oamX)
-    (hy : m.oamY = n.oamY) (ht : m.oamT = n.oamT) (ha : m.oamA = n.oamA) : OamCopy p m := by
-  unfold OamCopy; rw [hx, hy, ht, ha]; exact h
+    (hy : m.oamY = n.oamY) (ht : m.oamT = n.oamT) (ha : (m.oamA = n.oamA ∧ m.regs = n.regs)) : OamCopy p m := by
+  unfold OamCopy; rw [hx, hy, ht, ha.1, ha.2]; exact h
 
 /-- The store's check of its slots, a slot at a time. -/
 theorem store_at_loop_step (net : NetSide) xs oamX h ok1 i :
@@ -824,7 +826,7 @@ theorem ghost_step (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m 
     obtain rfl := Result.ok_injective hd
     obtain rfl := model_dot_no_read hr' hrd hmd
     intro k hk h40
-    rw [hok]
+    rw [(hok _).1]
     exact hgo k hk h40
   · obtain ⟨y, x, L, q', hy, hx, hL, hcr, hq', hsx, hid, hrv⟩ :=
       cer_model_reads kMR kSG (hsa hrd) hrd hm
@@ -839,7 +841,7 @@ theorem ghost_step (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m 
     have hmr := ceres_read_read hcr
     have hlen : gx.val.length = 40 := by simp
     intro k hk hk40
-    rw [hok, hg2]
+    rw [(hok _).1, hg2]
     by_cases hke : k = c.model.read.val
     · subst hke
       have e : ((c.mh.val + 3) / 4).toNat = c.model.read.val := by omega
@@ -1165,11 +1167,11 @@ theorem fed_next (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {i : LineIn}
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 902)
     (hn : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s)) :
     s.2.1 = n.line ∧ s.2.2.2.val = n.h.val + 2 ∧ (lineRest n i).oamX = n.oamX ∧
-      (lineRest n i).oamY = n.oamY ∧ (lineRest n i).oamT = n.oamT ∧ (lineRest n i).oamA = n.oamA ∧
+      (lineRest n i).oamY = n.oamY ∧ (lineRest n i).oamT = n.oamT ∧ ((lineRest n i).oamA = n.oamA ∧ (lineRest n i).regs = n.regs) ∧
       (n.side.scanned = 39#u8 → (lineRest n i).side.scanned = 39#u8) := by
   obtain ⟨e, q1, side', odd', -, -, hd, -, -, hl, hsc⟩ := lineDot_fed kE he hlo hhi hn
   rw [lineRest_eq hd]
-  refine ⟨hl, ?_, rfl, rfl, rfl, rfl, hsc⟩
+  refine ⟨hl, ?_, rfl, rfl, rfl, ⟨rfl, rfl⟩, hsc⟩
   have := lineIdle_h (fed_idle hn)
   simpa [fedOf] using this
 
@@ -1686,14 +1688,16 @@ scan starts from. -/
 theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     {r : (ceres_netlist.oam_scan.NetScan × I32) × ceres_netlist.render_edge.NetPipeline}
     {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX oamY oamT oamA : Std.Array U8 40#usize}
-    {ix : U8} {rdg : Bool} {c : CerFull} {p' : ppu.Ppu}
+    {ix : U8} {rdg : Bool} {rg : ppu.display.glue.CpuRegisters} {c : CerFull} {p' : ppu.Ppu}
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
     (hsc : side'.scanned = 39#u8) (hly : line.ly.val < 144)
     (hb : hblank_at p' = ok true) (ht : ceres_core.glue.lineClock p' = 904)
-    (hL : line_of p' = ok line) (hox : OamXY p' oamX oamY ∧ OamTA p' oamT oamA) :
+    (hL : line_of p' = ok line)
+    (hox : OamXY p' oamX oamY ∧ OamTA p' oamT oamA ∧
+      ppu.display.glue.cpu_registers_of p' = ok rg) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, ix, rdg⟩
+        (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, ix, rdg, rg⟩
       { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by
   have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
       ok true := hre
@@ -1753,9 +1757,9 @@ theorem hb_end_of (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.K
     rw [hlv, hly0, htm]
     have : 898 ≤ n.h.val - 1 := by omega
     simp [this]
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩ := by
     simp [setIdle, endLine, hend]
   simp only [idleOf]
   rw [hN, h7]
@@ -1971,9 +1975,9 @@ theorem vb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
   have h903 : n.h.val = 903 := by omega
   have hend : r.1.2 = 905#i32 := IScalar.eq_of_val_eq (by simp [h905])
   have h7 : nextHOr c.mh = (-7)#i32 := nextHOr_903 (by rw [hmh]; exact h903)
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩ := by
     simp [setIdle, endLine, hend]
   rw [lineRest_eq hd]
   simp only [idleOf]

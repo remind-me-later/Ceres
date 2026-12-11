@@ -420,9 +420,12 @@ theorem rlcd_read (kR : KaniReadKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull
     (hl : ppu.display.objects.PpuCore.latch_cpu_read c.ppu.core a = ok (latched c.ppu y x).core) :
     RLcd k l { c with ppu := latched c.ppu y x } := by
   have hcopy : ∀ n, OamCopy c.ppu n → OamCopy (latched c.ppu y x) n :=
-    fun n h => h.kept (fun _ => by
+    fun n h => h.kept (fun _ => ⟨by
       simp only [ppu.display.glue.oam_byte, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-        ppu.oam.PpuCore.oam, latched, bind_ok])
+        ppu.oam.PpuCore.oam, latched, bind_ok], by
+      simp only [ppu.display.glue.cpu_registers_of,
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+      rfl⟩)
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr
     obtain ⟨-, -, e, -, -, el⟩ :=
@@ -636,7 +639,7 @@ theorem read_agrees (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest
       (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
       ∃ c0, cerRead c y a = ok (netOamByte l.blocks (a.val - 65024), c0) ∧ RMk l c0 := by
     intro hrb hwb hk
-    have hcopy := (oamCopy_iff.1 (rlcd_copy hrk)) (a.val - 65024)
+    have hcopy := (oamCopy_iff.1 (rlcd_copy hrk)).1 (a.val - 65024)
       (by have := hun hrb hwb; omega)
     obtain ⟨y', x', hl, hp⟩ :=
       ceres_core.oam_read.read_plain (p := c.ppu) hlo (hun hrb hwb) hm hwb hrb

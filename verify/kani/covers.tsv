@@ -156,7 +156,7 @@ ppu::display::glue::proofs::glue_drawn_start	87250ccb14b06ad8	ppu::display::glue
 ppu::display::glue::proofs::glue_first_enters	a2bfdda348f85800	ppu::display::glue::proofs::glue_first_enters	line 0's dot 84	SATISFIED
 ppu::display::glue::proofs::glue_first_excludes	fe4d73859078be83	ppu::display::glue::proofs::glue_first_excludes	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_line	3436eb1def9ca969	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
-ppu::display::glue::proofs::glue_first_mode3	0685cfdb995312bc	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
+ppu::display::glue::proofs::glue_first_mode3	dc83f3c72ae4db7f	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_oam_lock	1a5ba36fc6b166e7	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_palettes_lock	5cb46cad22f84bc3	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
 ppu::display::glue::proofs::glue_first_vram_lock	fbe1f2373012d98c	ppu::display::glue::proofs::first_in	a dot of line 0	SATISFIED
@@ -170,8 +170,8 @@ ppu::display::glue::proofs::glue_hblank_line_end	70458b85fd321e99	ppu::display::
 ppu::display::glue::proofs::glue_hblank_line_end	70458b85fd321e99	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_ly	b65e877f903a8b6a	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_hblank_ly	b65e877f903a8b6a	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_hblank_next_line	bd736bdffc297704	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
-ppu::display::glue::proofs::glue_hblank_next_line	bd736bdffc297704	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_hblank_next_line	d85eb8c98e9b509e	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
+ppu::display::glue::proofs::glue_hblank_next_line	d85eb8c98e9b509e	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_oam_lock	b40a7f9961004c25	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED
 ppu::display::glue::proofs::glue_hblank_oam_lock	b40a7f9961004c25	ppu::display::glue::proofs::hblank_in	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_scan_start	1424ddf0879f8144	ppu::display::glue::proofs::hblank_in	a dot between mode 3 and the scan	SATISFIED

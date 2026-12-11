@@ -210,9 +210,12 @@ theorem netOamByte_write (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160)
 
 /-- The whole of OAM as the netlist's line holds it, byte by byte. -/
 theorem oamCopy_iff {p : ppu.Ppu} {n : NetLine} :
-    OamCopy p n ↔ ∀ a, a < 160 → ppu.display.glue.oam_byte p ⟨BitVec.ofNat 8 a⟩ = ok (netOamByte n a) := by
+    OamCopy p n ↔
+      (∀ a, a < 160 → ppu.display.glue.oam_byte p ⟨BitVec.ofNat 8 a⟩ = ok (netOamByte n a)) ∧
+      ppu.display.glue.cpu_registers_of p = ok n.regs := by
   constructor
-  · rintro ⟨⟨hx, hy⟩, hta⟩ a ha
+  · rintro ⟨⟨hx, hy⟩, hta, hreg⟩
+    refine ⟨fun a ha => ?_, hreg⟩
     have e : 4 * (a / 4) + a % 4 = a := by omega
     have hk : a / 4 < 40 := by omega
     unfold netOamByte
@@ -222,8 +225,8 @@ theorem oamCopy_iff {p : ppu.Ppu} {n : NetLine} :
     · have := hx _ hk; rwa [e] at this
     · have := (hta _ hk).1; rwa [e] at this
     · have := (hta _ hk).2; rwa [e] at this
-  · intro h
-    refine ⟨⟨fun k hk => ?_, fun k hk => ?_⟩, fun k hk => ⟨?_, ?_⟩⟩
+  · rintro ⟨h, hreg⟩
+    refine ⟨⟨fun k hk => ?_, fun k hk => ?_⟩, fun k hk => ⟨?_, ?_⟩, hreg⟩
     · have := h (4 * k + 1) (by omega)
       simpa [netOamByte, oamOf, show (4 * k + 1) % 4 = 1 by omega,
         show (4 * k + 1) / 4 = k by omega] using this
@@ -245,13 +248,24 @@ theorem oamCopy_write {p : ppu.Ppu} {b : NetLine} {w : OamWr} (h : OamCopy p b)
     OamCopy (setOam p (w.1.val - 65024) w.2) (netWriteB b w) := by
   have hk : w.1.val - 65024 < 160 := by omega
   rw [oamCopy_iff] at h ⊢
-  intro a ha
+  refine ⟨fun a ha => ?_, ?_⟩
+  swap
+  · have hg : ppu.display.glue.cpu_registers_of (setOam p (w.1.val - 65024) w.2) =
+        ppu.display.glue.cpu_registers_of p := by
+      simp only [ppu.display.glue.cpu_registers_of,
+        ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+      rfl
+    have hr : (netWriteB b w).regs = b.regs := by
+      unfold netWriteB
+      split_ifs <;> rfl
+    rw [hr]
+    exact hg.trans h.2
   rw [oam_byte_set hk, netOamByte_write b w hk a]
   show (if (BitVec.ofNat 8 a).toNat % 160 = _ then _ else _) = _
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a < 2 ^ 8), Nat.mod_eq_of_lt ha]
   by_cases e : a = w.1.val - 65024
   · rw [ite_t e, ite_t e]
-  · rw [ite_f e, ite_f e]; exact h a ha
+  · rw [ite_f e, ite_f e]; exact h.1 a ha
 
 open ceres_core.oam_write in
 /-- Ceres's PPU after a write: what the line reads of it but OAM, kept. -/

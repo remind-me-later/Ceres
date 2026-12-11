@@ -305,11 +305,11 @@ theorem off_dot_line (kOff : KaniOff) {n : NetLine} {i : LineIn} {pat : I32}
     (hp : hblank_rest n.pipe = ok true ∨ pipe_at n.pipe pat = ok true ∨
       first_pipe_at n.pipe pat = ok true ∨ reset_rest n.pipe = ok true) :
     ∃ l, offDot n i = ok l ∧ OffN l ∧ l.oamX = n.oamX ∧ l.oamY = n.oamY ∧ l.oamT = n.oamT ∧
-      l.oamA = n.oamA ∧
+      (l.oamA = n.oamA ∧ l.regs = n.regs) ∧
       l.line = { n.line with ly := 0#u8 } := by
   obtain ⟨s, p, hd, hs, hrr⟩ := off_dot_rest kOff (net := n.side) (first := i.2.1.1)
     (second := i.2.1.2) (h := n.h) hodd hm hp
-  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨offLine n s p, by simp [offDot, hd], ⟨hs, hrr, rfl, rfl⟩, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl⟩
 
 /-- Out of mode 3, the line's relation holds the line ceres's PPU draws:
 the netlist's objects' height. -/
@@ -412,7 +412,7 @@ theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : L
     (hf : FirstN n) (h165 : n.h.val ≤ 165) :
     ∃ n', lineDot n i = ok (false, n') ∧ FirstN n' ∧ n'.h.val = n.h.val + 2 ∧
       n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧ n'.oamT = n.oamT ∧
-      n'.oamA = n.oamA ∧
+      (n'.oamA = n.oamA ∧ n'.regs = n.regs) ∧
       (n'.h.val = 167 → ∃ q, ppu.display.background.relation.pipeline.before_start n'.pipe = ok q ∧
         ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq n'.pipe q =
           ok true) := by
@@ -432,7 +432,7 @@ theorem first_dot_line (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i : L
   have hv2 : h2.val = n.h.val + 1 := by
     have := ceres_core.mode3.i32_add_val hh2; simpa using this
   refine ⟨{ n with side := n2, h := b, pipe := { p2 with xs := r2.1 }, odd := r2.2 }, ?_, ?_,
-    by simpa using hbv, rfl, rfl, rfl, rfl, rfl, fun h167 => hbs2 (by simp at h167 hbv; omega)⟩
+    by simpa using hbv, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, fun h167 => hbs2 (by simp at h167 hbv; omega)⟩
   · have hne : b ≠ 905#i32 := fun e => by rw [e] at hbv; simp at hbv; omega
     unfold lineDot
     simp only [hn1, he1, hp1, hs1, hx1, hr1, hh2, hn2, he2, hp2, hs2, hx2, hr2, hb, bind_ok,

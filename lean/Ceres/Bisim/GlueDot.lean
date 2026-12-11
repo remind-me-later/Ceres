@@ -41,53 +41,82 @@ theorem on_line_eq {c : ppu.Ppu} {L : ppu.display.objects.relation.Line}
   simp only at h
   rw [h.1, h.2]
 
+/-- OAM's byte `k` at `p'` as at `p`, and the CPU's registers. -/
+def ByteKept (p p' : ppu.Ppu) (k : U8) : Prop :=
+  oam_byte p' k = oam_byte p k ∧ cpu_registers_of p' = cpu_registers_of p
+
+theorem ByteKept.trans {p p1 p2 : ppu.Ppu} {k : U8} (h1 : ByteKept p p1 k)
+    (h2 : ByteKept p1 p2 k) : ByteKept p p2 k :=
+  ⟨h2.1.trans h1.1, h2.2.trans h1.2⟩
+
+theorem same_cpu_registers_eq {a b : CpuRegisters} (h : same_cpu_registers a b = ok true) : a = b := by
+  unfold same_cpu_registers at h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩ := h
+  cases a
+  cases b
+  simp_all
+
 /-- Where `keeps` holds, the PPU draws `K`'s line and holds `K`'s byte as
 OAM's byte `k`. -/
 theorem keeps_eq {c : ppu.Ppu} {K : Kept} {k : U8} (h : keeps c K k = ok true) :
-    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte := by
+    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte ∧
+      cpu_registers_of c = ok K.registers := by
   unfold keeps at h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
+  obtain ⟨r, hr, h⟩ := bind_eq_ok h
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ⟨on_line_eq hb, hi⟩
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  exact ⟨on_line_eq hb, hi, same_cpu_registers_eq hb1 ▸ hr⟩
 
-/-- What `kept_of` takes of the PPU: the line it draws, OAM's byte `k`. -/
+/-- What `kept_of` takes of the PPU: the line it draws, OAM's byte `k`, the
+CPU's registers. -/
 theorem kept_of_eq {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
-    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte := by
+    scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte ∧
+      cpu_registers_of c = ok K.registers := by
   unfold kept_of at h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
+  obtain ⟨r, hr, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
-  exact ⟨hl, hi⟩
+  exact ⟨hl, hi, hr⟩
 
 /-- A part's end that keeps what `kept_of` took at its start: the line
-drawn as it was, and OAM's byte `k`. -/
+drawn as it was, OAM's byte `k`, and the CPU's registers. -/
 theorem keeps_of {c c' : ppu.Ppu} {k : U8} {K : Kept} (h0 : kept_of c k = ok K)
     (h1 : keeps c' K k = ok true) :
-    scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
-  obtain ⟨l0, b0⟩ := kept_of_eq h0
-  obtain ⟨l1, b1⟩ := keeps_eq h1
-  exact ⟨l1.trans l0.symm, b1.trans b0.symm⟩
+    scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
+  obtain ⟨l0, b0, r0⟩ := kept_of_eq h0
+  obtain ⟨l1, b1, r1⟩ := keeps_eq h1
+  exact ⟨l1.trans l0.symm, b1.trans b0.symm, r1.trans r0.symm⟩
 
-/-- OAM, every byte, at `p'` as at `p`. -/
-def OamKept (p p' : ppu.Ppu) : Prop := ∀ k, oam_byte p' k = oam_byte p k
+/-- OAM, every byte, at `p'` as at `p`, and the CPU's registers. -/
+def OamKept (p p' : ppu.Ppu) : Prop := ∀ k, ByteKept p p' k
 
 theorem OamKept.trans {p p1 p2 : ppu.Ppu} (h1 : OamKept p p1) (h2 : OamKept p1 p2) :
     OamKept p p2 :=
-  fun k => (h2 k).trans (h1 k)
+  fun k => ⟨(h2 k).1.trans (h1 k).1, (h2 k).2.trans (h1 k).2⟩
 
-/-- A run keeps OAM where, whichever byte, the run (the same, whichever
-byte) keeps that byte: the claims keep OAM's byte `k`, any `k`. -/
+/-- A run keeps OAM and the registers where, whichever byte, the run (the
+same, whichever byte) keeps that byte: the claims keep OAM's byte `k`, any
+`k`. -/
 theorem oam_kept_each {α} {r : Result α} {a : α} (f : α → ppu.Ppu) (hr : r = ok a)
-    {p : ppu.Ppu} (h : ∀ k, ∃ a', r = ok a' ∧ oam_byte (f a') k = oam_byte p k) :
+    {p : ppu.Ppu} (h : ∀ k, ∃ a', r = ok a' ∧ ByteKept p (f a') k) :
     OamKept p (f a) := by
   intro k
   obtain ⟨a', hr', he⟩ := h k
   rw [hr] at hr'
   obtain rfl := Result.ok_injective hr'
   exact he
+
+/-- A DMA put aside or back changes no register. -/
+theorem registers_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
+    cpu_registers_of (putDma p d) = cpu_registers_of p := by
+  simp only [cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rfl
 
 /-- A DMA put aside or back moves no latch. -/
 theorem latches_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
@@ -115,7 +144,7 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
       seenDma q1 = d ∧ c1 = putDma q1 (seenDma c) ∧
       ((∃ l, loop_of c = ok l ∧ c1.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c1 = loop_of c ∧ registers c1 = registers c ∧ machine_from c1 = ok true) ∧
-      scan.line_of c1 = scan.line_of c ∧ oam_byte c1 k = oam_byte c k ∧
+      scan.line_of c1 = scan.line_of c ∧ ByteKept c c1 k ∧
       ppu.display.glue.latches_of c1 = ppu.display.glue.latches_of c := by
   unfold unit_start_agrees at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
@@ -175,7 +204,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
       (first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock)) ∧
       loop_dot l first reads regs.line = ok l' ∧
       loop_of c2 = ok l' ∧ registers c2 = ok regs ∧ unit_rest_from c2 = ok true ∧
-      scan.line_of c2 = scan.line_of c1 ∧ oam_byte c2 k = oam_byte c1 k ∧
+      scan.line_of c2 = scan.line_of c1 ∧ ByteKept c1 c2 k ∧
       ∃ lt, ppu.display.glue.latches_of c1 = ok lt ∧
         ppu.display.glue.latches_follow q2 lt = ok true ∧
         ppu.display.glue.latches_of c2 = ppu.display.glue.latches_of q2 := by
@@ -250,7 +279,7 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
       ppu.display.Ppu.unit_end q2b = ok q3 ∧ seenDma q3 = d ∧ c3 = putDma q3 (seenDma c2) ∧
       ((∃ l, loop_of c2 = ok l ∧ c3.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
         loop_of c3 = loop_of c2 ∧ registers c3 = registers c2 ∧ dot_done c3 = ok true) ∧
-      scan.line_of c3 = scan.line_of c2 ∧ oam_byte c3 k = oam_byte c2 k ∧
+      scan.line_of c3 = scan.line_of c2 ∧ ByteKept c2 c3 k ∧
       ppu.display.glue.latches_of c3 = ppu.display.glue.latches_of c2 := by
   unfold unit_rest_agrees at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
@@ -451,7 +480,7 @@ theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
       DotReadsD c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
-      scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
+      scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
   obtain ⟨c1, h1⟩ := unit_start_holds kani h ints k d
   obtain ⟨q1, i1, hu1, hs1, rfl, hk1, hn1l, hn1k, -⟩ := unit_start_parts h1
   rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
@@ -475,7 +504,7 @@ theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c
     exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
   refine ⟨q3, _, i3, l, regs, first, reads, l', ?_, hs3, by simp [seenDma_put], hl1 ▸ hl,
     hr1 ▸ hr, hst1 ▸ hf, ⟨q1, i1, q2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3,
-    hn3l.trans (hn2l.trans hn1l), hn3k.trans (hn2k.trans hn1k)⟩
+    hn3l.trans (hn2l.trans hn1l), (hn1k.trans hn2k).trans hn3k⟩
   unfold ppuDot ppu.display.Ppu.run_display
   simp [hu1, hst, he1, hu2, he2]
 
@@ -530,7 +559,8 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
     obtain ⟨rfl, rfl⟩ := hst'
     have e : oam_byte (putDma q2 (seenDma (putDma q1 (seenDma c)))) k = oam_byte q2 k := by
       simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
-    exact e.symm.trans (hk2.trans hk0)
+    have k2 := hk0.trans hk2
+    exact ⟨e.symm.trans k2.1, (registers_of_putDma _ _).symm.trans k2.2⟩
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, he2]
   · simp only [seenDma_put] at hlt3
@@ -548,7 +578,7 @@ theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
-      scan.line_of c' = scan.line_of c ∧ oam_byte c' k = oam_byte c k := by
+      scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
   rcases ppu_dot_beside_at kani h ints k (seenDma c) (from_vram_idle (unit_start_idle h)) with
     hw | ⟨q, c', ints', l, regs, first, reads, l', hd, hs, rfl, rest⟩
   · exact Or.inl hw

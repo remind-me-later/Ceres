@@ -438,11 +438,11 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
         change (BitVec.ofNat 8 (4 * f.val + off)).toNat = _
         rw [BitVec.toNat_ofNat]
         omega
-      rw [← hkept]
+      rw [← (hkept _).1]
       exact fetch_byte hpc hv' hopen hqdma.1 hqdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
     have hy' := byte a y 2 (by omega) ha hy
     have hx' := byte b x 3 (by omega) hb hx
-    obtain ⟨ht, hat⟩ := hcopy.2 f.val hf4
+    obtain ⟨ht, hat⟩ := hcopy.2.1 f.val hf4
     rw [hy'] at ht
     rw [hx'] at hat
     have ey : y = spriteByte n.oamT e0 f := by

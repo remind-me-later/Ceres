@@ -235,7 +235,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
-      oam_byte c' k = oam_byte c k ∧
+      ByteKept c c' k ∧
       ppu.display.glue.latches_of c' = ppu.display.glue.latches_of c ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨c1, h1⟩ := kD.1 c ints k d h
@@ -361,7 +361,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
     · simp only [hc, ↓reduceIte] at hb6
       exact Or.inr ⟨fun e => hc (e.trans hi143.symm), hb6⟩
   · exact (keeps_of hwas3 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
-  · exact (keeps_of hwas3 hb8).2.trans ((keeps_of hwas2 hb5).2.trans (keeps_of hwas hb1).2)
+  · exact ((keeps_of hwas hb1).2.trans (keeps_of hwas2 hb5).2).trans (keeps_of hwas3 hb8).2
   · exact (latches_kept hlt3 k3).trans ((latches_kept hlt2 k2).trans (latches_kept hlt1 k1))
   · intro h0 h909
     have v0 := line_clock_val hclk
@@ -387,7 +387,7 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
-      oam_byte c' k = oam_byte c k ∧
+      ByteKept c c' k ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨q, c', ints', hd, hs, rfl, rest⟩ := drawn_dot_beside_at kD h ints k (seenDma c)
   rw [putDma_seen] at hd

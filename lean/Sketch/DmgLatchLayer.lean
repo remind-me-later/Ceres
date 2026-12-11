@@ -432,8 +432,8 @@ theorem word_byte_copy {p : ppu.Ppu} {n : NetLine} (hc : OamCopy p n) {w : U8} (
     have e3 : 4 * k.val + 2 + 1 = 4 * k.val + 3 := by omega
     rw [e2] at hy hx
     rw [e3] at hx
-    obtain rfl := Result.ok_injective (hy.symm.trans (hc.2 k.val hk40).1)
-    obtain rfl := Result.ok_injective (hx.symm.trans (hc.2 k.val hk40).2)
+    obtain rfl := Result.ok_injective (hy.symm.trans (hc.2.1 k.val hk40).1)
+    obtain rfl := Result.ok_injective (hx.symm.trans (hc.2.1 k.val hk40).2)
     simp only [m1, ↓reduceIte, Bool.false_eq_true, get, bind_ok, arraysOf, and_self]
 
 /-- A rest edge on which the CPU reads OAM's byte `addr - FE00`: both pairs

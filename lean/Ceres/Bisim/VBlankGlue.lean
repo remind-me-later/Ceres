@@ -232,7 +232,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      oam_byte p' n = oam_byte p n ∧
+      ByteKept p p' n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
@@ -295,7 +295,8 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
     have v2 := ceres_core.mode3.i32_add_val ht2
     simp only [show ((2#i32 : I32)).val = 2 from rfl] at v2
     rw [ticked_mod hb1 (by omega), v2, v0]
-  · exact (keeps_eq hb2).2.trans (kept_of_eq hwas).2.symm
+  · exact ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
+      (keeps_eq hb2).2.2.trans (kept_of_eq hwas).2.2.symm⟩
   · obtain ⟨hl0, -⟩ := kept_of_eq hwas
     obtain ⟨hl1, -⟩ := keeps_eq hb2
     refine ⟨was.line, { was.line with ly := ly }, hl0, hl1, rfl, ?_⟩
@@ -337,7 +338,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      oam_byte p' n = oam_byte p n ∧
+      ByteKept p p' n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by

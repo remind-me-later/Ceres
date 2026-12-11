@@ -100,7 +100,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_WIN_EN_B, Oam, Ppu, oam_bug::NO_ROW},
+        ppu::{LCDC_ON_B, LCDC_WIN_EN_B, Oam, Ppu, oam_bug::NO_ROW},
     },
 };
 
@@ -135,13 +135,54 @@ pub(crate) fn oam_byte(dmg: &Ppu, k: u8) -> u8 {
     dmg.oam().read(u16::from(k % Oam::SIZE))
 }
 
-/// What the PPU's dots keep of it: the line it draws (`on_line`) and OAM,
-/// its byte `k` (the claims take any `k`, so all of it), which only the CPU
-/// and the OAM DMA write.
+/// The registers of the PPU the CPU writes and no dot does: LCDC but for
+/// bit 7, which turns the LCD on and off, SCY, SCX, WY, WX and the palettes.
+#[derive(Clone, Copy)]
+pub(crate) struct CpuRegisters {
+    pub lcdc: u8,
+    pub scy: u8,
+    pub scx: u8,
+    pub wy: u8,
+    pub wx: u8,
+    pub bgp: u8,
+    pub obp0: u8,
+    pub obp1: u8,
+}
+
+/// The PPU's registers.
+pub(crate) fn cpu_registers_of(dmg: &Ppu) -> CpuRegisters {
+    CpuRegisters {
+        lcdc: dmg.lcdc & !LCDC_ON_B,
+        scy: dmg.scy,
+        scx: dmg.scx,
+        wy: dmg.wy,
+        wx: dmg.wx,
+        bgp: dmg.bgp,
+        obp0: dmg.obp0,
+        obp1: dmg.obp1,
+    }
+}
+
+/// Two sets of registers alike.
+const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool {
+    (a.lcdc == b.lcdc)
+        & (a.scy == b.scy)
+        & (a.scx == b.scx)
+        & (a.wy == b.wy)
+        & (a.wx == b.wx)
+        & (a.bgp == b.bgp)
+        & (a.obp0 == b.obp0)
+        & (a.obp1 == b.obp1)
+}
+
+/// What the PPU's dots keep of it: the line it draws (`on_line`), OAM, its
+/// byte `k` (the claims take any `k`, so all of it), which only the CPU and
+/// the OAM DMA write, and the registers the CPU writes.
 #[derive(Clone, Copy)]
 pub(crate) struct Kept {
     pub line: Line,
     pub byte: u8,
+    pub registers: CpuRegisters,
 }
 
 /// What the PPU holds of `Kept` before a part of its dot.
@@ -149,12 +190,15 @@ pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
     Kept {
         line: line_of(dmg),
         byte: oam_byte(dmg, k),
+        registers: cpu_registers_of(dmg),
     }
 }
 
 /// The PPU holds `kept`.
 pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
-    on_line(dmg, kept.line) & (oam_byte(dmg, k) == kept.byte)
+    on_line(dmg, kept.line)
+        & (oam_byte(dmg, k) == kept.byte)
+        & same_cpu_registers(cpu_registers_of(dmg), kept.registers)
 }
 
 /// OAM's latches, ceres's: the Y and X the scan compares.

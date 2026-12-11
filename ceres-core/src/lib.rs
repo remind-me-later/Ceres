@@ -13,6 +13,8 @@ mod error;
 mod interrupts;
 mod joypad;
 mod memory;
+#[cfg(all(test, feature = "verify"))]
+mod power_on;
 mod ppu;
 mod serial;
 mod sm83;

@@ -388,3 +388,23 @@ impl Ppu {
         self.advance_wy_unit();
     }
 }
+
+#[cfg(all(test, feature = "verify"))]
+use ceres_netlist::{lcd_control::NetLcdControl, lcd_timing::NetLcd};
+
+/// The display's relations at the machines' start (`crate::power_on`).
+#[cfg(all(test, feature = "verify"))]
+impl Display {
+    pub(crate) fn off_at_start(ppu: &super::Ppu) -> bool {
+        glue::lcd::off_at(ppu)
+    }
+
+    pub(crate) fn lcd_off_related(&self, lcd: NetLcd, control: NetLcdControl) -> bool {
+        let net = timing::relation::Net {
+            lcd,
+            control,
+            mode0: false,
+        };
+        timing::relation::related(&net, &self.timing)
+    }
+}

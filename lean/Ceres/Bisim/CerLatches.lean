@@ -55,9 +55,7 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     · exact absurd (Or.inl hwy) hk
     refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
         simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
-      ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (hkept k).trans (by
-        simp [oam_byte, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-          ceres_core.ppu.oam.PpuCore.oam])⟩
+      ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
     all_goals
       unfold cerLineDotD at hc
       obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc
@@ -99,9 +97,7 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
   · exact absurd (Or.inl hwy) hk
   refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
       simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
-    ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (hkept k).trans (by
-      simp [oam_byte, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-        ceres_core.ppu.oam.PpuCore.oam])⟩
+    ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
   all_goals
     unfold cerLineDotD at hc
     obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc

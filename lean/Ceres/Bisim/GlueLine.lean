@@ -41,7 +41,10 @@ theorem line_of_mixer (p : ppu.Ppu) (m : U8) :
 /-- Nor OAM. -/
 theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamKept p (withMixer p m) := by
   intro k
-  simp [oam_byte, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
+  refine ⟨by simp [oam_byte, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+    ppu.oam.PpuCore.oam], ?_⟩
+  simp only [cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rfl
 
 /-- The loop the PPU holds, with the mixer's SCX the dot's. -/
 theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :

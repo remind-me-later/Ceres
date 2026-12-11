@@ -437,8 +437,7 @@ theorem cer_scan_mid_dma (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFul
   have hqpp : modelPpuD c d = ok p1 := by
     unfold modelPpuD
     simp [h151, hu]
-  have hkeep : ∀ k : U8, ppu.display.glue.oam_byte (putDma p' (seenDma c.ppu)) k =
-      ppu.display.glue.oam_byte c.ppu k := by
+  have hkeep : OamKept c.ppu (putDma p' (seenDma c.ppu)) := by
     intro k
     obtain ⟨-, -, -, -, pk, intsk, -, -, -, -, -, hqk, -, -, -, -, hok, -⟩ :=
       scan_dot_at_dma kSG hs' noInts k gc d hio
@@ -1023,7 +1022,7 @@ theorem net_of_store (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     (hpa : ceres_core.rest.PipeAt (s'.1.1.2, s'.1.1.1.2)) :
     ∃ n', lineDotDL n i r = ok (false, n') ∧ ((scanSide n', pipeOf n'), oddOf n') = s'.1 ∧
       n'.h.val = n.h.val + 2 ∧ n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧
-      n'.oamT = n.oamT ∧ n'.oamA = n.oamA ∧ n'.reading = false := by
+      n'.oamT = n.oamT ∧ (n'.oamA = n.oamA ∧ n'.regs = n.regs) ∧ n'.reading = false := by
   have hst : ceres_core.rest.lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
       ((((ysOf n).1, (ysOf n).2, r, hidden)), i.2.1) = ok ((), s') := hL
   obtain ⟨o, hD⟩ := lineDotD_of_store (n := n) (i := i) (r := r) (hid := hidden) (gx := gx)
@@ -1042,7 +1041,7 @@ theorem net_of_store (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.r
     obtain ⟨_, hev, hpe⟩ := hpa
     exact lineDotD_ends_nothing hD (pipe_at_px (by simp at hev; omega) hpe)
   subst ho
-  exact ⟨_, hDL, rfl, hh, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, hDL, rfl, hh, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl⟩
 
 /-- The Ys a dot of the scan can be taken with: the line's own, or, where
 the DMA runs and hides ceres's read, any two, since neither side reads the
@@ -1083,7 +1082,7 @@ theorem gscan_net_dot (kStep : ceres_core.scan.KaniScanStepDma)
       (GRelX n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) t' ∨
         GEnd n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) t') ∧
       n'.h.val = n.h.val + 2 ∧ n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧
-      n'.oamT = n.oamT ∧ n'.oamA = n.oamA ∧ n'.reading = false := by
+      n'.oamT = n.oamT ∧ (n'.oamA = n.oamA ∧ n'.regs = n.regs) ∧ n'.reading = false := by
   have hg0 := hg
   obtain ⟨_, -, hly, hF, hP, -⟩ := hg
   obtain ⟨y1, y2, hy, hk0⟩ : ∃ y1 y2, DotYs n r hidden y1 y2 ∧

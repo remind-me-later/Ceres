@@ -158,6 +158,8 @@ impl Ppu {
         let obp = if model.is_cgb_hardware() { 0x00 } else { 0xFF };
         let mut core = PpuCore {
             model,
+            // Before the first T-cycle hands the PPU the machine's mode.
+            cgb_mode: CgbMode::from(model),
             obp0: obp,
             obp1: obp,
             ..PpuCore::default()
@@ -575,5 +577,20 @@ impl Ppu {
         self.cgb_c_write_wy(val);
         self.wy = val;
         self.pace.schedule_wy_check();
+    }
+}
+
+/// The PPU's relations at the machines' start (`crate::power_on`).
+#[cfg(all(test, feature = "verify"))]
+use ceres_netlist::{lcd_control::NetLcdControl, lcd_timing::NetLcd};
+
+#[cfg(all(test, feature = "verify"))]
+impl Ppu {
+    pub(crate) fn off_at_start(&self) -> bool {
+        display::Display::off_at_start(self)
+    }
+
+    pub(crate) fn lcd_off_related(&self, lcd: NetLcd, control: NetLcdControl) -> bool {
+        self.core.d.lcd_off_related(lcd, control)
     }
 }

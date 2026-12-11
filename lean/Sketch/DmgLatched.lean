@@ -286,6 +286,7 @@ theorem rl_scan_first {n m m' : NetLine} {c c' : CerFull} (hh : n.h.val = -7)
   have hT' : m'.oamT = m.oamT := by rw [hl]
   have hA' : m'.oamA = m.oamA := by rw [hl]
   have hP' : m'.pipe = m.pipe := by rw [hl]
+  have hG' : m'.regs = m.regs := by rw [hl]
   have hside : m'.side = { m.side with latches := m'.side.latches } := by rw [hl]
   have hsc : m'.side.scan = m.side.scan := by rw [hside]
   have hpo : pipeOf m' = pipeOf m := hP'
@@ -366,7 +367,7 @@ theorem rl_scan_first {n m m' : NetLine} {c c' : CerFull} (hh : n.h.val = -7)
         · rw [hline']; exact hL0
         · rw [hline']; exact hlyS
         · unfold OamCopy at hOC ⊢
-          rw [hX', hY', hT', hA']; exact hOC
+          rw [hX', hY', hT', hA', hG']; exact hOC
     · exfalso
       have hs' : m.h.val = 4 * (j.val : Int) - 1 := hs
       omega

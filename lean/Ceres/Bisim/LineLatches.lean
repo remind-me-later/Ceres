@@ -387,18 +387,19 @@ theorem latchesIdx_of {m m' : NetLine} (hh : m'.h = m.h) (hl : m'.line = m.line)
     (hp : m'.pipe = m.pipe) (hsc : m'.side.scan = m.side.scan)
     (hsd : m'.side.scanned = m.side.scanned) (hsl : m'.side.slots = m.side.slots)
     (hx : m'.oamX = m.oamX) (hy : m'.oamY = m.oamY) (ht : m'.oamT = m.oamT)
-    (ha : m'.oamA = m.oamA) : LatchesIdx m m' := by
+    (ha : (m'.oamA = m.oamA ∧ m'.regs = m.regs)) : LatchesIdx m m' := by
   unfold LatchesIdx
-  rcases m with ⟨⟨s, l, sd, sl⟩, h, p, o, ln, x, y, t, a, i, r⟩
-  rcases m' with ⟨⟨s', l', sd', sl'⟩, h', p', o', ln', x', y', t', a', i', r'⟩
-  simp only at hh hl hp hsc hsd hsl hx hy ht ha
-  subst hh hl hp hsc hsd hsl hx hy ht ha
+  obtain ⟨ha, hrg⟩ := ha
+  rcases m with ⟨⟨s, l, sd, sl⟩, h, p, o, ln, x, y, t, a, i, r, g⟩
+  rcases m' with ⟨⟨s', l', sd', sl'⟩, h', p', o', ln', x', y', t', a', i', r', g'⟩
+  simp only at hh hl hp hsc hsd hsl hx hy ht ha hrg
+  subst hh hl hp hsc hsd hsl hx hy ht ha hrg
   rfl
 
 theorem endLine_latchesIdx {X Y : NetLine} (hh : X.h = Y.h) (hl : X.line = Y.line)
     (hp : X.pipe = Y.pipe) (hsc : X.side.scan = Y.side.scan)
     (hsd : X.side.scanned = Y.side.scanned) (hsl : X.side.slots = Y.side.slots)
-    (hx : X.oamX = Y.oamX) (hy : X.oamY = Y.oamY) (ht : X.oamT = Y.oamT) (ha : X.oamA = Y.oamA) :
+    (hx : X.oamX = Y.oamX) (hy : X.oamY = Y.oamY) (ht : X.oamT = Y.oamT) (ha : (X.oamA = Y.oamA ∧ X.regs = Y.regs)) :
     LatchesIdx (endLine X) (endLine Y) := by
   have hY : Y.h = 905#i32 ↔ X.h = 905#i32 := by rw [hh]
   apply latchesIdx_of
@@ -843,7 +844,7 @@ theorem lineDotDL_first (n : NetLine) (i : LineIn) (hh : n.h = (-7)#i32)
     · rfl
     · rfl
     · rfl
-    · rfl
+    · exact ⟨rfl, rfl⟩
   · rw [hne _ rfl]
     exact hnbF
 

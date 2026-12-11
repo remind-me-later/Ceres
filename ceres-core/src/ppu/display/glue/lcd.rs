@@ -88,6 +88,7 @@ pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool
             tall: was.line.tall,
         },
         byte: was.byte,
+        registers: was.registers,
     };
     (
         off_at(&dmg) & keeps(&dmg, line0, k) & latches_are(&dmg, latches),
