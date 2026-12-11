@@ -230,9 +230,9 @@ how = "The netlist: tests/render_edge.rs checks every strobe of its sweep (trans
 rests_on = ["readable-model-is-dmg-sim"]
 
 [mapping-render-registers]
-title = "On the DMG, render's SCY, BGP, OBP0 and OBP1 latches change only on the CPU's writes of their addresses (and SCY at the hard reset), hold the written byte from the next M-cycle on, and a read takes what they hold; ceres's PPU holds the same byte, written by its own write_scy, write_bgp, write_obp0 and write_obp1"
+title = "On the DMG, the netlist's LCDC, SCY, BGP, OBP0, OBP1, WY and WX latches change only on the CPU's writes of their addresses (and SCY, WY and WX at the hard reset), all as phase E of the M-cycle starts (the write's dot), hold the written byte from then on, and a read takes what they hold; ceres's PPU holds the same byte, written by its own Ppu::write_lcdc, write_scy, write_bgp, write_obp0, write_obp1, write_wy and write_wx"
 evidence = "measured"
-how = "The netlist: ceres-netlist's tests/render_regs.rs runs Gambatte's scy and dmgpalette_during_m3, Mealybug's PPU ROMs and dmg-acid2 on NetChip (33 ROMs, 30,041 writes, 8,970,687 M-cycles): at each M-cycle's phase B the four latches hold what the CPU last wrote. Those ROMs read none of them back; a read takes the latch itself (NetRender::read). Ceres: the writes set the field and the reads return it (PpuCore), and no dot changes it (the glue claims keep the CPU's registers)."
+how = "The netlist: ceres-netlist's tests/render_regs.rs runs Gambatte's scy, window and dmgpalette_during_m3, Mealybug's PPU ROMs and dmg-acid2 on NetChip (166 ROMs, 61,276 writes, 493 reads, 45,125,274 M-cycles): at each M-cycle's phase B the seven latches hold what the CPU last wrote, and every change of one (23,412 of LCDC, 13,405 of SCY, 14,530 of BGP, 1,603 of OBP0, 7 of OBP1, 52 of WY, 7,460 of WX) is in phase E. Few of those ROMs read them back; a read takes the latch itself (NetRender::read). Ceres: the writes set the field and the reads return it (PpuCore), and no dot changes it (the glue claims keep the CPU's registers)."
 rests_on = ["readable-model-is-dmg-sim"]
 
 [mapping-oam-write]

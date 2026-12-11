@@ -186,9 +186,9 @@ The boot ROM's writes are of this kind.
 
 ### 2.4 Measure the netlist's side
 
-Extend `tests/render_regs.rs` to FF40, FF4A and FF4B (assumption
-`mapping-render-registers`), and record the dot each write reaches the
-netlist's latch, which every later step needs.
+**Done** (2026-12-11): `tests/render_regs.rs` covers FF40, FF4A and FF4B too
+(166 ROMs, 61,276 writes, none broken), and every latch changes in phase E,
+the write's dot (`mapping-render-registers`). Step 2.5 needs that dot.
 
 ### 2.5 The rest, by phase (new claims)
 
