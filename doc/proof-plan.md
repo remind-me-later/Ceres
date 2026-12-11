@@ -259,11 +259,21 @@ As `memory-block.md` steps 3 and 4:
    `run_display`), with a unit test that runs a frame over random VRAM.
    `read_vram` and `write_vram` are translated.
    The Lean route, in order (each a commit):
-   - 3a. `NetLine` gets VRAM (`vram`, 8192 bytes) and `VramCopy p n`, as
-     `OamCopy`; a `VramKept` frame property for ceres's dots (the assumption).
-   - 3b. The locks: `vram_read_lock`/`vram_write_lock` by state, as
-     `read_lock`/`write_lock`, and the netlist's level of mode 3 at the
-     M-cycle's edges (`lineMode3Off`, as `lineFrees` without the scan).
+   - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93). Left: `VramCopy p n`
+     (`p.core.vram.vbk = false` and the 8192 bytes alike), and the dots'
+     assumption `dots-keep-vram` (one hypothesis on ceres's dot function, which
+     `cerS` is built from, not a conclusion in each glue theorem as
+     `OamKept` is).
+   - 3b. **Locks done** (`Sketch/DmgVram.lean`, `vram_lock`: free and held
+     states). Left: the netlist's level of mode 3 at the M-cycle's edges
+     (`lineMode3`, as `lineFrees` without the scan). `first_frees`,
+     `idle_read_frees` give mode 3 low there (`oamFree` is `!scanning &&
+     !mode3`); `mode3_first_held` gives mode 3 high at the first edge only,
+     and a read needs it at the second dot's last edge (H), so mode 3's last
+     dot (`HBlankStart`) stays `ReadK`, as for OAM. The scan is the new case:
+     ceres's read lock comes on at sprite 38's step (h = 145) and mode 3 rises
+     at 154; reads fall at h = 1 mod 8, so none lies between (check against the
+     line relation's index and h).
    - 3c. The read: `netVramRead`/`cerVramRead`, `RMcR`-like, per phase as
      `read_agrees` (the scan's lock at sprite 38 against mode 3's rise is the
      delicate part: no read falls between, by `h mod 8`), `mapping-vram-access`
