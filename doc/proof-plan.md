@@ -237,7 +237,16 @@ claims (part 7) touch mode 3 anyway.
 As `memory-block.md` steps 3 and 4:
 
 1. Measure the CPU's VRAM access dot (`mapping-vram-access`), as
-   `tests/oam_gate.rs` did for OAM.
+   `tests/oam_gate.rs` did for OAM. **Done in effect:** both gate tests
+   (`tests/vram_gate.rs` on the netlist and on ceres, `hdl/results.md`)
+   already hold every access to one rule (write lands if mode 3 is off as
+   E, F or G ends; read takes VRAM's byte if it is off as H ends), 1.39
+   million accesses on ceres, and `ppu::display::proofs` proves ceres's
+   lock positions. What is left is the entry itself: it is drafted (kept
+   out of `assumptions.toml` because the knowledge check refuses an
+   assumption nothing uses) and lands with the first Lean theorem that
+   `@assumes` it, the VRAM read on the line (`DmgOamRead.lean`'s template:
+   `netRead`/`cerRead`, `RMcR`, `mr_steps`, `readOf`).
 2. The glue's `Kept` gains one VRAM byte at a symbolic address.
 3. CPU reads and writes under the locks, then the DMA from VRAM (mode 3's
    stays a `K`: `dma-from-vram-fetch-address`).
