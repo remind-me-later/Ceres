@@ -12,7 +12,8 @@
 //! idle, render's mode 3 rises at `h = 154` (the line timing's half dot,
 //! `h = 904` where vclk rises), and at `h = 162`, the end of the dot before
 //! ceres's mode 3 loop starts, the pipeline is `BEFORE_START`, whatever SCX
-//! is and whatever sprites the scan found (the store's X). And where the
+//! is and whatever sprites the scan found (the store's X), with the starts
+//! after an OAM DMA in the scan counted apart. And where the
 //! CPU's writes to SCX reach the latch (ceres-core's
 //! `background::relation::writes`): the write strobe on SCX's address rises
 //! with the clock at `h = 1 (mod 8)`, after an edge that carries SCX's
@@ -175,6 +176,8 @@ struct Found {
     starts: u64,
     /// Of them, with the window armed.
     armed_starts: u64,
+    /// Of them, after an OAM DMA ran during the line's scan.
+    dma_starts: u64,
     first_start: Option<String>,
     strobes: u64,
     first_strobe: Option<String>,
@@ -214,6 +217,7 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
         first: None,
         starts: 0,
         armed_starts: 0,
+        dma_starts: 0,
         first_start: None,
         strobes: 0,
         first_strobe: None,
@@ -228,6 +232,8 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
     // rose in this line, if the window was idle.
     let mut h: Option<u32> = None;
     let mut rose_at: Option<u32> = None;
+    // An OAM DMA ran during this line's scan.
+    let mut dma_in_scan = false;
     // The edges the SCX write strobe has been up, and whether it rose as it
     // should.
     let mut strobe: Option<(u32, bool)> = None;
@@ -258,6 +264,10 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
                 ));
             }
         }
+        if h == Some(LINE_END_H) {
+            dma_in_scan = false;
+        }
+        dma_in_scan |= run.chip.dma.run && run.chip.scan.scanning;
         let strobed = i.cpu_wr_sync && i.addr == SCX;
         strobe = match (strobe, strobed, h) {
             (None, true, Some(h)) => {
@@ -301,6 +311,7 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
             if quiet && (window_idle(after) || armed) && run.chip.lcd.ly < 144 {
                 found.starts += 1;
                 found.armed_starts += u64::from(armed);
+                found.dma_starts += u64::from(dma_in_scan);
                 if (rose != MODE3_RISE_H || pipeline != expected) && found.first_start.is_none() {
                     found.first_start = Some(format!(
                         "edge {} ly {}: mode 3 rose at h = {rose}\n  pipeline {:?}",
@@ -503,7 +514,7 @@ fn pipeline_follows_render() {
     let mut differ = 0;
     for (_, found) in &results {
         eprintln!(
-            "{}: {} edges compared ({} timed), {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed), {} SCX writes{}{}{}{}",
+            "{}: {} edges compared ({} timed), {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed, {} after a DMA in the scan), {} SCX writes{}{}{}{}",
             found.rom,
             found.compared,
             found.timed,
@@ -514,6 +525,7 @@ fn pipeline_follows_render() {
             found.latch_edges,
             found.starts,
             found.armed_starts,
+            found.dma_starts,
             found.strobes,
             if found.first.is_some() {
                 ", DIFFERS"
