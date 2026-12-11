@@ -76,7 +76,8 @@ the DMA in the scan (`KDma`).
   `latch_line_start` puts a visible line's start into `DScanL`. The scan's
   dots need nothing quiet: mode 3's start has both sides' latches alike
   whatever they held before, so after a dot that disturbs them the next
-  line's mode 3 restores the invariant.
+  line's mode 3 restores the invariant. HBlank's and VBlank's dots beside a
+  DMA keep it too (`latch_dma_dot`, `latch_line_start_dma`).
 - **Left:**
   - the LCD turned off part way through the scan, or in mode 3. The LCD off,
     its switching and line 0 after it are done (`latch_lcd`,

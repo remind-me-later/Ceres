@@ -593,7 +593,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   into the DMA's relation at any dot.
 - `DmgLatchRun.lean`: the latches' invariant along a run of quiet dots
   (`latch_run_step`), and from it a visible line's start in the DMA scan's
-  relation (`latch_line_start`).
+  relation (`latch_line_start`); HBlank's and VBlank's dots beside a DMA
+  keep it too (`latch_dma_dot`, `latch_line_start_dma`).
 - `DmgScanLcd.lean`: the scan's dots with a DMA starting and stopping
   anywhere, from `DScan` (`GScan` and no CPU read of OAM waiting):
   `dscan_dma_dot` with the DMA on, `dscan_dot` with it off, entered from a

@@ -1,5 +1,6 @@
 import Sketch.DmgLatchLcd
 import Sketch.DmgScanLcd
+import Sketch.DmgLatchDma
 
 /-!
 # OAM's latches along a run of the line
@@ -25,6 +26,7 @@ open ceres_core.ppu.display.objects.relation (fetch_read line_latches settle_out
 open ceres_core.ppu.display.background.relation.rest (first_pipe_at xs_empty)
 open ceres_core.ppu.display.glue.lcd (off_at first_at first_from lcd_on_from lcd_off_from)
 open ceres_core.mode3
+open ceres_core.ppu.display.glue.dma (DmaSeen)
 
 /-- The line in one of its phases, the latches' invariant beside it, the
 netlist's sprite indices OAM's. -/
@@ -113,5 +115,78 @@ theorem latch_line_start (kE : ceres_core.rest.KaniScanEnded)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
   obtain ⟨hl2, hrd⟩ := latch_rest_level kE kEnd kH kHB kV hk hrl hl' hdl hcf hnq hoff
   exact ⟨rfl, DScan.of_line hr'.2 h7 hl2 hrd⟩
+
+/-- A dot of HBlank or VBlank beside a DMA, the CPU off OAM's page and no
+read of it waiting, keeps the latches' invariant into the phase it
+reaches. -/
+-- @assumes dma-seen-is-input
+-- @assumes glue-memories-through-hooks
+-- @assumes vblank-present-frame
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+theorem latch_dma_dot (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
+    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kV : KaniVBlank) (kRuns : KaniRuns)
+    {k k' : Phase} (hk : k = .hblank ∨ k = .vblank)
+    {n : NetLcdLine} {c c' : CerFull} {w : Option OamWr} {d : DmaSeen} {i : LineIn} {n' : NetLine}
+    {o p hold : Bool}
+    (hr : RL k (netPut n w).blocks (cerPut c w)) (hix : IndexOk n.blocks)
+    (hl : LatchedAt hold n.blocks c)
+    (h1 : OffOam i.2.1.1.addr) (h2 : OffOam i.2.1.2.addr) (hrd : n.blocks.reading = false)
+    (hd : lineDotDL (netPut n w).blocks i true = ok (o, n'))
+    (hc : cerBeside (cerPut c w) d = ok (p, c'))
+    (hr' : RLcd k' ⟨n', true⟩ c') :
+    LatchLcd k' ⟨n', true⟩ c' ∧ IndexOk n' ∧ n'.reading = false := by
+  have hixp : IndexOk (netPut n w).blocks := by
+    cases w with
+    | none => exact hix
+    | some v =>
+      simp only [netPut, netWrite_blocks]
+      unfold netWriteB
+      split_ifs <;> exact hix
+  obtain ⟨hlat, hrd'⟩ := latch_rest_dma kE kEnd kH kHB kV hk hr hl h1 h2 hrd hd hc
+  obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
+  obtain ⟨hodd, hp⟩ := rl_rest_net hk hr
+  have hm : n'.pipe.mode3 = false :=
+    (net_rest_dot (P0 := fun _ _ _ => True) (P1 := fun _ _ _ => True)
+      (P2 := fun _ _ _ => True) kE kEnd kH hse hodd hlo hhi hp hd
+      (by intros; trivial) (by intros; trivial) trivial).2
+  have hH : LatchedH n' c' := (latchedH_iff _ _).2 ⟨hold, hlat⟩
+  refine ⟨?_, lineDotDL_index hd hixp, hrd'⟩
+  cases k' with
+  | off => exact hH
+  | first => exact hH
+  | scan => exact fun _ => hH
+  | hblank => exact hH
+  | vblank => exact hH
+  | start =>
+    have h1 : n'.pipe.mode3 = true := starting_mode3 hr'.2.1
+    rw [hm] at h1
+    simp at h1
+  | mode3 =>
+    obtain ⟨g, hg⟩ := hr'.2.1
+    have h1 : n'.pipe.mode3 = true := related_mode3 kRuns hg
+    rw [hm] at h1
+    simp at h1
+
+/-- Such a dot into a visible line's start, the latches alike in both stages
+before it: the line is in `DScanL`, the DMA still running or not. -/
+-- @assumes dma-seen-is-input
+-- @assumes glue-memories-through-hooks
+-- @assumes vblank-present-frame
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+theorem latch_line_start_dma (kE : ceres_core.rest.KaniScanEnded)
+    (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
+    (kHB : KaniHBlank) (kV : KaniVBlank)
+    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
+    {n : NetLcdLine} {c c' : CerFull} {w : Option OamWr} {d : DmaSeen} {i : LineIn} {n' : NetLine}
+    {o p : Bool}
+    (hr : RL k (netPut n w).blocks (cerPut c w)) (hl : LatchedEq n.blocks c)
+    (h1 : OffOam i.2.1.1.addr) (h2 : OffOam i.2.1.2.addr) (hrd : n.blocks.reading = false)
+    (hd : lineDotDL (netPut n w).blocks i true = ok (o, n'))
+    (hc : cerBeside (cerPut c w) d = ok (p, c'))
+    (hr' : RLcd .scan ⟨n', true⟩ c') (h7 : n'.h.val = -7) : DScanL ⟨n', true⟩ c' := by
+  obtain ⟨hl', hrd'⟩ := latch_rest_dma kE kEnd kH kHB kV hk hr hl h1 h2 hrd hd hc
+  exact ⟨rfl, DScan.of_line hr'.2 h7 hl' hrd'⟩
 
 end ceres_core.sketch.dmg.line
