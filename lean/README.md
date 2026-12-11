@@ -594,7 +594,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `DmgScanLcd.lean`: the scan's dots with a DMA starting and stopping
   anywhere, from `DScan` (`GScan` and no CPU read of OAM waiting):
   `dscan_dma_dot` with the DMA on, `dscan_dot` with it off, entered from a
-  line's start with the latches alike (`DScan.of_line`).
+  line's start with the latches alike (`DScan.of_line`). `dscan_m_dot` is the
+  dot at the M-cycle's input, which `DmgMcycle.lean` takes beside the line's
+  phases: its relation is `LineRel` (a phase, or `DScanL`), and a dot is a
+  known difference (`KDDot`) only where neither way holds. The scan's way
+  assumes `mapping-mode3-start-dma` inside the difference, so the theorem
+  without it says what it said before; its Kani claims are `KaniDmaScan`.
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

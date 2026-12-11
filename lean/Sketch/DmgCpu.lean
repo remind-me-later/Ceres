@@ -410,7 +410,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps)
+    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
@@ -466,7 +466,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (KD := fun dn dc _ => KCpu dn dc zeroIn zeroIn)
     (KN := KCpuIn readN readC)
     kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
-    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL
+    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS
     kl kt ki ks kd kb board
     image perAccN perAccC sideN sideC hPart hLocks hMem hLine
     (fun i j h => ⟨hOamRd i j h, fun _ hr => oamReadOf_bound hr⟩) hAhead hJoySerial hApu
@@ -509,7 +509,7 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps)
+    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
@@ -560,7 +560,7 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
             (readOfC regs memReadC joyReadC apuReadC))) n c := by
   exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf)
     kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
-    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL
+    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS
     kl kt ki ks kd kb board
     image decodeN (decodeC mask) sideOf sideOf (decode_alike mask) hLocks hMem hLine
     (fun _ _ h => by rw [h]) hJoySerial hApu k kA kEn kHa kWa (readOfN regs memReadN joyReadN apuReadN)

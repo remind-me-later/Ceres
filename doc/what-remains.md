@@ -92,11 +92,13 @@ the DMA in the scan (`KDma`).
     (`gscan_dot`), and its end into mode 3's start (`gscan_end`, assuming
     `mapping-mode3-start-dma`), as one step with the DMA's writes
     (`gscan_step`, `gscan_set`), which a DMA starting at any dot enters from
-    a plain scan (`GPin`, `Sketch/DmgScanPin.lean`). Left are carrying `GPin`
-    in the line's relation and taking the scan out of `KDma`
-    (`memory-block.md` step 3). A dot's
-    known difference (`KScan`) is the DMA's run changing where the scan does
-    not take it;
+    a plain scan (`GPin`, `Sketch/DmgScanPin.lean`). The top theorem takes it
+    (`Sketch/DmgScanLcd.lean`): a dot is left out only where no way through
+    it holds (`KDDot`), the line's phases' nor, assuming
+    `mapping-mode3-start-dma`, the scan's beside a DMA (`DScanL`,
+    `KScanDot`). A dot's known difference (`KScan`) is the DMA's run changing
+    where the scan does not take it. Left: showing a run from a line's start
+    is in `DScanL`, which needs the latches alike there (below);
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
     switch, and nothing above runs it. The DMA's claims in the scan would take its
     invariant, with the cases above as known differences.
@@ -123,10 +125,10 @@ Each `K` is a place the theorem says nothing. Some are real differences
   - line 0 after its OAM lock;
   - the unusable area's free reads (`unusable-area-reads`).
 
-- **The OAM DMA** (`KDma`): a DMA in a visible line's scan, and in line 0's
-  after the LCD is turned on (its mode 3 and HBlank are the line's). In
-  the scan it meets the scan's reads, whose Kani claim covers whole scans
-  only (`netlist_scan_dma`), and the `oam-scan-during-dma` facts. In mode
+- **The OAM DMA** (`KDma`): a DMA in a visible line's scan, unless the state
+  is also in the DMA scan's relation (`DScanL`, section 2) and the dot has no
+  `KScanDot`, and in line 0's after the LCD is turned on (its mode 3 and
+  HBlank are the line's). In mode
   3 a DMA from VRAM is left out too: ceres's fetches beside it write OAM
   (`dma-from-vram-fetch-address`), which the glue's stubbed hooks do not
   have. This is the rest of `memory-block.md` step 2.

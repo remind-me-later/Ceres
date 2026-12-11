@@ -1,4 +1,5 @@
 import Sketch.DmgDma
+import Sketch.DmgScanLcd
 import Sketch.Instance
 open Aeneas Aeneas.Std Result
 
@@ -352,8 +353,15 @@ def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
 
 /-- The same with the DMA: a DMA the line leaves out (`KDma`), or, none on,
 the dot's. -/
-def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
+def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
+
+/-- A dot's known differences: left out only where no way through it holds,
+the line's phases' (`KPhaseDot`) nor, with the DMA scan's mode 3 start
+(`StartMapD`), the scan's beside a DMA (`KScanDot`). -/
+-- @assumes mapping-mode3-start-dma
+def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
+  ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (StartMapD → DScanL n c → KScanDot n c x y)
 
 /-- The M-cycle's known differences: one of its dots'. -/
 def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
@@ -362,8 +370,18 @@ def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
 /-- An M-cycle starts at E: with the LCD on, at `h = 1` (mod 8). -/
 def Aligned (l : NetLcdLine) : Prop := l.on = true → l.blocks.h.val % 8 = 1
 
+/-- The line in one of its phases, or in a scan a DMA has run in
+(`DScanL`). -/
+def LineRel (n : NetLcdLine) (c : CerFull) : Prop := (∃ k, RLcd k n c) ∨ DScanL n c
+
 /-- The line's relation at an M-cycle's start. -/
-def RM (l : NetLcdLine) (c : CerFull) : Prop := (∃ k, RLcd k l c) ∧ Aligned l
+def RM (l : NetLcdLine) (c : CerFull) : Prop := LineRel l c ∧ Aligned l
+
+/-- The same, the line in one of its phases: what the CPU's read of OAM is
+taken from. -/
+def RMk (l : NetLcdLine) (c : CerFull) : Prop := (∃ k, RLcd k l c) ∧ Aligned l
+
+theorem RMk.rm {l : NetLcdLine} {c : CerFull} (h : RMk l c) : RM l c := ⟨Or.inl h.1, h.2⟩
 
 /-- The line's relation from the LCD off, which is how both sides power on:
 the netlist's line as the reset holds it (`OffN`), ceres's PPU off
@@ -372,7 +390,7 @@ theorem rm_off {l : NetLcdLine} {c : CerFull} (hon : l.on = false) (hl : OffN l.
     (hat : ppu.display.glue.lcd.off_at c.ppu = ok true)
     (hline : ppu.display.glue.scan.line_of c.ppu = ok l.blocks.line)
     (hxy : OamCopy c.ppu l.blocks) : RM l c :=
-  ⟨⟨.off, hon, hl, hat, hline, hxy⟩, fun h => absurd h (by simp [hon])⟩
+  ⟨Or.inl ⟨.off, hon, hl, hat, hline, hxy⟩, fun h => absurd h (by simp [hon])⟩
 
 /-- The dot with the DMA on, as `dma_dot` and `dma_dot_run` have it: what
 the M-cycle takes. The netlist runs its dot with the DMA's run; where its
@@ -383,28 +401,70 @@ def DmaStep : Prop :=
     (∃ o n' c', netDDot n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧ ∃ k', RLcd k' n' c') ∧
     (∃ o n' c', netDDotR n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧ ∃ k', RLcd k' n' c')
 
+/-- The dot from the scan beside or after a DMA, as `dscan_m_dot` has it. -/
+def DScanStep : Prop :=
+  StartMapD → ∀ (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn),
+    DScanL n c → RDID x y → ¬ KScanDot n c x y →
+    ∃ o n' c', netDDotR n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧
+      (DScanL n' c' ∨ RLcd .start n' c')
+
+/-- The DMA scan's claims (Kani), together. -/
+structure KaniDmaScan : Prop where
+  step : ceres_core.scan.KaniScanStepDma
+  lead : ceres_core.scan.KaniScanLeadInDma
+  tail : ceres_core.scan.KaniScanTailDma
+  window : ceres_core.rest.KaniGhostsWindow
+  leadIn : ceres_core.rest.KaniGhostsLeadIn
+  tailGhosts : ceres_core.rest.KaniGhostsTail
+  storeEdge : ceres_core.rest.KaniStoreEdgeDma
+
+theorem dscan_step (k : KaniDmaScan) (kFl : ceres_core.rest.KaniScanFlags)
+    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
+    (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanGlue)
+    (kST : ceres_core.glue.KaniScanTail) : DScanStep := fun hS _ _ _ _ h hi hK =>
+  dscan_m_dot hS k.step k.lead k.tail k.window k.leadIn k.tailGhosts kFl kRest kX k.storeEdge
+    kHB kMR kSG kST h hi hK
+
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
 with the M-cycle's known differences. -/
 theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
     (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
-      (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) :
+      (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) (hDS : DScanStep) :
     Steps netM cerM RMc (List.Forall₂ (fun o p => o = p)) KM RM := by
-  rintro l c ⟨⟨k, hr⟩, hal⟩ x y ⟨hw, hadr, hlcd, hd, hdma⟩
-  have hon := rlcd_on hr
+  rintro l c ⟨hr, hal⟩ x y ⟨hw, hadr, hlcd, hd, hdma⟩
+  have hon : lcdOn c.ppu = l.on := by
+    rcases hr with ⟨k, hr⟩ | ⟨ho, hg, -⟩
+    · exact rlcd_on hr
+    · obtain ⟨-, hp, hmh, -, h161, -⟩ := hg
+      rw [ho]
+      exact scanPpu_lcdOn hp (by omega)
   -- By the dot's place: related, at the dot's half dot, the LCD as it was.
   let R : Nat → NetLcdLine → CerFull → Prop := fun j n d =>
-    (∃ k', RLcd k' n d) ∧ (j ≤ 3 → n.on = l.on) ∧
+    LineRel n d ∧ (j ≤ 3 → n.on = l.on) ∧
       (n.on = true → n.blocks.h.val % 8 = (1 + 2 * (j : Int)) % 8)
   let RI : Nat → DIn → CerDIn → Prop := fun j i i' =>
     RDID i i' ∧ (j ≠ 0 → i.2.1 = none) ∧ (j < 3 → i.2.2.1 = l.on) ∧
       (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ j ≤ 3
   have hstep : ∀ j, StepsInto netDDotR cerDDot (RI j) (fun o p => o = p) KDDot (R j)
       (R (j + 1)) := by
-    rintro j n d ⟨⟨k', hr'⟩, hon', hh⟩ i i' ⟨hi, hnone, hbit, hadr', hj3⟩
+    rintro j n d ⟨hrel, hon', hh⟩ i i' ⟨hi, hnone, hbit, hadr', hj3⟩
     -- The dot on either side, a known difference or not.
     have hdot : KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
-        o = p ∧ ∃ k2, RLcd k2 n' d' := ?hd
+        o = p ∧ LineRel n' d' := ?hd
     case hd =>
+      by_cases hsc : StartMapD ∧ DScanL n d ∧ ¬ KScanDot n d i i'
+      · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS hsc.1 n d i i' hsc.2.1 hi hsc.2.2
+        exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2.symm.imp (fun h => ⟨.start, h⟩) id⟩
+      have hsc' : StartMapD → DScanL n d → KScanDot n d i i' :=
+        fun h1 h2 => Classical.byContradiction fun h3 => hsc ⟨h1, h2, h3⟩
+      by_cases hph : ∃ k, RLcd k n d
+      case neg => exact Or.inl ⟨fun h => absurd h hph, hsc'⟩
+      obtain ⟨k', hr'⟩ := hph
+      suffices h : KPhaseDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧
+          cerDDot d i' = ok (p, d') ∧ o = p ∧ ∃ k2, RLcd k2 n' d' by
+        rcases h with h | ⟨o, n', p, d', hn, hc, ho, hr2⟩
+        · exact Or.inl ⟨fun _ => h, hsc'⟩
+        · exact Or.inr ⟨o, n', p, d', hn, hc, ho, Or.inl hr2⟩
       cases hx : i.1 with
       | some w =>
         by_cases hK : KDma n d i i'
@@ -492,7 +552,7 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
     · exact ⟨⟨(hdma 2).1.alike, (hdma 2).2, rfl, rfl, hd 2⟩, by simp, fun _ => rfl, by simp, by omega⟩
     · exact ⟨⟨(hdma 3).1.alike, (hdma 3).2, rfl, by simp [hlcd], hd 3⟩, by simp, by simp, by simp,
         by omega⟩
-  rcases iterate_at hstep _ _ 0 hl l c ⟨⟨k, hr⟩, fun _ => rfl, fun hb => by simpa using hal hb⟩ with
+  rcases iterate_at hstep _ _ 0 hl l c ⟨hr, fun _ => rfl, fun hb => by simpa using hal hb⟩ with
     hk | ⟨os, l', ps, c', hn, hc, ho, hr', -, hh⟩
   · exact Or.inl hk
   · refine Or.inr ⟨os, l', ps, c', hn, hc, ho, hr', fun hb => ?_⟩

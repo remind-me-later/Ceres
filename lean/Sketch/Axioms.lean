@@ -631,3 +631,15 @@ info: 'ceres_core.sketch.dmg.line.dscan_dot' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dscan_dot
+
+/--
+info: 'ceres_core.sketch.dmg.line.dscan_m_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dscan_m_dot
+
+/--
+info: 'ceres_core.sketch.dmg.line.dscan_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dscan_step

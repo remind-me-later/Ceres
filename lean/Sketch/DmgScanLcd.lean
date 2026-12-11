@@ -115,4 +115,212 @@ theorem dscan_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
   rw [cerFullDot_pin kHB kSG kST j hp (by omega) (by omega) (by omega) hio] at hc
   exact ⟨n', c', hn, hc, hrel.imp (⟨·, hrd'⟩) id⟩
 
+/-! ### Facts of ceres's PPU in the scan -/
+
+theorem scanPpu_lcdOn {c : CerFull} (h : ScanPpu c) (h161 : c.mh.val ≤ 161) :
+    lcdOn c.ppu = true :=
+  (frame_lcd_off_from (scan_frame_ok (scanPpu_frame h h161))).2
+
+theorem scanPpu_dmg {c : CerFull} (h : ScanPpu c) (h161 : c.mh.val ≤ 161) :
+    ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false := by
+  have hm := ceres_core.sketch.dmg.line.frame_model (scan_frame_ok (scanPpu_frame h h161))
+  unfold ppu.display.PpuCore.is_cgb_hardware
+  rw [hm]
+  rfl
+
+theorem scanPpu_line {c : CerFull} (h : ScanPpu c) (h161 : c.mh.val ≤ 161) :
+    c.ppu.core.d.current_line.val < 144 := by
+  have hs := scanPpu_frame h h161
+  unfold ppu.display.glue.scan.scan_frame at hs
+  obtain ⟨_, -, hs⟩ := bind_eq_ok hs
+  obtain ⟨pc, hpc, hs⟩ := bind_eq_ok hs
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hs
+  have := hs.2
+  rw [← hpc] at this
+  simpa [ppu.display.LINES, ppu.PX_HEIGHT, global_simps] using this
+
+/-- Out of the first line's states, line 0's dots are not the PPU's: the
+first run is none. -/
+theorem first_at_neg {p : ppu.Ppu}
+    (hs : p.pace.state = .HBlankHdma ∨ p.pace.state = .HBlankPalettesUnlock ∨
+      p.pace.state = .LineEnd ∨ p.pace.state = .NextLine ∨
+      p.pace.state = .LineOamWriteLock ∨ p.pace.state = .LineLy ∨
+      p.pace.state = .OamScanStart ∨ p.pace.state = .OamScanObject ∨
+      p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock) :
+    ppu.display.glue.lcd.first_at p ≠ ok true := by
+  have hr : ppu.display.glue.lcd.first_run p.pace.state = ok ((-1)#i32, 0#i32) := by
+    rcases hs with h | h | h | h | h | h | h | h | h | h <;>
+      simp [ppu.display.glue.lcd.first_run, h]
+  intro h
+  unfold ppu.display.glue.lcd.first_at at h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  split at h
+  · simp [hr] at h
+  · simp at h
+
+theorem scanPpu_first {c : CerFull} (h : ScanPpu c) (_h161 : c.mh.val ≤ 161) :
+    ppu.display.glue.lcd.first_from c.ppu ≠ ok true := by
+  intro hf
+  have hblank : ppu.display.glue.hblank.hblank_at c.ppu = ok true → c.ppu.pace.state = .HBlankHdma ∨
+      c.ppu.pace.state = .HBlankPalettesUnlock ∨ c.ppu.pace.state = .LineEnd ∨
+      c.ppu.pace.state = .NextLine ∨ c.ppu.pace.state = .LineOamWriteLock ∨
+      c.ppu.pace.state = .LineLy ∨ c.ppu.pace.state = .OamScanStart ∨
+      c.ppu.pace.state = .OamScanObject ∨ c.ppu.pace.state = .Mode3Start ∨
+      c.ppu.pace.state = .Mode3PalettesLock := by
+    intro hb
+    obtain ⟨-, -, -, -, -, hst, -⟩ := hblank_facts hb
+    rcases hst with h | h | h | h | h | h | h | h <;> rw [h] <;> simp
+  have hs : c.ppu.pace.state = .HBlankHdma ∨ c.ppu.pace.state = .HBlankPalettesUnlock ∨
+      c.ppu.pace.state = .LineEnd ∨ c.ppu.pace.state = .NextLine ∨
+      c.ppu.pace.state = .LineOamWriteLock ∨ c.ppu.pace.state = .LineLy ∨
+      c.ppu.pace.state = .OamScanStart ∨ c.ppu.pace.state = .OamScanObject ∨
+      c.ppu.pace.state = .Mode3Start ∨ c.ppu.pace.state = .Mode3PalettesLock := by
+    rcases h with ⟨-, hb, -, -⟩ | ⟨-, hb, -, -⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, h, -, -⟩
+    · exact hblank hb
+    · exact hblank hb
+    · rcases scan_glue_state (c := c.model) (h := c.mh) (Or.inl h) with h' | h' | h' <;> simp [h']
+    · rcases scan_glue_state (c := c.model) (h := c.mh) (Or.inr (Or.inl h)) with h' | h' | h' <;> simp [h']
+    · rcases scan_glue_state (c := c.model) (h := c.mh) (Or.inr (Or.inr h)) with h' | h' | h' <;> simp [h']
+  have hfa := first_at_neg hs
+  unfold ppu.display.glue.lcd.first_from at hf
+  obtain ⟨b, hb, h⟩ := bind_eq_ok hf
+  cases b
+  · repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+    simp at h
+  · exact hfa hb
+
+
+/-! ### The dot at the M-cycle's input -/
+
+/-- `DScan` with the LCD on. -/
+def DScanL (n : NetLcdLine) (c : CerFull) : Prop := n.on = true ∧ DScan n.blocks c
+
+/-- What the scan's dot beside or after a DMA leaves out: the LCD's switch,
+a CPU's OAM write, the CPU on OAM at either edge, a DMA ceres's PPU sees in
+a state its scan cannot take, and the known difference (`KScan`: the DMA's
+run changing mid sprite window). -/
+-- @assumes cpu-does-not-address-oam
+def KScanDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
+  x.2.2.1 = false ∨ x.2.1 ≠ none ∨
+    x.2.2.2.2.1.1.addr.val / 256 = 254 ∨ x.2.2.2.2.1.2.addr.val / 256 = 254 ∨
+    match y.1 with
+    | none => ∃ gx gc, ceres_core.rest.GRelX n.blocks.line
+        ((((scanSide n.blocks, pipeOf n.blocks), oddOf n.blocks), gx)) ((c.model, c.mh), gc) ∧
+        KScan n.blocks ((c.model, c.mh), gc) gx x.2.2.2 false false
+    | some (d, w) =>
+      ppu.display.glue.dma.in_oam d ≠ ok true ∨
+        (d.runs = false ∧ memory.dma.DmaPhase.written d.phase ≠ ok none) ∨
+        ∃ gx gc, ceres_core.rest.GRelX (netPut n w).blocks.line
+          ((((scanSide (netPut n w).blocks, pipeOf (netPut n w).blocks),
+            oddOf (netPut n w).blocks), gx)) (((cerPut c w).model, (cerPut c w).mh), gc) ∧
+          KScan (netPut n w).blocks (((cerPut c w).model, (cerPut c w).mh), gc) gx x.2.2.2
+            x.1.isSome d.runs
+
+theorem cerPut_scan {c : CerFull} (h : ScanPpu c) (w : Option OamWr) :
+    ScanPpu (cerPut c w) ∧ (cerPut c w).mh = c.mh := by
+  cases w with
+  | none => exact ⟨h, rfl⟩
+  | some v =>
+    simp only [cerPut]
+    exact ⟨scanPpu_set h, trivial⟩
+
+/-- Ceres's dot with the DMA on, in a visible line's scan. -/
+theorem cerDDot_scan {c e : CerFull} {y : CerDIn} {d : ppu.display.glue.dma.DmaSeen}
+    {w : Option OamWr} {r : Result (Bool × CerFull)} (hy : y.1 = some (d, w))
+    (hon : lcdOn c.ppu = true) (hin : inScan c.mh = true)
+    (hl : c.ppu.core.d.current_line.val < 144) (he : cerPut c w = e)
+    (hc : cerScanBeside e d = r) : cerDDot c y = r := by
+  subst he
+  unfold cerDDot
+  rw [hy]
+  simp only [hon, hin, hl, decide_true, Bool.and_self, ite_true]
+  exact hc
+
+/-- A dot of the M-cycle from `DScanL`, whatever the DMA does: both sides
+step, into the scan again or mode 3's start. -/
+-- @assumes mapping-mode3-start-dma
+-- @assumes dma-seen-is-input
+theorem dscan_m_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+    (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
+    (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
+    (kT : ceres_core.rest.KaniGhostsTail) (kFl : ceres_core.rest.KaniScanFlags)
+    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
+    (kS : ceres_core.rest.KaniStoreEdgeDma) (kHB : KaniHBlank) (kMR : KaniModelReads)
+    (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail)
+    {n : NetLcdLine} {c : CerFull} {x : DIn} {y : CerDIn}
+    (h : DScanL n c) (hi : RDID x y) (hK : ¬ KScanDot n c x y) :
+    ∃ o n' c', netDDotR n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧
+      (DScanL n' c' ∨ RLcd .start n' c') := by
+  obtain ⟨n, no⟩ := n
+  obtain ⟨hon, hd⟩ := h
+  dsimp only at hon hd
+  obtain ⟨hxy, hadr, hj, hlcd, -⟩ := hi
+  simp only [KScanDot, not_or] at hK
+  obtain ⟨hbit, hw, h1, h2, hK⟩ := hK
+  replace hbit : x.2.2.1 = true := by simpa using hbit
+  replace hw : x.2.1 = none := by simpa using hw
+  have hg := hd.1
+  obtain ⟨-, hp, hmh, -, hhi, -, -, -⟩ := hg
+  have h161 : c.mh.val ≤ 161 := by omega
+  have hybit : y.2.2.1 = true := by rw [← hlcd, hbit]
+  have hon' : lcdOn c.ppu = true := scanPpu_lcdOn hp h161
+  have done : ∀ {l : NetLine} {e : CerFull}, DScan l e ∨ RL .start l e →
+      DScanL ⟨l, true⟩ e ∨ RLcd .start ⟨l, true⟩ e :=
+    fun h => h.imp (⟨rfl, ·⟩) (⟨rfl, ·⟩)
+  cases hy : y.1 with
+  | none =>
+    have hx : x.1 = none := by
+      rcases hxy with h | ⟨h, -⟩
+      · rw [h, hy]; rfl
+      · exact h
+    rw [hy] at hK
+    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dot hS kStep kLead kTail kG kL kT kFl kRest kX kS kHB
+      kMR kSG kST hd (i := x.2.2.2) y.2.2.2 (scanPpu_dmg hp h161) h1 h2
+      (fun gx gc hg hk => hK ⟨gx, gc, hg, hk⟩)
+    have hyw : y.2.1 = none := hj.symm.trans hw
+    refine ⟨false, ⟨n', true⟩, c', ?_, ?_, done hr⟩
+    · simp [netDDotR, hx, netWDot, hw, netLcdDot, hbit, hon, hn]
+    · simp [cerDDot, hy, cerWDot, hyw, cerLcdDot, hon', hybit, scanPpu_first hp h161, hc]
+  | some e =>
+    obtain ⟨d, w⟩ := e
+    rw [hy] at hK
+    simp only [not_or, not_not, not_and] at hK
+    obtain ⟨hio, hnw, hK⟩ := hK
+    have hx : x.1 = some w ∨ (x.1 = none ∧ w = none) := by
+      rcases hxy with h | ⟨h, d', e⟩
+      · exact Or.inl (by rw [h, hy]; rfl)
+      · rw [hy] at e
+        exact Or.inr ⟨h, (Prod.mk.inj (Option.some.inj e)).2⟩
+    have hwb : ∀ v, w = some v → 65024 ≤ v.1.val ∧ v.1.val < 65184 := by
+      rintro v rfl
+      rcases hx with h | ⟨-, h⟩
+      · exact hadr v h
+      · cases h
+    obtain ⟨hpp, hp'⟩ := cerPut_scan hp w
+    have h161' : (cerPut c w).mh.val ≤ 161 := by rw [hp']; exact h161
+    have hdmg := scanPpu_dmg hpp h161'
+    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dma_dot hS kStep kLead kTail kG kL kT kFl kRest kX kS
+      kHB kMR kSG kST hd no w hwb (i := x.2.2.2) (d := d) (r := x.1.isSome) hdmg hio
+      hnw h1 h2 (fun gx gc hg hk => hK ⟨gx, gc, hg, hk⟩)
+    have hin : inScan c.mh = true := by
+      simp only [inScan, decide_eq_true_eq]
+      have := hd.1
+      obtain ⟨-, -, hm, hlo, -⟩ := this
+      omega
+    have hline0 : c.ppu.core.d.current_line.val < 144 := scanPpu_line hp h161
+    refine ⟨false, ⟨n', true⟩, c', ?_, ?_, done hr⟩
+    · rcases hx with hx | ⟨hx, rfl⟩
+      · have hon2 : (netPut ⟨n, no⟩ w).on = true := by
+          cases w with
+          | none => exact hon
+          | some v => simpa only [netPut, netWrite] using hon
+        rw [hx] at hn
+        simp only [Option.isSome_some] at hn
+        simp [netDDotR, hx, netLcdDotR, hbit, hon2, hn]
+      · simp only [hx, Option.isSome_none] at hn
+        simp [netDDotR, hx, netWDot, hw, netLcdDot, hbit, hon, netPut] at hn ⊢
+        simp [hn]
+    · exact cerDDot_scan hy hon' hin hline0 rfl hc
+
 end ceres_core.sketch.dmg.line
