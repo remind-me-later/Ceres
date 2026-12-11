@@ -46,8 +46,13 @@ impl LateReg {
     fn write(&mut self, now: u64, after: u64, val: u8) {
         // Earlier writes whose window closed are in place.
         self.settle(now);
-        if let Some(slot) = self.pending.iter_mut().find(|p| p.is_none()) {
-            *slot = Some(Pending { after, val });
+        // The first free slot (by index, which Aeneas, lean/, takes).
+        let mut slot = 0;
+        while slot < self.pending.len() && self.pending[slot].is_some() {
+            slot += 1;
+        }
+        if slot < self.pending.len() {
+            self.pending[slot] = Some(Pending { after, val });
         } else {
             self.val = val;
         }

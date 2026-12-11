@@ -1658,7 +1658,7 @@ structure ppu.display.cgb_c.LateReg where
   pending : Array (Option ppu.display.cgb_c.Pending) 4#usize
 
 /-- [ceres_core::ppu::display::cgb_c::CgbC]
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 91:0-107:1 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 96:0-112:1 -/
 structure ppu.display.cgb_c.CgbC where
   now : Std.U64
   wy : ppu.display.cgb_c.LateReg

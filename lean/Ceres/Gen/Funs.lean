@@ -26273,7 +26273,7 @@ def ppu.display.bus.PpuCore.set_dma_byte
     }
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::settle_slot]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 70:4-78:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 75:4-83:5 -/
 def ppu.display.cgb_c.LateReg.settle_slot
   (self : ppu.display.cgb_c.LateReg) (slot : Std.Usize) (now : Std.U64) :
   Result ppu.display.cgb_c.LateReg
@@ -26289,7 +26289,7 @@ def ppu.display.cgb_c.LateReg.settle_slot
     else ok self
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::settle]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 58:8-60:9 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 63:8-65:9 -/
 @[rust_loop_body]
 def ppu.display.cgb_c.LateReg.settle_loop.body
   (now : Std.U64) (iter : core.ops.range.Range Std.Usize)
@@ -26306,7 +26306,7 @@ def ppu.display.cgb_c.LateReg.settle_loop.body
     ok (cont (iter1, self1))
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::settle]: loop 0:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 58:8-60:9 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 63:8-65:9 -/
 @[rust_loop]
 def ppu.display.cgb_c.LateReg.settle_loop
   (iter : core.ops.range.Range Std.Usize) (self : ppu.display.cgb_c.LateReg)
@@ -26319,7 +26319,7 @@ def ppu.display.cgb_c.LateReg.settle_loop
     (iter, self)
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::settle]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 57:4-61:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 62:4-66:5 -/
 def ppu.display.cgb_c.LateReg.settle
   (self : ppu.display.cgb_c.LateReg) (now : Std.U64) :
   Result ppu.display.cgb_c.LateReg
@@ -26329,8 +26329,58 @@ def ppu.display.cgb_c.LateReg.settle
   ppu.display.cgb_c.LateReg.settle_loop { start := 0#usize, «end» := i } self
     now
 
+/-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::write]: loop body 0:
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 51:8-53:9 -/
+@[rust_loop_body]
+def ppu.display.cgb_c.LateReg.write_loop.body
+  (self : ppu.display.cgb_c.LateReg) (slot : Std.Usize) :
+  Result (ControlFlow Std.Usize (Std.U8 × (Array (Option
+    ppu.display.cgb_c.Pending) 4#usize) × Std.Usize))
+  := do
+  let s ← lift (Array.to_slice self.pending)
+  let i := Slice.len s
+  if slot < i
+  then
+    let o ← Array.index_usize self.pending slot
+    let b := core.option.Option.is_some o
+    if b
+    then let slot1 ← slot + 1#usize
+         ok (cont slot1)
+    else ok (done (self.val, self.pending, slot))
+  else ok (done (self.val, self.pending, slot))
+
+/-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::write]: loop 0:
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 51:8-53:9 -/
+@[rust_loop]
+def ppu.display.cgb_c.LateReg.write_loop
+  (self : ppu.display.cgb_c.LateReg) (slot : Std.Usize) :
+  Result (Std.U8 × (Array (Option ppu.display.cgb_c.Pending) 4#usize) ×
+    Std.Usize)
+  := do
+  loop
+    (fun slot1 => ppu.display.cgb_c.LateReg.write_loop.body self slot1)
+    slot
+
+/-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::write]:
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 46:4-59:5 -/
+def ppu.display.cgb_c.LateReg.write
+  (self : ppu.display.cgb_c.LateReg) (now : Std.U64) (after : Std.U64)
+  (val : Std.U8) :
+  Result ppu.display.cgb_c.LateReg
+  := do
+  let self1 ← ppu.display.cgb_c.LateReg.settle self now
+  let (i, a, slot) ← ppu.display.cgb_c.LateReg.write_loop self1 0#usize
+  let s ← lift (Array.to_slice a)
+  let i1 := Slice.len s
+  if slot < i1
+  then
+    let a1 ←
+      Array.update a slot (some ({ after, val } : ppu.display.cgb_c.Pending))
+    ok { val := i, pending := a1 }
+  else ok { val, pending := a }
+
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::LateReg}::set]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 83:4-86:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 88:4-91:5 -/
 def ppu.display.cgb_c.LateReg.set
   (self : ppu.display.cgb_c.LateReg) (val : Std.U8) :
   Result ppu.display.cgb_c.LateReg
@@ -26338,13 +26388,13 @@ def ppu.display.cgb_c.LateReg.set
   ok { val, pending := (Array.make 4#usize [ none, none, none, none ]) }
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::display::cgb_c::CgbC}::restart]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 111:4-113:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 116:4-118:5 -/
 def ppu.display.cgb_c.CgbC.restart
   (self : ppu.display.cgb_c.CgbC) : Result ppu.display.cgb_c.CgbC := do
   ok { self with hblank_age := none }
 
 /-- [ceres_core::ppu::display::cgb_c::older]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 117:0-122:1 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 122:0-127:1 -/
 def ppu.display.cgb_c.older
   (age : Option Std.U16) : Result (Option Std.U16) := do
   match age with
@@ -26352,6 +26402,13 @@ def ppu.display.cgb_c.older
   | some age1 =>
     let i ← lift (core.num.U16.saturating_add age1 1#u16)
     ok (some i)
+
+/-- [ceres_core::ppu::display::cgb_c::cc]:
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 137:0-139:1 -/
+def ppu.display.cgb_c.cc (ds : Bool) (n : Std.I64) : Result Std.I64 := do
+  if ds
+  then ok n
+  else 2#i64 * n
 
 /-- [ceres_core::ppu::display::model_ge_cgb_d]:
     Source: 'ceres-core/src/ppu/display/mod.rs', lines 268:0-270:1 -/
@@ -26371,7 +26428,7 @@ def ppu.display.model_ge_cgb_d (m : Model) : Result Bool := do
   | Model.Agb => ok true
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_timing]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 139:4-141:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 144:4-146:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_timing
   (self : ppu.PpuCore) : Result Bool := do
   let b ← ppu.display.PpuCore.is_cgb_hardware self
@@ -26381,7 +26438,7 @@ def ppu.display.cgb_c.PpuCore.cgb_c_timing
   else ok false
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_after_unit]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 145:4-158:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 150:4-163:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_after_unit
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   let b ← ppu.display.cgb_c.PpuCore.cgb_c_timing self
@@ -26416,14 +26473,47 @@ def ppu.display.cgb_c.PpuCore.cgb_c_after_unit
       }
   else ok self
 
+/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::is_on]:
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 243:4-245:5 -/
+def ppu.display.timing.LcdTiming.is_on
+  (self : ppu.display.timing.LcdTiming) : Result Bool := do
+  ok self.on
+
+/-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::double_speed]:
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 284:4-286:5 -/
+def ppu.display.PpuCore.double_speed (self : ppu.PpuCore) : Result Bool := do
+  ok self.double_speed
+
+/-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_write_wy]:
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 198:4-207:5 -/
+def ppu.display.cgb_c.PpuCore.cgb_c_write_wy
+  (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
+  let ds ← ppu.display.PpuCore.double_speed self
+  let on ← ppu.display.timing.LcdTiming.is_on self.d.timing
+  if on
+  then
+    let i ← ppu.display.cgb_c.cc ds 2#i64
+    let i1 ← core.num.I64.cast_unsigned i
+    let i2 ← self.d.cgb_c.now + i1
+    let lr ←
+      ppu.display.cgb_c.LateReg.write self.d.cgb_c.wy self.d.cgb_c.now i2 val
+    ok
+      { self with d := { self.d with cgb_c := { self.d.cgb_c with wy := lr } }
+      }
+  else
+    let lr ← ppu.display.cgb_c.LateReg.set self.d.cgb_c.wy val
+    ok
+      { self with d := { self.d with cgb_c := { self.d.cgb_c with wy := lr } }
+      }
+
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_lcdc_tracked]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 215:4-217:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 220:4-222:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked
   (self : ppu.PpuCore) : Result Bool := do
   ok self.d.cgb_c.lcdc_tracked
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_set_lcdc]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 224:4-226:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 229:4-231:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc
   (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
   let lr ← ppu.display.cgb_c.LateReg.set self.d.cgb_c.lcdc val
@@ -26432,7 +26522,7 @@ def ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc
     }
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_hblank]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 251:4-253:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 256:4-258:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_hblank
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   ok
@@ -26448,7 +26538,7 @@ def ppu.display.cgb_c.PpuCore.cgb_c_hblank
     }
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::PpuCore}::cgb_c_scan_start]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 256:4-258:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 261:4-263:5 -/
 def ppu.display.cgb_c.PpuCore.cgb_c_scan_start
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   ok
@@ -26478,12 +26568,6 @@ def ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
 /-- [ceres_core::ppu::LCDC_WIN_EN_B]
     Source: 'ceres-core/src/ppu/mod.rs', lines 38:0-38:42 -/
 @[global_simps, irreducible] def ppu.LCDC_WIN_EN_B : Std.U8 := 32#u8
-
-/-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::is_on]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 243:4-245:5 -/
-def ppu.display.timing.LcdTiming.is_on
-  (self : ppu.display.timing.LcdTiming) : Result Bool := do
-  ok self.on
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::position]:
     Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 235:4-240:5 -/
@@ -26522,7 +26606,7 @@ def ppu.display.timing.VBLANK_H : Result Std.I32 := do
 @[global_simps, irreducible] def ppu.display.LAST_LINE : Std.U8 := 153#u8
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::Ppu}::cgb_c_unit]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 263:4-292:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 268:4-297:5 -/
 def ppu.display.cgb_c.Ppu.cgb_c_unit (self : ppu.Ppu) : Result ppu.Ppu := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
   let b ← ppu.display.cgb_c.PpuCore.cgb_c_timing pc
@@ -26733,7 +26817,7 @@ def ppu.display.Pace.impl.state
   ok self.state
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::Ppu}::cgb_c_oam_write_blocked]:
-    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 296:4-301:5 -/
+    Source: 'ceres-core/src/ppu/display/cgb_c.rs', lines 301:4-306:5 -/
 def ppu.display.cgb_c.Ppu.cgb_c_oam_write_blocked
   (self : ppu.Ppu) (pipeline : Bool) : Result Bool := do
   let b ← ppu.display.cgb_c.PpuCore.cgb_c_timing self.core
@@ -28659,11 +28743,6 @@ def widen.i32_of (x : Std.U8) : Result Std.I32 := do
 /-- [ceres_core::ppu::LCDC_ON_B]
     Source: 'ceres-core/src/ppu/mod.rs', lines 41:0-41:38 -/
 @[global_simps, irreducible] def ppu.LCDC_ON_B : Std.U8 := 128#u8
-
-/-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::double_speed]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 284:4-286:5 -/
-def ppu.display.PpuCore.double_speed (self : ppu.PpuCore) : Result Bool := do
-  ok self.double_speed
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::Ppu}::wy_check]:
     Source: 'ceres-core/src/ppu/display/window.rs', lines 98:4-111:5 -/
@@ -40397,6 +40476,25 @@ def ppu.PpuCore.write_obp1
 def ppu.PpuCore.write_scy
   (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
   ok { self with scy := val }
+
+/-- [ceres_core::ppu::{ceres_core::ppu::PpuCore}::write_wx]:
+    Source: 'ceres-core/src/ppu/mod.rs', lines 408:4-412:5 -/
+def ppu.PpuCore.write_wx
+  (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
+  ok { self with wx := val }
+
+/-- [ceres_core::ppu::{ceres_core::ppu::Ppu}::write_wy]:
+    Source: 'ceres-core/src/ppu/mod.rs', lines 576:4-580:5 -/
+def ppu.Ppu.write_wy (self : ppu.Ppu) (val : Std.U8) : Result ppu.Ppu := do
+  let (pc, deref_mut_back) ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
+  let pc1 ← ppu.display.cgb_c.PpuCore.cgb_c_write_wy pc val
+  let self1 := deref_mut_back pc1
+  let (pc2, deref_mut_back1) ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
+  let self2 := deref_mut_back1 { pc2 with wy := val }
+  let p ← ppu.display.Pace.schedule_wy_check self2.pace
+  ok { self2 with pace := p }
 
 /-- [ceres_core::ppu::oam::{ceres_core::ppu::PpuCore}::write_oam_by_dma]:
     Source: 'ceres-core/src/ppu/oam.rs', lines 80:4-83:5 -/
