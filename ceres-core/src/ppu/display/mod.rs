@@ -308,6 +308,7 @@ impl Ppu {
         let core = &mut self.core;
         core.d.lcd_off_hdma_edge = core.stat & STAT_MODE_B != 0;
         self.pace.objs.accessed_oam_row = NO_ROW;
+        self.pace.fetching_object = false;
         self.pace.cfl = 0;
         self.pace.state = State::LcdOn;
         self.pace.wait = 0;

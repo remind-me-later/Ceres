@@ -482,6 +482,7 @@ theorem row_none {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
   unfold ppu.display.glue.oam_locks_at at hl
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
   obtain ⟨_, -, hl⟩ := bind_eq_ok hl
+  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
   obtain ⟨a, ha, hl⟩ := bind_eq_ok hl
   obtain ⟨row, hrow, hl⟩ := bind_eq_ok hl
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
@@ -510,6 +511,8 @@ theorem off_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨⟨s, b1⟩, hsb, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b6, hb6, h⟩ := bind_eq_ok h

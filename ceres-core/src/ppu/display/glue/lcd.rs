@@ -56,8 +56,9 @@ pub(crate) fn lcd_off_from(dmg: &Ppu) -> bool {
 /// at `LcdOn`, not sleeping, on line 0, its line clock not valid (the clock
 /// to run ahead on line 0, `clock_lead`), which turning the LCD on starts
 /// from; and what the glue's frame takes of it that the LCD off keeps (the
-/// line ready, `line_ready`; no DMA nor HDMA; no line 153 compare; OAM's
-/// locks as the state has them, `oam_locks_at`).
+/// line ready, `line_ready`; no DMA nor HDMA; no line 153 compare; no object
+/// fetch; the LCD timing off; the CPU's locks as the state has them,
+/// `oam_locks_at`).
 pub(crate) fn off_at(dmg: &Ppu) -> bool {
     let bus = &dmg.d.bus;
     dmg_frame(dmg)
@@ -71,6 +72,8 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & matches!(bus.dma_phase, DmaPhase::Idle)
         & !bus.dma_runs
         & !bus.hdma_in_progress
+        & !dmg.pace.fetching_object()
+        & !dmg.d.timing.is_on()
         & line_ready(dmg)
         & oam_locks_at(dmg)
 }

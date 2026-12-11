@@ -647,8 +647,9 @@ theorem write_lock {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true
   obtain ⟨⟨r, w⟩, hrw, hl⟩ := bind_eq_ok hl
   obtain ⟨_, -, hl⟩ := bind_eq_ok hl
   obtain ⟨_, -, hl⟩ := bind_eq_ok hl
+  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have hw : p.core.d.cpu.oam_write_blocked = w := hl.1.1.2
+  have hw : p.core.d.cpu.oam_write_blocked = w := hl.1.1.1.1.2
   unfold ppu.display.glue.oam_locks_of at hrw
   rw [hw]
   clear hl hw
@@ -706,6 +707,8 @@ theorem off_unlocked {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨⟨s, b1⟩, hsb, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b6, hb6, h⟩ := bind_eq_ok h

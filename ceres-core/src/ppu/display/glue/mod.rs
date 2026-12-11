@@ -273,6 +273,30 @@ const fn oam_locks_of(state: State, index: u8) -> (bool, bool) {
     }
 }
 
+/// The CPU's VRAM locks, read and write, as the DMG's state machine leaves
+/// them in a state it sleeps in: the read lock from sprite 37's step of the
+/// scan (`OamScanObject`), both from the scan's end through mode 3 (line 0
+/// after the LCD is turned on: both from `FirstLineMode3`'s step), off at
+/// mode 3's end (`mode3_done`) and with the LCD off.
+const fn vram_locks_of(state: State, index: u8) -> (bool, bool) {
+    match state {
+        State::OamScanNext | State::OamScanObject => (index >= 38, false),
+        State::FirstLinePalettesLock
+        | State::FirstLineVramLock
+        | State::Mode3PalettesLock
+        | State::Mode3Start
+        | State::Mode3
+        | State::Mode3WindowDelay
+        | State::Mode3ObjectWait
+        | State::Mode3ObjectFetch
+        | State::Mode3ObjectAttributes
+        | State::Mode3ObjectLow
+        | State::Mode3ObjectHigh
+        | State::Mode3Pixel => (true, true),
+        _ => (false, false),
+    }
+}
+
 /// The OAM row the DMG's search accessed last, as its state machine leaves
 /// it in a state it sleeps in: from the line's start (`line_start`) row 0,
 /// the step for each sprite the row of its pair, none after the scan's end
@@ -291,7 +315,7 @@ fn oam_row_of(state: State, index: u8) -> u16 {
     }
 }
 
-/// The DMG's OAM locks and the row its search accessed are as its state
+/// The DMG's OAM and VRAM locks and the row its search accessed are as its state
 /// machine's state and the search's index have them (`oam_locks_of`,
 /// `oam_row_of`): where the CPU's OAM writes and reads get through, and the
 /// OAM bug's row, which the line takes from the state.
@@ -299,8 +323,11 @@ pub(crate) fn oam_locks_at(dmg: &Ppu) -> bool {
     let cpu = &dmg.d.cpu;
     let objs = &dmg.pace.objs;
     let (read, write) = oam_locks_of(dmg.pace.state, objs.index);
+    let (vram_read, vram_write) = vram_locks_of(dmg.pace.state, objs.index);
     (cpu.oam_read_blocked == read)
         & (cpu.oam_write_blocked == write)
+        & (cpu.vram_read_blocked == vram_read)
+        & (cpu.vram_write_blocked == vram_write)
         & (objs.index <= 40)
         & (u16::from(objs.accessed_oam_row) == oam_row_of(dmg.pace.state, objs.index))
 }
