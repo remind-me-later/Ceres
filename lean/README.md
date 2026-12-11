@@ -591,6 +591,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   line's first dot with OAM's latches alike, `gpin_step` through each dot (no
   known difference, the CPU off OAM) into mode 3's start, and `GPin.gscan`
   into the DMA's relation at any dot.
+- `DmgScanLcd.lean`: the scan's dots with a DMA starting and stopping
+  anywhere, from `DScan` (`GScan` and no CPU read of OAM waiting):
+  `dscan_dma_dot` with the DMA on, `dscan_dot` with it off, entered from a
+  line's start with the latches alike (`DScan.of_line`).
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

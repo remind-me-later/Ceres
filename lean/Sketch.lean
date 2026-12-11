@@ -17,6 +17,7 @@ import Sketch.DmgOam
 import Sketch.DmgDma
 import Sketch.DmgScanDma
 import Sketch.DmgScanPin
+import Sketch.DmgScanLcd
 import Sketch.DmgMcycle
 import Sketch.DmgOamRead
 import Sketch.DmgBlocks
