@@ -263,8 +263,9 @@ noncomputable def scanLatched (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : Kani
       ⟨m.hEnd n c s t p o c' hf ha he hse hbs hst,
         fun _ => scan_hEnd_latched hStart kS kTail hf ha he hbs hst, Or.inr rfl⟩ }
 
-/-- A quiet dot of the scan, with OAM's latches settled: the line stays
-related, and at mode 3's start the latches are alike. -/
+/-- A dot of the scan, with OAM's latches settled, but for the CPU on OAM at
+its last dots (`ScanTailCpu`): the line stays related, and at mode 3's start
+the latches are alike, whatever they held before. -/
 -- @assumes scan-first-dot-latches-only
 -- @assumes mapping-mode3-start
 -- @assumes scan-outputs
@@ -277,7 +278,7 @@ theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
     (kFD : ceres_core.scan.KaniFirstDot) (kH : KaniHBlank) (kSG : KaniScanGlue)
     (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap)
     (kS : KaniStartHoldsIds) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
-    (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j) (hq : Quiet c i) :
+    (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j) (hT : ¬ ScanTailCpu n i) :
     ∃ o n' c' k', lineDotDL n i false = ok (o, n') ∧ cerFullDot c j = ok (o, c') ∧
       RL k' n' c' ∧ (k' = .start → StartLatched n' c') ∧ (k' = .scan ∨ k' = .start) := by
   rcases ceres_core.sketch.dmg.scan_phase kStep kLead kTail kRest kF kX kSt
@@ -286,10 +287,6 @@ theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
   · exact absurd h hk
   subst hop
   obtain ⟨hlo, hhi, -⟩ := rl_scan_h hr
-  have hT : ¬ ScanTailCpu n i := by
-    rintro ⟨-, -, h | h⟩
-    · exact offOam_div hq.1 h
-    · exact offOam_div hq.2.1 h
   obtain ⟨n'', hd, hLI, hr'⟩ := latched_scan kFD kF kRest kX kSt hr hT hn hk1
   refine ⟨o, n'', c', k', hd, hcc, hr', fun hs => ?_, hk3⟩
   subst hs
@@ -304,7 +301,8 @@ theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
     exact hm
   have h161 : n.h.val = 161 := by omega
   obtain ⟨m, hdm, -, -, e1, e2, e3⟩ := latched_tail kF kRest kX kSt (by omega) hhi hr
-    (offOam_div hq.1) (offOam_div hq.2.1) hn hk1
+    (fun e => hT ⟨by omega, by omega, Or.inl e⟩) (fun e => hT ⟨by omega, by omega, Or.inr e⟩)
+    hn hk1
   obtain rfl : m = n'' := (Prod.mk.inj (Result.ok_injective (hdm.symm.trans hd))).2
   have hs := hk2 rfl
   unfold StartLatched at hs ⊢
@@ -875,10 +873,11 @@ OAM, elsewhere the CPU off OAM's page altogether. -/
 def QuietIn : Phase → CerFull → LineIn → Prop
   | .hblank, c, i => NoRead c i
   | .vblank, c, i => NoRead c i
+  | .scan, _, _ => True
   | _, c, i => Quiet c i
 
 theorem Quiet.in {c i} (k : Phase) (h : Quiet c i) : QuietIn k c i := by
-  cases k <;> first | exact h | exact h.noRead
+  cases k <;> first | exact h | exact h.noRead | trivial
 
 /-- Any quiet dot of the line, with OAM's latches settled, keeps the latches'
 invariant into whatever phase it reaches, and the sprite indices OAM's. -/
@@ -903,7 +902,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
     (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank)
     {k k' : Phase} {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o : Bool}
     (hr : RL k n c) (hl : LatchOk k n c) (hix : IndexOk n) (hij : RDI i j)
-    (hk : ¬ KDot n c i j) (hq : QuietIn k c i)
+    (hk : ¬ KDot n c i j) (hq : QuietIn k c i) (hT : k = .scan → ¬ ScanTailCpu n i)
     (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (o, c'))
     (hr' : RL k' n' c') : LatchOk k' n' c' ∧ IndexOk n' := by
   refine ⟨?_, lineDotDL_index hd hix⟩
@@ -914,7 +913,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
   | first => exact hr.elim
   | scan =>
     obtain ⟨o2, n2, c2, k2, hd2, hc2, hr2, hs2, hk2⟩ := latch_scan kStep kLead kTail kRest kF
-      kX kSt kFD kHB kSG kMR kST hStart kS hr hij hk hq
+      kX kSt kFD kHB kSG kMR kST hStart kS hr hij hk (hT rfl)
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hd.symm.trans hd2))
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hc2))
     obtain ⟨hlo, hhi, -⟩ := rl_scan_h hr
