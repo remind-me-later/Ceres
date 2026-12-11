@@ -335,6 +335,10 @@ structure NetLine where
   oamY : Std.Array U8 40#usize
   oamT : Std.Array U8 40#usize
   oamA : Std.Array U8 40#usize
+  /-- VRAM's bytes (the page 8000 to 9FFF, `a - 8000`): render's pipeline reads
+  them and the CPU reads and writes them under mode 3's lock; no edge of the line
+  changes them. -/
+  vram : Nat → U8
   /-- The store's index lines (`index_lines`), and whether the CPU was on
   FExx with its read strobe high after the edge before (`line_latches`). -/
   index : U8

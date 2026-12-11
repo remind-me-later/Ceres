@@ -1687,7 +1687,7 @@ HBlank's glue at `904`, its line the next line's, the model where the next
 scan starts from. -/
 theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     {r : (ceres_netlist.oam_scan.NetScan × I32) × ceres_netlist.render_edge.NetPipeline}
-    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX oamY oamT oamA : Std.Array U8 40#usize}
+    {odd' : ceres_netlist.oam.NetOamLatches} {line : Line} {oamX oamY oamT oamA : Std.Array U8 40#usize} {vr : Nat → U8}
     {ix : U8} {rdg : Bool} {rg : ppu.display.glue.CpuRegisters} {c : CerFull} {p' : ppu.Ppu}
     (hre : ppu.display.objects.relation.scan_ended r.1.1 = ok true)
     (hrr : ceres_core.ppu.display.background.relation.rest.hblank_rest r.2 = ok true)
@@ -1697,7 +1697,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     (hox : OamXY p' oamX oamY ∧ OamTA p' oamT oamA ∧
       ppu.display.glue.cpu_registers_of p' = ok rg) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, ix, rdg, rg⟩
+        (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, vr, ix, rdg, rg⟩
       { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by
   have hscan : ppu.display.objects.relation.scan_ended { side' with scan := r.1.1 }.scan =
       ok true := hre
@@ -1757,9 +1757,9 @@ theorem hb_end_of (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.K
     rw [hlv, hly0, htm]
     have : 898 ≤ n.h.val - 1 := by omega
     simp [this]
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.vram, n.index, n.reading, n.regs⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.vram, n.index, n.reading, n.regs⟩ := by
     simp [setIdle, endLine, hend]
   simp only [idleOf]
   rw [hN, h7]
@@ -1975,9 +1975,9 @@ theorem vb_end (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.Kani
   have h903 : n.h.val = 903 := by omega
   have hend : r.1.2 = 905#i32 := IScalar.eq_of_val_eq (by simp [h905])
   have h7 : nextHOr c.mh = (-7)#i32 := nextHOr_903 (by rw [hmh]; exact h903)
-  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩) (n.line, r) =
+  have hN : setIdle (endLine ⟨side', r.1.2, r.2, odd', n.line, n.oamX, n.oamY, n.oamT, n.oamA, n.vram, n.index, n.reading, n.regs⟩) (n.line, r) =
       ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
-        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.index, n.reading, n.regs⟩ := by
+        (-7)#i32, r.2, odd', { n.line with ly := nextLy n.line.ly }, n.oamX, n.oamY, n.oamT, n.oamA, n.vram, n.index, n.reading, n.regs⟩ := by
     simp [setIdle, endLine, hend]
   rw [lineRest_eq hd]
   simp only [idleOf]

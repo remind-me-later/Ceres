@@ -704,13 +704,13 @@ side's latches and odd latches end alike but for those. -/
 theorem endLine_latches {X Y : NetLine} (hh : X.h = Y.h) (hl : X.line = Y.line)
     (hp : X.pipe = Y.pipe) (hsc : X.side.scan = Y.side.scan)
     (hsd : X.side.scanned = Y.side.scanned) (hsl : X.side.slots = Y.side.slots)
-    (hx : X.oamX = Y.oamX) (hy : X.oamY = Y.oamY) (ht : X.oamT = Y.oamT) (ha : (X.oamA = Y.oamA ∧ X.regs = Y.regs))
+    (hx : X.oamX = Y.oamX) (hy : X.oamY = Y.oamY) (ht : X.oamT = Y.oamT) (ha : (X.oamA = Y.oamA ∧ X.regs = Y.regs)) (hv : X.vram = Y.vram)
     (hi : X.index = Y.index) (hr : X.reading = Y.reading) :
     LatchesOnly (endLine X) (endLine Y) := by
   unfold LatchesOnly endLine
   rw [hh, hl]
   split_ifs with h905
-  all_goals (simp only [hp, hsc, hsd, hsl, hx, hy, ht, ha, hh, hl, hi, hr])
+  all_goals (simp only [hp, hsc, hsd, hsl, hx, hy, ht, ha, hv, hh, hl, hi, hr])
 
 theorem lineDotD_run_idle (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
     (hs : NotScanning n) {o m} (hd : lineDot n i = ok (o, m)) :
@@ -783,7 +783,7 @@ theorem lineDotD_run_idle (n : NetLine) (i : LineIn) (hb : n.h.val ≤ 9000)
   refine ⟨endLine { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }, ?_, ?_⟩
   · rw [← ho]
   · dsimp only
-    exact endLine_latches (X := { n with side := n2p, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2p }) (Y := { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }) rfl rfl rfl pe2s pe2c (pe2l.trans pe2d.symm) rfl rfl rfl ⟨rfl, rfl⟩ rfl rfl
+    exact endLine_latches (X := { n with side := n2p, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2p }) (Y := { n with side := D2, h := bp, pipe := { p2p with xs := p2p.xs }, odd := o2d }) rfl rfl rfl pe2s pe2c (pe2l.trans pe2d.symm) rfl rfl rfl ⟨rfl, rfl⟩ rfl rfl rfl
 
 /-- The DMA edge's scan is the scan's edge on the latches' `second`. -/
 theorem net_edge_dma_scan_at {net : NetSide} {h : I32} {line : Line} {y : U8} {r : Bool}
