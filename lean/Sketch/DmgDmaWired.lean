@@ -160,6 +160,7 @@ variable {KMem : Mn → Mc → (AccN × Lk) × DmaNOut → (AccC × Lk) × DmaCO
 variable {RMem : Mn → Mc → Prop}
 variable {readN : AccN → Option U16} {readC : AccC → Option U16}
 variable {writeN : AccN × MON → Option OamWr} {writeC : AccC × MOC → Option OamWr}
+variable {vwriteN : AccN × MON → Option (U16 × U8)} {vwriteC : AccC × MOC → Option (U16 × U8)}
 variable {freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
   ceres_core.ppu.display.background.relation.rest.Free}
 variable {byteN : MON → U8} {byteC : MOC → U8}
@@ -190,23 +191,32 @@ def dmaMemK (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn)
   wireK (fun s (x : AccN × Lk) => dmaN s (perAccN x.1))
     (fun s (y : AccC × Lk) => dmaC s (perAccC y.1)) (fun _ _ _ _ => False) KMem
 
+/-- Whether an address is VRAM's (8000 to 9FFF). -/
+def isVramA (a : U16) : Bool := decide (32768 ≤ a.val ∧ a.val < 40960)
+
 /-- The line's access: the CPU's OAM read (`readN`, the address) or write and
 render's other inputs, and the DMA's dots from its own M-cycle and the byte
-the memory read for it. An access that reads OAM writes none of it. -/
+the memory read for it; and its VRAM read (the same `readN`) or write
+(`vwriteN`). An access that reads writes nothing. -/
 def lineDmaN (readN : AccN → Option U16) (writeN : AccN × MON → Option OamWr)
+    (vwriteN : AccN × MON → Option (U16 × U8))
     (freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
       ceres_core.ppu.display.background.relation.rest.Free) (byteN : MON → U8)
-    (x : AccN × (DmaNOut × MON)) : LineAcc :=
-  ⟨dmaDotsN x.2.1 (byteN x.2.2), (readN x.1).elim (writeN (x.1, x.2.2)) (fun _ => none),
-    (readN x.1).filter (fun a => !isReg a), (readN x.1).filter isReg, freeN (x.1, x.2.2)⟩
+    (x : AccN × (DmaNOut × MON)) : LineAcc × VAcc :=
+  (⟨dmaDotsN x.2.1 (byteN x.2.2), (readN x.1).elim (writeN (x.1, x.2.2)) (fun _ => none),
+    (readN x.1).filter (fun a => !isReg a && !isVramA a), (readN x.1).filter isReg,
+    freeN (x.1, x.2.2)⟩,
+    ⟨(readN x.1).filter isVramA, (readN x.1).elim (vwriteN (x.1, x.2.2)) (fun _ => none)⟩)
 
 /-- Ceres's. -/
-def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamWr) (byteC : MOC → U8)
+def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamWr)
+    (vwriteC : AccC × MOC → Option (U16 × U8)) (byteC : MOC → U8)
     (bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8) (y : AccC × (DmaCOut × MOC)) :
-    CerLineAcc :=
-  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenOf y.2.1 (bytesC y)),
+    CerLineAcc × VAcc :=
+  (⟨dmaDotsC y.2.1 (byteC y.2.2) (seenOf y.2.1 (bytesC y)),
     (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
-    (readC y.1).filter (fun a => !isReg a), (readC y.1).filter isReg⟩
+    (readC y.1).filter (fun a => !isReg a && !isVramA a), (readC y.1).filter isReg⟩,
+    ⟨(readC y.1).filter isVramA, (readC y.1).elim (vwriteC (y.1, y.2.2)) (fun _ => none)⟩)
 
 /-- The M-cycle blocks but the DMA, on their part of the CPU's access and on
 the line's M-cycle's mode-3 ends. -/
@@ -245,20 +255,24 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
     (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
     (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan)
+    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kb : bus_side.KaniBusSide)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (perAccN : AccN → NetIn) (perAccC : AccC → CeresIn)
     (sideN : AccN → bus_side.Access) (sideC : AccC → bus_side.Access)
     (hPart : ∀ i j, RAcc i j → RAccReal (perAccN i) (perAccC j) ∧ sideN i = sideC j)
-    (hLocks : ∀ n c, RS n c → locksN n = locksC c)
+    (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
       RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
-      (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
+      (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2 ∧
+      vwriteN a = vwriteC b ∧
+      (∀ ad v, vwriteN a = some (ad, v) →
+        32768 ≤ ad.val ∧ ad.val < 40960 ∧ writeN a = none))
     (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
-      ∀ r, readN i = some r → isReg r = false → 65024 ≤ r.val ∧ r.val < 65280)
+      ∀ r, readN i = some r → isReg r = false →
+        (65024 ≤ r.val ∧ r.val < 65280) ∨ (32768 ≤ r.val ∧ r.val < 40960))
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
@@ -276,31 +290,31 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO o p →
       KN dn dc x o p ∨ ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
-      (((((RS n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
+      (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
           RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
         Blocks3Related n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netSV (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerS (lineDmaC readC writeC byteC bytesC) (dmaMemC perAccC memC)
+          (busAhead locksC cerSV (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netS (lineDmaN readN writeN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netSV (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerS (lineDmaC readC writeC byteC bytesC) (dmaMemC perAccC memC)
+          (busAhead locksC cerSV (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
-          (busAheadK locksN locksC netS cerS (lineDmaN readN writeN freeN byteN)
-            (lineDmaC readC writeC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
+          (busAheadK locksN locksC netSV cerSV (lineDmaN readN writeN vwriteN freeN byteN)
+            (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
             (fun s i => bus_side.netBus board image s (sideN i))
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
-            KS (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
+            KSV (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             KJoy KApu) KD KN) n c := by
   have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1))
       (fun s (y : AccC × Lk) => dmaC s (perAccC y.1))
@@ -323,13 +337,15 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         exact ⟨h1, h2, h3, h4, h5, h6, h7, rfl⟩)
   exact dmg_agrees_parts kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
     kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW
-    kFD kRL kDS
+    kFD kRL kDS kV'
     hLocks (hD.wire hMem)
     (fun a b h => by
-      obtain ⟨h1, h2, h3⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
+      obtain ⟨h1, h2, h3, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
       obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
-      refine ⟨?_, ?_, by simp only [lineDmaN, lineDmaC, hr1],
-        by simp only [lineDmaN, lineDmaC, hr1], ?_, fun d => ?_⟩
+      have hvr : ∀ r, readN a.1 = some r → isVramA r = true → 32768 ≤ r.val ∧ r.val < 40960 := by
+        intro r _ hv; simpa [isVramA] using hv
+      refine ⟨⟨?_, ?_, by simp only [lineDmaN, lineDmaC, hr1],
+        by simp only [lineDmaN, lineDmaC, hr1], ?_, fun d => ?_⟩, ?_, ?_, ?_⟩
       · simp only [lineDmaN, lineDmaC, hr1, h1]
       · intro w hw
         simp only [lineDmaN] at hw
@@ -338,12 +354,31 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         | some r => rw [hra] at hw; cases hw
       · intro r hra
         obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
-        have hb := hr2 r hra' (by simpa using hnr)
-        refine ⟨hb.1, hb.2, ?_⟩
+        have hb := hr2 r hra' (by simpa using (by simpa using hnr : isReg r = false ∧ _).1)
+        have hnv : isVramA r = false := by simpa using (by simpa using hnr : isReg r = false ∧ _).2
+        have hb' : 65024 ≤ r.val ∧ r.val < 65280 := by
+          rcases hb with hb | hb
+          · exact hb
+          · exfalso; simp [isVramA, hb.1, hb.2] at hnv
+        refine ⟨hb'.1, hb'.2, ?_⟩
         simp [lineDmaN, hra']
-      simp only [lineDmaN, lineDmaC]
-      rw [← h3]
-      exact dmaDots_rel h.2.1 d)
+      · simp only [lineDmaN, lineDmaC]
+        rw [← h3]
+        exact dmaDots_rel h.2.1 d
+      · simp only [lineDmaN, lineDmaC, hr1, h4]
+      · intro r hra
+        obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
+        refine ⟨(hvr r hra' hnr).1, (hvr r hra' hnr).2, ?_, ?_, ?_⟩
+        · simp [lineDmaN, hra', hnr]
+        · simp [lineDmaN, hra']
+        · simp [lineDmaN, hra']
+      · intro ad v hw
+        simp only [lineDmaN] at hw
+        cases hra : readN a.1 with
+        | none =>
+          rw [hra] at hw
+          refine ⟨(h5 ad v hw).1, (h5 ad v hw).2.1, ?_, ?_, ?_⟩ <;> simp [lineDmaN, hra, (h5 ad v hw).2.2]
+        | some r => rw [hra] at hw; cases hw)
     hAhead hP kb board image sideN sideC (fun _ _ h => (hPart _ _ h).2) hJoySerial hApu hOut hNext
 
 end
