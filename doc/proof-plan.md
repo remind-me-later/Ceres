@@ -121,9 +121,91 @@ is taken beside the line's M-cycle (`Ahead.regWrite`, `netRegW`, `cerRegW`)
 and one Lean lemma (`rm_with`, `Sketch/DmgRegs.lean`) keeps the relation in
 every phase, with no new claim. Reads of the four come from the line. The glue
 claims' `Kept` holds the CPU's registers, so each dot is shown to leave them.
-Then LCDC, WY and WX, which change timing, by phase, easiest first: LCD off
-and VBlank, HBlank, scan, mode 3. In mode 3 each register is its own timing
-question; keep `K` there and take them one at a time, as SCX was.
+
+What is left is LCDC's bits 0 to 6, WY and WX (`KReg`).
+
+### 2.1 What those writes are (measured)
+
+A temporary probe in a copy of ceres marked each write that changes a value,
+over the same 1,085 ROMs, 300 frames each, from the state after the boot ROM
+(2026-12-11, not committed). Counts are ROMs; the phase is STAT's mode as the
+write lands.
+
+| Changed | LCD off or turning on | Turning off | VBlank | HBlank | Scan | Mode 3 |
+|---|---|---|---|---|---|---|
+| LCDC bits 0, 3, 4, 6 | 464 | 439 | 337 | 1 | 111 | 14 |
+| LCDC bit 1 (objects) | 108 | 9 | 13 | 7 | 2 | 41 |
+| LCDC bit 2 (object size) | 41 | 30 | 2 | 0 | 1 | 2 |
+| LCDC bit 5 (window) | 57 | 0 | 3 | 0 | 3 | 4 |
+| WY, window off | 40 | 0 | 0 | 1 | 0 | 1 |
+| WY, window on | 0 | 0 | 2 | 7 | 2 | 2 |
+| WX, window off | 42 | 0 | 0 | 1 | 0 | 1 |
+| WX, window on | 0 | 0 | 8 | 8 | 7 | 12 |
+
+ROMs meeting no register difference, cumulatively:
+
+| Taken | ROMs | |
+|---|---|---|
+| today | 603 | 56% |
+| step 2.2: bits 0, 3, 4, 6 | 911 | 84% |
+| step 2.3: anything with the LCD off | 1014 | 93% |
+| then WY and WX with the window off, VBlank, turning off | 1017 | 94% |
+| then HBlank | 1025 | 94% |
+| then the scan | 1027 | 95% |
+| then mode 3 | 1085 | 100% |
+
+This counts register writes alone; the other differences of 1b still apply.
+It also does not see WX above 165 with the window on (below).
+
+### 2.2 LCDC's bits 0, 3, 4 and 6 (Lean only, expected)
+
+They choose which pixels and which tiles, not when. Ceres's predicates read
+LCDC's bits 1, 2, 5 and 7 and none of these, and the netlist's pipeline
+(`render_edge`) reads bits 1 and 5 only. So the lemma is `rm_with`'s again,
+for a new LCDC that agrees with the old on `0xA6`.
+
+1. `cerRegW` through the translated `write_lcdc`. It also schedules a WY
+   check and sets the CGB's copy of LCDC; show the predicates read neither.
+2. `netRegW` sets `regs.lcdc`; reads of FF40 come from the line.
+3. A write that turns the LCD on or off with these bits changed: the data
+   bits, then the switch (`Sketch/DmgLcd.lean` keeps them today).
+4. `KReg` compares FF40 under `0x26`.
+
+Risk: a netlist relation that compares a latched copy of the whole LCDC
+(`EdgeInputs`' equality does). Step 2 would show it, and then a claim is
+needed after all.
+
+### 2.3 Anything with the LCD off (Lean only, expected)
+
+Nothing runs, so each register is free but for what `off_at` holds: WX not
+166, and at most 165 with the window on (`ended_ready`). Take LCDC's bits 1,
+2 and 5, WY and WX in the off phase, and in the write that turns the LCD on.
+The netlist's pipeline holds WY and WX latches of its own, so `netRegW` has to
+write those too, and the reset's shape (`reset_rest`) has to allow any value.
+The boot ROM's writes are of this kind.
+
+### 2.4 Measure the netlist's side
+
+Extend `tests/render_regs.rs` to FF40, FF4A and FF4B (assumption
+`mapping-render-registers`), and record the dot each write reaches the
+netlist's latch, which every later step needs.
+
+### 2.5 The rest, by phase (new claims)
+
+About 71 ROMs. These change timing, so each needs the dot the write lands in
+and claims with a write in the dot (mode 3's relation excludes one:
+`holds_wx`). By ROMs gained: HBlank (8); the object enable, mostly mode 3
+(20 across phases); the window's three registers (18 across phases). The scan
+and VBlank are worth little alone. Mode 3 is a timing question per register:
+keep `K` and take them one at a time, as SCX was.
+
+Separately, the glue takes WX above 165 only with the window off. Programs
+park the window with such values; taking WX 167 to 255 as a window that never
+starts widens the predicate in `Kept`'s neighbourhood and needs the claims
+run again. Measure how often it happens first.
+
+**Recommended:** 2.2 to 2.4, then part 3. Come back to 2.5 when the pixels'
+claims (part 7) touch mode 3 anyway.
 
 ## 3. VRAM into the line, and the memory block gone
 
@@ -140,8 +222,9 @@ As `memory-block.md` steps 3 and 4:
 
 **Batch the predicate changes.** Any change to what the glue claims keep
 reruns the 59 glue harnesses, about 5 hours of solver time
-(`verify/kani/results.tsv`). Part 2's claims and step 2 here should settle
-what `Kept` holds (the VRAM byte, the registers) in one change, run once.
+(`verify/kani/results.tsv`). `Kept` already holds the registers, so the VRAM
+byte is the one change left; make it in one go, with the WX widening (2.5) if
+that is wanted.
 
 ## 4. The line timing once
 
@@ -212,13 +295,15 @@ expect fixes in ceres as much as proofs.
 
 ## Order
 
-```
+```text
 1a ─► 1b ─► 1c
               │
       ┌───────┼──────────┬─────┬─────┐
-      2 + 3 (one Kani    4     5     6
-      │  predicate change)
-      7
+      2.2 to 2.4         4     5     6
+      │
+      3 (one Kani predicate change)
+      │
+      7 (and 2.5)
       │
       8 (own design; its step 1 can start any time)
 ```
@@ -228,8 +313,10 @@ expect fixes in ceres as much as proofs.
 | 1a `KReg` | no | small | the Lean threading |
 | 1b reach test | no | small to medium | no |
 | 1c starting states | no | small | each block's related pair |
-| 2 registers | yes, plus the glue rerun | large | the per-phase transfer lemmas |
-| 3 VRAM | yes, shares the rerun | large | read and write lemmas, once OAM's are the template |
+| 2.2, 2.3 registers, free cases | no, expected | small to medium | the transfer lemmas |
+| 2.4 netlist's latches | no | small | the test |
+| 2.5 registers, timing | yes, plus the glue rerun | large | no |
+| 3 VRAM | yes, with the glue rerun | large | read and write lemmas, once OAM's are the template |
 | 4 timing once | maybe one | small to medium | the netlist invariant's steps |
 | 5 joypad, serial | yes, small | medium | the Lean block steps |
 | 6 CPU cases | yes | medium | no |
