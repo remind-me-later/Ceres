@@ -71,6 +71,12 @@ the DMA in the scan (`KDma`).
   address is on OAM's page and ceres's PPU sees no DMA. In HBlank and VBlank
   CPU writes to OAM are quiet too, and `latch_rest_read` takes a dot of a CPU
   read there.
+- **Along a run:** `latch_run_step` (`Sketch/DmgLatchRun.lean`) keeps the
+  invariant beside the line's own step over quiet dots (`LatchQuiet`), and
+  `latch_line_start` puts a visible line's start into `DScanL`. The scan's
+  dots need nothing quiet: mode 3's start has both sides' latches alike
+  whatever they held before, so after a dot that disturbs them the next
+  line's mode 3 restores the invariant.
 - **Left:**
   - the LCD turned off part way through the scan, or in mode 3. The LCD off,
     its switching and line 0 after it are done (`latch_lcd`,
@@ -97,11 +103,9 @@ the DMA in the scan (`KDma`).
     it holds (`KDDot`), the line's phases' nor, assuming
     `mapping-mode3-start-dma`, the scan's beside a DMA (`DScanL`,
     `KScanDot`). A dot's known difference (`KScan`) is the DMA's run changing
-    where the scan does not take it. Left: showing a run from a line's start
-    is in `DScanL`, which needs the latches alike there (below);
-  - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's
-    switch, and nothing above runs it. The DMA's claims in the scan would take its
-    invariant, with the cases above as known differences.
+    where the scan does not take it;
+  - the same along an M-cycle: `latch_run_step` is on the line and the LCD's
+    switch, without the CPU's OAM writes and the DMA's.
 
 ## 3. Known differences to shrink
 

@@ -526,7 +526,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
     (hk : ¬ KLcdP n c i j)
     (hs : k = .scan → i.1 = false → n.blocks.h.val = -7)
     (hq : i.1 = true → n.on = true → QuietIn k c i.2)
-    (hT : k = .scan → ¬ ScanTailCpu n.blocks i.2)
+    (hT : k = .scan → i.1 = true → n.on = true → ¬ ScanTailCpu n.blocks i.2)
     (hd : netLcdDot n i = ok (o, n')) (hcf : cerLcdDot c j = ok (o, c'))
     (hr' : RLcd k' n' c')
     (hoff : k = .off → k' = .off ∨ k' = .first)
@@ -731,7 +731,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
         cases k <;> first | exact hl | exact absurd rfl hk0 | exact absurd rfl hkf
       have hkd : ¬ KDot n.blocks c i.2 j.2 := fun h => hk (Or.inl ⟨hi, hnon, h⟩)
       have res := (latch_step kStep kLead kTail kRest kF kX kSt kFD kHB kSG kMR kST hStart kS
-        kStart kL3S kani kL3 kRuns kE kG kD kLen kR kEnd kFL kH kV hrl hlk hix hrdi hkd hq' hT
+        kStart kL3S kani kL3 kRuns kE kG kD kLen kR kEnd kFL kH kV hrl hlk hix hrdi hkd hq' (fun h => hT h hi hnon)
         hdl hcf hrl').1
       cases k' <;> first | exact res | exact absurd rfl hk'0 | exact absurd rfl hk'f
 

@@ -591,6 +591,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   line's first dot with OAM's latches alike, `gpin_step` through each dot (no
   known difference, the CPU off OAM) into mode 3's start, and `GPin.gscan`
   into the DMA's relation at any dot.
+- `DmgLatchRun.lean`: the latches' invariant along a run of quiet dots
+  (`latch_run_step`), and from it a visible line's start in the DMA scan's
+  relation (`latch_line_start`).
 - `DmgScanLcd.lean`: the scan's dots with a DMA starting and stopping
   anywhere, from `DScan` (`GScan` and no CPU read of OAM waiting):
   `dscan_dma_dot` with the DMA on, `dscan_dot` with it off, entered from a

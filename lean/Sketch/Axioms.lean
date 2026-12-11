@@ -18,6 +18,7 @@ import Sketch.DmgOamRead
 import Sketch.DmgLatchLayer
 import Sketch.DmgLatchLcd
 import Sketch.DmgLatchDma
+import Sketch.DmgLatchRun
 import Sketch.DmgScanDma
 import Sketch.DmgScanPin
 import Sketch.DmgScanLcd
@@ -643,3 +644,21 @@ info: 'ceres_core.sketch.dmg.line.dscan_step' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dscan_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_run_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_run_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.latch_line_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.latch_line_start
+
+/--
+info: 'ceres_core.sketch.dmg.line.lcd_phases_latched_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.lcd_phases_latched_first

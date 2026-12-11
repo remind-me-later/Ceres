@@ -27,3 +27,4 @@ import Sketch.Axioms
 import Sketch.DmgLatchLayer
 import Sketch.DmgLatchLcd
 import Sketch.DmgLatchDma
+import Sketch.DmgLatchRun
