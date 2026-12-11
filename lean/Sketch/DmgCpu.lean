@@ -330,7 +330,8 @@ def aheadOf (o : CpuOut) : Ahead :=
   match o.1 with
   | some (.Write a v) =>
     ⟨if a = 65344#u16 then some (v &&& 128#u8 != 0#u8) else none,
-      if a = 65347#u16 then some v else none, if isReg a then some (a, v) else none⟩
+      if a = 65347#u16 then some v else none,
+      if isReg a || a = 65344#u16 then some (a, v) else none⟩
   | _ => Ahead.hold
 
 /-- The M-cycle blocks' parts of the netlist's access. -/
@@ -480,9 +481,10 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
 
 /-! ### Register writes the line does not take
 
-The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0 and OBP1 of the
-next access (`Ahead`), and the line timing takes STAT, LY and LYC. No block
-takes LCDC's bits 0 to 6, WY or WX: both machines drop such a write and read
+The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0, OBP1 and LCDC's
+bits 0, 3, 4 and 6 of the next access (`Ahead`), and the line timing takes
+STAT, LY and LYC. No block takes LCDC's bits 1, 2 or 5 (the objects, their
+size, the window), WY or WX: both machines drop such a write and read
 back the old value, so they agree, but on a machine that is not the DMG.
 `KReg` names those writes, where they would change what ceres's PPU holds.
 A write of WY's own value has ceres check WY again, which the line does not do
@@ -493,7 +495,7 @@ ceres's PPU holds. -/
 def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
-    (a = 65344#u16 ∧ v &&& 127#u8 ≠ p.lcdc &&& 127#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
+    (a = 65344#u16 ∧ v &&& 38#u8 ≠ p.lcdc &&& 38#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
       (a = 65355#u16 ∧ v ≠ p.wx)
   | _ => False
 
