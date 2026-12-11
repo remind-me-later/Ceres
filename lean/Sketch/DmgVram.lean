@@ -235,11 +235,11 @@ theorem read_vram_open {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
 /-- In HBlank's relation, at the M-cycle's E, ceres's VRAM locks are off. -/
 theorem hblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c)
     (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.vram_read_blocked = false := by
+    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
   obtain ⟨-, ⟨-, -, -, hhi⟩, ⟨-, hat, hclk, -⟩⟩ := hr
   simp only [idleOf] at hhi
   have hf := hblank_facts hat
-  apply ((vram_lock (frame_locks (hblank_at_frame hat))).1 ?_).1
+  refine (vram_lock (frame_locks (hblank_at_frame hat))).1 ?_
   have hle : ceres_core.glue.lineClock c.ppu ≤ 896 := by omega
   have hnot : ppu.display.glue.hblank.ends_line c.ppu.pace.state ≠ ok false := fun e => by
     have := hf.2.2.2.2.1 e; omega
@@ -249,19 +249,19 @@ theorem hblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c)
 /-- In VBlank's relation, at the M-cycle's E, ceres's VRAM locks are off. -/
 theorem vblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .vblank n c)
     (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.vram_read_blocked = false := by
+    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
   obtain ⟨-, ⟨-, -, hhi, -⟩, ⟨-, hat, -⟩⟩ := hr
   simp only [idleOf] at hhi
   rcases hat with hat | ⟨-, h899, -⟩
   · have hf := vblank_facts hat
-    apply ((vram_lock (frame_locks (vblank_at_frame hat))).1 ?_).1
+    refine (vram_lock (frame_locks (vblank_at_frame hat))).1 ?_
     rcases hf.2.2.2.2.1 with e | e | e | e | e | e | e | e | e | e | e | e | e | e <;>
       simp_all [vramFree]
   · omega
 
 /-- With the LCD off, ceres's VRAM locks are off. -/
 theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
-    p.core.d.cpu.vram_read_blocked = false := by
+    p.core.d.cpu.vram_read_blocked = false ∧ p.core.d.cpu.vram_write_blocked = false := by
   unfold ppu.display.glue.lcd.off_at at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -275,7 +275,7 @@ theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true
   have hb1 : b1 = true := by tauto
   have hb6t : b6 = true := h.2
   subst hb1 hb6t
-  apply ((vram_lock hb6).1 ?_).1
+  refine (vram_lock hb6).1 ?_
   cases hs : p.pace.state <;> simp [hs] at hsb
   subst hsb
   simp [vramFree]
@@ -284,9 +284,9 @@ theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true
 locks are off. -/
 theorem first_vram_open {n : NetLine} {c : CerFull} (hc : FirstC n c)
     (hs : c.ppu.pace.state = .FirstLine ∨ c.ppu.pace.state = .FirstLineOamLock) :
-    c.ppu.core.d.cpu.vram_read_blocked = false := by
+    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
   obtain ⟨-, hat, -⟩ := hc
-  apply ((vram_lock (frame_locks (first_at_frame hat))).1 ?_).1
+  refine (vram_lock (frame_locks (first_at_frame hat))).1 ?_
   rcases hs with e | e <;> simp [e, vramFree]
 
 /-! ### The read in an M-cycle -/
@@ -380,7 +380,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
   cases k
   case off =>
     obtain ⟨hoff, -, hat, -, -⟩ := hrk
-    exact vram_read_through h0 (by simp [netFrees, hoff]) hm (off_vram_open hat) hv hlo hhi
+    exact vram_read_through h0 (by simp [netFrees, hoff]) hm (off_vram_open hat).1 hv hlo hhi
   case first =>
     obtain ⟨hon', hfn, hfc⟩ := hrk
     have hfc' := hfc
@@ -404,7 +404,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1')
     exact vram_read_through h0
       (by simp [netFrees, hon', first_frees kEdge (i := x.dots 1) hfn''
-        (by rw [hn''h]; omega)]) hm (first_vram_open hfc hst) hv hlo hhi
+        (by rw [hn''h]; omega)]) hm (first_vram_open hfc hst).1 hv hlo hhi
   case scan =>
     have hE := hal hrk.1
     exact absurd (Or.inr (Or.inl (scan_write_state hrk.2 hE))) hwm
@@ -414,7 +414,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
   case hblank =>
     obtain ⟨hon', hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ := hrk
     have hE := hal hon'
-    have hrb := hblank_vram_open ⟨hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ hE
+    have hrb := (hblank_vram_open ⟨hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ hE).1
     simp only [idleOf] at he hodd' hlo' hhi' hp
     have hl1b : lineDotDL l.blocks (x.dots 0) false = ok (o0, l1.blocks) := by
       simp only [netLcdDot, hon', Bool.and_self, ↓reduceIte] at hl1
@@ -428,7 +428,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
   case vblank =>
     obtain ⟨hon', hp, hvi, hg⟩ := hrk
     have hE := hal hon'
-    have hrb := vblank_vram_open ⟨hp, hvi, hg⟩ hE
+    have hrb := (vblank_vram_open ⟨hp, hvi, hg⟩ hE).1
     have hea := hvi.ended_at
     obtain ⟨he, hodd', hhi', -⟩ := hvi
     simp only [idleOf] at he hodd' hhi' hp hea

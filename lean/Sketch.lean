@@ -22,6 +22,7 @@ import Sketch.DmgMcycle
 import Sketch.DmgOamRead
 import Sketch.DmgVram
 import Sketch.DmgVramSet
+import Sketch.DmgVramWrite
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired
 import Sketch.DmgCpu
