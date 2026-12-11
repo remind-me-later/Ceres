@@ -47,9 +47,9 @@ and `hMem`, `hMemRead`, `hLine` go with it.
 The order and design of the work is in `proof-plan.md`.
 
 - **PPU register writes are dropped.** A write to LCDC's bits 0 to 6, SCY,
-  WY, WX or a palette reaches no block on either side, and no `K` excuses
-  it: the two sides agree, but the composed machine is not the DMG for such
-  a program (`proof-plan.md`, 1a).
+  WY, WX or a palette reaches no block on either side: the two sides agree,
+  but on a machine that is not the DMG. The top theorem names such a write a
+  known difference (`KReg`) until the line takes it (`proof-plan.md`, 2).
 
 The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
 

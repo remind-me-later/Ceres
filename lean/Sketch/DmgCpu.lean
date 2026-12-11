@@ -474,6 +474,37 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     hN
 
 
+/-! ### Register writes the line does not take
+
+The line takes LCDC's bit 7 and the mixer's SCX of the next access
+(`Ahead`), and the line timing takes STAT, LY and LYC. No block takes LCDC's
+bits 0 to 6, SCY, BGP, OBP0, OBP1, WY or WX: both machines drop such a write
+and read back the old value, so they agree, but on a machine that is not the
+DMG. `KReg` names those writes, where they would change what ceres's PPU
+holds. SCX is left out: its register is held beside the line, and what
+ceres's PPU holds of it feeds the fetchers' addresses alone, which nothing
+compared depends on yet. A write of WY's own value has ceres check WY again,
+which the line does not do either; `KReg` takes it as nothing. -/
+
+/-- A write to a PPU register that no block takes, of another value than
+ceres's PPU holds. -/
+def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
+  match o.1 with
+  | some (.Write a v) =>
+    (a = 65344#u16 ∧ v &&& 127#u8 ≠ p.lcdc &&& 127#u8) ∨ (a = 65346#u16 ∧ v ≠ p.scy) ∨
+      (a = 65351#u16 ∧ v ≠ p.bgp) ∨ (a = 65352#u16 ∧ v ≠ p.obp0) ∨
+      (a = 65353#u16 ∧ v ≠ p.obp1) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨ (a = 65355#u16 ∧ v ≠ p.wx)
+  | _ => False
+
+/-- A claim with more known differences is a weaker one. -/
+theorem agree_mono {Sn Sc In Ic On Oc : Type} {net : Sn → In → Result (On × Sn)}
+    {cer : Sc → Ic → Result (Oc × Sc)} {RI : In → Ic → Prop} {RO : On → Oc → Prop}
+    {K K' : Sn → Sc → In → Ic → Prop} (hK : ∀ n c i j, K n c i j → K' n c i j) {n : Sn} {c : Sc}
+    (h : Agree net cer RI RO K n c) : Agree net cer RI RO K' n c := by
+  refine Agree.coinduct _ _ _ _ _ (Agree net cer RI RO K) (fun n c h i j hij => ?_) n c h
+  cases h with
+  | step _ _ h => exact (h i j hij).imp (hK _ _ _ _) id
+
 /-- Two accesses of the CPU alike: the same. -/
 abbrev RAccEq (a b : CpuOut) : Prop := a = b
 
@@ -485,7 +516,10 @@ the block the map names (`readOfN`, `readOfC`): OAM's page the line's
 blocks still abstract: the memory's (VRAM), the joypad's
 and serial port's and the APU's reads, functions of their outputs, alike where those are (`hMemRead`,
 `hJoyRead`, `hApuRead`); and the line's registers (LCDC, render's), read from
-its Moore output by `regs`, whose agreement is `hLocks`'s. -/
+its Moore output by `regs`, whose agreement is `hLocks`'s.
+
+A write to a PPU register that no block takes is a known difference
+(`KReg`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
@@ -543,7 +577,8 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
             (per3C (decodeC mask)) (fun s j => bus_side.ceresBus board image s (sideOf j)) joyC apuC))
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) Blocks3Out (fun o p => o = p) RJO RAO)
-        (closeAheadKD cpuOutN cpuOutC aheadOf aheadOf Ahead.hold Ahead.hold (cpuNextN (readOfN regs memReadN joyReadN apuReadN))
+        (fun s t x y => KReg t.2.1.1.1.1.1.1.ppu.core (cpuOutC t.1 y) ∨
+          closeAheadKD cpuOutN cpuOutC aheadOf aheadOf Ahead.hold Ahead.hold (cpuNextN (readOfN regs memReadN joyReadN apuReadN))
           (cpuNextC (readOfC regs memReadC joyReadC apuReadC))
           (busAhead locksN netS (lineDmaN oamReadOf writeN freeN byteN) (dmaMemN decodeN memN)
             (per3N decodeN) (fun s i => bus_side.netBus board image s (sideOf i)) joyN apuN)
@@ -557,7 +592,10 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
             KS (dmaMemK decodeN (decodeC mask) KMem) (per3K decodeN (decodeC mask)) (fun _ _ _ _ => False)
             KJoy KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
           (KCpuIn (readOfN regs memReadN joyReadN apuReadN)
-            (readOfC regs memReadC joyReadC apuReadC))) n c := by
+            (readOfC regs memReadC joyReadC apuReadC)) s t x y) n c := by
+  intro n c hc hb
+  refine agree_mono (fun _ _ _ _ h => Or.inr h) ?_
+  revert n c
   exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf)
     kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
     kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS
