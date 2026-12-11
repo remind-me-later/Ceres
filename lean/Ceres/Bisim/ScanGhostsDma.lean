@@ -615,6 +615,29 @@ theorem gWin_range {line oamX j k q c gc y lo} (hw : GWin line oamX j k q c gc y
   · have := anchorD_range (anchorG_anchorD ha); omega
   · simp
 
+/-- `GRel` with more known of its place: `L` of the lead-in's Ys and runs,
+`W` of the window, its Y and its run. The dot's steps say with it which
+place they leave. -/
+def GRelP (L : LeadYs → LeadRuns → Prop) (W : U8 → U8 → Bool → Prop) (line : Line)
+    (oamX : Std.Array U8 40#usize) (s : NetG) (t : CerG) : Prop :=
+  s.1.1.1.2 = t.1.2 ∧ line.ly < 144#u8 ∧ FlagsAt s.1.1.1 ∧ PipeAt (s.1.1.2, s.1.1.1.2) ∧
+    ((∃ (k : Nat) (ys : LeadYs) (rs : LeadRuns), k ≤ 6 ∧ s.1.1.1.2.val = 2 * (k : Int) - 7 ∧
+        L ys rs ∧ GLead line oamX k ys rs t.1.1 (trk s) t.2 ∧
+        StoreAtD s.2 (leadRun rs (k - 1)) s.1.1.1 s.1.1.2 s.1.2) ∨
+      (∃ (j : U8) (y : U8) (lo : Bool), s.1.1.1.2.val = 4 * (j.val : Int) - 1 ∧ W j y lo ∧
+        GWin line oamX j 1 (trk s) t.1.1 t.2 y lo ∧ StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) ∨
+      (∃ (j : U8) (y : U8) (lo : Bool), s.1.1.1.2.val = 4 * (j.val : Int) + 1 ∧ W j y lo ∧
+        GWin line oamX j 3 (trk s) t.1.1 t.2 y lo ∧ StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2))
+
+theorem GRelP.rel {L W line oamX s t} (h : GRelP L W line oamX s t) : GRel line oamX s t := by
+  obtain ⟨h1, h2, h3, h4, hr⟩ := h
+  refine ⟨h1, h2, h3, h4, ?_⟩
+  rcases hr with ⟨k, ys, rs, hk, hv, -, hl, hs⟩ | ⟨j, y, lo, hv, -, hw, hs⟩ |
+    ⟨j, y, lo, hv, -, hw, hs⟩
+  · exact Or.inl ⟨k, ys, rs, hk, hv, hl, hs⟩
+  · exact Or.inr (Or.inl ⟨j, y, lo, hv, hw, hs⟩)
+  · exact Or.inr (Or.inr ⟨j, y, lo, hv, hw, hs⟩)
+
 /-- A window's middle dot with both ghosts: ceres reads nothing; the track
 runs the window's next two edges. -/
 -- @assumes scan-step-dma-agrees
@@ -629,7 +652,8 @@ theorem gmid1_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : Kani
     (hh : s.1.1.1.2.val = 4 * (j.val : Int) - 1) (hw : GWin line oamX j 1 (trk s) t.1.1 t.2 y lo)
     (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (hid : Bool) (f : Free × Free) :
     ∃ s' t', lineStoreD line oamX s ((y, y, lo, hid), f) = ok ((), s') ∧
-      cerGD line oamX t (y, y, lo, hid) = ok ((), t') ∧ GRel line oamX s' t' := by
+      cerGD line oamX t (y, y, lo, hid) = ok ((), t') ∧
+      GRelP (fun _ _ => False) (fun j' y' lo' => j' = j ∧ y' = y ∧ lo' = lo) line oamX s' t' := by
   obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
   obtain ⟨⟨c, h'⟩, gc⟩ := t
   obtain ⟨hst, hly, hfl, hpa, -⟩ := hg
@@ -642,7 +666,7 @@ theorem gmid1_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : Kani
       (show -7 ≤ h.val by omega) (show h.val ≤ 161 by omega) hn
   have hrd : reads h = false := by simp [reads, hh]
   refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, rfl, hly, hfl', hpa',
-    Or.inr (Or.inr ⟨j, y, lo, by simp only; omega, ?_, hsa'⟩)⟩
+    Or.inr (Or.inr ⟨j, y, lo, by simp only; omega, ⟨rfl, rfl, rfl⟩, ?_, hsa'⟩)⟩
   exact gWin_next hw hh hav he1 he2
 
 /-- A window's last dot with both ghosts, from window 2 to 38: its last
@@ -665,7 +689,9 @@ theorem gmid3_window_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma)
     (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (y2 : U8) (r : Bool)
     (hrun : lo = r ∨ j.val % 2 = 1) (hf : 38 ≤ j.val → y2 = tailY t.1.1 y lo) (f : Free × Free) :
     ∃ s' t', lineStoreD line oamX s ((y, y2, r, lo), f) = ok ((), s') ∧
-      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧ GRel line oamX s' t' := by
+      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧
+      GRelP (fun _ _ => False) (fun j' y' lo' => j'.val = j.val + 1 ∧ y' = y2 ∧ lo' = r)
+        line oamX s' t' := by
   obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
   obtain ⟨⟨c, h'⟩, gc⟩ := t
   simp only at hst hh hw hsa hfl hpa hf
@@ -727,7 +753,7 @@ theorem gmid3_window_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma)
   obtain ⟨b1, hb1⟩ := i32_next a 1 (by constructor <;> omega) (by omega)
   obtain ⟨b2, hb2⟩ := i32_next a 2 (by constructor <;> omega) (by omega)
   refine ⟨_, _, hL, hc1, rfl, hly, hfl', hpa',
-    Or.inr (Or.inl ⟨j1, y2, r, by simp only; omega, Or.inl ⟨by omega, q1.1, q1.2.1, q1.2.2, a,
+    Or.inr (Or.inl ⟨j1, y2, r, by simp only; omega, ⟨hj1v, rfl, rfl⟩, Or.inl ⟨by omega, q1.1, q1.2.1, q1.2.2, a,
       b1, b2, ⟨⟨xs1, h, by omega, hs1⟩, by rw [hj1v]; exact hal, ?_⟩, by omega, by omega,
       by omega, ?_⟩, hsa'⟩)⟩
   · by_cases h37 : j.val ≤ 37
@@ -763,7 +789,8 @@ theorem gmid3_39_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : K
     (hsa : StoreAtD s.2 lo s.1.1.1 s.1.1.2 s.1.2) (y2 : U8) (r : Bool)
     (hf : y2 = tailY t.1.1 y lo) (f : Free × Free) :
     ∃ s' t', lineStoreD line oamX s ((y, y2, r, lo), f) = ok ((), s') ∧
-      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧ GRel line oamX s' t' := by
+      cerGD line oamX t (y, y2, r, lo) = ok ((), t') ∧
+      GRelP (fun _ _ => False) (fun j' y' lo' => j' = 40#u8 ∧ y' = y ∧ lo' = r) line oamX s' t' := by
   obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
   obtain ⟨⟨c, h'⟩, gc⟩ := t
   simp only at hst hh hw hsa hfl hpa hf
@@ -797,7 +824,7 @@ theorem gmid3_39_step (kStep : KaniScanStepDma) (kTail : KaniScanTailDma) (k : K
   have e4 : a = 158#i32 := IScalar.eq_of_val_eq (by simp; omega)
   subst e0 e1 e2 e3 e4
   refine ⟨_, ((c, b), gc), hL, by rw [cerGD_eq hc, hrd]; simp, rfl, hly, hfl', hpa',
-    Or.inr (Or.inl ⟨40#u8, y, r, by simp; omega,
+    Or.inr (Or.inl ⟨40#u8, y, r, by simp; omega, ⟨rfl, rfl, rfl⟩,
       Or.inr ⟨rfl, n0, o0, g0, lo, ha, ?_⟩, hsa'⟩)⟩
   have : (tailEdges y lo r).take (4 + 1) = winEdges 154#i32 155#i32 156#i32 y lo 3 ++
       [(157#i32, y, r), (158#i32, y, r)] := by simp [tailEdges, winEdges]
@@ -960,7 +987,9 @@ theorem glead_step (kLead : KaniScanLeadInDma) (k : KaniScanFlags) (kRest : Kani
     (hsa : StoreAtD s.2 (leadRun rs (kk - 1)) s.1.1.1 s.1.1.2 s.1.2) (i : ScanInD)
     (hf : leadFitsD kk ys rs i) (h0 : kk = 0 → i.2.2.1 = rs.1) (f : Free × Free) :
     ∃ s' t', lineStoreD line oamX s (i, f) = ok ((), s') ∧
-      cerGD line oamX t i = ok ((), t') ∧ GRel line oamX s' t' := by
+      cerGD line oamX t i = ok ((), t') ∧
+      GRelP (fun ys' rs' => ys' = ysNext kk ys (i.1, i.2.1) ∧ rs' = runsNext kk rs i)
+        (fun _ _ _ => False) line oamX s' t' := by
   obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
   obtain ⟨⟨c, h'⟩, gc⟩ := t
   simp only [trk] at hst hh hg hsa hfl hpa
@@ -1004,7 +1033,7 @@ theorem glead_step (kLead : KaniScanLeadInDma) (k : KaniScanFlags) (kRest : Kani
     rcases hk24 with rfl | rfl <;> simp_all
   refine ⟨_, ((c', b), gc'), hL, by rw [cerGD_eq hc]; simp [hgc'], rfl, hly, hfl', hpa',
     Or.inl ⟨kk + 1, ysNext kk ys (i.1, i.2.1), runsNext kk rs i, by omega, by simpa using hb,
-      ⟨count, ns, held, n0, c0, o0, xs0, hcnt, hl, hn0, hce, ?_, ?_, ?_, ?_⟩, ?_⟩⟩
+      ⟨rfl, rfl⟩, ⟨count, ns, held, n0, c0, o0, xs0, hcnt, hl, hn0, hce, ?_, ?_, ?_, ?_⟩, ?_⟩⟩
   · rw [leadCerD_succ line c0 _ _ kk hk, leadCerD_next hk, hC, bind_ok, hfits]
     by_cases hrd : reads (leadH kk) = true
     · rw [(hidx hrd).2] at hc'
@@ -1046,7 +1075,9 @@ theorem glead_last (kLead : KaniScanLeadInDma) (kStep : KaniScanStepDma) (kL : K
     (hsa : StoreAtD s.2 (leadRun rs 5) s.1.1.1 s.1.1.2 s.1.2) (i : ScanInD)
     (hf1 : i.1 = ys.y2) (hhid : i.2.2.2 = rs.2.1) (f : Free × Free) :
     ∃ s' t', lineStoreD line oamX s (i, f) = ok ((), s') ∧
-      cerGD line oamX t i = ok ((), t') ∧ GRel line oamX s' t' := by
+      cerGD line oamX t i = ok ((), t') ∧
+      GRelP (fun _ _ => False) (fun j' y' lo' => j' = 2#u8 ∧ y' = i.2.1 ∧ lo' = i.2.2.1)
+        line oamX s' t' := by
   obtain ⟨⟨⟨⟨n, h⟩, p⟩, o⟩, g⟩ := s
   obtain ⟨⟨c, h'⟩, gc⟩ := t
   simp only [trk] at hst hh hg hsa hfl hpa
@@ -1108,7 +1139,7 @@ theorem glead_last (kLead : KaniScanLeadInDma) (kStep : KaniScanStepDma) (kL : K
   obtain ⟨b1, hb1⟩ := i32_next a 1 (by constructor <;> omega) (by omega)
   obtain ⟨b2, hb2⟩ := i32_next a 2 (by constructor <;> omega) (by omega)
   refine ⟨_, ((C', b), gc3), hL, ?_, rfl, hly, hfl', hpa',
-    Or.inr (Or.inl ⟨2#u8, i.2.1, i.2.2.1, by simp only; simp; omega,
+    Or.inr (Or.inl ⟨2#u8, i.2.1, i.2.2.1, by simp only; simp; omega, ⟨rfl, rfl, rfl⟩,
       Or.inl ⟨by simp, q1.1, q1.2.1, q1.2.2, a, b1, b2,
         ⟨⟨xs1, 5#i32, by simp, hs1⟩, hal, Or.inl ⟨by simp, by simp, hr⟩⟩,
         by simp; omega, by simp; omega, by simp; omega, by simp [winEdges, gChain, he2, trk]⟩,
@@ -1153,7 +1184,7 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
       · by_cases h0 : kk = 0 → i.2.2.1 = rs.1
         · obtain ⟨s', t', hL, hc, hg'⟩ :=
             glead_step kLead k kRest kX kS hst hly hfl hpa hk6 hh hl hsa i hf h0 f
-          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
         · -- The first dot's run, not the store's: at `-8` the store takes any.
           simp only [Classical.not_imp] at h0
           obtain ⟨rfl, -⟩ := h0
@@ -1162,14 +1193,14 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
             glead_step (rs := (i.2.2.1, rs.2)) kLead k kRest kX kS hst hly hfl hpa hk6 hh
               (gLead_zero_run _ hl) (storeAtD_m8_run hh7 hsa) i (by simpa [leadFitsD] using hf)
               (fun _ => rfl) f
-          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
       · exact Or.inl (Or.inl ⟨kk, ys, rs, hk, hh,
           gLead_leadWD hk hl, by simpa [hk6] using hf⟩)
     · by_cases hf : i.1 = ys.y2 ∧ i.2.2.2 = rs.2.1
       · obtain ⟨s', t', hL, hc, hg'⟩ :=
           glead_last kLead kStep kL k kRest kX kS hst hly hfl hpa (by simpa using hh) hl hsa i
             hf.1 hf.2 f
-        exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+        exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
       · exact Or.inl (Or.inl ⟨6, ys, rs, hk, hh, gLead_leadWD hk hl, by simpa using hf⟩)
   · by_cases hf : i.1 = y ∧ i.2.1 = y ∧ i.2.2.1 = lo
     · obtain ⟨i1, i2, i3, i4⟩ := i
@@ -1178,7 +1209,7 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
       obtain ⟨s', t', hL, hc, hg'⟩ :=
         gmid1_step kStep kTail k kRest kX kS ⟨hst, hly, hfl, hpa, Or.inr (Or.inl ⟨jj, _, _, hh,
           hw, hsa⟩)⟩ hh hw hsa i4 f
-      exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+      exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
     · exact Or.inl (Or.inr (Or.inl ⟨jj, _, _, hh, gWin_mid1 hw, hf⟩))
   · by_cases hf : i.1 = y ∧ (38 ≤ jj.val → i.2.1 = tailY t.1.1 y lo) ∧
         (lo = i.2.2.1 ∨ jj.val % 2 = 1) ∧ i.2.2.2 = lo
@@ -1190,14 +1221,14 @@ theorem scan_ghost_steps_dma (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDm
       · obtain ⟨s', t', hL, hc, hg'⟩ :=
           gmid3_window_step kStep kTail kG k kRest kX kS hst hly hfl hpa hh h38 hw hsa i2 i3 hrun
             hf2 f
-        exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+        exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
       · by_cases h39 : jj.val = 39
         · have e : jj = 39#u8 := UScalar.eq_of_val_eq (by simpa using h39)
           subst e
           obtain ⟨s', t', hL, hc, hg'⟩ :=
             gmid3_39_step kStep kTail k kRest kX kS hst hly hfl hpa (by simpa using hh) hw hsa i2
               i3 (hf2 (by simp)) f
-          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'⟩
+          exact Or.inr ⟨(), s', (), t', hL, hc, trivial, Or.inl hg'.rel⟩
         · have e : jj = 40#u8 := UScalar.eq_of_val_eq (by simp; omega)
           subst e
           have hlo : i4 = i3 := by
@@ -1634,5 +1665,189 @@ theorem cerGD_hidden {line : Line} {ox : Std.Array U8 40#usize} {t : CerG}
     cerGD line ox t (y1, y2, r, true) = cerGD line ox t (y1', y2, r, true) := by
   unfold cerGD cerScanD ppu.display.objects.relation.ceres_read_dma
   simp
+
+/-! ### The scan without a DMA, on OAM's Ys
+
+A scan no DMA runs in, from the line's end: both runs false and the Ys the
+line's (`pinYs`, `winY`), so it is in `GRel` at every dot and none is left
+out. A DMA starting mid-scan takes it from there. -/
+
+open ceres_core.scan (pinYs winY ysAt)
+
+/-- `GRel` on a line no DMA has run in: the Ys `Y`'s, every run false. -/
+def GPinR (Y : Std.Array U8 40#usize) (line : Line) (oamX : Std.Array U8 40#usize) (s : NetG)
+    (t : CerG) : Prop :=
+  GRelP (fun ys rs => ys = pinYs Y ∧ rs = (false, false, false))
+    (fun j y lo => y = winY Y j ∧ lo = false) line oamX s t
+
+/-- A lead-in dot with no DMA fits where its Ys do. -/
+theorem leadFitsD_shown {k : Nat} (hk : k < 6) {ys : LeadYs} {y1 y2 : U8}
+    (hf : leadFits k ys (y1, y2)) :
+    leadFitsD k ys (false, false, false) (y1, y2, false, false) := by
+  refine ⟨hf, ?_⟩
+  match k, hk with
+  | 0, _ => exact trivial
+  | 1, _ => exact rfl
+  | 2, _ => exact rfl
+  | 3, _ => exact rfl
+  | 4, _ => exact ⟨rfl, rfl⟩
+  | 5, _ => exact rfl
+
+/-- Its runs stay false. -/
+theorem runsNext_shown {k : Nat} (hk : k < 6) (y1 y2 : U8) :
+    runsNext k (false, false, false) (y1, y2, false, false) = (false, false, false) := by
+  match k, hk with
+  | 0, _ => exact rfl
+  | 1, _ => exact rfl
+  | 2, _ => exact rfl
+  | 3, _ => exact rfl
+  | 4, _ => exact rfl
+  | 5, _ => exact rfl
+
+/-- A dot without a DMA keeps it, or ends the scan: no known difference. -/
+-- @assumes scan-lead-in-dma-agrees
+-- @assumes scan-step-dma-agrees
+-- @assumes scan-tail-dma-agrees
+-- @assumes scan-ghosts-dma-agree
+-- @assumes scan-ghosts-lead-in-dma-agree
+-- @assumes scan-ghosts-tail-dma-agree
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+-- @assumes store-saves-x
+-- @assumes store-dma-agrees
+theorem scan_ghost_step_pin (kStep : KaniScanStepDma) (kLead : KaniScanLeadInDma)
+    (kTail : KaniScanTailDma) (kG : KaniGhostsWindow) (kL : KaniGhostsLeadIn)
+    (kT : KaniGhostsTail) (k : KaniScanFlags) (kRest : KaniRestScan) (kX : KaniScanKeepsXs)
+    (kS : KaniStoreEdgeDma) {Y : Std.Array U8 40#usize} {line oamX} {s : NetG} {t : CerG}
+    (hg : GPinR Y line oamX s t) (f : Free × Free) {y1 y2 : U8}
+    (hy : (y1, y2) = ysAt Y s.1.1.1.2) :
+    ∃ s' t', lineStoreD line oamX s ((y1, y2, false, false), f) = ok ((), s') ∧
+      cerGD line oamX t (y1, y2, false, false) = ok ((), t') ∧
+      (GPinR Y line oamX s' t' ∨ GEnd line s' t') := by
+  obtain ⟨hst, hly, hfl, hpa, hr⟩ := hg
+  have h1 : y1 = (ysAt Y s.1.1.1.2).1 := congrArg Prod.fst hy
+  have h2 : y2 = (ysAt Y s.1.1.1.2).2 := congrArg Prod.snd hy
+  rcases hr with ⟨kk, ys, rs, hk, hh, ⟨rfl, rfl⟩, hl, hsa⟩ | ⟨jj, y, lo, hh, ⟨rfl, rfl⟩, hw, hsa⟩ |
+      ⟨jj, y, lo, hh, ⟨rfl, rfl⟩, hw, hsa⟩
+  · rcases Nat.lt_or_eq_of_le hk with hk6 | rfl
+    · obtain ⟨hf, hyn⟩ := ceres_core.scan.lead_pinned (Y := Y) hk6 hh
+      rw [← hy] at hf hyn
+      have hfd := leadFitsD_shown hk6 hf
+      obtain ⟨s', t', hL, hc, hg'⟩ :=
+        glead_step kLead k kRest kX kS hst hly hfl hpa hk6 hh hl hsa (y1, y2, false, false) hfd
+          (fun _ => rfl) f
+      refine ⟨s', t', hL, hc, Or.inl ?_⟩
+      obtain ⟨a, b, c, d, hr'⟩ := hg'
+      refine ⟨a, b, c, d, ?_⟩
+      rcases hr' with ⟨k', ys', rs', hk', hv, ⟨e1, e2⟩, hl', hs'⟩ | ⟨-, -, -, -, h, -⟩ |
+        ⟨-, -, -, -, h, -⟩
+      · exact Or.inl ⟨k', ys', rs', hk', hv, ⟨e1.trans hyn, e2.trans (runsNext_shown hk6 _ _)⟩,
+          hl', hs'⟩
+      · exact h.elim
+      · exact h.elim
+    · have hh5 : s.1.1.1.2.val = 5 := by simpa using hh
+      have hf : y1 = (pinYs Y).y2 := by
+        rw [h1]; simp [ysAt, hh5, pinYs, ceres_core.oam_ys.yAt, ceres_core.oam_ys.spriteOf]
+      obtain ⟨s', t', hL, hc, hg'⟩ :=
+        glead_last kLead kStep kL k kRest kX kS hst hly hfl hpa hh5 hl hsa (y1, y2, false, false)
+          hf rfl f
+      refine ⟨s', t', hL, hc, Or.inl ?_⟩
+      obtain ⟨a, b, c, d, hr'⟩ := hg'
+      refine ⟨a, b, c, d, ?_⟩
+      rcases hr' with ⟨-, -, -, -, -, h, -⟩ | ⟨j', y', lo', hv, ⟨e1, e2, e3⟩, hw', hs'⟩ |
+        ⟨j', y', lo', hv, ⟨e1, e2, e3⟩, hw', hs'⟩
+      · exact h.elim
+      all_goals
+        have hyw : y' = winY Y j' := by
+          rw [e2, e1]
+          show y2 = _
+          rw [h2]
+          simp [ysAt, hh5, winY, ceres_core.oam_ys.yAt, ceres_core.oam_ys.spriteOf]
+      · exact Or.inr (Or.inl ⟨j', y', lo', hv, ⟨hyw, e3⟩, hw', hs'⟩)
+      · exact Or.inr (Or.inr ⟨j', y', lo', hv, ⟨hyw, e3⟩, hw', hs'⟩)
+  · have hj := gWin_range hw
+    have e1 : y1 = winY Y jj := by
+      rw [h1]; exact ceres_core.scan.yAt_win (j := jj) (by omega) (by omega) (by omega)
+    have e2 : y2 = winY Y jj := by
+      rw [h2]; exact ceres_core.scan.yAt_win (j := jj) (by omega) (by omega) (by omega)
+    subst e1
+    rw [e2]
+    obtain ⟨s', t', hL, hc, hg'⟩ :=
+      gmid1_step kStep kTail k kRest kX kS ⟨hst, hly, hfl, hpa, Or.inr (Or.inl ⟨jj, _, _, hh,
+        hw, hsa⟩)⟩ hh hw hsa false f
+    refine ⟨s', t', hL, hc, Or.inl ?_⟩
+    obtain ⟨a, b, c, d, hr'⟩ := hg'
+    refine ⟨a, b, c, d, ?_⟩
+    rcases hr' with ⟨-, -, -, -, -, h, -⟩ | ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩ |
+      ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩
+    · exact h.elim
+    · exact Or.inr (Or.inl ⟨j', y', lo', hv, ⟨by rw [u2, u1], u3⟩, hw', hs'⟩)
+    · exact Or.inr (Or.inr ⟨j', y', lo', hv, ⟨by rw [u2, u1], u3⟩, hw', hs'⟩)
+  · have hj := gWin_range hw
+    have e1 : y1 = winY Y jj := by
+      rw [h1]; exact ceres_core.scan.yAt_win (j := jj) (by omega) (by omega) (by omega)
+    have e38 : 38 ≤ jj.val → y2 = tailY t.1.1 (winY Y jj) false := by
+      intro h38
+      rw [h2]
+      show _ = winY Y jj
+      unfold ysAt winY ceres_core.oam_ys.yAt
+      rw [show ceres_core.oam_ys.spriteOf (s.1.1.1.2.val + 1) = 39 by
+          unfold ceres_core.oam_ys.spriteOf; split <;> omega,
+        show min 39 (jj.val + 1) = 39 by omega]
+    subst e1
+    by_cases h38 : jj.val ≤ 38
+    · obtain ⟨s', t', hL, hc, hg'⟩ :=
+        gmid3_window_step kStep kTail kG k kRest kX kS hst hly hfl hpa hh h38 hw hsa y2 false
+          (Or.inl rfl) e38 f
+      refine ⟨s', t', hL, hc, Or.inl ?_⟩
+      obtain ⟨a, b, c, d, hr'⟩ := hg'
+      refine ⟨a, b, c, d, ?_⟩
+      have next : ∀ j' : U8, j'.val = jj.val + 1 → y2 = winY Y j' := by
+        intro j' hj'
+        rw [h2]
+        exact ceres_core.scan.yAt_win (j := j') (by omega) (by omega) (by omega)
+      rcases hr' with ⟨-, -, -, -, -, h, -⟩ | ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩ |
+        ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩
+      · exact h.elim
+      · exact Or.inr (Or.inl ⟨j', y', lo', hv, ⟨u2.trans (next j' u1), u3⟩, hw', hs'⟩)
+      · exact Or.inr (Or.inr ⟨j', y', lo', hv, ⟨u2.trans (next j' u1), u3⟩, hw', hs'⟩)
+    · by_cases h39 : jj.val = 39
+      · have e : jj = 39#u8 := UScalar.eq_of_val_eq (by simpa using h39)
+        subst e
+        obtain ⟨s', t', hL, hc, hg'⟩ :=
+          gmid3_39_step kStep kTail k kRest kX kS hst hly hfl hpa (by simpa using hh) hw hsa y2
+            false (e38 (by simp)) f
+        refine ⟨s', t', hL, hc, Or.inl ?_⟩
+        obtain ⟨a, b, c, d, hr'⟩ := hg'
+        refine ⟨a, b, c, d, ?_⟩
+        have ew : winY Y 39#u8 = winY Y 40#u8 := by simp [winY]
+        rcases hr' with ⟨-, -, -, -, -, h, -⟩ | ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩ |
+          ⟨j', y', lo', hv, ⟨u1, u2, u3⟩, hw', hs'⟩
+        · exact h.elim
+        · exact Or.inr (Or.inl ⟨j', y', lo', hv, ⟨by rw [u2, u1]; exact ew, u3⟩, hw', hs'⟩)
+        · exact Or.inr (Or.inr ⟨j', y', lo', hv, ⟨by rw [u2, u1]; exact ew, u3⟩, hw', hs'⟩)
+      · have e : jj = 40#u8 := UScalar.eq_of_val_eq (by simp; omega)
+        subst e
+        obtain ⟨s', t', hL, hc, he⟩ :=
+          gmid3_40_end kStep kTail kT k kRest kX kS hst hly hfl hpa (by simpa using hh) hw hsa y2
+            (e38 (by simp)) f
+        exact ⟨s', t', hL, hc, Or.inr he⟩
+
+/-- The scan's start in `GPinR`: `gscan_starts`, the store at `-8` taking
+any run. -/
+theorem gpin_starts (Y : Std.Array U8 40#usize) {line oamX count ns held n0 c0 h}
+    {p : NetPipeline} {o : NetOamLatches}
+    (hc : count ≤ ceres_netlist.oam_scan.SLOTS) (hl : line.ly < 144#u8)
+    (hn : net_at_line_end count ns ⟨held, held⟩ = ok n0) (hce : ceres_at_line_end held = ok c0)
+    (hh : h.val = -7) (hfl : FlagsAt (n0, h)) (hpa : PipeAt (p, h))
+    (hsa : StoreAtD (rep o) false (n0, h) p o) :
+    GPinR Y line oamX ((((n0, h), p), o), rep o) ((c0, h), rep o) := by
+  obtain ⟨hp, hpv, hs⟩ := hsa
+  have e : hp = (-8)#i32 := IScalar.eq_of_val_eq (by simp at hpv ⊢; omega)
+  subst e
+  refine ⟨rfl, hl, hfl, hpa, Or.inl ⟨0, pinYs Y, (false, false, false), by omega, by simp [hh],
+    ⟨rfl, rfl⟩,
+    ⟨count, ns, held, n0, c0, o, p.xs, hc, hl, hn, hce, rfl, hs, by simp [leadSoFar, gChain, trk],
+      rfl⟩, ⟨_, hpv, hs⟩⟩⟩
 
 end ceres_core.rest

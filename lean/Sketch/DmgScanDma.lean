@@ -805,12 +805,11 @@ theorem store_at_dma_start (count : U8) (ns : Bool) (l o : ceres_netlist.oam.Net
     (by scalar_tac)
   simp [h1, h2, h3, lift]
 
-/-- The scan's first dot with both sides' latches equal: related with the
-store and both ghosts, the ghosts all the X the latches hold. -/
-theorem gscan_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.val = -7)
+/-- The same, with the Ys the line's and no run (`GPinR`). -/
+theorem gpin_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.val = -7)
     (hl : LatchedEq n c) :
-    GRel n.line n.oamX ((((scanSide n, pipeOf n), oddOf n), rep (oddOf n)))
-      ((c.model, c.mh), rep (oddOf n)) := by
+    ceres_core.rest.GPinR n.oamY n.line n.oamX
+      ((((scanSide n, pipeOf n), oddOf n), rep (oddOf n))) ((c.model, c.mh), rep (oddOf n)) := by
   obtain ⟨hrel, ⟨hfl, hly⟩, hpa, -, hF⟩ := hr
   obtain ⟨y, x, hlt, ⟨he1, he2⟩, -⟩ := hl
   obtain ⟨hh2, hrel⟩ := hrel
@@ -860,9 +859,16 @@ theorem gscan_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.
     exact congrArg _ (IScalar.eq_of_val_eq (by rw [hmh, hh]))
   rw [hs] at hfl hpa ⊢
   rw [ht]
-  refine gscan_starts (rb := false) (ceres_core.scan.pinYs n.oamY) hc hly hn hce hh hfl hpa
-    ⟨(-8)#i32, by simp [hh], ?_⟩
+  refine ceres_core.rest.gpin_starts n.oamY hc hly hn hce hh hfl hpa ⟨(-8)#i32, by simp [hh], ?_⟩
   exact store_at_dma_start count ns _ _ _ _ false hn
+
+/-- The scan's first dot with both sides' latches equal: related with the
+store and both ghosts, the ghosts all the X the latches hold. -/
+theorem gscan_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.val = -7)
+    (hl : LatchedEq n c) :
+    GRel n.line n.oamX ((((scanSide n, pipeOf n), oddOf n), rep (oddOf n)))
+      ((c.model, c.mh), rep (oddOf n)) :=
+  ceres_core.rest.GRelP.rel (gpin_of_line hr hh hl)
 
 /-! ### The scan's dots beside a DMA
 
@@ -1001,6 +1007,43 @@ theorem quiet_scan_dma (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core
   obtain rfl : q2 = p2 := Result.ok_injective (hq2.symm.trans hp2)
   exact off _ _ (by omega) (by omega) hpa2
 
+/-- The store's dot of the scan on the line's own Ys, the CPU off OAM, is
+the netlist's line dot: the same scan, pipeline and odd latches. -/
+-- @assumes scan-outputs
+-- @assumes pipeline-rests
+theorem net_of_store (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
+    {n : NetLine} {i : LineIn} {r hidden : Bool} {gx : Std.Array U8 40#usize}
+    {s' : ceres_core.rest.NetG}
+    (hF : ceres_core.rest.FlagsAt (n.side, n.h)) (hP : ceres_core.rest.PipeAt (n.pipe, n.h))
+    (hly : n.line.ly < 144#u8) (hlo : -7 ≤ n.h.val) (hhi : n.h.val ≤ 161)
+    (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
+    (hrd : n.reading = false ∨ r = false)
+    (hL : ceres_core.rest.lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
+      (scanInD n r hidden, freeOf i) = ok ((), s'))
+    (hpa : ceres_core.rest.PipeAt (s'.1.1.2, s'.1.1.1.2)) :
+    ∃ n', lineDotDL n i r = ok (false, n') ∧ ((scanSide n', pipeOf n'), oddOf n') = s'.1 ∧
+      n'.h.val = n.h.val + 2 ∧ n'.line = n.line ∧ n'.oamX = n.oamX ∧ n'.oamY = n.oamY ∧
+      n'.oamT = n.oamT ∧ n'.oamA = n.oamA ∧ n'.reading = false := by
+  have hst : ceres_core.rest.lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
+      ((((ysOf n).1, (ysOf n).2, r, hidden)), i.2.1) = ok ((), s') := hL
+  obtain ⟨o, hD⟩ := lineDotD_of_store (n := n) (i := i) (r := r) (hid := hidden) (gx := gx)
+    (s := s') hst
+  have hh : s'.1.1.1.2.val = n.h.val + 2 := by
+    unfold ceres_core.rest.lineStoreD at hst
+    iterate 15 obtain ⟨_, -, hst⟩ := bind_eq_ok hst
+    obtain ⟨b, hb, hst⟩ := bind_eq_ok hst
+    have e := Result.ok_injective hst
+    rw [← (Prod.mk.inj e).2]
+    simpa using ceres_core.mode3.i32_add_val hb
+  have hne : s'.1.1.1.2.val ≠ 905 := by omega
+  obtain ⟨ix, hDL⟩ := quiet_scan_dma kFl kRest hF hP hly hlo hhi h1 h2 hrd hD
+  rw [endLine_of_ne hne] at hDL hD
+  have ho : o = false := by
+    obtain ⟨_, hev, hpe⟩ := hpa
+    exact lineDotD_ends_nothing hD (pipe_at_px (by simp at hev; omega) hpe)
+  subst ho
+  exact ⟨_, hDL, rfl, hh, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
 /-- The Ys a dot of the scan can be taken with: the line's own, or, where
 the DMA runs and hides ceres's read, any two, since neither side reads the
 ones given then (`lineStoreD_ys_free`, `cerGD_hidden`, `cerGD_inputs`). So a
@@ -1065,28 +1108,15 @@ theorem gscan_net_dot (kStep : ceres_core.scan.KaniScanStepDma)
       exact hc
     · exact hc
   obtain rfl := (Prod.mk.inj (Result.ok_injective (hc.symm.trans hcd))).2
-  have hst : ceres_core.rest.lineStoreD n.line n.oamX ((((n.side, n.h), n.pipe), n.odd), gx)
-      ((((ysOf n).1, (ysOf n).2, r, hidden)), i.2.1) = ok ((), s') := hL
-  obtain ⟨o, hD⟩ := lineDotD_of_store (n := n) (i := i) (r := r) (hid := hidden) (gx := gx)
-    (s := s') hst
-  have hh : s'.1.1.1.2.val = n.h.val + 2 := by
-    unfold ceres_core.rest.lineStoreD at hst
-    iterate 15 obtain ⟨_, -, hst⟩ := bind_eq_ok hst
-    obtain ⟨b, hb, hst⟩ := bind_eq_ok hst
-    have e := Result.ok_injective hst
-    rw [← (Prod.mk.inj e).2]
-    simpa using ceres_core.mode3.i32_add_val hb
-  have hne : s'.1.1.1.2.val ≠ 905 := by omega
-  obtain ⟨ix, hDL⟩ := quiet_scan_dma kFl kRest hF hP hly hlo hhi h1 h2 hrd hD
-  rw [endLine_of_ne hne] at hDL hD
-  have ho : o = false := by
-    obtain ⟨_, hev, hpe⟩ : ceres_core.rest.PipeAt (s'.1.1.2, s'.1.1.1.2) := by
-      rcases hrel with ⟨_, h⟩ | h
-      · exact h.2.2.2.1
-      · exact h.2.2.2.1
-    exact lineDotD_ends_nothing hD (pipe_at_px (by simp at hev; omega) hpe)
-  subst ho
-  exact ⟨_, s'.2, hDL, hrel, hh, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  have hpa : ceres_core.rest.PipeAt (s'.1.1.2, s'.1.1.1.2) := by
+    rcases hrel with ⟨_, h⟩ | h
+    · exact h.2.2.2.1
+    · exact h.2.2.2.1
+  obtain ⟨n', hDL, e, hh, hl, hx, hy, ht, ha, hr⟩ :=
+    net_of_store kFl kRest hF hP hly hlo hhi h1 h2 hrd hL hpa
+  refine ⟨n', s'.2, hDL, ?_, hh, hl, hx, hy, ht, ha, hr⟩
+  rw [e]
+  exact hrel
 
 /-- Ceres's ghost as the scan beside a DMA carries it: before the model's
 first read, the X its latches hold; from `-3` on, `ghost_at`'s. -/

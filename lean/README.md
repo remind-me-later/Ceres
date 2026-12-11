@@ -585,6 +585,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   assumption `mapping-mode3-start-dma`. `gscan_step` puts a dot and the end
   together on the relation `GScan` (the DMA scan's on some copy of OAM's X,
   `GRelX`), which the DMA's writes keep (`gscan_set`).
+- `DmgScanPin.lean`: a DMA starting mid-scan. `GScan` keeps what each read
+  latched, which the pinned relation of a plain scan cannot give back after
+  the fact, so a plain scan carries `GPin` beside it: `GPin.of_line` from the
+  line's first dot with OAM's latches alike, `gpin_step` through each dot (no
+  known difference, the CPU off OAM) into mode 3's start, and `GPin.gscan`
+  into the DMA's relation at any dot.
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks

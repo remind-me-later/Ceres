@@ -91,8 +91,10 @@ the DMA in the scan (`KDma`).
     `Sketch/DmgScanDma.lean`), as are all its dots, `-7` to `161`
     (`gscan_dot`), and its end into mode 3's start (`gscan_end`, assuming
     `mapping-mode3-start-dma`), as one step with the DMA's writes
-    (`gscan_step`, `gscan_set`). Left are taking `GScan` into the line's
-    relation and the scan out of `KDma` (`memory-block.md` step 3). A dot's
+    (`gscan_step`, `gscan_set`), which a DMA starting at any dot enters from
+    a plain scan (`GPin`, `Sketch/DmgScanPin.lean`). Left are carrying `GPin`
+    in the line's relation and taking the scan out of `KDma`
+    (`memory-block.md` step 3). A dot's
     known difference (`KScan`) is the DMA's run changing where the scan does
     not take it;
   - the theorem itself: `latch_lcd` is one dot, on the line and the LCD's

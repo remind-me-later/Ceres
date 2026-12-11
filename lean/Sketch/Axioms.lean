@@ -19,6 +19,7 @@ import Sketch.DmgLatchLayer
 import Sketch.DmgLatchLcd
 import Sketch.DmgLatchDma
 import Sketch.DmgScanDma
+import Sketch.DmgScanPin
 
 /-! The outline's theorems rest on Lean's own axioms and on their
 hypotheses (the blocks' claims) only: the build of `Sketch` fails if one
@@ -593,3 +594,21 @@ info: 'ceres_core.sketch.dmg.line.gscan_step' depends on axioms: [propext, Class
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.gscan_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.GPin.of_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.GPin.of_line
+
+/--
+info: 'ceres_core.sketch.dmg.line.gpin_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.gpin_step
+
+/--
+info: 'ceres_core.sketch.dmg.line.GPin.gscan' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.GPin.gscan
