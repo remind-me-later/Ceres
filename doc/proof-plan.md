@@ -274,12 +274,21 @@ As `memory-block.md` steps 3 and 4:
      ceres's read lock comes on at sprite 38's step (h = 145) and mode 3 rises
      at 154; reads fall at h = 1 mod 8, so none lies between (check against the
      line relation's index and h).
-   - 3c. The read: `netVramRead`/`cerVramRead`, `RMcR`-like, per phase as
-     `read_agrees` (the scan's lock at sprite 38 against mode 3's rise is the
-     delicate part: no read falls between, by `h mod 8`), `mapping-vram-access`
-     lands here.
-   - 3d. The write, the same with E, F, G.
-   - 3e. `lineReadOf`/`OamWr` widened to VRAM's page; `hMem`'s VRAM part goes.
+   - 3c. **Read done for the lock-free phases** (`Sketch/DmgVram.lean`:
+     `vram_read_agrees`, off, line 0 before its OAM lock, HBlank, VBlank). The
+     scan's and mode 3's reads are `ReadKV`, left (the scan's lock at sprite 38
+     against mode 3's rise needs the `h mod 8` argument; mode 3's needs the latch
+     high at H). `mapping-vram-access` lands with the first theorem under
+     `lean/Ceres` that assumes it (draft in the scratchpad).
+   - 3d. **Write done for the same phases** (`Sketch/DmgVramWrite.lean`:
+     `vram_write_agrees`, `netLands` low at E, F or G; `Sketch/DmgVramSet.lean`:
+     `rm_sv`, the relation survives a VRAM change on ceres's side and the
+     line's). The write is a state change before the M-cycle on both sides
+     (ceres writes at its start), so `s_steps` is untouched.
+   - 3e. **Done:** `Sketch/DmgVramAcc.lean` (`netSV`/`cerSV`, `sv_steps`,
+     `KeepsVram` as a hypothesis), the top theorem takes the line's VRAM
+     (`lineReadOf` covers 8000 to 9FFF, `vwriteN`/`vwriteC`, `hMemRead` gone).
+     `hMem` itself stays a hypothesis (it is the whole external memory).
    - 3f. The DMA from VRAM reads the line's.
 3. CPU reads and writes under the locks, then the DMA from VRAM (mode 3's
    stays a `K`: `dma-from-vram-fetch-address`).
