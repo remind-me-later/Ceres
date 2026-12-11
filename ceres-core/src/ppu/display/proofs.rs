@@ -581,6 +581,44 @@ mod tests {
         }
     }
 
+    /// A DMG's PPU writes no byte of VRAM: not in its dots, nor in the CPU's
+    /// writes of its registers, nor in its OAM reads and writes (`glue-
+    /// memories-through-hooks`; Lean takes it as `KeepsVram`). VRAM holds
+    /// random bytes, and every LCDC runs two frames (with each register
+    /// written along them, and the LCD turned off and on mid-frame).
+    #[test]
+    #[cfg(feature = "verify")]
+    fn the_ppu_keeps_vram() {
+        let units = 2 * 70_224 * 3;
+        for lcdc in (0x80..=0xFF_u8).step_by(5) {
+            let mut ppu = Ppu::new(Model::DmgB);
+            let mut seed = [0_u8; 0x4000];
+            bytes(u32::from(lcdc) * 977, &mut seed);
+            ppu.vram_mut().bytes_mut().copy_from_slice(&seed);
+            bytes(u32::from(lcdc) * 6151, ppu.oam_mut().bytes_mut());
+            let mut ints = Interrupts::default();
+            ppu.write_lcdc(lcdc, &mut ints);
+            for unit in 0..units {
+                match unit % 20_011 {
+                    1 => ppu.write_scy(lcdc ^ 0x5A),
+                    2 => ppu.write_bgp(lcdc ^ 0xA5),
+                    3 => ppu.write_wx(lcdc / 2),
+                    4 => ppu.write_wy(lcdc / 3),
+                    5 => ppu.write_lcdc(lcdc ^ 0x0F, &mut ints),
+                    6 => ppu.write_lcdc(lcdc & 0x7F, &mut ints),
+                    7 => ppu.write_lcdc(lcdc, &mut ints),
+                    _ => {}
+                }
+                ppu.run_display(&mut ints);
+            }
+            assert_eq!(
+                ppu.vram().bytes(),
+                &seed[..],
+                "LCDC {lcdc:02X}: VRAM changed"
+            );
+        }
+    }
+
     /// The locks that come in at each unit of a visible line's run.
     const OAM_READ: Locks = Locks {
         vram_read: false,

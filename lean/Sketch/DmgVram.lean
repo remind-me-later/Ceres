@@ -1,4 +1,5 @@
 import Sketch.DmgOamRead
+import Ceres.Bisim.Vram
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -90,5 +91,93 @@ theorem lineMode3_of_frees {n : NetLine} {i : LineIn} {f1 f2 : Bool}
   · simp only [hn1, he1, hp1, hx1, hr1, ha, hn2, he2, hp2, bind_ok]
   · intro hf; exact (by simpa [oamFree] using hf : _ ∧ _).2
   · intro hf; exact (by simpa [oamFree] using hf : _ ∧ _).2
+
+/-! ### VRAM through the netlist's M-cycle -/
+
+/-- The netlist's dot with the DMA's run keeps the line's VRAM. -/
+theorem netLcdDotR_vram {l : NetLcdLine} {i : LcdIn} {r : Bool} {o l'}
+    (h : netLcdDotR l i r = ok (o, l')) : l'.blocks.vram = l.blocks.vram := by
+  unfold netLcdDotR at h
+  split at h
+  · obtain ⟨⟨o1, n1⟩, hn, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    have := lineDotDL_copy hn
+    simp only [copyOf, Prod.mk.injEq] at this
+    exact this.2.2.2.2
+  · obtain ⟨n1, hn, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    unfold offDot at hn
+    obtain ⟨_, -, hn⟩ := bind_eq_ok hn
+    rw [← Result.ok_injective hn]
+    rfl
+
+/-- The CPU's or the DMA's write of OAM keeps the line's VRAM. -/
+theorem netPut_vram (l : NetLcdLine) (w : Option OamWr) : (netPut l w).blocks.vram = l.blocks.vram := by
+  cases w with
+  | none => rfl
+  | some w =>
+    simp only [netPut, netWrite, netWriteB]
+    split_ifs <;> rfl
+
+/-- So does the dot of the DMA's write and the line's. -/
+theorem netDDotR_vram {l : NetLcdLine} {x : DIn} {o l'} (h : netDDotR l x = ok (o, l')) :
+    l'.blocks.vram = l.blocks.vram := by
+  unfold netDDotR at h
+  split at h
+  · unfold netWDot at h
+    obtain ⟨r, hr, h⟩ := bind_eq_ok h
+    have hr' := netLcdDot_copy hr
+    simp only [copyOf, Prod.mk.injEq] at hr'
+    split at h
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+      exact hr'.2.2.2.2
+    · obtain ⟨f, -, h⟩ := bind_eq_ok h
+      split_ifs at h
+      · have h2 := netLcdDot_copy h
+        simp only [copyOf, Prod.mk.injEq] at h2
+        rw [h2.2.2.2.2]
+        exact netPut_vram l (some _)
+      · rw [← (Prod.mk.inj (Result.ok_injective h)).2]
+        exact hr'.2.2.2.2
+  · have := netLcdDotR_vram h
+    rw [this]
+    exact netPut_vram l _
+
+/-- The netlist's M-cycle keeps the line's VRAM. -/
+theorem netM_vram {l : NetLcdLine} {x : McIn} {os l'} (h : netM l x = ok (os, l')) :
+    l'.blocks.vram = l.blocks.vram := by
+  unfold netM at h
+  generalize mDotsN l.on x = is at h
+  induction is generalizing l os with
+  | nil =>
+    unfold iterate at h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    rfl
+  | cons i is ih =>
+    unfold iterate at h
+    obtain ⟨⟨o, s'⟩, hs, h⟩ := bind_eq_ok h
+    obtain ⟨⟨os', s''⟩, hr, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    rw [ih hr]
+    exact netDDotR_vram hs
+
+/-! ### VRAM in the relation -/
+
+open ceres_core.bisim (VramCopy KeepsVramBy vramCopy_step)
+
+/-- What ceres's PPU leaves of VRAM (`ppu-keeps-vram`): its M-cycle's dots, a
+register's write and an OAM read keep it. -/
+structure KeepsVram : Prop where
+  cycle : KeepsVramBy cerM (·.ppu)
+  regs : ∀ (c : CerFull) (w : Option (U16 × U8)) (c' : CerFull),
+    cerRegW c w = ok c' → c'.ppu.core.vram = c.ppu.core.vram
+  read : ∀ (c : CerFull) (y : CerMcIn) (a : U16) (b : U8) (c' : CerFull),
+    cerRead c y a = ok (b, c') → c'.ppu.core.vram = c.ppu.core.vram
+
+/-- An M-cycle that writes no VRAM keeps the line's relation to it. -/
+theorem vramCopy_cycle (K : KeepsVram) {l l' : NetLcdLine} {c c' : CerFull} {x : McIn}
+    {y : CerMcIn} {os ps} (h : VramCopy c.ppu l.blocks) (hn : netM l x = ok (os, l'))
+    (hc : cerM c y = ok (ps, c')) : VramCopy c'.ppu l'.blocks :=
+  vramCopy_step K.cycle h hc (netM_vram hn)
 
 end ceres_core.sketch.dmg.line

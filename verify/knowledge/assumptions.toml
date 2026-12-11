@@ -249,6 +249,13 @@ how = "The netlist: ceres-netlist's tests/oam_gate.rs tallies every CPU access t
 rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
 facts = ["oam-read-as-mode-3-ends", "unusable-area-reads"]
 
+
+[ppu-keeps-vram]
+title = "Ceres's DMG PPU writes no byte of VRAM: its dots, its registers' writes and its OAM reads and writes leave VRAM, and the bank the CPU sees, as they were; the CPU's write to VRAM (`write_vram`) changes it, and HDMA and VBK, which a DMG has no use of"
+evidence = "measured"
+how = "Read off the code: VRAM's bytes are written by `Vram::write` (from `PpuCore::write_vram`), `Vram::write_hdma` (the CGB's HDMA, `memory::hdma`), `Vram::write_vbk` (the CGB's VBK, `memory::write`) and `bytes_mut` (the debugger's), none of which `run_display`, the registers' writes or the OAM's accesses call; the glue's harnesses take their memories at power-on (glue-memories-through-hooks), so Kani says nothing of VRAM's bytes. Measured: ceres-core's ppu::display::proofs::tests::the_ppu_keeps_vram fills VRAM with random bytes and runs two frames (3 times 70,224 units) for 26 values of LCDC, writing SCY, BGP, WX, WY and LCDC, and turning the LCD off and on, along each: VRAM's 16 KiB are unchanged."
+rests_on = ["glue-memories-through-hooks"]
+
 [mode3-end-background]
 title = "On a line where the window is idle, but line 0 after the LCD is turned on, render's mode 0 rises a half dot after ceres's pixel pipeline ends mode 3 (HBlankStart, the dot after its position reaches 160), whatever SCX is and whenever the CPU writes it, with any objects while LCDC's object bit holds, but as lead-in-objects leaves out"
 evidence = "proved"

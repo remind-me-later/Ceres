@@ -9,6 +9,7 @@ import Ceres.Bisim.Scan
 import Ceres.Bisim.OamYs
 import Ceres.Bisim.OamWrite
 import Ceres.Bisim.OamRead
+import Ceres.Bisim.Vram
 import Ceres.Bisim.Sm83
 import Ceres.Bisim.Line
 import Ceres.Bisim.Feedback

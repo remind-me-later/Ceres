@@ -116,15 +116,16 @@ theorem first_open {n : NetLine} {c : CerFull} (hc : FirstC n c)
 
 /-! ### The netlist's copy of OAM through its dots -/
 
-/-- The line's copy of OAM. -/
+/-- The line's copy of OAM, and its VRAM (which no dot of the line changes
+either). -/
 def copyOf (b : NetLine) : Std.Array U8 40#usize × Std.Array U8 40#usize ×
-    Std.Array U8 40#usize × Std.Array U8 40#usize :=
-  (b.oamX, b.oamY, b.oamT, b.oamA)
+    Std.Array U8 40#usize × Std.Array U8 40#usize × (Nat → U8) :=
+  (b.oamX, b.oamY, b.oamT, b.oamA, b.vram)
 
 theorem netOamByte_congr {m n : NetLine} (h : copyOf m = copyOf n) (a : Nat) :
     netOamByte m a = netOamByte n a := by
   simp only [copyOf, Prod.mk.injEq] at h
-  obtain ⟨hx, hy, ht, ha⟩ := h
+  obtain ⟨hx, hy, ht, ha, -⟩ := h
   unfold netOamByte oamOf
   split <;> simp [hx, hy, ht, ha]
 
