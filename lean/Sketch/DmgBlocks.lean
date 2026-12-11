@@ -222,8 +222,8 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   nothing written, where the real one writes. So are the driver's own
   (`KD` on the access it gives, `KN` on what it takes back), which a CPU
   with cases its claims leave out has.
-- Render's registers. No block takes a write of LCDC's bits 0 to 6, SCY,
-  WY, WX or a palette; the top theorem names them (`KReg`, `DmgCpu.lean`).
+- Render's registers. No block takes a write of LCDC's bits 0 to 6, WY or
+  WX; the top theorem names them (`KReg`, `DmgCpu.lean`).
 - The line timing, twice. The M-cycle blocks hold the line timing
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says

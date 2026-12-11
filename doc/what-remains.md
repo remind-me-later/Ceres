@@ -46,10 +46,11 @@ and `hMem`, `hMemRead`, `hLine` go with it.
 
 The order and design of the work is in `proof-plan.md`.
 
-- **PPU register writes are dropped.** A write to LCDC's bits 0 to 6, SCY,
-  WY, WX or a palette reaches no block on either side: the two sides agree,
-  but on a machine that is not the DMG. The top theorem names such a write a
-  known difference (`KReg`) until the line takes it (`proof-plan.md`, 2).
+- **Some PPU register writes are dropped.** A write to LCDC's bits 0 to 6,
+  WY or WX reaches no block on either side: the two sides agree, but on a
+  machine that is not the DMG. The top theorem names such a write a known
+  difference (`KReg`) until the line takes it (`proof-plan.md`, 2). SCY and
+  the palettes are taken (`Sketch/DmgRegs.lean`).
 
 The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
 
@@ -59,7 +60,8 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
   nothing says the two copies on one side are one. The same goes for
   LCDC's enable.
 - **The OAM DMA as ceres's PPU sees it** is an input (`dma-seen-is-input`).
-- **The next access's register writes** (LCDC's bit 7, SCX) are found by a
+- **The next access's register writes** (LCDC's bit 7, SCX, SCY, the
+  palettes) are found by a
   probe (`closeAhead`). It is the real machine only if the CPU decides its
   next access from what it read before the M-cycle's last dot
   (`next-access-from-reads`).

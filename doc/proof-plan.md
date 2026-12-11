@@ -115,11 +115,15 @@ The pattern OAM's writes followed:
    with the new value (as `oam_write::write_keeps`).
 5. The dot each write lands in, measured (`mapping-lcdc-write` exists).
 
-Start with the palettes and SCY: nothing compared depends on them, so each
-needs only a claim that the write keeps the line's relations, in every phase
-at once. Then LCDC, WY and WX, which change timing, by phase, easiest first:
-LCD off and VBlank, HBlank, scan, mode 3. In mode 3 each register is its own
-timing question; keep `K` there and take them one at a time, as SCX was.
+**Done for the palettes and SCY** (2026-12-11), more simply than the pattern:
+nothing the line's relations read of ceres's PPU depends on them, so the write
+is taken beside the line's M-cycle (`Ahead.regWrite`, `netRegW`, `cerRegW`)
+and one Lean lemma (`rm_with`, `Sketch/DmgRegs.lean`) keeps the relation in
+every phase, with no new claim. Reads of the four come from the line. The glue
+claims' `Kept` holds the CPU's registers, so each dot is shown to leave them.
+Then LCDC, WY and WX, which change timing, by phase, easiest first: LCD off
+and VBlank, HBlank, scan, mode 3. In mode 3 each register is its own timing
+question; keep `K` there and take them one at a time, as SCX was.
 
 ## 3. VRAM into the line, and the memory block gone
 

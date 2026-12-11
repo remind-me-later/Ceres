@@ -229,6 +229,12 @@ evidence = "measured"
 how = "The netlist: tests/render_edge.rs checks every strobe of its sweep (transcription-render-edge, 638 ROMs): 181,606 SCX writes in 154 of them, all rising at h = 1 (mod 8) after an edge on SCX's address with 0xFF and lasting three edges. Ceres: the mixer's SCX after each unit (a temporary trace) over the 134 ROMs that write SCX on a visible line (gambatte's scx_during_m3, mealybug's m3_scx, gbmicrotest), paired in order with the netlist's strobes: all 184,785 writes that change the low bits (110,344 in mode 3) reach the mixer two half dots before the strobe rises; ceres's write lands for the fetcher at H - 5 and cpu_bus::write holds the mixer's low bits a T-cycle more. The netlist's dot clock starts at h = 167 (= 7 mod 8), so no strobe rises with it (background::relation::writes)."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[mapping-render-registers]
+title = "On the DMG, render's SCY, BGP, OBP0 and OBP1 latches change only on the CPU's writes of their addresses (and SCY at the hard reset), hold the written byte from the next M-cycle on, and a read takes what they hold; ceres's PPU holds the same byte, written by its own write_scy, write_bgp, write_obp0 and write_obp1"
+evidence = "measured"
+how = "The netlist: ceres-netlist's tests/render_regs.rs runs Gambatte's scy and dmgpalette_during_m3, Mealybug's PPU ROMs and dmg-acid2 on NetChip (33 ROMs, 30,041 writes, 8,970,687 M-cycles): at each M-cycle's phase B the four latches hold what the CPU last wrote. Those ROMs read none of them back; a read takes the latch itself (NetRender::read). Ceres: the writes set the field and the reads return it (PpuCore), and no dot changes it (the glue claims keep the CPU's registers)."
+rests_on = ["readable-model-is-dmg-sim"]
+
 [mapping-oam-write]
 title = "On the DMG, a CPU write to OAM (below FEA0, no OAM DMA) reaches the line in the dot that starts at the netlist's E (its access at D, h = 0 mod 8, its phases A to H at h - 3 to h + 4): ceres's lands as cpu_write_oam_area has it at that dot's start, under its locks as its state has them; the netlist's lands if OAM is free (the scan's BESU and render's mode 3 latch XYMU low) as E, F or G ends, E and F the dot's edges, G the next dot's first, where XYMU falls if the dot ends mode 3 (render's stop risen as F ends sets VOGA at G's rise), taken at the dot's start (nothing reads OAM in a dot it is free at); but for the moment between the scan and mode 3, where the netlist's settle does not show the gap a write lands in (oam-write-as-mode-3-starts)"
 evidence = "measured"

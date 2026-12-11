@@ -1,4 +1,4 @@
-import Sketch.DmgMcycle
+import Sketch.DmgRegs
 import Ceres.Bisim.OamRead
 open Aeneas Aeneas.Std Result
 
@@ -882,13 +882,14 @@ and the mixer's SCX, a level between writes, is a register beside the
 line. -/
 
 /-- What the CPU's next access writes of the line's registers: LCDC's bit 7,
-the mixer's SCX (`none`: not written). -/
+the mixer's SCX, SCY or a palette (`none`: not written). -/
 structure Ahead where
   lcd : Option Bool
   scx : Option U8
+  regWrite : Option (U16 × U8)
 
 /-- Nothing written. -/
-def Ahead.hold : Ahead := ⟨none, none⟩
+def Ahead.hold : Ahead := ⟨none, none, none⟩
 
 /-- The line's part of the M-cycle's own access, on the netlist's side: the
 OAM DMA in each dot, if it is on, with the byte it writes; the CPU's OAM
@@ -898,6 +899,7 @@ structure LineAcc where
   dma : Fin 4 → Option (Option OamWr)
   write : Option OamWr
   read : Option U16
+  regRead : Option U16
   free : Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
     ceres_core.ppu.display.background.relation.rest.Free
 
@@ -922,18 +924,22 @@ def mcN (x : LineAcc) (a : Ahead) (s : U8) : McIn :=
   ⟨x.dma, x.write, a.lcd, fun d => (readBus x.read d, (x.free d, scxAt s a d))⟩
 
 /-- The netlist's line's M-cycle, with the mixer's SCX beside it: whether
-mode 3 ended in each dot, and the byte the CPU's OAM read takes. -/
+mode 3 ended in each dot, and the byte the CPU's read of OAM, SCY or a
+palette takes; then the next access's write of SCY or a palette. -/
 def netS (l : NetLcdLine × U8) (x : LineAcc × Ahead) :
     Result ((List Bool × Option U8) × (NetLcdLine × U8)) := do
   let (o, l') ← netMR l.1 (mcN x.1 x.2 l.2, x.1.read)
-  ok (o, (l', x.2.scx.getD l.2))
+  ok ((o.1, (x.1.regRead.map (regVal l.1.blocks.regs)).or o.2),
+    (netRegW l' x.2.regWrite, x.2.scx.getD l.2))
 
 /-- Ceres's part of the access: the DMA as the PPU sees it in each dot, with
-the byte it writes, and the CPU's OAM write or read. -/
+the byte it writes, and the CPU's OAM write or read, or its read of SCY or
+a palette. -/
 structure CerLineAcc where
   dma : Fin 4 → Option (DmaSeen × Option OamWr)
   write : Option OamWr
   read : Option U16
+  regRead : Option U16
 
 /-- The line's M-cycle as ceres's line takes the access. -/
 def mcC (y : CerLineAcc) (a : Ahead) (s : U8) : CerMcIn := ⟨y.dma, y.write, a.lcd, scxAt s a⟩
@@ -942,14 +948,15 @@ def mcC (y : CerLineAcc) (a : Ahead) (s : U8) : CerMcIn := ⟨y.dma, y.write, a.
 noncomputable def cerS (c : CerFull × U8) (y : CerLineAcc × Ahead) :
     Result ((List Bool × Option U8) × (CerFull × U8)) := do
   let (o, c') ← cerMR c.1 (mcC y.1 y.2 c.2, y.1.read)
-  ok (o, (c', y.2.scx.getD c.2))
+  let c'' ← cerRegW c' y.2.regWrite
+  ok ((o.1, (y.1.regRead.map (cerRegVal c.1.ppu)).or o.2), (c'', y.2.scx.getD c.2))
 
 /-- Related accesses: the same OAM write, to OAM, the same OAM read, of OAM
 below FEA0, in an access that writes nothing, the DMA on alike in each dot
 with the same write, to OAM. -/
 def RAccS (x : LineAcc) (y : CerLineAcc) : Prop :=
   x.write = y.write ∧ (∀ w, x.write = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
-    x.read = y.read ∧ (∀ a, x.read = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.write = none) ∧
+    x.read = y.read ∧ x.regRead = y.regRead ∧ (∀ a, x.read = some a → 65024 ≤ a.val ∧ a.val < 65280 ∧ x.write = none) ∧
     ∀ d, DmaAlikeAt d (x.dma d) (y.dma d) ∧
       ∀ w, x.dma d = some (some w) → 65024 ≤ w.1.val ∧ w.1.val < 65184
 
@@ -966,6 +973,7 @@ def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : Ce
 
 /-- The line's M-cycle steps with the registers the next access writes. -/
 -- @assumes mapping-oam-read
+-- @assumes mapping-render-registers
 theorem s_steps
     (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) (hDS : DScanStep)
@@ -974,14 +982,22 @@ theorem s_steps
     (kG : KaniGlue) (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests)
     (kEdge : ceres_core.rest.KaniFirstEdge) (kX : KaniFirstExcl) (kR : KaniReadKeeps) :
     Steps netS cerS RSc (fun o p => o = p) KS RS := by
-  rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨x, a⟩ ⟨y, a'⟩ ⟨⟨hw, hadr, hrd, hradr, hdma⟩, ha⟩
+  rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨x, a⟩ ⟨y, a'⟩ ⟨⟨hw, hadr, hrd, hrr, hradr, hdma⟩, ha⟩
   simp only at hst ha
   subst hst ha
   rcases mr_steps hP hD hDS kani kE kEnd kH kG kD kL kRD kEdge kX kR l c hr
       (mcN x a s, x.read) (mcC y a s, y.read)
       ⟨⟨hw, hadr, rfl, fun _ => rfl, hdma⟩, hrd, hradr⟩ with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
   · exact Or.inl hk
-  · exact Or.inr ⟨o, (l', a.scx.getD s), p, (c', a.scx.getD s), by simp [netS, hn],
-      by simp [cerS, hc], ho, hr', rfl⟩
+  · have hos : o = p := ho
+    subst hos
+    obtain ⟨c'', hw', hr''⟩ := rm_regW hr' a.regWrite
+    have hv : y.regRead.map (cerRegVal c.ppu) = x.regRead.map (regVal l.blocks.regs) := by
+      rw [← hrr]
+      exact congrArg (Option.map · x.regRead) (funext fun r => (rm_regVal hr r).symm)
+    exact Or.inr ⟨(o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2),
+      (netRegW l' a.regWrite, a.scx.getD s),
+      (o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2), (c'', a.scx.getD s),
+      by simp [netS, hn], by simp [cerS, hc, hw', hv], rfl, hr'', rfl⟩
 
 end ceres_core.sketch.dmg.line

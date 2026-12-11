@@ -197,15 +197,16 @@ def lineDmaN (readN : AccN → Option U16) (writeN : AccN × MON → Option OamW
     (freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
       ceres_core.ppu.display.background.relation.rest.Free) (byteN : MON → U8)
     (x : AccN × (DmaNOut × MON)) : LineAcc :=
-  ⟨dmaDotsN x.2.1 (byteN x.2.2), (readN x.1).elim (writeN (x.1, x.2.2)) (fun _ => none), readN x.1,
-    freeN (x.1, x.2.2)⟩
+  ⟨dmaDotsN x.2.1 (byteN x.2.2), (readN x.1).elim (writeN (x.1, x.2.2)) (fun _ => none),
+    (readN x.1).filter (fun a => !isReg a), (readN x.1).filter isReg, freeN (x.1, x.2.2)⟩
 
 /-- Ceres's. -/
 def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamWr) (byteC : MOC → U8)
     (bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8) (y : AccC × (DmaCOut × MOC)) :
     CerLineAcc :=
-  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenOf y.2.1 (bytesC y)), (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
-    readC y.1⟩
+  ⟨dmaDotsC y.2.1 (byteC y.2.2) (seenOf y.2.1 (bytesC y)),
+    (readC y.1).elim (writeC (y.1, y.2.2)) (fun _ => none),
+    (readC y.1).filter (fun a => !isReg a), (readC y.1).filter isReg⟩
 
 /-- The M-cycle blocks but the DMA, on their part of the CPU's access and on
 the line's M-cycle's mode-3 ends. -/
@@ -257,7 +258,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
       (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ byteN a.2 = byteC b.2)
     (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
-      ∀ r, readN i = some r → 65024 ≤ r.val ∧ r.val < 65280)
+      ∀ r, readN i = some r → isReg r = false → 65024 ≤ r.val ∧ r.val < 65280)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
@@ -327,7 +328,8 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (fun a b h => by
       obtain ⟨h1, h2, h3⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
       obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
-      refine ⟨?_, ?_, hr1, ?_, fun d => ?_⟩
+      refine ⟨?_, ?_, by simp only [lineDmaN, lineDmaC, hr1],
+        by simp only [lineDmaN, lineDmaC, hr1], ?_, fun d => ?_⟩
       · simp only [lineDmaN, lineDmaC, hr1, h1]
       · intro w hw
         simp only [lineDmaN] at hw
@@ -335,8 +337,9 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         | none => rw [hra] at hw; exact h2 w hw
         | some r => rw [hra] at hw; cases hw
       · intro r hra
-        have hra' : readN a.1 = some r := hra
-        refine ⟨(hr2 r hra').1, (hr2 r hra').2, ?_⟩
+        obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
+        have hb := hr2 r hra' (by simpa using hnr)
+        refine ⟨hb.1, hb.2, ?_⟩
         simp [lineDmaN, hra']
       simp only [lineDmaN, lineDmaC]
       rw [← h3]

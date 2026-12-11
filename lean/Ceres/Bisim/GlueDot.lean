@@ -86,6 +86,7 @@ theorem kept_of_eq {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
 
 /-- A part's end that keeps what `kept_of` took at its start: the line
 drawn as it was, OAM's byte `k`, and the CPU's registers. -/
+-- @assumes mapping-render-registers
 theorem keeps_of {c c' : ppu.Ppu} {k : U8} {K : Kept} (h0 : kept_of c k = ok K)
     (h1 : keeps c' K k = ok true) :
     scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
