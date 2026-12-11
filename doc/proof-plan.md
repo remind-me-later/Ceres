@@ -175,14 +175,38 @@ Risk: a netlist relation that compares a latched copy of the whole LCDC
 (`EdgeInputs`' equality does). Step 2 would show it, and then a claim is
 needed after all.
 
-### 2.3 Anything with the LCD off (Lean only, expected)
+### 2.3 Anything with the LCD off (Lean, and a small Rust change)
 
 Nothing runs, so each register is free but for what `off_at` holds: WX not
 166, and at most 165 with the window on (`ended_ready`). Take LCDC's bits 1,
 2 and 5, WY and WX in the off phase, and in the write that turns the LCD on.
-The netlist's pipeline holds WY and WX latches of its own, so `netRegW` has to
-write those too, and the reset's shape (`reset_rest`) has to allow any value.
-The boot ROM's writes are of this kind.
+The boot ROM's writes are not of this kind: LCDC 0x91 changes only bits 0, 4
+and 7, which 2.2 takes.
+
+What the design found (2026-12-11), reading the code:
+
+- The write is applied before the M-cycle when the LCD is off (nothing
+  reads the registers then, and the write that turns it on carries its new
+  bits into the first dot), after it when on. `KS` is then stated on the
+  written state; `s_steps` changes little.
+- The netlist's line holds the bits too: LCDC's object size in its `Line`
+  (`line_of` reads it), WY and WX in the pipeline's latches (`reset_rest`
+  ignores them), and `netRegW` writes them.
+- `Ppu::write_lcdc` with the LCD off clears the object fetch if the objects
+  bit goes from set to clear and `pace.fetching_object` holds, and ceres's
+  `lcd_off` does not clear it: turned off mid-fetch, the off state has it
+  set. `off_at` does not say otherwise. Either keep that write as `K`, or
+  have `lcd_off` clear the flag and `off_at` hold it clear (Rust; reruns the
+  harnesses that call `off_at`).
+- `Ppu::write_wy` goes through `LateReg::write` if the LCD timing is on and
+  `set` if off, and `off_at` does not give which. `off_at` should say the
+  timing is off (Rust, the same rerun), or the lemma must prove the two
+  alike through the translated loop.
+- The Rust change of 558fdf50 (`LateReg::write` by index) was for this: Aeneas
+  now translates `write_wy` and `write_wx`.
+
+Do 2.3 together with the Rust change and one Kani rerun, after step 3's
+design settles `Kept`, so the 59 glue harnesses run once.
 
 ### 2.4 Measure the netlist's side
 
@@ -204,7 +228,8 @@ park the window with such values; taking WX 167 to 255 as a window that never
 starts widens the predicate in `Kept`'s neighbourhood and needs the claims
 run again. Measure how often it happens first.
 
-**Recommended:** 2.2 to 2.4, then part 3. Come back to 2.5 when the pixels'
+**Recommended:** 2.2 and 2.4 (done), then part 3 with 2.3's Rust change in
+the same Kani rerun. Come back to 2.5 when the pixels'
 claims (part 7) touch mode 3 anyway.
 
 ## 3. VRAM into the line, and the memory block gone
