@@ -146,7 +146,7 @@ pub fn inputs(line: &Line) -> Option<CoreInputs> {
         sys_reset: clocks.net.cpu_sys_reset,
         pwron_reset: !pins.reset_pin_n,
         clk_ready: clocks.outputs.osc_stable,
-        wake: bus.net.jp_wakeup,
+        wake: bus.net.joy.wakeup,
         oe_n: pins.t1 && !pins.t2,
         // @hw die: TUNA SYRO, TULO TUTU
         internal_access: line.addr >> 9 == 0x7F,

@@ -122,7 +122,7 @@ pub fn replay_chip(name: &str, trace: &Path, lines: &[Line], report: &mut Report
         apu: apu::start_from(model_apu, apu_inputs),
         cpu_wr: false,
         int_serial: model_bus.net.count & 8 != 0,
-        int_jp: model_bus.net.jp_history & 9 == 9,
+        int_jp: model_bus.net.joy.history & 9 == 9,
     };
     chip.dma_phi = NetChip::dma_phi(chip.clocks.outputs(edge.inputs));
     // Render's wires settle from the model's state.

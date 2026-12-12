@@ -9,7 +9,10 @@
 //! `hdl/board/gameboy.vhd` and `cartridge.vhd`, for the replay of the
 //! model's traces (`tests/replay.rs`) and for `NetChip`. What they take
 //! from the CPU core (its address, `read`, `write`, `mreq`, and the data it
-//! drives) is the chip's boundary with the core.
+//! drives) is the chip's boundary with the core. The joypad is a block of
+//! its own (`joypad`).
+
+use crate::joypad::{JoyInputs, NetJoypad};
 
 /// The board's RAM chips at power-on: the arbitrary bytes of a 32-bit
 /// xorshift with `seed` (`arbitrary` in `hdl/board/gameboy.vhd`; work RAM
@@ -296,10 +299,7 @@ pub struct NetBus {
     pub latched_floating: bool,
     /// The joypad: P1's flip-flops, the read latch, the debounce history,
     /// the wake-up latch.
-    pub p1: u8,
-    pub jp_read: u8,
-    pub jp_history: u8,
-    pub jp_wakeup: bool,
+    pub joy: NetJoypad,
     /// The serial port: SB, SC's transfer and internal clock, the half
     /// clock, the bit counter, the output flip-flop.
     pub sb: u8,
@@ -319,7 +319,6 @@ pub struct NetBus {
 #[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct Before {
     pub write_ff50: bool,
-    pub write_p1: bool,
     pub write_sc: bool,
     pub div5: bool,
     pub serial_clock: bool,
@@ -357,10 +356,7 @@ impl NetBus {
             latched_addr: 0,
             latched_data: 0,
             latched_floating: true,
-            p1: 0,
-            jp_read: 0,
-            jp_history: 0,
-            jp_wakeup: false,
+            joy: NetJoypad::POWER_ON,
             sb: 0,
             transfer: false,
             internal_clock: false,
@@ -369,7 +365,6 @@ impl NetBus {
             ser_out: false,
             before: Before {
                 write_ff50: false,
-                write_p1: false,
                 write_sc: false,
                 div5: false,
                 serial_clock: true,
@@ -487,32 +482,17 @@ impl NetBus {
         }
 
         // The joypad.
-        // @hw die: the joypad's P1 flip-flops, read latch, KEVU..; the
-        // debounce, the wake-up latch
         let write_p1 = cpu_wr & (addr == 0xFF00);
         let read_p1 = cpu_rd & (addr == 0xFF00);
-        if i.reset2 {
-            self.p1 = 0;
-        } else if b.write_p1 & !write_p1 {
-            self.p1 = b.data;
-        } else {
-            // The flip-flops hold.
-        }
-        let inputs = i.p10_13 & 0x0F;
-        if !read_p1 {
-            self.jp_read = inputs;
-        }
-        let pressed = inputs != 0x0F;
-        if i.reset2 {
-            self.jp_history = 0;
-        } else if i.starts_a {
-            self.jp_history = (self.jp_history << 1 | u8::from(pressed)) & 0x0F;
-        } else {
-            // The shift register holds.
-        }
-        if i.clk_1mhz {
-            self.jp_wakeup = pressed;
-        }
+        self.joy.phase(JoyInputs {
+            reset2: i.reset2,
+            write_p1,
+            read_p1,
+            data_before: b.data,
+            pins: i.p10_13,
+            starts_a: i.starts_a,
+            clk_1mhz: i.clk_1mhz,
+        });
 
         // The serial port.
         // @hw die: the serial port's SB, SC, its clock and counter
@@ -602,7 +582,7 @@ impl NetBus {
         } else if cpu_rd {
             match addr {
                 0xFF50 => Some(0xFE | u8::from(self.unmapped)),
-                0xFF00 => Some(0xC0 | self.p1 & 0x30 | self.jp_read),
+                0xFF00 => Some(self.joy.data_out()),
                 0xFF01 => Some(self.sb),
                 0xFF02 => Some(u8::from(self.transfer) << 7 | 0x7E | u8::from(self.internal_clock)),
                 _ if hram_selected => Some(self.high_ram[hram_index]),
@@ -614,7 +594,6 @@ impl NetBus {
 
         self.before = Before {
             write_ff50,
-            write_p1,
             write_sc,
             div5,
             serial_clock,
@@ -629,8 +608,8 @@ impl NetBus {
             boot_sel,
             data_out,
             int_serial: self.count & 8 != 0,
-            int_jp: (self.jp_history & 1 != 0) & (self.jp_history & 8 != 0),
-            cpu_wakeup: self.jp_wakeup,
+            int_jp: self.joy.int_jp(),
+            cpu_wakeup: self.joy.wakeup,
             sck: if self.internal_clock {
                 serial_clock
             } else {

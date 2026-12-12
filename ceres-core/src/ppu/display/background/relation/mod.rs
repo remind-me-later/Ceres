@@ -457,7 +457,9 @@ pub(crate) fn step_agrees(
     if drawn {
         held & !stopped_early & net.stop_mode3() & net.mode3
     } else {
-        held & !stopped_early & !net.stop_mode3() & net.mode3
+        held & !stopped_early
+            & !net.stop_mode3()
+            & net.mode3
             & related(l, net, g.after(before, &l.pace))
     }
 }

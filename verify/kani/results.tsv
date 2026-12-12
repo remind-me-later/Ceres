@@ -53,6 +53,7 @@ fault/window-fetch-never-ends	3424fedd4b851db5	caught	0	bin=kissat-unsat	-
 fault/window-starts-late	3424fedd4b851db5	caught	0	bin=kissat-unsat	-
 interrupts::bisim::if_reads_before_the_last_dot	673213c675f25401	pass	1	bin=kissat-unsat	80ab4c6694a0f02c
 interrupts::bisim::netlist_if_bisimulation	673213c675f25401	pass	1	bin=kissat-unsat	9f56ede119834252
+joypad::bisim::netlist_joypad	0603b79df0cef7c1	pass	0	bin=kissat-unsat	dcece8eb25377dc9
 memory::bisim::netlist_bus_side	673213c675f25401	pass	841	bin=kissat-unsat	713638ae934b2981
 memory::bisim::netlist_drives_by_region	673213c675f25401	pass	226	bin=kissat-unsat	443d28306ef52460
 memory::dma::bisim::netlist_dma_bisimulation	673213c675f25401	pass	1	bin=kissat-unsat	20d116320d5f8913

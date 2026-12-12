@@ -50,6 +50,18 @@ evidence = "replayed"
 how = "netlist_replay over the timer and interrupt ROMs' traces: no difference."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[transcription-joypad]
+title = "NetJoypad is joypad.vhd (P1's flip-flops, the read latch, the debounce history and the wake-up latch), phase by phase, with the board's wiring of the buttons to P10 to P13 (gameboy.vhd: a pressed button connects its pin to P14 or P15 while that is low)"
+evidence = "open"
+how = "netlist_replay replays P1's fields (p1, jp_read, jp_history, jp_wakeup) with no difference, but the model's traces never hold a button down (gameboy.vhd's `buttons` stays 0, so the pins stay high): the select, the read latch and the history are replayed against pins all high only, and the debounce, the latch with a pin low and the interrupt are read off the VHDL. To close it: a testbench that drives `buttons` (hdl/board/gameboy_tb.vhd) and a trace of a ROM that presses them."
+rests_on = ["readable-model-is-dmg-sim"]
+
+[joypad-phase-at-m-cycle-start]
+title = "The machine's T-cycles since it started are a whole number of M-cycles at each of the CPU's accesses (Joypad::run counts them: the A edge is its third), and a button changes between two M-cycles (the netlist's pins hold through one)"
+evidence = "open"
+how = "joypad::relation::related asks for the count at 0 at the M-cycle's start. On a DMG in single speed every advance of the machine is made of the CPU's whole M-cycles (the interrupt dispatch's two-T-cycle tail is flushed with the next), and the frontends press and release between run_frame calls; not stated as a claim on the machine."
+rests_on = ["mapping-m-cycle-at-e"]
+
 [transcription-dma]
 title = "NetDma is dma.vhd, phase by phase, clocked by dma_phi"
 evidence = "replayed"
@@ -369,6 +381,10 @@ evidence = "proved"
 
 [if-step-agrees]
 title = "interrupts::relation::step_agrees holds for every argument: from equal IF, an M-cycle with any access and any acknowledge (the CPU chose it), any rises, the timer's interrupt and the STAT line's rises gives the same read and the same IF as H ends, and leaves them equal; IE is the CPU's"
+evidence = "proved"
+
+[joypad-step-agrees]
+title = "joypad::relation::step_agrees holds for every argument: from a related pair of joypads (the select lines, the pins' latch, the history of the last four A edges), an M-cycle with any access to P1 and any buttons held gives the same read, the interrupt rising in the A edge's T-cycle or in none, and leaves them related"
 evidence = "proved"
 
 [dma-step-agrees]

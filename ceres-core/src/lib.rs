@@ -452,7 +452,7 @@ impl<A: AudioCallback> Gb<A> {
 
     #[inline]
     pub const fn press(&mut self, button: Button) {
-        self.joy.press(button, &mut self.ints);
+        self.joy.press(button);
     }
 
     #[inline]

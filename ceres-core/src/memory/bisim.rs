@@ -14,6 +14,7 @@ use {
         Phase,
         bus::{Before, BusPins, NetBus},
         chip::{Driver, NetChip},
+        joypad::NetJoypad,
     },
 };
 
@@ -35,6 +36,16 @@ fn any_pins() -> BusPins {
     }
 }
 
+fn any_joy() -> NetJoypad {
+    NetJoypad {
+        p1: kani::any(),
+        read: kani::any(),
+        history: kani::any(),
+        wakeup: kani::any(),
+        writing: kani::any(),
+    }
+}
+
 /// The netlist's bus side with every flip-flop free.
 fn any_net() -> NetBus {
     NetBus {
@@ -43,10 +54,7 @@ fn any_net() -> NetBus {
         latched_addr: kani::any(),
         latched_data: kani::any(),
         latched_floating: kani::any(),
-        p1: kani::any(),
-        jp_read: kani::any(),
-        jp_history: kani::any(),
-        jp_wakeup: kani::any(),
+        joy: any_joy(),
         sb: kani::any(),
         transfer: kani::any(),
         internal_clock: kani::any(),
@@ -55,7 +63,6 @@ fn any_net() -> NetBus {
         ser_out: kani::any(),
         before: Before {
             write_ff50: kani::any(),
-            write_p1: kani::any(),
             write_sc: kani::any(),
             div5: kani::any(),
             serial_clock: kani::any(),

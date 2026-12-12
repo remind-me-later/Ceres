@@ -6,6 +6,10 @@ interrupts::bisim::netlist_if_bisimulation	9f56ede119834252	interrupts::relation
 interrupts::bisim::netlist_if_bisimulation	9f56ede119834252	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	9f56ede119834252	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
 interrupts::bisim::netlist_if_bisimulation	9f56ede119834252	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
+joypad::bisim::netlist_joypad	dcece8eb25377dc9	joypad::relation::step_agrees	a read sees a button pressed	SATISFIED
+joypad::bisim::netlist_joypad	dcece8eb25377dc9	joypad::relation::step_agrees	a write of P1 beside a button pressed	SATISFIED
+joypad::bisim::netlist_joypad	dcece8eb25377dc9	joypad::relation::step_agrees	the interrupt rises	SATISFIED
+joypad::bisim::netlist_joypad	dcece8eb25377dc9	joypad::relation::step_agrees	the interrupt rises in the M-cycle of a write that selects the button	SATISFIED
 memory::bisim::netlist_bus_side	713638ae934b2981	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
 memory::bisim::netlist_bus_side	713638ae934b2981	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
 memory::bisim::netlist_bus_side	713638ae934b2981	memory::bisim::netlist_bus_side	a read of the cartridge's RAM leaves the chip	SATISFIED

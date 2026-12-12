@@ -221,6 +221,8 @@ impl<A: AudioCallback> Gb<A> {
                 .tick_t_cycle(&mut self.ints, self.cgb_mode, double_speed);
         }
 
+        self.joy.run(cycles, &mut self.ints);
+
         if self.ppu.take_hblank_hdma_edge() {
             self.hdma.hblank_edge(self.clock.stopped);
         }

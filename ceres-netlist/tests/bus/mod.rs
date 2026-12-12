@@ -53,10 +53,10 @@ pub fn parse(fields: &[&str], d: u8) -> Option<BusLine> {
     net.unmapped = bit(bits, 6)?;
     net.latched_addr = u16::from_str_radix(latched_addr, 16).ok()?;
     net.latched_data = hex8(latched_data)?;
-    net.p1 = hex8(p1)?;
-    net.jp_read = hex8(jp_read)?;
-    net.jp_history = hex8(joypad.get(..1)?)?;
-    net.jp_wakeup = bit(joypad, 1)?;
+    net.joy.p1 = hex8(p1)?;
+    net.joy.read = hex8(jp_read)?;
+    net.joy.history = hex8(joypad.get(..1)?)?;
+    net.joy.wakeup = bit(joypad, 1)?;
     net.sb = hex8(sb)?;
     net.transfer = bit(serial, 0)?;
     net.internal_clock = bit(serial, 1)?;
@@ -126,10 +126,10 @@ fn differences(net: &NetBus, model: &NetBus) -> Vec<&'static str> {
             // Taken from floating pins: not compared (see `replay`).
             !net.latched_floating && net.latched_data != model.latched_data,
         ),
-        ("p1", net.p1 != model.p1),
-        ("jp_read", net.jp_read != model.jp_read),
-        ("jp_history", net.jp_history != model.jp_history),
-        ("jp_wakeup", net.jp_wakeup != model.jp_wakeup),
+        ("p1", net.joy.p1 != model.joy.p1),
+        ("jp_read", net.joy.read != model.joy.read),
+        ("jp_history", net.joy.history != model.joy.history),
+        ("jp_wakeup", net.joy.wakeup != model.joy.wakeup),
         ("sb", net.sb != model.sb),
         ("transfer", net.transfer != model.transfer),
         ("internal_clock", net.internal_clock != model.internal_clock),

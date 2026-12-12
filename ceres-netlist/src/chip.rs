@@ -521,7 +521,7 @@ impl NetChip {
             sys_reset: self.clocks.cpu_sys_reset,
             pwron_reset: !pins.reset_pin_n,
             clk_ready: clock_out.osc_stable,
-            wake: self.bus.jp_wakeup,
+            wake: self.bus.joy.wakeup,
             oe_n: pins.t1 & !pins.t2,
             internal_access,
             shadow_access,
