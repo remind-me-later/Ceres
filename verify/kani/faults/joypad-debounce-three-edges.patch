@@ -1,0 +1,15 @@
+# Ceres requests the joypad interrupt after three A edges, not four.
+# harness: netlist_joypad
+diff --git a/ceres-core/src/joypad/mod.rs b/ceres-core/src/joypad/mod.rs
+index 0489627f..680e53d2 100644
+--- a/ceres-core/src/joypad/mod.rs
++++ b/ceres-core/src/joypad/mod.rs
+@@ -62,7 +62,7 @@ pub(crate) struct Matrix {
+     reason = "Aeneas (Lean) takes this: a lazy && is a branch (`joypad::relation`)"
+ )]
+ const fn interrupt_level(history: u8) -> bool {
+-    (history & 0x01 != 0) & (history & 0x08 != 0)
++    (history & 0x01 != 0) & (history & 0x04 != 0)
+ }
+ 
+ impl Matrix {

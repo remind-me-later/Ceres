@@ -1,0 +1,15 @@
+# Ceres's read of P1 sees the buttons as they are, not as the last A edge latched them.
+# harness: netlist_joypad
+diff --git a/ceres-core/src/joypad/mod.rs b/ceres-core/src/joypad/mod.rs
+index 0489627f..36c03b94 100644
+--- a/ceres-core/src/joypad/mod.rs
++++ b/ceres-core/src/joypad/mod.rs
+@@ -95,7 +95,7 @@ impl Matrix {
+     pub(crate) fn read(&self) -> u8 {
+         0xC0 | (u8::from(!self.actions_flag) << 5)
+             | (u8::from(!self.directions_flag) << 4)
+-            | (self.latch & P1_INPUTS)
++            | (self.pins() & P1_INPUTS)
+     }
+ 
+     /// P1's write: the select lines.
