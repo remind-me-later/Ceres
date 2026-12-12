@@ -23550,7 +23550,7 @@ def ppu.display.background.relation.length.pending
       ppu.display.background.relation.length.to_push pace.bg
 
 /-- [ceres_core::ppu::display::background::relation::objects_fit]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 486:0-488:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 489:0-491:1 -/
 def ppu.display.background.relation.objects_fit
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok ((l.pace.objs.count <= l.pace.objs.found) && (l.pace.objs.found <=
@@ -24374,7 +24374,7 @@ def ppu.display.fifo.Fifo.sound
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::shaped]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 475:0-483:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 478:0-486:1 -/
 def ppu.display.background.relation.shaped
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -25536,7 +25536,7 @@ def ppu.display.background.relation.start_agrees
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::step_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 426:0-460:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 428:0-463:1 -/
 def ppu.display.background.relation.step_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -25570,17 +25570,18 @@ def ppu.display.background.relation.step_agrees
     if drawn
     then
       let b6 ← ceres_netlist.render_edge.NetPipeline.stop_mode3 net2
-      ok ((net1.mode3 && (¬ stopped_early)) && b6, l1, net2)
+      ok (((net1.mode3 && (¬ stopped_early)) && b6) && net2.mode3, l1, net2)
     else
       let b6 ← ceres_netlist.render_edge.NetPipeline.stop_mode3 net2
       let g1 ←
         ppu.display.background.relation.ghost.Ghost.after g before l1.pace
       let b7 ← ppu.display.background.relation.related l1 net2 g1
-      ok (((net1.mode3 && (¬ stopped_early)) && (¬ b6)) && b7, l1, net2)
+      ok ((((net1.mode3 && (¬ stopped_early)) && (¬ b6)) && net2.mode3) &&
+        b7, l1, net2)
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::related_runs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 465:0-467:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 468:0-470:1 -/
 def ppu.display.background.relation.related_runs
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)

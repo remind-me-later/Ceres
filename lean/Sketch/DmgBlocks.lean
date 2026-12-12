@@ -171,7 +171,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
       ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
         dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)
     (dscan_step kDS kF kRest kX kHB kMR kSG kST)
-    kani kE kEnd kH kG kD kL kRD kEdge kExcl kRL) kV' kE kEnd kH kEdge
+    kani kE kEnd kH kG kD kL kRD kEdge kExcl kRL) kV' kani kG kD kL kRD kExcl kE kEnd kH kEdge
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))

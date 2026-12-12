@@ -648,7 +648,7 @@ theorem latched3_step (kani : ceres_core.mode3.KaniMode3Dot)
   obtain ⟨-, hs40, -⟩ := latch_related_parts hlat
   have hm2 : net2.mode3 = true := ceres_core.mode3.related_mode3 kRuns hrel'
   obtain ⟨hpipe, hidx, hslots, hrb, harr, hold, kh, hheld⟩ :=
-    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1 hids hix hs40 hH hcpu1 hcpu2 hsceq hsa hsb
+    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1.1 hids hix hs40 hH hcpu1 hcpu2 hsceq hsa hsb
       hnamed
   -- ceres's latches
   have hcinv : CerInv (toLine c) := hinv hns
@@ -954,7 +954,7 @@ theorem latched3_end (kani : ceres_core.mode3.KaniMode3Dot)
   obtain ⟨-, hs40, -⟩ := latch_related_parts hlat
   have htk : sb.taken = sb.read := latch_related_drawn hlat' hst
   obtain ⟨-, -, -, hrb, harr, hold, -, hheld⟩ :=
-    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1 hids hix hs40 hH hcpu1 hcpu2
+    net_after kE hscan hlo hn hd hfe hnet1 h2 hm1.1 hids hix hs40 hH hcpu1 hcpu2
       (r := s.read) (sc := s) rfl hsa hsb hnamed
   have hlk : latch_related c.loop n.pipe s g = ok true := hlat
   have hts : s.taken = s.read := latch_related_drawn hlk hst

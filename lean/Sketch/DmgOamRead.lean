@@ -293,7 +293,7 @@ theorem mode3_first_held (kani : ceres_core.mode3.KaniMode3Dot)
   cases gb with
   | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
   | true =>
-    obtain ⟨-, -, -, -, -, -, -, -, m1, hm1, hm1v⟩ :=
+    obtain ⟨-, -, -, -, -, -, -, -, m1, hm1, hm1v, -⟩ :=
       ceres_core.mode3.mode3_dot kani (reads := j.2) hrg hgb
     rw [hp1] at hm1
     obtain rfl := Result.ok_injective hm1

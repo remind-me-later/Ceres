@@ -97,6 +97,31 @@ theorem mode3_fed_steps (kani : KaniMode3Dot) (kE : KaniScanEnded) :
       exact hc
     · refine ⟨hr', he2, ?_, ?_, ?_⟩ <;> simp only [show ((2#i32 : I32).val) = 2 from rfl] at hbv ⊢ <;> omega
 
+/-- Where the guard lets the scan's edges through, the netlist's mode 3 latch
+is still set past the dot's second edge, the dot that stops mode 3 included
+(`mode3_dot`: VOGA clears it the edge after). -/
+-- @assumes mode3-end-background
+-- @assumes mode3-window-armed
+-- @assumes mode3-window-start
+theorem mode3_fed_held (kani : KaniMode3Dot) {x : NetPipeline × (Line × (NetScan × I32))}
+    {l : Mode3Loop} {i : FedIn} {j : CerIn} {g}
+    (hg : related l x.1 g = ok true) (hk : ¬ FedK x l i j) {o s}
+    (hf : netFed x i = ok (o, s)) : s.1.mode3 = true := by
+  unfold netFed at hf
+  obtain ⟨⟨e, s'⟩, hfe, hf⟩ := bind_eq_ok hf
+  obtain ⟨⟨o', p'⟩, hs, hf⟩ := bind_eq_ok hf
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hf)
+  obtain ⟨l', net', k⟩ := kani l x.1 g i.1 j.2 e.1 e.2 hg
+  obtain ⟨gb, hgb⟩ := guard_ok k
+  cases gb with
+  | false => exact absurd ⟨e, s', hfe, hgb⟩ hk
+  | true =>
+    obtain ⟨s1, s2, net2, d, l2, hn, -, -, net1, -, -, h2⟩ := mode3_dot kani (reads := j.2) hg hgb
+    unfold netStep at hs
+    rw [hs] at hn
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
+    exact h2
+
 /-- The known differences of the first dot: the start's guard turns away
 the edges the scan feeds. -/
 def FedStartK (x : NetPipeline × (Line × (NetScan × I32))) (l : Mode3Loop) (i : FedIn)

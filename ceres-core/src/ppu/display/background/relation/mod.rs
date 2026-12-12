@@ -422,7 +422,9 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
 /// line (its `HBlankStart` runs in this dot's first half dot), the
 /// netlist's mode 3 stops at the dot's second edge. Either way the
 /// netlist's mode 3 latch (XYMU) is still set past the dot's first edge:
-/// OAM stays mode 3's there (`mapping-oam-write`).
+/// OAM stays mode 3's there (`mapping-oam-write`). And it is still set past
+/// the dot's second edge, where it stops the dot after (VOGA clears it the
+/// edge after mode 0 rises): a CPU read of VRAM takes FF as H ends.
 pub(crate) fn step_agrees(
     l: &mut Mode3Loop,
     net: &mut NetPipeline,
@@ -453,9 +455,10 @@ pub(crate) fn step_agrees(
     let held = net.mode3;
     net.edge(falling);
     if drawn {
-        held & !stopped_early & net.stop_mode3()
+        held & !stopped_early & net.stop_mode3() & net.mode3
     } else {
-        held & !stopped_early & !net.stop_mode3() & related(l, net, g.after(before, &l.pace))
+        held & !stopped_early & !net.stop_mode3() & net.mode3
+            & related(l, net, g.after(before, &l.pace))
     }
 }
 

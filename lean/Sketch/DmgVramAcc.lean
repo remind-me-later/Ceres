@@ -1,4 +1,4 @@
-import Sketch.DmgVramWrite
+import Sketch.DmgVramM3
 
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
@@ -140,9 +140,9 @@ def KSV (l : NetLcdLine × U8) (c : CerFull × U8) (x : (LineAcc × VAcc) × Ahe
     (y : (CerLineAcc × VAcc) × Ahead) : Prop :=
   KS l c (x.1.1, x.2) (y.1.1, y.2) ∨
   (∃ a, x.1.2.read = some a ∧
-    (¬ (∃ k, RLcd k l.1 c.1) ∨ ReadKV l.1 c.1 (mcN x.1.1 x.2 l.2))) ∨
+    (¬ (∃ k, RLcd k l.1 c.1) ∨ AccK0 c.1 (mcN x.1.1 x.2 l.2))) ∨
   (∃ a v, x.1.2.write = some (a, v) ∧
-    (¬ (∃ k, RLcd k l.1 c.1) ∨ WriteKV l.1 c.1 (mcN x.1.1 x.2 l.2) ∨
+    (¬ (∃ k, RLcd k l.1 c.1) ∨ AccK0 c.1 (mcN x.1.1 x.2 l.2) ∨
       ∃ l0 c0, netVramWriteS l.1 (mcN x.1.1 x.2 l.2) a v = ok l0 ∧ cerVramWriteS c.1 a v = ok c0 ∧
         KS (l0, l.2) (c0, c.2) (x.1.1, x.2) (y.1.1, y.2)))
 
@@ -160,6 +160,8 @@ theorem netS_netM {l l' : NetLcdLine × U8} {x : LineAcc × Ahead} {o}
 on both sides, the same byte set, but the known differences. -/
 -- @assumes mapping-oam-read
 theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsVram)
+    (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
+    (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
     (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     (kH : ceres_core.rest.KaniRestHBlank) (kEdge : ceres_core.rest.KaniFirstEdge) :
     Steps netSV cerSV RSVc (fun o p => o = p) KSV RSV := by
@@ -184,12 +186,29 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
       by_cases hph : ∃ k, RLcd k l c
       case neg => exact Or.inl (Or.inr (Or.inl ⟨ad, hrdv, Or.inl hph⟩))
       have hrk : RMk l c := ⟨hph, hr.2⟩
-      by_cases hRK : ReadKV l c (mcN x a s)
-      · exact Or.inl (Or.inr (Or.inl ⟨ad, hrdv, Or.inr hRK⟩))
+      by_cases hRK0 : AccK0 c (mcN x a s)
+      · exact Or.inl (Or.inr (Or.inl ⟨ad, hrdv, Or.inr hRK0⟩))
+      by_cases hKS : KS (l, s) (c, s) (x, a) (y, a)
+      · exact Or.inl (Or.inl hKS)
       rcases hS (l, s) (c, s) hrs (x, a) (y, a) hRS with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
-      · exact Or.inl (Or.inl hk)
+      · exact absurd hk hKS
       obtain ⟨os, l1, hnm⟩ := netS_netM hn hr0
-      obtain ⟨b, hnb, hcb⟩ := vram_read_agrees kE kEnd kH kEdge hrk hw0 hlo hhi hnm hv hRK
+      have hb : ∃ b, netVramRead l (mcN x a s) ad = ok b ∧ cerVramRead c ad = ok b := by
+        by_cases hm3 : RLcd .mode3 l c
+        · obtain ⟨hwm, hd0, hd1⟩ := not_accK0 hRK0
+          obtain ⟨hw1, hadr, -, -, -, hdma⟩ := hRA
+          have hy0 : y.dma 0 = none := by
+            have h := (hdma 0).1.zero
+            have h' : x.dma 0 = none := hd0
+            rw [h'] at h
+            exact Option.map_eq_none_iff.1 h.symm
+          have hnK : ¬ KM l c (mcN x a s) (mcC y a s) := fun h => hKS (Or.inl ⟨hr0, h⟩)
+          have hRMc : RMc (mcN x a s) (mcC y a s) := ⟨hw1, hadr, rfl, fun _ => rfl, hdma⟩
+          obtain ⟨h1, h2⟩ := vram_read_m3 kani kE kEnd kG kD kL kRD kX (a := ad) hm3
+            hRMc hw0 hwm hd0 hd1 hy0 hnm hnK
+          exact ⟨255#u8, h1, h2⟩
+        · exact vram_read_agrees kE kEnd kH kEdge hrk hw0 hlo hhi hnm hv (readKV_of hRK0 hm3)
+      obtain ⟨b, hnb, hcb⟩ := hb
       refine Or.inr ⟨(o.1, o.2.or (some b)), l', (p.1, p.2.or (some b)), c', ?_, ?_,
         by rw [ho], hr', ?_⟩
       · simp [netSV, netVW, netVR, hw, hrdv, hn, hnb]
@@ -202,10 +221,33 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
     by_cases hph : ∃ k, RLcd k l c
     case neg => exact Or.inl (Or.inr (Or.inr ⟨ad, val, hw, Or.inl hph⟩))
     have hrk : RMk l c := ⟨hph, hr.2⟩
-    by_cases hWK : WriteKV l c (mcN x a s)
-    · exact Or.inl (Or.inr (Or.inr ⟨ad, val, hw, Or.inr (Or.inl hWK)⟩))
+    by_cases hWK0 : AccK0 c (mcN x a s)
+    · exact Or.inl (Or.inr (Or.inr ⟨ad, val, hw, Or.inr (Or.inl hWK0)⟩))
+    by_cases hm3 : RLcd .mode3 l c
+    · by_cases hKS : KS (l, s) (c, s) (x, a) (y, a)
+      · exact Or.inl (Or.inl hKS)
+      rcases hS (l, s) (c, s) hrs (x, a) (y, a) hRS with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
+      · exact absurd hk hKS
+      obtain ⟨os, l1, hnm⟩ := netS_netM hn hr0
+      obtain ⟨hwm, hd0, hd1⟩ := not_accK0 hWK0
+      obtain ⟨hw1, hadr, -, -, -, hdma⟩ := hRA
+      have hy0 : y.dma 0 = none := by
+        have h := (hdma 0).1.zero
+        have h' : x.dma 0 = none := hd0
+        rw [h'] at h
+        exact Option.map_eq_none_iff.1 h.symm
+      have hnK : ¬ KM l c (mcN x a s) (mcC y a s) := fun h => hKS (Or.inl ⟨hr0, h⟩)
+      have hRMc : RMc (mcN x a s) (mcC y a s) := ⟨hw1, hadr, rfl, fun _ => rfl, hdma⟩
+      obtain ⟨hnw, hcw⟩ := vram_write_m3 kani kE kEnd kG kD kL kRD kX (a := ad) (v := val) hm3
+        hRMc hw0 hwm hd0 hd1 hy0 hnm hnK
+      refine Or.inr ⟨(o.1, o.2.or none), l', (p.1, p.2.or none), c', ?_, ?_, by rw [ho], hr', ?_⟩
+      · simp [netSV, netVW, netVR, hw, hrv, hnw, hn]
+      · simp [cerSV, cerVW, cerVR, hw, hrv, hcw, hc]
+      · refine ⟨by rw [cerS_vram K hc]; exact hv.1, fun i hi => ?_⟩
+        rw [cerS_vram K hc, netS_vram hn]; exact hv.2 i hi
     obtain ⟨l0, c0, hnw, hcw, hr0', hv0⟩ :=
-      vram_write_agrees kE kEnd kH kEdge (x := mcN x a s) (a := ad) (v := val) hrk hlo hhi hv hWK
+      vram_write_agrees kE kEnd kH kEdge (x := mcN x a s) (a := ad) (v := val) hrk hlo hhi hv
+        (writeKV_of hWK0 hm3)
     have hrs0 : RS (l0, s) (c0, s) := ⟨hr0', rfl⟩
     rcases hS (l0, s) (c0, s) hrs0 (x, a) (y, a) hRS with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
     · exact Or.inl (Or.inr (Or.inr ⟨ad, val, hw, Or.inr (Or.inr ⟨l0, c0, hnw, hcw, hk⟩)⟩))

@@ -276,15 +276,19 @@ As `memory-block.md` steps 3 and 4:
      line relation's index and h).
    - 3c. **Read done for the lock-free phases** (`Sketch/DmgVram.lean`:
      `vram_read_agrees`, off, line 0 before its OAM lock, HBlank, VBlank). The
-     scan's and mode 3's reads are `ReadKV`, left (the scan's lock at sprite 38
-     against mode 3's rise needs the `h mod 8` argument; mode 3's needs the latch
-     high at H). `mapping-vram-access` lands with the first theorem under
-     `lean/Ceres` that assumes it (draft in the scratchpad).
+     scan's reads are `WriteM`, left (the scan's lock at sprite 38 against mode 3's
+     rise needs the `h mod 8` argument). Mode 3's reads are done too
+     (`Sketch/DmgVramM3.lean`: `vram_read_m3`, FF on both sides: ceres's lock is
+     on, the netlist's latch set as H ends, which `step_agrees` now asserts of
+     the dot's second edge: `mode3_dot`, `mode3_fed_held`, `mode3_held_both`).
+     `mapping-vram-access` lands with the first theorem under `lean/Ceres` that
+     assumes it (draft in the scratchpad).
    - 3d. **Write done for the same phases** (`Sketch/DmgVramWrite.lean`:
      `vram_write_agrees`, `netLands` low at E, F or G; `Sketch/DmgVramSet.lean`:
      `rm_sv`, the relation survives a VRAM change on ceres's side and the
      line's). The write is a state change before the M-cycle on both sides
-     (ceres writes at its start), so `s_steps` is untouched.
+     (ceres writes at its start), so `s_steps` is untouched. Mode 3's writes:
+     `vram_write_m3`, none lands on either side.
    - 3e. **Done:** `Sketch/DmgVramAcc.lean` (`netSV`/`cerSV`, `sv_steps`,
      `KeepsVram` as a hypothesis), the top theorem takes the line's VRAM
      (`lineReadOf` covers 8000 to 9FFF, `vwriteN`/`vwriteC`, `hMemRead` gone).
