@@ -1,0 +1,24 @@
+# Ceres's serial port shifts at the master clock's rise, not its fall.
+# harness: netlist_serial
+diff --git a/ceres-core/src/serial/mod.rs b/ceres-core/src/serial/mod.rs
+index 80f3301a..13b228bc 100644
+--- a/ceres-core/src/serial/mod.rs
++++ b/ceres-core/src/serial/mod.rs
+@@ -52,7 +52,7 @@ impl Port {
+     /// Shifts one bit in (and out); whether the eighth one completed the
+     /// transfer.
+     const fn shift_in(&mut self) -> bool {
+-        self.count += 1;
++        self.count += 0;
+         let done = self.count == 8;
+         if done {
+             self.count = 0;
+@@ -67,7 +67,7 @@ impl Port {
+     /// `GB_serial_master_edge`). Whether a transfer completed.
+     pub(crate) const fn edge(&mut self) -> bool {
+         self.master_clock = !self.master_clock;
+-        if !self.master_clock && self.sc & SC_INTERNAL_TRANSFER == SC_INTERNAL_TRANSFER {
++        if self.master_clock && self.sc & SC_INTERNAL_TRANSFER == SC_INTERNAL_TRANSFER {
+             self.shift_in()
+         } else {
+             false

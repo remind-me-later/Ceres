@@ -1,0 +1,15 @@
+# Ceres's write of SC leaves the low bit of a started transfer's bit count, not 0.
+# harness: netlist_serial
+diff --git a/ceres-core/src/serial/mod.rs b/ceres-core/src/serial/mod.rs
+index 80f3301a..b57bcbba 100644
+--- a/ceres-core/src/serial/mod.rs
++++ b/ceres-core/src/serial/mod.rs
+@@ -84,7 +84,7 @@ impl Port {
+                 self.shift_bit();
+             }
+         }
+-        self.count = 0;
++        self.count &= 1;
+         // Bits 6-2 and bit 1 (unless CGB) always read 1.
+         self.sc = val | 0x7C;
+     }
