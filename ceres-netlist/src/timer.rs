@@ -219,25 +219,47 @@ impl NetTimer {
         }
     }
 
+    /// The system counter's bit that clocks the serial port, as the netlist's
+    /// serial port sees it (`div5`: bit 5 of the counter, in M-cycles).
+    const SERIAL_BIT: u16 = 0x20;
+
+    /// Whether the serial port's bit of the counter is high.
+    #[must_use]
+    pub const fn serial_bit(&self) -> bool {
+        self.count & Self::SERIAL_BIT != 0
+    }
+
     /// An M-cycle cut where ceres's begins, and IF's: E to H with the
     /// access, the read (in H), the A edge, where the interrupt rises, then B
     /// to D, which no access reaches (a write latches in E to G). Returns
-    /// what a read reads and whether the interrupt was requested.
-    pub const fn m_cycle(&mut self, access: Access) -> (Option<u8>, bool) {
+    /// what a read reads, whether the interrupt was requested, the serial
+    /// port's bit before the M-cycle, and in each phase, E to D, after it
+    /// (the serial port's divider input, `NetSerial::m_cycle`).
+    pub const fn m_cycle(&mut self, access: Access) -> (Option<u8>, bool, bool, [bool; 8]) {
+        let before_bit = self.serial_bit();
+        let mut bits = [false; 8];
         self.phase(Phase::E, access);
+        bits[0] = self.serial_bit();
         self.phase(Phase::F, access);
+        bits[1] = self.serial_bit();
         self.phase(Phase::G, access);
+        bits[2] = self.serial_bit();
         self.phase(Phase::H, access);
+        bits[3] = self.serial_bit();
         let read = match access {
             Access::Read(reg) => Some(self.read(reg)),
             Access::None | Access::Write(..) => None,
         };
         let before = self.int_timer;
         self.edge_a();
+        bits[4] = self.serial_bit();
         let rose = !before & self.int_timer;
         self.phase(Phase::B, Access::None);
+        bits[5] = self.serial_bit();
         self.phase(Phase::C, Access::None);
+        bits[6] = self.serial_bit();
         self.phase(Phase::D, Access::None);
-        (read, rose)
+        bits[7] = self.serial_bit();
+        (read, rose, before_bit, bits)
     }
 }

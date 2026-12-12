@@ -72,7 +72,7 @@ fn netlist_timer_and_if() {
     }
 
     // The netlist: the timer's interrupt rises at the A edge.
-    let (net_timer_read, net_irq) = net.m_cycle(timer_access);
+    let (net_timer_read, net_irq, _, _) = net.m_cycle(timer_access);
     let mut net_rises = rises;
     if net_irq {
         net_rises[A] |= TIMER;

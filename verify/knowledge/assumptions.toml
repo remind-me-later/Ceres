@@ -69,10 +69,8 @@ how = "netlist_replay over the traces with the serial port's fields (ceres-netli
 rests_on = ["readable-model-is-dmg-sim"]
 
 [serial-edges-from-the-timer]
-title = "The divider's bit the serial port counts (the netlist's bit 5 of the M-cycle count, ceres's bit 7 of the T-cycle one) falls in the same T-cycle's phases on both sides, at most once in each, and not in the phases of a write of SB or SC (a fall there is a write of DIV, the CPU's one access)"
-evidence = "open"
-how = "serial::relation::same_edges states it and the claim takes it as given. The timer's claim (timing::relation) relates the dividers, but its steps do not give their edges out yet: wiring the timer's step into the serial port's needs the edge as an output of both, by phase and by T-cycle, as the timer's interrupt is for IF."
-rests_on = ["mapping-timer-a-edge"]
+title = "The divider's bit the serial port counts (the netlist's bit 5 of the M-cycle count, ceres's bit 7 of the T-cycle one, on the DMG) falls in the same T-cycle's phases on both sides, at most once in each (the netlist's at the A edge, ceres's in its last T-cycle), and in the first only as the CPU writes DIV; and the netlist's flip-flop that holds the bit at the last phase's is the counter's"
+evidence = "proved"
 
 [transcription-dma]
 title = "NetDma is dma.vhd, phase by phase, clocked by dma_phi"

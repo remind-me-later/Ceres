@@ -381,15 +381,24 @@ difference, fixed in ceres: a write of SC while the master clock is high
 shifts SB with the old SC but does not count that bit, so it cannot
 complete a transfer (ceres counted it). The claim takes the divider's
 bit's edges as inputs (by phase and by T-cycle) and covers those alike
-(`in_scope`; the open assumption `serial-edges-from-the-timer`).
+(`in_scope`; the assumption `serial-edges-from-the-timer`, proved below).
+
+**The timer gives the serial port its edges, done:** `NetTimer::m_cycle` gives
+the divider's bit (bit 5 of the M-cycle count) before the M-cycle and after
+each phase, and ceres's `ceres_m_cycle` the T-cycles in which the bit fell;
+`timing::relation::step_agrees` asserts they fall alike
+(`serial_edges_alike`, covers, two planted faults) and Lean wires the timer's
+step in front of the serial port's (`Ceres/Bisim/TimerSerial.lean`,
+`timer_serial_steps`): `Differs` is gone, given a CPU that never writes DIV
+and SB or SC in one M-cycle (`Excl`). The proof found one more difference in
+the claim, not in ceres: ceres's divider counts T-cycles, so its bit falls as
+the M-cycle's last T-cycle ends, where the netlist's falls at the A edge (the
+third). The serial port's edges and its interrupt's rise are matched there
+(`serial_t_cycle`, and IF's `requests` puts the serial request in the last
+T-cycle).
 
 **Left:**
 
-- The timer gives the serial port its edges: `NetTimer::m_cycle` and
-  ceres's timer step output the falls of the divider's bit, by phase and by
-  T-cycle (as the timer's interrupt is for IF), and Lean wires them in
-  front (`Steps.wire`), which turns `Differs` into a fact. The timer's
-  harnesses rerun.
 - Wire both blocks into the top theorem as `joyN`/`joyC` (a product of the
   two), the buttons an input held to ceres's `press` and `release`
   (`Differs`), and the two interrupts into IF's rises (the joypad's and the

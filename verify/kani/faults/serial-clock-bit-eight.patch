@@ -1,0 +1,14 @@
+# Ceres's serial port clocks from the divider's bit 8, not 7.
+# harness: netlist_timer_bisimulation
+diff --git a/ceres-core/src/serial/mod.rs b/ceres-core/src/serial/mod.rs
+--- a/ceres-core/src/serial/mod.rs
++++ b/ceres-core/src/serial/mod.rs
+@@ -19,7 +19,7 @@
+ 
+ /// The system counter bit whose falling edges toggle the master clock: a bit
+ /// shifts every second edge, at 8192 Hz (262144 Hz with the fast clock).
+-pub(crate) const CLOCK_BIT: u16 = 0x80;
++pub(crate) const CLOCK_BIT: u16 = 0x100;
+ const FAST_CLOCK_BIT: u16 = 0x04;
+ 
+ /// The part of the serial port the proofs cover: SB, SC, the master clock

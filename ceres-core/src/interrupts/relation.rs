@@ -27,7 +27,7 @@
     reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
 )]
 
-use super::{INT_LCD_B, INT_MASK, Interrupts};
+use super::{INT_LCD_B, INT_MASK, INT_SERIAL_B, Interrupts};
 use crate::timing::relation::{same_interrupt, same_read};
 use ceres_netlist::interrupts::{A, Access, NetIf, PHASES, TIMER, t_cycle};
 
@@ -66,13 +66,20 @@ pub(crate) const fn with_stat(requests: [u8; 4], stat: [bool; 4]) -> [u8; 4] {
 }
 
 /// The requests, by ceres's T-cycle, that the netlist's rises by phase
-/// stand for.
+/// stand for. The serial port's, from the divider's bit that falls at the A
+/// edge, is ceres's last T-cycle, where its divider's bit falls
+/// (`serial::relation::serial_t_cycle`).
 pub(crate) const fn requests(rises: [u8; 8]) -> [u8; 4] {
     let mut requests = [0; 4];
     let mut i = 0;
     while i < 8 {
         let t = t_cycle(PHASES[i]);
-        requests[t] |= rises[i] & INT_MASK;
+        if i == A {
+            requests[3] |= rises[i] & INT_SERIAL_B;
+            requests[t] |= rises[i] & INT_MASK & !INT_SERIAL_B;
+        } else {
+            requests[t] |= rises[i] & INT_MASK;
+        }
         i += 1;
     }
     requests

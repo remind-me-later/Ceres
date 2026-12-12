@@ -1,0 +1,15 @@
+# Ceres's serial port clocks on the divider's bit rising, not falling.
+# harness: netlist_timer_bisimulation
+diff --git a/ceres-core/src/timing/timer.rs b/ceres-core/src/timing/timer.rs
+index 6240faa0..0a9f4fc5 100644
+--- a/ceres-core/src/timing/timer.rs
++++ b/ceres-core/src/timing/timer.rs
+@@ -351,7 +351,7 @@ impl Clock {
+         }
+ 
+         // advance serial master clock
+-        if triggers & host.serial_div_mask() != 0 {
++        if (!self.div & val) & host.serial_div_mask() != 0 {
+             host.serial_clock_edge();
+         }
+     }

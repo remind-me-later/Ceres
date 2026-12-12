@@ -41,7 +41,7 @@ What it rests on:
 | `hLine` | the line's inputs from the access: the CPU's OAM write (`writeN`) and VRAM write (`vwriteN`), render's strobes from the CPU's bus (`freeN`), the DMA's byte (`byteN`) | `memory-block.md` step 4, as above |
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
-| `hJoySerial` | the joypad and the serial port | the joypad's and the serial port's claims are proved (`joypad_steps`, `serial_steps`); left: the timer giving the serial port its edges, then both wired in and their interrupt requests into IF's rises |
+| `hJoySerial` | the joypad and the serial port | the joypad's and the serial port's claims are proved (`joypad_steps`, `serial_steps`), and the timer gives the serial port its edges (`timer_serial_steps`); left: both wired into the top theorem and their interrupt requests into IF's rises |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
 With step 4 of `memory-block.md` done, the memory block disappears and

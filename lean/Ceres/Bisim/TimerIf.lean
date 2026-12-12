@@ -69,20 +69,43 @@ def SameIn (i : NetIn) (j : CeresIn) : Prop :=
 /-! The timer: the read and the interrupt (the netlist's at the A edge;
 ceres's T-cycle, and whether a second came). -/
 
-def netTimer (n : NetTimer) (i : NetIn) : Result ((Option Std.U8 × Bool) × NetTimer) :=
+/-- What the netlist's timer gives out: the read, the interrupt, the serial
+port's bit of the divider before the M-cycle, and in each phase after it. -/
+abbrev NetTimerOut := Option Std.U8 × Bool × Bool × Array Bool 8#usize
+
+/-- Ceres's: the read, the T-cycle of the interrupt, whether a second came,
+and the T-cycles in which the serial port's bit fell. -/
+abbrev CeresTimerOut := Option Std.U8 × Option Std.U8 × Bool × Array Bool 4#usize
+
+def netTimerX (n : NetTimer) (i : NetIn) : Result (NetTimerOut × NetTimer) :=
   n.m_cycle i.timer
 
-def ceresTimer (c : CeresTimer) (j : CeresIn) :
-    Result ((Option Std.U8 × Option Std.U8 × Bool) × CeresTimer) := do
+def ceresTimerX (c : CeresTimer) (j : CeresIn) : Result (CeresTimerOut × CeresTimer) := do
   let host ← timing.relation.CheckHost.new j.mask
   let (o, c', _) ← timing.relation.ceres_m_cycle c host j.timer
   ok (o, c')
+
+/-- The read and the interrupt, which IF takes. -/
+def netTimer (n : NetTimer) (i : NetIn) : Result ((Option Std.U8 × Bool) × NetTimer) := do
+  let (o, n') ← netTimerX n i
+  ok ((o.1, o.2.1), n')
+
+def ceresTimer (c : CeresTimer) (j : CeresIn) :
+    Result ((Option Std.U8 × Option Std.U8 × Bool) × CeresTimer) := do
+  let (o, c') ← ceresTimerX c j
+  ok ((o.1, o.2.1, o.2.2.1), c')
 
 def TimerOut (o : Option Std.U8 × Bool) (p : Option Std.U8 × Option Std.U8 × Bool) : Prop :=
   o.1 = p.1 ∧ timing.relation.same_interrupt o.2 p.2.1 = ok true ∧ p.2.2 = false
 
 def TimerK (n : NetTimer) (_ : CeresTimer) (i : NetIn) (_ : CeresIn) : Prop :=
   timing.relation.known_difference n i.timer = ok true
+
+/-! For the serial port: the divider's bit falls in the same T-cycles. -/
+
+def TimerEdges (o : NetTimerOut) (p : CeresTimerOut) : Prop :=
+  serial.relation.same_edges o.2.2.1 o.2.2.2 p.2.2.2 = ok true
+
 
 /-! IF: its access, the other sources' rises, the STAT line's and the
 timer's interrupt; the read and IF as H ends. -/
@@ -158,11 +181,28 @@ theorem same_ints_eq {a b : CeresIf}
   cases b
   simp_all
 
-/-- The timer's M-cycle, from every related pair (Kani's step). -/
+/-- What the timer's step gives besides `TimerOut`, for the serial port wired
+after it: the divider's bit before the M-cycle is the counter's, the last
+phase's is the counter's after it, and the bit falls in the first T-cycle
+only as the CPU writes DIV. -/
+def TimerExtra (n : NetTimer) (a : ceres_netlist.timer.Access) (o : NetTimerOut)
+    (p : CeresTimerOut) (n' : NetTimer) : Prop :=
+  ceres_netlist.timer.NetTimer.serial_bit n = ok o.2.2.1 ∧
+  (∃ b, Array.index_usize o.2.2.2 7#usize = ok b ∧
+    ceres_netlist.timer.NetTimer.serial_bit n' = ok b) ∧
+  (Array.index_usize p.2.2.2 0#usize = ok true → ∃ v, a = ceres_netlist.timer.Access.Write
+    ceres_netlist.timer.Reg.Div v)
+
+/-- The timer's M-cycle, from every related pair (Kani's step), with what the
+serial port takes from it. -/
 -- @assumes timer-step-agrees
-theorem timer_steps (kani : KaniTimer) :
-    Steps netTimer ceresTimer SameIn TimerOut TimerK
-      (fun n c => timing.relation.related n c = ok true) := by
+theorem timer_steps_full (kani : KaniTimer) :
+    ∀ (n : NetTimer) (c : CeresTimer), timing.relation.related n c = ok true →
+      ∀ (i : NetIn) (j : CeresIn), SameIn i j → TimerK n c i j ∨
+        ∃ o n' p c', netTimerX n i = ok (o, n') ∧ ceresTimerX c j = ok (p, c') ∧
+          TimerOut (o.1, o.2.1) (p.1, p.2.1, p.2.2.1) ∧
+          timing.relation.related n' c' = ok true ∧
+          (j.mask = 128#u16 → TimerEdges o p ∧ TimerExtra n i.timer o p n') := by
   intro n c h i j hij
   obtain ⟨ht, -, -, -⟩ := hij
   have k := kani n c i.timer j.mask
@@ -176,18 +216,58 @@ theorem timer_steps (kani : KaniTimer) :
     simp only [Bool.false_eq_true, ↓reduceIte, decide_not, decide_false, not_true_eq_false,
       Bool.or_false] at k
     obtain ⟨host, hh, k⟩ := bind_eq_ok k
-    obtain ⟨⟨⟨nr, ni⟩, n'⟩, hn, k⟩ := bind_eq_ok k
-    obtain ⟨⟨⟨cr, ct, twice⟩, c', host'⟩, hc, k⟩ := bind_eq_ok k
+    obtain ⟨bnow, hbnow, k⟩ := bind_eq_ok k
+    obtain ⟨⟨⟨nr, ni, nb, nbits⟩, n'⟩, hn, k⟩ := bind_eq_ok k
+    obtain ⟨⟨⟨cr, ct, twice, cedges⟩, c', host'⟩, hc, k⟩ := bind_eq_ok k
     obtain ⟨s, hs, k⟩ := bind_eq_ok k
     obtain ⟨si, hsi, k⟩ := bind_eq_ok k
     obtain ⟨r, hr, k⟩ := bind_eq_ok k
+    obtain ⟨se, hse, k⟩ := bind_eq_ok k
     simp only [Result.ok.injEq, Bool.and_eq_true, Bool.not_eq_true', Bool.decide_eq_true] at k
-    obtain ⟨⟨⟨hs', hsi'⟩, htw⟩, hr'⟩ := k
-    subst hs' hsi' htw hr'
-    refine ⟨(nr, ni), n', (cr, ct, false), c', hn, ?_, ⟨same_read_true hs, hsi, rfl⟩, hr⟩
-    simp [ceresTimer, ← ht, hh, hc]
+    obtain ⟨⟨⟨⟨hs', hsi'⟩, htw⟩, hr'⟩, hse'⟩ := k
+    subst hs' hsi' htw hr' hse'
+    refine ⟨(nr, ni, nb, nbits), n', (cr, ct, false, cedges), c', hn, ?_,
+      ⟨same_read_true hs, hsi, rfl⟩, hr, ?_⟩
+    · simp [ceresTimerX, ← ht, hh, hc]
+    -- The serial port's edges, as the claim has them (the DMG's).
+    intro hm
+    have hcb : serial.CLOCK_BIT = 128#u16 := by
+      unfold serial.CLOCK_BIT
+      rfl
+    unfold timing.relation.serial_edges_alike at hse
+    obtain ⟨dw, hdw, hse⟩ := bind_eq_ok hse
+    obtain ⟨be, hbe, hse⟩ := bind_eq_ok hse
+    obtain ⟨e0, he0, hse⟩ := bind_eq_ok hse
+    obtain ⟨b7, hb7, hse⟩ := bind_eq_ok hse
+    obtain ⟨sb, hsb, hse⟩ := bind_eq_ok hse
+    simp only [Result.ok.injEq, hm, hcb, bne_self_eq_false, Bool.false_or,
+      Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hse
+    obtain ⟨⟨⟨hnb, hbe'⟩, he0dw⟩, hb7sb⟩ := hse
+    subst hbe' hnb
+    refine ⟨hbe, hbnow, ⟨b7, hb7, hb7sb ▸ hsb⟩, ?_⟩
+    intro h0
+    simp only [he0, Result.ok.injEq] at h0
+    subst h0
+    have hdw' : dw = true := by simpa using he0dw
+    subst hdw'
+    rcases hacc : i.timer with _ | r | ⟨r, v⟩
+    · simp [hacc] at hdw
+    · simp [hacc] at hdw
+    · cases r <;> simp [hacc] at hdw ⊢
   · left
     exact hd
+
+/-- The timer's M-cycle, from every related pair (Kani's step). -/
+-- @assumes timer-step-agrees
+theorem timer_steps (kani : KaniTimer) :
+    Steps netTimer ceresTimer SameIn TimerOut TimerK
+      (fun n c => timing.relation.related n c = ok true) := by
+  intro n c h i j hij
+  rcases timer_steps_full kani n c h i j hij with k | ⟨o, n', p, c', hn, hc, ho, hr, -⟩
+  · exact Or.inl k
+  · refine Or.inr ⟨(o.1, o.2.1), n', (p.1, p.2.1, p.2.2.1), c', ?_, ?_, ho, hr⟩
+    · simp [netTimer, hn]
+    · simp [ceresTimer, hc]
 
 /-- IF's M-cycle, from every related pair, with the timer's interrupt as
 the timer's step gives it on both sides (Kani's step). -/
@@ -253,10 +333,15 @@ theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
     Bool.or_false] at k
   -- The timer's step and IF's, as `hc` and `hc2` give them.
   simp only [ceresTimer] at hc
-  obtain ⟨host, hh, hc⟩ := bind_eq_ok hc
-  obtain ⟨⟨p', c'', host'⟩, hm, hc⟩ := bind_eq_ok hc
+  obtain ⟨⟨px, cx⟩, hX, hc⟩ := bind_eq_ok hc
   simp at hc
-  obtain ⟨rfl, rfl⟩ := hc
+  obtain ⟨hp1, hp2, hp3, rfl⟩ := hc
+  subst hp1 hp2
+  simp only [ceresTimerX] at hX
+  obtain ⟨host, hh, hX⟩ := bind_eq_ok hX
+  obtain ⟨⟨p', c'', host'⟩, hm, hX⟩ := bind_eq_ok hX
+  simp at hX
+  obtain ⟨rfl, rfl⟩ := hX
   obtain ⟨host1, hh1, k⟩ := bind_eq_ok k
   rw [hh, Result.ok.injEq] at hh1
   subst hh1
@@ -274,7 +359,7 @@ theorem joint_in_sequence (kani : KaniSeq) (n : NetTimer) (c c' : CeresTimer)
   obtain ⟨s4, hs4, k⟩ := bind_eq_ok k
   obtain ⟨s6, hs6, k⟩ := bind_eq_ok k
   obtain ⟨s7, hs7, k⟩ := bind_eq_ok k
-  simp only [Result.ok.injEq, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at k
+  simp only [hp3, Result.ok.injEq, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at k
   obtain ⟨⟨⟨⟨⟨e3, e4⟩, e5⟩, e5'⟩, e6⟩, e7⟩ := k
   subst e3 e4 e5 e5' e6 e7
   rw [same_read_true hs3, same_read_true hs4, same_clock_eq hs6, same_ints_eq hs7]

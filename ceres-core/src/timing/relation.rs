@@ -34,12 +34,15 @@
 
 use super::timer::Clock;
 pub(crate) use super::timer::TimerHost;
+use crate::serial::relation::same_edges;
 use ceres_netlist::timer::{Access, NetTimer, Reg};
 
-/// A DMG in single speed that counts the timer's interrupt requests.
+/// A DMG in single speed that counts the timer's interrupt requests and the
+/// serial port's clock edges.
 pub(crate) struct CheckHost {
     serial_div_mask: u16,
     timer_interrupts: u32,
+    serial_edges: u32,
 }
 
 impl CheckHost {
@@ -47,6 +50,7 @@ impl CheckHost {
         Self {
             serial_div_mask,
             timer_interrupts: 0,
+            serial_edges: 0,
         }
     }
 }
@@ -72,7 +76,9 @@ impl TimerHost for CheckHost {
         self.serial_div_mask
     }
 
-    fn serial_clock_edge(&mut self) {}
+    fn serial_clock_edge(&mut self) {
+        self.serial_edges += 1;
+    }
 
     fn apu_frame_sequencer_step(&mut self, _: &Clock) {}
 
@@ -115,39 +121,52 @@ pub(crate) fn ceres_access<H: TimerHost>(
 }
 
 /// Ceres's M-cycle: the access, then four T-cycles. What a read reads, the
-/// T-cycle (0 to 3) in which the interrupt came if one did, and whether a
-/// second came. The T-cycles are written out: Aeneas finds no fixed point
-/// for a loop that carries the `Option`.
+/// T-cycle (0 to 3) in which the interrupt came if one did, whether a
+/// second came, and the T-cycles in which the serial port's bit of the
+/// divider fell (the access's, a write of DIV, in the first). The T-cycles
+/// are written out: Aeneas finds no fixed point for a loop that carries the
+/// `Option`.
 pub(crate) fn ceres_m_cycle(
     clock: &mut Clock,
     host: &mut CheckHost,
     access: Access,
-) -> (Option<u8>, Option<u8>, bool) {
+) -> (Option<u8>, Option<u8>, bool, [bool; 4]) {
     let read = ceres_access(clock, host, access);
-    let (first, twice) = ceres_t_cycle(clock, host, 0, None, false);
-    let (first, twice) = ceres_t_cycle(clock, host, 1, first, twice);
-    let (first, twice) = ceres_t_cycle(clock, host, 2, first, twice);
-    let (first, twice) = ceres_t_cycle(clock, host, 3, first, twice);
-    (read, first, twice)
+    let mut edges = [false; 4];
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 0, None, false, 0);
+    edges[0] = edge;
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 1, first, twice, start);
+    edges[1] = edge;
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 2, first, twice, start);
+    edges[2] = edge;
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 3, first, twice, start);
+    edges[3] = edge;
+    (read, first, twice, edges)
 }
 
-/// T-cycle `t`: the T-cycle of the first interrupt so far, and whether a
-/// second came.
+/// T-cycle `t`: the T-cycle of the first interrupt so far, whether a
+/// second came, and whether the serial port's edge came since the host
+/// counted `start` of them.
 fn ceres_t_cycle(
     clock: &mut Clock,
     host: &mut CheckHost,
     t: u8,
     first: Option<u8>,
     twice: bool,
-) -> (Option<u8>, bool) {
+    start: u32,
+) -> (Option<u8>, bool, bool) {
     let before = host.timer_interrupts;
     clock.run(host, 1);
+    let edge = host.serial_edges > start;
     if host.timer_interrupts == before {
-        (first, twice)
+        (first, twice, edge)
     } else {
         match first {
-            Some(_) => (first, true),
-            None => (Some(t), twice),
+            Some(_) => (first, true, edge),
+            None => (Some(t), twice, edge),
         }
     }
 }
@@ -266,10 +285,37 @@ pub(crate) const fn known_difference(net: &NetTimer, access: Access) -> bool {
     lost_tick | unseen_overflow
 }
 
+/// The divider's bit that clocks the serial port, falling in the same
+/// T-cycles on both sides (`serial::relation::same_edges`, from the bit
+/// before the M-cycle and in each phase), only in the first when the CPU
+/// writes DIV (a fall at the A edge is in the third); and the netlist's last
+/// phase's bit is the counter's, which the serial port's flip-flop keeps for
+/// the next M-cycle. Where ceres's serial port clocks from this bit, the
+/// DMG's (`serial::CLOCK_BIT`). The bit before the M-cycle (`bit_before`) is
+/// the counter's then (`bit_now`).
+pub(crate) const fn serial_edges_alike(
+    net: &NetTimer,
+    access: Access,
+    serial_div_mask: u16,
+    bit_now: bool,
+    bit_before: bool,
+    bits: [bool; 8],
+    edges: [bool; 4],
+) -> bool {
+    let div_write = matches!(access, Access::Write(Reg::Div, _));
+    (serial_div_mask != crate::serial::CLOCK_BIT)
+        | ((bit_before == bit_now)
+            & same_edges(bit_before, bits, edges)
+            & (!edges[0] | div_write)
+            & (bits[7] == net.serial_bit()))
+}
+
 /// The step: from a related pair, an M-cycle with `access` gives the same
 /// read and the same interrupt (in ceres's third T-cycle, and no
-/// second), and a related pair; unless it is a known difference. True for
-/// every argument (Kani's `netlist_timer_bisimulation`).
+/// second), and a related pair; unless it is a known difference. With the
+/// serial port's clock the DMG's, the divider's bit falls alike on both sides
+/// (`serial_edges_alike`). True for every argument (Kani's
+/// `netlist_timer_bisimulation`).
 pub(crate) fn step_agrees(
     mut net: NetTimer,
     mut clock: Clock,
@@ -282,8 +328,9 @@ pub(crate) fn step_agrees(
     let mut host = CheckHost::new(serial_div_mask);
     #[cfg(kani)]
     let (reloading, tma) = (net.int_timer, net.tma);
-    let (net_read, net_irq) = net.m_cycle(access);
-    let (ceres_read, ceres_irq, twice) = ceres_m_cycle(&mut clock, &mut host, access);
+    let bit_now = net.serial_bit();
+    let (net_read, net_irq, bit_before, bits) = net.m_cycle(access);
+    let (ceres_read, ceres_irq, twice, edges) = ceres_m_cycle(&mut clock, &mut host, access);
     #[cfg(kani)]
     {
         kani::cover!(net_irq, "interrupt");
@@ -305,9 +352,28 @@ pub(crate) fn step_agrees(
             matches!(access, Access::Read(Reg::Tima)) && net_read == Some(0),
             "reads 0"
         );
+        kani::cover!(
+            serial_div_mask == crate::serial::CLOCK_BIT && edges[3],
+            "the serial port's bit falls at the A edge"
+        );
+        kani::cover!(
+            serial_div_mask == crate::serial::CLOCK_BIT
+                && edges[0]
+                && matches!(access, Access::Write(Reg::Div, _)),
+            "the serial port's bit falls as DIV is written"
+        );
     }
     same_read(net_read, ceres_read)
         & same_interrupt(net_irq, ceres_irq)
         & !twice
         & related(&net, &clock)
+        & serial_edges_alike(
+            &net,
+            access,
+            serial_div_mask,
+            bit_now,
+            bit_before,
+            bits,
+            edges,
+        )
 }

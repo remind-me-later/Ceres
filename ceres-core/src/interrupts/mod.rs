@@ -7,7 +7,7 @@ pub(crate) mod relation;
 const INT_VBLANK_B: u8 = 0x01;
 const INT_LCD_B: u8 = 0x02;
 const INT_TIMER_B: u8 = 0x04;
-const INT_SERIAL_B: u8 = 0x08;
+pub(crate) const INT_SERIAL_B: u8 = 0x08;
 const INT_P1_B: u8 = 0x10;
 /// The five interrupt sources; the other bits of IF read 1.
 pub(crate) const INT_MASK: u8 = 0x1F;

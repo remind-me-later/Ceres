@@ -19,7 +19,7 @@ const SC_INTERNAL_TRANSFER: u8 = SC_START_B | SC_INTERNAL_CLOCK_B;
 
 /// The system counter bit whose falling edges toggle the master clock: a bit
 /// shifts every second edge, at 8192 Hz (262144 Hz with the fast clock).
-const CLOCK_BIT: u16 = 0x80;
+pub(crate) const CLOCK_BIT: u16 = 0x80;
 const FAST_CLOCK_BIT: u16 = 0x04;
 
 /// The part of the serial port the proofs cover: SB, SC, the master clock

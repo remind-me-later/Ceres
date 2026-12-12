@@ -144,7 +144,7 @@ pub(crate) fn in_sequence(
     }
     let mut clock = clock;
     let mut host = CheckHost::new(serial_div_mask);
-    let (timer_read, timer_irq, twice) = ceres_m_cycle(&mut clock, &mut host, timer_access);
+    let (timer_read, timer_irq, twice, _) = ceres_m_cycle(&mut clock, &mut host, timer_access);
     let mut ints = ints;
     let (if_read, mid, end) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat);
 

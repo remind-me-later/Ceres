@@ -30,7 +30,7 @@
 use super::{Port, SC_FAST_CLOCK_B};
 use crate::timing::relation::same_read;
 use ceres_netlist::{
-    interrupts::{PHASES, t_cycle},
+    interrupts::{A, PHASES, t_cycle},
     serial::{Access, NetSerial},
 };
 
@@ -65,6 +65,15 @@ pub(crate) fn related(net: NetSerial, port: &Port) -> bool {
         & (net.clock == clock_of(net, port.master_clock))
 }
 
+/// The ceres T-cycle that the netlist's phase `i` stands for, for the serial
+/// port: ceres's divider counts T-cycles, so its bit falls as the M-cycle's
+/// last T-cycle (3) ends, where the netlist's falls at the A edge (the
+/// third T-cycle, for the other sources). The port's interrupt rises with
+/// the edge (`interrupts::relation::requests`).
+pub(crate) const fn serial_t_cycle(i: usize) -> usize {
+    if i == A { 3 } else { t_cycle(PHASES[i]) }
+}
+
 /// Falling edges of the divider's bit by phase (the previous phase's value
 /// first), and whether at most one falls in each T-cycle's phases and ceres
 /// has its edge there: the netlist's divider and ceres's timer give the same
@@ -75,7 +84,7 @@ pub(crate) const fn same_edges(before: bool, div5: [bool; 8], edges: [bool; 4]) 
     let mut i = 0;
     while i < 8 {
         if previous & !div5[i] {
-            count[t_cycle(PHASES[i])] += 1;
+            count[serial_t_cycle(i)] += 1;
         }
         previous = div5[i];
         i += 1;
@@ -125,7 +134,7 @@ pub(crate) const fn same_rises(net: [bool; 8], ceres: [bool; 4]) -> bool {
     let mut any = [false; 4];
     let mut i = 0;
     while i < 8 {
-        any[t_cycle(PHASES[i])] |= net[i];
+        any[serial_t_cycle(i)] |= net[i];
         i += 1;
     }
     let mut same = true;
@@ -155,8 +164,9 @@ pub(crate) fn in_scope(
 
 /// The step: from a related pair, an M-cycle with any access to SB or SC
 /// and the divider's edges alike on both sides (`in_scope`) gives the same
-/// read and the interrupt requested in the same T-cycle, and a related
-/// pair. True for every argument (Kani's `netlist_serial`).
+/// read and the interrupt requested in the same T-cycle, a related
+/// pair, and the flip-flop that holds the divider's bit at the last phase's.
+/// True for every argument (Kani's `netlist_serial`).
 pub(crate) fn step_agrees(
     mut net: NetSerial,
     mut port: Port,
@@ -185,5 +195,8 @@ pub(crate) fn step_agrees(
             "a read of SC"
         );
     }
-    same_read(net_read, ceres_read) & same_rises(net_rises, ceres_rises) & related(net, &port)
+    same_read(net_read, ceres_read)
+        & same_rises(net_rises, ceres_rises)
+        & related(net, &port)
+        & (net.div5 == div5[7])
 }

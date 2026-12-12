@@ -2131,9 +2131,10 @@ structure timing.timer.TimerHost (Self : Type _) where
   apu_m_cycle : Self → timing.timer.Clock → Result Self
 
 /-- [ceres_core::timing::relation::CheckHost]
-    Source: 'ceres-core/src/timing/relation.rs', lines 40:0-43:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 42:0-46:1 -/
 structure timing.relation.CheckHost where
   serial_div_mask : Std.U16
   timer_interrupts : Std.U32
+  serial_edges : Std.U32
 
 end ceres_core

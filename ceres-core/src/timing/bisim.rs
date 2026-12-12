@@ -67,6 +67,7 @@ pub(crate) fn any_clock() -> Clock {
 // @assumes timer-known-differences
 // @assumes timer-enable-race-outcome
 // @discharges timer-step-agrees
+// @discharges serial-edges-from-the-timer
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_timer_bisimulation() {
