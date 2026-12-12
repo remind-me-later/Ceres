@@ -27,9 +27,8 @@ a known difference (a `K`) excuses the step.
 What it rests on:
 
 - 263 Kani harnesses (the planted faults, 50, are all caught). A full
-  `kani.sh run` after the mode 3 latch claim (2026-12-12) is under way: the
-  mode 3 harnesses are verified on the new sources, the rest are kept or
-  rerun by it (`kani.sh status` says);
+  `kani.sh run` after the mode 3 latch claim (2026-12-12) found them all
+  verified on the current sources;
 - the knowledge base's assumptions: 41 proved, 30 measured, 10 replayed, 2
   typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
