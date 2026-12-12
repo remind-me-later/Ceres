@@ -513,8 +513,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
   dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
   holds whether its LCD is on (`NetLcdLine`), its plain dot (`netLcdDotP`)
-  the line's or, the bit clear, the dot under the reset (`offDot`); ceres's is the line's,
-  or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
+  the line's or, the bit clear, the dot under the reset (`offDot`); ceres's is
+  the line's, or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
   The LCD off's relation (`RLcd .off`: the netlist's scan's side as line 0
   starts, its pipeline as the reset holds it, LY 0, the line held at
   `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X
