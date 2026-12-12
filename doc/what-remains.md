@@ -249,8 +249,9 @@ VRAM's CPU accesses outside the scan.
    Rust half is done), then the timing ones (2.5).
 3. **The access alone feeds the line** (step 4): `hLine` and the memory
    block go.
-4. **The joypad and the serial port:** both blocks are done (`proof-plan.md`, 5); the timer's edges into
-   the serial port, and the wiring, are left.
+4. **The joypad and the serial port:** both blocks are done
+   (`proof-plan.md`, 5); the timer's edges into the serial port, and the
+   wiring, are left.
 5. **The CPU's driver:** STOP and the illegal opcodes, and the next access
    from what was read (`next-access-from-reads`).
 6. **The pixels.**
