@@ -26,7 +26,7 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 263 Kani harnesses (the planted faults, 50, are all caught). A full
+- 264 Kani harnesses (the planted faults, 52, are all caught). A full
   `kani.sh run` after the mode 3 latch claim (2026-12-12) found them all
   verified on the current sources;
 - the knowledge base's assumptions: 41 proved, 30 measured, 10 replayed, 2
