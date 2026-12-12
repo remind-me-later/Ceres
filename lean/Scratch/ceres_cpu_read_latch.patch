@@ -1,0 +1,36 @@
+diff --git a/ceres-core/src/ppu/display/objects/mod.rs b/ceres-core/src/ppu/display/objects/mod.rs
+index 48882b49..e6857b01 100644
+--- a/ceres-core/src/ppu/display/objects/mod.rs
++++ b/ceres-core/src/ppu/display/objects/mod.rs
+@@ -182,6 +182,17 @@ pub(super) struct ObjectFetch {
+ }
+ 
+ impl PpuCore {
++    /// The CPU reads OAM at `addr` while OAM is free (neither the PPU nor
++    /// the DMA holds it): on the DMG OAM's latches take the word it
++    /// addresses, its even byte and its odd, and hold them until the next
++    /// read (the netlist's `oam.vhd`: the CPU's read opens them). The next
++    /// scan's first comparison sees them where a DMA hides its reads.
++    pub(in crate::ppu) const fn latch_cpu_read(&mut self, addr: u16) {
++        let word = addr & !1;
++        self.d.oam_latches.y = self.oam.read(word);
++        self.d.oam_latches.x = self.oam.read(word | 1);
++    }
++
+     /// OAM as the PPU reads it (SameBoy's `oam_read`): blocked in STOP mode,
+     /// and while a DMA runs it sees the byte pair the DMA is writing.
+     pub(super) fn oam_read(&self, addr: u16) -> u8 {
+diff --git a/ceres-core/src/ppu/oam_bug.rs b/ceres-core/src/ppu/oam_bug.rs
+index b127af13..e2cb6cec 100644
+--- a/ceres-core/src/ppu/oam_bug.rs
++++ b/ceres-core/src/ppu/oam_bug.rs
+@@ -404,6 +404,9 @@ impl Ppu {
+         // @fact oam-read-as-mode-3-ends: OAM's byte, also where the
+         // netlist's read takes the byte render latched.
+         if addr < UNUSABLE_START {
++            if !self.is_cgb_hardware() {
++                self.latch_cpu_read(addr);
++            }
+             self.oam.read(addr)
+         } else {
+             // @fact unusable-area-reads: 00 on the DMG, the netlist's FF.

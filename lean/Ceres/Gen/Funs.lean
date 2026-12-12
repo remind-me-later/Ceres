@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace ceres_core
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]:
-    Source: 'ceres-netlist/src/bus.rs', lines 83:4-83:33
+    Source: 'ceres-netlist/src/bus.rs', lines 86:4-86:33
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset"]
@@ -38,7 +38,7 @@ def ceres_netlist.bus.Cartridge.reset
     }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]:
-    Source: 'ceres-netlist/src/bus.rs', lines 93:4-99:35
+    Source: 'ceres-netlist/src/bus.rs', lines 96:4-102:35
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode"]
@@ -112,7 +112,7 @@ def ceres_netlist.bus.Cartridge.decode
     ok (i3, i4 = 0#u16, ram, (self.enabled && (¬ cs_n)) && (¬ (i1 != 0#u16)))
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]:
-    Source: 'ceres-netlist/src/bus.rs', lines 152:4-152:54
+    Source: 'ceres-netlist/src/bus.rs', lines 155:4-155:54
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write"]
@@ -213,7 +213,7 @@ def ceres_netlist.bus.Cartridge.write
       }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]:
-    Source: 'ceres-netlist/src/bus.rs', lines 182:4-182:65
+    Source: 'ceres-netlist/src/bus.rs', lines 185:4-185:65
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read"]
@@ -247,7 +247,7 @@ def ceres_netlist.bus.Cartridge.read
     else ok none
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]:
-    Source: 'ceres-netlist/src/bus.rs', lines 220:4-220:66
+    Source: 'ceres-netlist/src/bus.rs', lines 223:4-223:66
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive"]
@@ -268,7 +268,7 @@ def ceres_netlist.bus.NetBoard.drive
   else ceres_netlist.bus.Cartridge.read self.cartridge pins reset
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]:
-    Source: 'ceres-netlist/src/bus.rs', lines 230:4-230:43
+    Source: 'ceres-netlist/src/bus.rs', lines 233:4-233:43
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write"]
@@ -292,6 +292,153 @@ def ceres_netlist.bus.NetBoard.write
   let c ←
     ceres_netlist.bus.Cartridge.write self1.cartridge pins.a pins.d pins.cs_n
   ok { self1 with cartridge := c }
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sck_out]:
+    Source: 'ceres-netlist/src/serial.rs', lines 158:4-158:50
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sck_out]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sck_out"]
+def ceres_netlist.serial.NetSerial.sck_out
+  (self : ceres_netlist.serial.NetSerial) (sck : Bool) : Result Bool := do
+  if self.internal_clock
+  then ok self.clock
+  else ok sck
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::int_serial]:
+    Source: 'ceres-netlist/src/serial.rs', lines 152:4-152:42
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::int_serial]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::int_serial"]
+def ceres_netlist.serial.NetSerial.int_serial
+  (self : ceres_netlist.serial.NetSerial) : Result Bool := do
+  let i ← lift (self.count &&& 8#u8)
+  ok (i != 0#u8)
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out]:
+    Source: 'ceres-netlist/src/serial.rs', lines 146:4-146:30
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out"]
+def ceres_netlist.serial.NetSerial.sc_out
+  (self : ceres_netlist.serial.NetSerial) : Result Std.U8 := do
+  let i ← lift (core.convert.num.FromU8Bool.from self.transfer)
+  let i1 ← i <<< 7#i32
+  let i2 ← lift (i1 ||| 126#u8)
+  let i3 ← lift (core.convert.num.FromU8Bool.from self.internal_clock)
+  ok (i2 ||| i3)
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase]:
+    Source: 'ceres-netlist/src/serial.rs', lines 79:4-79:44
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase"]
+def ceres_netlist.serial.NetSerial.phase
+  (self : ceres_netlist.serial.NetSerial)
+  (i : ceres_netlist.serial.SerialInputs) :
+  Result ceres_netlist.serial.NetSerial
+  := do
+  let (b, b1) ←
+    if i.reset2
+    then ok (false, false)
+    else
+      do
+      let b2 ←
+        if self.writing_sc && (¬ i.write_sc)
+        then do
+             let i1 ← lift (i.data_before &&& 128#u8)
+             ok (i1 != 0#u8)
+        else ok self.transfer
+      let b3 ←
+        if self.writing_sc && (¬ i.write_sc)
+        then do
+             let i1 ← lift (i.data_before &&& 1#u8)
+             ok (i1 != 0#u8)
+        else ok self.internal_clock
+      ok (b2, b3)
+  let o ←
+    if i.write_sc
+    then ok (some false)
+    else
+      if self.div5 && (¬ i.div5)
+      then
+        match self.half with
+        | none => ok none
+        | some half => ok (some (¬ half))
+      else ok self.half
+  let (o1, serial_clock) ←
+    if b
+    then
+      if b1
+      then
+        do
+        let b2 ← match o with
+                   | none => ok true
+                   | some half => ok (¬ half)
+        ok (o, b2)
+      else ok (o, i.sck)
+    else ok (o, true)
+  let i1 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if i.write_sb
+      then ok i.data
+      else
+        if serial_clock && (¬ self.clock)
+        then
+          do
+          let i2 ← self.sb <<< 1#i32
+          let i3 ← lift (core.convert.num.FromU8Bool.from i.sin)
+          ok (i2 ||| i3)
+        else ok self.sb
+  let b2 ←
+    if i.reset2
+    then ok false
+    else
+      if (¬ serial_clock) && self.clock
+      then do
+           let i2 ← lift (i1 &&& 128#u8)
+           ok (i2 != 0#u8)
+      else ok self.ser_out
+  let i2 ←
+    if i.write_sc || i.reset2
+    then ok 0#u8
+    else
+      if serial_clock && (¬ self.clock)
+      then do
+           let i3 ← self.count + 1#u8
+           ok (i3 &&& 15#u8)
+      else ok self.count
+  let i3 ← lift (i2 &&& 8#u8)
+  if i3 != 0#u8
+  then
+    ok
+      {
+        sb := i1,
+        transfer := false,
+        internal_clock := b1,
+        half := o1,
+        count := i2,
+        ser_out := b2,
+        writing_sc := i.write_sc,
+        div5 := i.div5,
+        clock := serial_clock
+      }
+  else
+    ok
+      {
+        sb := i1,
+        transfer := b,
+        internal_clock := b1,
+        half := o1,
+        count := i2,
+        ser_out := b2,
+        writing_sc := i.write_sc,
+        div5 := i.div5,
+        clock := serial_clock
+      }
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp]:
     Source: 'ceres-netlist/src/joypad.rs', lines 103:4-103:38
@@ -363,7 +510,7 @@ def ceres_netlist.joypad.NetJoypad.phase
     ok { self with p1 := i1, read := i2, history := i3, writing := i.write_p1 }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]:
-    Source: 'ceres-netlist/src/bus.rs', lines 389:4-389:95
+    Source: 'ceres-netlist/src/bus.rs', lines 374:4-374:95
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase"]
@@ -516,332 +663,163 @@ def ceres_netlist.bus.NetBus.phase
         starts_a := i.starts_a,
         clk_1mhz := i.clk_1mhz
       }
-  let (b6, b7) ←
-    if i.reset2
-    then ok (false, false)
-    else
-      do
-      let b8 ←
-        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
-        then do
-             let i8 ← lift (b4.data &&& 128#u8)
-             ok (i8 != 0#u8)
-        else ok self.transfer
-      let b9 ←
-        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
-        then do
-             let i8 ← lift (b4.data &&& 1#u8)
-             ok (i8 != 0#u8)
-        else ok self.internal_clock
-      ok (b8, b9)
   let i8 ← lift (i.div &&& 32#u16)
-  let o1 ←
-    if i.cpu_wr_sync && (i.addr = 65282#u16)
-    then ok (some false)
-    else
-      if b4.div5 && (¬ (i8 != 0#u16))
-      then
-        match self.half with
-        | none => ok none
-        | some half => ok (some (¬ half))
-      else ok self.half
-  let (o2, serial_clock) ←
-    if b6
-    then
-      if b7
-      then
-        do
-        let b8 ← match o1 with
-                   | none => ok true
-                   | some half => ok (¬ half)
-        ok (o1, b8)
-      else ok (o1, i.sck)
-    else ok (o1, true)
-  let i9 ←
-    if i.reset2
-    then ok 0#u8
-    else
-      if i.cpu_wr_sync && (i.addr = 65281#u16)
-      then ok i.data
-      else
-        if serial_clock && (¬ b4.serial_clock)
-        then
-          do
-          let i10 ← self.sb <<< 1#i32
-          let i11 ← lift (core.convert.num.FromU8Bool.from i.sin)
-          ok (i10 ||| i11)
-        else ok self.sb
-  let b8 ←
-    if i.reset2
-    then ok false
-    else
-      if (¬ serial_clock) && b4.serial_clock
-      then do
-           let i10 ← lift (i9 &&& 128#u8)
-           ok (i10 != 0#u8)
-      else ok self.ser_out
-  let i10 ←
-    if (i.cpu_wr_sync && (i.addr = 65282#u16)) || i.reset2
-    then ok 0#u8
-    else
-      if serial_clock && (¬ b4.serial_clock)
-      then do
-           let i11 ← self.count + 1#u8
-           ok (i11 &&& 15#u8)
-      else ok self.count
-  let i11 ← lift (i10 &&& 8#u8)
-  let b9 ← if i11 != 0#u8
-             then ok false
-             else ok b6
-  let data_out ←
+  let ns ←
+    ceres_netlist.serial.NetSerial.phase self.serial
+      {
+        reset2 := i.reset2,
+        write_sb := (i.cpu_wr_sync && (i.addr = 65281#u16)),
+        write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
+        data := i.data,
+        data_before := b4.data,
+        div5 := (i8 != 0#u16),
+        sin := i.sin,
+        sck := i.sck
+      }
+  let (ns1, data_out) ←
     if i.exec_phase
     then
       if (i.read && (i.mreq && (¬ (i4 = 4#u16)))) && i.clk_t4
       then do
-           let i12 ← if b5
-                       then ok 255#u8
-                       else ok i7
-           ok (some i12)
+           let i9 ← if b5
+                      then ok 255#u8
+                      else ok i7
+           ok (ns, some i9)
       else
         if i.read && ((¬ b) && (i1 = 0#u16))
         then
           do
-          let i12 ← lift (i.addr &&& 4095#u16)
-          let «at» ← lift (core.convert.num.FromUsizeU16.from i12)
-          let i13 := Slice.len boot_rom
-          if «at» < i13
-          then let i14 ← Slice.index_usize boot_rom «at»
-               ok (some i14)
-          else ok none
+          let i9 ← lift (i.addr &&& 4095#u16)
+          let «at» ← lift (core.convert.num.FromUsizeU16.from i9)
+          let i10 := Slice.len boot_rom
+          let o1 ←
+            if «at» < i10
+            then do
+                 let i11 ← Slice.index_usize boot_rom «at»
+                 ok (some i11)
+            else ok none
+          ok (ns, o1)
         else
           if i.read
           then
             match i.addr with
             | 65360#uscalar =>
               do
-              let i12 ← lift (core.convert.num.FromU8Bool.from b)
-              let i13 ← lift (254#u8 ||| i12)
-              ok (some i13)
+              let i9 ← lift (core.convert.num.FromU8Bool.from b)
+              let i10 ← lift (254#u8 ||| i9)
+              ok (ns, some i10)
             | 65280#uscalar =>
               do
-              let i12 ← ceres_netlist.joypad.NetJoypad.data_out nj
-              ok (some i12)
-            | 65281#uscalar => ok (some i9)
+              let i9 ← ceres_netlist.joypad.NetJoypad.data_out nj
+              ok (ns, some i9)
+            | 65281#uscalar => ok (ns, some ns.sb)
             | 65282#uscalar =>
               do
-              let i12 ← lift (core.convert.num.FromU8Bool.from b9)
-              let i13 ← i12 <<< 7#i32
-              let i14 ← lift (i13 ||| 126#u8)
-              let i15 ← lift (core.convert.num.FromU8Bool.from b7)
-              let i16 ← lift (i14 ||| i15)
-              ok (some i16)
+              let i9 ← ceres_netlist.serial.NetSerial.sc_out ns
+              ok (ns, some i9)
             | _ =>
-              if (i3 = 511#u16) && (i.addr != 65535#u16)
-              then do
-                   let i12 ← Array.index_usize a hram_index
-                   ok (some i12)
-              else ok none
-          else ok none
-    else ok (some 255#u8)
-  let i12 ← lift (i10 &&& 8#u8)
-  let b10 ← ceres_netlist.joypad.NetJoypad.int_jp nj
-  if b7
-  then
-    ok
-      ({
-         pins :=
-           {
-             a := a1,
-             d := byte,
-             rd_n :=
-               ((¬
-                 i.dma_addr_ext)
-                 &&
-                 ((i.mreq
-                 &&
-                 (¬
-                 (i4
-                 =
-                 4#u16)))
-                 &&
-                 i.write)),
-             wr_n :=
+              do
+              let o1 ←
+                if (i3 = 511#u16) && (i.addr != 65535#u16)
+                then do
+                     let i9 ← Array.index_usize a hram_index
+                     ok (some i9)
+                else ok none
+              ok (ns, o1)
+          else ok (ns, none)
+    else ok (ns, some 255#u8)
+  let b6 ← ceres_netlist.serial.NetSerial.int_serial ns1
+  let b7 ← ceres_netlist.joypad.NetJoypad.int_jp nj
+  let b8 ← ceres_netlist.serial.NetSerial.sck_out ns1 i.sck
+  ok
+    ({
+       pins :=
+         {
+           a := a1,
+           d := byte,
+           rd_n :=
+             ((¬
+               i.dma_addr_ext)
+               &&
+               ((i.mreq
+               &&
                (¬
-                 (((¬
-                 i.dma_addr_ext)
-                 &&
-                 i.cpu_wr_sync)
-                 &&
-                 (i.mreq
-                 &&
-                 (¬
-                 (i4
-                 =
-                 4#u16))))),
-             cs_n := (¬ cs)
-           },
-         pins_driven := (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3),
-         non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
-         boot_sel := ((¬ b) && (i1 = 0#u16)),
-         data_out,
-         int_serial := (i12 != 0#u8),
-         int_jp := b10,
-         cpu_wakeup := nj.wakeup,
-         sck := serial_clock,
-         sout := b8
-       },
-      {
-        high_ram := a,
-        unmapped := b,
-        latched_addr := i5,
-        latched_data := i7,
-        latched_floating := b5,
-        joy := nj,
-        sb := i9,
-        transfer := b9,
-        internal_clock := b7,
-        half := o2,
-        count := i10,
-        ser_out := b8,
-        before :=
-          {
-            write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
-            write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
-            div5 := (i8 != 0#u16),
-            serial_clock,
-            non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
-            data := i.data,
-            pins :=
-              {
-                a := a1,
-                d := byte,
-                rd_n :=
-                  ((¬
-                    i.dma_addr_ext)
-                    &&
-                    ((i.mreq
-                    &&
-                    (¬
-                    (i4
-                    =
-                    4#u16)))
-                    &&
-                    i.write)),
-                wr_n :=
-                  (¬
-                    (((¬
-                    i.dma_addr_ext)
-                    &&
-                    i.cpu_wr_sync)
-                    &&
-                    (i.mreq
-                    &&
-                    (¬
-                    (i4
-                    =
-                    4#u16))))),
-                cs_n := (¬ cs)
-              }
-          }
-      }, board2)
-  else
-    ok
-      ({
-         pins :=
-           {
-             a := a1,
-             d := byte,
-             rd_n :=
-               ((¬
-                 i.dma_addr_ext)
-                 &&
-                 ((i.mreq
-                 &&
-                 (¬
-                 (i4
-                 =
-                 4#u16)))
-                 &&
-                 i.write)),
-             wr_n :=
+               (i4
+               =
+               4#u16)))
+               &&
+               i.write)),
+           wr_n :=
+             (¬
+               (((¬
+               i.dma_addr_ext)
+               &&
+               i.cpu_wr_sync)
+               &&
+               (i.mreq
+               &&
                (¬
-                 (((¬
-                 i.dma_addr_ext)
-                 &&
-                 i.cpu_wr_sync)
-                 &&
-                 (i.mreq
-                 &&
-                 (¬
-                 (i4
-                 =
-                 4#u16))))),
-             cs_n := (¬ cs)
-           },
-         pins_driven := (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3),
-         non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
-         boot_sel := ((¬ b) && (i1 = 0#u16)),
-         data_out,
-         int_serial := (i12 != 0#u8),
-         int_jp := b10,
-         cpu_wakeup := nj.wakeup,
-         sck := i.sck,
-         sout := b8
-       },
-      {
-        high_ram := a,
-        unmapped := b,
-        latched_addr := i5,
-        latched_data := i7,
-        latched_floating := b5,
-        joy := nj,
-        sb := i9,
-        transfer := b9,
-        internal_clock := b7,
-        half := o2,
-        count := i10,
-        ser_out := b8,
-        before :=
-          {
-            write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
-            write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
-            div5 := (i8 != 0#u16),
-            serial_clock,
-            non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
-            data := i.data,
-            pins :=
-              {
-                a := a1,
-                d := byte,
-                rd_n :=
-                  ((¬
-                    i.dma_addr_ext)
-                    &&
-                    ((i.mreq
-                    &&
-                    (¬
-                    (i4
-                    =
-                    4#u16)))
-                    &&
-                    i.write)),
-                wr_n :=
+               (i4
+               =
+               4#u16))))),
+           cs_n := (¬ cs)
+         },
+       pins_driven := (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3),
+       non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+       boot_sel := ((¬ b) && (i1 = 0#u16)),
+       data_out,
+       int_serial := b6,
+       int_jp := b7,
+       cpu_wakeup := nj.wakeup,
+       sck := b8,
+       sout := ns1.ser_out
+     },
+    {
+      high_ram := a,
+      unmapped := b,
+      latched_addr := i5,
+      latched_data := i7,
+      latched_floating := b5,
+      joy := nj,
+      serial := ns1,
+      before :=
+        {
+          write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
+          non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
+          data := i.data,
+          pins :=
+            {
+              a := a1,
+              d := byte,
+              rd_n :=
+                ((¬
+                  i.dma_addr_ext)
+                  &&
+                  ((i.mreq
+                  &&
                   (¬
-                    (((¬
-                    i.dma_addr_ext)
-                    &&
-                    i.cpu_wr_sync)
-                    &&
-                    (i.mreq
-                    &&
-                    (¬
-                    (i4
-                    =
-                    4#u16))))),
-                cs_n := (¬ cs)
-              }
-          }
-      }, board2)
+                  (i4
+                  =
+                  4#u16)))
+                  &&
+                  i.write)),
+              wr_n :=
+                (¬
+                  (((¬
+                  i.dma_addr_ext)
+                  &&
+                  i.cpu_wr_sync)
+                  &&
+                  (i.mreq
+                  &&
+                  (¬
+                  (i4
+                  =
+                  4#u16))))),
+              cs_n := (¬ cs)
+            }
+        }
+    }, board2)
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last]:
     Source: 'ceres-netlist/src/dma.rs', lines 51:4-51:36
@@ -3451,6 +3429,111 @@ def ceres_netlist.render_edge.save_x
   | some slot1 =>
     let i ← lift (UScalar.cast .Usize slot1)
     Array.update xs i x
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]: loop body 0:
+    Source: 'ceres-netlist/src/serial.rs', lines 175:8-196:9
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle"]
+def ceres_netlist.serial.NetSerial.m_cycle_loop.body
+  (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (self : ceres_netlist.serial.NetSerial) (rises : Array Bool 8#usize)
+  (data_before : Std.U8) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    ceres_netlist.serial.NetSerial × (Array Bool 8#usize) × Std.U8)
+    (ceres_netlist.serial.NetSerial × (Array Bool 8#usize)))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done (self, rises))
+  | some i =>
+    let phase ← Array.index_usize ceres_netlist.interrupts.PHASES i
+    let writes ←
+      match phase with
+      | ceres_netlist.clocks.Phase.A => ok false
+      | ceres_netlist.clocks.Phase.B => ok false
+      | ceres_netlist.clocks.Phase.C => ok false
+      | ceres_netlist.clocks.Phase.D => ok false
+      | ceres_netlist.clocks.Phase.E => ok true
+      | ceres_netlist.clocks.Phase.F => ok true
+      | ceres_netlist.clocks.Phase.G => ok true
+      | ceres_netlist.clocks.Phase.H => ok false
+    let (data, write_sb, write_sc) ←
+      match access with
+      | ceres_netlist.serial.Access.None => ok (0#u8, false, false)
+      | ceres_netlist.serial.Access.ReadSb => ok (0#u8, false, false)
+      | ceres_netlist.serial.Access.ReadSc => ok (0#u8, false, false)
+      | ceres_netlist.serial.Access.WriteSb val => ok (val, writes, false)
+      | ceres_netlist.serial.Access.WriteSc val => ok (val, false, writes)
+    let before ← ceres_netlist.serial.NetSerial.int_serial self
+    let b ← Array.index_usize div5 i
+    let self1 ←
+      ceres_netlist.serial.NetSerial.phase self
+        {
+          reset2 := false,
+          write_sb,
+          write_sc,
+          data,
+          data_before,
+          div5 := b,
+          sin := true,
+          sck := true
+        }
+    let b1 ← ceres_netlist.serial.NetSerial.int_serial self1
+    let a ← Array.update rises i (b1 && (¬ before))
+    ok (cont (iter1, self1, a, data))
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]: loop 0:
+    Source: 'ceres-netlist/src/serial.rs', lines 175:8-196:9
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle"]
+def ceres_netlist.serial.NetSerial.m_cycle_loop
+  (iter : core.ops.range.Range Std.Usize)
+  (self : ceres_netlist.serial.NetSerial)
+  (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
+  (rises : Array Bool 8#usize) (data_before : Std.U8) :
+  Result (ceres_netlist.serial.NetSerial × (Array Bool 8#usize))
+  := do
+  loop
+    (fun (iter1, self1, rises1, data_before1) =>
+      ceres_netlist.serial.NetSerial.m_cycle_loop.body access div5 iter1 self1
+      rises1 data_before1)
+    (iter, self, rises, data_before)
+
+/-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]:
+    Source: 'ceres-netlist/src/serial.rs', lines 167:4-167:89
+    Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle"]
+def ceres_netlist.serial.NetSerial.m_cycle
+  (self : ceres_netlist.serial.NetSerial)
+  (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize) :
+  Result (((Option Std.U8) × (Array Bool 8#usize)) ×
+    ceres_netlist.serial.NetSerial)
+  := do
+  let (self1, read) ←
+    match access with
+    | ceres_netlist.serial.Access.None => ok (self, none)
+    | ceres_netlist.serial.Access.ReadSb => ok (self, some self.sb)
+    | ceres_netlist.serial.Access.ReadSc =>
+      do
+      let i ← ceres_netlist.serial.NetSerial.sc_out self
+      ok (self, some i)
+    | ceres_netlist.serial.Access.WriteSb _ => ok (self, none)
+    | ceres_netlist.serial.Access.WriteSc _ => ok (self, none)
+  let rises := Array.repeat 8#usize false
+  let s ← lift (Array.to_slice ceres_netlist.interrupts.PHASES)
+  let i := Slice.len s
+  let (self2, rises1) ←
+    ceres_netlist.serial.NetSerial.m_cycle_loop
+      { start := 0#usize, «end» := i } self1 access div5 rises 0#u8
+  ok ((read, rises1), self2)
 
 /-- [ceres_netlist::sm83::alu::{impl core::cmp::PartialEq<ceres_netlist::sm83::alu::Flags> for ceres_netlist::sm83::alu::Flags}::eq]:
     Source: 'ceres-netlist/src/sm83/alu.rs', lines 14:22-14:31
@@ -17741,7 +17824,7 @@ def memory.relation.related
   := do
   let b ← memory.relation.same_hram net.high_ram ceres.hram
   ok ((((b && (net.unmapped != ceres.mapped)) && (¬ net.before.write_ff50)) &&
-    net.before.pins.wr_n) && (net.count < 16#u8))
+    net.before.pins.wr_n) && (net.serial.count < 16#u8))
 
 /-- [ceres_core::memory::relation::step_agrees]:
     Source: 'ceres-core/src/memory/relation.rs', lines 350:0-376:1 -/
@@ -41608,6 +41691,356 @@ def ppu.vram.PpuCore.write_vram
   else
     let v ← ppu.vram.Vram.write self.vram addr val
     ok { self with vram := v }
+
+/-- [ceres_core::serial::SC_START_B]
+    Source: 'ceres-core/src/serial/mod.rs', lines 12:0-12:28 -/
+@[global_simps, irreducible] def serial.SC_START_B : Std.U8 := 128#u8
+
+/-- [ceres_core::serial::SC_FAST_CLOCK_B]
+    Source: 'ceres-core/src/serial/mod.rs', lines 14:0-14:33 -/
+@[global_simps, irreducible] def serial.SC_FAST_CLOCK_B : Std.U8 := 2#u8
+
+/-- [ceres_core::serial::SC_INTERNAL_CLOCK_B]
+    Source: 'ceres-core/src/serial/mod.rs', lines 16:0-16:37 -/
+@[global_simps, irreducible] def serial.SC_INTERNAL_CLOCK_B : Std.U8 := 1#u8
+
+/-- [ceres_core::serial::SC_INTERNAL_TRANSFER]
+    Source: 'ceres-core/src/serial/mod.rs', lines 18:0-18:66 -/
+@[global_simps, irreducible]
+def serial.SC_INTERNAL_TRANSFER : Std.U8 :=
+  serial.SC_START_B ||| serial.SC_INTERNAL_CLOCK_B
+
+/-- [ceres_core::serial::{ceres_core::serial::Port}::shift_bit]:
+    Source: 'ceres-core/src/serial/mod.rs', lines 47:4-50:5 -/
+def serial.Port.shift_bit (self : serial.Port) : Result serial.Port := do
+  let i ← self.sb <<< 1#i32
+  let i1 ← lift (i ||| 1#u8)
+  ok { self with sb := i1 }
+
+/-- [ceres_core::serial::{ceres_core::serial::Port}::shift_in]:
+    Source: 'ceres-core/src/serial/mod.rs', lines 54:4-63:5 -/
+def serial.Port.shift_in
+  (self : serial.Port) : Result (Bool × serial.Port) := do
+  let i ← self.count + 1#u8
+  let (i1, i2) ←
+    if i = 8#u8
+    then
+      do
+      let i3 ← lift (~~~ serial.SC_START_B)
+      let i4 ← lift (self.sc &&& i3)
+      ok (0#u8, i4)
+    else ok (i, self.sc)
+  let self1 ← serial.Port.shift_bit { self with count := i1, sc := i2 }
+  ok (i = 8#u8, self1)
+
+/-- [ceres_core::serial::{ceres_core::serial::Port}::edge]:
+    Source: 'ceres-core/src/serial/mod.rs', lines 68:4-75:5 -/
+def serial.Port.edge (self : serial.Port) : Result (Bool × serial.Port) := do
+  if ¬ self.master_clock
+  then ok (false, { self with master_clock := (¬ self.master_clock) })
+  else
+    let i ← lift (self.sc &&& serial.SC_INTERNAL_TRANSFER)
+    if i = serial.SC_INTERNAL_TRANSFER
+    then
+      serial.Port.shift_in { self with master_clock := (¬ self.master_clock) }
+    else ok (false, { self with master_clock := (¬ self.master_clock) })
+
+/-- [ceres_core::serial::{ceres_core::serial::Port}::write_sc]:
+    Source: 'ceres-core/src/serial/mod.rs', lines 80:4-90:5 -/
+def serial.Port.write_sc
+  (self : serial.Port) (val : Std.U8) : Result serial.Port := do
+  let self1 ←
+    if self.master_clock
+    then
+      do
+      let i ← lift (self.sc &&& serial.SC_INTERNAL_TRANSFER)
+      if i = serial.SC_INTERNAL_TRANSFER
+      then serial.Port.shift_bit { self with master_clock := false }
+      else ok { self with master_clock := false }
+    else ok self
+  let i ← lift (val ||| 124#u8)
+  ok { self1 with count := 0#u8, sc := i }
+
+/-- [ceres_core::serial::relation::clock_of]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 38:0-40:1 -/
+def serial.relation.clock_of
+  (net : ceres_netlist.serial.NetSerial) (half : Bool) : Result Bool := do
+  ok (¬ ((net.transfer && net.internal_clock) && half))
+
+/-- [ceres_core::serial::relation::related]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 50:0-66:1 -/
+def serial.relation.related
+  (net : ceres_netlist.serial.NetSerial) (port : serial.Port) :
+  Result Bool
+  := do
+  let (o, port1, half) ←
+    match net.half with
+    | none => ok (none, port, false)
+    | some half1 => ok (net.half, port, half1 = port.master_clock)
+  let i ← lift (core.convert.num.FromU8Bool.from net.transfer)
+  let i1 ← i <<< 7#i32
+  let i2 ← lift (126#u8 ||| i1)
+  let i3 ← lift (core.convert.num.FromU8Bool.from net.internal_clock)
+  let sc ← lift (i2 ||| i3)
+  let i4 ← lift (net.count &&& 8#u8)
+  let counted ←
+    if i4 != 0#u8
+    then ok (((net.count = 8#u8) && (port1.count = 0#u8)) && (¬ net.transfer))
+    else ok ((net.count < 8#u8) && (net.count = port1.count))
+  let b ← serial.relation.clock_of { net with half := o } port1.master_clock
+  ok (((((half && (port1.sb = net.sb)) && (port1.sc = sc)) && counted) && (¬
+    net.writing_sc)) && (net.clock = b))
+
+/-- [ceres_core::serial::relation::same_edges]: loop body 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 76:4-82:5 -/
+@[rust_loop_body]
+def serial.relation.same_edges_loop0.body
+  (div5 : Array Bool 8#usize) (count : Array Std.U8 4#usize) (previous : Bool)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 4#usize) × Bool × Std.Usize) (Array
+    Std.U8 4#usize))
+  := do
+  if i < 8#usize
+  then
+    let b ← Array.index_usize div5 i
+    let count1 ←
+      if previous && (¬ b)
+      then
+        do
+        let p ← Array.index_usize ceres_netlist.interrupts.PHASES i
+        let i1 ← ceres_netlist.interrupts.t_cycle p
+        let i2 ← Array.index_usize count i1
+        let i3 ← i2 + 1#u8
+        Array.update count i1 i3
+      else ok count
+    let i1 ← i + 1#usize
+    ok (cont (count1, b, i1))
+  else ok (done count)
+
+/-- [ceres_core::serial::relation::same_edges]: loop 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 76:4-82:5 -/
+@[rust_loop]
+def serial.relation.same_edges_loop0
+  (div5 : Array Bool 8#usize) (count : Array Std.U8 4#usize) (previous : Bool)
+  (i : Std.Usize) :
+  Result (Array Std.U8 4#usize)
+  := do
+  loop
+    (fun (count1, previous1, i1) => serial.relation.same_edges_loop0.body div5
+      count1 previous1 i1)
+    (count, previous, i)
+
+/-- [ceres_core::serial::relation::same_edges]: loop body 1:
+    Source: 'ceres-core/src/serial/relation.rs', lines 85:4-88:5 -/
+@[rust_loop_body]
+def serial.relation.same_edges_loop1.body
+  (edges : Array Bool 4#usize) (count : Array Std.U8 4#usize) (same : Bool)
+  (t : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if t < 4#usize
+  then
+    let i ← Array.index_usize count t
+    let b ← Array.index_usize edges t
+    let t1 ← t + 1#usize
+    ok (cont (same && ((i <= 1#u8) && ((i = 1#u8) = b)), t1))
+  else ok (done same)
+
+/-- [ceres_core::serial::relation::same_edges]: loop 1:
+    Source: 'ceres-core/src/serial/relation.rs', lines 85:4-88:5 -/
+@[rust_loop]
+def serial.relation.same_edges_loop1
+  (edges : Array Bool 4#usize) (count : Array Std.U8 4#usize) (same : Bool)
+  (t : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (same1, t1) => serial.relation.same_edges_loop1.body edges count same1
+      t1)
+    (same, t)
+
+/-- [ceres_core::serial::relation::same_edges]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 72:0-90:1 -/
+def serial.relation.same_edges
+  (before : Bool) (div5 : Array Bool 8#usize) (edges : Array Bool 4#usize) :
+  Result Bool
+  := do
+  let count := Array.repeat 4#usize 0#u8
+  let count1 ← serial.relation.same_edges_loop0 div5 count before 0#usize
+  serial.relation.same_edges_loop1 edges count1 true 0#usize
+
+/-- [ceres_core::serial::relation::ceres_step]: loop body 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 113:4-118:5 -/
+@[rust_loop_body]
+def serial.relation.ceres_step_loop.body
+  (edges : Array Bool 4#usize) (port : serial.Port)
+  (rises : Array Bool 4#usize) (t : Std.Usize) :
+  Result (ControlFlow (serial.Port × (Array Bool 4#usize) × Std.Usize)
+    (serial.Port × (Array Bool 4#usize)))
+  := do
+  if t < 4#usize
+  then
+    let b ← Array.index_usize edges t
+    let (port1, rises1) ←
+      if b
+      then
+        do
+        let (b1, port2) ← serial.Port.edge port
+        let a ← Array.update rises t b1
+        ok (port2, a)
+      else ok (port, rises)
+    let t1 ← t + 1#usize
+    ok (cont (port1, rises1, t1))
+  else ok (done (port, rises))
+
+/-- [ceres_core::serial::relation::ceres_step]: loop 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 113:4-118:5 -/
+@[rust_loop]
+def serial.relation.ceres_step_loop
+  (port : serial.Port) (edges : Array Bool 4#usize)
+  (rises : Array Bool 4#usize) (t : Std.Usize) :
+  Result (serial.Port × (Array Bool 4#usize))
+  := do
+  loop
+    (fun (port1, rises1, t1) => serial.relation.ceres_step_loop.body edges
+      port1 rises1 t1)
+    (port, rises, t)
+
+/-- [ceres_core::serial::relation::ceres_step]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 95:0-120:1 -/
+def serial.relation.ceres_step
+  (port : serial.Port) (access : ceres_netlist.serial.Access)
+  (edges : Array Bool 4#usize) :
+  Result (((Option Std.U8) × (Array Bool 4#usize)) × serial.Port)
+  := do
+  let (port1, read) ←
+    match access with
+    | ceres_netlist.serial.Access.None => ok (port, none)
+    | ceres_netlist.serial.Access.ReadSb => ok (port, some port.sb)
+    | ceres_netlist.serial.Access.ReadSc => ok (port, some port.sc)
+    | ceres_netlist.serial.Access.WriteSb _ => ok (port, none)
+    | ceres_netlist.serial.Access.WriteSc _ => ok (port, none)
+  let port2 ←
+    match access with
+    | ceres_netlist.serial.Access.None => ok port1
+    | ceres_netlist.serial.Access.ReadSb => ok port1
+    | ceres_netlist.serial.Access.ReadSc => ok port1
+    | ceres_netlist.serial.Access.WriteSb val => ok { port1 with sb := val }
+    | ceres_netlist.serial.Access.WriteSc val =>
+      do
+      let i ← lift (val ||| serial.SC_FAST_CLOCK_B)
+      serial.Port.write_sc port1 i
+  let rises := Array.repeat 4#usize false
+  let (port3, rises1) ←
+    serial.relation.ceres_step_loop port2 edges rises 0#usize
+  ok ((read, rises1), port3)
+
+/-- [ceres_core::serial::relation::same_rises]: loop body 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 127:4-130:5 -/
+@[rust_loop_body]
+def serial.relation.same_rises_loop0.body
+  (net : Array Bool 8#usize) (any : Array Bool 4#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Bool 4#usize) × Std.Usize) (Array Bool 4#usize))
+  := do
+  if i < 8#usize
+  then
+    let b ← Array.index_usize net i
+    let p ← Array.index_usize ceres_netlist.interrupts.PHASES i
+    let i1 ← ceres_netlist.interrupts.t_cycle p
+    let b1 ← Array.index_usize any i1
+    let a ← Array.update any i1 (b1 || b)
+    let i2 ← i + 1#usize
+    ok (cont (a, i2))
+  else ok (done any)
+
+/-- [ceres_core::serial::relation::same_rises]: loop 0:
+    Source: 'ceres-core/src/serial/relation.rs', lines 127:4-130:5 -/
+@[rust_loop]
+def serial.relation.same_rises_loop0
+  (net : Array Bool 8#usize) (any : Array Bool 4#usize) (i : Std.Usize) :
+  Result (Array Bool 4#usize)
+  := do
+  loop
+    (fun (any1, i1) => serial.relation.same_rises_loop0.body net any1 i1)
+    (any, i)
+
+/-- [ceres_core::serial::relation::same_rises]: loop body 1:
+    Source: 'ceres-core/src/serial/relation.rs', lines 133:4-136:5 -/
+@[rust_loop_body]
+def serial.relation.same_rises_loop1.body
+  (ceres : Array Bool 4#usize) (any : Array Bool 4#usize) (same : Bool)
+  (t : Std.Usize) :
+  Result (ControlFlow (Bool × Std.Usize) Bool)
+  := do
+  if t < 4#usize
+  then
+    let b ← Array.index_usize any t
+    let b1 ← Array.index_usize ceres t
+    let t1 ← t + 1#usize
+    ok (cont (same && (b = b1), t1))
+  else ok (done same)
+
+/-- [ceres_core::serial::relation::same_rises]: loop 1:
+    Source: 'ceres-core/src/serial/relation.rs', lines 133:4-136:5 -/
+@[rust_loop]
+def serial.relation.same_rises_loop1
+  (ceres : Array Bool 4#usize) (any : Array Bool 4#usize) (same : Bool)
+  (t : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun (same1, t1) => serial.relation.same_rises_loop1.body ceres any same1
+      t1)
+    (same, t)
+
+/-- [ceres_core::serial::relation::same_rises]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 124:0-138:1 -/
+def serial.relation.same_rises
+  (net : Array Bool 8#usize) (ceres : Array Bool 4#usize) : Result Bool := do
+  let any := Array.repeat 4#usize false
+  let any1 ← serial.relation.same_rises_loop0 net any 0#usize
+  serial.relation.same_rises_loop1 ceres any1 true 0#usize
+
+/-- [ceres_core::serial::relation::in_scope]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 145:0-154:1 -/
+def serial.relation.in_scope
+  (net : ceres_netlist.serial.NetSerial) (port : serial.Port)
+  (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
+  (edges : Array Bool 4#usize) :
+  Result Bool
+  := do
+  let writes ←
+    match access with
+    | ceres_netlist.serial.Access.None => ok false
+    | ceres_netlist.serial.Access.ReadSb => ok false
+    | ceres_netlist.serial.Access.ReadSc => ok false
+    | ceres_netlist.serial.Access.WriteSb _ => ok true
+    | ceres_netlist.serial.Access.WriteSc _ => ok true
+  let b ← serial.relation.related net port
+  let b1 ← serial.relation.same_edges net.div5 div5 edges
+  let b2 ← Array.index_usize edges 0#usize
+  ok ((b && b1) && (¬ (writes && b2)))
+
+/-- [ceres_core::serial::relation::step_agrees]:
+    Source: 'ceres-core/src/serial/relation.rs', lines 160:0-189:1 -/
+def serial.relation.step_agrees
+  (net : ceres_netlist.serial.NetSerial) (port : serial.Port)
+  (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
+  (edges : Array Bool 4#usize) :
+  Result Bool
+  := do
+  let b ← serial.relation.in_scope net port access div5 edges
+  if b
+  then
+    let ((net_read, net_rises), net1) ←
+      ceres_netlist.serial.NetSerial.m_cycle net access div5
+    let ((ceres_read, ceres_rises), port1) ←
+      serial.relation.ceres_step port access edges
+    let b1 ← timing.relation.same_read net_read ceres_read
+    let b2 ← serial.relation.same_rises net_rises ceres_rises
+    let b3 ← serial.relation.related net1 port1
+    ok ((b1 && b2) && b3)
+  else ok true
 
 /-- [ceres_core::sm83::CF]
     Source: 'ceres-core/src/sm83/mod.rs', lines 34:0-34:21 -/

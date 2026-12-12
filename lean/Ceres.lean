@@ -3,6 +3,7 @@ import Ceres.Bisim.Unbind
 import Ceres.Bisim.Close
 import Ceres.Bisim.TimerIf
 import Ceres.Bisim.Joypad
+import Ceres.Bisim.Serial
 import Ceres.Bisim.Dma
 import Ceres.Bisim.BusSide
 import Ceres.Bisim.Lcd

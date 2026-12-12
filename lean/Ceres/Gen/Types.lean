@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ceres_core
 
 /-- [ceres_netlist::bus::Mbc]
-    Source: 'ceres-netlist/src/bus.rs', lines 36:0-36:12
+    Source: 'ceres-netlist/src/bus.rs', lines 39:0-39:12
     Name pattern: [ceres_netlist::bus::Mbc]
     Visibility: public -/
 @[discriminant isize, rust_type "ceres_netlist::bus::Mbc"]
@@ -31,7 +31,7 @@ inductive ceres_netlist.bus.Mbc where
 | Mbc5 : ceres_netlist.bus.Mbc
 
 /-- [ceres_netlist::bus::Cartridge]
-    Source: 'ceres-netlist/src/bus.rs', lines 43:0-43:20
+    Source: 'ceres-netlist/src/bus.rs', lines 46:0-46:20
     Name pattern: [ceres_netlist::bus::Cartridge]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::Cartridge"]
@@ -46,7 +46,7 @@ structure ceres_netlist.bus.Cartridge where
   mode : Bool
 
 /-- [ceres_netlist::bus::BusPins]
-    Source: 'ceres-netlist/src/bus.rs', lines 240:0-240:18
+    Source: 'ceres-netlist/src/bus.rs', lines 243:0-243:18
     Name pattern: [ceres_netlist::bus::BusPins]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusPins"]
@@ -58,7 +58,7 @@ structure ceres_netlist.bus.BusPins where
   cs_n : Bool
 
 /-- [ceres_netlist::bus::NetBoard]
-    Source: 'ceres-netlist/src/bus.rs', lines 203:0-203:19
+    Source: 'ceres-netlist/src/bus.rs', lines 206:0-206:19
     Name pattern: [ceres_netlist::bus::NetBoard]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBoard"]
@@ -67,7 +67,7 @@ structure ceres_netlist.bus.NetBoard where
   cartridge : ceres_netlist.bus.Cartridge
 
 /-- [ceres_netlist::bus::BusInputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 251:0-251:20
+    Source: 'ceres-netlist/src/bus.rs', lines 254:0-254:20
     Name pattern: [ceres_netlist::bus::BusInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusInputs"]
@@ -93,6 +93,22 @@ structure ceres_netlist.bus.BusInputs where
   sck : Bool
   latch_glitch : Option Std.U16
 
+/-- [ceres_netlist::serial::NetSerial]
+    Source: 'ceres-netlist/src/serial.rs', lines 49:0-49:20
+    Name pattern: [ceres_netlist::serial::NetSerial]
+    Visibility: public -/
+@[rust_type "ceres_netlist::serial::NetSerial"]
+structure ceres_netlist.serial.NetSerial where
+  sb : Std.U8
+  transfer : Bool
+  internal_clock : Bool
+  half : Option Bool
+  count : Std.U8
+  ser_out : Bool
+  writing_sc : Bool
+  div5 : Bool
+  clock : Bool
+
 /-- [ceres_netlist::joypad::NetJoypad]
     Source: 'ceres-netlist/src/joypad.rs', lines 44:0-44:20
     Name pattern: [ceres_netlist::joypad::NetJoypad]
@@ -106,21 +122,18 @@ structure ceres_netlist.joypad.NetJoypad where
   writing : Bool
 
 /-- [ceres_netlist::bus::Before]
-    Source: 'ceres-netlist/src/bus.rs', lines 320:0-320:17
+    Source: 'ceres-netlist/src/bus.rs', lines 316:0-316:17
     Name pattern: [ceres_netlist::bus::Before]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::Before"]
 structure ceres_netlist.bus.Before where
   write_ff50 : Bool
-  write_sc : Bool
-  div5 : Bool
-  serial_clock : Bool
   non_vram_mreq : Bool
   data : Std.U8
   pins : ceres_netlist.bus.BusPins
 
 /-- [ceres_netlist::bus::NetBus]
-    Source: 'ceres-netlist/src/bus.rs', lines 290:0-290:17
+    Source: 'ceres-netlist/src/bus.rs', lines 293:0-293:17
     Name pattern: [ceres_netlist::bus::NetBus]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBus"]
@@ -131,16 +144,11 @@ structure ceres_netlist.bus.NetBus where
   latched_data : Std.U8
   latched_floating : Bool
   joy : ceres_netlist.joypad.NetJoypad
-  sb : Std.U8
-  transfer : Bool
-  internal_clock : Bool
-  half : Option Bool
-  count : Std.U8
-  ser_out : Bool
+  serial : ceres_netlist.serial.NetSerial
   before : ceres_netlist.bus.Before
 
 /-- [ceres_netlist::bus::BusOutputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 333:0-333:21
+    Source: 'ceres-netlist/src/bus.rs', lines 326:0-326:21
     Name pattern: [ceres_netlist::bus::BusOutputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusOutputs"]
@@ -155,6 +163,21 @@ structure ceres_netlist.bus.BusOutputs where
   cpu_wakeup : Bool
   sck : Bool
   sout : Bool
+
+/-- [ceres_netlist::serial::SerialInputs]
+    Source: 'ceres-netlist/src/serial.rs', lines 30:0-30:23
+    Name pattern: [ceres_netlist::serial::SerialInputs]
+    Visibility: public -/
+@[rust_type "ceres_netlist::serial::SerialInputs"]
+structure ceres_netlist.serial.SerialInputs where
+  reset2 : Bool
+  write_sb : Bool
+  write_sc : Bool
+  data : Std.U8
+  data_before : Std.U8
+  div5 : Bool
+  sin : Bool
+  sck : Bool
 
 /-- [ceres_netlist::joypad::JoyInputs]
     Source: 'ceres-netlist/src/joypad.rs', lines 25:0-25:20
@@ -449,6 +472,18 @@ structure ceres_netlist.render_edge.Changes where
   win_x : Option Std.U8
   win_y : Option Std.U8
   sovy : Option Bool
+
+/-- [ceres_netlist::serial::Access]
+    Source: 'ceres-netlist/src/serial.rs', lines 19:0-19:15
+    Name pattern: [ceres_netlist::serial::Access]
+    Visibility: public -/
+@[discriminant isize, rust_type "ceres_netlist::serial::Access"]
+inductive ceres_netlist.serial.Access where
+| None : ceres_netlist.serial.Access
+| ReadSb : ceres_netlist.serial.Access
+| ReadSc : ceres_netlist.serial.Access
+| WriteSb : Std.U8 → ceres_netlist.serial.Access
+| WriteSc : Std.U8 → ceres_netlist.serial.Access
 
 /-- [ceres_netlist::sm83::alu::Flags]
     Source: 'ceres-netlist/src/sm83/alu.rs', lines 16:0-16:16
@@ -1924,6 +1959,14 @@ inductive ppu.oam_bug.Tertiary where
 | One : ppu.oam_bug.Tertiary
 | Two : ppu.oam_bug.Tertiary
 | Three : ppu.oam_bug.Tertiary
+
+/-- [ceres_core::serial::Port]
+    Source: 'ceres-core/src/serial/mod.rs', lines 29:0-34:1 -/
+structure serial.Port where
+  count : Std.U8
+  master_clock : Bool
+  sb : Std.U8
+  sc : Std.U8
 
 /-- [ceres_core::sm83::Sm83]
     Source: 'ceres-core/src/sm83/mod.rs', lines 140:0-159:1 -/
