@@ -17,12 +17,12 @@ and says how each part would be done. Each part says what is done.
 | 2.5 registers, timing | not started |
 | 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
 | 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
-| 5 joypad, serial | joypad: Rust, Kani and Lean block done; serial and the wiring left |
+| 5 joypad, serial | joypad and serial: Rust, Kani and Lean blocks done; the timer's edges and the wiring left |
 | 6 CPU cases | not started |
 | 7 pixels | not started |
 | 8 APU | not started |
 
-The Kani claims behind this: 263 harnesses, planted faults 50 of 50 caught.
+The Kani claims behind this: 265 harnesses, planted faults 54 of 54 caught.
 
 ## 0. What "done" means
 
@@ -373,16 +373,27 @@ drives `buttons` is needed), and that the machine's T-cycles are whole
 M-cycles at each access (`joypad-phase-at-m-cycle-start`). STOP's wake-up
 (`wakeup`) is part 6's.
 
+**Serial port, done (the block):** `NetSerial` (`ceres-netlist/src/serial.rs`)
+out of `NetBus`; ceres's `Port`, cut at the M-cycle; `netlist_serial` (Kani,
+two planted faults) proves `serial::relation::step_agrees`;
+`Ceres/Bisim/Serial.lean` has `serial_steps`. Kani found one more
+difference, fixed in ceres: a write of SC while the master clock is high
+shifts SB with the old SC but does not count that bit, so it cannot
+complete a transfer (ceres counted it). The claim takes the divider's
+bit's edges as inputs (by phase and by T-cycle) and covers those alike
+(`in_scope`; the open assumption `serial-edges-from-the-timer`).
+
 **Left:**
 
-- The serial port: its clock is the divider's bit (`div5` on the netlist,
-  the mask on ceres), so its relation takes the timer's (`timing::relation`)
-  and its claim wires to it. Then a `NetSerial` out of `NetBus` as the
-  joypad's, a claim, and `serial_steps`.
-- Wire both into the top theorem as `joyN`/`joyC` (a product of the two
-  blocks), the buttons an input held to ceres's `press` and `release`
-  (`Differs`), and the two interrupts into IF's rises (the joypad's at the
-  A edge: ceres's third T-cycle; `hJoySerial` goes).
+- The timer gives the serial port its edges: `NetTimer::m_cycle` and
+  ceres's timer step output the falls of the divider's bit, by phase and by
+  T-cycle (as the timer's interrupt is for IF), and Lean wires them in
+  front (`Steps.wire`), which turns `Differs` into a fact. The timer's
+  harnesses rerun.
+- Wire both blocks into the top theorem as `joyN`/`joyC` (a product of the
+  two), the buttons an input held to ceres's `press` and `release`
+  (`Differs`), and the two interrupts into IF's rises (the joypad's and the
+  serial port's at the A edge: ceres's third T-cycle; `hJoySerial` goes).
 
 ## 6. The CPU's remaining cases
 

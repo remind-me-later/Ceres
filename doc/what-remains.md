@@ -26,11 +26,11 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 264 Kani harnesses (the planted faults, 52, are all caught). A full
+- 265 Kani harnesses (the planted faults, 54, are all caught). A full
   `kani.sh run` after the mode 3 latch claim (2026-12-12) found them all
   verified on the current sources;
-- the knowledge base's assumptions: 41 proved, 30 measured, 10 replayed, 2
-  typed, 3 facts and 20 open;
+- the knowledge base's assumptions: 43 proved, 30 measured, 11 replayed, 2
+  typed, 3 facts and 23 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -41,7 +41,7 @@ What it rests on:
 | `hLine` | the line's inputs from the access: the CPU's OAM write (`writeN`) and VRAM write (`vwriteN`), render's strobes from the CPU's bus (`freeN`), the DMA's byte (`byteN`) | `memory-block.md` step 4, as above |
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
-| `hJoySerial` | the joypad and the serial port | the joypad's claim is proved (`joypad_steps`); the serial port's is left, then both wired in and their interrupt requests into IF's rises |
+| `hJoySerial` | the joypad and the serial port | the joypad's and the serial port's claims are proved (`joypad_steps`, `serial_steps`); left: the timer giving the serial port its edges, then both wired in and their interrupt requests into IF's rises |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
 With step 4 of `memory-block.md` done, the memory block disappears and
@@ -249,8 +249,8 @@ VRAM's CPU accesses outside the scan.
    Rust half is done), then the timing ones (2.5).
 3. **The access alone feeds the line** (step 4): `hLine` and the memory
    block go.
-4. **The joypad and the serial port:** the joypad's block is done
-   (`proof-plan.md`, 5); the serial port's, and the wiring, are left.
+4. **The joypad and the serial port:** both blocks are done (`proof-plan.md`, 5); the timer's edges into
+   the serial port, and the wiring, are left.
 5. **The CPU's driver:** STOP and the illegal opcodes, and the next access
    from what was read (`next-access-from-reads`).
 6. **The pixels.**
