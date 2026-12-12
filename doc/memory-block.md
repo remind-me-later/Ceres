@@ -1,23 +1,29 @@
 # The memory in the whole-DMG theorem, a sketch
 
-A design note, before any work: what would replace `hMem`, the memory's
-hypothesis in `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only.
+A design note: what replaces `hMem`, the memory's hypothesis in
+`dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only. Steps 1 to 3
+are done but for the parts named under each (2026-12-12); step 4 is left.
 
 ## What `hMem` is now
 
 - **A block nothing instantiates.** `memN` and `memC` take the CPU's
   access, the line's locks and the OAM DMA's M-cycle output, and their
   outputs are related by `RMO`, with known differences `KMem`.
-- **Four things are read off its output:**
-  - the CPU's OAM write, which goes to the line (`writeN`, `writeC`);
+
+- **Three things are read off its output:**
+  - the CPU's OAM and VRAM writes, which go to the line (`writeN`,
+    `vwriteN`, and ceres's);
   - render's inputs from the CPU's bus, such as the SCX strobe (`freeN`);
-  - the byte the DMA copies (`byteN`, `byteC`);
-  - the byte the CPU reads from VRAM (`memReadN`, `memReadC`, through
-    `readOf`; the cartridge's and work RAM's come from the board since step
-    1, OAM's page from the line since step 2).
-- **What it stands for:** VRAM, work RAM and its echo, and the cartridge,
-  under the locks. OAM has already moved into the line: slice 1 (the scan's
-  Ys) and slice 2 (the CPU's writes, `dmg_agrees_oam`).
+  - the byte the DMA copies (`byteN`, `byteC`).
+
+  The byte the CPU reads comes from the board (the cartridge and work RAM,
+  since step 1) or the line (OAM's page since step 2, VRAM's since step 3);
+  `hMemRead` is gone.
+
+- **What it stands for:** work RAM and its echo and the cartridge, under the
+  locks, and the DMA's source byte. OAM and VRAM have moved into the line
+  (the scan's Ys, the CPU's writes and reads, `dmg_agrees_oam`; VRAM's CPU
+  reads and writes, `Sketch/DmgVramAcc.lean`).
 
 ## The idea: no memory block
 
@@ -101,6 +107,7 @@ Instead:
   - **The netlist's line** takes the DMA's run at each edge. It changes
     only at A edges (h = 5 mod 8), the first edge of an M-cycle's third
     dot, so a dot's input can carry it; `dma_phi` is a function of h.
+
   - **The scan's windows beside a DMA** (`objects::relation`). Run
     concretely, window by window, with the DMA from any A edge to any
     later one and ceres's read hidden as `netlist_scan_dma` has it
@@ -113,6 +120,7 @@ Instead:
     So the claim is a step from `related`, or from that rest with the
     second latches the first's, to the same at the next window. The lead-in
     and the tail need the same.
+
   - **Ceres's scan glue** beside a DMA (`glue::scan`): the model's read
     hidden where the PPU's search hides it (`dma_hides_object_search`).
     Tried, and Kani (`glue_scan_machine`, `glue_scan_tail_153`) found it
@@ -213,11 +221,22 @@ Instead:
          run too (`dmaDotsC`): dots 2 and 3 of the M-cycle a transfer
          ends in, the netlist's off (`DmaAlike`; outside the scan those
          dots go as with the DMA on, writing nothing).
+
   - **Lean**: the windows, the scan's dots and its glue, the scan's phase
     with ceres's dot beside the DMA, as mode 3's was.
 - **The OAM bug** (`oam-corruption-bug`) is a known difference.
 
 ### 3. VRAM moves into the line
+
+**Done for the CPU's reads and writes** (`Sketch/DmgVram*.lean`): the locks
+(`vram_lock`), the write as a state change before the M-cycle, the read from
+the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
+`vram_write_m3`), wired into the top theorem (`sv_steps`). The glue's claims do
+not keep VRAM's bytes: `ppu-keeps-vram` is a typed assumption tested over
+random VRAM (`KeepsVram`). Left: the scan's accesses (a known difference,
+ceres's read lock at h = 145 against mode 3's rise at 154), the DMA from VRAM,
+the `mapping-vram-access` entry (lands with a theorem under `lean/Ceres`),
+render's fetches (the pixels). The design as it was:
 
 This follows what OAM did. VRAM becomes part of the line's state on both
 sides: the netlist's line gets the board's VRAM, which render borrows
@@ -251,7 +270,7 @@ today, and ceres's PPU already holds it.
   the line (VRAM sources).
 - **The CPU's read** comes from the bus side (cartridge and WRAM) or the
   line (VRAM and OAM). `readOf` picks the one by region.
-- `hMem`, `hMemRead` and `KMem` go away. `hLine` keeps only the part about
+- `hMem` and `KMem` go away (`hMemRead` has). `hLine` keeps only the part about
   the line's own inputs.
 
 ## Order
@@ -260,8 +279,7 @@ today, and ceres's PPU already holds it.
 2. **OAM's slice 3:** the CPU's reads of OAM's page in the line (done); the
    DMA on a visible line (HBlank's and mode 3's done; the scan's next) and
    the OAM bug.
-3. **VRAM in the line:** measure the CPU's VRAM access dot first, then the
-   glue's `keeps`, then the reads and writes.
+3. **VRAM in the line** (done for the CPU's accesses outside the scan).
 4. **The DMA's byte** from its source, and the DMA on a visible line.
 
 Steps 1 and 2 are independent of each other. Step 3 is the costly one,

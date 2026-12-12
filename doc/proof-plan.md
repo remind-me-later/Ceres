@@ -2,7 +2,27 @@
 
 How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) to a claim
 about the whole DMG. `what-remains.md` lists what is missing; this orders it
-and says how each part would be done. Nothing here is built yet.
+and says how each part would be done. Each part says what is done.
+
+## Status (2026-12-12)
+
+| Part | State |
+|---|---|
+| 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX |
+| 1b reach test | done (measured, not committed) |
+| 1c starting states | not done: the three fixes and `dmg_agrees_boot` |
+| 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
+| 2.3 LCD-off writes | Rust half done (`lcd_off`, `off_at`); the Lean half is not |
+| 2.4 netlist's latches | done (`render_regs.rs`) |
+| 2.5 registers, timing | not started |
+| 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
+| 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
+| 5 joypad, serial | not started |
+| 6 CPU cases | not started |
+| 7 pixels | not started |
+| 8 APU | not started |
+
+The Kani claims behind this: 263 harnesses, planted faults 50 of 50 caught.
 
 ## 0. What "done" means
 
@@ -24,6 +44,10 @@ milestones:
 ## 1. Make the claim honest (Lean and Rust tests, no Kani)
 
 ### 1a. Register writes are dropped, not excused
+
+**Done.** `KReg` is in the top theorem; what it names has shrunk as part 2
+took registers in (see its definition in `Sketch/DmgCpu.lean`). The joypad's
+and the serial port's zeros are still part 5's. What follows is the design.
 
 The line's M-cycle takes the OAM write and read, the DMA's byte, LCDC's bit
 7 and SCX (`LineAcc`, `CerLineAcc`, `Ahead`). A CPU write to LCDC's bits 0
@@ -96,9 +120,11 @@ timing, IF and the bus side are related as they are. Three things are not:
 Not checked: the CPU core, OAM's and VRAM's contents, and the line's
 `OffN`.
 
-To do, with the next change of ceres-core (which makes every Kani verdict
-stale anyway): the `Ppu::new` fix, the test committed, and the netlist's
-start (those two fields set) as a definition. `dmg_agrees_boot` then takes
+**Not done** (checked 2026-12-12: `NetTimer::POWER_ON` still sets
+`enable_race_counts`, no `dmg_agrees_boot` exists). To do, with the next
+change of ceres-core (which makes every Kani verdict stale anyway): the
+`Ppu::new` fix, the test committed, and the netlist's start (those two fields
+set) as a definition. `dmg_agrees_boot` then takes
 the relations at those states as premises until ceres's constructors are
 translated.
 
@@ -159,6 +185,8 @@ It also does not see WX above 165 with the window on (below).
 
 ### 2.2 LCDC's bits 0, 3, 4 and 6 (Lean only, expected)
 
+**Done** (`Sketch/DmgRegs.lean`, `rm_with`, with `Kept` holding the registers).
+
 They choose which pixels and which tiles, not when. Ceres's predicates read
 LCDC's bits 1, 2, 5 and 7 and none of these, and the netlist's pipeline
 (`render_edge`) reads bits 1 and 5 only. So the lemma is `rm_with`'s again,
@@ -205,8 +233,12 @@ What the design found (2026-12-11), reading the code:
 - The Rust change of 558fdf50 (`LateReg::write` by index) was for this: Aeneas
   now translates `write_wy` and `write_wx`.
 
-Do 2.3 together with the Rust change and one Kani rerun, after step 3's
-design settles `Kept`, so the 59 glue harnesses run once.
+**Rust half done** (d132f898, with part 3's glue rerun: `lcd_off` clears the
+object fetch, `off_at` says it clear and the timing off). The Lean half is
+left: `netRegW` for LCDC's bits 1, 2 and 5, WY and WX (it must also update
+`line.tall`, `pipe.wy` and `pipe.wx`), `cerRegW` through the translated writes,
+and the lemma that the off phase's relation survives them, as `rm_with` does
+for the others; then `KReg` shrinks to the writes with the LCD on.
 
 ### 2.4 Measure the netlist's side
 
@@ -259,11 +291,10 @@ As `memory-block.md` steps 3 and 4:
    `run_display`), with a unit test that runs a frame over random VRAM.
    `read_vram` and `write_vram` are translated.
    The Lean route, in order (each a commit):
-   - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93). Left: `VramCopy p n`
-     (`p.core.vram.vbk = false` and the 8192 bytes alike), and the dots'
-     assumption `dots-keep-vram` (one hypothesis on ceres's dot function, which
-     `cerS` is built from, not a conclusion in each glue theorem as
-     `OamKept` is).
+   - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93), and `VramCopy p n`
+     (`p.core.vram.vbk = false` and the 8192 bytes alike). The dots keep VRAM
+     by the typed assumption `ppu-keeps-vram` (`KeepsVram`, one hypothesis on
+     ceres's PPU, not a conclusion in each glue theorem as `OamKept` is).
    - 3b. **Locks done** (`Sketch/DmgVram.lean`, `vram_lock`: free and held
      states). Left: the netlist's level of mode 3 at the M-cycle's edges
      (`lineMode3`, as `lineFrees` without the scan). `first_frees`,
@@ -276,7 +307,8 @@ As `memory-block.md` steps 3 and 4:
      line relation's index and h).
    - 3c. **Read done for the lock-free phases** (`Sketch/DmgVram.lean`:
      `vram_read_agrees`, off, line 0 before its OAM lock, HBlank, VBlank). The
-     scan's reads are `WriteM`, left (the scan's lock at sprite 38 against mode 3's
+     scan's reads are `WriteM`, left (the scan's lock at sprite 38 against
+     mode 3's
      rise needs the `h mod 8` argument). Mode 3's reads are done too
      (`Sketch/DmgVramM3.lean`: `vram_read_m3`, FF on both sides: ceres's lock is
      on, the netlist's latch set as H ends, which `step_agrees` now asserts of
@@ -300,11 +332,13 @@ As `memory-block.md` steps 3 and 4:
    from the access: `hMem`, `hMemRead`, `hLine` and `KMem` go.
 5. The DMA on the external bus (`external-bus-without-dma`).
 
-**Batch the predicate changes.** Any change to what the glue claims keep
-reruns the 59 glue harnesses, about 5 hours of solver time
-(`verify/kani/results.tsv`). `Kept` already holds the registers, so the VRAM
-byte is the one change left; make it in one go, with the WX widening (2.5) if
-that is wanted.
+**Predicate changes.** Any change to what the glue claims keep reruns the 59
+glue harnesses, about 5 hours of solver time (`verify/kani/results.tsv`).
+Done once, for VRAM's locks. VRAM's byte is not in `Kept`: the harnesses'
+memories are at power-on, so a claim of it would say nothing; "the dots keep
+VRAM" is the typed assumption `ppu-keeps-vram`, tested over random VRAM
+(`KeepsVram`, a hypothesis of the top theorem). The WX widening (2.5) is the
+next change, if wanted.
 
 ## 4. The line timing once
 
@@ -402,11 +436,11 @@ expect fixes in ceres as much as proofs.
 | 1a `KReg` | no | small | the Lean threading |
 | 1b reach test | no | small to medium | no |
 | 1c starting states | no | small | each block's related pair |
-| 2.2, 2.3 registers, free cases | no, expected | small to medium | the transfer lemmas |
+| 2.2 (done), 2.3 (Lean half) registers, free cases | no | small to medium | the transfer lemmas |
 | 2.4 netlist's latches | no | small | the test |
 | 2.5 registers, timing | yes, plus the glue rerun | large | no |
-| 3 VRAM | yes, with the glue rerun | large | read and write lemmas, once OAM's are the template |
-| 4 timing once | maybe one | small to medium | the netlist invariant's steps |
+| 3 VRAM | done, but the scan and the DMA | large | |
+| 4 timing once | yes (the PPU's timing, a glue rerun) | medium | no |
 | 5 joypad, serial | yes, small | medium | the Lean block steps |
 | 6 CPU cases | yes | medium | no |
 | 7 pixels | yes | large | no |
@@ -416,7 +450,7 @@ Sizes are judgements from the work done so far, not measurements.
 
 ## Decisions to take
 
-1. **`KReg` now** (recommended): the theorem gets weaker on paper and true
+1. **`KReg` now** (taken, done): the theorem gets weaker on paper and true
    to the machine.
 2. **The starting point:** power-on, or the boot ROM's end. Power-on is what
    `rm_off` already has; recommended.

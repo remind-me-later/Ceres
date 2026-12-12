@@ -565,7 +565,6 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   is turned on or off, and on line 0 up to mode 3's start, where the scan
   does not run. It does not cover the LCD turned off part way through the
   scan, or in mode 3. Nothing above uses it yet (`doc/what-remains.md`).
-
 - `Sketch/DmgLatchDma.lean`: what the scan beside an OAM DMA needs of the
   latches it starts from (`LatchedEq`: both stages of each side's, equal to
   ceres's). `latch_rest_level`: an HBlank or VBlank dot with the CPU off
@@ -697,6 +696,21 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `m_steps` with the read; `s_steps` is it with the registers the CPU's
   next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in the
   last dot) and the mixer's SCX a register beside the line.
+- `Sketch/DmgVram.lean`, `DmgVramSet.lean`, `DmgVramWrite.lean`,
+  `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM reads and writes in the
+  line (`mapping-vram-access`, measured: a write lands if mode 3's latch is
+  low as E, F or G ends, a read takes VRAM's byte if it is low as H ends; ceres
+  reads and writes at the M-cycle's start under its locks, `vram_lock`). VRAM
+  is a page of the netlist's line (`NetLine.vram`) and `VramCopy` ties it to
+  ceres's. The write is a state change on both sides before the M-cycle (the
+  line's edges read no VRAM), so the relation survives it (`rm_sv`, `sv_*`);
+  the open-lock phases agree (`vram_read_agrees`, `vram_write_agrees`: LCD off,
+  line 0 before its OAM lock, HBlank, VBlank), and mode 3's too
+  (`vram_read_m3`, `vram_write_m3`: ceres's locks on, the latch set through H,
+  which `step_agrees` asserts of the dot's second edge, `mode3_dot`,
+  `mode3_held_both`). `sv_steps` wraps `s_steps` with them (`netSV`, `cerSV`,
+  `KeepsVram`, the assumption `ppu-keeps-vram`); left out (`AccK0`): the scan's
+  accesses, mode 3's last dot, an OAM DMA in the M-cycle.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle and the real bus side (`hBusSide_real`), with any M-cycle blocks,
   the CPU's access any type that names each block's part alike on both
@@ -719,7 +733,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   held to both machines: `doc/address-map.md`) and takes the byte read from
   the block the map names, by the boot ROM's mapping the bus side gives out
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
-  line (`oamReadOf`, `lineRead`); the abstract blocks' reads are
+  line (`lineReadOf`, `lineRead`), VRAM's page too; the abstract blocks' reads are
   hypotheses. What would replace the memory's is sketched in
   `doc/memory-block.md`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own

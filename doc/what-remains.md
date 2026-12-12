@@ -14,6 +14,8 @@ covers the netlist's DMG and ceres's, an M-cycle at a time, each made of:
 - the PPU's line, from the LCD's switch through the scan, mode 3, HBlank
   and VBlank;
 - OAM, with the CPU's reads and writes and the OAM DMA's writes;
+- VRAM, with the CPU's reads and writes, where ceres's locks are off and in
+  mode 3 (the scan's accesses and the DMA from VRAM stay known differences);
 - the LCD timing, the timer and IF;
 - the OAM DMA;
 - the bus side: HRAM, the boot ROM and FF50, the undecoded I/O, and the
@@ -24,8 +26,11 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 263 Kani harnesses, all verified;
-- the knowledge base's assumptions: 41 proved, 28 measured, 10 replayed, 2
+- 263 Kani harnesses (the planted faults, 50, are all caught). A full
+  `kani.sh run` after the mode 3 latch claim (2026-12-12) is under way: the
+  mode 3 harnesses are verified on the new sources, the rest are kept or
+  rerun by it (`kani.sh status` says);
+- the knowledge base's assumptions: 41 proved, 30 measured, 10 replayed, 2
   typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
@@ -33,24 +38,26 @@ What it rests on:
 
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
-| `hMem`, `hMemRead` | VRAM: the CPU's reads and writes, the OAM DMA's source byte from it | `memory-block.md` step 3: VRAM into the line, as OAM went |
-| `hLine` | the line's inputs from the access: the CPU's OAM write (`writeN`), render's strobes from the CPU's bus (`freeN`), the DMA's byte (`byteN`) | `memory-block.md` step 4: functions of the access, the DMA's byte from the bus side or the line |
-| `hLocks`, `regs` | ceres's VRAM locks and the registers read from the line (LCDC, SCX...) | the locks in the line, as OAM's are; the registers from the line's state |
+| `hMem` | the external memory as a whole: work RAM, the cartridge, and what the OAM DMA reads from it (VRAM's own reads and writes are the line's now) | `memory-block.md` step 4: functions of the access, the DMA's byte from the bus side or the line |
+| `hLine` | the line's inputs from the access: the CPU's OAM write (`writeN`) and VRAM write (`vwriteN`), render's strobes from the CPU's bus (`freeN`), the DMA's byte (`byteN`) | `memory-block.md` step 4, as above |
+| `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
+| `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hJoySerial` | the joypad and the serial port | a claim each (small blocks), and their interrupt requests wired to IF's rises |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
-With steps 3 and 4 of `memory-block.md` done, the memory block disappears
-and `hMem`, `hMemRead`, `hLine` go with it.
+With step 4 of `memory-block.md` done, the memory block disappears and
+`hMem`, `hLine` go with it (`hMemRead` is gone already).
 
 ## 2. Gaps between the parts
 
 The order and design of the work is in `proof-plan.md`.
 
-- **Some PPU register writes are dropped.** A write to LCDC's bits 0 to 6,
-  WY or WX reaches no block on either side: the two sides agree, but on a
+- **Some PPU register writes are dropped.** A write to LCDC's bits 1, 2 or
+  5, WY or WX reaches no block on either side: the two sides agree, but on a
   machine that is not the DMG. The top theorem names such a write a known
-  difference (`KReg`) until the line takes it (`proof-plan.md`, 2). SCY and
-  the palettes are taken (`Sketch/DmgRegs.lean`).
+  difference (`KReg`) until the line takes it (`proof-plan.md`, 2.3 and
+  2.5). SCY, the palettes and LCDC's bits 0, 3, 4 and 6 are taken
+  (`Sketch/DmgRegs.lean`).
 
 The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
 
@@ -58,7 +65,10 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
   it (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h`
   and `ly`, ceres's PPU). Each pair is related across the machines, but
   nothing says the two copies on one side are one. The same goes for
-  LCDC's enable.
+  LCDC's enable. The theorem loses no case by it (it quantifies over every
+  related state); closing it needs a claim that ceres's PPU moves its
+  timing as the block does, and is planned with the starting states
+  (`proof-plan.md`, 4).
 - **The OAM DMA as ceres's PPU sees it** is an input (`dma-seen-is-input`).
 - **The next access's register writes** (LCDC's bit 7, SCX, SCY, the
   palettes) are found by a
@@ -132,6 +142,12 @@ Each `K` is a place the theorem says nothing. Some are real differences
     `cpu-read-as-scan-stops`), where the netlist's latches take sprite
     39's tile and attributes.
 
+- **VRAM** (`AccK0`, `ReadKV`, `WriteKV`): a CPU access in the scan
+  (`WriteM`: ceres's read lock comes on at sprite 37's step, h = 145, and
+  mode 3 rises at 154; closing it needs the half dot between the two clocks),
+  at mode 3's last dot, or beside an OAM DMA. Mode 3's other accesses are
+  proved (`Sketch/DmgVramM3.lean`).
+
 - **OAM** (`WriteK`, `ReadK`):
   - the OAM bug: the scan's accesses and ceres's row glitches
     (`oam-corruption-bug`, open on hardware);
@@ -159,7 +175,7 @@ Each `K` is a place the theorem says nothing. Some are real differences
 
 ## 4. Open assumptions
 
-The 18 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
+The 20 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
 - **Ceres's PPU between its glue claims:**
   - `glue-memories-through-hooks`;
@@ -172,9 +188,11 @@ The 18 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
 - **Ceres's machine around the PPU:**
   - `dma-seen-is-input`;
-  - `dma-one-run-per-m-cycle`.
+  - `dma-one-run-per-m-cycle`;
+  - `scan-x-latches-equal-at-start` (being retired, section 2).
 
 - **Cases left out of scope:**
+  - `mapping-mode3-start-dma`;
   - `lead-in-objects`;
   - `wx0-lead-in-matches`;
   - `window-armed-in-mode3`;
@@ -195,9 +213,9 @@ The 18 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
 ## 5. Not compared at all
 
-- **The pixels.** The line's relation holds timing and OAM, not colours:
-  the tiles, the objects' rows and priority, and the palettes. It needs
-  VRAM in the line first.
+- **The pixels.** The line's relation holds timing, OAM and VRAM's bytes,
+  not colours: the tiles, the objects' rows and priority, and the palettes.
+  VRAM is in the line now, so the fetches' addresses are next.
 - **The sound output.** It is the APU's, after `hApu`. The amplifier and the
   board's filter are an open question on hardware.
 - **The starting states.** Both lines power on with the LCD off (`rm_off`).
@@ -222,26 +240,27 @@ These are outside any theorem by nature, but each has its check:
 
 ## A suggested order
 
-1. **Finish OAM** (`memory-block.md` step 2): the OAM DMA in a visible
-   line's scan (HBlank's and mode 3's are done). It needs the scan's Kani
-   claim a dot at a time beside a DMA.
-2. **VRAM into the line** (step 3): measure the CPU's VRAM access dot, keep
-   VRAM in the glue's claims (about 56 harnesses, three to four hours of
-   Kani), then the reads, writes and VRAM locks. It also opens the pixels.
+Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off, and
+VRAM's CPU accesses outside the scan.
+
+1. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2): it
+   needs the scan's Kani claim a dot at a time beside a DMA. The DMA from
+   VRAM is part of it (`dma-from-vram-fetch-address`).
+2. **The LCD-off register writes** (`proof-plan.md`, 2.3: the Lean half; the
+   Rust half is done), then the timing ones (2.5).
 3. **The access alone feeds the line** (step 4): `hLine` and the memory
    block go.
-4. **The line timing once:** claims that `NetLcd` and `NetLine`'s timing
-   are one, and the same for ceres's.
-5. **The joypad and the serial port:** small blocks. Their interrupts reach
+4. **The joypad and the serial port:** small blocks. Their interrupts reach
    IF.
-6. **The CPU's driver:** STOP and the illegal opcodes, and the next access
+5. **The CPU's driver:** STOP and the illegal opcodes, and the next access
    from what was read (`next-access-from-reads`).
+6. **The pixels.**
 7. **The APU:** the largest block; its own plan.
-8. **The pixels**, after step 2.
-9. **The starting states**, from the end of the boot ROM.
-10. **The line's known differences:** the window and the LCD turned off in
-    mode 3, each as the proofs reach them.
+8. **The starting states**, from the end of the boot ROM, with the line
+   timing once (`proof-plan.md`, 1c and 4).
+9. **The line's known differences:** the window and the LCD turned off in
+   mode 3, each as the proofs reach them.
 
-Steps 1 to 4 are the memory's and close `hMem`. After them, what is left
+Steps 1 to 3 are the memory's and close `hMem`. After them, what is left
 for the whole DMG is the joypad and serial port, the APU, the pixels, the
 starting states and the composition's assumptions.
