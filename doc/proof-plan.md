@@ -17,7 +17,7 @@ and says how each part would be done. Each part says what is done.
 | 2.5 registers, timing | not started |
 | 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
 | 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
-| 5 joypad, serial | not started |
+| 5 joypad, serial | joypad: Rust, Kani and Lean block done; serial and the wiring left |
 | 6 CPU cases | not started |
 | 7 pixels | not started |
 | 8 APU | not started |
@@ -359,10 +359,30 @@ glue, a rerun of its harnesses) and a Lean lemma per phase. Do it with part 9
 
 ## 5. The joypad and the serial port
 
-`NetBus` already transcribes and replays both. Each needs a ceres relation
-and a claim of the M-cycle (`step_agrees`, as the timer's), its reads, and
-its interrupt rise wired into IF in place of the zeros. The buttons and the
-link's input are inputs of the theorem. Independent of everything else.
+**Joypad, done (the block):** `NetJoypad` (`ceres-netlist/src/joypad.rs`) is
+the netlist's, taken out of `NetBus`; ceres's `Matrix` works to the M-cycle
+as it does, and `netlist_joypad` (Kani, two planted faults) proves
+`joypad::relation::step_agrees`; `Ceres/Bisim/Joypad.lean` has
+`joypad_steps` in the `Steps` form. The proof found a real difference, and
+ceres was changed to the hardware: the interrupt is requested when a
+button is down at an A edge and was three M-cycles before (not when it is
+pressed, nor when the select lines change), and a read of P1 sees the pins
+as the last A edge latched them. Open, in the knowledge base: the model's
+traces never hold a button (`transcription-joypad`, so a testbench that
+drives `buttons` is needed), and that the machine's T-cycles are whole
+M-cycles at each access (`joypad-phase-at-m-cycle-start`). STOP's wake-up
+(`wakeup`) is part 6's.
+
+**Left:**
+
+- The serial port: its clock is the divider's bit (`div5` on the netlist,
+  the mask on ceres), so its relation takes the timer's (`timing::relation`)
+  and its claim wires to it. Then a `NetSerial` out of `NetBus` as the
+  joypad's, a claim, and `serial_steps`.
+- Wire both into the top theorem as `joyN`/`joyC` (a product of the two
+  blocks), the buttons an input held to ceres's `press` and `release`
+  (`Differs`), and the two interrupts into IF's rises (the joypad's at the
+  A edge: ceres's third T-cycle; `hJoySerial` goes).
 
 ## 6. The CPU's remaining cases
 
