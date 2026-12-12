@@ -309,10 +309,19 @@ that is wanted.
 ## 4. The line timing once
 
 `NetLcd` and the line's `h` and `ly` are the netlist's timing twice; ceres's
-likewise. An invariant tying each pair, kept by every M-cycle, added to the
-composed relation. The netlist's is a statement about translated code and
-Lean counters, with no new claim. Ceres's may need one small Kani claim.
-Independent of everything else.
+likewise (`LcdTiming` is the block's copy and `ppu.display.timing` the PPU's).
+
+**Looked at (2026-12-12), and not started:** it is a smaller gain and a bigger
+job than first written. Gain: the top theorem quantifies over every related
+state, the tied ones included, so the missing tie loses no case; it only
+makes the claim about states that are one machine rather than two. Job: the
+netlist's tie follows from ceres's by the existing relations (`related_at`
+pins `(line, h)` from `NetLcd`'s flip-flops, `RLcd` pins the line's `h` and
+`ly` to ceres's PPU), so only ceres's is needed: the block's `LcdTiming` equals
+the PPU's, kept by every step. That is a claim that `run_display` moves the
+PPU's `timing` as `ceres_m_cycle` moves the block's (a Kani claim over the
+glue, a rerun of its harnesses) and a Lean lemma per phase. Do it with part 9
+(the starting states), where "one machine" is stated anyway.
 
 ## 5. The joypad and the serial port
 
