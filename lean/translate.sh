@@ -8,8 +8,9 @@
 # and scan, ppu::display::background::relation::step_agrees and
 # start_agrees (mode 3), its line's length (relation::length) and that a
 # related pair runs (related_runs), and
-# timer_if::relation::in_sequence, with what they call (ceres-netlist's
-# transcriptions included), and ceres's PPU unit (ppu::Ppu::run_display),
+# timer_if::relation::in_sequence, joypad::relation::step_agrees, with what
+# they call (ceres-netlist's transcriptions included), and ceres's PPU unit
+# (ppu::Ppu::run_display),
 # to Lean: Ceres/Gen.
 #
 #   translate.sh         write Ceres/Gen
@@ -42,6 +43,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::timing::relation::step_agrees \
 	--start-from crate::interrupts::relation::step_agrees \
 	--start-from crate::timer_if::relation::in_sequence \
+	--start-from crate::joypad::relation::step_agrees \
 	--start-from crate::memory::dma::relation::step_agrees \
 	--start-from crate::memory::relation::step_agrees \
 	--start-from crate::memory::relation::net_bus \

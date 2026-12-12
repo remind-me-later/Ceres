@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace ceres_core
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]:
-    Source: 'ceres-netlist/src/bus.rs', lines 80:4-80:33
+    Source: 'ceres-netlist/src/bus.rs', lines 83:4-83:33
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::reset"]
@@ -38,7 +38,7 @@ def ceres_netlist.bus.Cartridge.reset
     }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]:
-    Source: 'ceres-netlist/src/bus.rs', lines 90:4-96:35
+    Source: 'ceres-netlist/src/bus.rs', lines 93:4-99:35
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::decode"]
@@ -112,7 +112,7 @@ def ceres_netlist.bus.Cartridge.decode
     ok (i3, i4 = 0#u16, ram, (self.enabled && (¬ cs_n)) && (¬ (i1 != 0#u16)))
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]:
-    Source: 'ceres-netlist/src/bus.rs', lines 149:4-149:54
+    Source: 'ceres-netlist/src/bus.rs', lines 152:4-152:54
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::write"]
@@ -213,7 +213,7 @@ def ceres_netlist.bus.Cartridge.write
       }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]:
-    Source: 'ceres-netlist/src/bus.rs', lines 179:4-179:65
+    Source: 'ceres-netlist/src/bus.rs', lines 182:4-182:65
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read"]
@@ -247,7 +247,7 @@ def ceres_netlist.bus.Cartridge.read
     else ok none
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]:
-    Source: 'ceres-netlist/src/bus.rs', lines 217:4-217:66
+    Source: 'ceres-netlist/src/bus.rs', lines 220:4-220:66
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive"]
@@ -268,7 +268,7 @@ def ceres_netlist.bus.NetBoard.drive
   else ceres_netlist.bus.Cartridge.read self.cartridge pins reset
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]:
-    Source: 'ceres-netlist/src/bus.rs', lines 227:4-227:43
+    Source: 'ceres-netlist/src/bus.rs', lines 230:4-230:43
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write"]
@@ -293,8 +293,77 @@ def ceres_netlist.bus.NetBoard.write
     ceres_netlist.bus.Cartridge.write self1.cartridge pins.a pins.d pins.cs_n
   ok { self1 with cartridge := c }
 
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp]:
+    Source: 'ceres-netlist/src/joypad.rs', lines 103:4-103:38
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp"]
+def ceres_netlist.joypad.NetJoypad.int_jp
+  (self : ceres_netlist.joypad.NetJoypad) : Result Bool := do
+  let i ← lift (self.history &&& 1#u8)
+  let i1 ← lift (self.history &&& 8#u8)
+  ok ((i != 0#u8) && (i1 != 0#u8))
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::data_out]:
+    Source: 'ceres-netlist/src/joypad.rs', lines 97:4-97:38
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::data_out]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::data_out"]
+def ceres_netlist.joypad.NetJoypad.data_out
+  (self : ceres_netlist.joypad.NetJoypad) : Result Std.U8 := do
+  let i ← lift (self.p1 &&& 48#u8)
+  let i1 ← lift (192#u8 ||| i)
+  ok (i1 ||| self.read)
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase]:
+    Source: 'ceres-netlist/src/joypad.rs', lines 69:4-69:41
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase]
+    Visibility: public -/
+@[rust_fun "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase"]
+def ceres_netlist.joypad.NetJoypad.phase
+  (self : ceres_netlist.joypad.NetJoypad) (i : ceres_netlist.joypad.JoyInputs)
+  :
+  Result ceres_netlist.joypad.NetJoypad
+  := do
+  let i1 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if self.writing && (¬ i.write_p1)
+      then ok i.data_before
+      else ok self.p1
+  let inputs ← lift (i.pins &&& 15#u8)
+  let i2 ← if i.read_p1
+             then ok self.read
+             else ok inputs
+  let i3 ←
+    if i.reset2
+    then ok 0#u8
+    else
+      if i.starts_a
+      then
+        do
+        let i4 ← self.history <<< 1#i32
+        let i5 ← lift (core.convert.num.FromU8Bool.from (inputs != 15#u8))
+        let i6 ← lift (i4 ||| i5)
+        ok (i6 &&& 15#u8)
+      else ok self.history
+  if i.clk_1mhz
+  then
+    ok
+      {
+        p1 := i1,
+        read := i2,
+        history := i3,
+        wakeup := (inputs != 15#u8),
+        writing := i.write_p1
+      }
+  else
+    ok { self with p1 := i1, read := i2, history := i3, writing := i.write_p1 }
+
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]:
-    Source: 'ceres-netlist/src/bus.rs', lines 394:4-394:95
+    Source: 'ceres-netlist/src/bus.rs', lines 389:4-389:95
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase"]
@@ -436,75 +505,59 @@ def ceres_netlist.bus.NetBus.phase
     if ¬ ((i.read && (i.mreq && (¬ (i4 = 4#u16)))) && i.clk_t4)
     then ok (byte, ¬ (((i.mreq && (¬ (i4 = 4#u16))) && i.write) || b3))
     else ok (self.latched_data, self.latched_floating)
-  let i8 ←
-    if i.reset2
-    then ok 0#u8
-    else
-      if b4.write_p1 && (¬ (i.cpu_wr_sync && (i.addr = 65280#u16)))
-      then ok b4.data
-      else ok self.p1
-  let inputs ← lift (i.p10_13 &&& 15#u8)
-  let i9 ←
-    if i.read && (i.addr = 65280#u16)
-    then ok self.jp_read
-    else ok inputs
-  let i10 ←
-    if i.reset2
-    then ok 0#u8
-    else
-      if i.starts_a
-      then
-        do
-        let i11 ← self.jp_history <<< 1#i32
-        let i12 ← lift (core.convert.num.FromU8Bool.from (inputs != 15#u8))
-        let i13 ← lift (i11 ||| i12)
-        ok (i13 &&& 15#u8)
-      else ok self.jp_history
-  let b6 ← if i.clk_1mhz
-             then ok (inputs != 15#u8)
-             else ok self.jp_wakeup
-  let (b7, b8) ←
+  let nj ←
+    ceres_netlist.joypad.NetJoypad.phase self.joy
+      {
+        reset2 := i.reset2,
+        write_p1 := (i.cpu_wr_sync && (i.addr = 65280#u16)),
+        read_p1 := (i.read && (i.addr = 65280#u16)),
+        data_before := b4.data,
+        pins := i.p10_13,
+        starts_a := i.starts_a,
+        clk_1mhz := i.clk_1mhz
+      }
+  let (b6, b7) ←
     if i.reset2
     then ok (false, false)
     else
       do
+      let b8 ←
+        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
+        then do
+             let i8 ← lift (b4.data &&& 128#u8)
+             ok (i8 != 0#u8)
+        else ok self.transfer
       let b9 ←
         if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
         then do
-             let i11 ← lift (b4.data &&& 128#u8)
-             ok (i11 != 0#u8)
-        else ok self.transfer
-      let b10 ←
-        if b4.write_sc && (¬ (i.cpu_wr_sync && (i.addr = 65282#u16)))
-        then do
-             let i11 ← lift (b4.data &&& 1#u8)
-             ok (i11 != 0#u8)
+             let i8 ← lift (b4.data &&& 1#u8)
+             ok (i8 != 0#u8)
         else ok self.internal_clock
-      ok (b9, b10)
-  let i11 ← lift (i.div &&& 32#u16)
+      ok (b8, b9)
+  let i8 ← lift (i.div &&& 32#u16)
   let o1 ←
     if i.cpu_wr_sync && (i.addr = 65282#u16)
     then ok (some false)
     else
-      if b4.div5 && (¬ (i11 != 0#u16))
+      if b4.div5 && (¬ (i8 != 0#u16))
       then
         match self.half with
         | none => ok none
         | some half => ok (some (¬ half))
       else ok self.half
   let (o2, serial_clock) ←
-    if b7
+    if b6
     then
-      if b8
+      if b7
       then
         do
-        let b9 ← match o1 with
+        let b8 ← match o1 with
                    | none => ok true
                    | some half => ok (¬ half)
-        ok (o1, b9)
+        ok (o1, b8)
       else ok (o1, i.sck)
     else ok (o1, true)
-  let i12 ←
+  let i9 ←
     if i.reset2
     then ok 0#u8
     else
@@ -514,51 +567,51 @@ def ceres_netlist.bus.NetBus.phase
         if serial_clock && (¬ b4.serial_clock)
         then
           do
-          let i13 ← self.sb <<< 1#i32
-          let i14 ← lift (core.convert.num.FromU8Bool.from i.sin)
-          ok (i13 ||| i14)
+          let i10 ← self.sb <<< 1#i32
+          let i11 ← lift (core.convert.num.FromU8Bool.from i.sin)
+          ok (i10 ||| i11)
         else ok self.sb
-  let b9 ←
+  let b8 ←
     if i.reset2
     then ok false
     else
       if (¬ serial_clock) && b4.serial_clock
       then do
-           let i13 ← lift (i12 &&& 128#u8)
-           ok (i13 != 0#u8)
+           let i10 ← lift (i9 &&& 128#u8)
+           ok (i10 != 0#u8)
       else ok self.ser_out
-  let i13 ←
+  let i10 ←
     if (i.cpu_wr_sync && (i.addr = 65282#u16)) || i.reset2
     then ok 0#u8
     else
       if serial_clock && (¬ b4.serial_clock)
       then do
-           let i14 ← self.count + 1#u8
-           ok (i14 &&& 15#u8)
+           let i11 ← self.count + 1#u8
+           ok (i11 &&& 15#u8)
       else ok self.count
-  let i14 ← lift (i13 &&& 8#u8)
-  let b10 ← if i14 != 0#u8
-              then ok false
-              else ok b7
+  let i11 ← lift (i10 &&& 8#u8)
+  let b9 ← if i11 != 0#u8
+             then ok false
+             else ok b6
   let data_out ←
     if i.exec_phase
     then
       if (i.read && (i.mreq && (¬ (i4 = 4#u16)))) && i.clk_t4
       then do
-           let i15 ← if b5
+           let i12 ← if b5
                        then ok 255#u8
                        else ok i7
-           ok (some i15)
+           ok (some i12)
       else
         if i.read && ((¬ b) && (i1 = 0#u16))
         then
           do
-          let i15 ← lift (i.addr &&& 4095#u16)
-          let «at» ← lift (core.convert.num.FromUsizeU16.from i15)
-          let i16 := Slice.len boot_rom
-          if «at» < i16
-          then let i17 ← Slice.index_usize boot_rom «at»
-               ok (some i17)
+          let i12 ← lift (i.addr &&& 4095#u16)
+          let «at» ← lift (core.convert.num.FromUsizeU16.from i12)
+          let i13 := Slice.len boot_rom
+          if «at» < i13
+          then let i14 ← Slice.index_usize boot_rom «at»
+               ok (some i14)
           else ok none
         else
           if i.read
@@ -566,36 +619,33 @@ def ceres_netlist.bus.NetBus.phase
             match i.addr with
             | 65360#uscalar =>
               do
-              let i15 ← lift (core.convert.num.FromU8Bool.from b)
-              let i16 ← lift (254#u8 ||| i15)
-              ok (some i16)
+              let i12 ← lift (core.convert.num.FromU8Bool.from b)
+              let i13 ← lift (254#u8 ||| i12)
+              ok (some i13)
             | 65280#uscalar =>
               do
-              let i15 ← lift (i8 &&& 48#u8)
-              let i16 ← lift (192#u8 ||| i15)
-              let i17 ← lift (i16 ||| i9)
-              ok (some i17)
-            | 65281#uscalar => ok (some i12)
+              let i12 ← ceres_netlist.joypad.NetJoypad.data_out nj
+              ok (some i12)
+            | 65281#uscalar => ok (some i9)
             | 65282#uscalar =>
               do
-              let i15 ← lift (core.convert.num.FromU8Bool.from b10)
-              let i16 ← i15 <<< 7#i32
-              let i17 ← lift (i16 ||| 126#u8)
-              let i18 ← lift (core.convert.num.FromU8Bool.from b8)
-              let i19 ← lift (i17 ||| i18)
-              ok (some i19)
+              let i12 ← lift (core.convert.num.FromU8Bool.from b9)
+              let i13 ← i12 <<< 7#i32
+              let i14 ← lift (i13 ||| 126#u8)
+              let i15 ← lift (core.convert.num.FromU8Bool.from b7)
+              let i16 ← lift (i14 ||| i15)
+              ok (some i16)
             | _ =>
               if (i3 = 511#u16) && (i.addr != 65535#u16)
               then do
-                   let i15 ← Array.index_usize a hram_index
-                   ok (some i15)
+                   let i12 ← Array.index_usize a hram_index
+                   ok (some i12)
               else ok none
           else ok none
     else ok (some 255#u8)
-  let i15 ← lift (i13 &&& 8#u8)
-  let i16 ← lift (i10 &&& 1#u8)
-  let i17 ← lift (i10 &&& 8#u8)
-  if b8
+  let i12 ← lift (i10 &&& 8#u8)
+  let b10 ← ceres_netlist.joypad.NetJoypad.int_jp nj
+  if b7
   then
     ok
       ({
@@ -634,11 +684,11 @@ def ceres_netlist.bus.NetBus.phase
          non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
          boot_sel := ((¬ b) && (i1 = 0#u16)),
          data_out,
-         int_serial := (i15 != 0#u8),
-         int_jp := ((i16 != 0#u8) && (i17 != 0#u8)),
-         cpu_wakeup := b6,
+         int_serial := (i12 != 0#u8),
+         int_jp := b10,
+         cpu_wakeup := nj.wakeup,
          sck := serial_clock,
-         sout := b9
+         sout := b8
        },
       {
         high_ram := a,
@@ -646,22 +696,18 @@ def ceres_netlist.bus.NetBus.phase
         latched_addr := i5,
         latched_data := i7,
         latched_floating := b5,
-        p1 := i8,
-        jp_read := i9,
-        jp_history := i10,
-        jp_wakeup := b6,
-        sb := i12,
-        transfer := b10,
-        internal_clock := b8,
+        joy := nj,
+        sb := i9,
+        transfer := b9,
+        internal_clock := b7,
         half := o2,
-        count := i13,
-        ser_out := b9,
+        count := i10,
+        ser_out := b8,
         before :=
           {
             write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
-            write_p1 := (i.cpu_wr_sync && (i.addr = 65280#u16)),
             write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
-            div5 := (i11 != 0#u16),
+            div5 := (i8 != 0#u16),
             serial_clock,
             non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
             data := i.data,
@@ -736,11 +782,11 @@ def ceres_netlist.bus.NetBus.phase
          non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
          boot_sel := ((¬ b) && (i1 = 0#u16)),
          data_out,
-         int_serial := (i15 != 0#u8),
-         int_jp := ((i16 != 0#u8) && (i17 != 0#u8)),
-         cpu_wakeup := b6,
+         int_serial := (i12 != 0#u8),
+         int_jp := b10,
+         cpu_wakeup := nj.wakeup,
          sck := i.sck,
-         sout := b9
+         sout := b8
        },
       {
         high_ram := a,
@@ -748,22 +794,18 @@ def ceres_netlist.bus.NetBus.phase
         latched_addr := i5,
         latched_data := i7,
         latched_floating := b5,
-        p1 := i8,
-        jp_read := i9,
-        jp_history := i10,
-        jp_wakeup := b6,
-        sb := i12,
-        transfer := b10,
-        internal_clock := b8,
+        joy := nj,
+        sb := i9,
+        transfer := b9,
+        internal_clock := b7,
         half := o2,
-        count := i13,
-        ser_out := b9,
+        count := i10,
+        ser_out := b8,
         before :=
           {
             write_ff50 := (i.cpu_wr_sync && (i.addr = 65360#u16)),
-            write_p1 := (i.cpu_wr_sync && (i.addr = 65280#u16)),
             write_sc := (i.cpu_wr_sync && (i.addr = 65282#u16)),
-            div5 := (i11 != 0#u16),
+            div5 := (i8 != 0#u16),
             serial_clock,
             non_vram_mreq := (i.mreq && (¬ (i4 = 4#u16))),
             data := i.data,
@@ -1111,6 +1153,161 @@ def ceres_netlist.interrupts.NetIf.m_cycle
     ceres_netlist.interrupts.NetIf.m_cycle_loop
       { start := 0#usize, «end» := i } self1 access ack rises 0#u8
   ok ((read, mid), self2)
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::board_pins]:
+    Source: 'ceres-netlist/src/joypad.rs', lines 112:4-112:53
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::board_pins]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::board_pins"]
+def ceres_netlist.joypad.NetJoypad.board_pins
+  (self : ceres_netlist.joypad.NetJoypad) (buttons : Std.U8) :
+  Result Std.U8
+  := do
+  let i ← lift (self.p1 &&& 32#u8)
+  let pins ←
+    if i = 0#u8
+    then
+      do
+      let i1 ← buttons >>> 4#i32
+      let i2 ← lift (~~~ i1)
+      ok (15#u8 &&& i2)
+    else ok 15#u8
+  let i1 ← lift (self.p1 &&& 16#u8)
+  if i1 = 0#u8
+  then let i2 ← lift (~~~ buttons)
+       ok (pins &&& i2)
+  else ok pins
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]: loop body 0:
+    Source: 'ceres-netlist/src/joypad.rs', lines 134:8-151:9
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
+    Visibility: public -/
+@[rust_loop_body, rust_fun
+  "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle"]
+def ceres_netlist.joypad.NetJoypad.m_cycle_loop.body
+  (access : ceres_netlist.joypad.Access) (buttons : Std.U8)
+  (iter : core.ops.range.Range Std.Usize)
+  (self : ceres_netlist.joypad.NetJoypad) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    ceres_netlist.joypad.NetJoypad) ceres_netlist.joypad.NetJoypad)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done self)
+  | some i =>
+    let phase ← Array.index_usize ceres_netlist.interrupts.PHASES i
+    let ours ←
+      match phase with
+      | ceres_netlist.clocks.Phase.A => ok false
+      | ceres_netlist.clocks.Phase.B => ok false
+      | ceres_netlist.clocks.Phase.C => ok false
+      | ceres_netlist.clocks.Phase.D => ok false
+      | ceres_netlist.clocks.Phase.E => ok true
+      | ceres_netlist.clocks.Phase.F => ok true
+      | ceres_netlist.clocks.Phase.G => ok true
+      | ceres_netlist.clocks.Phase.H => ok true
+    let (phase1, write, data) ←
+      match access with
+      | ceres_netlist.joypad.Access.None => ok (phase, false, 0#u8)
+      | ceres_netlist.joypad.Access.ReadP1 => ok (phase, false, 0#u8)
+      | ceres_netlist.joypad.Access.WriteP1 val =>
+        do
+        let b ←
+          match phase with
+          | ceres_netlist.clocks.Phase.A => ok false
+          | ceres_netlist.clocks.Phase.B => ok false
+          | ceres_netlist.clocks.Phase.C => ok false
+          | ceres_netlist.clocks.Phase.D => ok false
+          | ceres_netlist.clocks.Phase.E => ok true
+          | ceres_netlist.clocks.Phase.F => ok true
+          | ceres_netlist.clocks.Phase.G => ok true
+          | ceres_netlist.clocks.Phase.H => ok false
+        ok (phase, b, val)
+    let b ←
+      match access with
+      | ceres_netlist.joypad.Access.None => ok false
+      | ceres_netlist.joypad.Access.ReadP1 => ok true
+      | ceres_netlist.joypad.Access.WriteP1 _ => ok false
+    let i1 ← ceres_netlist.joypad.NetJoypad.board_pins self buttons
+    let b1 ←
+      match phase1 with
+      | ceres_netlist.clocks.Phase.A => ok true
+      | ceres_netlist.clocks.Phase.B => ok false
+      | ceres_netlist.clocks.Phase.C => ok false
+      | ceres_netlist.clocks.Phase.D => ok false
+      | ceres_netlist.clocks.Phase.E => ok false
+      | ceres_netlist.clocks.Phase.F => ok false
+      | ceres_netlist.clocks.Phase.G => ok false
+      | ceres_netlist.clocks.Phase.H => ok false
+    let b2 ←
+      match phase1 with
+      | ceres_netlist.clocks.Phase.A => ok true
+      | ceres_netlist.clocks.Phase.B => ok false
+      | ceres_netlist.clocks.Phase.C => ok false
+      | ceres_netlist.clocks.Phase.D => ok false
+      | ceres_netlist.clocks.Phase.E => ok false
+      | ceres_netlist.clocks.Phase.F => ok false
+      | ceres_netlist.clocks.Phase.G => ok false
+      | ceres_netlist.clocks.Phase.H => ok false
+    let self1 ←
+      ceres_netlist.joypad.NetJoypad.phase self
+        {
+          reset2 := false,
+          write_p1 := write,
+          read_p1 := (ours && b),
+          data_before := data,
+          pins := i1,
+          starts_a := b1,
+          clk_1mhz := b2
+        }
+    ok (cont (iter1, self1))
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]: loop 0:
+    Source: 'ceres-netlist/src/joypad.rs', lines 134:8-151:9
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
+    Visibility: public -/
+@[rust_loop, rust_fun
+  "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle"]
+def ceres_netlist.joypad.NetJoypad.m_cycle_loop
+  (iter : core.ops.range.Range Std.Usize)
+  (self : ceres_netlist.joypad.NetJoypad)
+  (access : ceres_netlist.joypad.Access) (buttons : Std.U8) :
+  Result ceres_netlist.joypad.NetJoypad
+  := do
+  loop
+    (fun (iter1, self1) => ceres_netlist.joypad.NetJoypad.m_cycle_loop.body
+      access buttons iter1 self1)
+    (iter, self)
+
+/-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]:
+    Source: 'ceres-netlist/src/joypad.rs', lines 126:4-126:80
+    Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
+    Visibility: public -/
+@[rust_fun
+  "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle"]
+def ceres_netlist.joypad.NetJoypad.m_cycle
+  (self : ceres_netlist.joypad.NetJoypad)
+  (access : ceres_netlist.joypad.Access) (buttons : Std.U8) :
+  Result (((Option Std.U8) × Bool) × ceres_netlist.joypad.NetJoypad)
+  := do
+  let read ←
+    match access with
+    | ceres_netlist.joypad.Access.None => ok none
+    | ceres_netlist.joypad.Access.ReadP1 =>
+      do
+      let i ← ceres_netlist.joypad.NetJoypad.data_out self
+      ok (some i)
+    | ceres_netlist.joypad.Access.WriteP1 _ => ok none
+  let before ← ceres_netlist.joypad.NetJoypad.int_jp self
+  let s ← lift (Array.to_slice ceres_netlist.interrupts.PHASES)
+  let i := Slice.len s
+  let self1 ←
+    ceres_netlist.joypad.NetJoypad.m_cycle_loop
+      { start := 0#usize, «end» := i } self access buttons
+  let b ← ceres_netlist.joypad.NetJoypad.int_jp self1
+  ok ((read, b && (¬ before)), self1)
 
 /-- [ceres_netlist::lcd_control::LCDC_ON_B]
     Source: 'ceres-netlist/src/lcd_control.rs', lines 16:0-16:19
@@ -12245,6 +12442,169 @@ def interrupts.relation.step_agrees
     let b3 ← timing.relation.same_read net_read ceres_read
     let b4 ← interrupts.relation.related net1 ints1
     ok (((b3 && (net_mid = ceres_mid)) && (net_end = ceres_end)) && b4)
+
+/-- [ceres_core::joypad::P1_ACTIONS_B]
+    Source: 'ceres-core/src/joypad/mod.rs', lines 29:0-29:30 -/
+@[global_simps, irreducible] def joypad.P1_ACTIONS_B : Std.U8 := 32#u8
+
+/-- [ceres_core::joypad::P1_DIRECTIONS_B]
+    Source: 'ceres-core/src/joypad/mod.rs', lines 31:0-31:33 -/
+@[global_simps, irreducible] def joypad.P1_DIRECTIONS_B : Std.U8 := 16#u8
+
+/-- [ceres_core::joypad::P1_INPUTS]
+    Source: 'ceres-core/src/joypad/mod.rs', lines 34:0-34:27 -/
+@[global_simps, irreducible] def joypad.P1_INPUTS : Std.U8 := 15#u8
+
+/-- [ceres_core::joypad::interrupt_level]:
+    Source: 'ceres-core/src/joypad/mod.rs', lines 64:0-66:1 -/
+def joypad.interrupt_level (history : Std.U8) : Result Bool := do
+  let i ← lift (history &&& 1#u8)
+  let i1 ← lift (history &&& 8#u8)
+  ok ((i != 0#u8) && (i1 != 0#u8))
+
+/-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::pins]:
+    Source: 'ceres-core/src/joypad/mod.rs', lines 82:4-91:5 -/
+def joypad.Matrix.pins (self : joypad.Matrix) : Result Std.U8 := do
+  let pins ←
+    if self.actions_flag
+    then
+      do
+      let i ← self.button_mask >>> 4#i32
+      let i1 ← lift (~~~ i)
+      ok (joypad.P1_INPUTS &&& i1)
+    else ok joypad.P1_INPUTS
+  if self.directions_flag
+  then let i ← lift (~~~ self.button_mask)
+       ok (pins &&& i)
+  else ok pins
+
+/-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::read]:
+    Source: 'ceres-core/src/joypad/mod.rs', lines 95:4-99:5 -/
+def joypad.Matrix.read (self : joypad.Matrix) : Result Std.U8 := do
+  let i ← lift (core.convert.num.FromU8Bool.from (¬ self.actions_flag))
+  let i1 ← i <<< 5#i32
+  let i2 ← lift (192#u8 ||| i1)
+  let i3 ← lift (core.convert.num.FromU8Bool.from (¬ self.directions_flag))
+  let i4 ← i3 <<< 4#i32
+  let i5 ← lift (i2 ||| i4)
+  let i6 ← lift (self.latch &&& joypad.P1_INPUTS)
+  ok (i5 ||| i6)
+
+/-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::select]:
+    Source: 'ceres-core/src/joypad/mod.rs', lines 102:4-105:5 -/
+def joypad.Matrix.select
+  (self : joypad.Matrix) (val : Std.U8) : Result joypad.Matrix := do
+  let i ← lift (val &&& joypad.P1_ACTIONS_B)
+  let i1 ← lift (val &&& joypad.P1_DIRECTIONS_B)
+  ok { self with actions_flag := (i = 0#u8), directions_flag := (i1 = 0#u8) }
+
+/-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::tick]:
+    Source: 'ceres-core/src/joypad/mod.rs', lines 116:4-127:5 -/
+def joypad.Matrix.tick
+  (self : joypad.Matrix) : Result (Bool × joypad.Matrix) := do
+  let i ← self.phase + 1#u8
+  let i1 ← lift (i &&& 3#u8)
+  if self.phase != 2#u8
+  then ok (false, { self with phase := i1 })
+  else
+    let pins ← joypad.Matrix.pins { self with phase := i1 }
+    let i2 ← self.history <<< 1#i32
+    let i3 ←
+      lift (core.convert.num.FromU8Bool.from (pins != joypad.P1_INPUTS))
+    let i4 ← lift (i2 ||| i3)
+    let i5 ← lift (i4 &&& 15#u8)
+    let b ← joypad.interrupt_level i5
+    let b1 ← joypad.interrupt_level self.history
+    ok (b && (¬ b1), { self with history := i5, latch := pins, phase := i1 })
+
+/-- [ceres_core::joypad::relation::related]:
+    Source: 'ceres-core/src/joypad/relation.rs', lines 35:0-44:1 -/
+def joypad.relation.related
+  (net : ceres_netlist.joypad.NetJoypad) (matrix : joypad.Matrix) :
+  Result Bool
+  := do
+  let i ← lift (net.p1 &&& joypad.P1_ACTIONS_B)
+  let i1 ← lift (net.p1 &&& joypad.P1_DIRECTIONS_B)
+  ok ((((((((matrix.actions_flag = (i = 0#u8)) && (matrix.directions_flag = (i1
+    = 0#u8))) && (matrix.latch = net.read)) && (matrix.history = net.history))
+    && (net.read < 16#u8)) && (net.history < 16#u8)) && (¬ net.writing)) &&
+    (matrix.phase = 0#u8))
+
+/-- [ceres_core::joypad::relation::ceres_step]: loop body 0:
+    Source: 'ceres-core/src/joypad/relation.rs', lines 59:4-62:5 -/
+@[rust_loop_body]
+def joypad.relation.ceres_step_loop.body
+  (matrix : joypad.Matrix) (rises : Array Bool 4#usize) (t : Std.Usize) :
+  Result (ControlFlow (joypad.Matrix × (Array Bool 4#usize) × Std.Usize)
+    (joypad.Matrix × (Array Bool 4#usize)))
+  := do
+  if t < 4#usize
+  then
+    let (b, matrix1) ← joypad.Matrix.tick matrix
+    let a ← Array.update rises t b
+    let t1 ← t + 1#usize
+    ok (cont (matrix1, a, t1))
+  else ok (done (matrix, rises))
+
+/-- [ceres_core::joypad::relation::ceres_step]: loop 0:
+    Source: 'ceres-core/src/joypad/relation.rs', lines 59:4-62:5 -/
+@[rust_loop]
+def joypad.relation.ceres_step_loop
+  (matrix : joypad.Matrix) (rises : Array Bool 4#usize) (t : Std.Usize) :
+  Result (joypad.Matrix × (Array Bool 4#usize))
+  := do
+  loop
+    (fun (matrix1, rises1, t1) => joypad.relation.ceres_step_loop.body matrix1
+      rises1 t1)
+    (matrix, rises, t)
+
+/-- [ceres_core::joypad::relation::ceres_step]:
+    Source: 'ceres-core/src/joypad/relation.rs', lines 49:0-64:1 -/
+def joypad.relation.ceres_step
+  (matrix : joypad.Matrix) (access : ceres_netlist.joypad.Access) :
+  Result (((Option Std.U8) × (Array Bool 4#usize)) × joypad.Matrix)
+  := do
+  let read ←
+    match access with
+    | ceres_netlist.joypad.Access.None => ok none
+    | ceres_netlist.joypad.Access.ReadP1 =>
+      do
+      let i ← joypad.Matrix.read matrix
+      ok (some i)
+    | ceres_netlist.joypad.Access.WriteP1 _ => ok none
+  let matrix1 ←
+    match access with
+    | ceres_netlist.joypad.Access.None => ok matrix
+    | ceres_netlist.joypad.Access.ReadP1 => ok matrix
+    | ceres_netlist.joypad.Access.WriteP1 val =>
+      joypad.Matrix.select matrix val
+  let rises := Array.repeat 4#usize false
+  let (matrix2, rises1) ←
+    joypad.relation.ceres_step_loop matrix1 rises 0#usize
+  ok ((read, rises1), matrix2)
+
+/-- [ceres_core::joypad::relation::step_agrees]:
+    Source: 'ceres-core/src/joypad/relation.rs', lines 70:0-103:1 -/
+def joypad.relation.step_agrees
+  (net : ceres_netlist.joypad.NetJoypad) (matrix : joypad.Matrix)
+  (access : ceres_netlist.joypad.Access) (buttons : Std.U8) :
+  Result Bool
+  := do
+  let b ← joypad.relation.related net matrix
+  if (¬ b) || (matrix.button_mask != buttons)
+  then ok true
+  else
+    let ((net_read, net_rise), net1) ←
+      ceres_netlist.joypad.NetJoypad.m_cycle net access buttons
+    let ((ceres_read, ceres_rises), matrix1) ←
+      joypad.relation.ceres_step matrix access
+    let b1 ← timing.relation.same_read net_read ceres_read
+    let b2 ← Array.index_usize ceres_rises 0#usize
+    let b3 ← Array.index_usize ceres_rises 1#usize
+    let b4 ← Array.index_usize ceres_rises 2#usize
+    let b5 ← Array.index_usize ceres_rises 3#usize
+    let b6 ← joypad.relation.related net1 matrix1
+    ok (((((b1 && (¬ b2)) && (¬ b3)) && (b4 = net_rise)) && (¬ b5)) && b6)
 
 /-- [ceres_core::{impl core::cmp::PartialEq<ceres_core::Model> for ceres_core::Model}::eq]:
     Source: 'ceres-core/src/lib.rs', lines 507:31-507:40
@@ -23550,7 +23910,7 @@ def ppu.display.background.relation.length.pending
       ppu.display.background.relation.length.to_push pace.bg
 
 /-- [ceres_core::ppu::display::background::relation::objects_fit]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 489:0-491:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 491:0-493:1 -/
 def ppu.display.background.relation.objects_fit
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok ((l.pace.objs.count <= l.pace.objs.found) && (l.pace.objs.found <=
@@ -24374,7 +24734,7 @@ def ppu.display.fifo.Fifo.sound
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::shaped]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 478:0-486:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 480:0-488:1 -/
 def ppu.display.background.relation.shaped
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -25536,7 +25896,7 @@ def ppu.display.background.relation.start_agrees
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::step_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 428:0-463:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 428:0-465:1 -/
 def ppu.display.background.relation.step_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -25581,7 +25941,7 @@ def ppu.display.background.relation.step_agrees
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::related_runs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 468:0-470:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 470:0-472:1 -/
 def ppu.display.background.relation.related_runs
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
