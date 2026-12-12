@@ -62,6 +62,18 @@ evidence = "open"
 how = "joypad::relation::related asks for the count at 0 at the M-cycle's start. On a DMG in single speed every advance of the machine is made of the CPU's whole M-cycles (the interrupt dispatch's two-T-cycle tail is flushed with the next), and the frontends press and release between run_frame calls; not stated as a claim on the machine."
 rests_on = ["mapping-m-cycle-at-e"]
 
+[transcription-serial]
+title = "NetSerial is serial.vhd (SB, SC's transfer and internal clock, the half clock, the bit counter and the output flip-flop), phase by phase"
+evidence = "replayed"
+how = "netlist_replay over the traces with the serial port's fields (ceres-netlist/README.md): no difference, with 189 transfers on the internal clock. The traces have nothing at the other end of the link (SIN and SCK high), as the proofs have it; a write of SC while the half clock is high, which shifts SB with the old SC, is replayed where the ROMs make it."
+rests_on = ["readable-model-is-dmg-sim"]
+
+[serial-edges-from-the-timer]
+title = "The divider's bit the serial port counts (the netlist's bit 5 of the M-cycle count, ceres's bit 7 of the T-cycle one) falls in the same T-cycle's phases on both sides, at most once in each, and not in the phases of a write of SB or SC (a fall there is a write of DIV, the CPU's one access)"
+evidence = "open"
+how = "serial::relation::same_edges states it and the claim takes it as given. The timer's claim (timing::relation) relates the dividers, but its steps do not give their edges out yet: wiring the timer's step into the serial port's needs the edge as an output of both, by phase and by T-cycle, as the timer's interrupt is for IF."
+rests_on = ["mapping-timer-a-edge"]
+
 [transcription-dma]
 title = "NetDma is dma.vhd, phase by phase, clocked by dma_phi"
 evidence = "replayed"
@@ -385,6 +397,10 @@ evidence = "proved"
 
 [joypad-step-agrees]
 title = "joypad::relation::step_agrees holds for every argument: from a related pair of joypads (the select lines, the pins' latch, the history of the last four A edges), an M-cycle with any access to P1 and any buttons held gives the same read, the interrupt rising in the A edge's T-cycle or in none, and leaves them related"
+evidence = "proved"
+
+[serial-step-agrees]
+title = "serial::relation::step_agrees holds for every argument: from a related pair of serial ports (SB, SC, the master clock for the half clock, the bit counter), an M-cycle with any access to SB or SC and the divider's edges alike gives the same read and the interrupt requested in the same T-cycle, and leaves them related"
 evidence = "proved"
 
 [dma-step-agrees]

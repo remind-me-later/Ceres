@@ -15,6 +15,7 @@ use {
         bus::{Before, BusPins, NetBus},
         chip::{Driver, NetChip},
         joypad::NetJoypad,
+        serial::NetSerial,
     },
 };
 
@@ -55,17 +56,19 @@ fn any_net() -> NetBus {
         latched_data: kani::any(),
         latched_floating: kani::any(),
         joy: any_joy(),
-        sb: kani::any(),
-        transfer: kani::any(),
-        internal_clock: kani::any(),
-        half: kani::any(),
-        count: kani::any(),
-        ser_out: kani::any(),
+        serial: NetSerial {
+            sb: kani::any(),
+            transfer: kani::any(),
+            internal_clock: kani::any(),
+            half: kani::any(),
+            count: kani::any(),
+            ser_out: kani::any(),
+            writing_sc: kani::any(),
+            div5: kani::any(),
+            clock: kani::any(),
+        },
         before: Before {
             write_ff50: kani::any(),
-            write_sc: kani::any(),
-            div5: kani::any(),
-            serial_clock: kani::any(),
             non_vram_mreq: kani::any(),
             data: kani::any(),
             pins: any_pins(),
@@ -170,7 +173,7 @@ const fn driver(region: Region) -> Option<Driver> {
 fn netlist_drives_by_region() {
     let addr: u16 = kani::any();
     let mut bus = any_net();
-    kani::assume(!bus.before.write_ff50 & bus.before.pins.wr_n & (bus.count < 0x10));
+    kani::assume(!bus.before.write_ff50 & bus.before.pins.wr_n & (bus.serial.count < 0x10));
     let mapped = !bus.unmapped;
     let access = Access::Read(addr);
     let mreq = leaves(access, mapped);

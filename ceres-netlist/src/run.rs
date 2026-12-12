@@ -133,7 +133,7 @@ impl Run {
         // The other end of the link: SCK is the chip's while its internal
         // clock drives it, else the pull-up's; a byte comes in with the
         // most significant bit first, on SCK's rises.
-        let sck = if self.chip.bus.internal_clock {
+        let sck = if self.chip.bus.serial.internal_clock {
             events.bus.sck
         } else {
             pins.sck

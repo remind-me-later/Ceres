@@ -289,7 +289,7 @@ impl<A: AudioCallback> Gb<A> {
         match addr {
             P1 => self.joy.write_joy(val),
             SB => self.serial.write_sb(val),
-            SC => self.serial.write_sc(val, &mut self.ints, self.cgb_mode),
+            SC => self.serial.write_sc(val, self.cgb_mode),
             DIV => self.write_div(),
             TIMA => self.write_tima(val),
             TMA => self.write_tma(val),

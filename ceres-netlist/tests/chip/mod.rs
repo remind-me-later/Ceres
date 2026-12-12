@@ -121,7 +121,7 @@ pub fn replay_chip(name: &str, trace: &Path, lines: &[Line], report: &mut Report
         bus: bus::start(model_bus, second),
         apu: apu::start_from(model_apu, apu_inputs),
         cpu_wr: false,
-        int_serial: model_bus.net.count & 8 != 0,
+        int_serial: model_bus.net.serial.int_serial(),
         int_jp: model_bus.net.joy.history & 9 == 9,
     };
     chip.dma_phi = NetChip::dma_phi(chip.clocks.outputs(edge.inputs));
@@ -213,7 +213,7 @@ pub fn run_chip(
         // The trace has the pins' levels: SCK is the chip's own while its
         // internal clock drives it.
         let traced_by_board = ChipInputs {
-            sck: if chip.bus.internal_clock {
+            sck: if chip.bus.serial.internal_clock {
                 inputs.sck
             } else {
                 traced.sck

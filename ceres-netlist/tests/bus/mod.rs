@@ -6,7 +6,11 @@
 
 use {
     super::{Line, Report, bit, hex8},
-    ceres_netlist::bus::{BusInputs, BusOutputs, BusPins, NetBoard, NetBus},
+    ceres_netlist::{
+        bus::{BusInputs, BusOutputs, BusPins, NetBoard, NetBus},
+        joypad::NetJoypad,
+        serial::NetSerial,
+    },
     std::{fs, path::Path},
 };
 
@@ -57,12 +61,12 @@ pub fn parse(fields: &[&str], d: u8) -> Option<BusLine> {
     net.joy.read = hex8(jp_read)?;
     net.joy.history = hex8(joypad.get(..1)?)?;
     net.joy.wakeup = bit(joypad, 1)?;
-    net.sb = hex8(sb)?;
-    net.transfer = bit(serial, 0)?;
-    net.internal_clock = bit(serial, 1)?;
-    net.half = Some(bit(serial, 2)?);
-    net.ser_out = bit(serial, 3)?;
-    net.count = hex8(count)?;
+    net.serial.sb = hex8(sb)?;
+    net.serial.transfer = bit(serial, 0)?;
+    net.serial.internal_clock = bit(serial, 1)?;
+    net.serial.half = Some(bit(serial, 2)?);
+    net.serial.ser_out = bit(serial, 3)?;
+    net.serial.count = hex8(count)?;
     Some(BusLine {
         mreq: bit(bits, 0)?,
         read: bit(bits, 1)?,
@@ -130,15 +134,18 @@ fn differences(net: &NetBus, model: &NetBus) -> Vec<&'static str> {
         ("jp_read", net.joy.read != model.joy.read),
         ("jp_history", net.joy.history != model.joy.history),
         ("jp_wakeup", net.joy.wakeup != model.joy.wakeup),
-        ("sb", net.sb != model.sb),
-        ("transfer", net.transfer != model.transfer),
-        ("internal_clock", net.internal_clock != model.internal_clock),
+        ("sb", net.serial.sb != model.serial.sb),
+        ("transfer", net.serial.transfer != model.serial.transfer),
+        (
+            "internal_clock",
+            net.serial.internal_clock != model.serial.internal_clock,
+        ),
         (
             "half",
-            net.half.unwrap_or(false) != model.half.unwrap_or(false),
+            net.serial.half.unwrap_or(false) != model.serial.half.unwrap_or(false),
         ),
-        ("count", net.count != model.count),
-        ("ser_out", net.ser_out != model.ser_out),
+        ("count", net.serial.count != model.serial.count),
+        ("ser_out", net.serial.ser_out != model.serial.ser_out),
     ] {
         if differs {
             differ.push(name);
@@ -153,8 +160,19 @@ const fn resync(net: &mut NetBus, model: &NetBus) {
     *net = NetBus {
         high_ram: net.high_ram,
         before: net.before,
-        // The trace shows an unknown half clock as 0.
-        half: net.half,
+        // The trace shows an unknown half clock as 0; the edges' memory is
+        // the replay's.
+        serial: NetSerial {
+            half: net.serial.half,
+            writing_sc: net.serial.writing_sc,
+            div5: net.serial.div5,
+            clock: net.serial.clock,
+            ..model.serial
+        },
+        joy: NetJoypad {
+            writing: net.joy.writing,
+            ..model.joy
+        },
         ..*model
     };
 }
@@ -231,7 +249,10 @@ pub fn board(trace: &Path, report: &mut Report) -> Option<(NetBoard, Vec<u8>)> {
 /// half clock unknown.
 pub const fn start(first: &BusLine, line: &Line) -> NetBus {
     let mut net = NetBus {
-        half: None,
+        serial: NetSerial {
+            half: None,
+            ..first.net.serial
+        },
         ..first.net
     };
     net.before.pins = first.pins;

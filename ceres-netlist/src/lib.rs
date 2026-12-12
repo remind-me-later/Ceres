@@ -78,6 +78,7 @@ pub mod oam_scan;
 pub mod render;
 pub mod render_edge;
 pub mod run;
+pub mod serial;
 pub mod sm83;
 pub mod timer;
 

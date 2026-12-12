@@ -338,7 +338,7 @@ pub(crate) const fn related(net: &NetBus, ceres: &CeresBus) -> bool {
         & (net.unmapped != ceres.mapped)
         & !b.write_ff50
         & pins.wr_n
-        & (net.count < 0x10)
+        & (net.serial.count < 0x10)
 }
 
 /// From every related pair, an M-cycle with any access leaves the pair

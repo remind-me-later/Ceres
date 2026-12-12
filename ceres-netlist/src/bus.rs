@@ -12,7 +12,10 @@
 //! drives) is the chip's boundary with the core. The joypad is a block of
 //! its own (`joypad`).
 
-use crate::joypad::{JoyInputs, NetJoypad};
+use crate::{
+    joypad::{JoyInputs, NetJoypad},
+    serial::{NetSerial, SerialInputs},
+};
 
 /// The board's RAM chips at power-on: the arbitrary bytes of a 32-bit
 /// xorshift with `seed` (`arbitrary` in `hdl/board/gameboy.vhd`; work RAM
@@ -300,17 +303,10 @@ pub struct NetBus {
     /// The joypad: P1's flip-flops, the read latch, the debounce history,
     /// the wake-up latch.
     pub joy: NetJoypad,
-    /// The serial port: SB, SC's transfer and internal clock, the half
-    /// clock, the bit counter, the output flip-flop.
-    pub sb: u8,
-    pub transfer: bool,
-    pub internal_clock: bool,
-    /// The half clock: unknown at power-on, until a write of SC clears it.
-    pub half: Option<bool>,
-    pub count: u8,
-    pub ser_out: bool,
-    /// The last phase's write strobes, divider bit 5, serial clock and data
-    /// bus, for their edges.
+    /// The serial port: SB, SC's flip-flops, the half clock, the bit
+    /// counter, the output flip-flop.
+    pub serial: NetSerial,
+    /// The last phase's write strobe, and data bus, for their edges.
     pub before: Before,
 }
 
@@ -319,9 +315,6 @@ pub struct NetBus {
 #[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct Before {
     pub write_ff50: bool,
-    pub write_sc: bool,
-    pub div5: bool,
-    pub serial_clock: bool,
     pub non_vram_mreq: bool,
     pub data: u8,
     pub pins: BusPins,
@@ -357,17 +350,9 @@ impl NetBus {
             latched_data: 0,
             latched_floating: true,
             joy: NetJoypad::POWER_ON,
-            sb: 0,
-            transfer: false,
-            internal_clock: false,
-            half: None,
-            count: 0,
-            ser_out: false,
+            serial: NetSerial::POWER_ON,
             before: Before {
                 write_ff50: false,
-                write_sc: false,
-                div5: false,
-                serial_clock: true,
                 non_vram_mreq: false,
                 data: 0xFF,
                 pins: BusPins {
@@ -495,69 +480,18 @@ impl NetBus {
         });
 
         // The serial port.
-        // @hw die: the serial port's SB, SC, its clock and counter
         let write_sb = cpu_wr & (addr == 0xFF01);
         let write_sc = cpu_wr & (addr == 0xFF02);
-        if i.reset2 {
-            self.internal_clock = false;
-            self.transfer = false;
-        } else {
-            if b.write_sc & !write_sc {
-                self.transfer = b.data & 0x80 != 0;
-            }
-            if b.write_sc & !write_sc {
-                self.internal_clock = b.data & 1 != 0;
-            }
-        }
-        let div5 = i.div & 0x20 != 0;
-        if write_sc {
-            self.half = Some(false);
-        } else if b.div5 & !div5 {
-            self.half = match self.half {
-                Some(half) => Some(!half),
-                None => None,
-            };
-        } else {
-            // The flip-flop holds.
-        }
-        let serial_clock = if !self.transfer {
-            true
-        } else if self.internal_clock {
-            // An unknown half clock: as the model's 'U', no edge.
-            match self.half {
-                Some(half) => !half,
-                None => true,
-            }
-        } else {
-            i.sck
-        };
-        if i.reset2 {
-            self.sb = 0;
-        } else if write_sb {
-            self.sb = i.data;
-        } else if serial_clock & !b.serial_clock {
-            self.sb = self.sb << 1 | u8::from(i.sin);
-        } else {
-            // The shift register holds.
-        }
-        if i.reset2 {
-            self.ser_out = false;
-        } else if !serial_clock & b.serial_clock {
-            self.ser_out = self.sb & 0x80 != 0;
-        } else {
-            // The flip-flop holds.
-        }
-        if write_sc | i.reset2 {
-            self.count = 0;
-        } else if serial_clock & !b.serial_clock {
-            self.count = (self.count + 1) & 0x0F;
-        } else {
-            // The counter holds.
-        }
-        // The eighth bit's interrupt clears the transfer at once.
-        if self.count & 8 != 0 {
-            self.transfer = false;
-        }
+        self.serial.phase(SerialInputs {
+            reset2: i.reset2,
+            write_sb,
+            write_sc,
+            data: i.data,
+            data_before: b.data,
+            div5: i.div & 0x20 != 0,
+            sin: i.sin,
+            sck: i.sck,
+        });
 
         // What the bus side drives on the chip's data bus.
         let data_out = if !i.exec_phase {
@@ -583,8 +517,8 @@ impl NetBus {
             match addr {
                 0xFF50 => Some(0xFE | u8::from(self.unmapped)),
                 0xFF00 => Some(self.joy.data_out()),
-                0xFF01 => Some(self.sb),
-                0xFF02 => Some(u8::from(self.transfer) << 7 | 0x7E | u8::from(self.internal_clock)),
+                0xFF01 => Some(self.serial.sb),
+                0xFF02 => Some(self.serial.sc_out()),
                 _ if hram_selected => Some(self.high_ram[hram_index]),
                 _ => None,
             }
@@ -594,9 +528,6 @@ impl NetBus {
 
         self.before = Before {
             write_ff50,
-            write_sc,
-            div5,
-            serial_clock,
             non_vram_mreq,
             data: i.data,
             pins,
@@ -607,15 +538,11 @@ impl NetBus {
             non_vram_mreq,
             boot_sel,
             data_out,
-            int_serial: self.count & 8 != 0,
+            int_serial: self.serial.int_serial(),
             int_jp: self.joy.int_jp(),
             cpu_wakeup: self.joy.wakeup,
-            sck: if self.internal_clock {
-                serial_clock
-            } else {
-                i.sck
-            },
-            sout: self.ser_out,
+            sck: self.serial.sck_out(i.sck),
+            sout: self.serial.ser_out,
         }
     }
 }
