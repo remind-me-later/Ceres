@@ -158,7 +158,7 @@ impl Recorder {
         } else {
             self.line(now - 1)
         };
-        lines & !self.acked
+        lines
     }
 
     /// `access` in M-cycle `m`.
@@ -345,7 +345,7 @@ pub(super) fn core_follows_from(
         };
         same &= net.acks == byte_at(&memory.acks, m);
         acked |= net.acks;
-        net.int_before = memory.line(m) & !acked;
+        net.int_before = memory.line(m);
         m += 1;
     }
     same
@@ -625,7 +625,6 @@ pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     let second = core_follows_from(&mut net, &memory, 2, 3);
     let third = core_follows_from(&mut net, &memory, 3, 4);
     let fourth = core_follows_from(&mut net, &memory, 4, 5);
-    memory.lines[ENTRY - 1] &= !memory.acked;
     let last = core_follows_from(&mut net, &memory, 5, ENTRY);
     let line = memory.line(ENTRY - 1);
     let vector = match begun {

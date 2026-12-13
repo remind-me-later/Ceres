@@ -85,9 +85,10 @@ about to wake. The claims of the last three (`entry_agrees`, `halted_agrees`,
 `wake_agrees`) start and end on the conditions the instructions' does
 (`enters`, `halts`, `wakes`), so that they follow one another (`left_rel`).
 
-What it leaves out (`KCpu`): an interrupt acknowledged whose request is up
-again as the entry's last M-cycle ends; a halted M-cycle whose requests from
-E to H are not all there as it ends; STOP.
+What it leaves out (`KCpu`): a halted M-cycle whose requests from E to H are
+not all there as it ends; STOP. A request raised again as an interrupt is
+acknowledged is not left out: the core takes the lines as they are, as ceres's
+IF does, and `entry_agrees` has no mask for it.
 
 ## The plug into the top theorem
 
@@ -123,10 +124,8 @@ step `k`.
    (`core_follows`); `cpu_steps` has to give them out beside the access.
 5. IF's address. The claims no longer stop where an access reaches it
    (below).
-6. A source that rises again in the M-cycle of its acknowledge. `netCpu` drops
-   the acknowledged bit from the lines, which would hide the new request.
-   `KCpu` has the case of the entry's last M-cycle only; the plug has to have
-   the acknowledge's own.
+6. A source that rises again in the M-cycle of its acknowledge. `netCpu` takes
+   the lines as they are, so the new request stays up, as it does in IF.
 
 ### What the trial found
 

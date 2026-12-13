@@ -433,8 +433,11 @@ driver's buttons in the access is the next step if wanted.
   bus from there on: the blocks run on without it.
 - STOP: still a known difference (it stops the oscillator and wakes through
   the joypad; the clock block's and the joypad's as much as the CPU's).
-- A request raised again during interrupt entry, and a halted CPU that does
-  not stay (`KCpu`).
+- A request raised again during interrupt entry: done. The three masks of
+  the acknowledged bit (the claim's, the core's `int_before`, `flags`) were
+  ceres's and Lean's own; Kani proves `entry_agrees` without them, and
+  `netCpu` takes the lines as they are. `KCpu .entry` is `False`.
+- A halted CPU that does not stay (`KCpu`): open.
 - `next-access-from-reads`: `reads_ahead_free` covers instructions; entry
   and halt need the same, then it is proved and no longer assumed.
 

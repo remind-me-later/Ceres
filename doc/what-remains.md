@@ -164,7 +164,6 @@ Each `K` is a place the theorem says nothing. Some are real differences
 - **The CPU** (`KCpu`):
   - STOP, the one opcode outside the claims (the illegal ones lock both
     CPUs: `lock_begins_agrees`, `locked_agrees`);
-  - a request raised again during the interrupt's entry;
   - a halted CPU that does not stay.
 
   Beyond `KCpu`, the theorem takes the core as never stopped

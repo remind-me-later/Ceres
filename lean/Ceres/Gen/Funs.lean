@@ -42417,17 +42417,13 @@ def sm83.claim.Recorder.flags
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   let now ← self.time >>> 2#i32
   let i ← lift (self.time &&& 3#usize)
-  let lines ←
-    if i != 0#usize
-    then sm83.claim.Recorder.mid self now
-    else
-      if now = 0#usize
-      then sm83.claim.Recorder.line_before self
-      else do
-           let i1 ← now - 1#usize
-           sm83.claim.Recorder.line self i1
-  let i1 ← lift (~~~ self.acked)
-  ok (lines &&& i1)
+  if i != 0#usize
+  then sm83.claim.Recorder.mid self now
+  else
+    if now = 0#usize
+    then sm83.claim.Recorder.line_before self
+    else let i1 ← now - 1#usize
+         sm83.claim.Recorder.line self i1
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::record]:
     Source: 'ceres-core/src/sm83/claim.rs', lines 165:4-174:5 -/
@@ -43096,10 +43092,8 @@ def sm83.claim.core_follows_from_loop.body
     let i3 ← sm83.claim.byte_at memory.acks m
     let acked1 ← lift (acked ||| net1.acks)
     let i4 ← sm83.claim.Recorder.line memory m
-    let i5 ← lift (~~~ acked1)
-    let i6 ← lift (i4 &&& i5)
     let m1 ← m + 1#usize
-    ok (cont ({ net1 with int_before := i6 }, acked1, (same && b) && (
+    ok (cont ({ net1 with int_before := i4 }, acked1, (same && b) && (
       net1.acks = i3), m1))
   else ok (done (same, net))
 
@@ -45350,7 +45344,7 @@ def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
                   else ok (1#usize, 1#usize)
 
 /-- [ceres_core::sm83::claim::legal]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 767:0-772:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 766:0-771:1 -/
 def sm83.claim.legal (op : Std.U8) : Result Bool := do
   let b ←
     match op with
@@ -45562,7 +45556,7 @@ def sm83.claim.ceres_enters
 @[global_simps, irreducible] def sm83.claim.ENTRY : Std.Usize := 6#usize
 
 /-- [ceres_core::sm83::claim::entry_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 609:0-638:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 609:0-637:1 -/
 def sm83.claim.entry_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45603,18 +45597,21 @@ def sm83.claim.entry_agrees
               with
               bytes := memory.bytes, lines := memory.lines, mids := memory.mids
           } 4#usize 5#usize
-      let i1 ← lift (~~~ memory1.acked)
-      let i2 ← sm83.claim.ENTRY - 1#usize
-      let i3 ← Array.index_usize memory.lines i2
-      let i4 ← lift (i3 &&& i1)
-      let lines ← Array.update memory.lines i2 i4
       let (last, net5) ←
         sm83.claim.core_follows_from net4
-          { memory1 with bytes := memory.bytes, lines, mids := memory.mids }
-          5#usize sm83.claim.ENTRY
+          {
+            memory1
+              with
+              bytes := memory.bytes, lines := memory.lines, mids := memory.mids
+          } 5#usize sm83.claim.ENTRY
+      let i1 ← sm83.claim.ENTRY - 1#usize
       let line ←
         sm83.claim.Recorder.line
-          { memory1 with bytes := memory.bytes, lines, mids := memory.mids } i2
+          {
+            memory1
+              with
+              bytes := memory.bytes, lines := memory.lines, mids := memory.mids
+          } i1
       let vector ←
         match begun with
         | sm83.Begin.Halted => ok false
@@ -45628,7 +45625,7 @@ def sm83.claim.entry_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::ceres_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 642:0-650:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 641:0-649:1 -/
 def sm83.claim.ceres_halted
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result ((Bool × Bool) × sm83.Sm83 × sm83.claim.Recorder)
@@ -45647,7 +45644,7 @@ def sm83.claim.ceres_halted
     | sm83.Begin.Fetched _ => ok ((false, false), cpu2, memory2)
 
 /-- [ceres_core::sm83::claim::stays]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 654:0-656:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 653:0-655:1 -/
 def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   let i ← sm83.claim.Recorder.mid memory 0#usize
   let i1 ← sm83.claim.Recorder.line memory 0#usize
@@ -45656,7 +45653,7 @@ def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   ok (i3 = 0#u8)
 
 /-- [ceres_core::sm83::claim::halted_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 661:0-681:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 660:0-680:1 -/
 def sm83.claim.halted_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45698,7 +45695,7 @@ def sm83.claim.halted_agrees
       = 0#u8)) && halted) && same) && after)
 
 /-- [ceres_core::sm83::claim::ceres_wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 685:0-691:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 684:0-690:1 -/
 def sm83.claim.ceres_wakes
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -45719,7 +45716,7 @@ def sm83.claim.ceres_wakes
   else ok (begun, cpu1, memory1)
 
 /-- [ceres_core::sm83::claim::wake_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 696:0-713:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 695:0-712:1 -/
 def sm83.claim.wake_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45801,7 +45798,7 @@ def sm83.relation.core_locked
     core.sampled.nmi))
 
 /-- [ceres_core::sm83::claim::locks]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 717:0-719:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 716:0-718:1 -/
 def sm83.claim.locks
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -45812,7 +45809,7 @@ def sm83.claim.locks
   ok (((b && b1) && (ie = 0#u8)) && b2)
 
 /-- [ceres_core::sm83::claim::lock_begins_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 725:0-743:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 724:0-742:1 -/
 def sm83.claim.lock_begins_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) :
@@ -45857,7 +45854,7 @@ def sm83.claim.lock_begins_agrees
       = 0#u8)) && b3) && same) && b4)
 
 /-- [ceres_core::sm83::claim::locked_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 749:0-764:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 748:0-763:1 -/
 def sm83.claim.locked_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45895,7 +45892,7 @@ def sm83.claim.locked_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::twin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 775:0-794:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 774:0-793:1 -/
 def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok
     {
@@ -45908,7 +45905,7 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
     }
 
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 801:0-824:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 800:0-823:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
   (byte : Std.U8) (line : Std.U8) (mid : Std.U8) (m : Std.Usize) :
