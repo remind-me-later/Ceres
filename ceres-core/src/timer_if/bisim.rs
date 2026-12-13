@@ -87,6 +87,7 @@ fn netlist_timer_and_if() {
         ack,
         rises,
         [false; 4],
+        [false; 4],
     );
 
     assert!(
@@ -127,6 +128,7 @@ fn ceres_timer_and_if_in_sequence() {
         timer_proof::any_access(),
         kani::any(),
         if_proof::any_access(),
+        kani::any(),
         kani::any(),
         kani::any(),
         kani::any()

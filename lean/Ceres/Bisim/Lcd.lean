@@ -69,7 +69,7 @@ theorem lcd_steps (kani : KaniLcd) :
     Steps netLcd ceresLcd SameIn LcdOut LcdK
       (fun n c => ppu.display.timing.relation.related n c = ok true) := by
   intro n c h i j hij
-  obtain ⟨-, -, -, -, hl, -, -, hm⟩ := hij
+  obtain ⟨-, -, -, -, hl, -, -, hm, -⟩ := hij
   have k := kani n c i.lcd i.mode3End
   unfold ppu.display.timing.relation.step_agrees at k
   obtain ⟨b, hb, k⟩ := bind_eq_ok k

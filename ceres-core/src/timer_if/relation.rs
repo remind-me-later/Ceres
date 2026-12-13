@@ -21,7 +21,7 @@
 use crate::{
     interrupts::{
         INT_MASK, Interrupts,
-        relation::{ceres_boundary, ceres_step, ceres_t_cycle, requests, same_ints, with_stat},
+        relation::{ceres_boundary, ceres_step, ceres_t_cycle, requests, same_ints, with_serial, with_stat},
     },
     timing::{
         Clock,
@@ -90,7 +90,7 @@ impl TimerHost for JointHost {
 /// Ceres's M-cycle of the timer and IF: the accesses at the boundary, then
 /// four T-cycles, in each of which the timer runs (and may request its
 /// interrupt in IF) and then IF takes the other requests (the STAT line's,
-/// which the line timing's M-cycle gives by T-cycle, among them), the write
+/// which the line timing's M-cycle gives by T-cycle, and the serial port's, among them), the write
 /// and the acknowledge. The timer's read, IF's read, IF as the second
 /// T-cycle ends (H's end), and IF as the M-cycle ends.
 pub(crate) fn ceres_m_cycle_joint(
@@ -101,10 +101,11 @@ pub(crate) fn ceres_m_cycle_joint(
     ack: u8,
     rises: [u8; 8],
     stat: [bool; 4],
+    serial: [bool; 4],
 ) -> (Option<u8>, Option<u8>, u8, u8) {
     let timer_read = ceres_access(clock, host, timer_access);
     let if_read = ceres_boundary(&host.ints, if_access);
-    let other = with_stat(requests(rises), stat);
+    let other = with_serial(with_stat(requests(rises), stat), serial);
     let mut mid = 0;
     let mut t = 0;
     while t < 4 {
@@ -138,6 +139,7 @@ pub(crate) fn in_sequence(
     ack: u8,
     rises: [u8; 8],
     stat: [bool; 4],
+    serial: [bool; 4],
 ) -> bool {
     if !related(&net, &clock) | !same_clock(&clock, &clock_joint) | !same_ints(&ints, &ints_joint) {
         return true;
@@ -146,7 +148,7 @@ pub(crate) fn in_sequence(
     let mut host = CheckHost::new(serial_div_mask);
     let (timer_read, timer_irq, twice, _) = ceres_m_cycle(&mut clock, &mut host, timer_access);
     let mut ints = ints;
-    let (if_read, mid, end) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat);
+    let (if_read, mid, end) = ceres_step(&mut ints, if_access, ack, rises, timer_irq, stat, serial);
 
     let mut clock_joint = clock_joint;
     let mut joint = JointHost::new(serial_div_mask, ints_joint);
@@ -158,6 +160,7 @@ pub(crate) fn in_sequence(
         ack,
         rises,
         stat,
+        serial,
     );
     twice
         | (same_read(timer_read, joint_timer_read)

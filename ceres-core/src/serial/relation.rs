@@ -131,19 +131,12 @@ pub(crate) const fn ceres_step(
 /// The interrupt's rises alike, by phase on the netlist and by T-cycle on
 /// ceres.
 pub(crate) const fn same_rises(net: [bool; 8], ceres: [bool; 4]) -> bool {
-    let mut any = [false; 4];
-    let mut i = 0;
-    while i < 8 {
-        any[serial_t_cycle(i)] |= net[i];
-        i += 1;
-    }
-    let mut same = true;
-    let mut t = 0;
-    while t < 4 {
-        same &= any[t] == ceres[t];
-        t += 1;
-    }
-    same
+    // `serial_t_cycle`: E to G are the first T-cycle, H the second, B the
+    // third, and A, C and D the last.
+    ((net[0] | net[1] | net[2]) == ceres[0])
+        & (net[3] == ceres[1])
+        & (net[5] == ceres[2])
+        & ((net[4] | net[6] | net[7]) == ceres[3])
 }
 
 /// What the claim covers: a related pair, the divider's edges alike on both

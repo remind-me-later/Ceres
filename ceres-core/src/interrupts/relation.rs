@@ -10,8 +10,10 @@
 //! the A edge, ceres's in the T-cycle in which its timer requests it, the
 //! third (`timing::relation::same_interrupt`). So is the STAT line's: the
 //! netlist's rises by phase, ceres's by T-cycle (`same_stat`), as the line
-//! timing's step gives them (`ppu::display::timing::relation`). So Lean can
-//! wire the timer's step and the line timing's into this one.
+//! timing's step gives them (`ppu::display::timing::relation`). So is the
+//! serial port's, from its own step (`serial::relation::same_rises`). So Lean
+//! can wire the timer's step, the line timing's and the serial port's into
+//! this one.
 //!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
@@ -28,6 +30,7 @@
 )]
 
 use super::{INT_LCD_B, INT_MASK, INT_SERIAL_B, Interrupts};
+use crate::serial::relation::same_rises;
 use crate::timing::relation::{same_interrupt, same_read};
 use ceres_netlist::interrupts::{A, Access, NetIf, PHASES, TIMER, t_cycle};
 
@@ -65,21 +68,26 @@ pub(crate) const fn with_stat(requests: [u8; 4], stat: [bool; 4]) -> [u8; 4] {
     requests
 }
 
+/// Ceres's requests by T-cycle with the serial port's rises added.
+pub(crate) const fn with_serial(requests: [u8; 4], serial: [bool; 4]) -> [u8; 4] {
+    let mut requests = requests;
+    let mut t = 0;
+    while t < 4 {
+        if serial[t] {
+            requests[t] |= INT_SERIAL_B;
+        }
+        t += 1;
+    }
+    requests
+}
+
 /// The requests, by ceres's T-cycle, that the netlist's rises by phase
-/// stand for. The serial port's, from the divider's bit that falls at the A
-/// edge, is ceres's last T-cycle, where its divider's bit falls
-/// (`serial::relation::serial_t_cycle`).
+/// stand for.
 pub(crate) const fn requests(rises: [u8; 8]) -> [u8; 4] {
     let mut requests = [0; 4];
     let mut i = 0;
     while i < 8 {
-        let t = t_cycle(PHASES[i]);
-        if i == A {
-            requests[3] |= rises[i] & INT_SERIAL_B;
-            requests[t] |= rises[i] & INT_MASK & !INT_SERIAL_B;
-        } else {
-            requests[t] |= rises[i] & INT_MASK;
-        }
+        requests[t_cycle(PHASES[i])] |= rises[i] & INT_MASK;
         i += 1;
     }
     requests
@@ -126,6 +134,7 @@ pub(crate) fn net_step(
     rises: [u8; 8],
     timer: bool,
     stat: [bool; 8],
+    serial: [bool; 8],
 ) -> (Option<u8>, u8, u8) {
     let mut rises = rises;
     if timer {
@@ -135,6 +144,9 @@ pub(crate) fn net_step(
     while i < 8 {
         if stat[i] {
             rises[i] |= INT_LCD_B;
+        }
+        if serial[i] {
+            rises[i] |= INT_SERIAL_B;
         }
         i += 1;
     }
@@ -152,8 +164,9 @@ pub(crate) fn ceres_step(
     rises: [u8; 8],
     timer: Option<u8>,
     stat: [bool; 4],
+    serial: [bool; 4],
 ) -> (Option<u8>, u8, u8) {
-    let mut requests = with_stat(requests(rises), stat);
+    let mut requests = with_serial(with_stat(requests(rises), stat), serial);
     if let Some(t) = timer {
         requests[usize::from(t & 3)] |= TIMER;
     }
@@ -172,8 +185,8 @@ pub(crate) fn ceres_step(
 
 /// The step: from a related pair, an M-cycle with any access, any
 /// acknowledge, any rises of
-/// the sources, and the timer's interrupt and the STAT line's rises alike
-/// on both sides gives the same read, the same flags as H ends and as it
+/// the sources, and the timer's interrupt, the STAT line's rises and the
+/// serial port's alike on both sides gives the same read, the same flags as H ends and as it
 /// ends, and a related pair. True for every argument (Kani's
 /// `netlist_if_bisimulation`).
 #[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
@@ -187,16 +200,27 @@ pub(crate) fn step_agrees(
     ceres_timer: Option<u8>,
     net_stat: [bool; 8],
     ceres_stat: [bool; 4],
+    net_serial: [bool; 8],
+    ceres_serial: [bool; 4],
 ) -> bool {
     if !related(net, &ints)
         | !same_interrupt(net_timer, ceres_timer)
         | !same_stat(net_stat, ceres_stat)
+        | !same_rises(net_serial, ceres_serial)
     {
         return true;
     }
-    let (net_read, net_mid, net_end) = net_step(&mut net, access, ack, rises, net_timer, net_stat);
-    let (ceres_read, ceres_mid, ceres_end) =
-        ceres_step(&mut ints, access, ack, rises, ceres_timer, ceres_stat);
+    let (net_read, net_mid, net_end) =
+        net_step(&mut net, access, ack, rises, net_timer, net_stat, net_serial);
+    let (ceres_read, ceres_mid, ceres_end) = ceres_step(
+        &mut ints,
+        access,
+        ack,
+        rises,
+        ceres_timer,
+        ceres_stat,
+        ceres_serial,
+    );
     #[cfg(kani)]
     {
         kani::cover!(
@@ -214,6 +238,14 @@ pub(crate) fn step_agrees(
         kani::cover!(
             net_stat[5] && ceres_stat[3] && !ceres_stat[2],
             "the STAT line rises in another of the last two T-cycles"
+        );
+        kani::cover!(
+            net_serial[4] && ceres_serial[3],
+            "the serial port's interrupt rises at the A edge, in ceres's last T-cycle"
+        );
+        kani::cover!(
+            ack == INT_SERIAL_B && net.flags & INT_SERIAL_B != 0,
+            "the serial port's interrupt rises again as the entry takes it"
         );
     }
     same_read(net_read, ceres_read)

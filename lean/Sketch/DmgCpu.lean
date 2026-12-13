@@ -341,18 +341,17 @@ def aheadOf (o : CpuOut) : Ahead :=
 noncomputable def decodeN (o : CpuOut) : NetIn :=
   { timer := timerOf o.1, ifAccess := ifOf o.1, ack := o.2, dma := dmaOf o.1,
     rises := Array.repeat 8#usize 0#u8, lcd := lcdOf o.1, stat := Array.repeat 8#usize false,
-    mode3End := none }
+    serial := Array.repeat 8#usize false, mode3End := none }
 
 /-- Ceres's, with the serial port's DIV mask `mask`. -/
 noncomputable def decodeC (mask : U16) (o : CpuOut) : CeresIn :=
   { timer := timerOf o.1, mask := mask, ifAccess := ifOf o.1, ack := o.2, dma := dmaOf o.1,
     rises := Array.repeat 8#usize 0#u8, lcd := lcdOf o.1, stat := Array.repeat 4#usize false,
-    mode3End := none }
+    serial := Array.repeat 4#usize false, mode3End := none }
 
 theorem decode_alike (mask : U16) (i j : CpuOut) (h : i = j) :
     RAccReal (decodeN i) (decodeC mask j) ∧ sideOf i = sideOf j := by
   subst h
-  refine ⟨⟨rfl, rfl, rfl, rfl, rfl, ?_, rfl⟩, rfl⟩
   have r8 : ∀ k : Usize, k.val < 8 → Array.index_usize (Array.repeat 8#usize false) k = ok false :=
     fun k hk => by
       unfold Array.index_usize
@@ -367,8 +366,11 @@ theorem decode_alike (mask : U16) (i j : CpuOut) (h : i = j) :
       generalize (k : Nat) = m at hk ⊢
       match m, hk with
       | 0, _ | 1, _ | 2, _ | 3, _ => rfl
-  unfold interrupts.relation.same_stat
-  simp [decodeN, decodeC, r8, r4]
+  refine ⟨⟨rfl, rfl, rfl, rfl, rfl, ?_, rfl, ?_⟩, rfl⟩
+  · unfold interrupts.relation.same_stat
+    simp [decodeN, decodeC, r8, r4]
+  · unfold serial.relation.same_rises
+    simp [decodeN, decodeC, r8, r4]
 
 section
 

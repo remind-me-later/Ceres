@@ -1,14 +1,14 @@
 # The bus side also drives IF's address, against the IF latch.
 # harness: netlist_drives_by_region
 diff --git a/ceres-netlist/src/bus.rs b/ceres-netlist/src/bus.rs
-index ec6583c2..ec14d658 100644
+index 328cab79..a6c71b8d 100644
 --- a/ceres-netlist/src/bus.rs
 +++ b/ceres-netlist/src/bus.rs
-@@ -602,6 +602,7 @@ impl NetBus {
+@@ -516,6 +516,7 @@ impl NetBus {
          } else if cpu_rd {
              match addr {
                  0xFF50 => Some(0xFE | u8::from(self.unmapped)),
 +                0xFF0F => Some(0xE0),
-                 0xFF00 => Some(0xC0 | self.p1 & 0x30 | self.jp_read),
-                 0xFF01 => Some(self.sb),
-                 0xFF02 => Some(u8::from(self.transfer) << 7 | 0x7E | u8::from(self.internal_clock)),
+                 0xFF00 => Some(self.joy.data_out()),
+                 0xFF01 => Some(self.serial.sb),
+                 0xFF02 => Some(self.serial.sc_out()),

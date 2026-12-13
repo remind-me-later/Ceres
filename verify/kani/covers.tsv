@@ -1,11 +1,13 @@
 # Kani's covers, written by verify/kani/kani.sh: the harness, the hash of its
 # program (as results.tsv has it), the cover's function and description, and
 # its status in the harness (see kani.sh).
-interrupts::bisim::if_reads_before_the_last_dot	808bc04889b11f56	interrupts::bisim::if_reads_before_the_last_dot	an acknowledge beside a rise at the last edge	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	69cf0267d7934b5e	interrupts::relation::step_agrees	a rise in H survives the write	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	69cf0267d7934b5e	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	69cf0267d7934b5e	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
-interrupts::bisim::netlist_if_bisimulation	69cf0267d7934b5e	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
+interrupts::bisim::if_reads_before_the_last_dot	e02d13b5e8ef5c5d	interrupts::bisim::if_reads_before_the_last_dot	an acknowledge beside a rise at the last edge	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	a rise in H survives the write	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	the STAT line rises in another of the last two T-cycles	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	the serial port's interrupt rises again as the entry takes it	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	the serial port's interrupt rises at the A edge, in ceres's last T-cycle	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	the source rises again after the acknowledge	SATISFIED
+interrupts::bisim::netlist_if_bisimulation	098a8bdd6d33a426	interrupts::relation::step_agrees	the timer's interrupt rises again as the entry takes it	SATISFIED
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	a read sees a button pressed	SATISFIED
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	a write of P1 beside a button pressed	SATISFIED
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	the interrupt rises	SATISFIED
@@ -351,10 +353,10 @@ ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::t
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	the pixel pipeline's line end resyncs the clock	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	08660f30acc6a617	ppu::display::timing::relation::step_agrees	the scan's line start clears HBlank's gate	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_on	3d82ed2826f4d569	ppu::display::timing::bisim::netlist_lcd_on	LYC 0 raises ceres's line an M-cycle early	SATISFIED
-serial::bisim::netlist_serial	35592b83edec7fab	serial::relation::step_agrees	SC written, a transfer on	SATISFIED
-serial::bisim::netlist_serial	35592b83edec7fab	serial::relation::step_agrees	SC written, the half clock cleared	SATISFIED
-serial::bisim::netlist_serial	35592b83edec7fab	serial::relation::step_agrees	a read of SC	SATISFIED
-serial::bisim::netlist_serial	35592b83edec7fab	serial::relation::step_agrees	the eighth bit's interrupt	SATISFIED
+serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	SC written, a transfer on	SATISFIED
+serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	SC written, the half clock cleared	SATISFIED
+serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	a read of SC	SATISFIED
+serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	the eighth bit's interrupt	SATISFIED
 sm83::bisim::instructions::ceres_sm83_reads_ahead_free	93975bb4e2c1259d	sm83::bisim::instructions::ceres_sm83_reads_ahead_free	another byte in an M-cycle	SATISFIED
 sm83::bisim::instructions::netlist_sm83_a_and_flags	66606254d0a7dff5	sm83::bisim::instruction_agrees::<{closure@ceres-core/src/sm83/bisim/instructions.rs:70:24: 70:31}>	an instruction of the class begins	SATISFIED
 sm83::bisim::instructions::netlist_sm83_add_hl_rr	5d38806190a1e791	sm83::bisim::instruction_agrees::<{closure@ceres-core/src/sm83/bisim/instructions.rs:154:24: 154:31}>	an instruction of the class begins	SATISFIED
@@ -400,9 +402,9 @@ sm83::bisim::interrupts::netlist_sm83_halted_from_halt	b0fe31f6d2100966	sm83::bi
 sm83::bisim::interrupts::netlist_sm83_halted_from_halt	b0fe31f6d2100966	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_interrupt_entry	fdafe571fa046085	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_wake	33edac6b8d30eecf	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
-timer_if::bisim::netlist_timer_and_if	0bcfe89ad27c74e0	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
-timer_if::bisim::netlist_timer_and_if	0bcfe89ad27c74e0	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
-timer_if::bisim::netlist_timer_and_if	0bcfe89ad27c74e0	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
+timer_if::bisim::netlist_timer_and_if	89a85e9deadd6ed7	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
+timer_if::bisim::netlist_timer_and_if	89a85e9deadd6ed7	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
+timer_if::bisim::netlist_timer_and_if	89a85e9deadd6ed7	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
 timing::bisim::netlist_timer_bisimulation	03661a7663707f69	timing::relation::step_agrees	DIV write then interrupt	SATISFIED
 timing::bisim::netlist_timer_bisimulation	03661a7663707f69	timing::relation::step_agrees	TAC write then interrupt	SATISFIED
 timing::bisim::netlist_timer_bisimulation	03661a7663707f69	timing::relation::step_agrees	TIMA write ignored	SATISFIED

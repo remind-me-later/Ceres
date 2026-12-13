@@ -71,6 +71,8 @@ fn netlist_if_bisimulation() {
         kani::any(),
         kani::any(),
         kani::any(),
+        kani::any(),
+        kani::any(),
         kani::any()
     ));
 }
@@ -96,8 +98,9 @@ fn if_reads_before_the_last_dot() {
     let mut later = stat;
     later[LAST_PHASE] = !stat[LAST_PHASE];
     let (mut a, mut b) = (net, net);
-    let out = net_step(&mut a, access, ack, rises, timer, stat);
-    let out_later = net_step(&mut b, access, ack, rises, timer, later);
+    let serial: [bool; 8] = kani::any();
+    let out = net_step(&mut a, access, ack, rises, timer, stat, serial);
+    let out_later = net_step(&mut b, access, ack, rises, timer, later, serial);
     // IF as the M-cycle ends takes the rise: the CPU takes it from the next E.
     assert!((out.0, out.1) == (out_later.0, out_later.1));
     kani::cover!(
@@ -115,7 +118,8 @@ fn if_reads_before_the_last_dot() {
     let mut later = stat;
     later[3] = !stat[3];
     let (mut a, mut b) = (ints(), ints());
-    let out = ceres_step(&mut a, access, ack, rises, ceres_timer, stat);
-    let out_later = ceres_step(&mut b, access, ack, rises, ceres_timer, later);
+    let serial: [bool; 4] = kani::any();
+    let out = ceres_step(&mut a, access, ack, rises, ceres_timer, stat, serial);
+    let out_later = ceres_step(&mut b, access, ack, rises, ceres_timer, later, serial);
     assert!((out.0, out.1) == (out_later.0, out_later.1));
 }

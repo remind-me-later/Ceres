@@ -397,12 +397,28 @@ third). The serial port's edges and its interrupt's rise are matched there
 (`serial_t_cycle`, and IF's `requests` puts the serial request in the last
 T-cycle).
 
-**Left:**
+IF now takes the serial port's rises as an input, by phase on the netlist
+and by T-cycle on ceres, as it takes the STAT line's (`same_rises`, in
+`serial::relation`, Kani's `netlist_if_bisimulation` and
+`ceres_timer_and_if_in_sequence`). `periph_steps` (`Ceres/Bisim/Periph.lean`)
+chains the line timing, the timer and the serial port, the joypad and IF: the
+serial port gets the divider's bit from the timer, the joypad's interrupt goes
+into the other sources' rises at the A edge, IF takes both and the STAT line's,
+and ceres's side keeps the timer and IF as `ceresJoint` runs them. Its known
+differences are the line's, the timer's, and the buttons (`Differs`).
 
-- Wire both blocks into the top theorem as `joyN`/`joyC` (a product of the
-  two), the buttons an input held to ceres's `press` and `release`
-  (`Differs`), and the two interrupts into IF's rises (the joypad's and the
-  serial port's at the A edge: ceres's third T-cycle; `hJoySerial` goes).
+**Left:** the top theorem takes `periph_steps` in place of the blocks of
+`blocks3_steps`, and `hJoySerial` goes:
+
+- `per3N`/`per3C` (`Sketch/DmgDmaWired.lean`) become the chain's step, its
+  input the blocks' (`perAccN`, `perAccC`) with the serial port's access, P1's
+  and the buttons, and its `hPart` the chain's input relation (`PRI`: the
+  serial port clocked from the DMG's bit, the CPU's one access).
+- The CPU's read of P1, SB and SC comes from the chain's output (the joypad's
+  and the serial port's reads), where `readOfN` takes it from the `joyN` block
+  now; the `joyN` slot is then empty.
+- The buttons: ceres's `press` and `release` keep them in its state, so the
+  input to hold is the CPU-side driver's; where it differs is `Differs`.
 
 ## 6. The CPU's remaining cases
 
