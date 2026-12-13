@@ -21,7 +21,9 @@
 use crate::{
     interrupts::{
         INT_MASK, Interrupts,
-        relation::{ceres_boundary, ceres_step, ceres_t_cycle, requests, same_ints, with_serial, with_stat},
+        relation::{
+            ceres_boundary, ceres_step, ceres_t_cycle, requests, same_ints, with_serial, with_stat,
+        },
     },
     timing::{
         Clock,

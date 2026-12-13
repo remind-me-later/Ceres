@@ -210,8 +210,9 @@ pub(crate) fn step_agrees(
     {
         return true;
     }
-    let (net_read, net_mid, net_end) =
-        net_step(&mut net, access, ack, rises, net_timer, net_stat, net_serial);
+    let (net_read, net_mid, net_end) = net_step(
+        &mut net, access, ack, rises, net_timer, net_stat, net_serial,
+    );
     let (ceres_read, ceres_mid, ceres_end) = ceres_step(
         &mut ints,
         access,
