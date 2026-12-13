@@ -17,7 +17,7 @@ and says how each part would be done. Each part says what is done.
 | 2.5 registers, timing | not started |
 | 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
 | 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
-| 5 joypad, serial | joypad and serial: Rust, Kani and Lean blocks done; the timer's edges and the wiring left |
+| 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | not started |
 | 7 pixels | not started |
 | 8 APU | not started |
@@ -407,18 +407,21 @@ into the other sources' rises at the A edge, IF takes both and the STAT line's,
 and ceres's side keeps the timer and IF as `ceresJoint` runs them. Its known
 differences are the line's, the timer's, and the buttons (`Differs`).
 
-**Left:** the top theorem takes `periph_steps` in place of the blocks of
-`blocks3_steps`, and `hJoySerial` goes:
+**Done in the top theorem:** `per3N`/`per3C` (`Sketch/DmgDmaWired.lean`) are
+`periph_steps`, projected (`per_steps`: the old blocks' output shape and the
+two reads, P1's and SB's or SC's), so `hJoySerial` is gone from
+`dmg_agrees_blocks` and `dmg_agrees_cpu`. The `joyN` slot is empty (`noJoy`,
+unit state and output), and the CPU's read of P1, SB and SC comes from the
+chain's output (`readOfN`). The access's input is the blocks' with the serial
+port's access, P1's and the buttons (`decodeN`, `decodeC`; `serialOf`,
+`joyOf`), and `hPart` is `RAccP`: the old relation, the same extra accesses,
+the divider mask 128, and that the CPU does not write DIV and SB or SC in one
+M-cycle (`decode_excl`).
 
-- `per3N`/`per3C` (`Sketch/DmgDmaWired.lean`) become the chain's step, its
-  input the blocks' (`perAccN`, `perAccC`) with the serial port's access, P1's
-  and the buttons, and its `hPart` the chain's input relation (`PRI`: the
-  serial port clocked from the DMG's bit, the CPU's one access).
-- The CPU's read of P1, SB and SC comes from the chain's output (the joypad's
-  and the serial port's reads), where `readOfN` takes it from the `joyN` block
-  now; the `joyN` slot is then empty.
-- The buttons: ceres's `press` and `release` keep them in its state, so the
-  input to hold is the CPU-side driver's; where it differs is `Differs`.
+**What stays:** the buttons. The decoder holds none, and ceres's `press` and
+`release` keep them in its state, so the theorem covers a machine whose
+buttons are all up; any press is the known difference `Differs`. Holding the
+driver's buttons in the access is the next step if wanted.
 
 ## 6. The CPU's remaining cases
 

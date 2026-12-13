@@ -150,4 +150,18 @@ theorem Steps.map_cer {Sn Sc In Ic On Oc Oc' : Type}
   · exact Or.inl k
   · exact Or.inr ⟨o, n', f p, c', hn, same n c i j o p c' hr hij ho hc, out o p ho, hr'⟩
 
+/-- Both outputs mapped (`f` the netlist's, `g` ceres's), the relation on them
+carried over: a block's output projected to what its consumer takes. -/
+theorem Steps.map_out {Sn Sc In Ic On Oc On' Oc' : Type}
+    {net : Sn → In → Result (On × Sn)} {cer : Sc → Ic → Result (Oc × Sc)}
+    {RI : In → Ic → Prop} {RO : On → Oc → Prop} {RO' : On' → Oc' → Prop}
+    {K : Sn → Sc → In → Ic → Prop} {R : Sn → Sc → Prop} (h : Steps net cer RI RO K R)
+    (f : On → On') (g : Oc → Oc') (out : ∀ o p, RO o p → RO' (f o) (g p)) :
+    Steps (fun s i => do let (o, s') ← net s i; ok (f o, s'))
+      (fun s j => do let (p, c') ← cer s j; ok (g p, c')) RI RO' K R := by
+  intro n c hr i j hij
+  rcases h n c hr i j hij with k | ⟨o, n', p, c', hn, hc, ho, hr'⟩
+  · exact Or.inl k
+  · exact Or.inr ⟨f o, n', g p, c', by simp [hn], by simp [hc], out o p ho, hr'⟩
+
 end ceres_core.bisim

@@ -1,4 +1,5 @@
 import Ceres.Bisim.Lcd
+import Ceres.Bisim.Periph
 import Ceres.Bisim.BusSide
 import Sketch.Chip
 open Aeneas Aeneas.Std Result
@@ -52,6 +53,17 @@ def RAccReal (i : NetIn) (j : CeresIn) : Prop :=
   i.timer = j.timer ∧ i.ifAccess = j.ifAccess ∧ i.dma = j.dma ∧ i.rises = j.rises ∧
     i.lcd = j.lcd ∧ interrupts.relation.same_stat i.stat j.stat = ok true ∧
     i.ack = j.ack ∧ serial.relation.same_rises i.serial j.serial = ok true
+
+/-- The whole input of the M-cycle blocks with the flags' mode-3 end. -/
+def withEndP (x : periph.PInN × List Bool) : periph.PInN := (withEndN (x.1.1, x.2), x.1.2)
+
+def withEndPC (y : periph.PInC × List Bool) : periph.PInC := (withEndC (y.1.1, y.2), y.1.2)
+
+/-- The M-cycle blocks' input relation: the old one, and the accesses to the
+serial port and P1 and the buttons alike, the serial port's divider mask, and
+the CPU's one access to the timer or the serial port. -/
+def RAccP (i : periph.PInN) (j : periph.PInC) : Prop :=
+  RAccReal i.1 j.1 ∧ i.2 = j.2 ∧ j.1.mask = 128#u16 ∧ timer_serial.Excl (i.1, i.2.1)
 
 /-- The M-cycle's state and outputs, the real types. -/
 abbrev Pn := (NetLcd × (NetTimer × NetIf)) × NetDma

@@ -97,6 +97,12 @@ def PR (n : S_N) (c : S_C) : Prop :=
   ppu.display.timing.relation.related n.1 c.1 = ok true ∧ timer_serial.R n.2.1 c.2.1 ∧
     joy_block.JoyRelated n.2.2.1 c.2.2.1 ∧ interrupts.relation.related n.2.2.2 c.2.2.2 = ok true
 
+-- @assumes lcd-step-agrees
+-- @assumes timer-step-agrees
+-- @assumes serial-step-agrees
+-- @assumes joypad-step-agrees
+-- @assumes if-step-agrees
+-- @assumes blocks-in-sequence
 theorem periph_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (kq : KaniSeq)
     (ks : serial_block.KaniSerial) (kj : joy_block.KaniJoypad) :
     Steps netPer ceresPer PRI POut PK PR := by
@@ -147,5 +153,50 @@ theorem periph_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (kq : KaniSeq
   · simp [ceresPer, hc1, hc2, hc3, hj]
   · exact ⟨ho1, ⟨hto, hte, hse⟩, rfl, hto.1, by rw [ho4], by rw [ho4]⟩
   · exact ⟨hr1, hr2, hr3, hr4⟩
+
+/-! ### The blocks as the whole machine takes them
+
+The old M-cycle blocks' output shape (the line timing's and the joint's, as
+`Blocks3Out` has them), and the two reads the CPU may take from them: P1's and
+the serial port's. -/
+
+abbrev PerOutN := (LcdNetOut × JointNetOut) × (Option Std.U8 × Option Std.U8)
+abbrev PerOutC := (LcdCeresOut × JointCeresOut) × (Option Std.U8 × Option Std.U8)
+
+def perProjN (o : OutN) : PerOutN :=
+  ((o.1, ((o.2.1.1.1, o.2.1.1.2.1), o.2.2.2)), (o.2.2.1.1, o.2.1.2.1))
+
+def perProjC (p : OutC) : PerOutC :=
+  ((p.1, p.2.2.2), (p.2.2.1.1, p.2.1.2.1))
+
+/-- The netlist's blocks, their output projected. -/
+def perN (s : S_N) (x : PInN) : Result (PerOutN × S_N) := do
+  let (o, s') ← netPer s x
+  ok (perProjN o, s')
+
+/-- Ceres's. -/
+def perC (s : S_C) (y : PInC) : Result (PerOutC × S_C) := do
+  let (p, c') ← ceresPer s y
+  ok (perProjC p, c')
+
+/-- The outputs alike: the old blocks', and the two reads. -/
+def PerOut (o : PerOutN) (p : PerOutC) : Prop :=
+  Blocks3Out o.1 p.1 ∧ o.2 = p.2
+
+-- @assumes lcd-step-agrees
+-- @assumes timer-step-agrees
+-- @assumes serial-step-agrees
+-- @assumes joypad-step-agrees
+-- @assumes if-step-agrees
+-- @assumes blocks-in-sequence
+theorem per_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (kq : KaniSeq)
+    (ks : serial_block.KaniSerial) (kj : joy_block.KaniJoypad) :
+    Steps perN perC PRI PerOut PK PR :=
+  (periph_steps kl kt ki kq ks kj).map_out perProjN perProjC (by
+    rintro ⟨lo, ⟨tso, ⟨jo, io⟩⟩⟩ ⟨lp, ⟨tsp, ⟨jp, ip⟩⟩⟩ ⟨h1, ⟨hto, hte, hse⟩, h3, h4⟩
+    refine ⟨⟨h1, h4⟩, ?_⟩
+    have hj : jo.1 = jp.1 := congrArg Prod.fst h3
+    have hs : tso.2.1 = tsp.2.1 := hse.1
+    simp only [perProjN, perProjC, hj, hs])
 
 end ceres_core.periph

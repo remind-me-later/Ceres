@@ -28,8 +28,9 @@ An M-cycle, cut at the netlist's E (`mapping-m-cycle-at-e`):
    `blocks_steps` through `Sketch/Instance.lean`) take the access and the
    dots' mode-3 ends.
 4. The rest of the bus: HRAM, the boot ROM and the undecoded I/O
-   (`hBusSide`), the joypad and the serial port (`hJoySerial`), and the APU
-   (`hApu`).
+   (`hBusSide`), the joypad and the serial port (`hJoySerial`; the top
+   theorems have them in the M-cycle blocks, `Ceres/Bisim/Periph.lean`), and
+   the APU (`hApu`).
 5. The CPU takes what the bus gives back (`hNext`).
 
 The outputs compared are everything the blocks give: the CPU's reads and

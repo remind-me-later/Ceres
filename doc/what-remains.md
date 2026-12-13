@@ -41,7 +41,6 @@ What it rests on:
 | `hLine` | the line's inputs from the access: the CPU's OAM write (`writeN`) and VRAM write (`vwriteN`), render's strobes from the CPU's bus (`freeN`), the DMA's byte (`byteN`) | `memory-block.md` step 4, as above |
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
-| `hJoySerial` | the joypad and the serial port | the joypad's and the serial port's claims are proved (`joypad_steps`, `serial_steps`), the timer gives the serial port its edges (`timer_serial_steps`), and `periph_steps` chains the line timing, the timer, the serial port, the joypad and IF (the two interrupts into IF's rises); left: `periph_steps` in the top theorem in place of `blocks3_steps`, and the CPU's reads of P1, SB and SC from its output |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
 With step 4 of `memory-block.md` done, the memory block disappears and
@@ -249,9 +248,9 @@ VRAM's CPU accesses outside the scan.
    Rust half is done), then the timing ones (2.5).
 3. **The access alone feeds the line** (step 4): `hLine` and the memory
    block go.
-4. **The joypad and the serial port:** both blocks are done
-   (`proof-plan.md`, 5); the timer's edges into the serial port, and the
-   wiring, are left.
+4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
+   top theorem; what is left is the buttons held by the driver, which the
+   theorem takes as all up.
 5. **The CPU's driver:** STOP and the illegal opcodes, and the next access
    from what was read (`next-access-from-reads`).
 6. **The pixels.**
@@ -262,5 +261,5 @@ VRAM's CPU accesses outside the scan.
    mode 3, each as the proofs reach them.
 
 Steps 1 to 3 are the memory's and close `hMem`. After them, what is left
-for the whole DMG is the joypad and serial port, the APU, the pixels, the
+for the whole DMG is the APU, the pixels, the
 starting states and the composition's assumptions.
