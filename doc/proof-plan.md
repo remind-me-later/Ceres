@@ -425,8 +425,14 @@ driver's buttons in the access is the next step if wanted.
 
 ## 6. The CPU's remaining cases
 
-- STOP and the illegal opcodes: claims that both lock or stop the same way,
-  or a `K` that stays, by choice.
+- Illegal opcodes: done. The netlist's core locks for good (no access,
+  whatever IF's lines, even with IME and a request); ceres clears IE and
+  halts, and its halted step never samples a request. Kani proves the step
+  that executes the opcode and a locked M-cycle (`netlist_sm83_lock_begins`,
+  `netlist_sm83_locked`), Lean has a `locked` stage. The CPU is gone from the
+  bus from there on: the blocks run on without it.
+- STOP: still a known difference (it stops the oscillator and wakes through
+  the joypad; the clock block's and the joypad's as much as the CPU's).
 - A request raised again during interrupt entry, and a halted CPU that does
   not stay (`KCpu`).
 - `next-access-from-reads`: `reads_ahead_free` covers instructions; entry

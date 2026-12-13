@@ -1,0 +1,16 @@
+# The core takes the illegal opcode D3 for a NOP: it does not lock.
+# harness: netlist_sm83_lock_begins
+diff --git a/ceres-netlist/src/sm83/decoder.rs b/ceres-netlist/src/sm83/decoder.rs
+index 0e865090..9ef690b2 100644
+--- a/ceres-netlist/src/sm83/decoder.rs
++++ b/ceres-netlist/src/sm83/decoder.rs
+@@ -204,7 +204,8 @@ pub const fn decode(op: u8, m: u8, cb: bool, int: bool, exec: bool) -> Steps {
+     Steps {
+         // No operand: NOP and STOP (00, 10), HALT (76), DI and EI (F3,
+         // FB), the CB prefix
+-        nop_or_stop: const { Line::new(b"0", b"0", b"0--", b"000-0000") }.matches(i),
++        nop_or_stop: const { Line::new(b"0", b"0", b"0--", b"000-0000") }.matches(i)
++            | const { Line::new(b"0", b"0", b"0--", b"11010011") }.matches(i),
+         halt: const { Line::new(b"0", b"0", b"0--", b"01110110") }.matches(i),
+         di_or_ei: const { Line::new(b"0", b"0", b"0--", b"1111-011") }.matches(i),
+         cb_prefix: const { Line::new(b"0", b"0", b"0--", b"11001011") }.matches(i),

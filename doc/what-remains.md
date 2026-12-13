@@ -162,7 +162,8 @@ Each `K` is a place the theorem says nothing. Some are real differences
   have. This is the rest of `memory-block.md` step 2.
 
 - **The CPU** (`KCpu`):
-  - opcodes outside the claims (STOP, the illegal ones);
+  - STOP, the one opcode outside the claims (the illegal ones lock both
+    CPUs: `lock_begins_agrees`, `locked_agrees`);
   - a request raised again during the interrupt's entry;
   - a halted CPU that does not stay.
 
@@ -251,7 +252,7 @@ VRAM's CPU accesses outside the scan.
 4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
    top theorem; what is left is the buttons held by the driver, which the
    theorem takes as all up.
-5. **The CPU's driver:** STOP and the illegal opcodes, and the next access
+5. **The CPU's driver:** STOP, and the next access
    from what was read (`next-access-from-reads`).
 6. **The pixels.**
 7. **The APU:** the largest block; its own plan.

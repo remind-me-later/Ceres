@@ -62,9 +62,10 @@ bus trait becoming a Lean structure. Four library calls were in the way
 ## What is done
 
 `lean/Ceres/Bisim/Sm83.lean` steps the two CPUs together an M-cycle at a time
-(`cpu_steps`): through every instruction but STOP and the opcodes that are
-none, HALT and its halted M-cycles, the wake from it, and interrupts'
-entries. It began as a pilot of the instructions of one M-cycle; what that
+(`cpu_steps`): through every instruction but STOP, HALT and its halted M-cycles,
+the wake from it, interrupts' entries, and the lock of an illegal opcode
+(`lock_begins_agrees`, `locked_agrees`: the netlist's core makes no access
+for ever, whatever IF's lines; ceres clears IE and halts for good). It began as a pilot of the instructions of one M-cycle; what that
 taught:
 
 - `sm83/claim.rs` had to say more than the harnesses did: that the pair is
@@ -86,7 +87,7 @@ about to wake. The claims of the last three (`entry_agrees`, `halted_agrees`,
 
 What it leaves out (`KCpu`): an interrupt acknowledged whose request is up
 again as the entry's last M-cycle ends; a halted M-cycle whose requests from
-E to H are not all there as it ends; STOP and the opcodes that are none.
+E to H are not all there as it ends; STOP.
 
 ## The plug into the top theorem
 
@@ -177,8 +178,7 @@ the byte back, has a plan of its own: [address-map.md](address-map.md).
   (`sm83-requests-at-e`); ceres samples them between instructions. In the
   theorem they are the IF block's state, which its outputs do not give: they
   must be a Moore output of the block, as the PPU's locks are.
-- STOP, and the opcodes that are no instruction, have no claim
-  (`sm83-not-stopped`): a known difference.
+- STOP has no claim (`sm83-not-stopped`): a known difference.
 
 If it holds, `next-access-from-reads` follows: ceres's next access is a
 function of the bytes read.

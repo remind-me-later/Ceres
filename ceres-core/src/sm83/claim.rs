@@ -28,7 +28,9 @@
 
 use super::{
     Begin, Bus, Sm83,
-    relation::{Access, Net, PHASES, boundary, entry_from, in_halt, inputs, waking},
+    relation::{
+        Access, Net, PHASES, boundary, core_locked, entry_from, illegal_op, in_halt, inputs, waking,
+    },
 };
 use ceres_netlist::sm83::{NetCore, decode};
 
@@ -269,7 +271,9 @@ impl Bus for Recorder {
         }
     }
 
-    fn clear_ie(&mut self) {}
+    fn clear_ie(&mut self) {
+        self.ie = 0;
+    }
     fn trigger_oam_bug(&mut self, _: u16) {}
     fn dma_run(&mut self, _: bool) {}
     fn dma_finish_before_halt(&mut self) {}
@@ -706,6 +710,57 @@ pub(super) fn wake_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
     let same = core_follows(&mut net, &memory, 1);
     let woken = !matches!(begun, Begin::Halted);
     woken & same & left(&net, &cpu, &begun, memory.ie, memory.line(0))
+}
+
+/// The two where an illegal opcode has locked the core and ceres: the core
+/// is locked, ceres halted with IE cleared (its bus's), as a halted CPU is.
+pub(super) fn locks(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
+    core_locked(&net.core) & halted_after(cpu) & (ie == 0) & core_ready(net, net.core.ints.ie, line)
+}
+
+/// The step that executes an illegal opcode, from where it begins (`ready`):
+/// ceres clears IE and halts, and its next step sampled nothing; the core
+/// makes no access and acknowledges none, and is locked. True for every
+/// argument.
+pub(super) fn lock_begins_agrees(net: Net, cpu: Sm83, op: u8, memory: Recorder) -> bool {
+    let mut net = net;
+    let mut cpu = cpu;
+    let mut memory = memory;
+    if !illegal_op(op)
+        | !boundary(&net.core, &cpu, op)
+        | !ready(&net, &cpu, memory.ie, memory.line_before())
+    {
+        return true;
+    }
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
+    let begun = ceres_runs(&mut cpu, op, &mut memory);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
+    let quiet = !memory.clash & (memory.count == 0) & (memory.acked == 0);
+    memory.acks = [0; MCYCLES];
+    let same = core_follows(&mut net, &memory, 1);
+    let line = memory.line(0);
+    quiet & matches!(begun, Begin::Halted) & same & locks(&net, &cpu, memory.ie, line)
+}
+
+/// A locked M-cycle, from both locked (`locks`): ceres's halted step samples
+/// no request (its IE is clear), the core makes no access and acknowledges
+/// none, and both are locked after it, whatever IF's lines. True for every
+/// argument.
+pub(super) fn locked_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
+    let mut net = net;
+    let mut cpu = cpu;
+    let mut memory = memory;
+    if !locks(&net, &cpu, memory.ie, memory.line_before()) {
+        return true;
+    }
+    let (bytes, lines, mids) = (memory.bytes, memory.lines, memory.mids);
+    let (requested, halted) = ceres_halted(&mut cpu, &mut memory);
+    (memory.bytes, memory.lines, memory.mids) = (bytes, lines, mids);
+    let quiet = !memory.clash & (memory.count == 0) & (memory.acked == 0);
+    memory.acks = [0; MCYCLES];
+    let same = core_follows(&mut net, &memory, 1);
+    let line = memory.line(0);
+    quiet & !requested & halted & same & locks(&net, &cpu, memory.ie, line)
 }
 
 /// `op` is an instruction the claim takes (`may_take`).

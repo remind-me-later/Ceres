@@ -589,7 +589,7 @@ title = "sm83::claim::instruction_agrees holds for every argument on a memory as
 evidence = "proved"
 
 [sm83-stages-agree]
-title = "sm83::claim::entry_agrees, halted_agrees and wake_agrees hold for every argument on a memory as it starts: an interrupt's entry, from the fetch it takes to the vector's opcode, a halted M-cycle and the wake-up's make the same accesses and acknowledges on both CPUs, at any address, and leave them where the next stage begins"
+title = "sm83::claim::entry_agrees, halted_agrees, wake_agrees, lock_begins_agrees and locked_agrees hold for every argument on a memory as it starts: an interrupt's entry, from the fetch it takes to the vector's opcode, a halted M-cycle, the wake-up's, the step that executes an illegal opcode and a locked M-cycle make the same accesses and acknowledges on both CPUs, at any address, and leave them where the next stage begins (the illegal opcodes lock the netlist's core for good, whatever IF's lines; ceres clears IE and halts, and never wakes)"
 evidence = "proved"
 
 [sm83-reads-ahead-free]

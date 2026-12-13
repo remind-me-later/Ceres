@@ -42278,19 +42278,19 @@ def sm83.alu.Sm83.alu
   | _ => sm83.alu.Sm83.cp self val
 
 /-- [ceres_core::sm83::claim::MCYCLES]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 36:0-36:36 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 38:0-38:36 -/
 @[global_simps, irreducible] def sm83.claim.MCYCLES : Std.Usize := 7#usize
 
 /-- [ceres_core::sm83::claim::IE_ADDR]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 38:0-38:39 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 40:0-40:39 -/
 @[global_simps, irreducible] def sm83.claim.IE_ADDR : Std.U16 := 65535#u16
 
 /-- [ceres_core::sm83::claim::LINES]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 40:0-40:23 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 42:0-42:23 -/
 @[global_simps, irreducible] def sm83.claim.LINES : Std.U8 := 31#u8
 
 /-- [ceres_core::sm83::claim::byte_at]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 43:0-45:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 45:0-47:1 -/
 def sm83.claim.byte_at
   (bytes : Array Std.U8 7#usize) (m : Std.Usize) : Result Std.U8 := do
   if m < sm83.claim.MCYCLES
@@ -42298,7 +42298,7 @@ def sm83.claim.byte_at
   else ok 0#u8
 
 /-- [ceres_core::sm83::claim::access_at]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 48:0-50:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 50:0-52:1 -/
 def sm83.claim.access_at
   (trace : Array sm83.relation.Access 7#usize) (m : Std.Usize) :
   Result sm83.relation.Access
@@ -42308,7 +42308,7 @@ def sm83.claim.access_at
   else ok sm83.relation.Access.Idle
 
 /-- [ceres_core::sm83::claim::same_access]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 53:0-61:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 55:0-63:1 -/
 def sm83.claim.same_access
   (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
   match a with
@@ -42329,7 +42329,7 @@ def sm83.claim.same_access
     | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
 
 /-- [ceres_core::sm83::claim::same_request]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 64:0-71:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 66:0-73:1 -/
 def sm83.claim.same_request
   (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
   match a with
@@ -42365,7 +42365,7 @@ def sm83.relation.Access.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::new]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 109:4-132:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 111:4-134:5 -/
 def sm83.claim.Recorder.new
   (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize)
   (mids : Array Std.U8 7#usize) (before : Std.U8) (ie : Std.U8)
@@ -42392,27 +42392,27 @@ def sm83.claim.Recorder.new
     }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 135:4-137:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 137:4-139:5 -/
 def sm83.claim.Recorder.line
   (self : sm83.claim.Recorder) (m : Std.Usize) : Result Std.U8 := do
   let i ← sm83.claim.byte_at self.lines m
   ok (i &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::mid]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 140:4-142:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 142:4-144:5 -/
 def sm83.claim.Recorder.mid
   (self : sm83.claim.Recorder) (m : Std.Usize) : Result Std.U8 := do
   let i ← sm83.claim.byte_at self.mids m
   ok (i &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line_before]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 145:4-147:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 147:4-149:5 -/
 def sm83.claim.Recorder.line_before
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   ok (self.before &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::flags]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 150:4-160:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 152:4-162:5 -/
 def sm83.claim.Recorder.flags
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   let now ← self.time >>> 2#i32
@@ -42430,7 +42430,7 @@ def sm83.claim.Recorder.flags
   ok (lines &&& i1)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::record]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 163:4-172:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 165:4-174:5 -/
 def sm83.claim.Recorder.record
   (self : sm83.claim.Recorder) (m : Std.Usize) (access : sm83.relation.Access)
   :
@@ -42450,7 +42450,7 @@ def sm83.claim.Recorder.record
     ok { self with trace := a, count := i }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::start]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 176:4-180:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 178:4-182:5 -/
 def sm83.claim.Recorder.start
   (self : sm83.claim.Recorder) :
   Result (Std.Usize × sm83.claim.Recorder)
@@ -42460,117 +42460,117 @@ def sm83.claim.Recorder.start
   ok (i1, { self with time := i, deferred := 4#usize })
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::end_step]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 183:4-186:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 185:4-188:5 -/
 def sm83.claim.Recorder.end_step
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   let i ← self.time + self.deferred
   ok { self with time := i, deferred := 0#usize }
 
 /-- [ceres_core::sm83::claim::dots]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 190:0-192:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 192:0-194:1 -/
 def sm83.claim.dots (t_cycles : Std.I32) : Result Std.Usize := do
   if t_cycles < 0#i32
   then ok 0#usize
   else ok (IScalar.hcast .Usize t_cycles)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::take_unhalt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 293:4-295:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 297:4-299:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.take_unhalt
   (self : sm83.claim.Recorder) : Result (Bool × sm83.claim.Recorder) := do
   ok (false, self)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_speed_switch_halt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 292:4-292:44 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 296:4-296:44 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_speed_switch_halt
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::begin_speed_switch]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 291:4-291:48 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 295:4-295:48 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.begin_speed_switch
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::speed_switch_requested]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 288:4-290:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 292:4-294:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.speed_switch_requested
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::leave_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 287:4-287:31 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 291:4-291:31 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.leave_stop
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::wake_from_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 286:4-286:35 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 290:4-290:35 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.wake_from_stop
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::enter_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 285:4-285:40 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 289:4-289:40 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.enter_stop
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_stopped]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 282:4-284:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 286:4-288:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_stopped
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::set_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 281:4-281:40 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 285:4-285:40 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.set_halted
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::note_halt_prefetch]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 280:4-280:39 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 284:4-284:39 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.note_halt_prefetch
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::hdma_request_pending]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 277:4-279:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 281:4-283:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.hdma_request_pending
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_hdma]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 276:4-276:30 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 280:4-280:30 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_hdma
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_finish_before_halt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 275:4-275:43 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 279:4-279:43 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_finish_before_halt
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_run]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 274:4-274:37 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 278:4-278:37 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_run
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::trigger_oam_bug]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 273:4-273:44 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 277:4-277:44 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.trigger_oam_bug
   (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_ie]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 272:4-272:29 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 274:4-276:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_ie
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
-  ok self
+  ok { self with ie := 0#u8 }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::ack_interrupt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 264:4-270:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 266:4-272:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
   (self : sm83.claim.Recorder) (bit : Std.U8) :
   Result sm83.claim.Recorder
@@ -42586,20 +42586,20 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
   else ok { self with acked := i }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_ie]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 260:4-262:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 262:4-264:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_ie
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   ok self.ie
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_if]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 256:4-258:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 258:4-260:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_if
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   let i ← sm83.claim.Recorder.flags self
   ok (224#u8 ||| i)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::interrupts_pending]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 252:4-254:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 254:4-256:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
   (self : sm83.claim.Recorder) : Result Bool := do
   let i ← sm83.claim.Recorder.flags self
@@ -42608,13 +42608,13 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
   ok (i2 != 0#u8)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_cgb_hardware]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 248:4-250:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 250:4-252:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_cgb_hardware
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::advance]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 244:4-246:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 246:4-248:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
   (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
   Result sm83.claim.Recorder
@@ -42624,13 +42624,13 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
   ok { self with time := i1 }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::drop_deferred]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 240:4-242:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 242:4-244:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.drop_deferred
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok { self with deferred := 0#usize }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::defer]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 232:4-238:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 234:4-240:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
   (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
   Result sm83.claim.Recorder
@@ -42644,26 +42644,26 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
   else ok { self with deferred := keep }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::flush]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 230:4-230:26 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 232:4-232:26 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.flush
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::peek]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 226:4-228:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 228:4-230:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.peek
   (self : sm83.claim.Recorder) (i : Std.U16) : Result Std.U8 := do
   ok self.peeked
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_oam_bug]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 221:4-224:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 223:4-226:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_oam_bug
   (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
   let (m, self1) ← sm83.claim.Recorder.start self
   sm83.claim.Recorder.record self1 m sm83.relation.Access.Idle
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::write]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 213:4-219:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 215:4-221:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
   (self : sm83.claim.Recorder) (addr : Std.U16) (val : Std.U8) :
   Result sm83.claim.Recorder
@@ -42676,7 +42676,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
   sm83.claim.Recorder.record self2 m (sm83.relation.Access.Write addr val)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 201:4-211:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 203:4-213:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
   (self : sm83.claim.Recorder) (addr : Std.U16) :
   Result (Std.U8 × sm83.claim.Recorder)
@@ -42691,7 +42691,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
   ok (value, self2)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 195:4-199:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 197:4-201:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   let i ← self.time + self.deferred
@@ -42701,7 +42701,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
     sm83.relation.Access.Idle
 
 /-- Trait implementation: [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 194:0-296:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 196:0-300:1 -/
 @[reducible]
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus : sm83.bus.Bus
   sm83.claim.Recorder := {
@@ -42792,7 +42792,7 @@ def sm83.relation.inputs
     }
 
 /-- [ceres_core::sm83::claim::settled_in]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 301:0-313:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 305:0-317:1 -/
 def sm83.claim.settled_in
   (core : ceres_netlist.sm83.NetCore) (phase : Std.U8) (d : Std.U8)
   (kept : Std.U8) (int : Std.U8) (clk_ena : Bool) :
@@ -43023,7 +43023,7 @@ def sm83.relation.Net.mcycle
       })
 
 /-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_mut]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 340:32-340:80 -/
 def
   sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8.call_mut
   (c : sm83.claim.core_follows_from.closure) (tupled_args : Std.U16) :
@@ -43034,7 +43034,7 @@ def
   else ok (c, c)
 
 /-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_once]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 340:32-340:80 -/
 def
   sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8.call_once
   (c : sm83.claim.core_follows_from.closure) (i : Std.U16) :
@@ -43046,7 +43046,7 @@ def
   ok i1
 
 /-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 340:32-340:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
   : core.ops.function.FnOnce sm83.claim.core_follows_from.closure Std.U16
@@ -43056,7 +43056,7 @@ def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
 }
 
 /-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 340:32-340:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8 :
   core.ops.function.FnMut sm83.claim.core_follows_from.closure Std.U16 Std.U8
@@ -43068,7 +43068,7 @@ def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8 :
 }
 
 /-- [ceres_core::sm83::claim::core_follows_from]: loop body 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 333:4-346:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 337:4-350:5 -/
 @[rust_loop_body]
 def sm83.claim.core_follows_from_loop.body
   (memory : sm83.claim.Recorder) (last : Std.Usize) (net : sm83.relation.Net)
@@ -43104,7 +43104,7 @@ def sm83.claim.core_follows_from_loop.body
   else ok (done (same, net))
 
 /-- [ceres_core::sm83::claim::core_follows_from]: loop 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 333:4-346:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 337:4-350:5 -/
 @[rust_loop]
 def sm83.claim.core_follows_from_loop
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (last : Std.Usize)
@@ -43117,7 +43117,7 @@ def sm83.claim.core_follows_from_loop
     (net, acked, same, m)
 
 /-- [ceres_core::sm83::claim::core_follows_from]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 324:0-348:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 328:0-352:1 -/
 @[reducible]
 def sm83.claim.core_follows_from
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (first : Std.Usize)
@@ -43127,7 +43127,7 @@ def sm83.claim.core_follows_from
   sm83.claim.core_follows_from_loop net memory last 0#u8 true first
 
 /-- [ceres_core::sm83::claim::core_follows]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 319:0-321:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 323:0-325:1 -/
 def sm83.claim.core_follows
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder)
   (mcycles : Std.Usize) :
@@ -43136,7 +43136,7 @@ def sm83.claim.core_follows
   sm83.claim.core_follows_from net memory 0#usize mcycles
 
 /-- [ceres_core::sm83::claim::running]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 352:0-358:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 356:0-362:1 -/
 def sm83.claim.running (cpu : sm83.Sm83) : Result Bool := do
   let i ← cpu.af <<< 12#i32
   let b := core.option.Option.is_none cpu.prefetched
@@ -43144,7 +43144,7 @@ def sm83.claim.running (cpu : sm83.Sm83) : Result Bool := do
     cpu.halt_bug)) && b)
 
 /-- [ceres_core::sm83::claim::keyed]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 362:0-374:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 366:0-378:1 -/
 def sm83.claim.keyed (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let i ← lift (core.decoded_key &&& 255#u16)
   let op ← lift (UScalar.cast .U8 i)
@@ -43167,7 +43167,7 @@ def sm83.claim.keyed (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((i9 = 0#u16) && b)
 
 /-- [ceres_core::sm83::claim::core_ready]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 380:0-388:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 384:0-392:1 -/
 def sm83.claim.core_ready
   (net : sm83.relation.Net) (ie : Std.U8) (line : Std.U8) : Result Bool := do
   let b ← sm83.claim.keyed net.core
@@ -43177,7 +43177,7 @@ def sm83.claim.core_ready
     (net.halt_n != net.core.seq.halt)) && net.may_halt) && (¬ net.confirm))
 
 /-- [ceres_core::sm83::claim::ready]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 392:0-394:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 396:0-398:1 -/
 def sm83.claim.ready
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -43252,7 +43252,7 @@ def sm83.relation.registers_agree_at
     (cpu.ime ^^ cpu.ime_toggle)))
 
 /-- [ceres_core::sm83::relation::entry_from]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 377:0-380:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 428:0-431:1 -/
 def sm83.relation.entry_from
   (entering : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let i ← lift (UScalar.cast_fromBool .U16 (¬ cpu.halt_bug))
@@ -43262,7 +43262,7 @@ def sm83.relation.entry_from
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::enters]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 398:0-406:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 402:0-410:1 -/
 def sm83.claim.enters
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -43275,7 +43275,7 @@ def sm83.claim.enters
     (¬ cpu.ime_toggle)) && b1) && b2)
 
 /-- [ceres_core::sm83::claim::halted_after]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 410:0-417:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 414:0-421:1 -/
 def sm83.claim.halted_after (cpu : sm83.Sm83) : Result Bool := do
   let i ← cpu.af <<< 12#i32
   let b := core.option.Option.is_none cpu.prefetched
@@ -43302,7 +43302,7 @@ def sm83.relation.halted_shape
     core.sampled.nmi))
 
 /-- [ceres_core::sm83::relation::core_halted]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 349:0-351:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 400:0-402:1 -/
 def sm83.relation.core_halted
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.halted_shape core
@@ -43323,7 +43323,7 @@ def sm83.relation.registers_agree
   sm83.relation.registers_agree_at core cpu cpu.pc
 
 /-- [ceres_core::sm83::relation::in_halt]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 391:0-393:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 442:0-444:1 -/
 def sm83.relation.in_halt
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let b ← sm83.relation.core_halting core
@@ -43332,7 +43332,7 @@ def sm83.relation.in_halt
   ok ((b || b1) && b2)
 
 /-- [ceres_core::sm83::claim::halts]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 420:0-422:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 424:0-426:1 -/
 def sm83.claim.halts
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -43343,14 +43343,14 @@ def sm83.claim.halts
   ok ((b && b1) && b2)
 
 /-- [ceres_core::sm83::relation::core_waking]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 355:0-357:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 406:0-408:1 -/
 def sm83.relation.core_waking
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.halted_shape core
   ok (b && core.sampled.int_pending)
 
 /-- [ceres_core::sm83::relation::waking]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 397:0-399:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 448:0-450:1 -/
 def sm83.relation.waking
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let b ← sm83.relation.core_waking core
@@ -43358,7 +43358,7 @@ def sm83.relation.waking
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 427:0-433:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 431:0-437:1 -/
 def sm83.claim.wakes
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -43382,7 +43382,7 @@ def sm83.relation.core_between
     b2))
 
 /-- [ceres_core::sm83::relation::boundary]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 361:0-363:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 412:0-414:1 -/
 def sm83.relation.boundary
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) (op : Std.U8) :
   Result Bool
@@ -43392,7 +43392,7 @@ def sm83.relation.boundary
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::left]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 437:0-443:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 441:0-447:1 -/
 def sm83.claim.left
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (begun : sm83.Begin)
   (ie : Std.U8) (line : Std.U8) :
@@ -45281,7 +45281,7 @@ def sm83.instructions.Sm83.exec
           else sm83.instructions.Sm83.illegal busBusInst self bus
 
 /-- [ceres_core::sm83::claim::ceres_runs]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 448:0-459:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 452:0-463:1 -/
 def sm83.claim.ceres_runs
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -45306,7 +45306,7 @@ def sm83.claim.ceres_runs
   else ok (begun, cpu3, memory3)
 
 /-- [ceres_core::sm83::claim::counts]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 464:0-508:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 468:0-512:1 -/
 def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
   let low ← lift (op &&& 199#u8)
   let pair ← lift (op &&& 207#u8)
@@ -45350,7 +45350,7 @@ def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
                   else ok (1#usize, 1#usize)
 
 /-- [ceres_core::sm83::claim::legal]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 712:0-717:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 767:0-772:1 -/
 def sm83.claim.legal (op : Std.U8) : Result Bool := do
   let b ←
     match op with
@@ -45370,7 +45370,7 @@ def sm83.claim.legal (op : Std.U8) : Result Bool := do
   ok (¬ b)
 
 /-- [ceres_core::sm83::claim::may_take]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 513:0-528:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 517:0-532:1 -/
 def sm83.claim.may_take
   (op : Std.U8) (cb : Std.U8) (count : Std.Usize) : Result Bool := do
   if op = 203#u8
@@ -45392,14 +45392,14 @@ def sm83.claim.may_take
     ok (b1 && ((count = a) || (count = b)))
 
 /-- [ceres_core::sm83::claim::could_take]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 531:0-537:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 535:0-541:1 -/
 def sm83.claim.could_take (op : Std.U8) (count : Std.Usize) : Result Bool := do
   if op = 203#u8
   then ok ((count >= 2#usize) && (count <= 4#usize))
   else sm83.claim.may_take op 0#u8 count
 
 /-- [ceres_core::sm83::claim::first_read]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 541:0-546:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 545:0-550:1 -/
 def sm83.claim.first_read (memory : sm83.claim.Recorder) : Result Std.U8 := do
   let a ← sm83.claim.access_at memory.trace 0#usize
   match a with
@@ -45408,7 +45408,7 @@ def sm83.claim.first_read (memory : sm83.claim.Recorder) : Result Std.U8 := do
   | sm83.relation.Access.Write _ _ => ok 0#u8
 
 /-- [ceres_core::sm83::claim::instruction_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 553:0-585:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 557:0-589:1 -/
 def sm83.claim.instruction_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) (mcycles : Std.Usize) :
@@ -45546,7 +45546,7 @@ def sm83.Sm83.dispatch_interrupt
     ok ({ self with ime := false, halt_bug := b, pc := 0#u16, sp := i3 }, bus9)
 
 /-- [ceres_core::sm83::claim::ceres_enters]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 590:0-594:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 594:0-598:1 -/
 def sm83.claim.ceres_enters
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -45558,11 +45558,11 @@ def sm83.claim.ceres_enters
   sm83.Sm83.begin sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus cpu1 memory2
 
 /-- [ceres_core::sm83::claim::ENTRY]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 598:0-598:34 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 602:0-602:34 -/
 @[global_simps, irreducible] def sm83.claim.ENTRY : Std.Usize := 6#usize
 
 /-- [ceres_core::sm83::claim::entry_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 605:0-634:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 609:0-638:1 -/
 def sm83.claim.entry_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45628,7 +45628,7 @@ def sm83.claim.entry_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::ceres_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 638:0-646:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 642:0-650:1 -/
 def sm83.claim.ceres_halted
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result ((Bool × Bool) × sm83.Sm83 × sm83.claim.Recorder)
@@ -45647,7 +45647,7 @@ def sm83.claim.ceres_halted
     | sm83.Begin.Fetched _ => ok ((false, false), cpu2, memory2)
 
 /-- [ceres_core::sm83::claim::stays]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 650:0-652:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 654:0-656:1 -/
 def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   let i ← sm83.claim.Recorder.mid memory 0#usize
   let i1 ← sm83.claim.Recorder.line memory 0#usize
@@ -45656,7 +45656,7 @@ def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   ok (i3 = 0#u8)
 
 /-- [ceres_core::sm83::claim::halted_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 657:0-677:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 661:0-681:1 -/
 def sm83.claim.halted_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45698,7 +45698,7 @@ def sm83.claim.halted_agrees
       = 0#u8)) && halted) && same) && after)
 
 /-- [ceres_core::sm83::claim::ceres_wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 681:0-687:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 685:0-691:1 -/
 def sm83.claim.ceres_wakes
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -45719,7 +45719,7 @@ def sm83.claim.ceres_wakes
   else ok (begun, cpu1, memory1)
 
 /-- [ceres_core::sm83::claim::wake_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 692:0-709:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 696:0-713:1 -/
 def sm83.claim.wake_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -45762,8 +45762,140 @@ def sm83.claim.wake_agrees
       ok (((¬ b1) && same) && b2)
   else ok true
 
+/-- [ceres_core::sm83::relation::illegal_op]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 350:0-355:1 -/
+def sm83.relation.illegal_op (op : Std.U8) : Result Bool := do
+  match op with
+  | 211#uscalar => ok true
+  | 219#uscalar => ok true
+  | 221#uscalar => ok true
+  | 227#uscalar => ok true
+  | 228#uscalar => ok true
+  | 235#uscalar => ok true
+  | 236#uscalar => ok true
+  | 237#uscalar => ok true
+  | 244#uscalar => ok true
+  | 252#uscalar => ok true
+  | 253#uscalar => ok true
+  | _ => ok false
+
+/-- [ceres_core::sm83::relation::core_locked]:
+    Source: 'ceres-core/src/sm83/relation.rs', lines 361:0-397:1 -/
+def sm83.relation.core_locked
+  (core : ceres_netlist.sm83.NetCore) : Result Bool := do
+  let b ← sm83.relation.illegal_op core.seq.opcode
+  ok ((((((((((((((((((((((((((((((((b && (core.seq.mcyc = 0#u8)) && (¬
+    core.seq.sel_reg_w)) && (¬ core.seq.cb_next)) && (¬ core.seq.cb_flag)) &&
+    (¬ core.seq.halt)) && (¬ core.seq.halt_delayed)) && (¬ core.seq.stop))
+    && (¬ core.seq.stop_delayed)) && (¬ core.seq.not_ready_1)) && (¬
+    core.seq.not_ready_2)) && core.seq.no_nmi) && core.seq.no_nmi_1) && (¬
+    core.seq.entering)) && (¬ core.seq.int_entry)) && core.seq.nmi_low_1) &&
+    core.seq.nmi_low_2) && (¬ core.seq.nmi_req)) && (¬
+    core.seq.nmi_entering)) && (¬ core.seq.nmi_entry)) && (core.seq.ime =
+    core.seq.ime_state)) && (¬ core.alu.cond_fail)) &&
+    (core.sampled.int_pending = (core.ints.pending != 0#u8))) && (core.ints.ie
+    = core.ints.ie_next)) && (¬ core.clk)) && core.exec_phase) && (¬
+    core.fetch)) && (core.sampled.next_mcyc = 0#u8)) && (¬
+    core.sampled.mread)) && (¬ core.sampled.halt_step)) && (¬
+    core.sampled.stop)) && (¬ core.sampled.not_ready)) && (¬
+    core.sampled.nmi))
+
+/-- [ceres_core::sm83::claim::locks]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 717:0-719:1 -/
+def sm83.claim.locks
+  (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
+  Result Bool
+  := do
+  let b ← sm83.relation.core_locked net.core
+  let b1 ← sm83.claim.halted_after cpu
+  let b2 ← sm83.claim.core_ready net net.core.ints.ie line
+  ok (((b && b1) && (ie = 0#u8)) && b2)
+
+/-- [ceres_core::sm83::claim::lock_begins_agrees]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 725:0-743:1 -/
+def sm83.claim.lock_begins_agrees
+  (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
+  (memory : sm83.claim.Recorder) :
+  Result Bool
+  := do
+  let b ← sm83.relation.illegal_op op
+  let b1 ← sm83.relation.boundary net.core cpu op
+  let i ← sm83.claim.Recorder.line_before memory
+  let b2 ← sm83.claim.ready net cpu memory.ie i
+  if ((¬ b) || (¬ b1)) || (¬ b2)
+  then ok true
+  else
+    let (begun, cpu1, memory1) ← sm83.claim.ceres_runs cpu op memory
+    let a := Array.repeat 7#usize 0#u8
+    let (same, net1) ←
+      sm83.claim.core_follows net
+        {
+          memory1
+            with
+            bytes := memory.bytes,
+            lines := memory.lines,
+            mids := memory.mids,
+            acks := a
+        } 1#usize
+    let line ←
+      sm83.claim.Recorder.line
+        {
+          memory1
+            with
+            bytes := memory.bytes,
+            lines := memory.lines,
+            mids := memory.mids,
+            acks := a
+        } 0#usize
+    let b3 ←
+      match begun with
+      | sm83.Begin.Halted => ok true
+      | sm83.Begin.Dispatch => ok false
+      | sm83.Begin.Fetched _ => ok false
+    let b4 ← sm83.claim.locks net1 cpu1 memory1.ie line
+    ok ((((((¬ memory1.clash) && (memory1.count = 0#usize)) && (memory1.acked
+      = 0#u8)) && b3) && same) && b4)
+
+/-- [ceres_core::sm83::claim::locked_agrees]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 749:0-764:1 -/
+def sm83.claim.locked_agrees
+  (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
+  Result Bool
+  := do
+  let i ← sm83.claim.Recorder.line_before memory
+  let b ← sm83.claim.locks net cpu memory.ie i
+  if b
+  then
+    let ((requested, halted), cpu1, memory1) ←
+      sm83.claim.ceres_halted cpu memory
+    let a := Array.repeat 7#usize 0#u8
+    let (same, net1) ←
+      sm83.claim.core_follows net
+        {
+          memory1
+            with
+            bytes := memory.bytes,
+            lines := memory.lines,
+            mids := memory.mids,
+            acks := a
+        } 1#usize
+    let line ←
+      sm83.claim.Recorder.line
+        {
+          memory1
+            with
+            bytes := memory.bytes,
+            lines := memory.lines,
+            mids := memory.mids,
+            acks := a
+        } 0#usize
+    let b1 ← sm83.claim.locks net1 cpu1 memory1.ie line
+    ok (((((((¬ memory1.clash) && (memory1.count = 0#usize)) && (memory1.acked
+      = 0#u8)) && (¬ requested)) && halted) && same) && b1)
+  else ok true
+
 /-- [ceres_core::sm83::claim::twin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 720:0-739:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 775:0-794:1 -/
 def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok
     {
@@ -45776,7 +45908,7 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
     }
 
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 746:0-769:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 801:0-824:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
   (byte : Std.U8) (line : Std.U8) (mid : Std.U8) (m : Std.Usize) :

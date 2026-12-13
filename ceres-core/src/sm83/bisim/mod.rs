@@ -245,6 +245,20 @@ fn core_in_halt_any(cpu: &Sm83, halted: bool) -> NetCore {
     core
 }
 
+/// Any core locked by an illegal opcode (`relation::core_locked`); the rest
+/// anything.
+fn core_locked_any(cpu: &Sm83) -> NetCore {
+    let mut core = core_after_fetch_any(cpu);
+    kani::assume(crate::sm83::relation::illegal_op(core.seq.opcode));
+    core.seq.mcyc = 0;
+    (core.seq.sel_reg_w, core.seq.cb_flag, core.seq.halt_delayed) = (false, false, false);
+    core.seq.entering = false;
+    core.seq.ime = core.seq.ime_state;
+    (core.exec_phase, core.fetch) = (true, false);
+    core.sampled.next_mcyc = 0;
+    core
+}
+
 /// An instruction of the class `in_class` (its opcode, and the byte after
 /// it, which only the CB prefix's classes look at), which ceres runs in one
 /// of `counts` M-cycles with the fetch that ends it: from every related

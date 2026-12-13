@@ -345,6 +345,57 @@ const fn halted_shape(core: &NetCore) -> bool {
         & !sampled.nmi
 }
 
+/// An opcode that is no instruction, and not STOP: the eleven that lock the
+/// core.
+pub(super) const fn illegal_op(op: u8) -> bool {
+    matches!(
+        op,
+        0xD3 | 0xDB | 0xDD | 0xE3 | 0xE4 | 0xEB | 0xEC | 0xED | 0xF4 | 0xFC | 0xFD
+    )
+}
+
+/// The core locked by an illegal opcode: it holds the opcode, its M-cycle
+/// counter stays at 0 with no fetch to come, and nothing else is under way;
+/// its clocks run. Nothing makes it move: IF's lines only change what the
+/// request latches take, which nothing reads.
+pub(super) const fn core_locked(core: &NetCore) -> bool {
+    let s = &core.seq;
+    let sampled = &core.sampled;
+    illegal_op(s.opcode)
+        & (s.mcyc == 0)
+        & !s.sel_reg_w
+        & !s.cb_next
+        & !s.cb_flag
+        & !s.halt
+        & !s.halt_delayed
+        & !s.stop
+        & !s.stop_delayed
+        & !s.not_ready_1
+        & !s.not_ready_2
+        & s.no_nmi
+        & s.no_nmi_1
+        & !s.entering
+        & !s.int_entry
+        & s.nmi_low_1
+        & s.nmi_low_2
+        & !s.nmi_req
+        & !s.nmi_entering
+        & !s.nmi_entry
+        & (s.ime == s.ime_state)
+        & !core.alu.cond_fail
+        & (sampled.int_pending == (core.ints.pending != 0))
+        & (core.ints.ie == core.ints.ie_next)
+        & !core.clk
+        & core.exec_phase
+        & !core.fetch
+        & (sampled.next_mcyc == 0)
+        & !sampled.mread
+        & !sampled.halt_step
+        & !sampled.stop
+        & !sampled.not_ready
+        & !sampled.nmi
+}
+
 /// The core halted, no request latched.
 pub(super) const fn core_halted(core: &NetCore) -> bool {
     halted_shape(core) & !core.sampled.int_pending

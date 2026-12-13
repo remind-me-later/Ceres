@@ -1,0 +1,14 @@
+# An illegal opcode leaves IE as it was: ceres could wake from the lock.
+# harness: netlist_sm83_lock_begins
+diff --git a/ceres-core/src/sm83/instructions.rs b/ceres-core/src/sm83/instructions.rs
+index 7f2f421a..f50ebc23 100644
+--- a/ceres-core/src/sm83/instructions.rs
++++ b/ceres-core/src/sm83/instructions.rs
+@@ -278,7 +278,6 @@ impl Sm83 {
+     }
+ 
+     fn illegal(&mut self, bus: &mut impl Bus) {
+-        bus.clear_ie();
+         self.is_halted = true;
+         bus.set_halted(true);
+         #[cfg(feature = "debug")]

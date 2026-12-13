@@ -2027,7 +2027,7 @@ inductive sm83.relation.Access where
 | Write : Std.U16 → Std.U8 → sm83.relation.Access
 
 /-- [ceres_core::sm83::claim::Recorder]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 88:0-106:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 90:0-108:1 -/
 structure sm83.claim.Recorder where
   bytes : Array Std.U8 7#usize
   trace : Array sm83.relation.Access 7#usize
@@ -2058,7 +2058,7 @@ structure sm83.relation.Net where
   kept : Std.U8
 
 /-- [ceres_core::sm83::claim::core_follows_from::{closure}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:32-336:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 340:32-340:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure := Std.U8
 

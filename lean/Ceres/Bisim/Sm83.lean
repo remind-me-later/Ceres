@@ -423,13 +423,28 @@ theorem takes_legal {op : U8} (h : Takes op) : sm83.claim.legal op = ok true := 
 
 /-! ### Ceres's CPU between M-cycles -/
 
+/-- An opcode the claim takes is not one of the eleven that lock the core. -/
+theorem takes_not_illegal {op : U8} (h : Takes op) : sm83.relation.illegal_op op = ok false := by
+  have hl := takes_legal h
+  unfold sm83.claim.legal at hl
+  unfold sm83.relation.illegal_op
+  split
+  all_goals first | rfl | (simp at hl)
+
+/-- An illegal opcode is not one the claim takes. -/
+theorem illegal_not_takes {op : U8} (h : sm83.relation.illegal_op op = ok true) : ¬ Takes op := by
+  intro hT
+  rw [takes_not_illegal hT] at h
+  simp at h
+
 /-- Where ceres's CPU is: in an instruction, in an interrupt's entry, halted,
-or about to wake. -/
+about to wake, or locked by an illegal opcode. -/
 inductive Stage
   | instr
   | entry
   | halted
   | waking
+  | locked
 
 /-- Ceres's CPU between two M-cycles: the registers where its stage began, the
 opcode of an instruction, IE and IF's lines then, and what its M-cycles since
@@ -685,6 +700,88 @@ theorem wake_step (k : KaniWake) {net : Net} {c : CerCpu}
   obtain ⟨a, ha, hn, hk⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1)
     (mid_zero c i m1) hl hfol
   exact ⟨begun, cpu1, m1, a, E, hrun, ha, hn, quiet_acks hk, hb3⟩
+
+/-- What Kani proves of the lock (`netlist_sm83_lock_begins`,
+`netlist_sm83_locked`). -/
+def KaniLockBegins : Prop :=
+  ∀ (net : Net) (cpu : Cpu) (op : U8) bytes lines mids before ie peeked mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
+    sm83.claim.lock_begins_agrees net cpu op mem = ok true
+
+def KaniLocked : Prop :=
+  ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
+    sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
+    sm83.claim.locked_agrees net cpu mem = ok true
+
+/-- The step that executes an illegal opcode, from where it begins: ceres runs
+it and halts with IE clear, makes no access, and the core makes none either;
+both are locked after. -/
+theorem lock_begin_step (k : KaniLockBegins) {net : Net} {c : CerCpu}
+    (hb : Begins net c.regs c.op c.ie c.before)
+    (hil : sm83.relation.illegal_op c.op = ok true)
+    (hbl : c.before &&& 31#u8 = c.before) (i : CpuIn) :
+    ∃ begun cpu' m1 a E, sm83.claim.ceres_runs c.regs c.op (memOf c [i]) = ok (begun, cpu', m1) ∧
+      sm83.claim.access_at m1.trace 0#usize = ok a ∧ netCpu net i = ok (some a, E) ∧
+      E.acks = 0#u8 ∧ m1.count = 0#usize ∧
+      sm83.claim.locks E cpu' m1.ie (i.line &&& 31#u8) = ok true := by
+  have kk := k net c.regs c.op _ _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
+  unfold sm83.claim.lock_begins_agrees at kk
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [hil] at h; obtain rfl := Result.ok_injective h
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [hb.1] at h; obtain rfl := Result.ok_injective h
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [line_before_of hbl] at h; obtain rfl := Result.ok_injective h
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [show (memOf c [i]).ie = c.ie from rfl, hb.2] at h; obtain rfl := Result.ok_injective h
+  simp only [Bool.not_true, Bool.or_self, ite_false, Bool.false_or] at kk
+  obtain ⟨⟨begun, cpu1, m1⟩, hrun, kk⟩ := bind_eq_ok kk
+  obtain ⟨⟨same, E⟩, hfol, kk⟩ := bind_eq_ok kk
+  obtain ⟨ln, hln, kk⟩ := bind_eq_ok kk
+  obtain ⟨b3, hb3, kk⟩ := bind_eq_ok kk
+  obtain ⟨b4, hb4, kk⟩ := bind_eq_ok kk
+  have h' := Result.ok_injective kk
+  simp only [Bool.and_eq_true] at h'
+  obtain ⟨⟨⟨⟨⟨-, hcount⟩, -⟩, hb3t⟩, rfl⟩, rfl⟩ := h'
+  have hcount' : m1.count = 0#usize := by simpa using hcount
+  have hl := line_zero c i m1
+  have hln' : sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok ln := hln
+  rw [hl] at hln'
+  obtain rfl := Result.ok_injective hln'
+  obtain ⟨a, ha, hn, hk⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1)
+    (mid_zero c i m1) hl hfol
+  exact ⟨begun, cpu1, m1, a, E, hrun, ha, hn, quiet_acks hk, hcount', hb4⟩
+
+/-- A locked M-cycle: ceres's halted step, which samples nothing (its IE is
+clear), beside the core's, no access on either; both are locked after it. -/
+theorem locked_step (k : KaniLocked) {net : Net} {c : CerCpu}
+    (hh : sm83.claim.locks net c.regs c.ie c.before = ok true)
+    (hbl : c.before &&& 31#u8 = c.before) (i : CpuIn) :
+    ∃ req cpu' m1 a E, sm83.claim.ceres_halted c.regs (memOf c [i]) = ok ((req, true), cpu', m1) ∧
+      req = false ∧ sm83.claim.access_at m1.trace 0#usize = ok a ∧ netCpu net i = ok (some a, E) ∧
+      E.acks = 0#u8 ∧ sm83.claim.locks E cpu' m1.ie (i.line &&& 31#u8) = ok true := by
+  have kk := k net c.regs _ _ _ c.before c.ie 0#u8 _ (memOf_new c [i])
+  unfold sm83.claim.locked_agrees at kk
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [line_before_of hbl] at h; obtain rfl := Result.ok_injective h
+  obtain ⟨b, h, kk⟩ := bind_eq_ok kk
+  rw [show (memOf c [i]).ie = c.ie from rfl, hh] at h; obtain rfl := Result.ok_injective h
+  simp only [ite_true] at kk
+  obtain ⟨⟨⟨req, hal⟩, cpu1, m1⟩, hrun, kk⟩ := bind_eq_ok kk
+  obtain ⟨⟨same, E⟩, hfol, kk⟩ := bind_eq_ok kk
+  obtain ⟨ln, hln, kk⟩ := bind_eq_ok kk
+  obtain ⟨aft, haft, kk⟩ := bind_eq_ok kk
+  have h' := Result.ok_injective kk
+  simp only [Bool.and_eq_true] at h'
+  obtain ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, hreq'⟩, rfl⟩, rfl⟩, rfl⟩ := h'
+  have hreq : req = false := by simpa using hreq'
+  have hl := line_zero c i m1
+  have hln' : sm83.claim.Recorder.line (quiet (memOf c [i]) m1) 0#usize = ok ln := hln
+  rw [hl] at hln'
+  obtain rfl := Result.ok_injective hln'
+  obtain ⟨a, ha, hn, hk⟩ := core_last (m := 0#usize) (k := 1#usize) (by simp) (byte_zero c i m1)
+    (mid_zero c i m1) hl hfol
+  exact ⟨req, cpu1, m1, a, E, hrun, hreq, ha, hn, quiet_acks hk, haft⟩
 
 /-- Zeros after the M-cycles are the memory's anyway. -/
 theorem pad_zeros (l : List U8) (z : Nat) : pad (l ++ List.replicate z 0#u8) = pad l := by
@@ -959,7 +1056,9 @@ def cerCpu (c : CerCpu) (i : CpuIn) : Result (Option Acc × CerCpu) :=
     let is := c.ins ++ [i]
     let (begun, cpu', m1) ← sm83.claim.ceres_runs c.regs c.op (memOf c is)
     let a ← sm83.claim.access_at m1.trace (idx c.ins.length)
+    let il ← sm83.relation.illegal_op c.op
     if m1.count.val = is.length then ok (some a, nextOf begun cpu' m1.ie i)
+    else if il then ok (some a, ⟨.locked, cpu', 0#u8, m1.ie, i.line &&& 31#u8, []⟩)
     else ok (some a, { c with ins := is })
   | .entry => do
     let is := c.ins ++ [i]
@@ -975,6 +1074,10 @@ def cerCpu (c : CerCpu) (i : CpuIn) : Result (Option Acc × CerCpu) :=
     let (begun, cpu', m1) ← sm83.claim.ceres_wakes c.regs (memOf c [i])
     let a ← sm83.claim.access_at m1.trace 0#usize
     ok (some a, nextOf begun cpu' m1.ie i)
+  | .locked => do
+    let (_, cpu', m1) ← sm83.claim.ceres_halted c.regs (memOf c [i])
+    let a ← sm83.claim.access_at m1.trace 0#usize
+    ok (some a, ⟨.locked, cpu', 0#u8, m1.ie, i.line &&& 31#u8, []⟩)
 
 /-- What ceres acknowledges in the M-cycle: in an interrupt's entry, what its
 run acknowledges there; nothing in the other stages, whose claims check that
@@ -1019,18 +1122,20 @@ def RCpu (n : Net) (c : CerCpu) : Prop :=
       sm83.claim.enters net c.regs c.ie (f.line &&& 31#u8) = ok true ∧ netPath net rest = ok n
   | .halted => sm83.claim.halts n c.regs c.ie c.before = ok true
   | .waking => sm83.claim.wakes n c.regs c.ie c.before = ok true
+  | .locked => sm83.claim.locks n c.regs c.ie c.before = ok true
 
-/-- What the step leaves out: an opcode the claim does not take (STOP and those
-that are none); an interrupt acknowledged whose request is up again as the
+/-- What the step leaves out: STOP, the one opcode the claims do not take (the
+illegal ones lock the CPU); an interrupt acknowledged whose request is up again as the
 entry's last M-cycle ends; and a halted M-cycle whose requests from E to H are
 not all there as it ends, which nothing makes while the CPU is halted. -/
 def KCpu (_ : Net) (c : CerCpu) (i _ : CpuIn) : Prop :=
   match c.stage with
-  | .instr => ¬ Takes c.op
+  | .instr => ¬ Takes c.op ∧ sm83.relation.illegal_op c.op ≠ ok true
   | .entry => ∃ r, sm83.claim.ceres_enters c.regs (memOf c (c.ins ++ [i])) = ok r ∧
       c.ins.length = 5 ∧ i.line &&& ~~~ r.2.2.acked ≠ i.line
   | .halted => sm83.claim.stays (memOf c [i]) ≠ ok true
   | .waking => False
+  | .locked => False
 
 theorem mask_of (x : U8) : (x &&& 31#u8) &&& 31#u8 = x &&& 31#u8 := u8_eq_of_bv (lines_mask x.bv)
 
@@ -1051,17 +1156,36 @@ theorem left_rel {E : Net} {cpu' : Cpu} {begun ie} {i : CpuIn}
     exact ⟨mask_of _, ⟨E, ⟨h5, h6⟩, rfl⟩, by simp [nextOf], Or.inl rfl⟩
 
 /-- The two CPUs step together in an instruction. -/
-theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu}
+theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) (kL : KaniLockBegins) {n : Net} {c : CerCpu}
     (hst : c.stage = .instr) (hr : RCpu n c) (i : CpuIn) :
     KCpu n c i i ∨ ∃ a n' c', netCpu n i = ok (a, n') ∧ cerCpu c i = ok (a, c') ∧
       ackOf c i = ok n'.acks ∧ RCpu n' c' := by
   obtain ⟨hbl, hr⟩ := hr
   simp only [hst] at hr
   obtain ⟨⟨net, hb, hp⟩, h7, hgo⟩ := hr
+  by_cases hI : sm83.relation.illegal_op c.op = ok true
+  · -- An illegal opcode locks both.
+    have h0 : c.ins = [] := by
+      rcases hgo with h | ⟨hT, -⟩
+      · exact h
+      · exact absurd hT (illegal_not_takes hI)
+    obtain ⟨begun, cpu', m1, a, E, hrun, ha, hn, hz, hcnt, hlk⟩ := lock_begin_step kL hb hI hbl i
+    have hn0 : net = n := by
+      rw [h0] at hp
+      simp [netPath] at hp
+      exact hp
+    subst hn0
+    right
+    refine ⟨some a, E, ⟨.locked, cpu', 0#u8, m1.ie, i.line &&& 31#u8, []⟩, hn, ?_, ?_, mask_of _, ?_⟩
+    · have hi0 : idx 0 = 0#usize := rfl
+      simp [cerCpu, hst, h0, hrun, ha, hi0, hcnt, hI]
+    · rw [hz, ackOf_other (by rw [hst]; simp)]
+    · exact hlk
   by_cases hT : Takes c.op
   swap
-  · exact Or.inl (by simp only [KCpu, hst]; exact hT)
+  · exact Or.inl (by simp only [KCpu, hst]; exact ⟨hT, hI⟩)
   obtain ⟨m0, hm0⟩ := hT
+  have hnil : sm83.relation.illegal_op c.op = ok false := takes_not_illegal ⟨m0, hm0⟩
   -- Ceres runs, for M-cycles the claim is asked of.
   obtain ⟨begun, cpu', m1, hrun, ⟨fr, hfr⟩, -⟩ := claim_parts k hm0 hb hbl (c.ins ++ [i])
   obtain ⟨hct, h1, h6⟩ := may_take_parts hfr
@@ -1108,11 +1232,11 @@ theorem instr_steps (k : KaniInstruction) (kA : KaniAhead) {n : Net} {c : CerCpu
       rw [line_pad (v := i.line) hl (by omega) (by rw [hi1v]; simp)] at hln
       exact (Result.ok_injective hln).symm
     subst hln'
-    exact ⟨some a, n2, nextOf begun cpu' m1.ie i, hn, by simp [cerCpu, hst, hrun, ha', hlast],
+    exact ⟨some a, n2, nextOf begun cpu' m1.ie i, hn, by simp [cerCpu, hst, hrun, ha', hlast, hnil],
       by rw [hz0, hack], left_rel hend⟩
   · -- More to come.
     refine ⟨some a, n2, { c with ins := c.ins ++ [i] }, hn,
-      by simp [cerCpu, hst, hrun, ha', hlast], by rw [hz0, hack], hbl, ?_⟩
+      by simp [cerCpu, hst, hrun, ha', hlast, hnil], by rw [hz0, hack], hbl, ?_⟩
     simp only [hst]
     exact ⟨⟨net, hb, hpath2⟩, by simp; omega,
       Or.inr ⟨⟨m0, hm0⟩, begun, cpu', m1, hrun, by simp; omega⟩⟩
@@ -1217,7 +1341,7 @@ from it. -/
 -- @assumes sm83-reads-ahead-free
 -- @assumes sm83-stages-agree
 theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
-    (kW : KaniWake) :
+    (kW : KaniWake) (kL : KaniLockBegins) (kLk : KaniLocked) :
     Steps netCpuA cerCpuA (fun i j => i = j) (fun o p => o = p) KCpu RCpu := by
   rintro n c hr i _ rfl
   have done : (KCpu n c i i ∨ ∃ a n' c', netCpu n i = ok (a, n') ∧ cerCpu c i = ok (a, c') ∧
@@ -1227,7 +1351,7 @@ theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : 
       cerCpuA c i = ok (p, c') ∧ o = p ∧ RCpu n' c')
   have hack : c.stage ≠ .entry → ackOf c i = ok 0#u8 := ackOf_other
   cases hst : c.stage
-  case instr => exact done (instr_steps k kA hst hr i)
+  case instr => exact done (instr_steps k kA kL hst hr i)
   case entry => exact done (entry_steps kE hst hr i)
   case halted =>
     obtain ⟨hbl, hr⟩ := hr
@@ -1247,19 +1371,25 @@ theorem cpu_steps (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : 
     obtain ⟨begun, cpu', m1, a, E, hrun, ha, hn, hz, hl⟩ := wake_step kW hr hbl i
     exact done (Or.inr ⟨some a, E, _, hn, by simp [cerCpu, hst, hrun, ha],
       by rw [hz, hack (by rw [hst]; simp)], left_rel hl⟩)
+  case locked =>
+    obtain ⟨hbl, hr⟩ := hr
+    simp only [hst] at hr
+    obtain ⟨req, cpu', m1, a, E, hrun, -, ha, hn, hz, hl⟩ := locked_step kLk hr hbl i
+    exact done (Or.inr ⟨some a, E, ⟨.locked, cpu', 0#u8, m1.ie, i.line &&& 31#u8, []⟩, hn,
+      by simp [cerCpu, hst, hrun, ha], by rw [hz, hack (by rw [hst]; simp)], mask_of _, hl⟩)
 
 /-- The CPU takes what the bus gives: where related outputs of the bus give it
 the same input (`hIn`: the byte the bus answers with, which the read
 multiplexer picks, and IF's lines), the two step together but for `KCpu`. -/
 -- @assumes cpu-reads-the-bus
 theorem cpu_takes (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
-    (kW : KaniWake) {O P : Type} {RO : O → P → Prop} (inN : O → CpuIn) (inC : P → CpuIn)
+    (kW : KaniWake) (kL : KaniLockBegins) (kLk : KaniLocked) {O P : Type} {RO : O → P → Prop} (inN : O → CpuIn) (inC : P → CpuIn)
     (hIn : ∀ o p, RO o p → inN o = inC p) (n : Net) (c : CerCpu) (o : O) (p : P)
     (hr : RCpu n c) (ho : RO o p) :
     KCpu n c (inN o) (inC p) ∨ ∃ a n' c', netCpuA n (inN o) = ok (a, n') ∧
       cerCpuA c (inC p) = ok (a, c') ∧ RCpu n' c' := by
   rw [hIn o p ho]
-  rcases cpu_steps k kA kE kH kW n c hr (inC p) (inC p) rfl with kk | ⟨a, n', b, c', hn, hc, rfl, hr'⟩
+  rcases cpu_steps k kA kE kH kW kL kLk n c hr (inC p) (inC p) rfl with kk | ⟨a, n', b, c', hn, hc, rfl, hr'⟩
   · exact Or.inl kk
   · exact Or.inr ⟨a, n', c', hn, hc, hr'⟩
 

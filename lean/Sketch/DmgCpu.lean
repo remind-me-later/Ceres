@@ -114,7 +114,7 @@ zeros' M-cycle, and what the bus gives it taken to related states but for
 `KCpu` on either M-cycle. The byte it takes is the one the block of its access
 gives (`readN`, `readC`), alike for alike accesses and outputs (`hRead`). -/
 theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
-    (kW : KaniWake) {Lk MON MOC JON JOC AON AOC X : Type} {RMO : MON → MOC → Prop}
+    (kW : KaniWake) (kL : KaniLockBegins) (kLk : KaniLocked) {Lk MON MOC JON JOC AON AOC X : Type} {RMO : MON → MOC → Prop}
     {RAO : AON → AOC → Prop}
     {readN : CpuOut → BusOutN Lk MON JON AON → U8} {readC : CpuOut → BusOutC Lk MOC JOC AOC → U8}
     (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p)
@@ -125,7 +125,7 @@ theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH :
       BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO o p →
       KCpuIn readN readC dn dc x o p ∨
       ∃ dn' dc', cpuNextN readN dn x o = ok dn' ∧ cpuNextC readC dc x p = ok dc' ∧ RCpu dn' dc') := by
-  have hs := cpu_steps k kA kE kH kW
+  have hs := cpu_steps k kA kE kH kW kL kLk
   have hO : ∀ (dn : Net) (dc : CerCpu) (x : X), RCpu dn dc →
       KCpu dn dc zeroIn zeroIn ∨ cpuOutN dn x = cpuOutC dc x := fun dn dc x hr => by
     rcases hs dn dc hr zeroIn zeroIn rfl with kk | ⟨o, n', p, c', hn, hc, rfl, -⟩
@@ -134,7 +134,7 @@ theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH :
   refine ⟨hO, fun dn dc x o p hr hb => ?_⟩
   rcases hO dn dc x hr with kz | he
   · exact Or.inl (Or.inl kz)
-  rcases cpu_takes k kA kE kH kW (cpuInN (readN (cpuOutN dn x))) (cpuInC (readC (cpuOutC dc x)))
+  rcases cpu_takes k kA kE kH kW kL kLk (cpuInN (readN (cpuOutN dn x))) (cpuInC (readC (cpuOutC dc x)))
       (fun o p hb => by unfold cpuInN cpuInC; rw [he, hRead _ o p hb, if_alike hb]) dn dc o p hr hb with
     kk | ⟨a, n', c', hn, hc, hr'⟩
   · exact Or.inl (Or.inr kk)
@@ -499,6 +499,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
+    (kLo : KaniLockBegins) (kLq : KaniLocked)
     (readN : CpuOut → BusOutN Lk MON Unit AON → U8) (readC : CpuOut → BusOutC Lk MOC Unit AOC → U8)
     (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p)
       (fun _ _ => True) RAO o p → readN a o = readC a p)
@@ -532,7 +533,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
             KSV (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
           (KCpuIn readN readC)) n c := by
-  obtain ⟨hO, hN⟩ := cpu_driver k kA kEn kHa kWa (X := X) (RMO := RMO) (RAO := RAO)
+  obtain ⟨hO, hN⟩ := cpu_driver k kA kEn kHa kWa kLo kLq (X := X) (RMO := RMO) (RAO := RAO)
     hRead
   exact dmg_agrees_blocks (outN := cpuOutN) (outC := cpuOutC) (RC := RCpu)
     (nextN := cpuNextN readN) (nextC := cpuNextC readC)
@@ -627,6 +628,7 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
         32768 ≤ ad.val ∧ ad.val < 40960 ∧ writeN a = none))
     (hApu : Steps apuN apuC RAccEq RAO KApu RA)
     (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
+    (kLo : KaniLockBegins) (kLq : KaniLocked)
     (regs : Lk → U16 → U8)
     (apuReadN : AON → U8) (apuReadC : AOC → U8)
     (hApuRead : ∀ o p, RAO o p → apuReadN o = apuReadC p)
@@ -670,7 +672,7 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
     kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS kV'
     kl kt ki ks kd kse kjo kb board
     image decodeN decodeC sideOf sideOf (decode_alike) hLocks hMem hLine
-    (fun _ _ h => by rw [h]) hApu k kA kEn kHa kWa (readOfN regs apuReadN)
+    (fun _ _ h => by rw [h]) hApu k kA kEn kHa kWa kLo kLq (readOfN regs apuReadN)
     (readOfC regs apuReadC) (read_alike regs hApuRead)
     (fun _ => rfl) (fun _ _ h => by rw [h])
 

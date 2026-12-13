@@ -147,3 +147,68 @@ fn netlist_sm83_wake() {
     );
     assert!(claim::wake_agrees(net, cpu, memory), "the wake-up agrees");
 }
+
+/// The step that executes an illegal opcode (`claim::lock_begins_agrees`): the
+/// core locks, ceres halts with IE cleared.
+// @assumes transcription-sm83
+// @assumes sm83-memory-as-the-chip-drives-it
+// @assumes sm83-requests-at-e
+// @assumes sm83-not-stopped
+// @assumes sm83-settles-in-one-pass
+// @discharges sm83-stages-agree
+#[kani::proof]
+#[kani::unwind(9)]
+fn netlist_sm83_lock_begins() {
+    let op: u8 = kani::any();
+    kani::assume(crate::sm83::relation::illegal_op(op));
+    let cpu = any_cpu();
+    let core = core_between_any(&cpu, op);
+    let memory = Recorder::new(
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        kani::any(),
+        core.ints.ie,
+        kani::any(),
+    );
+    let net = net_of(core, memory.line_before());
+    kani::cover!(
+        boundary(&net.core, &cpu, op) && claim::ready(&net, &cpu, memory.ie, memory.line_before()),
+        "an illegal opcode begins"
+    );
+    assert!(
+        claim::lock_begins_agrees(net, cpu, op, memory),
+        "the illegal opcode's step agrees"
+    );
+}
+
+/// A locked M-cycle (`claim::locked_agrees`): the core makes no access
+/// whatever IF's lines, ceres is halted for good.
+// @assumes transcription-sm83
+// @assumes sm83-memory-as-the-chip-drives-it
+// @assumes sm83-requests-at-e
+// @assumes sm83-not-stopped
+// @assumes sm83-settles-in-one-pass
+// @discharges sm83-stages-agree
+#[kani::proof]
+#[kani::unwind(9)]
+fn netlist_sm83_locked() {
+    let mut memory = any_memory();
+    let mut cpu = any_cpu();
+    cpu.is_halted = true;
+    cpu.ime_toggle = false;
+    let net = net_of(core_locked_any(&cpu), memory.line_before());
+    memory.ie = 0;
+    kani::cover!(
+        claim::locks(&net, &cpu, memory.ie, memory.line_before()),
+        "both are locked"
+    );
+    kani::cover!(
+        memory.mid(0) & net.core.ints.ie != 0,
+        "a request in the locked M-cycle"
+    );
+    assert!(
+        claim::locked_agrees(net, cpu, memory),
+        "the locked M-cycle agrees"
+    );
+}
