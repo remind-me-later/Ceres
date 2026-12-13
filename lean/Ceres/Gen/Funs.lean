@@ -12623,7 +12623,7 @@ def serial.relation.same_rises
     b10) = b11))
 
 /-- [ceres_core::interrupts::relation::step_agrees]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 193:0-255:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 193:0-256:1 -/
 def interrupts.relation.step_agrees
   (net : ceres_netlist.interrupts.NetIf) (ints : interrupts.Interrupts)
   (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
@@ -45801,7 +45801,7 @@ def sm83.claim.reads_ahead_free
     ok (((m < memory1.count) = (m < b2.count)) && b3)
 
 /-- [ceres_core::timer_if::relation::{ceres_core::timer_if::relation::JointHost}::new]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 46:4-51:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 48:4-53:5 -/
 def timer_if.relation.JointHost.new
   (serial_div_mask : Std.U16) (ints : interrupts.Interrupts) :
   Result timer_if.relation.JointHost
@@ -45809,7 +45809,7 @@ def timer_if.relation.JointHost.new
   ok { serial_div_mask, ints }
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::apu_m_cycle]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 87:4-87:43 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 89:4-89:43 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.apu_m_cycle
   (self : timer_if.relation.JointHost) (c : timing.timer.Clock) :
@@ -45818,7 +45818,7 @@ def
   ok self
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::apu_delayed_envelope_tick]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 85:4-85:57 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 87:4-87:57 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.apu_delayed_envelope_tick
   (self : timer_if.relation.JointHost) (c : timing.timer.Clock) :
@@ -45827,7 +45827,7 @@ def
   ok self
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::apu_envelopes_armed]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 83:4-83:40 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 85:4-85:40 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.apu_envelopes_armed
   (self : timer_if.relation.JointHost) :
@@ -45836,7 +45836,7 @@ def
   ok self
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::apu_frame_sequencer_step]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 81:4-81:56 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 83:4-83:56 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.apu_frame_sequencer_step
   (self : timer_if.relation.JointHost) (c : timing.timer.Clock) :
@@ -45845,7 +45845,7 @@ def
   ok self
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::serial_clock_edge]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 79:4-79:38 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 81:4-81:38 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.serial_clock_edge
   (self : timer_if.relation.JointHost) :
@@ -45854,14 +45854,14 @@ def
   ok self
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::serial_div_mask]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 75:4-77:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 77:4-79:5 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.serial_div_mask
   (self : timer_if.relation.JointHost) : Result Std.U16 := do
   ok self.serial_div_mask
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::request_timer_interrupt]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 71:4-73:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 73:4-75:5 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.request_timer_interrupt
   (self : timer_if.relation.JointHost) :
@@ -45871,28 +45871,28 @@ def
   ok { self with ints := i }
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::double_speed]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 67:4-69:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 69:4-71:5 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.double_speed
   (self : timer_if.relation.JointHost) : Result Bool := do
   ok false
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::is_cgb_mode]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 63:4-65:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 65:4-67:5 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.is_cgb_mode
   (self : timer_if.relation.JointHost) : Result Bool := do
   ok false
 
 /-- [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}::is_cgb_hardware]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 59:4-61:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 61:4-63:5 -/
 def
   timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost.is_cgb_hardware
   (self : timer_if.relation.JointHost) : Result Bool := do
   ok false
 
 /-- Trait implementation: [ceres_core::timer_if::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timer_if::relation::JointHost}]
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 58:0-88:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 60:0-90:1 -/
 @[reducible]
 def timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost :
   timing.timer.TimerHost timer_if.relation.JointHost := {
@@ -46320,7 +46320,7 @@ def timing.relation.ceres_access
       ok (none, clock1, host)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop body 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 111:4-118:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 113:4-120:5 -/
 @[rust_loop_body]
 def timer_if.relation.ceres_m_cycle_joint_loop.body
   (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
@@ -46350,7 +46350,7 @@ def timer_if.relation.ceres_m_cycle_joint_loop.body
   else ok (done (clock, i, i1, mid))
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 111:4-118:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 113:4-120:5 -/
 @[rust_loop]
 def timer_if.relation.ceres_m_cycle_joint_loop
   (clock : timing.timer.Clock) (i : Std.U16) (i1 : interrupts.Interrupts)
@@ -46365,7 +46365,7 @@ def timer_if.relation.ceres_m_cycle_joint_loop
     (clock, i, i1, mid, t)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 96:0-120:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 98:0-122:1 -/
 def timer_if.relation.ceres_m_cycle_joint
   (clock : timing.timer.Clock) (host : timer_if.relation.JointHost)
   (timer_access : ceres_netlist.timer.Access)
@@ -46599,7 +46599,7 @@ def timing.relation.CheckHost.new
   ok { serial_div_mask, timer_interrupts := 0#u32, serial_edges := 0#u32 }
 
 /-- [ceres_core::timer_if::relation::in_sequence]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 130:0-172:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 132:0-174:1 -/
 def timer_if.relation.in_sequence
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock)
   (clock_joint : timing.timer.Clock) (ints : interrupts.Interrupts)

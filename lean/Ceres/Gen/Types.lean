@@ -2094,7 +2094,7 @@ inductive sm83.Reg8 where
 | A : sm83.Reg8
 
 /-- [ceres_core::timer_if::relation::JointHost]
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 40:0-43:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 42:0-45:1 -/
 structure timer_if.relation.JointHost where
   serial_div_mask : Std.U16
   ints : interrupts.Interrupts
