@@ -317,14 +317,14 @@ how = "Read off the code: VRAM is read by `vram_read`, `read_tile` and `overlay_
 rests_on = ["glue-stubs-cover-hooks"]
 
 [vblank-present-frame]
-title = "The frame's presentation at VBlank's start (PpuCore::present_frame), which ppu::display::glue's VBlank harnesses leave out, writes the frame buffers alone (rgb_buf, rgba_buf_present), which no glue claim reads"
-evidence = "open"
-how = "Read off the code: present_frame swaps the two buffers (mem::swap) and clears the one it swaps in; neither vblank_at, hblank_at nor keeps reads either, and the harnesses would otherwise copy and clear two frame buffers symbolically."
+title = "The frame's presentation at VBlank's start (Frames::present), which ppu::display::glue's VBlank harnesses leave out, writes the frame buffers alone, which no glue claim reads"
+evidence = "typed"
+how = "The frame buffers are a Frames (ppu::rgba_buf), whose bytes only that module sees: present takes &mut Frames alone, so it writes nothing else, and of what Frames offers only pixel_data, the frontend's, gives back what the buffers hold. The harnesses stub pixel_data to fail (no_pixel_data), so Kani checks that no dot and no claim reads them back: the stub's buffers, not swapped nor cleared, can then change nothing the claim checks. A read-back planted beside the presentation fails glue_vblank_line_rest (vblank-reads-the-frame). The harnesses would otherwise clear a frame buffer symbolically."
 
 [lcd-off-clears-frame]
-title = "The frame buffer's clear as the LCD turns off (RgbaBuf::clear in Ppu::write_lcdc), which ppu::display::glue's LCD harness leaves out, writes the frame buffer alone (rgba_buf_present), which no glue claim reads; and the write, which the harness runs with the memories at power-on, writes no other memory, so that its claim that OAM is kept holds of any"
-evidence = "open"
-how = "Read off the code: clear fills the buffer's pixels; write_lcdc's other calls (lcd_off, timing_lcd_off, the CGB-C's LCDC, the object fetch's abort, the WY check's schedule) write the PPU's registers and state, none of VRAM, OAM, the palettes or the frame buffers; neither off_at nor oam_byte reads the frame buffer, and the harness would otherwise clear it symbolically."
+title = "The frame buffer's clear as the LCD turns off (Frames::clear_presented in Ppu::write_lcdc), which ppu::display::glue's LCD harnesses leave out, writes the frame buffers alone, which no glue claim reads; and the LCD's turning off keeps OAM, whatever it holds"
+evidence = "typed"
+how = "clear_presented takes &mut Frames alone, so it writes nothing else, and the frame buffers' bytes are read back only by pixel_data (ppu::rgba_buf), which the harnesses stub to fail (no_pixel_data): Kani checks that nothing they run reads them back. glue_lcd_off runs on any OAM (any_scan_dmg), so its claim that OAM is kept is of any. A read-back planted beside the clear fails glue_lcd_off (lcd-off-reads-the-frame). The harnesses would otherwise clear a frame buffer symbolically."
 
 [glue-stubs-cover-hooks]
 title = "Each stub ppu::display::glue's harnesses put in place of a mode 3 hook can leave whatever the hook leaves, of what the loop and the claims read: VRAM's byte and OAM's any, the fetcher's read any fetcher, the object's push any object FIFO and any sel_glitch_data, an object's row address any in VRAM; and the pixel's mixing and the line's fill write nothing the claims read"

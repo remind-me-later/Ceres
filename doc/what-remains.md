@@ -26,10 +26,10 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 269 Kani harnesses (the planted faults, 60, are all caught), all
+- 269 Kani harnesses (the planted faults, 62, are all caught), all
   verified on the current sources (2026-12-14);
-- the knowledge base's assumptions: 45 proved, 30 measured, 11 replayed, 2
-  typed, 3 facts and 22 open;
+- the knowledge base's assumptions: 45 proved, 30 measured, 11 replayed, 4
+  typed, 3 facts and 20 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -176,16 +176,16 @@ Each `K` is a place the theorem says nothing. Some are real differences
 
 ## 4. Open assumptions
 
-The 22 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
+The 20 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
 - **Ceres's PPU between its glue claims:**
   - `glue-memories-through-hooks`;
-  - `glue-stubs-cover-hooks`;
-  - `vblank-present-frame`;
-  - `lcd-off-clears-frame`.
+  - `glue-stubs-cover-hooks`.
 
   Each is a statement about ceres's own code that a Kani claim or a
-  refactor could prove.
+  refactor could prove. `vblank-present-frame` and `lcd-off-clears-frame`
+  were (typed, 2026-12-14): the frame buffers are a `Frames` whose bytes
+  only the frontend reads back, which the glue's harnesses stub to fail.
 
 - **Ceres's machine around the PPU:**
   - `dma-seen-is-input`;

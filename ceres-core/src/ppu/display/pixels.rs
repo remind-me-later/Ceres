@@ -74,7 +74,7 @@ impl PpuCore {
         }
         let rgb = self.pixel_rgb(out);
         let idx = u32::from(self.d.current_line) * u32::from(PX_WIDTH) + u32::from(out.lx);
-        self.rgb_buf.set_px(idx, rgb);
+        self.frames.set_px(idx, rgb);
     }
 
     #[must_use]

@@ -19,7 +19,7 @@ use {
     crate::CgbMode,
     crate::Model,
     core::ops::{Deref, DerefMut},
-    rgba_buf::RgbaBuf,
+    rgba_buf::Frames,
 };
 
 pub const PX_WIDTH: u8 = 160;
@@ -130,8 +130,7 @@ pub(crate) struct PpuCore {
     obp1: u8,
     ocp: ColorPalette,
     opri: bool,
-    rgb_buf: RgbaBuf,
-    rgba_buf_present: RgbaBuf,
+    frames: Frames,
     scx: u8,
     /// SCX as the pixel mixer sees it, for the fine scroll: on the DMG it
     /// takes a write's low bits a dot after the tile fetcher does.
@@ -190,7 +189,7 @@ impl Ppu {
 impl PpuCore {
     #[must_use]
     pub(crate) const fn pixel_data_rgba(&self) -> &[u8] {
-        self.rgba_buf_present.pixel_data()
+        self.frames.pixel_data()
     }
 
     pub(crate) const fn set_color_correction_mode(&mut self, mode: ColorCorrectionMode) {
@@ -528,7 +527,7 @@ impl Ppu {
         } else if !is_on && was_on {
             self.lcd_off();
             self.timing_lcd_off(ints);
-            self.rgba_buf_present.clear();
+            self.frames.clear_presented();
         } else {
             // The LCD stays as it is.
         }

@@ -413,7 +413,7 @@ impl Ppu {
                     self.stat &= !STAT_MODE_B;
                     self.stat |= 1;
                     ints.request_vblank();
-                    self.present_frame();
+                    self.frames.present();
                 }
                 self.sleep(State::VBlankLineEnd, LINE_LENGTH - 5);
                 None

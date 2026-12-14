@@ -52,7 +52,7 @@ use {
                 objects::{OamLatches, relation::CeresSide},
                 pos,
             },
-            rgba_buf::RgbaBuf,
+            rgba_buf::Frames,
         },
     },
 };
@@ -853,8 +853,16 @@ hblank_stubs! {
 }
 
 /// The frame's presentation, left out of VBlank's dots: it swaps and clears
-/// the frame buffers alone, which no claim reads (`vblank-present-frame`).
-fn no_present(_: &mut PpuCore) {}
+/// the frame buffers alone, as its type has it, and CBMC would otherwise
+/// clear one symbolically (`vblank-present-frame`).
+fn no_present(_: &mut Frames) {}
+
+/// The frame buffers' one read-back, for the frontend, which no dot and no
+/// claim makes: stubbed to fail, so that a harness that reached it would
+/// fail, and what the frame buffers hold can reach nothing it checks.
+fn no_pixel_data(_: &Frames) -> &[u8] {
+    panic!("the frame buffers are read back")
+}
 
 /// What the dots from the last visible line's end to line 0's start must
 /// not reach: mode 3's loop and end, the first line, a cut line, as the
@@ -864,7 +872,8 @@ macro_rules! vblank_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
         #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
-        #[kani::stub(PpuCore::present_frame, no_present)]
+        #[kani::stub(Frames::present, no_present)]
+        #[kani::stub(Frames::pixel_data, no_pixel_data)]
         #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
         #[kani::stub(Ppu::first_line, crate::ppu::display::proofs::no_other_line)]
@@ -1054,21 +1063,22 @@ vblank_stubs! {
     }
 }
 
-/// The frame buffer's clear (`RgbaBuf::clear`), left out of the LCD's
-/// turning off: it writes the frame buffer alone, which no claim reads, and
-/// CBMC would otherwise clear it symbolically (`lcd-off-clears-frame`).
-fn no_clear(_: &mut RgbaBuf) {}
+/// The frame buffer's clear, left out of the LCD's turning off: it writes
+/// the frame buffers alone, as its type has it, and CBMC would otherwise
+/// clear one symbolically (`lcd-off-clears-frame`).
+fn no_clear(_: &mut Frames) {}
 
 /// The LCD turned off (`lcd::lcd_off_agrees`): from any DMG-B's PPU in DMG
-/// mode at single speed with the LCD on, the CPU's LCDC write clearing bit
-/// 7 leaves it off, at `LcdOn`, OAM as it was.
+/// mode at single speed with the LCD on, and any OAM, the CPU's LCDC write
+/// clearing bit 7 leaves it off, at `LcdOn`, OAM as it was.
 // @assumes mapping-lcd-switch-dot
 // @assumes lcd-off-clears-frame
 #[kani::proof]
 #[kani::unwind(12)]
-#[kani::stub(RgbaBuf::clear, no_clear)]
+#[kani::stub(Frames::clear_presented, no_clear)]
+#[kani::stub(Frames::pixel_data, no_pixel_data)]
 fn glue_lcd_off() {
-    let ppu = any_dmg();
+    let ppu = any_scan_dmg();
     kani::assume(lcd_off_from(&ppu));
     kani::cover!(true, "the LCD turned off");
     let (ok, _) = lcd_off_agrees(ppu, kani::any(), kani::any());
@@ -1082,10 +1092,11 @@ macro_rules! first_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
         #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
-        #[kani::stub(PpuCore::present_frame, no_present)]
+        #[kani::stub(Frames::present, no_present)]
+        #[kani::stub(Frames::pixel_data, no_pixel_data)]
         #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
-        #[kani::stub(RgbaBuf::clear, no_clear)]
+        #[kani::stub(Frames::clear_presented, no_clear)]
         fn $name() $body
     };
 }

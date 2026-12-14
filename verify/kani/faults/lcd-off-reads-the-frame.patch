@@ -1,0 +1,15 @@
+# Turning the LCD off, the PPU reads back the frame it cleared into STAT.
+# harness: glue_lcd_off
+diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
+--- a/ceres-core/src/ppu/mod.rs
++++ b/ceres-core/src/ppu/mod.rs
+@@ -528,6 +528,9 @@
+             self.lcd_off();
+             self.timing_lcd_off(ints);
+             self.frames.clear_presented();
++            if self.frames.pixel_data()[0] == 0x42 {
++                self.stat ^= 1;
++            }
+         } else {
+             // The LCD stays as it is.
+         }

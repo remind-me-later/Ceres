@@ -284,11 +284,6 @@ impl PpuCore {
     pub(super) const fn double_speed(&self) -> bool {
         self.double_speed
     }
-
-    pub(super) fn present_frame(&mut self) {
-        mem::swap(&mut self.rgba_buf_present, &mut self.rgb_buf);
-        self.rgb_buf.clear();
-    }
 }
 
 impl Ppu {

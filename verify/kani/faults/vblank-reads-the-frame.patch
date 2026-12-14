@@ -1,0 +1,15 @@
+# Entering VBlank, the PPU reads back the frame it presented into STAT.
+# harness: glue_vblank_line_rest
+diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -414,6 +414,9 @@
+                     self.stat |= 1;
+                     ints.request_vblank();
+                     self.frames.present();
++                    if self.frames.pixel_data()[0] == 0x42 {
++                        self.stat ^= 1;
++                    }
+                 }
+                 self.sleep(State::VBlankLineEnd, LINE_LENGTH - 5);
+                 None

@@ -22,7 +22,7 @@ and says how each part would be done. Each part says what is done.
 | 7 pixels | not started |
 | 8 APU | not started |
 
-The Kani claims behind this: 269 harnesses, planted faults 60 of 60 caught.
+The Kani claims behind this: 269 harnesses, planted faults 62 of 62 caught.
 
 ## 0. What "done" means
 
@@ -496,9 +496,11 @@ expect fixes in ceres as much as proofs.
   latches along M-cycles, line 0's scan beside a DMA): small cases, each
   with real cost. Leave them unless part 1b shows programs reach them.
 - **Ceres-side assumptions** that a claim or refactor could prove
-  (`glue-stubs-cover-hooks`, `vblank-present-frame`,
-  `lcd-off-clears-frame`, `dma-seen-is-input`): fill-in work between larger
-  parts.
+  (`glue-stubs-cover-hooks`, `dma-seen-is-input`): fill-in work between
+  larger parts. `vblank-present-frame` and `lcd-off-clears-frame` are done
+  (typed): the frame buffers are a `Frames` that writes only itself and
+  gives its bytes back to the frontend alone, and the glue's harnesses stub
+  that read-back to fail, so Kani checks no dot or claim makes it.
 
 ## Order
 

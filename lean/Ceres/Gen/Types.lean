@@ -1658,9 +1658,15 @@ structure ppu.vram.Vram where
   vbk : Bool
 
 /-- [ceres_core::ppu::rgba_buf::RgbaBuf]
-    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 4:0-6:1 -/
+    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 50:0-52:1 -/
 structure ppu.rgba_buf.RgbaBuf where
   data : Array Std.U8 92160#usize
+
+/-- [ceres_core::ppu::rgba_buf::Frames]
+    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 15:0-18:1 -/
+structure ppu.rgba_buf.Frames where
+  drawn : ppu.rgba_buf.RgbaBuf
+  presented : ppu.rgba_buf.RgbaBuf
 
 /-- [ceres_core::ppu::oam::Oam]
     Source: 'ceres-core/src/ppu/oam.rs', lines 3:0-7:1 -/
@@ -1768,7 +1774,7 @@ structure ppu.display.Display where
   cpu : ppu.display.bus.CpuAccess
 
 /-- [ceres_core::ppu::PpuCore]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 116:0-151:1 -/
+    Source: 'ceres-core/src/ppu/mod.rs', lines 116:0-150:1 -/
 structure ppu.PpuCore where
   model : Model
   bcp : ppu.color_palette.ColorPalette
@@ -1784,8 +1790,7 @@ structure ppu.PpuCore where
   obp1 : Std.U8
   ocp : ppu.color_palette.ColorPalette
   opri : Bool
-  rgb_buf : ppu.rgba_buf.RgbaBuf
-  rgba_buf_present : ppu.rgba_buf.RgbaBuf
+  frames : ppu.rgba_buf.Frames
   scx : Std.U8
   mixer_scx : Std.U8
   scy : Std.U8

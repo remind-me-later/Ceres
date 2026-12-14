@@ -444,10 +444,9 @@ impl PpuCore {
                 let base = u32::from(self.d.current_line) * u32::from(PX_WIDTH);
                 if x == 0 {
                     let rgb = self.desync_color();
-                    self.rgb_buf.set_px(base, rgb);
+                    self.frames.set_px(base, rgb);
                 } else {
-                    let rgb = self.rgb_buf.px(base + x - 1);
-                    self.rgb_buf.set_px(base + x, rgb);
+                    self.frames.copy_px(base + x - 1, base + x);
                 }
             }
             self.d.lcd_x += 1;
