@@ -271,7 +271,6 @@ how = "The netlist: ceres-netlist's tests/oam_gate.rs tallies every CPU access t
 rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
 facts = ["oam-read-as-mode-3-ends", "unusable-area-reads"]
 
-
 [ppu-keeps-vram]
 title = "Ceres's DMG PPU writes no byte of VRAM: its dots, its registers' writes and its OAM reads and writes leave VRAM, and the bank the CPU sees, as they were; the CPU's write to VRAM (`write_vram`) changes it, and HDMA and VBK, which a DMG has no use of"
 evidence = "measured"
@@ -311,9 +310,9 @@ title = "On the DMG, a dot of ceres's PPU in mode 3 (two units of run_display: t
 evidence = "proved"
 
 [glue-memories-through-hooks]
-title = "A dot of ceres's DMG PPU in mode 3 reaches its memories (VRAM, OAM, the palettes, the frame buffers) only through mode 3's hooks: the LCD timing, the CGB-C's unit, the WY unit, the abort and the state machine's own code read none of them"
+title = "A dot of ceres's DMG PPU in mode 3 reaches its memories (VRAM, OAM, the palettes) only through mode 3's hooks: the LCD timing, the CGB-C's unit, the WY unit, the abort and the state machine's own code read none of them"
 evidence = "open"
-how = "Read off the code: VRAM is read by `vram_read`, `read_tile` and `overlay_object_row`, OAM by `oam_read_fetch`, the palettes and the frame buffers by `mixed_pixel` and `fill_desynced_line`, all `Mode3Ppu` hooks; `timing_unit`, `cgb_c_unit` (which returns at once on a DMG), `advance_wy_unit` and `unit_start` touch none. ppu::display::glue's harnesses take any PPU but its memories, which are at power-on: the claims Lean takes (`Ceres/Bisim/Glue.lean`) are of any. OAM is written by the OAM DMA (`memory::dma`), the CPU's OAM bug (`oam_bug`) and the debugger alone, none of which `run_display` runs: the claims that a dot keeps OAM (`keeps`), which mode 3's harnesses check of the OAM at power-on, hold of any."
+how = "Read off the code: VRAM is read by `vram_read`, `read_tile` and `overlay_object_row`, OAM by `oam_read_fetch`, the palettes by `mixed_pixel` and `fill_desynced_line`, all `Mode3Ppu` hooks (the frame buffers, which those two write, give what they hold to the frontend alone: vblank-present-frame); `timing_unit`, `cgb_c_unit` (which returns at once on a DMG), `advance_wy_unit` and `unit_start` touch none. ppu::display::glue's harnesses take any PPU but its memories, which are at power-on: the claims Lean takes (`Ceres/Bisim/Glue.lean`) are of any. OAM is written by the OAM DMA (`memory::dma`), the CPU's OAM bug (`oam_bug`) and the debugger alone, none of which `run_display` runs: the claims that a dot keeps OAM (`keeps`), which mode 3's harnesses check of the OAM at power-on, hold of any."
 rests_on = ["glue-stubs-cover-hooks"]
 
 [vblank-present-frame]

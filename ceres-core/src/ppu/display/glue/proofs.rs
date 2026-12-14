@@ -2,10 +2,11 @@
 //! part's `_from` takes, its `_agrees` holds (`cargo kani -p ceres-core
 //! --harness glue_`).
 //!
-//! The PPU is any (`any_dmg`) but its memories, VRAM, OAM, the palettes and
-//! the frame buffers, which are a DMG's at power-on: only mode 3's hooks
-//! read them (`glue-memories-through-hooks`), and those are stubbed in the
-//! state machine's step. The stubs leave whatever the hooks could
+//! The PPU is any (`any_dmg`) but its memories, VRAM, OAM and the palettes,
+//! which are a DMG's at power-on: only mode 3's hooks read them
+//! (`glue-memories-through-hooks`), and those are stubbed in the state
+//! machine's step. The frame buffers need no such argument: a `Frames`
+//! gives what it holds to the frontend alone (`vblank-present-frame`). The stubs leave whatever the hooks could
 //! (`glue-stubs-cover-hooks`): VRAM's bytes are any, read by read, and the
 //! object's push writes any object FIFO and any `sel_glitch_data`, so the
 //! loop's dot must hold whatever the push leaves there. The hooks' work

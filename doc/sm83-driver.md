@@ -65,8 +65,8 @@ bus trait becoming a Lean structure. Four library calls were in the way
 (`cpu_steps`): through every instruction but STOP, HALT and its halted M-cycles,
 the wake from it, interrupts' entries, and the lock of an illegal opcode
 (`lock_begins_agrees`, `locked_agrees`: the netlist's core makes no access
-for ever, whatever IF's lines; ceres clears IE and halts for good). It began as a pilot of the instructions of one M-cycle; what that
-taught:
+for ever, whatever IF's lines; ceres clears IE and halts for good). It
+began as a pilot of the instructions of one M-cycle; what that taught:
 
 - `sm83/claim.rs` had to say more than the harnesses did: that the pair is
   `ready` again where the next instruction begins (the core settled, its
