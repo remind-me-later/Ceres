@@ -65,9 +65,9 @@
 //! dot that ends mode 3, `hblank`), and OAM's locks and the row the search
 //! accessed as the state machine's state has them (`oam_locks_at`, which
 //! every glue claim so proves kept); its other registers and display state
-//! any. Its memories, which only mode 3's hooks read
-//! (`glue-memories-through-hooks`), are Kani's at power-on; Kani's state
-//! machine's step has the hooks stubbed (`glue-stubs-cover-hooks`).
+//! any. Its memories, VRAM, OAM and the palettes, are any too
+//! (`glue-memories-through-hooks`); Kani's state machine's step has the
+//! hooks stubbed (`glue-stubs-cover-hooks`).
 #![cfg_attr(
     not(kani),
     expect(

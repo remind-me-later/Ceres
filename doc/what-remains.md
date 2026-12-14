@@ -28,8 +28,8 @@ What it rests on:
 
 - 269 Kani harnesses (the planted faults, 62, are all caught), all
   verified on the current sources (2026-12-14);
-- the knowledge base's assumptions: 45 proved, 30 measured, 11 replayed, 4
-  typed, 3 facts and 20 open;
+- the knowledge base's assumptions: 46 proved, 30 measured, 11 replayed, 4
+  typed, 3 facts and 19 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -176,16 +176,15 @@ Each `K` is a place the theorem says nothing. Some are real differences
 
 ## 4. Open assumptions
 
-The 20 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
+The 19 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
-- **Ceres's PPU between its glue claims:**
-  - `glue-memories-through-hooks`;
-  - `glue-stubs-cover-hooks`.
-
-  Each is a statement about ceres's own code that a Kani claim or a
-  refactor could prove. `vblank-present-frame` and `lcd-off-clears-frame`
-  were (typed, 2026-12-14): the frame buffers are a `Frames` whose bytes
-  only the frontend reads back, which the glue's harnesses stub to fail.
+- **Ceres's PPU between its glue claims:** `glue-stubs-cover-hooks`, a
+  statement about ceres's own code that a Kani claim could prove. Its
+  neighbours are closed (2026-12-14): `vblank-present-frame` and
+  `lcd-off-clears-frame` are typed (the frame buffers are a `Frames` whose
+  bytes only the frontend reads back, which the glue's harnesses stub to
+  fail), and `glue-memories-through-hooks` is proved (the glue's harnesses
+  take any memories).
 
 - **Ceres's machine around the PPU:**
   - `dma-seen-is-input`;

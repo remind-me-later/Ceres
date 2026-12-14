@@ -251,7 +251,6 @@ theorem read_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Pr
   · rfl
   cases regionOf addr p.1.1.2.1.2 <;> simp only
   all_goals first
-    | rw [hL']
     | rw [hRj]
     | rw [hRs]
     | exact hApu _ _ hA

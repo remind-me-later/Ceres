@@ -284,8 +284,9 @@ As `memory-block.md` steps 3 and 4:
    `oam_locks_follow_the_state`, which fails if the table is a unit off), and
    `off_at` says the LCD timing is off and no object fetch runs
    (`lcd_off` clears it): 2.3's Rust change. `Kept` does **not** gain a VRAM
-   byte: a harness's memories are at power-on (`glue-memories-through-hooks`),
-   so a Kani claim of a VRAM byte would say nothing; "a dot writes no VRAM"
+   byte: a harness's memories were at power-on then, so a Kani claim of a
+   VRAM byte would have said nothing (they are any since 2026-12-14,
+   `glue-memories-through-hooks`); "a dot writes no VRAM"
    goes in as a typed assumption instead, as the OAM's was (the writers are
    `write_vram`, `write_hdma` and `write_vbk` only, none run by
    `run_display`), with a unit test that runs a frame over random VRAM.

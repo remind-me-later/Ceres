@@ -2,11 +2,11 @@
 //! part's `_from` takes, its `_agrees` holds (`cargo kani -p ceres-core
 //! --harness glue_`).
 //!
-//! The PPU is any (`any_dmg`) but its memories, VRAM, OAM and the palettes,
-//! which are a DMG's at power-on: only mode 3's hooks read them
-//! (`glue-memories-through-hooks`), and those are stubbed in the state
-//! machine's step. The frame buffers need no such argument: a `Frames`
-//! gives what it holds to the frontend alone (`vblank-present-frame`). The stubs leave whatever the hooks could
+//! The PPU is any DMG's (`any_dmg`), its memories too: VRAM, OAM and the
+//! palettes, so each claim holds whatever they hold
+//! (`glue-memories-through-hooks`). The frame buffers are left at power-on:
+//! a `Frames` gives what it holds to the frontend alone
+//! (`vblank-present-frame`). The stubs leave whatever the hooks could
 //! (`glue-stubs-cover-hooks`): VRAM's bytes are any, read by read, and the
 //! object's push writes any object FIFO and any `sel_glitch_data`, so the
 //! loop's dot must hold whatever the push leaves there. The hooks' work
@@ -16,11 +16,8 @@
 //! writes neither the fetcher nor the registers. The interrupts each part takes
 //! are any: the PPU only requests, and so never reads them.
 //!
-//! Each part keeps the line drawn and OAM, its byte `k` any (`keeps`): mode
-//! 3's harnesses check that of the OAM at power-on, the scan's and HBlank's
-//! (`any_scan_dmg`) of any. No code a dot runs writes OAM (the OAM DMA, the
-//! CPU's OAM bug and the debugger do), so the claim is of any OAM
-//! (`glue-memories-through-hooks`).
+//! Each part keeps the line drawn and OAM, its byte `k` any (`keeps`), of
+//! any OAM.
 
 use {
     super::{
@@ -54,6 +51,7 @@ use {
                 pos,
             },
             rgba_buf::Frames,
+            vram::Vram,
         },
     },
 };
@@ -121,9 +119,17 @@ macro_rules! hook_stubs {
 }
 
 /// Any DMG-B's PPU in DMG mode at single speed (`in_line`'s, set: CBMC
-/// would otherwise run the other models' arms), its memories at power-on.
+/// would otherwise run the other models' arms), with any memories: VRAM,
+/// OAM and the palettes, the CGB's among them.
 fn any_dmg() -> Ppu {
     let mut ppu = Ppu::new(Model::DmgB);
+    let vram: [u8; Vram::SIZE_CGB as usize] = kani::any();
+    ppu.vram.bytes_mut().copy_from_slice(&vram);
+    let oam: [u8; 0xA0] = kani::any();
+    ppu.oam.bytes_mut().copy_from_slice(&oam);
+    *ppu.oam.extra_mut() = kani::any();
+    ppu.bcp = kani::any();
+    ppu.ocp = kani::any();
     ppu.pace = kani::any();
     ppu.d = kani::any();
     ppu.bgp = kani::any();
@@ -149,7 +155,7 @@ fn any_dmg() -> Ppu {
 /// The dot's first unit up to the state machine.
 // @assumes dmg-lines-not-cut
 // @assumes window-armed-in-mode3
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 // @discharges mode3-pace-is-the-loops
 #[kani::proof]
 #[kani::unwind(12)]
@@ -197,7 +203,7 @@ hook_stubs! {
     /// The state machine's step after a pixel.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -211,7 +217,7 @@ hook_stubs! {
     /// The state machine's step as an object's fetch waits for the tile.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -225,7 +231,7 @@ hook_stubs! {
     /// The state machine's step as an object's fetch starts.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -239,7 +245,7 @@ hook_stubs! {
     /// The state machine's step after an object's attributes are read.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -253,7 +259,7 @@ hook_stubs! {
     /// The state machine's step after an object's low byte is read.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -267,7 +273,7 @@ hook_stubs! {
     /// The state machine's step after an object's high byte is read.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -281,7 +287,7 @@ hook_stubs! {
     /// The state machine's step in the window's start.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -320,7 +326,7 @@ hook_stubs! {
     /// The first dot, the window off.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -334,7 +340,7 @@ hook_stubs! {
     /// The first dot, the window armed.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -349,7 +355,7 @@ hook_stubs! {
     /// the window off.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -364,7 +370,7 @@ hook_stubs! {
     /// the window armed.
     // @assumes dmg-lines-not-cut
     // @assumes mode3-hooks-keep-pace
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     // @discharges mode3-pace-is-the-loops
     #[kani::proof]
@@ -377,7 +383,7 @@ hook_stubs! {
 /// The dot's rest, from what the state machine's step leaves.
 // @assumes dmg-lines-not-cut
 // @assumes window-armed-in-mode3
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 // @discharges mode3-pace-is-the-loops
 #[kani::proof]
 #[kani::unwind(12)]
@@ -397,7 +403,7 @@ fn glue_unit_rest() {
 
 /// The first unit of the dot once the loop has drawn the line.
 // @assumes dmg-lines-not-cut
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_drawn_start() {
@@ -413,7 +419,7 @@ fn glue_drawn_start() {
 hook_stubs! {
     /// `HBlankStart`'s step, once the loop has drawn the line.
     // @assumes dmg-lines-not-cut
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes glue-stubs-cover-hooks
     #[kani::proof]
     #[kani::unwind(12)]
@@ -432,7 +438,7 @@ hook_stubs! {
 
 /// The rest of the dot once the loop has drawn the line.
 // @assumes dmg-lines-not-cut
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_drawn_rest() {
@@ -443,14 +449,6 @@ fn glue_drawn_rest() {
     kani::cover!(dma.runs, "beside an OAM DMA that runs");
     let (ok, _) = drawn_rest_agrees(ppu, kani::any(), kani::any(), dma);
     assert!(ok, "a state machine runs in the dot's rest");
-}
-
-/// Any DMG's PPU (`any_dmg`) with any OAM: the scan's search reads it.
-fn any_scan_dmg() -> Ppu {
-    let mut ppu = any_dmg();
-    let oam: [u8; 0xA0] = kani::any();
-    ppu.oam.bytes_mut().copy_from_slice(&oam);
-    ppu
 }
 
 /// Any model of the scan (`objects::relation::CeresSide`).
@@ -479,7 +477,7 @@ fn any_count() -> usize {
 
 /// The first unit of a dot of the scan, `n` sprites found.
 fn scan_start_with(n: usize) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     let mut model = any_model();
     // Set: the search's loops run to it.
     ppu.pace.objs.count = n;
@@ -498,7 +496,7 @@ fn scan_start_with(n: usize) {
 
 /// The state machine's step in a dot of the scan, `n` sprites found.
 fn scan_machine_with(n: usize) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     // Set: CBMC would otherwise run the state machine's other arms, and
     // the search's loops run to the count.
     ppu.pace.state = State::OamScanObject;
@@ -524,7 +522,7 @@ fn scan_machine_with(n: usize) {
 
 /// The rest of a dot of the scan, `n` sprites found.
 fn scan_rest_with(n: usize) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     let mut model = any_model();
     ppu.pace.objs.count = n;
     model.found = n;
@@ -543,7 +541,7 @@ fn scan_rest_with(n: usize) {
 }
 
 /// The first unit of a dot of the scan.
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_scan_start() {
@@ -552,11 +550,11 @@ fn glue_scan_start() {
 
 /// What ceres's model reads at a read dot of the scan (`scan::model_reads_oam`):
 /// OAM's Y of the search's sprite, as it was at the dot's start.
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_scan_model_reads() {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     let mut model = any_model();
     let n = any_count();
     ppu.pace.objs.count = n;
@@ -579,7 +577,7 @@ fn glue_scan_model_reads() {
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_scan_ghost_starts() {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     // Set: the search's loops run to it.
     ppu.pace.objs.count = any_count();
     kani::cover!(
@@ -591,7 +589,7 @@ fn glue_scan_ghost_starts() {
 
 /// A CPU write to OAM keeps what the glue takes of the PPU where writes
 /// get through (`oam::write_keeps`), any write, the lock on or off.
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_oam_write_keeps() {
@@ -609,7 +607,7 @@ fn glue_oam_write_keeps() {
 
 /// A CPU read of OAM that gets through keeps what the glue takes of the PPU
 /// there (`oam::read_keeps`).
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_oam_read_keeps() {
@@ -648,7 +646,7 @@ macro_rules! scan_stubs {
 
 scan_stubs! {
     /// The state machine's step in a dot of the scan.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_machine() {
@@ -657,7 +655,7 @@ scan_stubs! {
 }
 
 /// The rest of a dot of the scan.
-// @assumes glue-memories-through-hooks
+// @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_scan_rest() {
@@ -667,7 +665,7 @@ fn glue_scan_rest() {
 /// A dot of the scan's end from `h`, the search's state there set (CBMC
 /// would otherwise run the state machine's other arms).
 fn tail_with(h: i32, state: State) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     ppu.pace.state = state;
     let mut model = any_model();
     let n = any_count();
@@ -688,7 +686,7 @@ fn tail_with(h: i32, state: State) {
 
 scan_stubs! {
     /// The scan's last read.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_tail_153() {
@@ -698,7 +696,7 @@ scan_stubs! {
 
 scan_stubs! {
     /// The scan's end, sleeping into `Mode3PalettesLock`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_tail_155() {
@@ -708,7 +706,7 @@ scan_stubs! {
 
 scan_stubs! {
     /// The scan's end, sleeping into `Mode3PalettesLock`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_tail_157() {
@@ -718,7 +716,7 @@ scan_stubs! {
 
 scan_stubs! {
     /// `Mode3PalettesLock`'s step.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_tail_159() {
@@ -728,7 +726,7 @@ scan_stubs! {
 
 scan_stubs! {
     /// The last dot before mode 3's start.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_scan_tail_161() {
@@ -763,7 +761,7 @@ macro_rules! hblank_stubs {
 /// A dot from mode 3's end to the scan's first read, the state machine in
 /// `state` (set: CBMC would otherwise run its other arms).
 fn hblank_in(state: State) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     ppu.pace.state = state;
     kani::assume(hblank_from(&ppu));
     kani::cover!(true, "a dot between mode 3 and the scan");
@@ -775,7 +773,7 @@ fn hblank_in(state: State) {
 
 hblank_stubs! {
     /// `HBlankHdma`'s sleep and step.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_hdma() {
@@ -785,7 +783,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// `HBlankPalettesUnlock`'s sleep and step, to the line's end.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_unlock() {
@@ -795,7 +793,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// The sleep to the line's end, and `LineEnd`'s step.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_line_end() {
@@ -805,7 +803,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// `NextLine`'s step, the next line's start.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_next_line() {
@@ -815,7 +813,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// `LineOamWriteLock`'s step.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_oam_lock() {
@@ -825,7 +823,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// `LineLy`'s step.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_ly() {
@@ -835,7 +833,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// `OamScanStart`'s step, the search's start.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_scan_start() {
@@ -845,7 +843,7 @@ hblank_stubs! {
 
 hblank_stubs! {
     /// The search's first wait, to its first read.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_hblank_lead() {
@@ -900,7 +898,7 @@ fn any_seen() -> DmaSeen {
 /// A dot from the last visible line's end to line 0's start, the state
 /// machine in `state` (set: CBMC would otherwise run its other arms).
 fn vblank_in(state: State) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     ppu.pace.state = state;
     kani::assume(vblank_from(&ppu));
     kani::cover!(true, "a dot of VBlank");
@@ -912,7 +910,7 @@ fn vblank_in(state: State) {
 
 vblank_stubs! {
     /// Line 143's `HBlankHdma`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -923,7 +921,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 143's `HBlankPalettesUnlock`, to the line's end.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -934,7 +932,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 143's `LineEnd`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -945,7 +943,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 143's `NextLine`, into VBlank.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -956,7 +954,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// VBlank's `VBlankLy`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -967,7 +965,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// VBlank's `VBlankLyCompare`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -978,7 +976,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// VBlank's `VBlankLineRest`, the line's rest.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -989,7 +987,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// VBlank's `VBlankLineEnd`, into the next line.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1000,7 +998,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 153's `Line153Ly`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1011,7 +1009,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 153's `Line153LyZero`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1022,7 +1020,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 153's `Line153Compare`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1033,7 +1031,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 153's `Line153CompareZero`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1044,7 +1042,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// Line 153's `Line153LycGlitch`, the line's rest.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1055,7 +1053,7 @@ vblank_stubs! {
 
 vblank_stubs! {
     /// `FrameEnd`, into line 0's start.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes vblank-present-frame
     #[kani::proof]
     #[kani::unwind(12)]
@@ -1079,7 +1077,7 @@ fn no_clear(_: &mut Frames) {}
 #[kani::stub(Frames::clear_presented, no_clear)]
 #[kani::stub(Frames::pixel_data, no_pixel_data)]
 fn glue_lcd_off() {
-    let ppu = any_scan_dmg();
+    let ppu = any_dmg();
     kani::assume(lcd_off_from(&ppu));
     kani::cover!(true, "the LCD turned off");
     let (ok, _) = lcd_off_agrees(ppu, kani::any(), kani::any());
@@ -1105,7 +1103,7 @@ macro_rules! first_stubs {
 /// A dot of line 0 after the LCD is turned on, short of mode 3's loop, the
 /// state machine in `state` (set: CBMC would otherwise run its other arms).
 fn first_in(state: State) {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     ppu.pace.state = state;
     kani::assume(first_from(&ppu));
     kani::cover!(true, "a dot of line 0");
@@ -1117,13 +1115,13 @@ first_stubs! {
     /// The LCD turned on (`lcd::lcd_on_agrees`): from the LCD off, the
     /// CPU's LCDC write setting bit 7 and the dot after it leave line 0's
     /// first dot's start.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     // @assumes lcd-off-clears-frame
     // @assumes mapping-lcd-switch-dot
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_lcd_on() {
-        let ppu = any_scan_dmg();
+        let ppu = any_dmg();
         kani::assume(lcd_on_from(&ppu));
         kani::cover!(true, "the LCD turned on");
         let (ok, _) = lcd_on_agrees(ppu, kani::any(), kani::any());
@@ -1133,7 +1131,7 @@ first_stubs! {
 
 first_stubs! {
     /// Line 0's `FirstLine`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_first_line() {
@@ -1143,7 +1141,7 @@ first_stubs! {
 
 first_stubs! {
     /// Line 0's `FirstLineOamLock`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_first_oam_lock() {
@@ -1153,7 +1151,7 @@ first_stubs! {
 
 first_stubs! {
     /// Line 0's `FirstLineMode3`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_first_mode3() {
@@ -1163,7 +1161,7 @@ first_stubs! {
 
 first_stubs! {
     /// Line 0's `FirstLinePalettesLock`.
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_first_palettes_lock() {
@@ -1173,7 +1171,7 @@ first_stubs! {
 
 first_stubs! {
     /// Line 0's `FirstLineVramLock`, short of its run (mode 3's loop).
-    // @assumes glue-memories-through-hooks
+    // @discharges glue-memories-through-hooks
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_first_vram_lock() {
@@ -1186,7 +1184,7 @@ first_stubs! {
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_first_excludes() {
-    let ppu = any_scan_dmg();
+    let ppu = any_dmg();
     kani::cover!(first_from(&ppu), "a dot of line 0");
     assert!(first_excludes(&ppu));
 }
@@ -1196,7 +1194,7 @@ fn glue_first_excludes() {
 #[kani::proof]
 #[kani::unwind(12)]
 fn glue_first_enters() {
-    let mut ppu = any_scan_dmg();
+    let mut ppu = any_dmg();
     // As line 0's dot 84 has them, set: CBMC would otherwise run every
     // state's arm.
     ppu.pace.state = State::FirstLineVramLock;
