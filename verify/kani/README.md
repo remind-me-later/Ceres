@@ -83,6 +83,17 @@ that a harness's time alone and beside others can be compared: harnesses
 run side by side share the memory's bandwidth, which a SAT solver leans
 on, and each may take longer, its CPU time with its wall time.
 
+Each harness is pinned to a CPU as it starts (`taskset`), the first free
+of the batch's (`KANI_CORES`'s, or all) in this order: each core's first
+thread before any core's second, which shares the core, and the fastest
+cores first. On a hybrid CPU that puts the first harnesses, the longest,
+on the performance cores: on this machine's i5-1240P a glue harness took
+248 s on one and 452 s on the efficient ones. The CPU each ran on is the
+history's last field. Its processes load `KANI_PRELOAD` first, the dev
+shell's jemalloc, with which CBMC took a sixth less time and a tenth less
+memory than with glibc's allocator; `kissat-unsat` drops it, for Kissat
+took as long with it and more memory.
+
 The budget is taken once, as the run starts: whatever starts beside it,
 a Lean build among them, takes from the reserve, so start such work before
 the run, or set the counts lower (`KANI_JOBS`, `KANI_SOLO_JOBS`,

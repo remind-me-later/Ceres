@@ -1,11 +1,13 @@
 //! The harnesses' runs: a batch of them in the worktree under the memory
 //! cap, each started when what it is likely to take fits beside those
-//! running, and what each took, measured as it runs (`Measure`).
+//! running, on the fastest CPU free (`cpu_order`), and what each took,
+//! measured as it runs (`Measure`).
 
 use {
-    crate::{Config, harnesses, run::logged},
+    crate::{Config, budget, harnesses, run::logged},
     anyhow::{Context, Result, bail},
     std::{
+        cmp::Reverse,
         collections::HashMap,
         ffi::OsString,
         fmt::Write as _,
@@ -98,13 +100,17 @@ pub struct Measure {
     pub wall: u64,
     /// The most harnesses running at once while it ran, itself among them.
     pub at_once: usize,
+    /// The CPU it ran on, none where the batch had none free to pin it to.
+    pub on: Option<u32>,
 }
 
 impl Measure {
-    /// As the batch writes it to `NAME.measure`: the four, tab-separated.
+    /// As the batch writes it to `NAME.measure`: the five, tab-separated,
+    /// `-` for no CPU.
     fn line(&self) -> String {
+        let on = self.on.map_or_else(|| "-".to_owned(), |c| c.to_string());
         format!(
-            "{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{on}\n",
             self.peak_mib, self.cpu, self.wall, self.at_once
         )
     }
@@ -112,39 +118,106 @@ impl Measure {
     fn parse(text: &str) -> Option<Self> {
         let mut f = text.trim().split('\t');
         let mut next = || f.next()?.parse::<u64>().ok();
+        let (peak_mib, cpu, wall) = (next()?, next()?, next()?);
+        let at_once = usize::try_from(next()?).ok()?;
+        let on = match f.next()? {
+            "-" => None,
+            c => Some(c.parse().ok()?),
+        };
         Some(Self {
-            peak_mib: next()?,
-            cpu: next()?,
-            wall: next()?,
-            at_once: usize::try_from(next()?).ok()?,
+            peak_mib,
+            cpu,
+            wall,
+            at_once,
+            on,
         })
     }
 }
 
+/// A CPU a harness may be pinned to: its number, its core's (the first CPU
+/// of the core, which its siblings share) and its highest clock, in kHz.
+#[derive(Clone, Copy, Debug)]
+struct Cpu {
+    id: u32,
+    core: u32,
+    max_khz: u64,
+}
+
+/// The CPUs in the order harnesses take them: each core's first CPU before
+/// any core's second, since two harnesses on one core's two threads share
+/// it, and the fastest cores first. On a hybrid CPU a harness on a
+/// performance core took a little over half its time on an efficient one
+/// (a glue harness, 248 s against 452 s), and the batch's first harnesses,
+/// its longest, take them.
+fn cpu_order(cpus: &[Cpu]) -> Vec<u32> {
+    let mut keyed: Vec<_> = cpus
+        .iter()
+        .map(|c| {
+            let sibling = cpus
+                .iter()
+                .filter(|o| o.core == c.core && o.id < c.id)
+                .count();
+            ((sibling, Reverse(c.max_khz), c.core, c.id), c.id)
+        })
+        .collect();
+    keyed.sort_unstable();
+    keyed.into_iter().map(|(_, id)| id).collect()
+}
+
+/// The CPUs this process may run on (`/proc/self/status`'s
+/// `Cpus_allowed_list`: the batch's taskset, `KANI_CORES`), with their
+/// cores and clocks from sysfs; none where it cannot read them.
+fn machine_cpus() -> Vec<Cpu> {
+    let allowed = fs::read_to_string("/proc/self/status").ok().and_then(|s| {
+        s.lines()
+            .find_map(|l| l.strip_prefix("Cpus_allowed_list:"))
+            .and_then(|l| budget::cpu_list(l.trim()))
+    });
+    let read = |id: u32, file: &str| {
+        fs::read_to_string(format!("/sys/devices/system/cpu/cpu{id}/{file}")).ok()
+    };
+    allowed
+        .unwrap_or_default()
+        .into_iter()
+        .map(|id| Cpu {
+            id,
+            core: read(id, "topology/thread_siblings_list")
+                .and_then(|l| budget::cpu_list(l.trim())?.into_iter().min())
+                .unwrap_or(id),
+            max_khz: read(id, "cpufreq/cpuinfo_max_freq")
+                .and_then(|f| f.trim().parse().ok())
+                .unwrap_or(0),
+        })
+        .collect()
+}
+
 /// The harnesses a batch has started and finished, the MiB their estimates
-/// take of the cap, and the most running at once while each ran.
+/// take of the cap, the most running at once while each ran, and the CPUs
+/// to pin them to (`cpu_order`), each with whether a harness has it.
 struct Running {
     started: Vec<bool>,
     finished: Vec<bool>,
     count: usize,
     mib: u64,
     at_once: Vec<usize>,
+    cpus: Vec<(u32, bool)>,
 }
 
 impl Running {
-    fn new(n: usize) -> Self {
+    fn new(n: usize, cpus: &[u32]) -> Self {
         Self {
             started: vec![false; n],
             finished: vec![false; n],
             count: 0,
             mib: 0,
             at_once: vec![0; n],
+            cpus: cpus.iter().map(|&c| (c, false)).collect(),
         }
     }
 
-    /// Harness `i` starts, taking `mib` of the cap: each one running sees
-    /// one more beside it.
-    fn start(&mut self, i: usize, mib: u64) {
+    /// Harness `i` starts, taking `mib` of the cap and the first CPU free
+    /// (none if none is): each one running sees one more beside it.
+    fn start(&mut self, i: usize, mib: u64) -> Option<u32> {
         self.started[i] = true;
         self.count += 1;
         self.mib += mib;
@@ -153,13 +226,19 @@ impl Running {
                 self.at_once[j] = self.at_once[j].max(self.count);
             }
         }
+        let (cpu, taken) = self.cpus.iter_mut().find(|(_, taken)| !*taken)?;
+        *taken = true;
+        Some(*cpu)
     }
 
-    /// Harness `i` ends, giving back `mib`.
-    fn finish(&mut self, i: usize, mib: u64) {
+    /// Harness `i` ends, giving back `mib` and its CPU `on`.
+    fn finish(&mut self, i: usize, mib: u64, on: Option<u32>) {
         self.finished[i] = true;
         self.count -= 1;
         self.mib -= mib;
+        if let Some((_, taken)) = self.cpus.iter_mut().find(|(c, _)| Some(*c) == on) {
+            *taken = false;
+        }
     }
 }
 
@@ -175,9 +254,10 @@ fn next_to_start(running: &Running, estimates: &[u64], cap: u64) -> Option<usize
 /// The batch's side (`batch DIR JOBS CAP`, in the worktree, in the cap's
 /// scope): the harnesses of `DIR/names` (each with its estimate in MiB), in
 /// their order, at most `JOBS` at a time, each started when its estimate
-/// fits `CAP` MiB beside those running (`0`: no cap to schedule by), each
-/// `cargo kani` logging to `DIR/NAME.log` and what it took to
-/// `DIR/NAME.measure` (`Measure`).
+/// fits `CAP` MiB beside those running (`0`: no cap to schedule by), pinned
+/// to the first CPU free in `cpu_order`, each `cargo kani` logging to
+/// `DIR/NAME.log` and what it took to `DIR/NAME.measure` (`Measure`), with
+/// `KANI_PRELOAD` (`Config::preload`) for its processes.
 pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
     let [dir, jobs, cap] = args else {
         bail!("usage: batch DIR JOBS CAP");
@@ -192,7 +272,7 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
         names.push(name.to_owned());
         estimates.push(mib.parse::<u64>().context("a harness's estimate")?);
     }
-    let running = Mutex::new(Running::new(names.len()));
+    let running = Mutex::new(Running::new(names.len(), &cpu_order(&machine_cpus())));
     let freed = Condvar::new();
     let lock = || {
         running
@@ -215,10 +295,20 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                             .wait(r)
                             .unwrap_or_else(std::sync::PoisonError::into_inner);
                     };
-                    r.start(i, estimates[i]);
+                    let on = r.start(i, estimates[i]);
                     drop(r);
                     let name = &names[i];
-                    let mut kani = config.command("cargo");
+                    let mut kani = on.map_or_else(
+                        || config.command("cargo"),
+                        |cpu| {
+                            let mut pinned = config.command("taskset");
+                            pinned.args(["-c", &cpu.to_string(), "cargo"]);
+                            pinned
+                        },
+                    );
+                    if let Some(preload) = &config.preload {
+                        kani.env("LD_PRELOAD", preload);
+                    }
                     kani.args(["kani", "-p", "ceres-core", "--harness", name, "--exact"])
                         .args(["-j", "1", "--output-format", "terse"])
                         .args(["-Z", "unstable-options", "--output-into-files"])
@@ -226,7 +316,7 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                         .args(config.flags());
                     let took = measured(&mut kani, &dir.join(format!("{name}.log")));
                     let mut r = lock();
-                    r.finish(i, estimates[i]);
+                    r.finish(i, estimates[i], on);
                     let at_once = r.at_once[i];
                     drop(r);
                     freed.notify_all();
@@ -237,6 +327,7 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                                 cpu,
                                 wall,
                                 at_once,
+                                on,
                             };
                             let _ = fs::write(dir.join(format!("{name}.measure")), measure.line());
                         }
@@ -346,7 +437,7 @@ mod tests {
     use super::*;
 
     fn running(started: &[bool], mib: u64) -> Running {
-        let mut r = Running::new(started.len());
+        let mut r = Running::new(started.len(), &[]);
         r.started = started.to_vec();
         r.count = started.iter().filter(|&&s| s).count();
         r.mib = mib;
@@ -355,20 +446,90 @@ mod tests {
 
     #[test]
     fn each_harness_keeps_the_most_running_beside_it() {
-        let mut r = Running::new(3);
+        let mut r = Running::new(3, &[]);
         r.start(0, 10);
         r.start(1, 10);
-        r.finish(1, 10);
+        r.finish(1, 10, None);
         r.start(2, 10);
-        r.finish(0, 10);
-        r.finish(2, 10);
+        r.finish(0, 10, None);
+        r.finish(2, 10, None);
         assert_eq!(r.at_once, [2, 2, 2]);
         assert_eq!((r.count, r.mib), (0, 0));
-        let mut r = Running::new(2);
+        let mut r = Running::new(2, &[]);
         r.start(0, 10);
-        r.finish(0, 10);
+        r.finish(0, 10, None);
         r.start(1, 10);
         assert_eq!(r.at_once, [1, 1]);
+    }
+
+    /// This machine's i5-1240P: four performance cores of two threads each
+    /// (CPUs 0 to 7, 4.4 GHz), then eight efficient cores of one (8 to 15,
+    /// 3.3 GHz).
+    fn hybrid() -> Vec<Cpu> {
+        (0..16)
+            .map(|id| Cpu {
+                id,
+                core: if id < 8 { id & !1 } else { id },
+                max_khz: if id < 8 { 4_400_000 } else { 3_300_000 },
+            })
+            .collect()
+    }
+
+    #[test]
+    fn harnesses_take_the_fastest_cores_first_and_their_second_threads_last() {
+        assert_eq!(
+            cpu_order(&hybrid()),
+            [0, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 1, 3, 5, 7]
+        );
+        // The efficient cores numbered first: the clocks decide.
+        let flipped: Vec<Cpu> = hybrid()
+            .into_iter()
+            .map(|c| Cpu {
+                id: (c.id + 8) % 16,
+                core: (c.core + 8) % 16,
+                ..c
+            })
+            .collect();
+        assert_eq!(
+            cpu_order(&flipped),
+            [8, 10, 12, 14, 0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15]
+        );
+        // KANI_CORES's taskset leaves some: the same order among them.
+        let some: Vec<Cpu> = hybrid()
+            .into_iter()
+            .filter(|c| [1, 3, 9].contains(&c.id))
+            .collect();
+        assert_eq!(cpu_order(&some), [1, 3, 9]);
+        // No clocks (no cpufreq): by core, first threads first.
+        let flat: Vec<Cpu> = (0..4)
+            .map(|id| Cpu {
+                id,
+                core: id / 2,
+                max_khz: 0,
+            })
+            .collect();
+        assert_eq!(cpu_order(&flat), [0, 2, 1, 3]);
+    }
+
+    #[test]
+    fn a_harness_takes_the_first_cpu_free_and_gives_it_back() {
+        let mut r = Running::new(4, &[0, 2, 8]);
+        assert_eq!(r.start(0, 1), Some(0));
+        assert_eq!(r.start(1, 1), Some(2));
+        r.finish(0, 1, Some(0));
+        assert_eq!(r.start(2, 1), Some(0));
+        assert_eq!(r.start(3, 1), Some(8));
+        // All taken: the next runs where Linux puts it.
+        let mut r = Running::new(2, &[5]);
+        assert_eq!(r.start(0, 1), Some(5));
+        assert_eq!(r.start(1, 1), None);
+        r.finish(1, 1, None);
+        assert_eq!(r.cpus, [(5, true)]);
+        // This machine's CPUs, read: each one once.
+        let mut mine: Vec<u32> = cpu_order(&machine_cpus());
+        mine.sort_unstable();
+        mine.dedup();
+        assert_eq!(mine.len(), machine_cpus().len());
     }
 
     #[test]
@@ -393,9 +554,13 @@ mod tests {
             cpu: 530,
             wall: 536,
             at_once: 2,
+            on: Some(6),
         };
         assert_eq!(Measure::parse(&m.line()), Some(m));
+        let m = Measure { on: None, ..m };
+        assert_eq!(Measure::parse(&m.line()), Some(m));
         assert_eq!(Measure::parse("1\t2"), None);
+        assert_eq!(Measure::parse("1\t2\t3\t4"), None);
     }
 
     #[test]

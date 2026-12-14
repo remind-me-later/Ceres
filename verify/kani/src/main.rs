@@ -126,8 +126,8 @@ Kani's proofs of ceres-core, run and recorded.
                           memory available (or the variables below)
 
 The environment: KANI_WORKTREE, KANI_JOBS, KANI_SOLO_JOBS, KANI_MEMORY,
-KANI_CORES, KANI_SOLVER, KANI_REACH_CHECKS, KANI_HOME, KANI_GOTO_INSTRUMENT
-(see verify/kani/src/main.rs).
+KANI_CORES, KANI_SOLVER, KANI_REACH_CHECKS, KANI_PRELOAD, KANI_HOME,
+KANI_GOTO_INSTRUMENT (see verify/kani/src/main.rs).
 ";
 
 /// The CPU's harnesses against the netlist's core, which run after the
@@ -174,6 +174,10 @@ pub struct Config {
     pub reach: bool,
     pub cores: Option<String>,
     pub goto_instrument: Option<PathBuf>,
+    /// A library each harness's processes load first (`LD_PRELOAD`), from
+    /// KANI_PRELOAD: the dev shell's jemalloc, with which CBMC took a sixth
+    /// less time and a tenth less memory than with glibc's allocator.
+    pub preload: Option<PathBuf>,
     /// The tools' PATH: this directory's first (kissat-unsat).
     pub path: OsString,
 }
@@ -218,6 +222,12 @@ impl Config {
         }
         let cores = std::env::var("KANI_CORES").ok().filter(|v| !v.is_empty());
         let budget = budget::machine(cores.as_deref().and_then(budget::count_cores)).ok();
+        let preload = std::env::var_os("KANI_PRELOAD")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from);
+        if let Some(p) = preload.as_ref().filter(|p| !p.is_file()) {
+            bail!("KANI_PRELOAD names no file: {}", p.display());
+        }
         let (jobs, solo_jobs, memory) = budget.as_ref().map_or((0, 0, String::new()), |b| {
             (b.jobs, b.solo_jobs, budget::max(b.cap))
         });
@@ -237,6 +247,7 @@ impl Config {
             goto_instrument: std::env::var_os("KANI_GOTO_INSTRUMENT")
                 .filter(|v| !v.is_empty())
                 .map(PathBuf::from),
+            preload,
             path,
             kani,
             root,
@@ -661,7 +672,8 @@ const HISTORY_HEADER: &str = "\
 # Each harness's runs, appended by kani.sh run and rerun (not kept in git):
 # when it ended (Unix seconds), the harness, its program's hash, the
 # verdict, Kani's seconds, the run's wall and CPU seconds, the most memory
-# it took in MiB, and the most harnesses running at once while it ran.
+# it took in MiB, the most harnesses running at once while it ran, and the
+# CPU it was pinned to (-: none).
 ";
 
 /// Appends a harness's run to the logs' `history.tsv`, which keeps every
@@ -689,8 +701,12 @@ fn add_history(
         .map_or(0, |d| d.as_secs());
     writeln!(
         file,
-        "{now}\t{name}\t{program}\t{verdict}\t{seconds}\t{}\t{}\t{}\t{}",
-        m.wall, m.cpu, m.peak_mib, m.at_once
+        "{now}\t{name}\t{program}\t{verdict}\t{seconds}\t{}\t{}\t{}\t{}\t{}",
+        m.wall,
+        m.cpu,
+        m.peak_mib,
+        m.at_once,
+        m.on.map_or_else(|| "-".to_owned(), |c| c.to_string())
     )?;
     Ok(())
 }

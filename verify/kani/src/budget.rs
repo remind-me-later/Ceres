@@ -121,17 +121,25 @@ pub fn gib(bytes: u64) -> String {
 
 /// How many cores `KANI_CORES` (taskset's list: `0-3,8`) names.
 pub fn count_cores(list: &str) -> Option<usize> {
-    let mut n = 0;
+    cpu_list(list).map(|cpus| cpus.len())
+}
+
+/// The CPUs a list names, as taskset and `/proc`'s `Cpus_allowed_list`
+/// write them (`0-3,8`), in its order.
+pub fn cpu_list(list: &str) -> Option<Vec<u32>> {
+    let mut cpus = Vec::new();
     for part in list.split(',') {
-        n += if let Some((a, b)) = part.split_once('-') {
-            let (a, b): (usize, usize) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
-            b.checked_sub(a)? + 1
+        if let Some((a, b)) = part.split_once('-') {
+            let (a, b): (u32, u32) = (a.trim().parse().ok()?, b.trim().parse().ok()?);
+            if b < a {
+                return None;
+            }
+            cpus.extend(a..=b);
         } else {
-            part.trim().parse::<usize>().ok()?;
-            1
-        };
+            cpus.push(part.trim().parse().ok()?);
+        }
     }
-    Some(n)
+    Some(cpus)
 }
 
 #[cfg(test)]
@@ -171,6 +179,8 @@ mod tests {
         assert_eq!(count_cores("0-3,8"), Some(5));
         assert_eq!(count_cores("2"), Some(1));
         assert_eq!(count_cores("x"), None);
+        assert_eq!(count_cores("3-1"), None);
+        assert_eq!(cpu_list("0-2,8"), Some(vec![0, 1, 2, 8]));
     }
 
     #[test]

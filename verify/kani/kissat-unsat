@@ -12,4 +12,7 @@
 if [ "${1:-}" = --version ]; then
     exec kissat --version
 fi
+# Not KANI_PRELOAD's allocator, which CBMC is run with: on a glue harness's
+# formula Kissat took as long with jemalloc and a tenth more memory.
+unset LD_PRELOAD
 exec kissat -q --unsat "$@"

@@ -145,6 +145,10 @@
         ];
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
+        # The allocator kani.sh runs CBMC with (verify/kani/src/main.rs's
+        # Config::preload): on a glue and a CPU harness, a sixth less time
+        # than with glibc's and a tenth less memory.
+        KANI_PRELOAD = "${pkgs.jemalloc}/lib/libjemalloc.so";
         UV_PYTHON_DOWNLOADS = "never";
 
         shellHook = ''
