@@ -63,6 +63,7 @@
 //!     -Z concrete-playback --concrete-playback=print
 //! ```
 
+mod batch;
 mod budget;
 mod canon;
 mod covers;
@@ -425,7 +426,7 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
             run::report(&config);
             Ok(ExitCode::SUCCESS)
         }
-        Some("batch") => run::batch(&config, rest),
+        Some("batch") => batch::batch(&config, rest),
         _ => {
             print!("{USAGE}");
             Ok(ExitCode::from(2))
@@ -583,13 +584,13 @@ fn run_and_record(
     };
     let (solo, others): (Vec<String>, Vec<String>) =
         todo.iter().cloned().partition(|name| name.contains(SOLO));
-    let mut ran = run::run_batch(
+    let mut ran = batch::run_batch(
         config,
         &estimated(results, longest_first(results, others)),
         config.jobs,
         "",
     )?;
-    ran.extend(run::run_batch(
+    ran.extend(batch::run_batch(
         config,
         &estimated(results, longest_first(results, solo)),
         config.solo_jobs,
@@ -671,7 +672,7 @@ fn add_history(
     program: &str,
     verdict: &str,
     seconds: &str,
-    m: run::Measure,
+    m: batch::Measure,
 ) -> Result<()> {
     let path = config.logs.join("history.tsv");
     let new = !path.exists();
@@ -814,7 +815,7 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
             .filter(|n| n.rsplit("::").next() == Some(harness.as_str()))
             .cloned()
             .collect();
-        let ran = run::run_batch(config, &estimated(&results, names), config.jobs, "")?;
+        let ran = batch::run_batch(config, &estimated(&results, names), config.jobs, "")?;
         let mut verdicts: Vec<&str> = ran.iter().map(|r| r.verdict.as_str()).collect();
         verdicts.sort_unstable();
         verdicts.dedup();

@@ -108,13 +108,13 @@ fn declares_fn(line: &str) -> bool {
 
 /// A harness that Kani finished: its verdict (`pass` or `fail`), its
 /// seconds, rounded, and what it took, where its batch measured it
-/// (`run::run_batch`).
+/// (`batch::run_batch`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Ran {
     pub name: String,
     pub verdict: String,
     pub seconds: String,
-    pub measure: Option<crate::run::Measure>,
+    pub measure: Option<crate::batch::Measure>,
 }
 
 /// The harnesses Kani's terse output finished, one each per
