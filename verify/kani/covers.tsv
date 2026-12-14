@@ -357,7 +357,9 @@ serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	SC 
 serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	SC written, the half clock cleared	SATISFIED
 serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	a read of SC	SATISFIED
 serial::bisim::netlist_serial	e20d801aa2ee0cfc	serial::relation::step_agrees	the eighth bit's interrupt	SATISFIED
+sm83::bisim::instructions::ceres_sm83_last_line_free	1e0b1ad22098c15e	sm83::bisim::instructions::ceres_sm83_last_line_free	another line in a later M-cycle	SATISFIED
 sm83::bisim::instructions::ceres_sm83_reads_ahead_free	e49ef5fbb97a6f26	sm83::bisim::instructions::ceres_sm83_reads_ahead_free	another byte in an M-cycle	SATISFIED
+sm83::bisim::instructions::ceres_sm83_writes_lines_free	b979047e22cc71c7	sm83::bisim::instructions::ceres_sm83_writes_lines_free	other lines and another before	SATISFIED
 sm83::bisim::instructions::netlist_sm83_a_and_flags	abf5d63b842e7137	sm83::bisim::instruction_agrees::<{closure@ceres-core/src/sm83/bisim/instructions.rs:70:24: 70:31}>	an instruction of the class begins	SATISFIED
 sm83::bisim::instructions::netlist_sm83_add_hl_rr	9efd427ee94bd30a	sm83::bisim::instruction_agrees::<{closure@ceres-core/src/sm83/bisim/instructions.rs:154:24: 154:31}>	an instruction of the class begins	SATISFIED
 sm83::bisim::instructions::netlist_sm83_add_sp_e	0e13c6b9389424ed	sm83::bisim::instruction_agrees::<{closure@ceres-core/src/sm83/bisim/instructions.rs:406:24: 406:31}>	an instruction of the class begins	SATISFIED

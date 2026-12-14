@@ -142,6 +142,8 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::PpuCore::write_oam_by_dma \
 	--start-from crate::sm83::claim::instruction_agrees \
 	--start-from crate::sm83::claim::reads_ahead_free \
+	--start-from crate::sm83::claim::writes_lines_free \
+	--start-from crate::sm83::claim::last_line_free \
 	--start-from crate::sm83::claim::entry_agrees \
 	--start-from crate::sm83::claim::halted_agrees \
 	--start-from crate::sm83::claim::wake_agrees \

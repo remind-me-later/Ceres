@@ -19,6 +19,7 @@ import Ceres.Bisim.LineDot
 import Ceres.Bisim.OamWrite
 import Ceres.Bisim.OamRead
 import Ceres.Bisim.Sm83
+import Ceres.Bisim.Sm83Ahead
 
 /-! The theorems rest on Lean's own axioms only: the build fails if one
 comes to need another (`sorry`, or the compiler's, through `native_decide`
@@ -641,6 +642,12 @@ info: 'ceres_core.cpu.entry_full' depends on axioms: [propext, Classical.choice,
 -/
 #guard_msgs in
 #print axioms ceres_core.cpu.entry_full
+
+/--
+info: 'ceres_core.cpu.next_write_from_reads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.cpu.next_write_from_reads
 
 /--
 info: 'ceres_core.cpu.halted_step' depends on axioms: [propext, Classical.choice, Quot.sound]

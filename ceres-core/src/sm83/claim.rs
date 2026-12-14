@@ -792,6 +792,159 @@ const fn twin(cpu: &Sm83) -> Sm83 {
     }
 }
 
+/// The same CPU again, whatever its state.
+const fn copy(cpu: &Sm83) -> Sm83 {
+    Sm83 {
+        af: cpu.af,
+        bc: cpu.bc,
+        de: cpu.de,
+        hl: cpu.hl,
+        sp: cpu.sp,
+        pc: cpu.pc,
+        ime: cpu.ime,
+        ime_toggle: cpu.ime_toggle,
+        just_halted: cpu.just_halted,
+        halt_bug: cpu.halt_bug,
+        prefetched: cpu.prefetched,
+        is_halted: cpu.is_halted,
+        #[cfg(feature = "debug")]
+        has_executed_illegal_opcode: cpu.has_executed_illegal_opcode,
+        #[cfg(feature = "debug")]
+        ld_b_b_breakpoint: cpu.ld_b_b_breakpoint,
+    }
+}
+
+/// Two CPUs alike in every register and flag.
+const fn same_cpu(a: &Sm83, b: &Sm83) -> bool {
+    let prefetched = match (a.prefetched, b.prefetched) {
+        (None, None) => true,
+        (Some(x), Some(y)) => x == y,
+        _ => false,
+    };
+    (a.af == b.af)
+        & (a.bc == b.bc)
+        & (a.de == b.de)
+        & (a.hl == b.hl)
+        & (a.sp == b.sp)
+        & (a.pc == b.pc)
+        & (a.ime == b.ime)
+        & (a.ime_toggle == b.ime_toggle)
+        & (a.just_halted == b.just_halted)
+        & (a.halt_bug == b.halt_bug)
+        & prefetched
+        & (a.is_halted == b.is_halted)
+}
+
+/// Two choices of `Sm83::begin` alike.
+const fn same_begin(a: &Begin, b: &Begin) -> bool {
+    match (a, b) {
+        (&Begin::Halted, &Begin::Halted) | (&Begin::Dispatch, &Begin::Dispatch) => true,
+        (&Begin::Fetched(x), &Begin::Fetched(y)) => x == y,
+        _ => false,
+    }
+}
+
+/// Two accesses that write the same, or neither of which writes.
+const fn same_write(a: Access, b: Access) -> bool {
+    match (a, b) {
+        (Access::Write(a, x), Access::Write(b, y)) => (a == b) & (x == y),
+        (Access::Write(..), _) | (_, Access::Write(..)) => false,
+        _ => true,
+    }
+}
+
+/// A stage of ceres's CPU, as Lean's `cerCpu` runs it: an instruction's, an
+/// interrupt's entry, a halted step (a locked one too), the wake-up.
+#[derive(Clone, Copy)]
+pub(super) enum Run {
+    Instr,
+    Entry,
+    Halted,
+    Wakes,
+}
+
+/// The stage's run on `memory`: what it chose, and whether a halted step
+/// sampled a request.
+fn run_stage(run: Run, cpu: &mut Sm83, op: u8, memory: &mut Recorder) -> (Begin, bool) {
+    match run {
+        Run::Instr => (ceres_runs(cpu, op, memory), false),
+        Run::Entry => (ceres_enters(cpu, memory), false),
+        Run::Halted => {
+            let (requested, _) = ceres_halted(cpu, memory);
+            (Begin::Halted, requested)
+        }
+        Run::Wakes => (ceres_wakes(cpu, memory), false),
+    }
+}
+
+/// Ceres's writes do not depend on IF's lines: with other lines as each
+/// M-cycle ends (`lines`) and before the first (`before`), a stage's run
+/// writes the same in M-cycle `m`, or neither run writes there. True for
+/// every argument.
+pub(super) fn writes_lines_free(
+    run: Run,
+    cpu: Sm83,
+    op: u8,
+    memory: Recorder,
+    lines: [u8; MCYCLES],
+    before: u8,
+    m: usize,
+) -> bool {
+    let mut a = memory;
+    let mut b = memory;
+    b.lines = lines;
+    b.before = before;
+    let mut cpu_b = copy(&cpu);
+    let mut cpu_a = cpu;
+    run_stage(run, &mut cpu_a, op, &mut a);
+    run_stage(run, &mut cpu_b, op, &mut b);
+    same_write(access_at(&a.trace, m), access_at(&b.trace, m))
+}
+
+/// A stage's run does not look at IF's lines as its last M-cycle `m` ends:
+/// with other lines there it makes as many M-cycles and chooses the same,
+/// leaving the same CPU and IE. Its last M-cycle is the fetch of an
+/// instruction's (none for one that locks the CPU), the vector's fetch of an
+/// entry's, and any of a halted step's or a wake-up's, which look at none of
+/// IF's lines as an M-cycle ends. An instruction's from where it begins, the
+/// CPU running (`running`), and STOP apart: left by the joypad, it halts
+/// after its operand's read, and samples IF as that M-cycle ends. True for
+/// every argument.
+pub(super) fn last_line_free(
+    run: Run,
+    cpu: Sm83,
+    op: u8,
+    memory: Recorder,
+    line: u8,
+    m: usize,
+) -> bool {
+    let instr = matches!(run, Run::Instr);
+    let left_out = instr & (!running(&cpu) | (op == 0x10));
+    if left_out | (m >= MCYCLES) {
+        return true;
+    }
+    let mut a = memory;
+    let mut b = memory;
+    b.lines[m] = line;
+    let mut cpu_b = copy(&cpu);
+    let mut cpu_a = cpu;
+    let (begun_a, requested_a) = run_stage(run, &mut cpu_a, op, &mut a);
+    let (begun_b, requested_b) = run_stage(run, &mut cpu_b, op, &mut b);
+    let last = match run {
+        Run::Instr => (m + 1 >= a.count) | illegal_op(op),
+        Run::Entry => m + 1 >= ENTRY,
+        Run::Halted | Run::Wakes => true,
+    };
+    if !last {
+        return true;
+    }
+    (a.count == b.count)
+        & same_begin(&begun_a, &begun_b)
+        & (requested_a == requested_b)
+        & same_cpu(&cpu_a, &cpu_b)
+        & (a.ie == b.ie)
+}
+
 /// Ceres's access in M-cycle `m` does not depend on the byte the memory
 /// gives in it, nor on IF's lines in it: with another byte and other lines
 /// there it makes the same request, and either both runs have ended

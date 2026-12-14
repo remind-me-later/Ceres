@@ -2093,6 +2093,15 @@ inductive sm83.Reg8 where
 | HlIndirect : sm83.Reg8
 | A : sm83.Reg8
 
+/-- [ceres_core::sm83::claim::Run]
+    Source: 'ceres-core/src/sm83/claim.rs', lines 859:0-864:1 -/
+@[discriminant isize]
+inductive sm83.claim.Run where
+| Instr : sm83.claim.Run
+| Entry : sm83.claim.Run
+| Halted : sm83.claim.Run
+| Wakes : sm83.claim.Run
+
 /-- [ceres_core::timer_if::relation::JointHost]
     Source: 'ceres-core/src/timer_if/relation.rs', lines 42:0-45:1 -/
 structure timer_if.relation.JointHost where

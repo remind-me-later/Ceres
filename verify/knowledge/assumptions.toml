@@ -431,8 +431,8 @@ how = "memory::tests::dmg_regions_are_ceres_s: every address, with the boot ROM 
 [next-access-from-reads]
 title = "The CPU's next access, as far as it writes LCDC or SCX, is decided by what the M-cycle before gave it but for its last dot, whose write of those registers it is: the outline finds it by a probe, the M-cycle stepped with nothing to come (lean/Ceres/Bisim/Close.lean's closeAhead), then steps the M-cycle with it"
 evidence = "open"
-how = "The M-cycle blocks' reads and the interrupt taken do not depend on the last dot (reads-before-the-last-dot); the memory's reads come before the line's dots, and the bus side, the joypad, the serial port and the APU do not take the line's. That the CPU's next access is made of those alone is the SM83's to show (an interrupt raised in the last dot is seen at the next E, and what it starts writes neither register in that M-cycle), which the outline takes as any driver (hOut, hNext). The claim that two such machines agree does not need it: that each is the machine meant does."
-rests_on = ["reads-before-the-last-dot"]
+how = "The CPU's half is proved: on two inputs alike in the byte and in IF's lines from E to H, the access each CPU makes next writes the same LCDC bit 7 and SCX, but where a known difference of the CPU's excuses the step (lean/Sketch/DmgCpu.lean's probe_ahead_cpu, from sm83-writes-lines-free). Left is the blocks' half: that the probe's step and the real one give the CPU the same byte and the same IF from E to H. The M-cycle blocks' reads and IF from E to H do not depend on the last dot (reads-before-the-last-dot); that the line's read and its STAT lines before the last dot do not depend on what the next access writes, and that the memory, the bus side, the joypad, the serial port and the APU do not take it, is not yet stated of the composition (busAhead). The claim that two such machines agree does not need it: that each is the machine meant does."
+rests_on = ["reads-before-the-last-dot", "sm83-writes-lines-free"]
 
 [lcd-step-agrees]
 title = "ppu::display::timing::relation::step_agrees holds for every argument: from every related pair of line timings at an M-cycle's boundary (the LCD on, off, or in line 0 after it was turned on), an M-cycle with an access to STAT, LY, LYC or LCDC, and mode 3 ending at any half dot (the HBlank source), agrees and leaves them related"
@@ -594,6 +594,10 @@ evidence = "proved"
 
 [sm83-reads-ahead-free]
 title = "Ceres's access in an M-cycle of an instruction does not depend on the byte read in it, nor on IF's lines from its E on, and the instruction has not ended before it for another (sm83::claim::reads_ahead_free)"
+evidence = "proved"
+
+[sm83-writes-lines-free]
+title = "Ceres's writes do not depend on IF's lines as an M-cycle ends, nor before the first, in any stage (sm83::claim::writes_lines_free); and no stage's run looks at IF's lines as its last M-cycle ends (an instruction's from where it begins, STOP apart), so that they reach the next stage only as the lines before it (sm83::claim::last_line_free)"
 evidence = "proved"
 
 [sm83-settles-in-one-pass]

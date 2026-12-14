@@ -15,6 +15,7 @@ import Ceres.Bisim.OamWrite
 import Ceres.Bisim.OamRead
 import Ceres.Bisim.Vram
 import Ceres.Bisim.Sm83
+import Ceres.Bisim.Sm83Ahead
 import Ceres.Bisim.Line
 import Ceres.Bisim.Feedback
 import Ceres.Bisim.Mode3

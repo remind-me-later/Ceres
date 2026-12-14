@@ -179,5 +179,16 @@ the byte back, has a plan of its own: [address-map.md](address-map.md).
   must be a Moore output of the block, as the PPU's locks are.
 - STOP has no claim (`sm83-not-stopped`): a known difference.
 
-If it holds, `next-access-from-reads` follows: ceres's next access is a
-function of the bytes read.
+## The next write, from what was read
+
+`closeAhead`'s probe gives the CPU an M-cycle stepped with nothing to come,
+whose IF as it ends may differ from the real step's. The CPU's next access
+writes the same either way (`next_write_from_reads`,
+`Ceres/Bisim/Sm83Ahead.lean`; both CPUs, `probe_ahead_cpu`): no stage's
+write depends on IF's lines (`claim::writes_lines_free`), and no stage's
+choice looks at them as its last M-cycle ends (`claim::last_line_free`), so
+they reach the next stage only as its lines before, where they decide at
+most a read (HALT's sample, the vector's fetch). STOP is the exception, and
+a known difference. The blocks' half of `next-access-from-reads`, that the
+probe gives the CPU the real step's byte and IF from E to H, is open
+(`proof-plan.md`, 6).

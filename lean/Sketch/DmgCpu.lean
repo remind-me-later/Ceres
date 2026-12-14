@@ -1,5 +1,6 @@
 import Sketch.DmgDmaWired
 import Ceres.Bisim.Sm83
+import Ceres.Bisim.Sm83Ahead
 open Aeneas Aeneas.Std Result
 open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.lcd
 
@@ -339,6 +340,64 @@ def aheadOf (o : CpuOut) : Ahead :=
       if a = 65347#u16 then some v else none,
       if isReg a || a = 65344#u16 then some (a, v) else none⟩
   | _ => Ahead.hold
+
+/-- Ceres's step with its acknowledge is its step. -/
+theorem cerCpuA_ok {c : CerCpu} {i : CpuIn} {p : CpuOut} {d : CerCpu} (h : cerCpuA c i = ok (p, d)) :
+    cerCpu c i = ok (p.1, d) := by
+  unfold cerCpuA at h
+  obtain ⟨⟨a, c'⟩, h1, h⟩ := bind_eq_ok h
+  obtain ⟨k, -, h⟩ := bind_eq_ok h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  exact h1
+
+/-- What the next access writes of LCDC's bit 7 and SCX is a function of what
+it writes. -/
+theorem aheadOf_writeOf {o p : CpuOut} (h : writeOf o.1 = writeOf p.1) : aheadOf o = aheadOf p := by
+  obtain ⟨a, _⟩ := o
+  obtain ⟨b, _⟩ := p
+  rcases a with _ | (_ | ⟨_, _⟩ | ⟨x, v⟩) <;> rcases b with _ | (_ | ⟨_, _⟩ | ⟨y, w⟩) <;>
+    simp_all [writeOf, aheadOf]
+
+/-- The CPU's half of `closeAhead`'s probe being the machine meant: from
+related states, on two inputs alike in the byte and in IF's lines from E to H
+(as the probe's step and the real one give them, if the blocks read before the
+M-cycle's last dot), the access each CPU makes next writes the same LCDC bit 7
+and SCX on either input, but where a known difference of the CPU's excuses a
+step. The inputs may differ in IF's lines as the M-cycle ends. -/
+-- @assumes sm83-instruction-agrees
+-- @assumes sm83-stages-agree
+-- @assumes sm83-reads-ahead-free
+-- @assumes sm83-writes-lines-free
+theorem probe_ahead_cpu (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH : KaniHalted)
+    (kW : KaniWake) (kL : KaniLockBegins) (kLk : KaniLocked) (kWr : KaniWritesLines)
+    (kLl : KaniLastLine) {X : Type} {n : Net} {c : CerCpu} (hr : RCpu n c) {i i' : CpuIn}
+    (hb : i'.byte = i.byte) (hm : i'.mid = i.mid) (x : X) :
+    KCpu n c i i ∨ KCpu n c i' i' ∨
+      ∃ n1 n1' d d', (∃ a, netCpuA n i = ok (a, n1)) ∧ (∃ a, cerCpuA c i = ok (a, d)) ∧
+        (∃ a, netCpuA n i' = ok (a, n1')) ∧ (∃ a, cerCpuA c i' = ok (a, d')) ∧
+        (KCpu n1 d zeroIn zeroIn ∨ KCpu n1' d' zeroIn zeroIn ∨
+          (aheadOf (cpuOutN n1 x) = aheadOf (cpuOutN n1' x) ∧
+            aheadOf (cpuOutC d x) = aheadOf (cpuOutC d' x))) := by
+  have hs := cpu_steps k kA kE kH kW kL kLk
+  by_cases hk : KCpu n c i i
+  · exact Or.inl hk
+  rcases hs n c hr i i rfl with kk | ⟨o, n1, _, d, hn, hc, rfl, hr1⟩
+  · exact absurd kk hk
+  rcases hs n c hr i' i' rfl with kk | ⟨o', n1', _, d', hn', hc', rfl, hr1'⟩
+  · exact Or.inr (Or.inl kk)
+  refine Or.inr (Or.inr ⟨n1, n1', d, d', ⟨_, hn⟩, ⟨_, hc⟩, ⟨_, hn'⟩, ⟨_, hc'⟩, ?_⟩)
+  rcases hs n1 d hr1 zeroIn zeroIn rfl with kk | ⟨q, e1, _, e, hq, hqc, rfl, -⟩
+  · exact Or.inl kk
+  rcases hs n1' d' hr1' zeroIn zeroIn rfl with kk | ⟨q', e1', _, e', hq', hqc', rfl, -⟩
+  · exact Or.inr (Or.inl kk)
+  have hw := next_write_from_reads kWr kLl hr hk hb hm (cerCpuA_ok hc) (cerCpuA_ok hc') zeroIn
+    (cerCpuA_ok hqc) (cerCpuA_ok hqc')
+  have ha := aheadOf_writeOf hw
+  refine Or.inr (Or.inr ⟨?_, ?_⟩)
+  · rw [cpuOutN, cpuOutN, outOf_ok hq, outOf_ok hq']
+    exact ha
+  · rw [cpuOutC, cpuOutC, outOf_ok hqc, outOf_ok hqc']
+    exact ha
 
 /-- The serial port's: SB (FF01) and SC (FF02). -/
 noncomputable def serialOf : Option Acc → ceres_netlist.serial.Access

@@ -482,3 +482,76 @@ fn ceres_sm83_reads_ahead_free() {
         "an access depends on a byte not read yet"
     );
 }
+
+/// Any CPU state at all: halted or not, the HALT bug, an opcode prefetched,
+/// any F.
+fn every_cpu() -> Sm83 {
+    let prefetched: (bool, u8) = kani::any();
+    Sm83 {
+        af: kani::any(),
+        bc: kani::any(),
+        de: kani::any(),
+        hl: kani::any(),
+        sp: kani::any(),
+        pc: kani::any(),
+        ime: kani::any(),
+        ime_toggle: kani::any(),
+        just_halted: kani::any(),
+        halt_bug: kani::any(),
+        prefetched: if prefetched.0 {
+            Some(prefetched.1)
+        } else {
+            None
+        },
+        is_halted: kani::any(),
+        ..Sm83::default()
+    }
+}
+
+/// Any of the stages Lean's `cerCpu` runs.
+fn any_run() -> claim::Run {
+    match kani::any::<u8>() % 4 {
+        0 => claim::Run::Instr,
+        1 => claim::Run::Entry,
+        2 => claim::Run::Halted,
+        _ => claim::Run::Wakes,
+    }
+}
+
+/// Ceres's writes do not depend on IF's lines as each M-cycle ends, nor
+/// before the first (`claim::writes_lines_free`), in every stage.
+// @discharges sm83-writes-lines-free
+#[kani::proof]
+#[kani::unwind(9)]
+fn ceres_sm83_writes_lines_free() {
+    let (op, m): (u8, usize) = kani::any();
+    let lines: [u8; MCYCLES] = kani::any();
+    let before: u8 = kani::any();
+    let memory = any_memory();
+    kani::cover!(
+        lines[1] != memory.lines[1] && before != memory.before,
+        "other lines and another before"
+    );
+    assert!(
+        claim::writes_lines_free(any_run(), every_cpu(), op, memory, lines, before, m),
+        "a write depends on IF's lines"
+    );
+}
+
+/// A stage's run does not look at IF's lines as its last M-cycle ends
+/// (`claim::last_line_free`), in every stage.
+// @discharges sm83-writes-lines-free
+#[kani::proof]
+#[kani::unwind(9)]
+fn ceres_sm83_last_line_free() {
+    let (op, line, m): (u8, u8, usize) = kani::any();
+    let memory = any_memory();
+    kani::cover!(
+        m > 0 && m < MCYCLES && line != memory.lines[m],
+        "another line in a later M-cycle"
+    );
+    assert!(
+        claim::last_line_free(any_run(), every_cpu(), op, memory, line, m),
+        "a run's choice depends on IF's lines as its last M-cycle ends"
+    );
+}

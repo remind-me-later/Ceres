@@ -1,0 +1,15 @@
+# An interrupt's low push writes PC's low byte with IF's VBlank bit in it.
+# harness: ceres_sm83_writes_lines_free
+diff --git a/ceres-core/src/sm83/mod.rs b/ceres-core/src/sm83/mod.rs
+index 7d4ab62f..6356656c 100644
+--- a/ceres-core/src/sm83/mod.rs
++++ b/ceres-core/src/sm83/mod.rs
+@@ -400,7 +400,7 @@ impl Sm83 {
+         let old_flags = bus.read_if() & INT_MASK;
+         let old_enable = bus.read_ie() & INT_MASK;
+ 
+-        bus.write(self.sp, lo);
++        bus.write(self.sp, lo ^ (old_flags & 1));
+ 
+         let flags = if over_flags {
+             old_flags

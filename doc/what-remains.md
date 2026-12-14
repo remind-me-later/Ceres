@@ -26,11 +26,10 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 265 Kani harnesses (the planted faults, 54, are all caught). A full
-  `kani.sh run` after the mode 3 latch claim (2026-12-12) found them all
-  verified on the current sources;
-- the knowledge base's assumptions: 43 proved, 30 measured, 11 replayed, 2
-  typed, 3 facts and 23 open;
+- 269 Kani harnesses (the planted faults, 60, are all caught), all
+  verified on the current sources (2026-12-14);
+- the knowledge base's assumptions: 45 proved, 30 measured, 11 replayed, 2
+  typed, 3 facts and 22 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -69,10 +68,14 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
   (`proof-plan.md`, 4).
 - **The OAM DMA as ceres's PPU sees it** is an input (`dma-seen-is-input`).
 - **The next access's register writes** (LCDC's bit 7, SCX, SCY, the
-  palettes) are found by a
-  probe (`closeAhead`). It is the real machine only if the CPU decides its
-  next access from what it read before the M-cycle's last dot
-  (`next-access-from-reads`).
+  palettes) are found by a probe (`closeAhead`). It is the real machine
+  only if the CPU's next write does not depend on the M-cycle's last dot
+  (`next-access-from-reads`). The CPU's half is proved
+  (`probe_ahead_cpu`, `Sketch/DmgCpu.lean`): on inputs alike in the byte
+  and in IF from E to H, both CPUs' next accesses write the same, IF as the
+  M-cycle ends aside. Left is the blocks' half: that the probe's step and
+  the real one give the CPU that byte and that IF, which needs the line's
+  read and its STAT lines before the last dot not to take the next write.
 
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
 the netlist's OAM latches and ceres's the same as each scan starts. The
@@ -173,7 +176,7 @@ Each `K` is a place the theorem says nothing. Some are real differences
 
 ## 4. Open assumptions
 
-The 20 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
+The 22 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
 
 - **Ceres's PPU between its glue claims:**
   - `glue-memories-through-hooks`;
@@ -205,9 +208,14 @@ The 20 `open` entries in `verify/knowledge/assumptions.toml`, by kind:
   - `cpu-reads-the-bus`;
   - `next-access-from-reads`;
   - `mapping-lcd-switch-dot`;
-  - `sm83-requests-at-e`.
+  - `sm83-requests-at-e`;
+  - `joypad-phase-at-m-cycle-start`.
 
-- **A transcription not yet replayed:** `transcription-net-line-off`.
+  `next-access-from-reads` is half proved: the CPU's side
+  (`sm83-writes-lines-free`), not yet the blocks'.
+
+- **Transcriptions not yet replayed:** `transcription-net-line-off`,
+  `transcription-joypad`.
 
 ## 5. Not compared at all
 
@@ -251,8 +259,8 @@ VRAM's CPU accesses outside the scan.
 4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
    top theorem; what is left is the buttons held by the driver, which the
    theorem takes as all up.
-5. **The CPU's driver:** STOP, and the next access
-   from what was read (`next-access-from-reads`).
+5. **The CPU's driver:** STOP, and the blocks' half of
+   `next-access-from-reads` (the CPU's half is done).
 6. **The pixels.**
 7. **The APU:** the largest block; its own plan.
 8. **The starting states**, from the end of the boot ROM, with the line

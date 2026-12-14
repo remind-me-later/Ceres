@@ -4,7 +4,7 @@ How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) to a claim
 about the whole DMG. `what-remains.md` lists what is missing; this orders it
 and says how each part would be done. Each part says what is done.
 
-## Status (2026-12-12)
+## Status (2026-12-14)
 
 | Part | State |
 |---|---|
@@ -18,11 +18,11 @@ and says how each part would be done. Each part says what is done.
 | 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
 | 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
-| 6 CPU cases | not started |
+| 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
 | 7 pixels | not started |
 | 8 APU | not started |
 
-The Kani claims behind this: 265 harnesses, planted faults 54 of 54 caught.
+The Kani claims behind this: 269 harnesses, planted faults 60 of 60 caught.
 
 ## 0. What "done" means
 
@@ -438,8 +438,24 @@ driver's buttons in the access is the next step if wanted.
   ceres's and Lean's own; Kani proves `entry_agrees` without them, and
   `netCpu` takes the lines as they are. `KCpu .entry` is `False`.
 - A halted CPU that does not stay (`KCpu`): open.
-- `next-access-from-reads`: `reads_ahead_free` covers instructions; entry
-  and halt need the same, then it is proved and no longer assumed.
+- `next-access-from-reads`, the CPU's half: done. What the probe may get
+  wrong is IF as the M-cycle ends (a source raised in its last dot), and no
+  stage's write depends on IF's lines (`writes_lines_free`), nor does a
+  stage's choice look at them as its last M-cycle ends (`last_line_free`):
+  they reach the next stage only as its lines before. Where they decide the
+  next access (HALT's sample, the vector's fetch), it is a read or none.
+  Lean: `next_write_from_reads` (`Ceres/Bisim/Sm83Ahead.lean`) for ceres,
+  `probe_ahead_cpu` (`Sketch/DmgCpu.lean`) for both CPUs through
+  `cpu_steps`. Two faults (`sm83-push-takes-if`, `sm83-halt-samples-late`)
+  are caught. The instruction's claim takes a running CPU and leaves STOP
+  out: STOP left by the joypad halts after its operand's read and samples
+  IF as that M-cycle ends, so its next access does depend on that line,
+  STOP being a known difference already.
+- `next-access-from-reads`, the blocks' half: open. The probe's step and
+  the real one must give the CPU the same byte and the same IF from E to H.
+  The M-cycle blocks' are proved (`reads-before-the-last-dot`); the line's
+  read and its STAT lines before the last dot not taking the next write,
+  and the other blocks not taking it, are to be stated of `busAhead`.
 
 ## 7. The pixels (after part 3)
 

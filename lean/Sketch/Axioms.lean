@@ -508,6 +508,12 @@ info: 'ceres_core.sketch.dmg.line.cpu_driver' depends on axioms: [propext, Class
 #print axioms ceres_core.sketch.dmg.line.cpu_driver
 
 /--
+info: 'ceres_core.sketch.dmg.line.probe_ahead_cpu' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.probe_ahead_cpu
+
+/--
 info: 'ceres_core.sketch.dmg.line.dmg_agrees_cpu_map' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

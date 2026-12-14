@@ -1,0 +1,16 @@
+# HALT samples IF's lines after its dummy read's M-cycle has passed, as it
+# ends, not as it starts.
+# harness: ceres_sm83_last_line_free
+diff --git a/ceres-core/src/sm83/instructions.rs b/ceres-core/src/sm83/instructions.rs
+index 7f2f421a..6fd88436 100644
+--- a/ceres-core/src/sm83/instructions.rs
++++ b/ceres-core/src/sm83/instructions.rs
+@@ -253,7 +253,7 @@ impl Sm83 {
+         // A dummy read at PC flushes the fetch M-cycle before the interrupt
+         // lines are sampled; the read's own M-cycle is not charged.
+         let next = bus.read(self.pc);
+-        bus.drop_deferred();
++        bus.defer(0);
+ 
+         // The HALT bug also happens on a CGB, in both CGB and DMG modes.
+         if bus.interrupts_pending() {

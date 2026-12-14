@@ -45904,8 +45904,152 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
         is_halted := false
     }
 
+/-- [ceres_core::sm83::claim::copy]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 796:0-815:1 -/
+def sm83.claim.copy (cpu : sm83.Sm83) : Result sm83.Sm83 := do
+  ok cpu
+
+/-- [ceres_core::sm83::claim::same_cpu]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 818:0-836:1 -/
+def sm83.claim.same_cpu (a : sm83.Sm83) (b : sm83.Sm83) : Result Bool := do
+  let prefetched ←
+    match a.prefetched with
+    | none => match b.prefetched with
+              | none => ok true
+              | some _ => ok false
+    | some x =>
+      match b.prefetched with
+      | none => ok false
+      | some y => ok (x = y)
+  ok ((((((((((((a.af = b.af) && (a.bc = b.bc)) && (a.de = b.de)) && (
+    a.hl = b.hl)) && (a.sp = b.sp)) && (a.pc = b.pc)) && (a.ime = b.ime)) &&
+    (a.ime_toggle = b.ime_toggle)) && (a.just_halted = b.just_halted)) &&
+    (a.halt_bug = b.halt_bug)) && prefetched) && (a.is_halted = b.is_halted))
+
+/-- [ceres_core::sm83::claim::same_begin]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 839:0-845:1 -/
+def sm83.claim.same_begin (a : sm83.Begin) (b : sm83.Begin) : Result Bool := do
+  match a with
+  | sm83.Begin.Halted =>
+    match b with
+    | sm83.Begin.Halted => ok true
+    | sm83.Begin.Dispatch => ok false
+    | sm83.Begin.Fetched _ => ok false
+  | sm83.Begin.Dispatch =>
+    match b with
+    | sm83.Begin.Halted => ok false
+    | sm83.Begin.Dispatch => ok true
+    | sm83.Begin.Fetched _ => ok false
+  | sm83.Begin.Fetched x =>
+    match b with
+    | sm83.Begin.Halted => ok false
+    | sm83.Begin.Dispatch => ok false
+    | sm83.Begin.Fetched y => ok (x = y)
+
+/-- [ceres_core::sm83::claim::same_write]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 848:0-854:1 -/
+def sm83.claim.same_write
+  (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
+  match a with
+  | sm83.relation.Access.Idle =>
+    match b with
+    | sm83.relation.Access.Idle => ok true
+    | sm83.relation.Access.Read _ _ => ok true
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Read _ _ =>
+    match b with
+    | sm83.relation.Access.Idle => ok true
+    | sm83.relation.Access.Read _ _ => ok true
+    | sm83.relation.Access.Write _ _ => ok false
+  | sm83.relation.Access.Write a1 x =>
+    match b with
+    | sm83.relation.Access.Idle => ok false
+    | sm83.relation.Access.Read _ _ => ok false
+    | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
+
+/-- [ceres_core::sm83::claim::run_stage]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 868:0-878:1 -/
+def sm83.claim.run_stage
+  (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
+  (memory : sm83.claim.Recorder) :
+  Result ((sm83.Begin × Bool) × sm83.Sm83 × sm83.claim.Recorder)
+  := do
+  match run with
+  | sm83.claim.Run.Instr =>
+    let (b, cpu1, memory1) ← sm83.claim.ceres_runs cpu op memory
+    ok ((b, false), cpu1, memory1)
+  | sm83.claim.Run.Entry =>
+    let (b, cpu1, memory1) ← sm83.claim.ceres_enters cpu memory
+    ok ((b, false), cpu1, memory1)
+  | sm83.claim.Run.Halted =>
+    let ((requested, _), cpu1, memory1) ← sm83.claim.ceres_halted cpu memory
+    ok ((sm83.Begin.Halted, requested), cpu1, memory1)
+  | sm83.claim.Run.Wakes =>
+    let (b, cpu1, memory1) ← sm83.claim.ceres_wakes cpu memory
+    ok ((b, false), cpu1, memory1)
+
+/-- [ceres_core::sm83::claim::writes_lines_free]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 884:0-902:1 -/
+def sm83.claim.writes_lines_free
+  (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
+  (memory : sm83.claim.Recorder) (lines : Array Std.U8 7#usize)
+  (before : Std.U8) (m : Std.Usize) :
+  Result Bool
+  := do
+  let cpu_b ← sm83.claim.copy cpu
+  let (_, _, memory1) ← sm83.claim.run_stage run cpu op memory
+  let (_, _, b) ←
+    sm83.claim.run_stage run cpu_b op { memory with lines, before }
+  let a ← sm83.claim.access_at memory1.trace m
+  let a1 ← sm83.claim.access_at b.trace m
+  sm83.claim.same_write a a1
+
+/-- [ceres_core::sm83::claim::last_line_free]:
+    Source: 'ceres-core/src/sm83/claim.rs', lines 913:0-946:1 -/
+def sm83.claim.last_line_free
+  (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
+  (memory : sm83.claim.Recorder) (line : Std.U8) (m : Std.Usize) :
+  Result Bool
+  := do
+  let instr ←
+    match run with
+    | sm83.claim.Run.Instr => ok true
+    | sm83.claim.Run.Entry => ok false
+    | sm83.claim.Run.Halted => ok false
+    | sm83.claim.Run.Wakes => ok false
+  let b ← sm83.claim.running cpu
+  if (instr && ((¬ b) || (op = 16#u8))) || (m >= sm83.claim.MCYCLES)
+  then ok true
+  else
+    let a ← Array.update memory.lines m line
+    let cpu_b ← sm83.claim.copy cpu
+    let ((begun_a, requested_a), cpu1, memory1) ←
+      sm83.claim.run_stage run cpu op memory
+    let ((begun_b, requested_b), cpu_b1, b1) ←
+      sm83.claim.run_stage run cpu_b op { memory with lines := a }
+    let (a1, last) ←
+      match run with
+      | sm83.claim.Run.Instr =>
+        do
+        let i ← m + 1#usize
+        let b2 ← sm83.relation.illegal_op op
+        ok (memory1, (i >= memory1.count) || b2)
+      | sm83.claim.Run.Entry =>
+        do
+        let i ← m + 1#usize
+        ok (memory1, i >= sm83.claim.ENTRY)
+      | sm83.claim.Run.Halted => ok (memory1, true)
+      | sm83.claim.Run.Wakes => ok (memory1, true)
+    if last
+    then
+      let b2 ← sm83.claim.same_begin begun_a begun_b
+      let b3 ← sm83.claim.same_cpu cpu1 cpu_b1
+      ok (((((a1.count = b1.count) && b2) && (requested_a = requested_b)) &&
+        b3) && (a1.ie = b1.ie))
+    else ok true
+
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 800:0-823:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 953:0-976:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
   (byte : Std.U8) (line : Std.U8) (mid : Std.U8) (m : Std.Usize) :
