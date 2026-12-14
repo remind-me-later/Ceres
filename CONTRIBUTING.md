@@ -65,6 +65,11 @@ chore(deps): update winit to 0.29
 ## Code Style
 
 - Format Rust code with `cargo fmt --all`
+- Lint Rust code with `cargo clippy --workspace --all-targets`, and, for a
+  change to ceres-core's proofs, `cargo clippy -p ceres-core --features
+  verify` too (it compiles the glue). A change leaves no new warning: fix
+  it, or `#[expect]` it with the reason (the lints are set in
+  `Cargo.toml`'s `[workspace.lints]` and `clippy.toml`)
 - Format TOML with `tombi format`, and check it with `tombi lint`
 - Format Markdown with `rumdl fmt .`, and check it with `rumdl check .`
 - Check shell scripts with `shellcheck -x` (the reason goes with each
