@@ -1,1 +1,4 @@
 /.lake
+# Scratch files for trying proofs (`lake env lean Scratch/X.lean`), never
+# committed.
+/Scratch
