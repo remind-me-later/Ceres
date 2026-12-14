@@ -76,7 +76,7 @@ use {
     anyhow::{Context, Result, bail},
     records::{
         COVERS_HEADER, PEAK, PROGRAM, RESULTS_HEADER, Recorded, SECONDS, SOLVER, State, Table,
-        VERDICT, field, peak_of, record, record_covers,
+        VERDICT, field, peak_of, peak_to_record, record, record_covers,
     },
     sha2::{Digest, Sha256},
     std::{
@@ -622,9 +622,11 @@ fn run_and_record(
             }
             record_covers(covers, &one.name, &program, &found);
         }
-        let peak = one
-            .measure
-            .map_or_else(String::new, |m| m.peak_mib.to_string());
+        let old = results.row_of(&one.name).and_then(peak_of);
+        let peak = one.measure.map_or_else(
+            || old.map_or_else(String::new, |p| p.to_string()),
+            |m| peak_to_record(old, m.peak_mib, verdict == "pass").to_string(),
+        );
         record(
             results,
             &one.name,

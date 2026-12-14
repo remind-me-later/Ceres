@@ -154,6 +154,19 @@ pub fn peak_of(row: &[String]) -> Option<u64> {
     field(row, PEAK).parse().ok()
 }
 
+/// The peak to record of a run that took `new` MiB, where `old` was
+/// recorded: a run that passed is measured whole, one that failed or was
+/// stopped may have ended early, and keeps the larger. A harness's
+/// recorded peak is what the batch schedules it by (`budget::estimate`):
+/// glue harnesses that failed in a second once recorded a tenth of their
+/// size, and eight then started at once were killed for their memory.
+pub fn peak_to_record(old: Option<u64>, new: u64, passed: bool) -> u64 {
+    match old {
+        Some(old) if !passed => old.max(new),
+        _ => new,
+    }
+}
+
 /// Records a verdict: replaces the name's row.
 pub fn record(results: &mut Table, name: &str, v: &Recorded) {
     let dash = |s: &'_ str| {
@@ -267,6 +280,14 @@ pub fn uncovered(results: &Table, covers: &Table, hash: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_run_that_did_not_pass_lowers_no_peak() {
+        assert_eq!(peak_to_record(Some(3000), 400, false), 3000);
+        assert_eq!(peak_to_record(Some(3000), 5000, false), 5000);
+        assert_eq!(peak_to_record(Some(3000), 2700, true), 2700);
+        assert_eq!(peak_to_record(None, 400, false), 400);
+    }
 
     fn table(header: &'static str, text: &str) -> Table {
         let mut t = Table::empty(header);
