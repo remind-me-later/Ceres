@@ -289,7 +289,6 @@ pub struct BusInputs {
 
 /// The netlist's bus side, between phases.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetBus {
     /// HRAM (FF80 to FFFE).
     pub high_ram: [u8; 127],
@@ -312,7 +311,6 @@ pub struct NetBus {
 
 /// What edges are taken against.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct Before {
     pub write_ff50: bool,
     pub non_vram_mreq: bool,
@@ -369,7 +367,6 @@ impl NetBus {
     /// One phase, with what the core, the clocks and the DMA give in it, the
     /// board on the pins and the boot ROM's image.
     #[expect(clippy::too_many_lines, reason = "the blocks in turn")]
-    #[expect(clippy::cognitive_complexity, reason = "the blocks in turn")]
     #[expect(clippy::similar_names, reason = "SB's and SC's write strobes")]
     pub fn phase(&mut self, i: &BusInputs, board: &mut NetBoard, boot_rom: &[u8]) -> BusOutputs {
         let b = self.before;
