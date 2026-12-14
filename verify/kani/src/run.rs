@@ -18,7 +18,7 @@ use {
             Condvar, Mutex,
             atomic::{AtomicUsize, Ordering},
         },
-        time::Duration,
+        time::{Duration, Instant},
     },
 };
 
@@ -58,7 +58,7 @@ pub fn report(config: &Config) {
         );
     }
     eprintln!(
-        "runs: cap {}{}, {} at a time{}, {} of the CPU's{}",
+        "runs: cap {}{}, at most {} at a time{}, {} of the CPU's{}",
         config.memory,
         from("KANI_MEMORY"),
         config.jobs,
@@ -389,7 +389,7 @@ fn logged(command: &mut std::process::Command, log: &Path) -> Result<std::proces
 /// Runs the harnesses `names` in the worktree, each with what it is likely
 /// to take in MiB (`budget::estimate`), at most `jobs` at a time, logging to
 /// `run{suffix}.log`; the harnesses that finished, with their verdicts and
-/// the most memory each took. Each harness's results are left in
+/// what each took (`Measure`). Each harness's results are left in
 /// `result_output_dir/NAME`. One `cargo kani` per harness, all under the
 /// memory cap: Kani's driver keeps the results of every harness it ran, the
 /// covers' traces among them, until it ends, and the mode 3 harnesses' took
@@ -439,12 +439,14 @@ pub fn run_batch(
     for (name, _) in names {
         if let Ok(text) = fs::read(one.join(format!("{name}.log"))) {
             all.write_all(&text)?;
-            let peak = fs::read_to_string(one.join(format!("{name}.peak"))).unwrap_or_default();
+            let measure = fs::read_to_string(one.join(format!("{name}.measure")))
+                .ok()
+                .and_then(|text| Measure::parse(&text));
             ran.extend(
                 harnesses::verdicts(&String::from_utf8_lossy(&text))
                     .into_iter()
                     .map(|mut r| {
-                        peak.trim().clone_into(&mut r.peak);
+                        r.measure = measure;
                         r
                     }),
             );
@@ -453,12 +455,80 @@ pub fn run_batch(
     Ok(ran)
 }
 
-/// The harnesses a batch has started, and the MiB their estimates take of
-/// the cap.
+/// What a harness's run took, as its batch measured it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Measure {
+    /// The most memory its processes took at once, in MiB (`measured`).
+    pub peak_mib: u64,
+    /// Its processes' CPU time and its own wall time, in seconds: from
+    /// `cargo kani`'s start to its end, compiling the harness included.
+    pub cpu: u64,
+    pub wall: u64,
+    /// The most harnesses running at once while it ran, itself among them.
+    pub at_once: usize,
+}
+
+impl Measure {
+    /// As the batch writes it to `NAME.measure`: the four, tab-separated.
+    fn line(&self) -> String {
+        format!(
+            "{}\t{}\t{}\t{}\n",
+            self.peak_mib, self.cpu, self.wall, self.at_once
+        )
+    }
+
+    fn parse(text: &str) -> Option<Self> {
+        let mut f = text.trim().split('\t');
+        let mut next = || f.next()?.parse::<u64>().ok();
+        Some(Self {
+            peak_mib: next()?,
+            cpu: next()?,
+            wall: next()?,
+            at_once: usize::try_from(next()?).ok()?,
+        })
+    }
+}
+
+/// The harnesses a batch has started and finished, the MiB their estimates
+/// take of the cap, and the most running at once while each ran.
 struct Running {
     started: Vec<bool>,
+    finished: Vec<bool>,
     count: usize,
     mib: u64,
+    at_once: Vec<usize>,
+}
+
+impl Running {
+    fn new(n: usize) -> Self {
+        Self {
+            started: vec![false; n],
+            finished: vec![false; n],
+            count: 0,
+            mib: 0,
+            at_once: vec![0; n],
+        }
+    }
+
+    /// Harness `i` starts, taking `mib` of the cap: each one running sees
+    /// one more beside it.
+    fn start(&mut self, i: usize, mib: u64) {
+        self.started[i] = true;
+        self.count += 1;
+        self.mib += mib;
+        for j in 0..self.started.len() {
+            if self.started[j] && !self.finished[j] {
+                self.at_once[j] = self.at_once[j].max(self.count);
+            }
+        }
+    }
+
+    /// Harness `i` ends, giving back `mib`.
+    fn finish(&mut self, i: usize, mib: u64) {
+        self.finished[i] = true;
+        self.count -= 1;
+        self.mib -= mib;
+    }
 }
 
 /// The next harness to start: the first not started whose estimate fits
@@ -474,8 +544,8 @@ fn next_to_start(running: &Running, estimates: &[u64], cap: u64) -> Option<usize
 /// scope): the harnesses of `DIR/names` (each with its estimate in MiB), in
 /// their order, at most `JOBS` at a time, each started when its estimate
 /// fits `CAP` MiB beside those running (`0`: no cap to schedule by), each
-/// `cargo kani` logging to `DIR/NAME.log` and the most memory it took to
-/// `DIR/NAME.peak`, in MiB.
+/// `cargo kani` logging to `DIR/NAME.log` and what it took to
+/// `DIR/NAME.measure` (`Measure`).
 pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
     let [dir, jobs, cap] = args else {
         bail!("usage: batch DIR JOBS CAP");
@@ -490,11 +560,7 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
         names.push(name.to_owned());
         estimates.push(mib.parse::<u64>().context("a harness's estimate")?);
     }
-    let running = Mutex::new(Running {
-        started: vec![false; names.len()],
-        count: 0,
-        mib: 0,
-    });
+    let running = Mutex::new(Running::new(names.len()));
     let freed = Condvar::new();
     let lock = || {
         running
@@ -517,9 +583,7 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                             .wait(r)
                             .unwrap_or_else(std::sync::PoisonError::into_inner);
                     };
-                    r.started[i] = true;
-                    r.count += 1;
-                    r.mib += estimates[i];
+                    r.start(i, estimates[i]);
                     drop(r);
                     let name = &names[i];
                     let mut kani = config.command("cargo");
@@ -528,20 +592,24 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                         .args(["-Z", "unstable-options", "--output-into-files"])
                         .args(["--solver", &config.solver])
                         .args(config.flags());
-                    match measured(&mut kani, &dir.join(format!("{name}.log"))) {
-                        Ok(kib) => {
-                            let _ = fs::write(
-                                dir.join(format!("{name}.peak")),
-                                format!("{}\n", kib.div_ceil(1024)),
-                            );
+                    let took = measured(&mut kani, &dir.join(format!("{name}.log")));
+                    let mut r = lock();
+                    r.finish(i, estimates[i]);
+                    let at_once = r.at_once[i];
+                    drop(r);
+                    freed.notify_all();
+                    match took {
+                        Ok((peak_kib, cpu, wall)) => {
+                            let measure = Measure {
+                                peak_mib: peak_kib.div_ceil(1024),
+                                cpu,
+                                wall,
+                                at_once,
+                            };
+                            let _ = fs::write(dir.join(format!("{name}.measure")), measure.line());
                         }
                         Err(e) => eprintln!("{name}: {e:#}"),
                     }
-                    let mut r = lock();
-                    r.count -= 1;
-                    r.mib -= estimates[i];
-                    drop(r);
-                    freed.notify_all();
                 }
             });
         }
@@ -549,35 +617,52 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// Runs `command` with what it prints in `log`, and gives the most memory
-/// its processes took at once, in KiB: their anonymous memory (`RssAnon`,
-/// what the cap's kill counts of a solver), summed over the process and
-/// all its descendants (cargo, Kani's driver, CBMC and its solver), as
-/// sampled twice a second.
-fn measured(command: &mut std::process::Command, log: &Path) -> Result<u64> {
+/// Runs `command` with what it prints in `log`, and gives what its
+/// processes took, sampled twice a second over the process and all its
+/// descendants (cargo, Kani's driver, CBMC and its solver): the most
+/// anonymous memory at once, in KiB (`RssAnon`, what the cap's kill counts
+/// of a solver), and their CPU time and the wall time, in seconds.
+fn measured(command: &mut std::process::Command, log: &Path) -> Result<(u64, u64, u64)> {
     let file = File::create(log).with_context(|| format!("writing {}", log.display()))?;
+    let begun = Instant::now();
     let mut child = command
         .stdout(file.try_clone()?)
         .stderr(file)
         .spawn()
         .context("running a command")?;
-    let mut peak = 0;
+    let (mut peak, mut ticks) = (0, 0);
     while child.try_wait()?.is_none() {
-        peak = peak.max(tree_anon_kib(child.id()));
+        let (kib, t) = tree_sample(child.id());
+        peak = peak.max(kib);
+        ticks = ticks.max(t);
         std::thread::sleep(Duration::from_millis(500));
     }
-    Ok(peak)
+    let wall = begun.elapsed().as_secs_f64().round();
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "seconds, rounded, of a run"
+    )]
+    let wall = wall as u64;
+    Ok((peak, ticks.div_ceil(TICKS), wall))
 }
 
-/// The anonymous memory of process `root` and its descendants, in KiB,
-/// from `/proc` (0 without it).
-fn tree_anon_kib(root: u32) -> u64 {
+/// `/proc`'s clock ticks a second (`USER_HZ`, 100 on Linux).
+const TICKS: u64 = 100;
+
+/// Process `root` and its descendants, from `/proc` (nothing without it):
+/// their anonymous memory, in KiB, and their CPU time in clock ticks, each
+/// process's own and its reaped children's (`utime`, `stime`, `cutime`,
+/// `cstime`): a child that ended counts in its parent's.
+fn tree_sample(root: u32) -> (u64, u64) {
     let Ok(entries) = fs::read_dir("/proc") else {
-        return 0;
+        return (0, 0);
     };
-    // Each process's parent, from `/proc/PID/stat`: the field after the
-    // command's closing parenthesis and the state.
+    // Each process's parent and CPU time, from `/proc/PID/stat`: after the
+    // command's closing parenthesis, the state (field 3), the parent (4)
+    // and the times (14 to 17).
     let mut parent = HashMap::new();
+    let mut cpu = HashMap::new();
     for entry in entries.flatten() {
         let Some(pid) = entry
             .file_name()
@@ -589,12 +674,14 @@ fn tree_anon_kib(root: u32) -> u64 {
         let Ok(stat) = fs::read_to_string(entry.path().join("stat")) else {
             continue;
         };
-        let up = stat
-            .rsplit_once(')')
-            .and_then(|(_, rest)| rest.split_whitespace().nth(1))
-            .and_then(|p| p.parse::<u32>().ok());
-        if let Some(up) = up {
+        let Some((_, rest)) = stat.rsplit_once(')') else {
+            continue;
+        };
+        let fields: Vec<&str> = rest.split_whitespace().collect();
+        let number = |field: usize| fields.get(field - 3).and_then(|f| f.parse::<u64>().ok());
+        if let Some(up) = number(4).and_then(|p| u32::try_from(p).ok()) {
             parent.insert(pid, up);
+            cpu.insert(pid, (14..=17).filter_map(number).sum::<u64>());
         }
     }
     let in_tree = |mut pid: u32| loop {
@@ -606,9 +693,9 @@ fn tree_anon_kib(root: u32) -> u64 {
             _ => return false,
         }
     };
-    parent
-        .keys()
-        .filter(|&&pid| in_tree(pid))
+    let tree: Vec<u32> = parent.keys().copied().filter(|&pid| in_tree(pid)).collect();
+    let kib = tree
+        .iter()
         .filter_map(|pid| fs::read_to_string(format!("/proc/{pid}/status")).ok())
         .filter_map(|status| {
             status
@@ -617,7 +704,9 @@ fn tree_anon_kib(root: u32) -> u64 {
                 .and_then(|v| v.trim().strip_suffix("kB"))
                 .and_then(|v| v.trim().parse::<u64>().ok())
         })
-        .sum()
+        .sum();
+    let ticks = tree.iter().filter_map(|pid| cpu.get(pid)).sum();
+    (kib, ticks)
 }
 
 #[cfg(test)]
@@ -625,11 +714,56 @@ mod tests {
     use super::*;
 
     fn running(started: &[bool], mib: u64) -> Running {
-        Running {
-            started: started.to_vec(),
-            count: started.iter().filter(|&&s| s).count(),
-            mib,
-        }
+        let mut r = Running::new(started.len());
+        r.started = started.to_vec();
+        r.count = started.iter().filter(|&&s| s).count();
+        r.mib = mib;
+        r
+    }
+
+    #[test]
+    fn each_harness_keeps_the_most_running_beside_it() {
+        let mut r = Running::new(3);
+        r.start(0, 10);
+        r.start(1, 10);
+        r.finish(1, 10);
+        r.start(2, 10);
+        r.finish(0, 10);
+        r.finish(2, 10);
+        assert_eq!(r.at_once, [2, 2, 2]);
+        assert_eq!((r.count, r.mib), (0, 0));
+        let mut r = Running::new(2);
+        r.start(0, 10);
+        r.finish(0, 10);
+        r.start(1, 10);
+        assert_eq!(r.at_once, [1, 1]);
+    }
+
+    #[test]
+    fn a_busy_child_takes_cpu_time() {
+        let log = std::env::temp_dir().join(format!("ceres-kani-test-{}.log", std::process::id()));
+        // A shell's loop under `sh`, its child: a second or so of CPU.
+        let mut busy = std::process::Command::new("sh");
+        busy.args([
+            "-c",
+            "sh -c 'i=0; while [ $i -lt 1500000 ]; do i=$((i+1)); done'",
+        ]);
+        let (kib, cpu, wall) = measured(&mut busy, &log).unwrap();
+        let _ = fs::remove_file(&log);
+        assert!(kib > 0);
+        assert!(cpu >= 1 && cpu <= wall + 1, "cpu {cpu}s, wall {wall}s");
+    }
+
+    #[test]
+    fn a_measure_round_trips() {
+        let m = Measure {
+            peak_mib: 4100,
+            cpu: 530,
+            wall: 536,
+            at_once: 2,
+        };
+        assert_eq!(Measure::parse(&m.line()), Some(m));
+        assert_eq!(Measure::parse("1\t2"), None);
     }
 
     #[test]
@@ -656,6 +790,6 @@ mod tests {
             Some(1)
         );
         // A process's tree has at least itself, while it runs.
-        assert!(tree_anon_kib(std::process::id()) > 0);
+        assert!(tree_sample(std::process::id()).0 > 0);
     }
 }

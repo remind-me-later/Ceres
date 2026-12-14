@@ -107,14 +107,14 @@ fn declares_fn(line: &str) -> bool {
 }
 
 /// A harness that Kani finished: its verdict (`pass` or `fail`), its
-/// seconds, rounded, and the most memory it took in MiB (empty: not
-/// measured; the batch's, `run::run_batch`).
+/// seconds, rounded, and what it took, where its batch measured it
+/// (`run::run_batch`).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Ran {
     pub name: String,
     pub verdict: String,
     pub seconds: String,
-    pub peak: String,
+    pub measure: Option<crate::run::Measure>,
 }
 
 /// The harnesses Kani's terse output finished, one each per
@@ -158,7 +158,7 @@ pub fn verdicts(log: &str) -> Vec<Ran> {
                 name: running.get(&last).cloned().unwrap_or_default(),
                 verdict: verdict.clone(),
                 seconds: format!("{seconds:.0}"),
-                peak: String::new(),
+                measure: None,
             });
         }
     }
@@ -242,7 +242,7 @@ Verification Time: 3.7558122s
                 name: "ppu::bisim::netlist_rest_reset".to_owned(),
                 verdict: "pass".to_owned(),
                 seconds: "4".to_owned(),
-                peak: String::new(),
+                measure: None,
             }]
         );
         let threads = "\

@@ -56,23 +56,30 @@ Unset, the cap and the two counts come from the machine as the run starts
 (`src/budget.rs`), and the run prints what it took; `kani.sh budget`
 prints it without running anything. The cap is the memory Linux can give
 without swapping (`MemAvailable`) less a reserve for the rest of the
-machine, a fifth of its memory and at least 2 GiB. The counts are as many
-harnesses as fit the cap at the most each kind has taken: 4.5 GiB (the
+machine, a fifth of its memory and at least 2 GiB. The counts are the most
+at a time: half the cores, at least one, each harness taking one (CBMC,
+then its solver), the rest left to the machine. On a 15 GiB machine with
+12 free and 16 cores that is a 9 GiB cap, eight at most.
+
+Within the counts, the memory decides: a harness starts only when what it
+is likely to take fits the cap beside the harnesses running
+(`budget::estimate`), the most it took when last run, a quarter more and
+256 MiB, or, never measured, the most its kind has taken: 4.5 GiB (the
 glue's mode 3 harnesses beside an OAM DMA took 8.5 GB two at a time, and
 three of HBlank's were killed under an 8.6 GB cap), 3.5 GiB for the CPU's
-against the netlist's core; at least one, at most one per core. On a 15 GiB machine
-with 12 free that is a 9 GiB cap, two at a time.
+against the netlist's core. A harness runs alone however large. Two of the
+glue's, unmeasured and counted two at a time, were once started together
+under a 9.1 GiB cap and killed.
 
-Those counts are the most at a time. Within them a harness starts only
-when what it is likely to take fits the cap beside the harnesses running
-(`budget::estimate`): the most it took when last run, a quarter more and
-256 MiB, or, never measured, the most its kind has taken; a harness runs
-alone however large. Each harness's memory is measured as it runs: the
-anonymous memory of its `cargo kani` and every process under it (Kani's
-driver, CBMC, the solver), summed, sampled twice a second, the most of it
-recorded as `results.tsv`'s last field, in MiB, and printed with the
-verdict. Two of the glue's harnesses, measured by neither, were once
-started together under a 9.1 GiB cap and killed.
+Each harness is measured as it runs, its `cargo kani` and every process
+under it (Kani's driver, CBMC, the solver), sampled twice a second: the
+most anonymous memory they took at once, summed, recorded as
+`results.tsv`'s last field in MiB and printed with the verdict; their CPU
+time and the wall time; and the most harnesses running at once while it
+ran. The worktree's `target/kani-logs/history.tsv` keeps every run's, so
+that a harness's time alone and beside others can be compared: harnesses
+run side by side share the memory's bandwidth, which a SAT solver leans
+on, and each may take longer, its CPU time with its wall time.
 
 The budget is taken once, as the run starts: whatever starts beside it,
 a Lean build among them, takes from the reserve, so start such work before

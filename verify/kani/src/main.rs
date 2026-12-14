@@ -610,6 +610,9 @@ fn run_and_record(
             }
             record_covers(covers, &one.name, &program, &found);
         }
+        let peak = one
+            .measure
+            .map_or_else(String::new, |m| m.peak_mib.to_string());
         record(
             results,
             &one.name,
@@ -619,16 +622,17 @@ fn run_and_record(
                 seconds: &one.seconds,
                 solver: &config.solver,
                 program: &program,
-                peak: &one.peak,
+                peak: &peak,
             },
         );
-        if one.peak.is_empty() {
-            println!("{verdict} {} ({}s)", one.name, one.seconds);
-        } else {
+        if let Some(m) = one.measure {
             println!(
-                "{verdict} {} ({}s, {} MiB)",
-                one.name, one.seconds, one.peak
+                "{verdict} {} ({}s, {} MiB, {} at once)",
+                one.name, one.seconds, m.peak_mib, m.at_once
             );
+            add_history(config, &one.name, &program, &verdict, &one.seconds, m)?;
+        } else {
+            println!("{verdict} {} ({}s)", one.name, one.seconds);
         }
         failed |= verdict != "pass";
     }
@@ -650,6 +654,44 @@ fn run_and_record(
         failed = true;
     }
     Ok(failed)
+}
+
+const HISTORY_HEADER: &str = "\
+# Each harness's runs, appended by kani.sh run and rerun (not kept in git):
+# when it ended (Unix seconds), the harness, its program's hash, the
+# verdict, Kani's seconds, the run's wall and CPU seconds, the most memory
+# it took in MiB, and the most harnesses running at once while it ran.
+";
+
+/// Appends a harness's run to the logs' `history.tsv`, which keeps every
+/// run, so that a harness's time alone and beside others can be compared.
+fn add_history(
+    config: &Config,
+    name: &str,
+    program: &str,
+    verdict: &str,
+    seconds: &str,
+    m: run::Measure,
+) -> Result<()> {
+    let path = config.logs.join("history.tsv");
+    let new = !path.exists();
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .with_context(|| format!("writing {}", path.display()))?;
+    if new {
+        file.write_all(HISTORY_HEADER.as_bytes())?;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    writeln!(
+        file,
+        "{now}\t{name}\t{program}\t{verdict}\t{seconds}\t{}\t{}\t{}\t{}",
+        m.wall, m.cpu, m.peak_mib, m.at_once
+    )?;
+    Ok(())
 }
 
 /// Drops the verdicts and covers of the harnesses there are no longer

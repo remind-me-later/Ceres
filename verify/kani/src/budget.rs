@@ -6,18 +6,19 @@
 //! desktop, an editor, Claude Code), which grows beside the run: a fifth of
 //! the memory, at least 2 GiB. A cap of 12 GiB of 15, four harnesses
 //! filling it, once had the whole session reaped for low memory; two at a
-//! time under it left 8 to 11 GB free throughout. The harnesses
-//! at a time are as many as fit the cap at the most a harness of each kind
-//! has taken: 4.5 GiB for the others (mode 3's glue harnesses beside an
-//! OAM DMA took 8.5 GB two at a time; HBlank's, three at a time, were
-//! killed under an 8.6 GB cap), 3.5 GiB for the CPU's against the netlist's core (`SOLO`);
-//! at least one, at most one per core. `KANI_MEMORY`, `KANI_JOBS` and
-//! `KANI_SOLO_JOBS` override each.
+//! time under it left 8 to 11 GB free throughout.
 //!
-//! Those counts are the most at a time; within them, a harness starts only
-//! if what it is likely to take fits the cap beside those running
-//! (`estimate`). Two of the glue's harnesses, two at a time under a 9.1 GiB
-//! cap, were killed so, and the kill stopped every harness still queued.
+//! A harness starts only if what it is likely to take fits the cap beside
+//! those running (`estimate`): the most it took when last measured, with a
+//! margin, or the most a harness of its kind has taken, 4.5 GiB for the
+//! others (mode 3's glue harnesses beside an OAM DMA took 8.5 GB two at a
+//! time; HBlank's, three at a time, were killed under an 8.6 GB cap), 3.5
+//! GiB for the CPU's against the netlist's core (`SOLO`). Two of the glue's
+//! harnesses, unmeasured, were once started together under a 9.1 GiB cap
+//! and killed, and the kill stopped every harness still queued. The most at
+//! a time is half the cores, at least one, so that the rest of the machine
+//! keeps the other half: each harness takes a core (CBMC, then its solver).
+//! `KANI_MEMORY`, `KANI_JOBS` and `KANI_SOLO_JOBS` override each.
 
 use anyhow::{Context, Result};
 
@@ -56,17 +57,13 @@ pub fn from_meminfo(meminfo: &str, cores: usize) -> Option<Budget> {
     let available = field(meminfo, "MemAvailable")?;
     let reserve = RESERVE.max(total / 5);
     let cap = available.saturating_sub(reserve);
-    let fit = |each: u64| {
-        usize::try_from(cap / each)
-            .unwrap_or(usize::MAX)
-            .clamp(1, cores.max(1))
-    };
+    let half = (cores / 2).max(1);
     Some(Budget {
         total,
         available,
         cap,
-        jobs: fit(HARNESS),
-        solo_jobs: fit(SOLO_HARNESS),
+        jobs: half,
+        solo_jobs: half,
     })
 }
 
@@ -152,22 +149,21 @@ mod tests {
     #[test]
     fn a_15_gib_machine_with_12_free() {
         let b = from_meminfo(&meminfo(15, 12), 16).unwrap();
-        // A reserve of a fifth, 3 GiB.
+        // A reserve of a fifth, 3 GiB; half the cores.
         assert_eq!(b.cap, 9 * GIB);
-        assert_eq!((b.jobs, b.solo_jobs), (2, 2));
+        assert_eq!((b.jobs, b.solo_jobs), (8, 8));
     }
 
     #[test]
-    fn a_busy_machine_runs_one_at_a_time() {
+    fn a_busy_machine_keeps_its_reserve() {
         let b = from_meminfo(&meminfo(8, 3), 8).unwrap();
         assert_eq!(b.cap, GIB);
-        assert_eq!((b.jobs, b.solo_jobs), (1, 1));
     }
 
     #[test]
-    fn a_large_machine_is_held_by_its_cores() {
-        let b = from_meminfo(&meminfo(128, 120), 8).unwrap();
-        assert_eq!((b.jobs, b.solo_jobs), (8, 8));
+    fn one_core_runs_one() {
+        let b = from_meminfo(&meminfo(128, 120), 1).unwrap();
+        assert_eq!((b.jobs, b.solo_jobs), (1, 1));
     }
 
     #[test]
