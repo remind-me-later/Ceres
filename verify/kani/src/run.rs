@@ -15,9 +15,10 @@ use {
         path::{Path, PathBuf},
         process::{ExitCode, Stdio},
         sync::{
-            Mutex,
+            Condvar, Mutex,
             atomic::{AtomicUsize, Ordering},
         },
+        time::Duration,
     },
 };
 
@@ -385,16 +386,18 @@ fn logged(command: &mut std::process::Command, log: &Path) -> Result<std::proces
         .context("running a command")
 }
 
-/// Runs the harnesses `names` in the worktree, `jobs` at a time, logging to
-/// `run{suffix}.log`; the harnesses that finished, with their verdicts. Each
-/// harness's results are left in `result_output_dir/NAME`. One `cargo kani`
-/// per harness, `jobs` at a time, all under the memory cap: Kani's driver
-/// keeps the results of every harness it ran, the covers' traces among
-/// them, until it ends, and the mode 3 harnesses' took it past 6 GB. This
-/// tool runs them (`batch`), in the cap's scope, niced and on `KANI_CORES`.
+/// Runs the harnesses `names` in the worktree, each with what it is likely
+/// to take in MiB (`budget::estimate`), at most `jobs` at a time, logging to
+/// `run{suffix}.log`; the harnesses that finished, with their verdicts and
+/// the most memory each took. Each harness's results are left in
+/// `result_output_dir/NAME`. One `cargo kani` per harness, all under the
+/// memory cap: Kani's driver keeps the results of every harness it ran, the
+/// covers' traces among them, until it ends, and the mode 3 harnesses' took
+/// it past 6 GB. This tool runs them (`batch`), in the cap's scope, niced
+/// and on `KANI_CORES`.
 pub fn run_batch(
     config: &Config,
-    names: &[String],
+    names: &[(String, u64)],
     jobs: usize,
     suffix: &str,
 ) -> Result<Vec<harnesses::Ran>> {
@@ -406,7 +409,10 @@ pub fn run_batch(
         _ => {}
     }
     fs::create_dir(&one)?;
-    let list: String = names.iter().flat_map(|n| [n.as_str(), "\n"]).collect();
+    let mut list = String::new();
+    for (name, mib) in names {
+        let _ = writeln!(list, "{name}\t{mib}");
+    }
     fs::write(one.join("names"), list)?;
     if names.is_empty() {
         return Ok(Vec::new());
@@ -416,51 +422,240 @@ pub fn run_batch(
         args.extend(["taskset".into(), "-c".into(), cores.into()]);
     }
     args.push(std::env::current_exe()?.into());
-    args.extend(["batch".into(), one.clone().into(), jobs.to_string().into()]);
+    // The cap the batch schedules by: none uncapped, or in a form it does
+    // not read (then `jobs` alone holds the runs).
+    let cap = crate::budget::mib_of(&config.memory).unwrap_or(0);
+    args.extend([
+        "batch".into(),
+        one.clone().into(),
+        jobs.to_string().into(),
+        cap.to_string().into(),
+    ]);
     // A harness killed for its memory leaves no verdict, which the caller
     // reports.
     let _ = logged(config.capped(&args).current_dir(&config.wt), &log)?;
     let mut all = fs::OpenOptions::new().append(true).open(&log)?;
     let mut ran = Vec::new();
-    for name in names {
+    for (name, _) in names {
         if let Ok(text) = fs::read(one.join(format!("{name}.log"))) {
             all.write_all(&text)?;
-            ran.extend(harnesses::verdicts(&String::from_utf8_lossy(&text)));
+            let peak = fs::read_to_string(one.join(format!("{name}.peak"))).unwrap_or_default();
+            ran.extend(
+                harnesses::verdicts(&String::from_utf8_lossy(&text))
+                    .into_iter()
+                    .map(|mut r| {
+                        peak.trim().clone_into(&mut r.peak);
+                        r
+                    }),
+            );
         }
     }
     Ok(ran)
 }
 
-/// The batch's side (`batch DIR JOBS`, in the worktree, in the cap's
-/// scope): the harnesses of `DIR/names`, `JOBS` at a time, each `cargo kani`
-/// logging to `DIR/NAME.log`.
+/// The harnesses a batch has started, and the MiB their estimates take of
+/// the cap.
+struct Running {
+    started: Vec<bool>,
+    count: usize,
+    mib: u64,
+}
+
+/// The next harness to start: the first not started whose estimate fits
+/// the cap beside those running (`cap` 0: any), or any with none running;
+/// none if all have started or none fits yet.
+fn next_to_start(running: &Running, estimates: &[u64], cap: u64) -> Option<usize> {
+    (0..estimates.len()).find(|&i| {
+        !running.started[i] && (cap == 0 || running.count == 0 || running.mib + estimates[i] <= cap)
+    })
+}
+
+/// The batch's side (`batch DIR JOBS CAP`, in the worktree, in the cap's
+/// scope): the harnesses of `DIR/names` (each with its estimate in MiB), in
+/// their order, at most `JOBS` at a time, each started when its estimate
+/// fits `CAP` MiB beside those running (`0`: no cap to schedule by), each
+/// `cargo kani` logging to `DIR/NAME.log` and the most memory it took to
+/// `DIR/NAME.peak`, in MiB.
 pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
-    let [dir, jobs] = args else {
-        bail!("usage: batch DIR JOBS");
+    let [dir, jobs, cap] = args else {
+        bail!("usage: batch DIR JOBS CAP");
     };
     let dir = PathBuf::from(dir);
     let jobs: usize = jobs.parse().context("the batch's jobs")?;
-    let names: Vec<String> = fs::read_to_string(dir.join("names"))?
-        .lines()
-        .map(str::to_owned)
-        .collect();
-    let next = AtomicUsize::new(0);
+    let cap: u64 = cap.parse().context("the batch's cap")?;
+    let mut names = Vec::new();
+    let mut estimates = Vec::new();
+    for line in fs::read_to_string(dir.join("names"))?.lines() {
+        let (name, mib) = line.split_once('\t').unwrap_or((line, "0"));
+        names.push(name.to_owned());
+        estimates.push(mib.parse::<u64>().context("a harness's estimate")?);
+    }
+    let running = Mutex::new(Running {
+        started: vec![false; names.len()],
+        count: 0,
+        mib: 0,
+    });
+    let freed = Condvar::new();
+    let lock = || {
+        running
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
     std::thread::scope(|scope| {
         for _ in 0..jobs.max(1) {
             scope.spawn(|| {
-                while let Some(name) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
+                loop {
+                    let mut r = lock();
+                    let i = loop {
+                        if r.started.iter().all(|&s| s) {
+                            return;
+                        }
+                        if let Some(i) = next_to_start(&r, &estimates, cap) {
+                            break i;
+                        }
+                        r = freed
+                            .wait(r)
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    };
+                    r.started[i] = true;
+                    r.count += 1;
+                    r.mib += estimates[i];
+                    drop(r);
+                    let name = &names[i];
                     let mut kani = config.command("cargo");
                     kani.args(["kani", "-p", "ceres-core", "--harness", name, "--exact"])
                         .args(["-j", "1", "--output-format", "terse"])
                         .args(["-Z", "unstable-options", "--output-into-files"])
                         .args(["--solver", &config.solver])
                         .args(config.flags());
-                    if let Err(e) = logged(&mut kani, &dir.join(format!("{name}.log"))) {
-                        eprintln!("{name}: {e:#}");
+                    match measured(&mut kani, &dir.join(format!("{name}.log"))) {
+                        Ok(kib) => {
+                            let _ = fs::write(
+                                dir.join(format!("{name}.peak")),
+                                format!("{}\n", kib.div_ceil(1024)),
+                            );
+                        }
+                        Err(e) => eprintln!("{name}: {e:#}"),
                     }
+                    let mut r = lock();
+                    r.count -= 1;
+                    r.mib -= estimates[i];
+                    drop(r);
+                    freed.notify_all();
                 }
             });
         }
     });
     Ok(ExitCode::SUCCESS)
+}
+
+/// Runs `command` with what it prints in `log`, and gives the most memory
+/// its processes took at once, in KiB: their anonymous memory (`RssAnon`,
+/// what the cap's kill counts of a solver), summed over the process and
+/// all its descendants (cargo, Kani's driver, CBMC and its solver), as
+/// sampled twice a second.
+fn measured(command: &mut std::process::Command, log: &Path) -> Result<u64> {
+    let file = File::create(log).with_context(|| format!("writing {}", log.display()))?;
+    let mut child = command
+        .stdout(file.try_clone()?)
+        .stderr(file)
+        .spawn()
+        .context("running a command")?;
+    let mut peak = 0;
+    while child.try_wait()?.is_none() {
+        peak = peak.max(tree_anon_kib(child.id()));
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    Ok(peak)
+}
+
+/// The anonymous memory of process `root` and its descendants, in KiB,
+/// from `/proc` (0 without it).
+fn tree_anon_kib(root: u32) -> u64 {
+    let Ok(entries) = fs::read_dir("/proc") else {
+        return 0;
+    };
+    // Each process's parent, from `/proc/PID/stat`: the field after the
+    // command's closing parenthesis and the state.
+    let mut parent = HashMap::new();
+    for entry in entries.flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|n| n.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        let Ok(stat) = fs::read_to_string(entry.path().join("stat")) else {
+            continue;
+        };
+        let up = stat
+            .rsplit_once(')')
+            .and_then(|(_, rest)| rest.split_whitespace().nth(1))
+            .and_then(|p| p.parse::<u32>().ok());
+        if let Some(up) = up {
+            parent.insert(pid, up);
+        }
+    }
+    let in_tree = |mut pid: u32| loop {
+        if pid == root {
+            return true;
+        }
+        match parent.get(&pid) {
+            Some(&p) if p != 0 && p != pid => pid = p,
+            _ => return false,
+        }
+    };
+    parent
+        .keys()
+        .filter(|&&pid| in_tree(pid))
+        .filter_map(|pid| fs::read_to_string(format!("/proc/{pid}/status")).ok())
+        .filter_map(|status| {
+            status
+                .lines()
+                .find_map(|l| l.strip_prefix("RssAnon:"))
+                .and_then(|v| v.trim().strip_suffix("kB"))
+                .and_then(|v| v.trim().parse::<u64>().ok())
+        })
+        .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn running(started: &[bool], mib: u64) -> Running {
+        Running {
+            started: started.to_vec(),
+            count: started.iter().filter(|&&s| s).count(),
+            mib,
+        }
+    }
+
+    #[test]
+    fn a_harness_starts_where_it_fits() {
+        let estimates = [6000, 5000, 1000];
+        // None running: the first, however large.
+        assert_eq!(
+            next_to_start(&running(&[false; 3], 0), &estimates, 4000),
+            Some(0)
+        );
+        // The first running: the second does not fit beside it, the third does.
+        assert_eq!(
+            next_to_start(&running(&[true, false, false], 6000), &estimates, 9000),
+            Some(2)
+        );
+        // Nothing fits yet.
+        assert_eq!(
+            next_to_start(&running(&[true, false, true], 7000), &estimates, 9000),
+            None
+        );
+        // No cap: in order.
+        assert_eq!(
+            next_to_start(&running(&[true, false, false], 6000), &estimates, 0),
+            Some(1)
+        );
+        // A process's tree has at least itself, while it runs.
+        assert!(tree_anon_kib(std::process::id()) > 0);
+    }
 }

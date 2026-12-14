@@ -13,6 +13,11 @@
 //! killed under an 8.6 GB cap), 3.5 GiB for the CPU's against the netlist's core (`SOLO`);
 //! at least one, at most one per core. `KANI_MEMORY`, `KANI_JOBS` and
 //! `KANI_SOLO_JOBS` override each.
+//!
+//! Those counts are the most at a time; within them, a harness starts only
+//! if what it is likely to take fits the cap beside those running
+//! (`estimate`). Two of the glue's harnesses, two at a time under a 9.1 GiB
+//! cap, were killed so, and the kill stopped every harness still queued.
 
 use anyhow::{Context, Result};
 
@@ -72,6 +77,38 @@ pub fn machine(cores: Option<usize>) -> Result<Budget> {
     let cores =
         cores.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, usize::from));
     from_meminfo(&meminfo, cores).context("no MemTotal or MemAvailable in /proc/meminfo")
+}
+
+/// What a harness is likely to take, in MiB: the most it took when last
+/// measured (`peak`), with a margin for a program that grew since and for
+/// what the samples, twice a second, miss; unmeasured, the most a harness
+/// of its kind has taken.
+pub fn estimate(peak: Option<u64>, solo: bool) -> u64 {
+    peak.map_or_else(
+        || if solo { SOLO_HARNESS } else { HARNESS } / MIB,
+        |mib| mib + mib / 4 + 256,
+    )
+}
+
+const MIB: u64 = 1 << 20;
+
+/// A cap as systemd's `MemoryMax` takes it (bytes, or with K, M, G or T),
+/// in MiB; none for another form (`none`, a percentage).
+pub fn mib_of(max: &str) -> Option<u64> {
+    let (digits, unit) = match max.char_indices().find(|&(_, c)| !c.is_ascii_digit()) {
+        Some((at, _)) => max.split_at(at),
+        None => (max, ""),
+    };
+    let n: u64 = digits.parse().ok()?;
+    let shift = match unit {
+        "" => 0,
+        "K" => 10,
+        "M" => 20,
+        "G" => 30,
+        "T" => 40,
+        _ => return None,
+    };
+    n.checked_mul(1 << shift).map(|bytes| bytes / MIB)
 }
 
 /// The cap as systemd's `MemoryMax` takes it, in MiB.
@@ -143,5 +180,18 @@ mod tests {
     #[test]
     fn caps_in_mib() {
         assert_eq!(max(12 * GIB), "12288M");
+        assert_eq!(mib_of("9442M"), Some(9442));
+        assert_eq!(mib_of("9G"), Some(9216));
+        assert_eq!(mib_of("1048576"), Some(1));
+        assert_eq!(mib_of("none"), None);
+        assert_eq!(mib_of("50%"), None);
+    }
+
+    #[test]
+    fn estimates() {
+        assert_eq!(estimate(None, false), 4608);
+        assert_eq!(estimate(None, true), 3584);
+        // 3 GiB measured: a quarter more, and 256 MiB.
+        assert_eq!(estimate(Some(3072), false), 4096);
     }
 }

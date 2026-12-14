@@ -1,6 +1,7 @@
 # Kani's verdicts, written by verify/kani/kani.sh: the harness (or the planted
 # fault), the hash of the sources it ran on, the verdict, the seconds,
-# the solver and the hash of the harness's program (see kani.sh).
+# the solver, the hash of the harness's program and the most memory it
+# took, in MiB (see kani.sh).
 fault/adc-half-carry-without-carry	4d69fc80fd4817c5	caught	0	bin=kissat-unsat	-
 fault/address-latches-14-bits	4d69fc80fd4817c5	caught	0	bin=kissat-unsat	-
 fault/bus-side-drives-ff0f	4d69fc80fd4817c5	caught	0	bin=kissat-unsat	-
@@ -236,9 +237,9 @@ ppu::display::objects::bisim::netlist_scan_y_match	82b9bebca93e38fd	pass	0	bin=k
 ppu::display::objects::bisim::netlist_store_edge	82b9bebca93e38fd	pass	5	bin=kissat-unsat	d0f61a79dd2184b2
 ppu::display::objects::bisim::netlist_store_edge_dma	82b9bebca93e38fd	pass	3	bin=kissat-unsat	7079140a009c6f04
 ppu::display::objects::bisim::netlist_store_start	82b9bebca93e38fd	pass	0	bin=kissat-unsat	10873546e327da60
-ppu::display::proofs::background_rests_between_lines	82b9bebca93e38fd	pass	32	bin=kissat-unsat	e466a6b87d29449a
-ppu::display::proofs::cpu_locks_at_mode3_end	82b9bebca93e38fd	pass	1	bin=kissat-unsat	57b8cd704c6912fa
-ppu::display::proofs::cpu_locks_at_scan_end	82b9bebca93e38fd	pass	3	bin=kissat-unsat	c49a0f5ea559f1a3
+ppu::display::proofs::background_rests_between_lines	82b9bebca93e38fd	pass	32	bin=kissat-unsat	e466a6b87d29449a	592
+ppu::display::proofs::cpu_locks_at_mode3_end	82b9bebca93e38fd	pass	2	bin=kissat-unsat	57b8cd704c6912fa	225
+ppu::display::proofs::cpu_locks_at_scan_end	82b9bebca93e38fd	pass	3	bin=kissat-unsat	c49a0f5ea559f1a3	235
 ppu::display::proofs::cpu_locks_in_first_line	82b9bebca93e38fd	pass	3	bin=kissat-unsat	ab84c1e7d907a0a9
 ppu::display::proofs::window_rests_between_lines	82b9bebca93e38fd	pass	28	bin=kissat-unsat	8260ee4d8a59510f
 ppu::display::timing::bisim::lcd_reads_before_the_last_dot	82b9bebca93e38fd	pass	9	bin=kissat-unsat	e4c1be680d1a7e48

@@ -46,7 +46,9 @@
 //!
 //! A run is one `cargo kani` per harness, the longest first (by their last
 //! seconds), without Kani's reachability checks unless `KANI_REACH_CHECKS`
-//! is 1, `KANI_JOBS` at a time, under a memory cap they share, in a
+//! is 1, at most `KANI_JOBS` at a time, each started when what it is likely
+//! to take (the most it took last, with a margin: `results.tsv`'s last
+//! field) fits the cap beside those running, under a memory cap they share, in a
 //! systemd-run scope (`KANI_MEMORY`; no swap; without systemd-run nothing
 //! runs, but with `KANI_MEMORY=none`), on `KANI_CORES` if given (taskset's
 //! list), with `KANI_SOLVER` (Kissat, kissat-unsat). The CPU's harnesses
@@ -72,8 +74,8 @@ mod run;
 use {
     anyhow::{Context, Result, bail},
     records::{
-        COVERS_HEADER, PROGRAM, RESULTS_HEADER, SECONDS, SOLVER, State, Table, VERDICT, field,
-        record, record_covers,
+        COVERS_HEADER, PEAK, PROGRAM, RESULTS_HEADER, Recorded, SECONDS, SOLVER, State, Table,
+        VERDICT, field, peak_of, record, record_covers,
     },
     sha2::{Digest, Sha256},
     std::{
@@ -496,6 +498,62 @@ fn longest_first(results: &Table, mut names: Vec<String>) -> Vec<String> {
     names
 }
 
+/// The names, each with what it is likely to take, in MiB, from the most
+/// it took when last run (`budget::estimate`).
+fn estimated(results: &Table, names: Vec<String>) -> Vec<(String, u64)> {
+    names
+        .into_iter()
+        .map(|name| {
+            let peak = results.row_of(&name).and_then(peak_of);
+            let mib = budget::estimate(peak, name.contains(SOLO));
+            (name, mib)
+        })
+        .collect()
+}
+
+/// Of the harnesses `todo`, those whose last verdict passed on a program of
+/// the same hash, with their covers recorded for it if they have any, keep
+/// it with the sources' new hash `hash`; the others, to run.
+fn keep_unchanged(
+    config: &Config,
+    hash: &str,
+    programs: &run::Programs,
+    todo: Vec<String>,
+    results: &mut Table,
+    covers: &Table,
+) -> Vec<String> {
+    let mut to_run = Vec::new();
+    for name in todo {
+        let program = programs.hash.get(&name);
+        let has_covers = programs.covers.get(&name).is_some_and(|c| !c.is_empty());
+        let covered = program.is_some_and(|p| covers.rows_of(&name).any(|row| field(row, 1) == p));
+        let row = results.row_of(&name).map(<[String]>::to_vec);
+        match (program, row) {
+            (Some(program), Some(row))
+                if field(&row, VERDICT) == "pass"
+                    && field(&row, PROGRAM) == program
+                    && (!has_covers || covered) =>
+            {
+                record(
+                    results,
+                    &name,
+                    &Recorded {
+                        sources: hash,
+                        verdict: "pass",
+                        seconds: field(&row, SECONDS),
+                        solver: &config.solver,
+                        program,
+                        peak: field(&row, PEAK),
+                    },
+                );
+                println!("kept {name} (its program is unchanged)");
+            }
+            _ => to_run.push(name),
+        }
+    }
+    to_run
+}
+
 /// Runs the harnesses `todo` and records their verdicts and covers. With
 /// `keep`, a harness whose last verdict passed on a program of the same
 /// hash, with its covers recorded for it if it has any, keeps it, with the
@@ -516,45 +574,24 @@ fn run_and_record(
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
-    let mut todo = todo;
-    if keep {
-        let mut to_run = Vec::new();
-        for name in todo {
-            let program = programs.hash.get(&name);
-            let has_covers = programs.covers.get(&name).is_some_and(|c| !c.is_empty());
-            let covered =
-                program.is_some_and(|p| covers.rows_of(&name).any(|row| field(row, 1) == p));
-            let row = results.row_of(&name).map(<[String]>::to_vec);
-            match (program, row) {
-                (Some(program), Some(row))
-                    if field(&row, VERDICT) == "pass"
-                        && field(&row, PROGRAM) == program
-                        && (!has_covers || covered) =>
-                {
-                    let seconds = field(&row, SECONDS).to_owned();
-                    record(
-                        results,
-                        &name,
-                        hash,
-                        "pass",
-                        &seconds,
-                        &config.solver,
-                        program,
-                    );
-                    println!("kept {name} (its program is unchanged)");
-                }
-                _ => to_run.push(name),
-            }
-        }
+    let todo = if keep {
+        let to_run = keep_unchanged(config, hash, &programs, todo, results, covers);
         results.save()?;
-        todo = to_run;
-    }
+        to_run
+    } else {
+        todo
+    };
     let (solo, others): (Vec<String>, Vec<String>) =
         todo.iter().cloned().partition(|name| name.contains(SOLO));
-    let mut ran = run::run_batch(config, &longest_first(results, others), config.jobs, "")?;
+    let mut ran = run::run_batch(
+        config,
+        &estimated(results, longest_first(results, others)),
+        config.jobs,
+        "",
+    )?;
     ran.extend(run::run_batch(
         config,
-        &longest_first(results, solo),
+        &estimated(results, longest_first(results, solo)),
         config.solo_jobs,
         "-solo",
     )?);
@@ -576,13 +613,23 @@ fn run_and_record(
         record(
             results,
             &one.name,
-            hash,
-            &verdict,
-            &one.seconds,
-            &config.solver,
-            &program,
+            &Recorded {
+                sources: hash,
+                verdict: &verdict,
+                seconds: &one.seconds,
+                solver: &config.solver,
+                program: &program,
+                peak: &one.peak,
+            },
         );
-        println!("{verdict} {} ({}s)", one.name, one.seconds);
+        if one.peak.is_empty() {
+            println!("{verdict} {} ({}s)", one.name, one.seconds);
+        } else {
+            println!(
+                "{verdict} {} ({}s, {} MiB)",
+                one.name, one.seconds, one.peak
+            );
+        }
         failed |= verdict != "pass";
     }
     results.save()?;
@@ -649,15 +696,17 @@ fn rekey(config: &Config) -> Result<ExitCode> {
         if *new == old || field(&row, SOLVER) != config.solver {
             continue;
         }
-        let seconds = field(&row, SECONDS).to_owned();
         record(
             &mut results,
             &name,
-            &hash,
-            "pass",
-            &seconds,
-            &config.solver,
-            new,
+            &Recorded {
+                sources: &hash,
+                verdict: "pass",
+                seconds: field(&row, SECONDS),
+                solver: &config.solver,
+                program: new,
+                peak: field(&row, PEAK),
+            },
         );
         let kept: Vec<[String; 3]> = covers
             .rows_of(&name)
@@ -723,7 +772,7 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
             .filter(|n| n.rsplit("::").next() == Some(harness.as_str()))
             .cloned()
             .collect();
-        let ran = run::run_batch(config, &names, config.jobs, "")?;
+        let ran = run::run_batch(config, &estimated(&results, names), config.jobs, "")?;
         let mut verdicts: Vec<&str> = ran.iter().map(|r| r.verdict.as_str()).collect();
         verdicts.sort_unstable();
         verdicts.dedup();
@@ -736,11 +785,14 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
         record(
             &mut results,
             &fault,
-            &hash,
-            outcome,
-            "0",
-            &config.solver,
-            "-",
+            &Recorded {
+                sources: &hash,
+                verdict: outcome,
+                seconds: "0",
+                solver: &config.solver,
+                program: "-",
+                peak: "-",
+            },
         );
         results.save()?;
         let said = if verdicts.is_empty() {

@@ -2,8 +2,9 @@
 //! tab-separated rows under a header of comments, sorted as bytes.
 //!
 //! `results.tsv`: the harness (or the planted fault, `fault/NAME`), the hash
-//! of the sources it ran on, the verdict, the seconds, the solver and the
-//! hash of the harness's program (`-` for a fault). `covers.tsv`: the
+//! of the sources it ran on, the verdict, the seconds, the solver, the
+//! hash of the harness's program (`-` for a fault) and the most memory the
+//! harness took, in MiB (`-`, or no field, where it was not measured). `covers.tsv`: the
 //! harness, the hash of its program, a cover's function and description,
 //! and its status in the harness.
 
@@ -18,7 +19,8 @@ use {
 pub const RESULTS_HEADER: &str = "\
 # Kani's verdicts, written by verify/kani/kani.sh: the harness (or the planted
 # fault), the hash of the sources it ran on, the verdict, the seconds,
-# the solver and the hash of the harness's program (see kani.sh).
+# the solver, the hash of the harness's program and the most memory it
+# took, in MiB (see kani.sh).
 ";
 
 pub const COVERS_HEADER: &str = "\
@@ -134,21 +136,42 @@ pub const VERDICT: usize = 2;
 pub const SECONDS: usize = 3;
 pub const SOLVER: usize = 4;
 pub const PROGRAM: usize = 5;
+pub const PEAK: usize = 6;
+
+/// A verdict to record: what Kani said of a harness, and what it took.
+pub struct Recorded<'a> {
+    pub sources: &'a str,
+    pub verdict: &'a str,
+    pub seconds: &'a str,
+    pub solver: &'a str,
+    pub program: &'a str,
+    /// The most memory it took, in MiB (empty: not measured).
+    pub peak: &'a str,
+}
+
+/// The most memory a harness took, as its row has it, in MiB.
+pub fn peak_of(row: &[String]) -> Option<u64> {
+    field(row, PEAK).parse().ok()
+}
 
 /// Records a verdict: replaces the name's row.
-pub fn record(
-    results: &mut Table,
-    name: &str,
-    sources: &str,
-    verdict: &str,
-    seconds: &str,
-    solver: &str,
-    program: &str,
-) {
-    let program = if program.is_empty() { "-" } else { program };
-    let row = [name, sources, verdict, seconds, solver, program]
-        .map(str::to_owned)
-        .to_vec();
+pub fn record(results: &mut Table, name: &str, v: &Recorded) {
+    let dash = |s: &'_ str| {
+        if s.is_empty() {
+            "-".to_owned()
+        } else {
+            s.to_owned()
+        }
+    };
+    let row = vec![
+        name.to_owned(),
+        v.sources.to_owned(),
+        v.verdict.to_owned(),
+        v.seconds.to_owned(),
+        v.solver.to_owned(),
+        dash(v.program),
+        dash(v.peak),
+    ];
     results.replace(name, vec![row]);
 }
 
@@ -251,20 +274,47 @@ mod tests {
         t
     }
 
+    fn verdict<'a>(
+        verdict: &'a str,
+        seconds: &'a str,
+        program: &'a str,
+        peak: &'a str,
+    ) -> Recorded<'a> {
+        Recorded {
+            sources: "h",
+            verdict,
+            seconds,
+            solver: "s",
+            program,
+            peak,
+        }
+    }
+
     #[test]
     fn a_table_writes_its_rows_sorted_under_its_header() {
         let mut t = table(RESULTS_HEADER, "# old header\nb\th\tpass\t3\ts\tp\n");
-        record(&mut t, "a", "h", "fail", "1", "s", "");
-        record(&mut t, "a_b", "h", "pass", "2", "s", "q");
+        record(&mut t, "a", &verdict("fail", "1", "", ""));
+        record(&mut t, "a_b", &verdict("pass", "2", "q", "812"));
         assert_eq!(
             t.text(),
             format!(
-                "{RESULTS_HEADER}a\th\tfail\t1\ts\t-\na_b\th\tpass\t2\ts\tq\nb\th\tpass\t3\ts\tp\n"
+                "{RESULTS_HEADER}a\th\tfail\t1\ts\t-\t-\na_b\th\tpass\t2\ts\tq\t812\nb\th\tpass\t3\ts\tp\n"
             )
         );
-        record(&mut t, "a", "h", "pass", "1", "s", "r");
+        record(&mut t, "a", &verdict("pass", "1", "r", ""));
         assert_eq!(t.rows_of("a").count(), 1);
         assert_eq!(field(t.row_of("a").unwrap(), PROGRAM), "r");
+    }
+
+    #[test]
+    fn a_peak_is_read_where_it_was_measured() {
+        let t = table(
+            RESULTS_HEADER,
+            "a\th\tpass\t1\ts\tp\t812\nb\th\tpass\t1\ts\tp\t-\nc\th\tpass\t1\ts\tp\n",
+        );
+        assert_eq!(peak_of(t.row_of("a").unwrap()), Some(812));
+        assert_eq!(peak_of(t.row_of("b").unwrap()), None);
+        assert_eq!(peak_of(t.row_of("c").unwrap()), None);
     }
 
     #[test]

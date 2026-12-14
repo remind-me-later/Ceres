@@ -4,7 +4,8 @@
 through the crate here, `ceres-kani` (`src/main.rs` says how it goes). A
 verdict holds for the sources it was run on, so `results.tsv` keeps,
 per harness, the hash of those sources (ceres-core, ceres-netlist and the
-workspace's manifests) with the verdict, the seconds and the solver. The
+workspace's manifests) with the verdict, the seconds, the solver and the
+most memory the harness took. The
 hash is of what the compiler reads of them, as `src/canon.rs` puts them
 (`kani.sh canon` prints it): the Rust files' tokens without comments or
 docs, the manifests' values without their formatting, and of `Cargo.lock`
@@ -33,7 +34,7 @@ forms, and how the verdicts' states, covers and rows are kept.
 The runs go in a second worktree, a snapshot of this one with its
 uncommitted changes, which `kani.sh` makes and keeps (`KANI_WORKTREE`), so
 the sources here can change during a run. A run is `KANI_JOBS` harnesses at
-a time, the longest first, under a memory cap where systemd-run is there
+a time at most, the longest first, under a memory cap where systemd-run is there
 (`KANI_MEMORY`), without Kani's reachability checks of each assertion
 (`KANI_REACH_CHECKS=1` for them: CBMC writes a trace for each one reached,
 which took most of a short harness's time and memory) and with no concrete
@@ -61,6 +62,17 @@ glue's mode 3 harnesses beside an OAM DMA took 8.5 GB two at a time, and
 three of HBlank's were killed under an 8.6 GB cap), 3.5 GiB for the CPU's
 against the netlist's core; at least one, at most one per core. On a 15 GiB machine
 with 12 free that is a 9 GiB cap, two at a time.
+
+Those counts are the most at a time. Within them a harness starts only
+when what it is likely to take fits the cap beside the harnesses running
+(`budget::estimate`): the most it took when last run, a quarter more and
+256 MiB, or, never measured, the most its kind has taken; a harness runs
+alone however large. Each harness's memory is measured as it runs: the
+anonymous memory of its `cargo kani` and every process under it (Kani's
+driver, CBMC, the solver), summed, sampled twice a second, the most of it
+recorded as `results.tsv`'s last field, in MiB, and printed with the
+verdict. Two of the glue's harnesses, measured by neither, were once
+started together under a 9.1 GiB cap and killed.
 
 The budget is taken once, as the run starts: whatever starts beside it,
 a Lean build among them, takes from the reserve, so start such work before
