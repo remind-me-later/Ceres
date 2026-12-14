@@ -880,6 +880,8 @@ What has worked on Aeneas's Lean, and what has not:
   which one `obtain` names, with `rfl` for the equations. It took 22 lines
   of `bind_eq_ok` (`Compose.lean`), a bind at a time, in
   `drawn_dot_beside_at`, and keeps no copy of `h` per step in the goal.
+  The generated code binds with `Std.bind`, not `>>=`, so a simp lemma
+  meant for its binds is stated on `Std.bind`.
   The older proofs still go a bind at a time, ending with
   `simp only [Result.ok.injEq, Bool.and_eq_true]` and then `tauto`. `spec_ok_exists`
   (`Scan.lean`) turns an Aeneas spec lemma (`IScalar.rem_spec` and the
@@ -900,7 +902,13 @@ What has worked on Aeneas's Lean, and what has not:
   `NetLcdLine`) can recurse without limit under definitional unfolding
   (`rfl`, `show`, `exact` of a projection): state the projections as
   lemmas, proved by `cases l; simp only [def]`, and rewrite with them
-  (`DmgOam.lean`'s `netWrite_blocks`, `netWrite_on`).
+  (`DmgOam.lean`'s `netWrite_blocks`, `netWrite_on`). A record rebuilt
+  from its own fields does the same: the kernel recursed too deep on
+  `netPut ⟨n.blocks, n.on⟩ w` against `netPut n w` (`DmgDma.lean`), so
+  take the record apart first (`obtain ⟨blocks, on⟩ := n`).
+- To show that a translated predicate ignores a field, unfold it with
+  `simp only` over its definitions (`DmgRegs.lean`'s `blind`): `rfl` does
+  not see it, as the monadic binds do not reduce.
 - `if_pos` and `if_neg` are deprecated in this Mathlib; `DmgOam.lean`'s
   `ite_t` and `ite_f` rewrite an `if` on a condition that holds or not.
 - A structure literal over several lines does not parse in some contexts:

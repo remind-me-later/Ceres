@@ -66,9 +66,12 @@ The budget is taken once, as the run starts: whatever starts beside it,
 a Lean build among them, takes from the reserve, so start such work before
 the run, or set the counts lower (`KANI_JOBS`, `KANI_SOLO_JOBS`,
 `KANI_MEMORY`, which override each). A harness that reaches the cap is
-killed inside its scope and the machine stays responsive; it can be run
-again alone, or split into smaller harnesses. Without `/proc/meminfo` (not
-Linux) the three must be set.
+killed inside the scope and the machine stays responsive, but the scope is
+the whole batch's, and the kill stops it (systemd's default `OOMPolicy`):
+every harness still queued ends with no verdict too. `run` again keeps the
+verdicts recorded and runs the rest; the harness that reached the cap can
+be run again alone, or split into smaller harnesses. Without
+`/proc/meminfo` (not Linux) the three must be set.
 
 A harness passes as well when its relation holds of no state, so the
 covers (`kani::cover!`) say which states it has. `covers.tsv` keeps each
@@ -148,4 +151,6 @@ adding a crate to the workspace makes every verdict stale.
 A fault patch drifts when the code it patches changes: `faults` reports it
 `stale` and goes on. Regenerate it by making the fault by hand, `git diff`
 into the patch (its two header lines kept), and restoring the code; check
-that its harness still reaches the patched function.
+that its harness still reaches the patched function. The second header
+line, `# harness: NAME`, names the harness by its function's bare name, as
+`cargo kani --harness NAME --exact` takes it, not by its module path.

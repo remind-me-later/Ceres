@@ -58,6 +58,12 @@ once for `.envrc`. Then, the first time:
 `verify/pure-shell.sh` checks that the shell, without your environment, has
 every program the scripts call.
 
+In Claude Code, a SessionStart hook (`.claude/hooks/devenv.sh`) gives every
+command the dev shell, cached in `.direnv/claude-devenv.sh` and redone when
+`flake.nix` or `flake.lock` changes, so commands need no `nix develop`
+prefix. A session started before such a change keeps the old shell: run the
+hook again, or start a new session.
+
 ## Quick start
 
 - In the root directory `cargo run`.
