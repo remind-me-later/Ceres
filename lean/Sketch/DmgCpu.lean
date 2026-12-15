@@ -331,13 +331,15 @@ def sideOf (o : CpuOut) : bus_side.Access :=
   | some (.Write a v) => .Write a v
   | _ => .None
 
-/-- What the access writes of LCDC's bit 7 and of SCX (FF43). -/
+/-- What the access writes of LCDC's bit 7, of SCX (FF43), and of LCDC's
+other bits, SCY, the palettes, WY and WX (FF4A, FF4B). -/
 def aheadOf (o : CpuOut) : Ahead :=
   match o.1 with
   | some (.Write a v) =>
     ⟨if a = 65344#u16 then some (v &&& 128#u8 != 0#u8) else none,
       if a = 65347#u16 then some v else none,
-      if isReg a || a = 65344#u16 then some (a, v) else none⟩
+      if isReg a || a = 65344#u16 || a = 65354#u16 || a = 65355#u16 then some (a, v)
+      else none⟩
   | _ => Ahead.hold
 
 /-- Ceres's step with its acknowledge is its step. -/
@@ -610,20 +612,28 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
 
 The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0, OBP1 and LCDC's
 bits 0, 3, 4 and 6 of the next access (`Ahead`), and the line timing takes
-STAT, LY and LYC. No block takes LCDC's bits 1, 2 or 5 (the objects, their
-size, the window), WY or WX: both machines drop such a write and read
-back the old value, so they agree, but on a machine that is not the DMG.
-`KReg` names those writes, where they would change what ceres's PPU holds.
-A write of WY's own value has ceres check WY again, which the line does not do
-either; `KReg` takes it as nothing. -/
+STAT, LY and LYC. With the LCD off, or turned off by the write, the line takes
+LCDC's bits 1, 2 and 5 (the objects, their size, the window), WY and WX too
+(`netRegW`), but WX left at 166, or above 165 with the window on, which
+ceres's LCD off state does not take (`ended_ready`). With the LCD on, no
+block takes those: both machines drop such a write and read back the old
+value, so they agree, but on a machine that is not the DMG. `KReg` names
+the writes dropped, where they would change what ceres's PPU holds. A write
+of WY's own value with the LCD on has ceres check WY again, which the line
+does not do either; `KReg` takes it as nothing. -/
 
 /-- A write to a PPU register that no block takes, of another value than
-ceres's PPU holds. -/
+ceres's PPU holds: with the LCD on and left on, LCDC's bits 1, 2 or 5, WY or
+WX; with it off or turned off, LCDC or WX leaving WX where the LCD off's
+state does not take it (`offOk`). -/
 def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
-    (a = 65344#u16 ∧ v &&& 38#u8 ≠ p.lcdc &&& 38#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
-      (a = 65355#u16 ∧ v ≠ p.wx)
+    let off := p.lcdc &&& 128#u8 = 0#u8 ∨ (a = 65344#u16 ∧ v &&& 128#u8 = 0#u8)
+    (¬ off ∧ ((a = 65344#u16 ∧ v &&& 38#u8 ≠ p.lcdc &&& 38#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
+      (a = 65355#u16 ∧ v ≠ p.wx))) ∨
+    (off ∧ (a = 65344#u16 ∨ a = 65355#u16) ∧
+      offOk (if a = 65344#u16 then v else p.lcdc) (if a = 65355#u16 then v else p.wx) = false)
   | _ => False
 
 /-- A claim with more known differences is a weaker one. -/

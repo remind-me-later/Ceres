@@ -700,7 +700,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   netlist FF (`unusable-area-reads`). `mr_steps` is
   `m_steps` with the read; `s_steps` is it with the registers the CPU's
   next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in the
-  last dot) and the mixer's SCX a register beside the line.
+  last dot; SCY, the palettes and LCDC's pixel bits after the M-cycle,
+  `DmgRegs.lean`; with the LCD off, LCDC's other bits, WY and WX too, before
+  its dots, so the write turning the LCD on carries them into its first dot,
+  `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
 - `Sketch/DmgVram.lean`, `DmgVramSet.lean`, `DmgVramWrite.lean`,
   `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM reads and writes in the
   line (`mapping-vram-access`, measured: a write lands if mode 3's latch is

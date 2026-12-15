@@ -8,11 +8,11 @@ and says how each part would be done. Each part says what is done.
 
 | Part | State |
 |---|---|
-| 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX |
+| 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
 | 1b reach test | done (measured, not committed) |
 | 1c starting states | not done: the three fixes and `dmg_agrees_boot` |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
-| 2.3 LCD-off writes | Rust half done (`lcd_off`, `off_at`); the Lean half is not |
+| 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
 | 2.5 registers, timing | not started |
 | 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
@@ -148,7 +148,8 @@ and one Lean lemma (`rm_with`, `Sketch/DmgRegs.lean`) keeps the relation in
 every phase, with no new claim. Reads of the four come from the line. The glue
 claims' `Kept` holds the CPU's registers, so each dot is shown to leave them.
 
-What is left is LCDC's bits 0 to 6, WY and WX (`KReg`).
+What is left is LCDC's bits 1, 2 and 5, WY and WX with the LCD on (`KReg`):
+2.3 took them with the LCD off.
 
 ### 2.1 What those writes are (measured)
 
@@ -233,12 +234,19 @@ What the design found (2026-12-11), reading the code:
 - The Rust change of 558fdf50 (`LateReg::write` by index) was for this: Aeneas
   now translates `write_wy` and `write_wx`.
 
-**Rust half done** (d132f898, with part 3's glue rerun: `lcd_off` clears the
-object fetch, `off_at` says it clear and the timing off). The Lean half is
-left: `netRegW` for LCDC's bits 1, 2 and 5, WY and WX (it must also update
-`line.tall`, `pipe.wy` and `pipe.wx`), `cerRegW` through the translated writes,
-and the lemma that the off phase's relation survives them, as `rm_with` does
-for the others; then `KReg` shrinks to the writes with the LCD on.
+**Done.** The Rust half is d132f898, with part 3's glue rerun: `lcd_off`
+clears the object fetch, `off_at` says it clear and the timing off. The Lean
+half (2026-12-15) is `Sketch/DmgRegsOff.lean`: with the LCD off, `netRegW`
+takes LCDC's bits 1, 2 and 5, WY and WX too (render's registers,
+`line.tall`, `pipe.wy` and `pipe.wx`), `cerRegW` through the translated writes
+(`Ppu::write_lcdc`, `Ppu::write_wy`, `PpuCore::write_wx`), and the off
+phase's relation survives them (`rlcd_off_regW`) where WX stays as
+`ended_ready` takes it (`offOk`). The line's M-cycle applies the write before
+its dots with the LCD off (`netPre`, `cerPre`), after them with it on, so
+the write turning the LCD on carries its bits into its first dot, and one
+turning it off is taken after. `KReg` shrinks to the writes with the LCD on
+and left on, and to WX parked at 166, or above 165 with the window on, with
+it off.
 
 ### 2.4 Measure the netlist's side
 

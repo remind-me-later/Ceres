@@ -1,4 +1,4 @@
-import Sketch.DmgRegs
+import Sketch.DmgRegsOff
 import Ceres.Bisim.OamRead
 open Aeneas Aeneas.Std Result
 
@@ -927,14 +927,27 @@ def readBus (read : Option U16) (d : Fin 4) :
 def mcN (x : LineAcc) (a : Ahead) (s : U8) : McIn :=
   ⟨x.dma, x.write, a.lcd, fun d => (readBus x.read d, (x.free d, scxAt s a d))⟩
 
+/-- The netlist's line before its M-cycle: with the LCD off, the next access's
+register write, which nothing reads until the LCD is on and which the write
+turning it on carries into its first dot; with it on, as it is. -/
+def netPre (l : NetLcdLine) (w : Option (U16 × U8)) : NetLcdLine :=
+  if l.on then l else netRegW l w
+
+/-- After it, from the line `l` it started from: with the LCD on, the write,
+in the M-cycle's last dot (`mapping-lcdc-write`); with it off, nothing more. -/
+def netPost (l l' : NetLcdLine) (w : Option (U16 × U8)) : NetLcdLine :=
+  if l.on then netRegW l' w else l'
+
 /-- The netlist's line's M-cycle, with the mixer's SCX beside it: whether
 mode 3 ended in each dot, and the byte the CPU's read of OAM, SCY or a
-palette takes; then the next access's write of SCY or a palette. -/
+palette takes; and the next access's write of LCDC (but bit 7), SCY, a
+palette, WY or WX, before the M-cycle with the LCD off, after it with the LCD
+on. -/
 def netS (l : NetLcdLine × U8) (x : LineAcc × Ahead) :
     Result ((List Bool × Option U8) × (NetLcdLine × U8)) := do
-  let (o, l') ← netMR l.1 (mcN x.1 x.2 l.2, x.1.read)
+  let (o, l') ← netMR (netPre l.1 x.2.regWrite) (mcN x.1 x.2 l.2, x.1.read)
   ok ((o.1, (x.1.regRead.map (regVal l.1.blocks.regs)).or o.2),
-    (netRegW l' x.2.regWrite, x.2.scx.getD l.2))
+    (netPost l.1 l' x.2.regWrite, x.2.scx.getD l.2))
 
 /-- Ceres's part of the access: the DMA as the PPU sees it in each dot, with
 the byte it writes, and the CPU's OAM write or read, or its read of SCY or
@@ -948,11 +961,20 @@ structure CerLineAcc where
 /-- The line's M-cycle as ceres's line takes the access. -/
 def mcC (y : CerLineAcc) (a : Ahead) (s : U8) : CerMcIn := ⟨y.dma, y.write, a.lcd, scxAt s a⟩
 
+/-- Ceres's PPU before its M-cycle, as `netPre`. -/
+noncomputable def cerPre (c : CerFull) (w : Option (U16 × U8)) : Result CerFull :=
+  if lcdOn c.ppu then ok c else cerRegW c w
+
+/-- After it, as `netPost`. -/
+noncomputable def cerPost (c c' : CerFull) (w : Option (U16 × U8)) : Result CerFull :=
+  if lcdOn c.ppu then cerRegW c' w else ok c'
+
 /-- Ceres's. -/
 noncomputable def cerS (c : CerFull × U8) (y : CerLineAcc × Ahead) :
     Result ((List Bool × Option U8) × (CerFull × U8)) := do
-  let (o, c') ← cerMR c.1 (mcC y.1 y.2 c.2, y.1.read)
-  let c'' ← cerRegW c' y.2.regWrite
+  let c0 ← cerPre c.1 y.2.regWrite
+  let (o, c') ← cerMR c0 (mcC y.1 y.2 c.2, y.1.read)
+  let c'' ← cerPost c.1 c' y.2.regWrite
   ok ((o.1, (y.1.regRead.map (cerRegVal c.1.ppu)).or o.2), (c'', y.2.scx.getD c.2))
 
 /-- Related accesses: the same OAM write, to OAM, the same OAM read, of OAM
@@ -970,10 +992,38 @@ def RSc (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) : Prop := RAccS x.1 y.1
 /-- The line's relation with the register: the same SCX. -/
 def RS (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RM l.1 c.1 ∧ l.2 = c.2
 
-/-- Its known differences: the line's M-cycle's, with the read. -/
+/-- Its known differences: the line's M-cycle's, with the read, from the
+states the write before it leaves. -/
 def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) :
     Prop :=
-  KMR l.1 c.1 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read)
+  ∃ c0, cerPre c.1 y.2.regWrite = ok c0 ∧
+    KMR (netPre l.1 x.2.regWrite) c0 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read)
+
+/-- The write before the M-cycle keeps the line's relation. -/
+theorem rm_pre {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8)) :
+    ∃ c0, cerPre c w = ok c0 ∧ RM (netPre l w) c0 := by
+  have hon := rm_on h
+  unfold cerPre netPre
+  cases hl : l.on
+  · rw [hl] at hon
+    simp only [hon, Bool.false_eq_true, ↓reduceIte]
+    exact rm_regW h w
+  · rw [hl] at hon
+    simp only [hon, ↓reduceIte]
+    exact ⟨c, rfl, h⟩
+
+/-- And the write after it, from related lines it started from. -/
+theorem rm_post {l l' : NetLcdLine} {c c' : CerFull} (h : RM l c) (h' : RM l' c')
+    (w : Option (U16 × U8)) : ∃ c'', cerPost c c' w = ok c'' ∧ RM (netPost l l' w) c'' := by
+  have hon := rm_on h
+  unfold cerPost netPost
+  cases hl : l.on
+  · rw [hl] at hon
+    simp only [hon, Bool.false_eq_true, ↓reduceIte]
+    exact ⟨c', rfl, h'⟩
+  · rw [hl] at hon
+    simp only [hon, ↓reduceIte]
+    exact rm_regW h' w
 
 /-- The line's M-cycle steps with the registers the next access writes. -/
 -- @assumes mapping-oam-read
@@ -989,19 +1039,20 @@ theorem s_steps
   rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨x, a⟩ ⟨y, a'⟩ ⟨⟨hw, hadr, hrd, hrr, hradr, hdma⟩, ha⟩
   simp only at hst ha
   subst hst ha
-  rcases mr_steps hP hD hDS kani kE kEnd kH kG kD kL kRD kEdge kX kR l c hr
+  obtain ⟨c0, hc0, hr0⟩ := rm_pre hr a.regWrite
+  rcases mr_steps hP hD hDS kani kE kEnd kH kG kD kL kRD kEdge kX kR (netPre l a.regWrite) c0 hr0
       (mcN x a s, x.read) (mcC y a s, y.read)
       ⟨⟨hw, hadr, rfl, fun _ => rfl, hdma⟩, hrd, hradr⟩ with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
-  · exact Or.inl hk
+  · exact Or.inl ⟨c0, hc0, hk⟩
   · have hos : o = p := ho
     subst hos
-    obtain ⟨c'', hw', hr''⟩ := rm_regW hr' a.regWrite
+    obtain ⟨c'', hw', hr''⟩ := rm_post hr hr' a.regWrite
     have hv : y.regRead.map (cerRegVal c.ppu) = x.regRead.map (regVal l.blocks.regs) := by
       rw [← hrr]
       exact congrArg (Option.map · x.regRead) (funext fun r => (rm_regVal hr r).symm)
     exact Or.inr ⟨(o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2),
-      (netRegW l' a.regWrite, a.scx.getD s),
+      (netPost l l' a.regWrite, a.scx.getD s),
       (o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2), (c'', a.scx.getD s),
-      by simp [netS, hn], by simp [cerS, hc, hw', hv], rfl, hr'', rfl⟩
+      by simp [netS, hn], by simp [cerS, hc0, hc, hw', hv], rfl, hr'', rfl⟩
 
 end ceres_core.sketch.dmg.line

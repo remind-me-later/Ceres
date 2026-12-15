@@ -315,10 +315,12 @@ def cerRegVal (p : ppu.Ppu) (a : U16) : U8 :=
   else if a = 65351#u16 then p.core.bgp
   else if a = 65352#u16 then p.core.obp0 else p.core.obp1
 
-/-- LCDC's bits that choose pixels and tiles only (0, 3, 4 and 6): a write
-whose others but bit 7 are as held is taken; one that changes them is a known
-difference (`KReg`), and nothing is taken of it. -/
-def netRegW (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
+/-- The write with the LCD on: LCDC's bits that choose pixels and tiles only
+(0, 3, 4 and 6), a write whose others but bit 7 are as held is taken; one
+that changes them is a known difference (`KReg`), and nothing is taken of it,
+nor of WY and WX. With the LCD off, `netRegW` (`DmgRegsOff.lean`) takes the
+rest. -/
+def netRegOn (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
   | none => l
   | some (a, v) =>
     let g := l.blocks.regs
@@ -329,9 +331,10 @@ def netRegW (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
       netWith l (if a = 65346#u16 then v else g.scy) (if a = 65351#u16 then v else g.bgp)
         (if a = 65352#u16 then v else g.obp0) (if a = 65353#u16 then v else g.obp1) g.lcdc
 
-/-- Ceres's write of one of them, its own (`PpuCore::write_scy`, ..,
-`Ppu::write_lcdc` with LCDC's bit 7 as held, which the line's M-cycle takes). -/
-noncomputable def cerRegW (c : CerFull) : Option (U16 × U8) → Result CerFull
+/-- Ceres's write of one of them with the LCD on, its own
+(`PpuCore::write_scy`, .., `Ppu::write_lcdc` with LCDC's bit 7 as held, which
+the line's M-cycle takes). -/
+noncomputable def cerRegOn (c : CerFull) : Option (U16 × U8) → Result CerFull
   | none => ok c
   | some (a, v) =>
     if a = 65344#u16 then
@@ -420,8 +423,8 @@ theorem rm_regVal {l : NetLcdLine} {c : CerFull} (h : RM l c) (a : U16) :
   rw [← Result.ok_injective hg]
 
 /-- A write of one of them on both sides keeps the line's relation. -/
-theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8)) :
-    ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
+theorem rm_regOn {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8)) :
+    ∃ c', cerRegOn c w = ok c' ∧ RM (netRegOn l w) c' := by
   cases w with
   | none => exact ⟨c, rfl, h⟩
   | some w =>
@@ -436,7 +439,7 @@ theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × 
         apply U8.bv_eq_imp_eq
         simp only [ppu.LCDC_ON_B, UScalar.bv_and, UScalar.bv_not]
         exact bits_held _
-      simp only [cerRegW, netRegW, if_pos hl, e]
+      simp only [cerRegOn, netRegOn, if_pos hl, e]
       split_ifs with hv
       · have hb : ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& 166#u8
             = c.ppu.core.lcdc &&& 166#u8 := by
@@ -465,7 +468,7 @@ theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × 
         if a = 65353#u16 then v else l.blocks.regs.obp1,
         c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
         c.ppu.pace.window.wy_check_scheduled⟩, ?_, ?_⟩
-      · simp only [cerRegW, cerWith, ppuWith, if_neg hl, hg]
+      · simp only [cerRegOn, cerWith, ppuWith, if_neg hl, hg]
         split_ifs <;>
           first
             | rfl
@@ -478,7 +481,7 @@ theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × 
           if a = 65353#u16 then v else l.blocks.regs.obp1,
           c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
           c.ppu.pace.window.wy_check_scheduled⟩ rfl
-        simp only [netRegW, if_neg hl]
+        simp only [netRegOn, if_neg hl]
         have el : c.ppu.core.lcdc &&& ~~~ ppu.LCDC_ON_B = l.blocks.regs.lcdc := by rw [hg]
         rwa [el] at this
 

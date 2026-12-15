@@ -49,12 +49,14 @@ With step 4 of `memory-block.md` done, the memory block disappears and
 
 The order and design of the work is in `proof-plan.md`.
 
-- **Some PPU register writes are dropped.** A write to LCDC's bits 1, 2 or
-  5, WY or WX reaches no block on either side: the two sides agree, but on a
-  machine that is not the DMG. The top theorem names such a write a known
-  difference (`KReg`) until the line takes it (`proof-plan.md`, 2.3 and
-  2.5). SCY, the palettes and LCDC's bits 0, 3, 4 and 6 are taken
-  (`Sketch/DmgRegs.lean`).
+- **Some PPU register writes are dropped.** With the LCD on and left on, a
+  write to LCDC's bits 1, 2 or 5, WY or WX reaches no block on either side:
+  the two sides agree, but on a machine that is not the DMG. The top theorem
+  names such a write a known difference (`KReg`) until the line takes it
+  (`proof-plan.md`, 2.5). SCY, the palettes and LCDC's bits 0, 3, 4 and 6
+  are taken (`Sketch/DmgRegs.lean`), and with the LCD off, or turned off or
+  on by the write, the rest too (`Sketch/DmgRegsOff.lean`, 2.3), but WX
+  parked at 166, or above 165 with the window on.
 
 The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
 
@@ -243,14 +245,15 @@ These are outside any theorem by nature, but each has its check:
 
 ## A suggested order
 
-Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off, and
-VRAM's CPU accesses outside the scan.
+Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
+VRAM's CPU accesses outside the scan, and the register writes with the LCD
+off.
 
 1. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2): it
    needs the scan's Kani claim a dot at a time beside a DMA. The DMA from
    VRAM is part of it (`dma-from-vram-fetch-address`).
-2. **The LCD-off register writes** (`proof-plan.md`, 2.3: the Lean half; the
-   Rust half is done), then the timing ones (2.5).
+2. **The timing register writes** (`proof-plan.md`, 2.5); the LCD-off ones
+   (2.3) are done.
 3. **The access alone feeds the line** (step 4): `hLine` and the memory
    block go.
 4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
