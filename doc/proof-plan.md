@@ -136,7 +136,7 @@ The pattern OAM's writes followed:
 2. Ceres: `Ppu`'s own write function, translated.
 3. Netlist: the write drives `rest::Free`'s `addr`, `data` and
    `cpu_wr_sync`, which are already inputs of the line's dot. This also
-   replaces `freeN`, half of `hLine`.
+   pins `freeN`, which the top theorem takes as any.
 4. A claim per register and phase that the write keeps the phase's relation
    with the new value (as `oam_write::write_keeps`).
 5. The dot each write lands in, measured (`mapping-lcdc-write` exists).
@@ -338,7 +338,9 @@ As `memory-block.md` steps 3 and 4:
 3. CPU reads and writes under the locks, then the DMA from VRAM (mode 3's
    stays a `K`: `dma-from-vram-fetch-address`).
 4. The DMA's source byte from the bus side or the line, the CPU's OAM write
-   from the access: `hMem`, `hMemRead`, `hLine` and `KMem` go.
+   from the access: `hMem`, `hMemRead`, `hLine` and `KMem` go. The writes
+   are done (`oamWriteOf`, `vramWriteOf`, 2026-12-15) and `hMemRead` is
+   gone; `hLine` is down to the DMA's byte (`hByte`).
 5. The DMA on the external bus (`external-bus-without-dma`).
 
 **Predicate changes.** Any change to what the glue claims keep reruns the 59

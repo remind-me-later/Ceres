@@ -742,7 +742,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the block the map names, by the boot ROM's mapping the bus side gives out
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
   line (`lineReadOf`, `lineRead`), VRAM's page too; the abstract blocks' reads are
-  hypotheses. What would replace the memory's is sketched in
+  hypotheses. The CPU's writes to OAM (below FEA0) and VRAM reach the line
+  from the access alone (`oamWriteOf`, `vramWriteOf`); of `hLine` only the
+  DMA's byte is left (`hByte`). What would replace the memory's is sketched in
   `doc/memory-block.md`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.

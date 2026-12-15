@@ -28,9 +28,10 @@ read is in `cpu-reads-the-bus`; the memory's part is sketched in
   from the same block (`cpu-reads-the-bus`, open), but nothing says which
   block that is.
 
-- **The memory is a hypothesis too.** `hMem` covers VRAM, WRAM, OAM, the
-  cartridge, echo RAM and the unusable area, and `hLine` covers the OAM
-  write and the DMA's byte.
+- **The memory is a hypothesis too.** `hMem` covers WRAM, the cartridge,
+  echo RAM and what the OAM DMA reads, and `hByte` the DMA's byte. The
+  CPU's writes to OAM and VRAM reach the line from the access
+  (`oamWriteOf`, `vramWriteOf`).
 
 - **The joypad, the serial port and the APU are abstract** (`hJoySerial`,
   `hApu`). Their interrupt requests are not wired to IF: none rise.

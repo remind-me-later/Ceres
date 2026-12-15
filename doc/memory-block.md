@@ -264,14 +264,23 @@ today, and ceres's PPU already holds it.
 
 ### 4. What is left
 
-- **The CPU's OAM write and render's inputs** come from the access alone.
-  `writeN` and `freeN` become functions of `CpuOut`.
+- **The CPU's OAM and VRAM writes come from the access alone (done,
+  2026-12-15).** `oamWriteOf` and `vramWriteOf` take the access's write to
+  FE00 to FE9F and to 8000 to 9FFF; the line drops an OAM write beside a DMA
+  on both sides, as ceres's `cpu_write_oam_area` does when the DMA blocks
+  OAM. A write to the unusable area (FEA0 to FEFF) reaches neither line. On
+  the netlist it goes nowhere. Ceres's DMG writes it to OAM's first row
+  while `accessed_oam_row` is 0, from a visible line's start to the scan's
+  first object. That falls outside `mapping-oam-write`, which covers writes
+  below FEA0, and no known difference names it yet. Render's inputs from
+  the CPU's bus (`freeN`) are any function of the access and the memory's
+  output: the line's claims hold for any, so nothing needs them pinned.
 - **The DMA's byte** comes from the bus side (cartridge and WRAM sources) or
   the line (VRAM sources).
 - **The CPU's read** comes from the bus side (cartridge and WRAM) or the
   line (VRAM and OAM). `readOf` picks the one by region.
-- `hMem` and `KMem` go away (`hMemRead` has). `hLine` keeps only the part about
-  the line's own inputs.
+- `hMem` and `KMem` go away (`hMemRead` has). `hLine` is down to the DMA's
+  byte (`hByte`), which goes with the memory block.
 
 ## Order
 
