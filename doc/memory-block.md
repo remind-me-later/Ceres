@@ -272,7 +272,8 @@ today, and ceres's PPU already holds it.
   the netlist it goes nowhere. Ceres's DMG writes it to OAM's first row
   while `accessed_oam_row` is 0, from a visible line's start to the scan's
   first object. That falls outside `mapping-oam-write`, which covers writes
-  below FEA0, and no known difference names it yet. Render's inputs from
+  below FEA0: it is a fact to check on hardware (`unusable-area-writes`),
+  where the netlist drops the write. Render's inputs from
   the CPU's bus (`freeN`) are any function of the access and the memory's
   output: the line's claims hold for any, so nothing needs them pinned.
 - **The DMA's byte** comes from the bus side (cartridge and WRAM sources) or

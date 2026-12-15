@@ -443,6 +443,26 @@ CGB is left to check, since there is no netlist for it.
   dmg-sim does not model. `FF`: ceres should read `FF` there.
 - **Needs:** a flash cart; a DMG-CPU B.
 
+### A CPU write to the unusable area
+
+- **Measure:** on a DMG-CPU B, a write to FEA0 to FEFF in the M-cycle a
+  visible line starts in, and in the next one or two, then OAM's first row
+  (FE00 to FE07) read in VBlank. A write at FE00 to FE9F in the same
+  M-cycles, as a control, shows what the OAM corruption bug does there.
+- **The evidence:** no hardware-verified ROM here writes the area at a
+  line's start. SameBoy writes the byte to OAM's byte `addr & 7` while its
+  accessed OAM row is 0; Pan Docs says nothing of it.
+- **The netlist:** the write changes nothing. OAM's RAM has no word past
+  FEA0, and the scan holds OAM from the line's start, which blocks the
+  CPU's write.
+- **Ceres today:** as SameBoy: the byte lands in OAM's first row from the
+  line's start to the scan's first object (`cpu_write_oam_area`).
+- **Outcomes:** the first row unchanged, beyond what the control shows of
+  the OAM bug: ceres should drop the write, as the netlist does. The byte
+  at `addr & 7`: something past the RAM's words takes the write, which
+  dmg-sim does not model.
+- **Needs:** a flash cart; a DMG-CPU B.
+
 ### `halt_op_dupe_delay` and `stat_write_glitch_l154_d`
 
 - **Measure:** the two gbmicrotest ROMs on a B and on a C.

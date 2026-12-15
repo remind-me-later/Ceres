@@ -462,7 +462,7 @@ impl Ppu {
                 self.copy_oam_bytes(2, base + 2, 6);
             }
         } else if self.pace.accessed_oam_row() == 0 {
-            self.oam.bytes_mut()[low & 7] = val;
+            self.oam.bytes_mut()[low & 7] = val; // @fact unusable-area-writes
         } else {
             // The unusable area: the write is dropped.
         }

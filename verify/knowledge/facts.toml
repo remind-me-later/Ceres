@@ -283,7 +283,16 @@ tests = [
 ]
 open = ["doc/hardware-tests.md#a-cpu-read-of-the-unusable-area"]
 needs = ["flash-cart", "dmg-b"]
-note = "OAM's decoder takes the whole FExx page and its RAM has 80 words: past FEA0 no word drives the bit lines, which keep the precharge, and the netlist reads FF whatever holds OAM (ceres-netlist's tests/oam_gate.rs: 384 reads in Gambatte's dumpers, all FF). Ceres, as SameBoy, which it ports, and Pan Docs have it, reads 00 there with OAM free and FF with OAM held. Writes there change nothing on either. The line in Lean leaves the free reads out (ReadK in lean/Sketch/DmgOamRead.lean)."
+note = "OAM's decoder takes the whole FExx page and its RAM has 80 words: past FEA0 no word drives the bit lines, which keep the precharge, and the netlist reads FF whatever holds OAM (ceres-netlist's tests/oam_gate.rs: 384 reads in Gambatte's dumpers, all FF). Ceres, as SameBoy, which it ports, and Pan Docs have it, reads 00 there with OAM free and FF with OAM held. Writes there: unusable-area-writes. The line in Lean leaves the free reads out (ReadK in lean/Sketch/DmgOamRead.lean)."
+
+[unusable-area-writes]
+title = "A CPU write to FEA0 to FEFF on the DMG at a visible line's start writes OAM's first row"
+models = ["dmg"]
+netlist = "differs"
+hardware = "none"
+open = ["doc/hardware-tests.md#a-cpu-write-to-the-unusable-area"]
+needs = ["flash-cart", "dmg-b"]
+note = "Ceres, as SameBoy, which it ports (Core/memory.c), writes the byte to OAM's byte addr & 7 while its accessed OAM row is 0: from a visible line's start (line_start) to the scan's first object (OamScanObject). Elsewhere, and on the netlist always, the write changes nothing: OAM's RAM has no word past FEA0, and at a line's start the scan holds OAM (BESU), which blocks the CPU's write (mapping-oam-write). The line in Lean takes the CPU's writes below FEA0 only (oamWriteOf in lean/Sketch/DmgCpu.lean), so the top theorem's ceres side leaves this write out."
 
 [lcdc-write-latch-delay]
 title = "A write to LCDC reaches the PPU a moment after the CPU's strobe"
