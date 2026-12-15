@@ -498,7 +498,7 @@ impl<A: AudioCallback> Gb<A> {
     /// The byte the transfer copies from `src` (see `dma_copy`).
     fn dma_source_byte(&self, src: u16) -> u8 {
         if src < ECHO_START {
-            self.dma_read(src)
+            self.dma_read(src) // @fact dma-reads-boot-rom
         } else if self.model.is_cgb_hardware() {
             0xFF
         } else {

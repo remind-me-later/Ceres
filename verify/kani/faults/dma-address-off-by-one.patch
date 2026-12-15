@@ -1,0 +1,14 @@
+# The OAM DMA's address reaches the pins one past its source.
+# harness: netlist_bus_side
+diff --git a/ceres-netlist/src/bus.rs b/ceres-netlist/src/bus.rs
+--- a/ceres-netlist/src/bus.rs
++++ b/ceres-netlist/src/bus.rs
+@@ -412,7 +412,7 @@ impl NetBus {
+         }
+         let a15_cpu = !(i.cpu_ext_cs_en & (addr & 0x8000 == 0) & !boot_sel);
+         let a = if i.dma_addr_ext {
+-            i.dma_addr
++            i.dma_addr.wrapping_add(1)
+         } else {
+             u16::from(a15_cpu) << 15 | self.latched_addr
+         };

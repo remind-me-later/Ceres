@@ -45,12 +45,14 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   FF50 and the undecoded I/O, `ceres-core/src/memory/relation.rs`) with the
   board on its pins (the cartridge and work RAM, any device `Board`, the
   same on both sides): Kani proves its M-cycle from every related pair and
-  any boot ROM (`netlist_bus_side`, `KaniBusSide`), the netlist's other
-  flip-flops free, the board getting the same operation from both (the
-  CPU's access where the address map names the board's devices, which the
-  netlist's pins show); an access it does not decode leaves both sides' HRAM
-  and mapping alike, its read another block's (`bus_side_steps`,
-  `bus_side_agrees`): the block has no known difference.
+  any boot ROM, with any OAM DMA on the pins (`netlist_bus_side`,
+  `KaniBusSide`), the netlist's other flip-flops free, the board getting
+  the same operation from both (the CPU's access where the address map
+  names the board's devices, and the DMA's read, which the netlist's pins
+  show); an access it does not decode leaves both sides' HRAM and mapping
+  alike, its read another block's (`bus_side_steps`, `bus_side_agrees`).
+  Its known difference is a CPU access of the board beside the DMA's read
+  (`KDma`, `cpu-board-access-beside-dma`).
 - `Ceres/Bisim/Lcd.lean`: the line timing's step (STAT, LY, LYC, LCDC's
   enable and the STAT line), wired in front of the timer and IF, its rises
   put in IF's input, and the DMA after them: from related states, every
@@ -431,8 +433,6 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `2d` and `2d + 1` and mode 3 ends at the second (the real input names a
   half dot, and an end at an even one is a known difference there), and
   mode 3 ends at most once in an M-cycle (the real input holds one).
-  `hBusSide_real` is `hBusSide` for the real bus side (`bus_side_steps`),
-  for any CPU access that names its bus-side part alike on both sides.
 - `Sketch/Dmg.lean`: the whole DMG, speculatively: the CPU closed around
   every block its bus or the LCD reaches (the PPU's line a dot at a time in
   phases, around the memory and its locks; the M-cycle blocks; HRAM's side,
@@ -728,9 +728,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the DMA's address alone is on VRAM's lines, in mode 3 too), so `svd_steps`
   is `sv_steps` on the access with the byte put in (`netSVD`, `cerSVD`).
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
-  M-cycle and the real bus side (`hBusSide_real`), with any M-cycle blocks,
-  the CPU's access any type that names each block's part alike on both
-  sides. The CPU is closed around them by `Steps.closeAhead`
+  M-cycle, with any memory before the line, any M-cycle blocks and any
+  block after it, the CPU's access any type that names each block's part
+  alike on both sides. The CPU is closed around them by `Steps.closeAhead`
   (`Ceres/Bisim/Close.lean`): what its next access writes of LCDC's bit 7
   and SCX is found by a probe, the M-cycle stepped with nothing to come. Its
   closing section says what the parts leave between them: the line's inputs
@@ -739,7 +739,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgDmaWired.lean`: `dmg_agrees_blocks`, `dmg_agrees_parts` with the
   real M-cycle blocks, the OAM DMA's M-cycle first: its write reaches the
   memory, which reads the source's byte, and the line has the DMA's run and
-  write from there (`dmaDots_rel`).
+  write from there (`dmaDots_rel`); the slot after the line is empty
+  (`noSide`).
 - `Sketch/DmgCpu.lean`: `dmg_agrees_cpu`, `dmg_agrees_blocks` with the SM83 as
   the CPU (`cpu_driver`): its access the M-cycle on an input of zeros, its
   input the byte the block of its access answers (`hRead`) and IF as H ends
@@ -751,10 +752,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
   line (`lineReadOf`, `lineRead`), VRAM's page too; the abstract blocks' reads are
   hypotheses. The CPU's writes to OAM (below FEA0) and VRAM reach the line
-  from the access alone (`oamWriteOf`, `vramWriteOf`); of `hLine` only the
-  DMA's byte is left (`hByte`), from the cartridge or work RAM: from VRAM
-  the line takes it. What would replace the memory's is sketched in
-  `doc/memory-block.md`.
+  from the access alone (`oamWriteOf`, `vramWriteOf`). The bus side is in
+  the memory's place (`busMemN`, `busMemC`, `bus_mem_steps`): it takes the
+  CPU's access and the DMA's read of the board, whose answer is the byte
+  the DMA copies from the cartridge or work RAM (`boardByte`); from VRAM
+  the line takes it. Its known difference is a CPU access of the board
+  beside the DMA's read (`busMemK`). `doc/memory-block.md` tells how.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
 

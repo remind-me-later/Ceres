@@ -492,30 +492,30 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
   glue's frames hold the locks as ceres's state has them (`oam_locks_at`),
   and where ceres's write gets through the netlist's OAM is free as E, F
   or G ends, where it is blocked the netlist's is held.
-- `hMem`: nothing. VRAM, work RAM and the cartridge under the locks; the
-  OAM DMA's reads and writes reach it only once the DMA is wired in front
-  of it (its source address is a Moore output: `Steps.feedback` again),
-  where `hPer` now gives its OAM write out. OAM is in the line, its locks
-  compared there (`DmgOam.lean`'s `dmg_agrees_oam`): the CPU's writes as
-  part of the dot that starts at E (`mapping-oam-write`), on both sides,
-  but the known differences `WriteK` names, and the OAM DMA's in HBlank, VBlank,
-  mode 3 and with the LCD off (`DmgDma.lean`); the CPU's reads of OAM's page are the
-  line's too (`DmgOamRead.lean`, `mapping-oam-read`), so `hMemRead` stands
-  for VRAM alone. The DMA in a visible line's scan is
-  next; `doc/what-remains.md`
-  sketches the rest.
+- `hMem`: the bus side (`DmgCpu.lean`'s `bus_mem_steps`), with the OAM
+  DMA's M-cycle wired in front of it (`DmgDmaWired.lean`): work RAM and the
+  cartridge are the board on its pins, which takes the CPU's accesses and
+  the DMA's reads alike on both sides. VRAM and OAM are in the line: the
+  CPU's writes to OAM as part of the dot that starts at E
+  (`mapping-oam-write`), but the known differences `WriteK` names, its
+  reads of OAM's page and of VRAM (`DmgOamRead.lean`, `DmgVramAcc.lean`),
+  and the OAM DMA's writes, its bytes from VRAM the line's own
+  (`DmgDmaVram.lean`) and from the board the bus side's answer;
+  `doc/what-remains.md` sketches the rest.
 - `hDots`: the clock between an M-cycle and its four dots (the measured
   `mapping-*` assumptions), which of them the LCD's switch reaches
   (`mapping-lcd-switch-dot`) and the CPU's OAM write (the dot that starts
   at E, `mapping-oam-write`), and `Instance.lean`'s two: mode 3 ends at a
   dot's second edge, at most once in an M-cycle.
-- `hBusSide`: plugged in for any CPU access that names its bus-side part,
-  `hBusSide_real` (`Instance.lean`), on Kani's `netlist_bus_side` through
-  `bus_side_steps` (HRAM, the boot ROM's mapping, FF50, the undecoded I/O,
-  with any boot ROM and any access: one it does not decode is another
-  block's read, and leaves its states related).
-  What stands for it is that part of the access (`hOut`: the CPU's address
-  and data, and which block answers the address,
+- `hBusSide`: the bus side (HRAM, the boot ROM's mapping, FF50, the
+  undecoded I/O, and the board on the pins, on Kani's `netlist_bus_side`
+  through `bus_side_steps`) sits in the memory's place instead, after the
+  OAM DMA's M-cycle and before the line, so that it serves the DMA's read
+  of the board too (`DmgCpu.lean`'s `bus_mem_steps`); the slot after the
+  line is empty (`noSide`). Its known difference is a CPU access of the
+  board beside the DMA's read (`cpu-board-access-beside-dma`). What stands
+  for it is the CPU's part of the access (`hOut`: the CPU's address and
+  data, and which block answers the address,
   `memory::tests::dmg_map_is_the_netlists`).
 - `hJoySerial`: nothing; the netlist's side is transcribed (`NetBus`). Their
   interrupt requests do not reach IF's rises in `hPer` yet.

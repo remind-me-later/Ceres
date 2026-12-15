@@ -297,8 +297,19 @@ theorem noJoy_steps {A B X : Type} {RI : A × X → B × X → Prop} :
       (fun _ _ _ _ => False) (fun _ _ => True) :=
   fun _ _ _ _ _ _ => Or.inr ⟨(), (), (), (), rfl, rfl, trivial, trivial⟩
 
+/-- The bus side is in the memory's place, before the line, where the DMA's
+read of the board reaches it (`DmgCpu.lean`): the slot after the line has
+nothing to do. -/
+def noSide {A : Type} (_ : Unit) (_ : A) : Result (Unit × Unit) := ok ((), ())
+
+theorem noSide_steps {A B : Type} {RI : A → B → Prop} :
+    Steps (noSide (A := A)) (noSide (A := B)) RI (fun _ _ => True)
+      (fun _ _ _ _ => False) (fun _ _ => True) :=
+  fun _ _ _ _ _ _ => Or.inr ⟨(), (), (), (), rfl, rfl, trivial, trivial⟩
+
 /-- The whole DMG with the real line over whole M-cycles, the real M-cycle
-blocks, the OAM DMA's M-cycle before the line's, and the real bus side. -/
+blocks, and the OAM DMA's M-cycle before the memory and the line; nothing
+after the line but the M-cycle blocks and the APU (`noSide`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
@@ -322,11 +333,8 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kse : serial_block.KaniSerial) (kjo : joy_block.KaniJoypad)
-    (kb : bus_side.KaniBusSide)
-    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
-    (sideN : AccN → bus_side.Access) (sideC : AccC → bus_side.Access)
-    (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j) ∧ sideN i = sideC j)
+    (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
       RMO KMem RMem)
@@ -343,43 +351,43 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
-      periph.PerOutN) × ((Option Std.U8 × Bool) × Std.U8)) × Unit) × AON → Result Cn}
+      periph.PerOutN) × Unit) × Unit) × AON → Result Cn}
     {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
-      periph.PerOutC) × ((Option Std.U8 × Bool) × Std.U8)) × Unit) × AOC → Result Cc}
+      periph.PerOutC) × Unit) × Unit) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
     {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
-      periph.PerOutN) × ((Option Std.U8 × Bool) × Std.U8)) × Unit) × AON →
+      periph.PerOutN) × Unit) × Unit) × AON →
       ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
-      periph.PerOutC) × ((Option Std.U8 × Bool) × Std.U8)) × Unit) × AOC → Prop}
+      periph.PerOutC) × Unit) × Unit) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
-      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO o p →
+      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO o p →
       KN dn dc x o p ∨ ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
       (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
           RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
-        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
+        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ True) ∧
         True) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
           (busAhead locksN netSVD (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) (noJoy (A := AccN) (X := X)) apuN))
+            (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN))
         (closeAhead outC aheadC Ahead.hold nextC
           (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := AccC) (X := X)) apuC))
+            (per3C perAccC) (noSide (A := AccC)) (noJoy (A := AccC) (X := X)) apuC))
         (fun x y => x = y)
-        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO)
+        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
           (busAhead locksN netSVD (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) (noJoy (A := AccN) (X := X)) apuN)
+            (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN)
           (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := AccC) (X := X)) apuC)
+            (per3C perAccC) (noSide (A := AccC)) (noJoy (A := AccC) (X := X)) apuC)
           (busAheadK locksN locksC netSVD cerSVD (lineDmaN readN writeN vwriteN freeN byteN)
             (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
-            (fun s i => bus_side.netBus board image s (sideN i))
-            (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := AccN) (X := X)) (noJoy (A := AccC) (X := X))
+            (noSide (A := AccN))
+            (noSide (A := AccC)) (noJoy (A := AccN) (X := X)) (noJoy (A := AccC) (X := X))
             KSVD (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) KD KN) n c := by
   have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1).1)
@@ -388,7 +396,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun n c => memory.dma.relation.related n c = ok true) :=
     (dma_steps kd).comap (fun x : AccN × Lk => ((perAccN x.1).1, ((none, false), (none, 0#u8, 0#u8))))
       (fun y : AccC × Lk => ((perAccC y.1).1, (none, none, 0#u8, 0#u8)))
-      (fun _ _ h => (hPart _ _ h.1).1.1.2.2.1)
+      (fun _ _ h => (hPart _ _ h.1).1.2.2.1)
   have hP : Steps (per3N perAccN) (per3C perAccC)
       (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       periph.PerOut (per3K perAccN perAccC) periph.PR :=
@@ -397,7 +405,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun y : AccC × List (List Bool) => withEndPC (perAccC y.1, y.2.flatten))
       (by
         rintro ⟨x, fx⟩ ⟨y, fy⟩ ⟨ha, hf⟩
-        obtain ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8⟩, h9, h10, h11⟩ := (hPart _ _ ha).1
+        obtain ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8⟩, h9, h10, h11⟩ := hPart _ _ ha
         have hfe : fx = fy := forall2_eq_list hf
         subst hfe
         exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, ⟨rfl, h8⟩⟩, h9, h10, h11⟩)
@@ -456,7 +464,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       · simp only [lineDmaN, lineDmaC]
         rw [withByteN_lineAt, withByteC_lineAt]
         exact hAt v)
-    hAhead hP kb board image sideN sideC (fun _ _ h => (hPart _ _ h).2) noJoy_steps hApu hOut hNext
+    hAhead hP noSide_steps noJoy_steps hApu hOut hNext
 
 end
 

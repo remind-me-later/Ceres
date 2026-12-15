@@ -1232,7 +1232,7 @@ inductive memory.region.Region where
 | Ie : memory.region.Region
 
 /-- [ceres_core::memory::relation::Access]
-    Source: 'ceres-core/src/memory/relation.rs', lines 65:0-69:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 75:0-79:1 -/
 @[discriminant isize]
 inductive memory.relation.Access where
 | None : memory.relation.Access
@@ -1240,13 +1240,13 @@ inductive memory.relation.Access where
 | Write : Std.U16 → Std.U8 → memory.relation.Access
 
 /-- [ceres_core::memory::relation::CeresBus]
-    Source: 'ceres-core/src/memory/relation.rs', lines 72:0-75:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 82:0-85:1 -/
 structure memory.relation.CeresBus where
   hram : memory.hram.Hram
   mapped : Bool
 
 /-- [ceres_core::memory::relation::BoardOp]
-    Source: 'ceres-core/src/memory/relation.rs', lines 155:0-160:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 176:0-181:1 -/
 @[discriminant isize]
 inductive memory.relation.BoardOp where
 | None : memory.relation.BoardOp

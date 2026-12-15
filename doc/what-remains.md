@@ -19,16 +19,17 @@ covers the netlist's DMG and ceres's, an M-cycle at a time, each made of:
 - the LCD timing, the timer and IF;
 - the OAM DMA;
 - the bus side: HRAM, the boot ROM and FF50, the undecoded I/O, and the
-  board on the pins.
+  board on the pins (work RAM, the cartridge), with the OAM DMA's reads of
+  it (a CPU access of the board beside one is a known difference).
 
 From related states, the two agree for ever on what the CPU sees, but where
 a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 276 Kani harnesses (the planted faults, 71, are all caught), all
+- 276 Kani harnesses (the planted faults, 73, are all caught), all
   verified on the current sources (2026-12-15);
-- the knowledge base's assumptions: 47 proved, 30 measured, 11 replayed, 4
+- the knowledge base's assumptions: 47 proved, 32 measured, 11 replayed, 4
   typed, 3 facts and 18 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
@@ -36,15 +37,16 @@ What it rests on:
 
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
-| `hMem` | the external memory as a whole: work RAM, the cartridge, and what the OAM DMA reads from it (VRAM's own reads and writes are the line's now) | `memory-block.md` step 4: functions of the access, the DMA's byte from the bus side or the line |
-| `hByte` | the byte the OAM DMA copies from the cartridge or work RAM, alike where the memory's outputs are (`byteN`); from VRAM the line takes it (`Sketch/DmgDmaVram.lean`, `mapping-dma-vram-byte`); the CPU's OAM and VRAM writes come from the access (`oamWriteOf`, `vramWriteOf`), and render's strobes from the CPU's bus (`freeN`) are any | `memory-block.md` step 4, as above |
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
-With step 4 of `memory-block.md` done, the memory block disappears and
-`hMem`, `hByte` go with it (`hMemRead` and the rest of `hLine` are gone
-already).
+Step 4 of `memory-block.md` is done: the memory block is gone. The bus
+side sits in its place, before the line, and serves the OAM DMA's reads of
+the board (`Sketch/DmgCpu.lean`'s `bus_mem_steps`), so `hMem` and `hByte`
+went with it. Render's strobes from the CPU's bus (`freeN`) and the bytes
+ceres's PPU sees the DMA copy (`bytesC`, `dma-seen-is-input`) are any
+functions: the theorem holds for every one.
 
 ## 2. Gaps between the parts
 
@@ -199,7 +201,7 @@ the harnesses put in its place, panics included
   - `window-armed-in-mode3`;
   - `lcd-off-in-mode3`;
   - `locks-with-wx-166-glitch`;
-  - `external-bus-without-dma`;
+  - `cpu-board-access-beside-dma`;
   - `sm83-not-stopped`.
 
   Each shrinks with a known difference proved or narrowed.
@@ -247,18 +249,18 @@ These are outside any theorem by nature, but each has its check:
 ## A suggested order
 
 Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
-VRAM's CPU accesses outside the scan, and the register writes with the LCD
-off.
+VRAM's CPU accesses outside the scan, the register writes with the LCD
+off, and the memory block (the bus side in its place).
 
 1. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2): it
    needs the scan's Kani claim a dot at a time beside a DMA. The DMA from
    VRAM is part of it (`dma-from-vram-fetch-address`).
 2. **The timing register writes** (`proof-plan.md`, 2.5); the LCD-off ones
    (2.3) are done.
-3. **The access alone feeds the line** (step 4): the CPU's writes do, and
-   the DMA's byte from VRAM; its byte from the cartridge or work RAM is
-   left (`hByte`), which needs the bus side to take the DMA's reads
-   (`external-bus-without-dma`); then the memory block goes.
+3. **The access alone feeds the line** (step 4): done. The CPU's writes
+   come from the access, the DMA's byte from VRAM from the line, and from
+   the cartridge or work RAM from the bus side, which took the memory
+   block's place.
 4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
    top theorem; what is left is the buttons held by the driver, which the
    theorem takes as all up.
@@ -271,6 +273,6 @@ off.
 9. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
-Steps 1 to 3 are the memory's and close `hMem`. After them, what is left
+Steps 1 and 2 finish OAM and the line. After them, what is left
 for the whole DMG is the APU, the pixels, the
 starting states and the composition's assumptions.

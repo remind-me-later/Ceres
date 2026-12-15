@@ -9,15 +9,14 @@ open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.l
 
 The real PPU line over whole M-cycles (`DmgMcycle.lean`'s `netS`, `cerS`,
 with the CPU's OAM writes and the registers its next access writes, the
-LCD's switch and the mixer's SCX) with any M-cycle blocks (`hPer`)
-and the real bus side (`hBusSide_real`: HRAM, the boot ROM, FF50, the
-undecoded I/O): `dmg_agrees_parts`, which `DmgDmaWired.lean` instantiates with
-the real M-cycle blocks (`dmg_agrees_blocks`). The CPU's access is any type
-that names the bus side's part (`sideN`, `sideC`), alike where the accesses
-are related (`hSide`); the line's M-cycle gives whether mode
-3 ended in each dot, which is what the M-cycle blocks take of it. The known
-differences are the blocks' own: `KS` and the M-cycle blocks' (the bus side
-has none), and those the open blocks bring.
+LCD's switch and the mixer's SCX) with any M-cycle blocks (`hPer`), any
+memory before the line (`hMem`) and any block after it (`hSide`):
+`dmg_agrees_parts`, which `DmgDmaWired.lean` instantiates with the real
+M-cycle blocks and the OAM DMA (`dmg_agrees_blocks`), and `DmgCpu.lean` with
+the real bus side in the memory's place (`dmg_agrees_cpu_map`). The line's
+M-cycle gives whether mode 3 ended in each dot, which is what the M-cycle
+blocks take of it. The known differences are the blocks' own: `KS` and the
+M-cycle blocks', and those the open blocks bring.
 
 The closing section says what the parts leave between them.
 -/
@@ -47,6 +46,9 @@ variable {RJO : JON → JOC → Prop} {KJoy : Jn → Jc → AccN × X → AccC �
 variable {An Ac AON AOC : Type}
 variable {apuN : An → AccN → Result (AON × An)} {apuC : Ac → AccC → Result (AOC × Ac)}
 variable {RAO : AON → AOC → Prop} {KApu : An → Ac → AccN → AccC → Prop} {RA : An → Ac → Prop}
+variable {Bn Bc BON BOC : Type}
+variable {sideN : Bn → AccN → Result (BON × Bn)} {sideC : Bc → AccC → Result (BOC × Bc)}
+variable {RBO : BON → BOC → Prop} {KBus : Bn → Bc → AccN → AccC → Prop} {RB : Bn → Bc → Prop}
 variable {Cn Cc : Type}
 variable {outN : Cn → X → AccN} {outC : Cc → X → AccC}
 variable {RC : Cn → Cc → Prop}
@@ -94,8 +96,8 @@ def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc 
 
 /-- `dmg_agrees` with the real line over whole M-cycles (`netS`, `cerS`,
 `s_steps` on `oam_phases` and `lcd_phases`), the next access's register
-writes found by a probe (`closeAhead`), any M-cycle blocks and the real bus
-side. -/
+writes found by a probe (`closeAhead`), any M-cycle blocks and any block
+in the bus side's slot, after the line (`hSide`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
@@ -123,45 +125,36 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hPer : Steps perN perC (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       RSeen KP RP)
-    (kb : bus_side.KaniBusSide)
-    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
-    (sideN : AccN → bus_side.Access) (sideC : AccC → bus_side.Access)
-    (hSide : ∀ i j, RAcc i j → sideN i = sideC j)
+    (hSide : Steps sideN sideC RAcc RBO KBus RB)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
     (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X →
-      ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON → Result Cn}
+      ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × BON) × JON) × AON → Result Cn}
     {nextC : Cc → X →
-      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Result Cc}
+      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × BOC) × JOC) × AOC → Result Cc}
     {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON →
-      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC → Prop}
+    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × BON) × JON) × AON →
+      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × BOC) × JOC) × AOC → Prop}
     (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
     (hNext : ∀ dn dc (x : X) o p, RC dn dc →
-      BusOut RMO RSeen (fun o p => o = p) RJO RAO o p → KN dn dc x o p ∨
+      BusOut RMO RSeen RBO RJO RAO o p → KN dn dc x o p ∨
       ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
     ∀ n c, RC n.1 c.1 →
       (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
-        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
+        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netSVD lineN memN perN
-            (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
+          (busAhead locksN netSVD lineN memN perN sideN joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerSVD lineC memC perC
-            (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
-        (fun x y => x = y) (BusOut RMO RSeen (fun o p => o = p) RJO RAO)
+          (busAhead locksC cerSVD lineC memC perC sideC joyC apuC))
+        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netSVD lineN memN perN
-            (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerSVD lineC memC perC
-            (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
+          (busAhead locksN netSVD lineN memN perN sideN joyN apuN)
+          (busAhead locksC cerSVD lineC memC perC sideC joyC apuC)
           (busAheadK locksN locksC netSVD cerSVD lineN lineC memN memC
-            perN perC
-            (fun s i => bus_side.netBus board image s (sideN i))
-            (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
-            KSVD KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
+            perN perC sideN sideC joyN joyC
+            KSVD KMem KP KBus KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
   have hLL := lcd_phases_latched kFD kF kRest kX kS kE kEdge
@@ -192,7 +185,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (fun a b h => List.Forall₂.cons ⟨hLine (a.1.1, a.2) (b.1.1, b.2) ⟨h.1.1, h.2⟩, h.1.2⟩
       List.Forall₂.nil)
     hPer
-    ((hBusSide_real kb board image sideN sideC (RAcc := RAcc) hSide).comap
+    (hSide.comap
       (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC) (fun _ _ h => h.1))
     (hJoySerial.comap (fun x : (AccN × Ahead) × X => (x.1.1, x.2))
       (fun y : (AccC × Ahead) × X => (y.1.1, y.2)) (fun _ _ h => ⟨h.1.1, h.2⟩))
@@ -235,9 +228,10 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   mode 3 and with the LCD off (`dma_dot`, `dma_dot_run`; elsewhere `KDma`), its run and its writes from the
   DMA's own M-cycle (`DmgDmaWired.lean`). What ceres's PPU sees of it in
   each dot is what the machine sets, from ceres's DMA (`seenOf`), but for
-  the bytes it copied, which the memory reads (`bytesC`, any); the byte
-  each side's memory read for it is the memory's to agree on (`hMem`,
-  `hLine`).
+  the bytes it copied (`bytesC`, any); the byte each side's memory read
+  for it is the memory's to agree on (`hMem`, `hLine`), which
+  `DmgCpu.lean` discharges with the bus side in the memory's place and
+  VRAM's byte from the line (`DmgDmaVram.lean`).
 -/
 
 end ceres_core.sketch.dmg.line

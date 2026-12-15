@@ -12,13 +12,16 @@ joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	a r
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	a write of P1 beside a button pressed	SATISFIED
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	the interrupt rises	SATISFIED
 joypad::bisim::netlist_joypad	dfb6192315d54a8a	joypad::relation::step_agrees	the interrupt rises in the M-cycle of a write that selects the button	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	a read of the cartridge's RAM leaves the chip	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	a read of work RAM or its echo leaves the chip	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	a vector is the cartridge's once the boot ROM is unmapped	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	a write leaves the chip for the cartridge	SATISFIED
-memory::bisim::netlist_bus_side	e17669c772f498b0	memory::bisim::netlist_bus_side	a write of work RAM leaves the chip	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	FF50 reads FE while the boot ROM is mapped	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	FF50 unmaps the boot ROM	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	a read of the cartridge's RAM leaves the chip	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	a read of work RAM or its echo leaves the chip	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	a vector is the cartridge's once the boot ROM is unmapped	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	a write leaves the chip for the cartridge	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	a write of work RAM leaves the chip	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	the DMA reads past work RAM's echo	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	the DMA reads the board while the CPU reads HRAM	SATISFIED
+memory::bisim::netlist_bus_side	9e04651f2ae051ba	memory::bisim::netlist_bus_side	the DMA reads work RAM	SATISFIED
 memory::bisim::netlist_drives_by_region	4e94e1e8c2836aa5	memory::bisim::netlist_drives_by_region	IE, the core's	SATISFIED
 memory::bisim::netlist_drives_by_region	4e94e1e8c2836aa5	memory::bisim::netlist_drives_by_region	the boot ROM, mapped	SATISFIED
 memory::bisim::netlist_drives_by_region	4e94e1e8c2836aa5	memory::bisim::netlist_drives_by_region	the cartridge's byte on the pins	SATISFIED

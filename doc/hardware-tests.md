@@ -358,6 +358,24 @@ CGB is left to check, since there is no netlist for it.
 - **Needs:** a test ROM; a logic analyser on the cartridge bus to see who
   drives it.
 
+### An OAM DMA from the boot ROM's addresses
+
+- **Measure:** on a DMG-CPU B, an OAM DMA from 0000 while the boot ROM is
+  still mapped, then OAM read back after the boot ROM is unmapped. It needs a
+  boot ROM that starts one, or a cartridge that keeps the boot ROM mapped
+  (an emulated one on a flash cart).
+- **The evidence:** no hardware-verified ROM here starts a DMA while the boot
+  ROM is mapped; the DMG's boot ROM does not.
+- **The netlist:** the DMA's address goes to the cartridge's pins
+  (`dma_addr_ext`), and the boot ROM answers only the CPU's requests, so
+  the DMA copies the cartridge's bytes.
+- **Ceres today:** copies the boot ROM's bytes, as SameBoy.
+- **Outcomes:** the cartridge's bytes: ceres should read the board there.
+  The boot ROM's: something routes the DMA's read to it, which the netlist
+  does not show.
+- **Needs:** a flash cart that can hold the boot ROM mapped, or a modified
+  boot ROM; a DMG-CPU B.
+
 ### A fetch while an OAM DMA reads VRAM
 
 - **Measure:** the LCD's pins (or a photograph) through Gambatte's

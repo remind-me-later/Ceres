@@ -28,13 +28,15 @@ read is in `cpu-reads-the-bus`; the memory's part is sketched in
   from the same block (`cpu-reads-the-bus`, open), but nothing says which
   block that is.
 
-- **The memory is a hypothesis too.** `hMem` covers WRAM, the cartridge,
-  echo RAM and what the OAM DMA reads, and `hByte` the DMA's byte. The
-  CPU's writes to OAM and VRAM reach the line from the access
-  (`oamWriteOf`, `vramWriteOf`).
+- **The memory is the bus side's and the line's.** The bus side sits where
+  the memory was (`busMemN`, `busMemC`): the board on its pins (WRAM, its
+  echo, the cartridge) takes the CPU's accesses and the OAM DMA's reads,
+  whose answer is the DMA's byte; from VRAM the line gives it. The CPU's
+  writes to OAM and VRAM reach the line from the access (`oamWriteOf`,
+  `vramWriteOf`).
 
-- **The joypad, the serial port and the APU are abstract** (`hJoySerial`,
-  `hApu`). Their interrupt requests are not wired to IF: none rise.
+- **The APU is abstract** (`hApu`). The joypad and the serial port are the
+  M-cycle blocks', their interrupts wired to IF (`Ceres/Bisim/Periph.lean`).
 
 ## The two machines' decoders
 
@@ -143,9 +145,11 @@ translation takes to Lean (`memory.region.region`).
   starts. Its relation holds it alike on both sides.
 - **OAM while the DMA holds it, and reads during a DMA.** Ceres gives FF or
   redirects the read. The netlist's DMA drives the address and data buses.
-  This belongs to the memory's claim (`hMem`'s slice 3 in the lean-loop
-  plan), not to the region. The region names OAM, and the memory block's
-  read already includes the DMA's effect.
+  This belongs to the line's claims (OAM and VRAM are in the line) and to
+  the bus side's (the cartridge bus), not to the region: the region names
+  OAM, and the line's read includes the DMA's effect. A CPU access of the
+  cartridge or work RAM beside the DMA's read of them is a known difference
+  (`busMemK`).
 - **The unusable area** (FEA0 to FEFF) is OAM's on both sides: the
   netlist's OAM decodes the whole FExx page, and ceres reads it through the
   PPU's OAM (`peek_unusable`). What it reads is the memory's claim.

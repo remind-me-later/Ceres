@@ -1,0 +1,14 @@
+# The OAM DMA on the pins leaves the read strobe high.
+# harness: netlist_bus_side
+diff --git a/ceres-netlist/src/bus.rs b/ceres-netlist/src/bus.rs
+--- a/ceres-netlist/src/bus.rs
++++ b/ceres-netlist/src/bus.rs
+@@ -422,7 +422,7 @@ impl NetBus {
+             i.cpu_ext_cs_en & ((addr >> 13 == 0b101) | (addr >> 14 == 0b11)) & (addr >> 9 != 0x7F)
+         };
+         let pins_out = non_vram_mreq & i.write;
+-        let rd_n = !i.dma_addr_ext & pins_out;
++        let rd_n = i.dma_addr_ext | pins_out;
+         let wr_n = !(!i.dma_addr_ext & i.cpu_wr_sync & non_vram_mreq);
+         let mut pins = BusPins {
+             a,

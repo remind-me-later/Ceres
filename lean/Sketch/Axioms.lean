@@ -64,12 +64,6 @@ info: 'ceres_core.sketch.dmg.dmg_agrees_hblank' depends on axioms: [propext, Cla
 #print axioms ceres_core.sketch.dmg.dmg_agrees_hblank
 
 /--
-info: 'ceres_core.sketch.hBusSide_real' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms ceres_core.sketch.hBusSide_real
-
-/--
 info: 'ceres_core.sketch.dmg.hC_ceres' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -518,6 +512,12 @@ info: 'ceres_core.sketch.dmg.line.dmg_agrees_cpu_map' depends on axioms: [propex
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmg_agrees_cpu_map
+
+/--
+info: 'ceres_core.sketch.dmg.line.bus_mem_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.bus_mem_steps
 
 /--
 info: 'ceres_core.sketch.dmg.line.decode_alike' depends on axioms: [propext, Classical.choice, Quot.sound]

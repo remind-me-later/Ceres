@@ -62,11 +62,11 @@ noncomputable def cpuOutC {X : Type} (c : CerCpu) (_ : X) : CpuOut := outOf (cer
 
 abbrev BusOutN (Lk MON JON AON : Type) :=
   ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) × periph.PerOutN) ×
-    ((Option Std.U8 × Bool) × Std.U8)) × JON) × AON
+    Unit) × JON) × AON
 
 abbrev BusOutC (Lk MOC JOC AOC : Type) :=
   ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) × periph.PerOutC) ×
-    ((Option Std.U8 × Bool) × Std.U8)) × JOC) × AOC
+    Unit) × JOC) × AOC
 
 /-- IF's lines as H ends and as the M-cycle ends, from the IF block's output. -/
 def ifOfN {Lk MON JON AON : Type} (o : BusOutN Lk MON JON AON) : U8 × U8 := o.1.1.1.2.1.2.2.2
@@ -99,7 +99,7 @@ noncomputable def cpuNextC {Lk MOC JOC AOC X : Type} (readC : CpuOut → BusOutC
 theorem if_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Prop}
     {RAO : AON → AOC → Prop}
     {o : BusOutN Lk MON JON AON} {p : BusOutC Lk MOC JOC AOC}
-    (h : BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO o p) :
+    (h : BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO o p) :
     ifOfN o = ifOfC p :=
   h.1.1.1.2.1.2.2.2
 
@@ -118,12 +118,12 @@ theorem cpu_driver (k : KaniInstruction) (kA : KaniAhead) (kE : KaniEntry) (kH :
     (kW : KaniWake) (kL : KaniLockBegins) (kLk : KaniLocked) {Lk MON MOC JON JOC AON AOC X : Type} {RMO : MON → MOC → Prop}
     {RAO : AON → AOC → Prop}
     {readN : CpuOut → BusOutN Lk MON JON AON → U8} {readC : CpuOut → BusOutC Lk MOC JOC AOC → U8}
-    (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p)
+    (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True)
       (fun _ _ => True) RAO o p → readN a o = readC a p) :
     (∀ (dn : Net) (dc : CerCpu) (x : X), RCpu dn dc →
       KCpu dn dc zeroIn zeroIn ∨ cpuOutN dn x = cpuOutC dc x) ∧
     (∀ (dn : Net) (dc : CerCpu) (x : X) o p, RCpu dn dc →
-      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO o p →
+      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO o p →
       KCpuIn readN readC dn dc x o p ∨
       ∃ dn' dc', cpuNextN readN dn x o = ok dn' ∧ cpuNextC readC dc x p = ok dc' ∧ RCpu dn' dc') := by
   have hs := cpu_steps k kA kE kH kW kL kLk
@@ -226,13 +226,13 @@ theorem writesOf_bound (o : CpuOut) :
   · exact ⟨fun _ h => by simp at h, fun _ _ h => by simp at h⟩
 
 /-- The byte a read of the netlist's bus takes. -/
-noncomputable def readOfN {Lk MON JON AON : Type} (regs : Lk → U16 → U8)
-    (apuRead : AON → U8) (a : CpuOut) (o : BusOutN Lk MON JON AON) : U8 :=
+noncomputable def readOfN {Lk JON AON : Type} (regs : Lk → U16 → U8)
+    (apuRead : AON → U8) (a : CpuOut) (o : BusOutN Lk bus_side.SideOut JON AON) : U8 :=
   match a.1 with
   | some (.Read addr _) =>
-    if isReg addr then lineRead o.1.1.1.1.2.2 else match regionOf addr o.1.1.2.1.2 with
-    | .BootRom | .BootBank | .Hram | .Undecoded => o.1.1.2.1.1.getD 255#u8
-    | .Cartridge | .WorkRam => o.1.1.2.2
+    if isReg addr then lineRead o.1.1.1.1.2.2 else match regionOf addr o.1.1.1.1.2.1.2.1.2 with
+    | .BootRom | .BootBank | .Hram | .Undecoded => o.1.1.1.1.2.1.2.1.1.getD 255#u8
+    | .Cartridge | .WorkRam => o.1.1.1.1.2.1.2.2
     | .Vram | .Oam => lineRead o.1.1.1.1.2.2
     | .Joypad => o.1.1.1.2.2.1.getD 255#u8
     | .Serial => o.1.1.1.2.2.2.getD 255#u8
@@ -246,13 +246,13 @@ noncomputable def readOfN {Lk MON JON AON : Type} (regs : Lk → U16 → U8)
   | _ => 255#u8
 
 /-- Ceres's. -/
-noncomputable def readOfC {Lk MOC JOC AOC : Type} (regs : Lk → U16 → U8)
-    (apuRead : AOC → U8) (a : CpuOut) (p : BusOutC Lk MOC JOC AOC) : U8 :=
+noncomputable def readOfC {Lk JOC AOC : Type} (regs : Lk → U16 → U8)
+    (apuRead : AOC → U8) (a : CpuOut) (p : BusOutC Lk bus_side.SideOut JOC AOC) : U8 :=
   match a.1 with
   | some (.Read addr _) =>
-    if isReg addr then lineRead p.1.1.1.1.2.2 else match regionOf addr p.1.1.2.1.2 with
-    | .BootRom | .BootBank | .Hram | .Undecoded => p.1.1.2.1.1.getD 255#u8
-    | .Cartridge | .WorkRam => p.1.1.2.2
+    if isReg addr then lineRead p.1.1.1.1.2.2 else match regionOf addr p.1.1.1.1.2.1.2.1.2 with
+    | .BootRom | .BootBank | .Hram | .Undecoded => p.1.1.1.1.2.1.2.1.1.getD 255#u8
+    | .Cartridge | .WorkRam => p.1.1.1.1.2.1.2.2
     | .Vram | .Oam => lineRead p.1.1.1.1.2.2
     | .Joypad => p.1.1.1.2.2.1.getD 255#u8
     | .Serial => p.1.1.1.2.2.2.getD 255#u8
@@ -267,14 +267,15 @@ noncomputable def readOfC {Lk MOC JOC AOC : Type} (regs : Lk → U16 → U8)
 
 /-- Alike outputs give alike bytes, where the abstract blocks' reads are alike
 for alike outputs: `hRead` of `cpu_driver`. -/
-theorem read_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Prop}
+theorem read_alike {Lk JON JOC AON AOC : Type}
     {RAO : AON → AOC → Prop} (regs : Lk → U16 → U8)
     {apuN : AON → U8} {apuC : AOC → U8}
     (hApu : ∀ o p, RAO o p → apuN o = apuC p) (a : CpuOut)
-    (o : BusOutN Lk MON JON AON) (p : BusOutC Lk MOC JOC AOC)
-    (h : BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO o p) :
+    (o : BusOutN Lk bus_side.SideOut JON AON) (p : BusOutC Lk bus_side.SideOut JOC AOC)
+    (h : BusOut (fun o p => DmaOut o.1 p.1 ∧ o.2 = p.2) periph.PerOut (fun _ _ => True)
+      (fun _ _ => True) RAO o p) :
     readOfN regs apuN a o = readOfC regs apuC a p := by
-  obtain ⟨⟨⟨⟨⟨hLk, ⟨hDma, hM⟩, hL⟩, ⟨⟨hLcd, hJoint⟩, hRd⟩⟩, hSide⟩, hJ⟩, hA⟩ := h
+  obtain ⟨⟨⟨⟨⟨hLk, ⟨hDma, hM⟩, hL⟩, ⟨⟨hLcd, hJoint⟩, hRd⟩⟩, -⟩, hJ⟩, hA⟩ := h
   have hL' := ceres_core.sketch.forall2_eq_list hL
   obtain ⟨hJt, hJi, -⟩ := hJoint
   have hRj := congrArg Prod.fst hRd
@@ -282,10 +283,10 @@ theorem read_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Pr
   unfold readOfN readOfC
   rcases a with ⟨_ | (_ | ⟨addr, _⟩ | ⟨_, _⟩), _⟩ <;> try rfl
   simp only
-  rw [hSide, hL']
+  rw [hM, hL']
   split_ifs
   · rfl
-  cases regionOf addr p.1.1.2.1.2 <;> simp only
+  cases regionOf addr p.1.1.1.1.2.1.2.1.2 <;> simp only
   all_goals first
     | rw [hRj]
     | rw [hRs]
@@ -580,11 +581,8 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
     (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
     (kse : serial_block.KaniSerial) (kjo : joy_block.KaniJoypad)
-    (kb : bus_side.KaniBusSide)
-    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (perAccN : CpuOut → periph.PInN) (perAccC : CpuOut → periph.PInC)
-    (sideN : CpuOut → bus_side.Access) (sideC : CpuOut → bus_side.Access)
-    (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j) ∧ sideN i = sideC j)
+    (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
       RMO KMem RMem)
@@ -599,35 +597,35 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
     (kLo : KaniLockBegins) (kLq : KaniLocked)
     (readN : CpuOut → BusOutN Lk MON Unit AON → U8) (readC : CpuOut → BusOutC Lk MOC Unit AOC → U8)
-    (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p)
+    (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True)
       (fun _ _ => True) RAO o p → readN a o = readC a p)
     (hRefl : ∀ a, RAcc a a) (hOamRd : ∀ i j, RAcc i j → lineReadOf i = lineReadOf j) :
     ∀ n c, RCpu n.1 c.1 →
       (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
           RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
-        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
+        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ True) ∧
         True) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead cpuOutN aheadN Ahead.hold (cpuNextN readN)
           (busAhead locksN netSVD (lineDmaN lineReadOf writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) (noJoy (A := CpuOut) (X := X)) apuN))
+            (per3N perAccN) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuN))
         (closeAhead cpuOutC aheadC Ahead.hold (cpuNextC readC)
           (busAhead locksC cerSVD (lineDmaC lineReadOf writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := CpuOut) (X := X)) apuC))
+            (per3C perAccC) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuC))
         (fun x y => x = y)
-        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO)
+        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO)
         (closeAheadKD cpuOutN cpuOutC aheadN aheadC Ahead.hold Ahead.hold (cpuNextN readN)
           (cpuNextC readC)
           (busAhead locksN netSVD (lineDmaN lineReadOf writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (fun s i => bus_side.netBus board image s (sideN i)) (noJoy (A := CpuOut) (X := X)) apuN)
+            (per3N perAccN) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuN)
           (busAhead locksC cerSVD (lineDmaC lineReadOf writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := CpuOut) (X := X)) apuC)
+            (per3C perAccC) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuC)
           (busAheadK locksN locksC netSVD cerSVD (lineDmaN lineReadOf writeN vwriteN freeN byteN)
             (lineDmaC lineReadOf writeC vwriteC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
-            (fun s i => bus_side.netBus board image s (sideN i))
-            (fun s j => bus_side.ceresBus board image s (sideC j)) (noJoy (A := CpuOut) (X := X)) (noJoy (A := CpuOut) (X := X))
+            (noSide (A := CpuOut))
+            (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) (noJoy (A := CpuOut) (X := X))
             KSVD (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
           (KCpuIn readN readC)) n c := by
@@ -639,8 +637,7 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
     (KN := KCpuIn readN readC)
     kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
     kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS kV'
-    kl kt ki ks kd kse kjo kb board
-    image perAccN perAccC sideN sideC hPart hLocks hMem hLine hByte
+    kl kt ki ks kd kse kjo perAccN perAccC hPart hLocks hMem hLine hByte
     (fun i j h => ⟨hOamRd i j h, fun _ hr h => lineReadOf_bound hr h⟩) hAhead hApu
     (fun dn dc x hr => (hO dn dc x hr).imp id (fun (h : cpuOutN dn x = cpuOutC dc x) => h ▸ hRefl _))
     hN
@@ -686,22 +683,95 @@ theorem agree_mono {Sn Sc In Ic On Oc : Type} {net : Sn → In → Result (On ×
 /-- Two accesses of the CPU alike: the same. -/
 abbrev RAccEq (a b : CpuOut) : Prop := a = b
 
+end
+
+/-! ### The bus side in the memory's place
+
+The bus side (`bus_side.netBus`, `bus_side.ceresBus`: HRAM, the boot ROM's
+mapping, FF50, the undecoded I/O, and the board on the pins) takes the CPU's
+access and the OAM DMA's read of the board in the M-cycle, where the DMA
+copies from outside VRAM (`boardSrc`). The DMA's M-cycle steps first, so the
+bus side sits where the memory is, before the line (`busMemN`, `busMemC`),
+and the byte the DMA copies from the board is the board's answer
+(`boardByte`), which the line takes. Its known difference is a CPU access of
+the board beside the DMA's read of it (`busMemK`). -/
+
+/-- The DMA's read of the board in the M-cycle: the source it copies from,
+where it is not VRAM's. -/
+def boardSrc (w : Option (U16 × U8)) : Option U16 :=
+  w.bind fun w => if 32768 ≤ w.1.val ∧ w.1.val < 40960 then none else some w.1
+
+/-- The board's answer in the bus side's output: the byte the DMA copies
+where it reads the board. -/
+def boardByte {D : Type} (x : D × bus_side.SideOut) : U8 := x.2.2
+
+/-- The netlist's bus side in the memory's place: the CPU's access as the
+address map's bus side takes it (`sideOf`), and the DMA's read of the board. -/
+def busMemN {Lk Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
+    (s : bus_side.NetBus × Bd) (x : (CpuOut × Lk) × DmaNOut) :
+    Result (bus_side.SideOut × (bus_side.NetBus × Bd)) :=
+  bus_side.netBus board image s (sideOf x.1.1, boardSrc x.2.2.1)
+
+/-- Ceres's. -/
+def busMemC {Lk Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
+    (s : bus_side.CeresBus × Bd) (y : (CpuOut × Lk) × DmaCOut) :
+    Result (bus_side.SideOut × (bus_side.CeresBus × Bd)) :=
+  bus_side.ceresBus board image s (sideOf y.1.1, boardSrc y.2.written)
+
+/-- Its known difference: a CPU access of the board beside the DMA's read of
+it (`bus_side.KDma`). -/
+def busMemK {Lk Bd : Type} (s : bus_side.NetBus × Bd) (t : bus_side.CeresBus × Bd)
+    (x : (CpuOut × Lk) × DmaNOut) (y : (CpuOut × Lk) × DmaCOut) : Prop :=
+  bus_side.KDma s t (sideOf x.1.1, boardSrc x.2.2.1) (sideOf y.1.1, boardSrc y.2.written)
+
+/-- The bus side in the memory's place steps as the memory must: on the
+same access and the DMA's alike outputs, the same output. -/
+theorem bus_mem_steps (kb : bus_side.KaniBusSide) {Lk Bd : Type} (board : bus_side.Board Bd)
+    (image : bus_side.Image) :
+    Steps (busMemN (Lk := Lk) board image) (busMemC (Lk := Lk) board image)
+      (fun i j => (RAccEq i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2) (fun o p => o = p)
+      busMemK bus_side.SideRelated :=
+  (bus_side.bus_side_steps kb board image).comap
+    (fun x : (CpuOut × Lk) × DmaNOut => (sideOf x.1.1, boardSrc x.2.2.1))
+    (fun y : (CpuOut × Lk) × DmaCOut => (sideOf y.1.1, boardSrc y.2.written))
+    (fun i j h => by
+      show (sideOf i.1.1, boardSrc i.2.2.1) = (sideOf j.1.1, boardSrc j.2.written)
+      rw [h.1.1, h.2.2.1])
+
+section
+
+variable {Lk : Type} {locksN : NetLcdLine × U8 → Lk} {locksC : CerFull × U8 → Lk}
+variable {X : Type}
+variable {An Ac AON AOC : Type}
+variable {apuN : An → CpuOut → Result (AON × An)} {apuC : Ac → CpuOut → Result (AOC × Ac)}
+variable {RAO : AON → AOC → Prop} {KApu : An → Ac → CpuOut → CpuOut → Prop} {RA : An → Ac → Prop}
+variable {freeN : CpuOut × bus_side.SideOut → Fin 4 →
+  ceres_core.ppu.display.background.relation.rest.Free ×
+  ceres_core.ppu.display.background.relation.rest.Free}
+variable {bytesC : CpuOut × (DmaCOut × bus_side.SideOut) → U8 × Option U8}
+
 /-- `dmg_agrees_cpu` with the CPU's access split among the blocks by the
 address map's I/O part (`decodeN`, `decodeC`, `sideOf`), the registers its
 next access writes taken from it (`aheadOf`), its writes to OAM and VRAM the
-line's from it too (`oamWriteOf`, `vramWriteOf`), and the byte it reads taken from
-the block the map names (`readOfN`, `readOfC`): OAM's page and VRAM the line's
-(`lineReadOf` its address, `lineRead` its byte). What stands for the read is the
-blocks still abstract: the joypad's
-and serial port's and the APU's reads, functions of their outputs, alike where those are (`hJoyRead`, `hApuRead`); and the line's registers (LCDC, render's), read from
-its Moore output by `regs`, whose agreement is `hLocks`'s.
+line's from it too (`oamWriteOf`, `vramWriteOf`), the bus side in the
+memory's place with the DMA's read of the board (`busMemN`, `busMemC`), and
+the byte it reads taken from the block the map names (`readOfN`, `readOfC`):
+OAM's page and VRAM the line's (`lineReadOf` its address, `lineRead` its
+byte), the bus side's own and the board's from the bus side. What stands for
+the read is the blocks still abstract: the APU's read, a function of its
+output, alike where those are (`hApuRead`); and the line's registers (LCDC,
+render's), read from its Moore output by `regs`, whose agreement is
+`hLocks`'s.
 
 A write to a PPU register that no block takes is a known difference
-(`KReg`). -/
+(`KReg`), and so is a CPU access of the board beside the DMA's read of it
+(`busMemK`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
+-- @assumes mapping-dma-external-read
+-- @assumes cpu-board-access-beside-dma
 -- @assumes sm83-instruction-agrees
 -- @assumes sm83-stages-agree
 -- @assumes sm83-reads-ahead-free
@@ -727,45 +797,44 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
     (kb : bus_side.KaniBusSide)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
-    (hMem : Steps memN memC (fun i j => (RAccEq i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
-      RMO KMem RMem)
-    (hByte : ∀ o p m q, DmaOut o p → vramSrc o.2.1 = none → RMO m q →
-      byteN (o, m) = byteC (p, q))
     (hApu : Steps apuN apuC RAccEq RAO KApu RA)
     (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
     (kLo : KaniLockBegins) (kLq : KaniLocked)
     (regs : Lk → U16 → U8)
     (apuReadN : AON → U8) (apuReadC : AOC → U8)
-    (hApuRead : ∀ o p, RAO o p → apuReadN o = apuReadC p)
-    :
+    (hApuRead : ∀ o p, RAO o p → apuReadN o = apuReadC p) :
     ∀ n c, RCpu n.1 c.1 →
       (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
         (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
-          RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
-        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ bus_side.SideRelated n.2.1.1.2 c.2.1.1.2) ∧
+          bus_side.SideRelated n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
+        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ True) ∧
         True) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead cpuOutN aheadOf Ahead.hold (cpuNextN (readOfN regs apuReadN))
-          (busAhead locksN netSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN byteN) (dmaMemN decodeN memN)
-            (per3N decodeN) (fun s i => bus_side.netBus board image s (sideOf i)) (noJoy (A := CpuOut) (X := X)) apuN))
+          (busAhead locksN netSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN boardByte)
+            (dmaMemN decodeN (busMemN board image))
+            (per3N decodeN) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuN))
         (closeAhead cpuOutC aheadOf Ahead.hold (cpuNextC (readOfC regs apuReadC))
-          (busAhead locksC cerSVD (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) byteC bytesC) (dmaMemC decodeC memC)
-            (per3C decodeC) (fun s j => bus_side.ceresBus board image s (sideOf j)) (noJoy (A := CpuOut) (X := X)) apuC))
+          (busAhead locksC cerSVD (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) boardByte bytesC)
+            (dmaMemC decodeC (busMemC board image))
+            (per3C decodeC) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuC))
         (fun x y => x = y)
-        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun o p => o = p) (fun _ _ => True) RAO)
+        (BusOut (fun o p => DmaOut o.1 p.1 ∧ o.2 = p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO)
         (fun s t x y => KReg t.2.1.1.1.1.1.1.ppu.core (cpuOutC t.1 y) ∨
           closeAheadKD cpuOutN cpuOutC aheadOf aheadOf Ahead.hold Ahead.hold (cpuNextN (readOfN regs apuReadN))
           (cpuNextC (readOfC regs apuReadC))
-          (busAhead locksN netSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN byteN) (dmaMemN decodeN memN)
-            (per3N decodeN) (fun s i => bus_side.netBus board image s (sideOf i)) (noJoy (A := CpuOut) (X := X)) apuN)
-          (busAhead locksC cerSVD (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) byteC bytesC) (dmaMemC decodeC memC)
-            (per3C decodeC) (fun s j => bus_side.ceresBus board image s (sideOf j)) (noJoy (A := CpuOut) (X := X)) apuC)
-          (busAheadK locksN locksC netSVD cerSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN byteN)
-            (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) byteC bytesC) (dmaMemN decodeN memN) (dmaMemC decodeC memC)
+          (busAhead locksN netSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN boardByte)
+            (dmaMemN decodeN (busMemN board image))
+            (per3N decodeN) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuN)
+          (busAhead locksC cerSVD (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) boardByte bytesC)
+            (dmaMemC decodeC (busMemC board image))
+            (per3C decodeC) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) apuC)
+          (busAheadK locksN locksC netSVD cerSVD (lineDmaN lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) freeN boardByte)
+            (lineDmaC lineReadOf (fun a => oamWriteOf a.1) (fun a => vramWriteOf a.1) boardByte bytesC)
+            (dmaMemN decodeN (busMemN board image)) (dmaMemC decodeC (busMemC board image))
             (per3N decodeN) (per3C decodeC)
-            (fun s i => bus_side.netBus board image s (sideOf i))
-            (fun s j => bus_side.ceresBus board image s (sideOf j)) (noJoy (A := CpuOut) (X := X)) (noJoy (A := CpuOut) (X := X))
-            KSVD (dmaMemK decodeN decodeC KMem) (per3K decodeN decodeC) (fun _ _ _ _ => False)
+            (noSide (A := CpuOut)) (noSide (A := CpuOut)) (noJoy (A := CpuOut) (X := X)) (noJoy (A := CpuOut) (X := X))
+            KSVD (dmaMemK decodeN decodeC busMemK) (per3K decodeN decodeC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
           (KCpuIn (readOfN regs apuReadN)
             (readOfC regs apuReadC)) s t x y) n c := by
@@ -773,16 +842,17 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
   refine agree_mono (fun _ _ _ _ h => Or.inr h) ?_
   revert n c
   exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf)
+    (RMO := fun o p => o = p) (KMem := busMemK) (RMem := bus_side.SideRelated)
     (writeN := fun a => oamWriteOf a.1) (writeC := fun a => oamWriteOf a.1)
     (vwriteN := fun a => vramWriteOf a.1) (vwriteC := fun a => vramWriteOf a.1)
     kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
     kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS kV'
-    kl kt ki ks kd kse kjo kb board
-    image decodeN decodeC sideOf sideOf (decode_alike) hLocks hMem
+    kl kt ki ks kd kse kjo
+    decodeN decodeC (fun i j h => (decode_alike i j h).1) hLocks (bus_mem_steps kb board image)
     (fun a b h => by
       have he : a.1 = b.1 := h.1
       exact ⟨by rw [he], (writesOf_bound a.1).1, by rw [he], (writesOf_bound a.1).2⟩)
-    hByte
+    (fun _ _ _ _ _ _ h => by simp only [boardByte, h])
     (fun _ _ h => by rw [h]) hApu k kA kEn kHa kWa kLo kLq (readOfN regs apuReadN)
     (readOfC regs apuReadC) (read_alike regs hApuRead)
     (fun _ => rfl) (fun _ _ h => by rw [h])

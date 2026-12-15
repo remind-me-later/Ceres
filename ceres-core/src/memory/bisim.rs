@@ -1,8 +1,9 @@
 //! Kani proof that ceres's HRAM and boot ROM are the netlist's bus side,
 //! and that the chip shows the board (the cartridge, work RAM) the CPU's
-//! accesses as ceres routes them, on the DMG (`cargo kani -p ceres-core
-//! --harness netlist_bus_side`): it asserts `memory::relation::step_agrees`, which `lean/` takes as the
-//! hypothesis `KaniBusSide`.
+//! accesses as ceres routes them and the OAM DMA's reads, on the DMG
+//! (`cargo kani -p ceres-core --harness netlist_bus_side`): it asserts
+//! `memory::relation::step_agrees`, which `lean/` takes as the hypothesis
+//! `KaniBusSide`.
 
 use {
     super::{
@@ -25,6 +26,14 @@ fn any_access() -> Access {
         1 => Access::Read(kani::any()),
         _ => Access::Write(kani::any(), kani::any()),
     }
+}
+
+/// The OAM DMA's address on the external bus in half an M-cycle, if it has
+/// it: any outside VRAM, whose source the DMA reads on VRAM's bus.
+fn any_dma() -> Option<u16> {
+    let addr: u16 = kani::any();
+    kani::assume(!(0x8000..0xA000).contains(&addr));
+    if kani::any() { Some(addr) } else { None }
 }
 
 fn any_pins() -> BusPins {
@@ -83,14 +92,17 @@ fn any_ceres() -> CeresBus {
 }
 
 /// From every related pair and any boot ROM, an M-cycle with any CPU access
-/// leaves the pair related, the same HRAM and mapping, gives the same read if
-/// the access is the bus side's, and gives the board the same operation, a
-/// read of it taking what the board drives (any byte).
+/// and any OAM DMA on the external bus leaves the pair related, the same
+/// HRAM and mapping, gives the same read if the access is the bus side's,
+/// and gives the board the same operation, a read of it, the CPU's or the
+/// DMA's, taking what the board drives (any byte); but for a CPU access of
+/// the board beside the DMA's.
 // @assumes transcription-bus
 // @assumes dmg-undecoded-io
 // @assumes mapping-m-cycle-at-e
 // @assumes mapping-external-bus
-// @assumes external-bus-without-dma
+// @assumes cpu-board-access-beside-dma
+// @assumes mapping-dma-external-read
 // @discharges bus-side-step-agrees
 #[kani::proof]
 // The comparisons of HRAM are loops of 127 bytes; the board's memories are
@@ -121,7 +133,28 @@ fn netlist_bus_side() {
     kani::cover!(reads_wram, "a read of work RAM or its echo leaves the chip");
     kani::cover!(writes_wram, "a write of work RAM leaves the chip");
     kani::cover!(reads_ram, "a read of the cartridge's RAM leaves the chip");
-    assert!(step_agrees(net, ceres, kani::any(), access, kani::any()));
+    let (dma_before, dma_after) = (any_dma(), any_dma());
+    kani::cover!(
+        dma_before.is_some() & matches!(access, Access::Read(0xFF80..=0xFFFE)),
+        "the DMA reads the board while the CPU reads HRAM"
+    );
+    kani::cover!(
+        matches!(dma_before, Some(0xC000..=0xDFFF)) & matches!(access, Access::None),
+        "the DMA reads work RAM"
+    );
+    kani::cover!(
+        matches!(dma_before, Some(0xFE00..=0xFFFF)),
+        "the DMA reads past work RAM's echo"
+    );
+    assert!(step_agrees(
+        net,
+        ceres,
+        kani::any(),
+        access,
+        dma_before,
+        dma_after,
+        kani::any()
+    ));
 }
 
 /// The netlist's block that drives the data bus in a read of `region`

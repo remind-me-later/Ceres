@@ -110,6 +110,15 @@ hardware = "same"
 tests = ["gambatte/oamdma/oamdma_src0000_srambankchange_1_dmg08_cgb04c_out4.gbc"]
 note = "The model and dmg-sim read 00."
 
+[dma-reads-boot-rom]
+title = "An OAM DMA from 0000 to 00FF while the boot ROM is mapped copies the boot ROM's bytes"
+models = ["dmg"]
+netlist = "differs"
+hardware = "none"
+open = ["doc/hardware-tests.md#an-oam-dma-from-the-boot-roms-addresses"]
+needs = ["flash-cart", "dmg-b"]
+note = "Ceres, as SameBoy (GB_read_memory), reads the boot ROM there (Gb::dma_source_byte through read_mem). The netlist's DMA puts its address on the external bus (dma_addr_ext), so it copies the cartridge's bytes: the boot ROM is decoded for the CPU's requests only (boot_sel). The proofs take ceres's DMA as reading the board (mapping-dma-external-read), so they leave the boot ROM's bytes out."
+
 [dma-from-fe00-ff00]
 title = "An OAM DMA from FE00 or FF00 copies FF and 00"
 models = ["dmg"]

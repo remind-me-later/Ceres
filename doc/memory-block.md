@@ -1,14 +1,17 @@
 # The memory in the whole-DMG theorem, a sketch
 
 A design note: what replaces `hMem`, the memory's hypothesis in
-`dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only. Steps 1 to 3
-are done but for the parts named under each (2026-12-12); step 4 is left.
+`dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only. Steps 1 to 4
+are done but for the parts named under each (2026-12-15): `hMem` is gone,
+the bus side in its place. The rest of this section is what it was.
 
-## What `hMem` is now
+## What `hMem` was
 
-- **A block nothing instantiates.** `memN` and `memC` take the CPU's
+- **A block nothing instantiated.** `memN` and `memC` take the CPU's
   access, the line's locks and the OAM DMA's M-cycle output, and their
-  outputs are related by `RMO`, with known differences `KMem`.
+  outputs are related by `RMO`, with known differences `KMem`. The
+  generic theorems keep them; `dmg_agrees_cpu_map` puts the bus side there
+  (`busMemN`, `busMemC`).
 
 - **Three things are read off its output:**
   - the CPU's OAM and VRAM writes, which go to the line (`writeN`,
@@ -72,10 +75,13 @@ Instead:
   work RAM's reads from it. No claim about an MBC is needed: the same
   device gets the same operations.
 
-- **Left open:** the OAM DMA on the external bus (`external-bus-without-dma`).
-  The netlist's DMA drives the pins, and a CPU read there takes the DMA's
-  byte, or 00 in the netlist (`dma-reads-external-bus-held`). The DMA's own
-  reads of the board still come from the memory's hypothesis.
+- **The OAM DMA on the external bus (done, step 4).** The netlist's DMA
+  from outside VRAM drives the pins (`dma_addr_ext`): the claim takes its
+  address before and after the A edge, and its read is a board operation
+  as G ends, where its write to OAM ends. A CPU access of the board in the
+  same M-cycle is left out (`cpu-board-access-beside-dma`): a read there
+  takes the DMA's byte, or 00 in the netlist
+  (`dma-reads-external-bus-held`).
 
 ### 2. OAM: the rest of the line's slice 3
 
@@ -277,22 +283,31 @@ today, and ceres's PPU already holds it.
   where the netlist drops the write. Render's inputs from
   the CPU's bus (`freeN`) are any function of the access and the memory's
   output: the line's claims hold for any, so nothing needs them pinned.
-- **The DMA's byte** comes from the bus side (cartridge and WRAM sources) or
-  the line (VRAM sources: done, 2026-12-15). The line puts in its own VRAM's
-  byte as the M-cycle starts, where the DMA's source is VRAM's
+- **The DMA's byte** comes from the bus side (cartridge and WRAM sources)
+  or the line (VRAM sources): both done, 2026-12-15. The line puts in its
+  own VRAM's byte as the M-cycle starts, where the DMA's source is VRAM's
   (`Sketch/DmgDmaVram.lean`); ceres's side reads it through `Vram::read`, as
   `Gb::dma_read` does, and the netlist's DMA puts its address alone on VRAM's
-  lines (`mapping-dma-vram-byte`, measured on 9,347 copies). `hByte` covers
-  the other sources only. Those need the bus side to take the DMA's reads:
-  the netlist's DMA drives the pins (`dma_addr_ext`), which its claim does
-  not yet show (`external-bus-without-dma`). The netlist's DMA also stops
-  while the CPU is halted (`dma_phi` is the data phase's complement), which
-  the composition's DMA, stepping in every M-cycle, does not
-  (`dma-one-run-per-m-cycle`).
+  lines (`mapping-dma-vram-byte`). From the board, the bus side takes the
+  DMA's read: it sits in the memory's place, after the DMA's M-cycle and
+  before the line (`Sketch/DmgCpu.lean`'s `busMemN`, `busMemC`), and the
+  line puts in the board's answer (`boardByte`). The netlist's DMA copies
+  the byte its pins hold as G ends, FF where the board drives nothing, as
+  the CPU's read of floating pins takes (`mapping-dma-external-read`;
+  ceres-netlist's `tests/dma_byte.rs` measures both sources). Right after a
+  CPU write beside the DMA the pins keep the CPU's byte, which the DMA
+  copies from a board that drives nothing; the proofs claim nothing after
+  that known difference. Ceres's DMA from 0000 to 00FF
+  while the boot ROM is mapped reads the boot ROM, the netlist's the
+  cartridge: a fact to check on hardware (`dma-reads-boot-rom`), which the
+  proofs leave out. The netlist's DMA also stops while the CPU is halted
+  (`dma_phi` is the data phase's complement), which the composition's DMA,
+  stepping in every M-cycle, does not (`dma-one-run-per-m-cycle`).
 - **The CPU's read** comes from the bus side (cartridge and WRAM) or the
   line (VRAM and OAM). `readOf` picks the one by region.
-- `hMem` and `KMem` go away (`hMemRead` has). `hLine` is down to the DMA's
-  byte (`hByte`), which goes with the memory block.
+- `hMem`, `hByte` and the memory block are gone (done, 2026-12-15): the
+  bus side is in the memory's place, and `KMem` is its known difference, a
+  CPU access of the board beside the DMA's read (`busMemK`).
 
 ## Order
 
@@ -301,7 +316,8 @@ today, and ceres's PPU already holds it.
    DMA on a visible line (HBlank's and mode 3's done; the scan's next) and
    the OAM bug.
 3. **VRAM in the line** (done for the CPU's accesses outside the scan).
-4. **The DMA's byte** from its source, and the DMA on a visible line.
+4. **The DMA's byte** from its source (done), and the DMA on a visible
+   line.
 
 Steps 1 and 2 are independent of each other. Step 3 is the costly one,
 because of the glue harnesses.
