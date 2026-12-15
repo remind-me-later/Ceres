@@ -1,4 +1,4 @@
-import Sketch.DmgVramWrite
+import Sketch.DmgVramScan
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -116,37 +116,11 @@ theorem mode3_vram_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
     (hs : c.ppu.pace.state ≠ .HBlankStart) : c.ppu.core.d.cpu.vram_read_blocked = true :=
   (mode3_vram_locks hf hs).1
 
-/-- Ceres's read of VRAM with its lock on, a DMG's: FF. -/
-theorem read_vram_locked {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_read_blocked = true) :
-    ppu.vram.PpuCore.read_vram p.core addr = ok 255#u8 := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_read_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_read_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.read_vram
-  rw [hb]
-  simp
-
-/-- Ceres's write of VRAM with its lock on, a DMG's: nothing. -/
-theorem write_vram_locked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_write_blocked = true) :
-    ppu.vram.PpuCore.write_vram p.core addr v = ok p.core := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_write_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.write_vram
-  rw [hb]
-  simp
-
 /-- An access of VRAM the line leaves out wherever it is: by what ceres is doing
-(`WriteM`) or an OAM DMA on in the M-cycle. Mode 3's accesses are no known
+(`CerKV`) or an OAM DMA on in the M-cycle. Mode 3's accesses are no known
 difference but where the M-cycle's dots are. -/
 def AccK0 (c : CerFull) (x : McIn) : Prop :=
-  WriteM c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true
+  CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true
 
 theorem readKV_of {l : NetLcdLine} {c : CerFull} {x : McIn} (h : ¬ AccK0 c x)
     (h3 : ¬ RLcd .mode3 l c) : ¬ ReadKV l c x := by
@@ -159,7 +133,7 @@ theorem writeKV_of {l : NetLcdLine} {c : CerFull} {x : McIn} (h : ¬ AccK0 c x)
   tauto
 
 theorem not_accK0 {c : CerFull} {x : McIn} (h : ¬ AccK0 c x) :
-    ¬ WriteM c ∧ x.dma 0 = none ∧ x.dma 1 = none := by
+    ¬ CerKV c ∧ x.dma 0 = none ∧ x.dma 1 = none := by
   unfold AccK0 at h
   refine ⟨fun e => h (Or.inl e), ?_, ?_⟩
   · by_contra e; exact h (Or.inr (Or.inl (by cases hh : x.dma 0 <;> simp_all)))
@@ -177,7 +151,7 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
     (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
-    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ WriteM c)
+    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     ∃ n1, netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (false, ⟨n1, true⟩) ∧
@@ -189,7 +163,7 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
     netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
   obtain ⟨hon', hrl⟩ := hrk
   have hb2 : c.loop.pace.state ≠ .HBlankStart :=
-    fun e => hwm (Or.inr (Or.inr (Or.inr (Or.inl e))))
+    fun e => hwm (Or.inr (Or.inl e))
   -- The first dot: mode 3's, ending nothing, into mode 3's relation.
   have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
     unfold KM; rw [hon]
@@ -237,13 +211,13 @@ theorem vram_read_m3 (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
     (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {os l'}
-    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ WriteM c)
+    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     netVramRead l x a = ok 255#u8 ∧ cerVramRead c a = ok 255#u8 := by
   obtain ⟨n1, h0, -, hm1⟩ := m3_dots_held kani kE kEnd kG kD kL kRD kX hrk hxy hw hwm hd0' hd1' hy0' hn hK
   have hm : c.ppu.core.model = .DmgB := in_frame_model (m3_in_frame hrk.2.2.2)
-  have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
+  have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inl e)
   refine ⟨?_, read_vram_locked hm (mode3_vram_locked hrk.2.2.2 hb1)⟩
   unfold netVramRead
   rw [h0]
@@ -260,13 +234,13 @@ theorem vram_write_m3 (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.re
     (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {v : U8} {os l'}
-    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ WriteM c)
+    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     netVramWriteS l x a v = ok l ∧ cerVramWriteS c a v = ok c := by
   obtain ⟨n1, h0, hm0, hm1⟩ := m3_dots_held kani kE kEnd kG kD kL kRD kX hrk hxy hw hwm hd0' hd1' hy0' hn hK
   have hm : c.ppu.core.model = .DmgB := in_frame_model (m3_in_frame hrk.2.2.2)
-  have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
+  have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inl e)
   constructor
   · unfold netVramWriteS netLands
     have h0' : netDDotR l (x.dma 0, (none, (l.on, x.dots 0))) = ok (false, ⟨n1, true⟩) := by

@@ -23,6 +23,7 @@ import Sketch.DmgOamRead
 import Sketch.DmgVram
 import Sketch.DmgVramSet
 import Sketch.DmgVramWrite
+import Sketch.DmgVramScan
 import Sketch.DmgVramM3
 import Sketch.DmgVramAcc
 import Sketch.DmgBlocks

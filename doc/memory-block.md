@@ -239,8 +239,9 @@ Instead:
 the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
 `vram_write_m3`), wired into the top theorem (`sv_steps`). The glue's claims do
 not keep VRAM's bytes: `ppu-keeps-vram` is a typed assumption tested over
-random VRAM (`KeepsVram`). Left: the scan's accesses (a known difference,
-ceres's read lock at h = 145 against mode 3's rise at 154),
+random VRAM (`KeepsVram`). The scan's accesses are done too
+(`Sketch/DmgVramScan.lean`) but its last M-cycle start, h = 161 (a known
+difference). Left:
 the `mapping-vram-access` entry (lands with a theorem under `lean/Ceres`),
 render's fetches (the pixels). The design as it was:
 
