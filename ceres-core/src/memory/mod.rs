@@ -23,7 +23,7 @@ use ceres_netlist::dma::NetDma;
 /// The OAM DMA's relation at the machines' start (`crate::power_on`).
 #[cfg(all(test, feature = "verify"))]
 pub(crate) fn dma_starts_related(net: NetDma, dma: Dma) -> bool {
-    dma::relation::related(net, &dma::relation::CeresDma::new(dma, None))
+    dma::relation::machine_related(net, dma)
 }
 pub(crate) use hdma::{Hdma, SwitchHdma};
 pub(crate) use hram::Hram;

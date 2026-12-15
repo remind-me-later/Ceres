@@ -12,7 +12,7 @@ mod claim;
 pub(crate) mod conflict;
 #[cfg(test)]
 #[cfg(feature = "verify")]
-mod cosim;
+pub(crate) mod cosim;
 mod instructions;
 #[cfg(kani)]
 mod proofs;

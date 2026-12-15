@@ -10,19 +10,19 @@ and says how each part would be done. Each part says what is done.
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
 | 1b reach test | done (measured, not committed) |
-| 1c starting states | not done: the three fixes and `dmg_agrees_boot` |
+| 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
 | 2.5 registers, timing | not started |
 | 3 VRAM, the memory block | done but the scan's accesses and the `mapping-vram-access` entry (3b to 3f done); the memory block gone (items 4 and 5) |
-| 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
+| 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
 | 7 pixels | not started |
 | 8 APU | not started |
 
-The Kani claims behind this: 276 harnesses, planted faults 73 of 73 caught.
+The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
 ## 0. What "done" means
 
@@ -106,27 +106,52 @@ What this does not say:
 No theorem exhibits two related states, so nothing in Lean shows the premises
 `RCpu`, `RS`, the blocks' relations and `SideRelated` hold together anywhere.
 
-A temporary test ran `NetChip` from power-on and asked each block's relation
-about a new ceres DMG (2026-12-11, not committed). They meet at one instant:
-the end of D in the M-cycle whose H is the CPU's first access. There the line
-timing, IF and the bus side are related as they are. Three things are not:
+**Done in Rust** (2026-12-15): `ceres-core/src/power_on.rs` runs `NetChip`
+from the power-on and a new ceres DMG from its own, both through the boot
+ROM, and asks every relation of `dmg_agrees_cpu_map`'s premise (the APU's
+aside), OAM's and VRAM's bytes whole, at the composition's instant: the CPU's of the core as a fetch's H ends, the
+blocks' as D ends after it. They all hold at the fetch of the boot ROM's
+third instruction (0004). Before it they do not:
 
-| Block | Why | What to do |
+- `LD SP,FFFE` and `XOR A` set SP, A and F, which the two power on with
+  apart (the netlist's core FFFF and F0, ceres's 0). The boot ROM writes
+  each before it reads it, so no program sees them.
+- At the first fetch the core is still leaving its power-on halt.
+
+The netlist's start is the chip's power-on with five things as ceres has
+them, where the model's are a choice of dmg-sim's or unknown:
+
+| What | Netlist | Start |
 |---|---|---|
-| timer | `NetTimer::POWER_ON` has `enable_race_counts` set | start with it clear, as `related` asks (fact `timer-enable-race`) |
-| OAM DMA | FF46 is 00 on the netlist, FF in ceres | related with the netlist's set to FF; record with `power-on-state` |
-| PPU | ceres's `PpuCore::cgb_mode` is CGB until the first T-cycle sets it, so `off_at` fails | set it in `Ppu::new` |
+| `NetTimer::enable_race_counts` | set | clear, as the DMG ceres follows (fact `timer-enable-race`) |
+| FF46 | 00 (dmg-sim's cells start at 0) | FF, ceres's (fact `power-on-state`) |
+| OAM's bytes | FF (the same) | 00, ceres's (fact `power-on-state`) |
+| the serial port's half clock | unknown until SC is written | 0, ceres's |
+| VRAM's bytes | the testbench's pattern | 00, ceres's; the boot ROM clears VRAM |
 
-Not checked: the CPU core, OAM's and VRAM's contents, and the line's
-`OffN`.
+And two fields stand apart between the machines and the claims, which the
+test maps:
 
-**Not done** (checked 2026-12-12: `NetTimer::POWER_ON` still sets
-`enable_race_counts`, no `dmg_agrees_boot` exists). To do, with the next
-change of ceres-core (which makes every Kani verdict stale anyway): the
-`Ppu::new` fix, the test committed, and the netlist's start (those two fields
-set) as a definition. `dmg_agrees_boot` then takes
-the relations at those states as premises until ceres's constructors are
-translated.
+- The chip's core holds its ready latches set once it has started: its
+  `clk_ready` is the clocks' `osc_stable`, high only while the chip waits,
+  after the power-on or STOP. The claims hold `clk_ready` high and the
+  latches clear. Their one reader, HALT's reset on ready's rise, sees
+  neither: `netlist_sm83_ready_latches_inert` proves the core steps alike
+  (`sm83-ready-latches-inert`).
+- Ceres's idle OAM DMA keeps the T-cycles of the last advance in
+  `Dma::cycles`, which the next write of FF46 clears before a run reads
+  them. The claims' M-cycle leaves them 0, as the relation asks.
+
+The 12-11 check had found `Ppu::new` leaving `cgb_mode` CGB until the first
+T-cycle; 252d397a fixed it. The test fails with ceres's blocks an M-cycle
+behind (the timer) and with the serial port's half clock at 1. The ready
+latches' claim fails on a planted fault (`halt-reset-on-ready-level`).
+
+**Not stated in Lean:** neither machine's start is a Lean term. `NetChip`'s
+run and ceres's `Gb` are not translated, so a `dmg_agrees_boot` could only
+take the relations at the start as premises, which `dmg_agrees_cpu_map`
+already does. What is left is part 4: the composition holds each side's
+line timing twice, where each machine has it once.
 
 ## 2. PPU registers into the line
 
@@ -375,8 +400,8 @@ pins `(line, h)` from `NetLcd`'s flip-flops, `RLcd` pins the line's `h` and
 `ly` to ceres's PPU), so only ceres's is needed: the block's `LcdTiming` equals
 the PPU's, kept by every step. That is a claim that `run_display` moves the
 PPU's `timing` as `ceres_m_cycle` moves the block's (a Kani claim over the
-glue, a rerun of its harnesses) and a Lean lemma per phase. Do it with part 9
-(the starting states), where "one machine" is stated anyway.
+glue, a rerun of its harnesses) and a Lean lemma per phase. It was to come with
+part 1c (the starting states); 1c is done without it.
 
 ## 5. The joypad and the serial port
 
@@ -559,7 +584,7 @@ Sizes are judgements from the work done so far, not measurements.
 
 1. **`KReg` now** (taken, done): the theorem gets weaker on paper and true
    to the machine.
-2. **The starting point:** power-on, or the boot ROM's end. Power-on is what
-   `rm_off` already has; recommended.
+2. **The starting point** (taken): power-on, from the boot ROM's third
+   instruction (1c).
 3. **M1 before pixels** (recommended), or pixels as soon as VRAM is in.
 4. **STOP and illegal opcodes:** prove, or keep as a named difference.

@@ -43,6 +43,7 @@ use {
 
 mod instructions;
 mod interrupts;
+mod ready;
 mod settles;
 /// Phase B, where the core's clocks take a `halt_n` changed in A, and
 /// phase E, where IF's lines change.

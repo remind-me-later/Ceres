@@ -27,9 +27,9 @@ a known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 276 Kani harnesses (the planted faults, 73, are all caught), all
+- 277 Kani harnesses (the planted faults, 74, are all caught), all
   verified on the current sources (2026-12-15);
-- the knowledge base's assumptions: 47 proved, 32 measured, 11 replayed, 4
+- the knowledge base's assumptions: 48 proved, 32 measured, 11 replayed, 4
   typed, 3 facts and 18 open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
@@ -69,8 +69,7 @@ The closing section of `lean/Sketch/DmgBlocks.lean` lists the others:
   nothing says the two copies on one side are one. The same goes for
   LCDC's enable. The theorem loses no case by it (it quantifies over every
   related state); closing it needs a claim that ceres's PPU moves its
-  timing as the block does, and is planned with the starting states
-  (`proof-plan.md`, 4).
+  timing as the block does (`proof-plan.md`, 4).
 - **The OAM DMA as ceres's PPU sees it** is an input (`dma-seen-is-input`).
 - **The next access's register writes** (LCDC's bit 7, SCX, SCY, the
   palettes) are found by a probe (`closeAhead`). It is the real machine
@@ -226,10 +225,13 @@ the harnesses put in its place, panics included
   VRAM is in the line now, so the fetches' addresses are next.
 - **The sound output.** It is the APU's, after `hApu`. The amplifier and the
   board's filter are an open question on hardware.
-- **The starting states.** Both lines power on with the LCD off (`rm_off`).
-  The other blocks' related starting states are not stated. The power-on
-  contents of OAM and the registers no boot ROM writes are an open fact
-  (`power-on-state`). The simpler start is after the boot ROM.
+- **The starting states in Lean.** `ceres-core/src/power_on.rs` runs both
+  machines from the power-on and finds every relation of the top theorem's
+  premise holding at the boot ROM's third instruction (the APU's aside),
+  with the netlist's start taking five power-on values from ceres
+  (`proof-plan.md`, 1c). No Lean theorem states it: neither machine's run
+  is translated. The power-on contents of OAM and the registers no boot ROM
+  writes are an open fact (`power-on-state`).
 
 ## 6. What the proof trusts
 
@@ -250,7 +252,8 @@ These are outside any theorem by nature, but each has its check:
 
 Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
 VRAM's CPU accesses outside the scan, the register writes with the LCD
-off, and the memory block (the bus side in its place).
+off, the memory block (the bus side in its place), and the starting
+states, checked in Rust.
 
 1. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2): it
    needs the scan's Kani claim a dot at a time beside a DMA. The DMA from
@@ -268,11 +271,11 @@ off, and the memory block (the bus side in its place).
    `next-access-from-reads` (the CPU's half is done).
 6. **The pixels.**
 7. **The APU:** the largest block; its own plan.
-8. **The starting states**, from the end of the boot ROM, with the line
-   timing once (`proof-plan.md`, 1c and 4).
+8. **The line timing once** (`proof-plan.md`, 4). The starting states are
+   done in Rust (1c).
 9. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
 Steps 1 and 2 finish OAM and the line. After them, what is left
-for the whole DMG is the APU, the pixels, the
-starting states and the composition's assumptions.
+for the whole DMG is the APU, the pixels and the composition's
+assumptions.

@@ -193,3 +193,9 @@ pub(crate) fn step_agrees(
         & related(net, &port)
         & (net.div5 == div5[7])
 }
+
+/// `related` of the machine's serial port (`crate::power_on`).
+#[cfg(test)]
+pub(crate) fn related_port(net: NetSerial, serial: &super::Serial) -> bool {
+    related(net, &serial.port)
+}

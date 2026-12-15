@@ -1,0 +1,15 @@
+# HALT's reset takes the ready latch's level, not its rise.
+# harness: netlist_sm83_ready_latches_inert
+diff --git a/ceres-netlist/src/sm83/sequencer.rs b/ceres-netlist/src/sm83/sequencer.rs
+index d4c0a66c..2bf37077 100644
+--- a/ceres-netlist/src/sm83/sequencer.rs
++++ b/ceres-netlist/src/sm83/sequencer.rs
+@@ -195,7 +195,7 @@ impl NetSequencer {
+         let any_reset = i.sys_reset | i.pwron_reset;
+         let halt_set = i.pwron_reset | self.stop_delayed | self.halt_delayed;
+         let halt_reset =
+-            ((!self.not_ready_1 & self.not_ready_2) | self.pending_delayed) & !any_reset;
++            (self.not_ready_2 | self.pending_delayed) & !any_reset;
+         if halt_reset {
+             self.halt = false;
+         } else if halt_set {

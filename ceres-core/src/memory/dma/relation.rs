@@ -292,3 +292,15 @@ pub(crate) fn step_agrees(mut net: NetDma, mut ceres: CeresDma, access: Access) 
         & phase_in_oam(out.phase_after_access)
         & related(net, &ceres)
 }
+
+/// `related` of the machine's DMA, with no copy written last
+/// (`crate::power_on`). Idle, ceres's keeps the T-cycles of the machine's
+/// last advance in `cycles`, which the next write of FF46 clears before a
+/// run reads them; the claims' M-cycle leaves them 0, as `related` has them.
+#[cfg(test)]
+pub(crate) fn machine_related(net: NetDma, mut dma: Dma) -> bool {
+    if matches!(dma.phase, DmaPhase::Idle) {
+        dma.cycles = 0;
+    }
+    related(net, &CeresDma::new(dma, None))
+}

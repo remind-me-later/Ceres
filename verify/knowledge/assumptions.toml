@@ -615,8 +615,12 @@ evidence = "proved"
 title = "From a core settled in the phase before, with the NMI's latches at rest, a phase's edges and one pass of the core's latches and wires settle it, and so does one pass once the memory drives the bus: a second changes neither the core nor what it gives out; and a phase with the clocks and the bus of the phase before (C, D, F, H) finds the core settled for them"
 evidence = "proved"
 
+[sm83-ready-latches-inert]
+title = "The core's ready latches step alike set and clear: from any core, a phase's edges and one pass with clk_ready low and the latches (ZIKS's sample, ZORP, ZAZA) set give out the same and leave the same core, the latches still set, as with clk_ready high and them clear, as the claims run it. The chip holds clk_ready (the clocks' osc_stable) low but while it waits, after the power-on or STOP's oscillator stop, and HALT's reset, the latches' one reader, takes their rise"
+evidence = "proved"
+
 [sm83-memory-as-the-chip-drives-it]
-title = "The core's harnesses drive its data bus as NetChip does for an address the chip does not decode: the memory's byte while the core's read is up, and the phase after; the oscillator stable, no reset, no test mode; at IE's address (FFFF) the core's own register answers, and the memory leaves the bus alone"
+title = "The core's harnesses drive its data bus as NetChip does for an address the chip does not decode: the memory's byte while the core's read is up, and the phase after; no reset, no test mode; at IE's address (FFFF) the core's own register answers, and the memory leaves the bus alone. (They hold clk_ready high, where NetChip holds it low once its power-on wait is over: sm83-ready-latches-inert)"
 evidence = "measured"
 how = "ceres-core's sm83::cosim runs sm83::relation's M-cycle on a memory of random bytes: every opcode but HALT, STOP and the eleven that are not instructions, and the 256 after the CB prefix, from 400 random states each (199,583 runs, the 17 with an access at FFFF left out): the accesses and the registers are ceres's. The interrupts' co-simulation answers FFFF from IE on both sides (2,900 runs touch it)."
 rests_on = ["transcription-sm83"]

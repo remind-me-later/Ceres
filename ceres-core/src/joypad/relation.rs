@@ -101,3 +101,9 @@ pub(crate) fn step_agrees(
         & !ceres_rises[3]
         & related(net, &matrix)
 }
+
+/// `related` of the machine's joypad (`crate::power_on`).
+#[cfg(test)]
+pub(crate) const fn related_joypad(net: NetJoypad, joypad: &super::Joypad) -> bool {
+    related(net, &joypad.matrix)
+}

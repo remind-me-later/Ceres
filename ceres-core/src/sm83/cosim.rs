@@ -914,3 +914,61 @@ fn interrupts_agree_with_the_core() {
     }
     assert_eq!(tally.differing, 0);
 }
+
+/// Ceres's step up to its instruction, on any bus (`crate::power_on`): the
+/// opcode it fetched and where, or `None` where it dispatched or stayed
+/// halted.
+#[cfg(test)]
+pub(crate) fn fetch<B: Bus>(cpu: &mut Sm83, bus: &mut B) -> Option<(u16, u8)> {
+    let pc = cpu.pc;
+    match cpu.begin(bus) {
+        super::Begin::Fetched(op) => Some((pc, op)),
+        super::Begin::Dispatch | super::Begin::Halted => None,
+    }
+}
+
+/// The core as a chip left it where a fetch's H ends, beside ceres about
+/// to execute `op` (`crate::power_on`), in the claims' terms (`RCpu`'s
+/// `Begins`): whether the chip holds its ready latches set, and then, with
+/// them clear, as the claims have them (`sm83-ready-latches-inert`), what
+/// `boundary` and `claim::ready` say of the two. `d` is the data bus the
+/// core settled for in H, `kept` what its keeper held as H began, `int`
+/// IF's lines in H, `int_before` the netlist's as the M-cycle ended and
+/// `line` ceres's, `ie` ceres's IE.
+#[cfg(test)]
+#[expect(clippy::too_many_arguments, reason = "the chip's state, taken apart")]
+pub(crate) fn begins_on_chip(
+    mut core: NetCore,
+    low_before: u8,
+    d: u8,
+    kept: u8,
+    int: u8,
+    int_before: u8,
+    halt_n: bool,
+    cpu: &Sm83,
+    op: u8,
+    ie: u8,
+    line: u8,
+) -> [bool; 3] {
+    let unready = core.seq.not_ready_1 & core.seq.not_ready_2 & core.sampled.not_ready;
+    core.seq.not_ready_1 = false;
+    core.seq.not_ready_2 = false;
+    core.sampled.not_ready = false;
+    let net = Net {
+        core,
+        low_before,
+        confirm: false,
+        int,
+        int_before,
+        acks: 0,
+        halt_n,
+        may_halt: true,
+        d,
+        kept,
+    };
+    [
+        unready,
+        boundary(&net.core, cpu, op),
+        super::claim::ready(&net, cpu, ie, line),
+    ]
+}
