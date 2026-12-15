@@ -66,7 +66,6 @@ const SPEC_INDEX: u8 = 0x3F;
 const PAL_RAM_SIZE: u8 = 0x20;
 const PAL_RAM_SIZE_COLORS: u8 = PAL_RAM_SIZE * 3;
 
-#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(crate) struct ColorPalette {
     // Rgb color ram
     buffer: [u8; PAL_RAM_SIZE_COLORS as usize],
@@ -82,6 +81,20 @@ impl Default for ColorPalette {
             buffer: [0; PAL_RAM_SIZE_COLORS as usize],
             bit15: [false; PAL_RAM_SIZE as usize],
             spec: 0,
+        }
+    }
+}
+
+/// Any palette (Kani): its colours and the data register's index any, bit
+/// 15 of each colour as at power-on, which the display ignores (Kani's
+/// `[bool; N]` is built in a loop, past the harnesses' unwinding).
+#[cfg(kani)]
+impl kani::Arbitrary for ColorPalette {
+    fn any() -> Self {
+        Self {
+            buffer: kani::any(),
+            spec: kani::any(),
+            ..Self::default()
         }
     }
 }
