@@ -37,7 +37,7 @@ What it rests on:
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
 | `hMem` | the external memory as a whole: work RAM, the cartridge, and what the OAM DMA reads from it (VRAM's own reads and writes are the line's now) | `memory-block.md` step 4: functions of the access, the DMA's byte from the bus side or the line |
-| `hByte` | the byte the OAM DMA copies, alike where the memory's outputs are (`byteN`); the CPU's OAM and VRAM writes come from the access (`oamWriteOf`, `vramWriteOf`), and render's strobes from the CPU's bus (`freeN`) are any | `memory-block.md` step 4, as above |
+| `hByte` | the byte the OAM DMA copies from the cartridge or work RAM, alike where the memory's outputs are (`byteN`); from VRAM the line takes it (`Sketch/DmgDmaVram.lean`, `mapping-dma-vram-byte`); the CPU's OAM and VRAM writes come from the access (`oamWriteOf`, `vramWriteOf`), and render's strobes from the CPU's bus (`freeN`) are any | `memory-block.md` step 4, as above |
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
@@ -255,8 +255,10 @@ off.
    VRAM is part of it (`dma-from-vram-fetch-address`).
 2. **The timing register writes** (`proof-plan.md`, 2.5); the LCD-off ones
    (2.3) are done.
-3. **The access alone feeds the line** (step 4): the CPU's writes do;
-   the DMA's byte is left (`hByte`), then the memory block goes.
+3. **The access alone feeds the line** (step 4): the CPU's writes do, and
+   the DMA's byte from VRAM; its byte from the cartridge or work RAM is
+   left (`hByte`), which needs the bus side to take the DMA's reads
+   (`external-bus-without-dma`); then the memory block goes.
 4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
    top theorem; what is left is the buttons held by the driver, which the
    theorem takes as all up.

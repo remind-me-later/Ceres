@@ -15,7 +15,7 @@ and says how each part would be done. Each part says what is done.
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
 | 2.5 registers, timing | not started |
-| 3 VRAM | done but the scan's accesses, the DMA from VRAM and the `mapping-vram-access` entry (3b to 3e done) |
+| 3 VRAM | done but the scan's accesses and the `mapping-vram-access` entry (3b to 3f done) |
 | 4 timing once | assessed, not started: little gain; done with part 1c's starting states |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
@@ -334,13 +334,18 @@ As `memory-block.md` steps 3 and 4:
      `KeepsVram` as a hypothesis), the top theorem takes the line's VRAM
      (`lineReadOf` covers 8000 to 9FFF, `vwriteN`/`vwriteC`, `hMemRead` gone).
      `hMem` itself stays a hypothesis (it is the whole external memory).
-   - 3f. The DMA from VRAM reads the line's.
+   - 3f. **Done (2026-12-15):** the DMA from VRAM reads the line's
+     (`Sketch/DmgDmaVram.lean`, `mapping-dma-vram-byte`, measured by
+     `ceres-netlist`'s `tests/dma_vram_byte.rs`). Mode 3's fetches beside it
+     stay a `K` (`dma-from-vram-fetch-address`); the DMA's own byte does not
+     need one.
 3. CPU reads and writes under the locks, then the DMA from VRAM (mode 3's
    stays a `K`: `dma-from-vram-fetch-address`).
 4. The DMA's source byte from the bus side or the line, the CPU's OAM write
    from the access: `hMem`, `hMemRead`, `hLine` and `KMem` go. The writes
    are done (`oamWriteOf`, `vramWriteOf`, 2026-12-15) and `hMemRead` is
-   gone; `hLine` is down to the DMA's byte (`hByte`).
+   gone; `hLine` is down to the DMA's byte (`hByte`), from the cartridge or
+   work RAM only (3f takes VRAM's).
 5. The DMA on the external bus (`external-bus-without-dma`).
 
 **Predicate changes.** Any change to what the glue claims keep reruns the 59

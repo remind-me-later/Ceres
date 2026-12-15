@@ -182,6 +182,12 @@ evidence = "measured"
 how = "The model's DMA traces (169 ROMs), which the DMA's replay follows by dma_phi."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[mapping-dma-vram-byte]
+title = "On the DMG, an OAM DMA from VRAM (sources 8000 to 9FFF) copies VRAM's byte at its source as the M-cycle of its write starts, in mode 3 too: the netlist's DMA puts its address alone on VRAM's lines and OAM's data lines follow VRAM's, and ceres's reads its VRAM without the PPU's locks at its step in the M-cycle before, after that M-cycle's CPU access"
+evidence = "measured"
+how = "ceres-netlist's tests/dma_vram_byte.rs runs Gambatte's 60 DMG OAM DMA ROMs from VRAM and holds each byte the DMA copies to VRAM's byte at its source as the M-cycle, from E, started: all 9,347 copies are alike, 64 of them in mode 3. It leaves out 15 M-cycles with a CPU access of VRAM, a known difference beside a DMA (AccK0), and 17,617 with the CPU halted, where the DMA's clock stops (dma-one-run-per-m-cycle). Held to the byte after the source, 724 copies differ (many ROMs fill VRAM with runs of one byte). Ceres's side is its code: Gb::dma_read reads Vram::read for 8000 to 9FFF (vram_read_eq in lean/Ceres/Bisim/Vram.lean), and between its step and the next M-cycle's start only that M-cycle's CPU access writes VRAM (ppu-keeps-vram)."
+rests_on = ["readable-model-is-dmg-sim", "mapping-dma-step-at-a", "ppu-keeps-vram"]
+
 [dma-one-run-per-m-cycle]
 title = "Ceres runs its OAM DMA once per M-cycle, over its four T-cycles, as when the CPU accesses memory in every M-cycle"
 evidence = "open"

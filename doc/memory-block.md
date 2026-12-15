@@ -234,7 +234,7 @@ the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
 `vram_write_m3`), wired into the top theorem (`sv_steps`). The glue's claims do
 not keep VRAM's bytes: `ppu-keeps-vram` is a typed assumption tested over
 random VRAM (`KeepsVram`). Left: the scan's accesses (a known difference,
-ceres's read lock at h = 145 against mode 3's rise at 154), the DMA from VRAM,
+ceres's read lock at h = 145 against mode 3's rise at 154),
 the `mapping-vram-access` entry (lands with a theorem under `lean/Ceres`),
 render's fetches (the pixels). The design as it was:
 
@@ -256,7 +256,8 @@ today, and ceres's PPU already holds it.
   tiles". With VRAM in the line, the pixels become comparable later.
 
 - **The DMA from VRAM** (`vram_to_oam`, sources 80 to 9F) reads the line's
-  VRAM, and fact `dma-from-vram-fetch-address` applies.
+  VRAM (done, `Sketch/DmgDmaVram.lean`), and fact
+  `dma-from-vram-fetch-address` applies to mode 3's fetches beside it.
 
 - **Cost.** The glue claims would have to keep VRAM, as they keep OAM's
   bytes (`keeps`, Lean's `OamKept`). That changes the predicates the glue
@@ -277,7 +278,17 @@ today, and ceres's PPU already holds it.
   the CPU's bus (`freeN`) are any function of the access and the memory's
   output: the line's claims hold for any, so nothing needs them pinned.
 - **The DMA's byte** comes from the bus side (cartridge and WRAM sources) or
-  the line (VRAM sources).
+  the line (VRAM sources: done, 2026-12-15). The line puts in its own VRAM's
+  byte as the M-cycle starts, where the DMA's source is VRAM's
+  (`Sketch/DmgDmaVram.lean`); ceres's side reads it through `Vram::read`, as
+  `Gb::dma_read` does, and the netlist's DMA puts its address alone on VRAM's
+  lines (`mapping-dma-vram-byte`, measured on 9,347 copies). `hByte` covers
+  the other sources only. Those need the bus side to take the DMA's reads:
+  the netlist's DMA drives the pins (`dma_addr_ext`), which its claim does
+  not yet show (`external-bus-without-dma`). The netlist's DMA also stops
+  while the CPU is halted (`dma_phi` is the data phase's complement), which
+  the composition's DMA, stepping in every M-cycle, does not
+  (`dma-one-run-per-m-cycle`).
 - **The CPU's read** comes from the bus side (cartridge and WRAM) or the
   line (VRAM and OAM). `readOf` picks the one by region.
 - `hMem` and `KMem` go away (`hMemRead` has). `hLine` is down to the DMA's

@@ -1,6 +1,6 @@
 import Sketch.DmgReal
 import Sketch.DmgOamRead
-import Sketch.DmgVramAcc
+import Sketch.DmgDmaVram
 open Aeneas Aeneas.Std Result
 open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.lcd
 
@@ -32,7 +32,8 @@ variable {Mn Mc AccN AccC MON MOC : Type}
 variable {memN : Mn → AccN × Lk → Result (MON × Mn)} {memC : Mc → AccC × Lk → Result (MOC × Mc)}
 variable {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop}
 variable {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop} {RMem : Mn → Mc → Prop}
-variable {lineN : AccN × MON → LineAcc × VAcc} {lineC : AccC × MOC → CerLineAcc × VAcc}
+variable {lineN : AccN × MON → (LineAcc × VAcc) × Option U16}
+  {lineC : AccC × MOC → (CerLineAcc × VAcc) × Option U16}
 variable {aheadN : AccN → Ahead} {aheadC : AccC → Ahead}
 variable {Pn Pc SeenN SeenC : Type}
 variable {perN : Pn → AccN × List (List Bool) → Result (SeenN × Pn)}
@@ -118,7 +119,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
-    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccV (lineN a) (lineC b))
+    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccD (lineN a) (lineC b))
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hPer : Steps perN perC (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       RSeen KP RP)
@@ -145,28 +146,28 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
         RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netSV lineN memN perN
+          (busAhead locksN netSVD lineN memN perN
             (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN))
         (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerSV lineC memC perC
+          (busAhead locksC cerSVD lineC memC perC
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC))
         (fun x y => x = y) (BusOut RMO RSeen (fun o p => o = p) RJO RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netSV lineN memN perN
+          (busAhead locksN netSVD lineN memN perN
             (fun s i => bus_side.netBus board image s (sideN i)) joyN apuN)
-          (busAhead locksC cerSV lineC memC perC
+          (busAhead locksC cerSVD lineC memC perC
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyC apuC)
-          (busAheadK locksN locksC netSV cerSV lineN lineC memN memC
+          (busAheadK locksN locksC netSVD cerSVD lineN lineC memN memC
             perN perC
             (fun s i => bus_side.netBus board image s (sideN i))
             (fun s j => bus_side.ceresBus board image s (sideC j)) joyN joyC
-            KSV KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
+            KSVD KMem KP (fun _ _ _ _ => False) KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
   have hLL := lcd_phases_latched kFD kF kRest kX kS kE kEdge
     (lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
       kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
-  have hP := sv_steps (s_steps (oam_phases hLL hL kW kani kR kE kEnd kH kEdge)
+  have hP := svd_steps <| sv_steps (s_steps (oam_phases hLL hL kW kani kR kE kEnd kH kEdge)
     (fun _ _ _ _ _ _ hr hi hx hK =>
       ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
         dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)
@@ -177,7 +178,7 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))
     (RI' := fun x y => (RAcc x.1.1 y.1.1 ∧ x.1.2 = y.1.2) ∧ List.Forall₂ (fun o p => o = p) x.2 y.2)
     (fun _ _ h => ⟨h.1.1, h.2⟩)
-  have hB := bus_steps (X := X) (RL := fun _ => RSV) (RDI := RSVc) (ended := Prod.fst)
+  have hB := bus_steps (X := X) (RL := fun _ => RSV) (RDI := RSVDc) (ended := Prod.fst)
     (RAcc := fun (i : AccN × Ahead) (j : AccC × Ahead) => RAcc i.1 j.1 ∧ i.2 = j.2)
     (dotsN := fun x : (AccN × Ahead) × MON => [(lineN (x.1.1, x.2), x.1.2)])
     (dotsC := fun x : (AccC × Ahead) × MOC => [(lineC (x.1.1, x.2), x.1.2)])

@@ -719,6 +719,14 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `mode3_held_both`). `sv_steps` wraps `s_steps` with them (`netSV`, `cerSV`,
   `KeepsVram`, the assumption `ppu-keeps-vram`); left out (`AccK0`): the scan's
   accesses, mode 3's last dot, an OAM DMA in the M-cycle.
+- `Sketch/DmgDmaVram.lean`: the OAM DMA's byte from VRAM. The line's access
+  carries the DMA's source where it is VRAM's (8000 to 9FFF), and the line
+  puts in its own VRAM's byte there as the M-cycle starts (`dmaVramN`;
+  ceres's through its translated `Vram::read`, `dmaVramC`), in place of the
+  memory's. Where `VramCopy` holds the two are alike (`dma_vram_byte` in
+  `Ceres/Bisim/Vram.lean`, `mapping-dma-vram-byte`, measured on the netlist:
+  the DMA's address alone is on VRAM's lines, in mode 3 too), so `svd_steps`
+  is `sv_steps` on the access with the byte put in (`netSVD`, `cerSVD`).
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle and the real bus side (`hBusSide_real`), with any M-cycle blocks,
   the CPU's access any type that names each block's part alike on both
@@ -744,7 +752,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   line (`lineReadOf`, `lineRead`), VRAM's page too; the abstract blocks' reads are
   hypotheses. The CPU's writes to OAM (below FEA0) and VRAM reach the line
   from the access alone (`oamWriteOf`, `vramWriteOf`); of `hLine` only the
-  DMA's byte is left (`hByte`). What would replace the memory's is sketched in
+  DMA's byte is left (`hByte`), from the cartridge or work RAM: from VRAM
+  the line takes it. What would replace the memory's is sketched in
   `doc/memory-block.md`.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry`.
