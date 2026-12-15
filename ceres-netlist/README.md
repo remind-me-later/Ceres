@@ -296,6 +296,8 @@ is measured on `NetChip`'s runs of the test ROMs, by tests that run with
   rules they find.
 - `tests/mode0_pulse.rs`: render's mode 3 latch where a sprite at X 167
   pulses mode 0 (`sprite-at-167-mode-0-pulse`).
+- `tests/dma_vram_byte.rs`: the byte the OAM DMA copies from VRAM, held to
+  VRAM's byte at its source as the M-cycle starts (`mapping-dma-vram-byte`).
 
 A request that rises and falls within a phase (the STAT write's glitch)
 counts as a rise in that phase: the trace notes every rising edge of the
