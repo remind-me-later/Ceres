@@ -252,30 +252,31 @@ These are outside any theorem by nature, but each has its check:
 
 Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
 VRAM's CPU accesses outside the scan, the register writes with the LCD
-off, the memory block (the bus side in its place), and the starting
-states, checked in Rust.
+off, the memory block (the bus side in its place), the joypad and the serial
+port (but the buttons held, which the theorem takes as all up), and the
+starting states, checked in Rust.
 
-1. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2): it
-   needs the scan's Kani claim a dot at a time beside a DMA. The DMA from
-   VRAM is part of it (`dma-from-vram-fetch-address`).
-2. **The timing register writes** (`proof-plan.md`, 2.5); the LCD-off ones
-   (2.3) are done.
-3. **The access alone feeds the line** (step 4): done. The CPU's writes
-   come from the access, the DMA's byte from VRAM from the line, and from
-   the cartridge or work RAM from the bus side, which took the memory
-   block's place.
-4. **The joypad and the serial port:** done (`proof-plan.md`, 5), in the
-   top theorem; what is left is the buttons held by the driver, which the
-   theorem takes as all up.
-5. **The CPU's driver:** STOP, and the blocks' half of
+The order follows what each step frees, measured over the test ROMs
+(`proof-plan.md`, 1b, 2026-12-15):
+
+1. **The CPU's VRAM accesses in the scan** (`proof-plan.md`, 3b and 3c):
+   484 ROMs, nearly all gbmicrotest's. Before VRAM's read lock both sides
+   are free; the tail needs the `h mod 8` argument against mode 3's rise.
+2. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs; the
+   LCD-off ones (2.3) are done.
+3. **The CPU's driver:** STOP (27 ROMs), and the blocks' half of
    `next-access-from-reads` (the CPU's half is done).
+4. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
+5. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
+   latch work under way (section 2): one ROM meets it alone. The DMA from
+   VRAM is part of it (`dma-from-vram-fetch-address`).
 6. **The pixels.**
-7. **The APU:** the largest block; its own plan.
-8. **The line timing once** (`proof-plan.md`, 4). The starting states are
-   done in Rust (1c).
+7. **The APU:** the largest block; its own plan. Every run from power-on
+   writes it in the boot ROM.
+8. **The line timing once** (`proof-plan.md`, 4).
 9. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
-Steps 1 and 2 finish OAM and the line. After them, what is left
+Steps 1, 2 and 5 finish OAM and the line. After them, what is left
 for the whole DMG is the APU, the pixels and the composition's
 assumptions.

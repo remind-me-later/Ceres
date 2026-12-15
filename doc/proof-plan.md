@@ -9,7 +9,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | done (measured, not committed) |
+| 1b reach test | measured again 2026-12-15 (not committed): the scan's VRAM accesses first, then `KReg`, then STOP |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
@@ -71,35 +71,44 @@ replaces.
 `Agree` says nothing past the first known difference of a run, so a rare
 case early in every program costs more than a common one late in a few.
 
-A temporary probe in ceres's CPU bus recorded the first frame each case was
-met, over the 1,085 `.gb` ROMs of `external/test-roms`, 300 frames each, as
-a DMG-CPU B from the state after the boot ROM (2026-12-11, not committed):
+A temporary probe in ceres's CPU bus records the first frame each case is
+met. It ran over the 1,085 `.gb` ROMs of `external/test-roms`, 300 frames
+each, as a DMG-CPU B from the state after the boot ROM, and again from
+power-on (2026-12-15, not committed; the first run was 2026-12-11, before
+part 2 and the illegal opcodes). `KReg` is its Lean definition; the other
+cases are the CPU's access as the PPU's state shows it. Counts are ROMs:
 
-| Case | ROMs | |
-|---|---|---|
-| a write of LCDC's bits 0 to 6 | 481 | 44% |
-| a write of a palette | 344 | 32% |
-| a write of a PPU register in mode 3 | 164 | 15% |
-| an illegal opcode | 118 | 11% |
-| a write of SCY, WX or WY | 63, 56, 43 | 4 to 6% |
-| STOP | 27 | 2% |
-| the CPU on OAM in the scan | 19 | 2% |
-| the CPU on OAM on line 0 | 13 | 1% |
-| the other cases of the DMA, the LCD turned off in mode 3, FEA0 | 8 or fewer | |
+| Case | All | Without gbmicrotest | Its only case |
+|---|---|---|---|
+| a VRAM access in a visible line's scan, before VRAM's read lock | 499 | 2 | 148 |
+| the same at the scan's tail, from the lock (sprite 37) to mode 3 | 351 | 4 | 2 |
+| `KReg` (LCDC's bits 1, 2, 5, WY, WX with the LCD on; WX parked) | 70 | 66 | 64 |
+| STOP | 27 | 27 | 27 |
+| the CPU on OAM in the scan | 19 | 11 | 6 |
+| the CPU on OAM in line 0 | 13 | 6 | 0 |
+| a CPU write to OAM beside the DMA | 8 | 8 | 8 |
+| the LCD turned off in mode 3 | 5 | 5 | 0 |
+| the DMA in a visible line's scan, in line 0's scan, from VRAM in mode 3 | 3, 1, 2 | 1, 0, 0 | 1 |
+| VRAM or the board beside the DMA, FEA0's free read | 1 each | | |
 
-290 ROMs (27%) meet none of these; with the register writes taken, 909
-(84%) would meet none. So part 2 comes first by far.
+467 ROMs (43%) meet none of these; without gbmicrotest, 456 of 572 (80%).
+gbmicrotest is 513 of the 1,085, and its framework writes VRAM with the
+LCD on through the whole scan: 497 of its ROMs meet the first row, 349 the
+second as well. Taking the scan's VRAM accesses, both rows, frees 484 ROMs
+(951 in all, 88%), then `KReg` 64 (1,015), then STOP 27 (1,042).
+
+From power-on the counts are the same: the boot ROM meets no known
+difference before the cartridge's entry. It writes the APU in every run
+(its sound), which is `hApu`, a hypothesis, not a known difference; after
+the boot ROM, 125 ROMs write the APU.
 
 What this does not say:
 
-- These are test ROMs, which seek out edge cases, not games. Many of the
-  illegal opcodes are likely a suite's breakpoint.
+- These are test ROMs, which seek out edge cases, not games.
 - The probe does not see mode 3's own guards (the window, the lead-in), the
-  CPU's cases at interrupt entry and HALT, or the latches' (`ScanTailCpu`).
-- From power-on every run meets `KReg` in the boot ROM, which writes BGP and
-  LCDC.
-- The APU's registers (written by 12%) and the joypad and serial port (18%)
-  are hypotheses of the theorem, not known differences.
+  CPU's halted cases, the scan's last dots on OAM (`ScanTailCpu`), mode 3's
+  last dot, or where the DMA scan's relation (`DScanL`) takes a DMA in the
+  scan: the counts free are an upper bound.
 
 ### 1c. The starting states (checked in Rust, not stated in Lean)
 
