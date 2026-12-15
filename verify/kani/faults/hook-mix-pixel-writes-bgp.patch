@@ -1,0 +1,15 @@
+# A dropped pixel writes BGP: the pixel's stub would not.
+# harness: hook_mix_pixel
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -341,6 +341,9 @@
+     }
+ 
+     fn mix_pixel(&mut self, item: Item, popped: Popped) {
++        if matches!(popped, Popped::Dropped) {
++            self.bgp ^= 1;
++        }
+         if let Some(out) = self.mixed_pixel(item, popped) {
+             #[cfg(feature = "debug")]
+             self.trace_pixel(out.lx);

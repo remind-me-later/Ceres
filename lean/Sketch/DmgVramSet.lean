@@ -1,5 +1,6 @@
 import Sketch.DmgVram
 import Sketch.DmgScanDma
+import Ceres.Bisim.VramFrame
 
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
@@ -16,10 +17,8 @@ read none of them. Each lemma is `setOam`'s, for a PPU with another `Vram`.
 
 namespace ceres_core.sketch.dmg.line
 
-/-- The PPU with its VRAM replaced. -/
-def sv (p : ppu.Ppu) (v : ppu.vram.Vram) : ppu.Ppu := { p with core := { p.core with vram := v } }
-
-theorem sv_pace (p : ppu.Ppu) (v) : (sv p v).pace = p.pace := rfl
+export ceres_core.vram_frame (sv sv_pace sv_frame_ok sv_hblank_line_at sv_hblank_at sv_vblank_at
+  sv_first_at sv_dmg_frame sv_line_ready sv_oam_locks_at sv_with_pace sv_off_at)
 
 theorem sv_line_of (p : ppu.Ppu) (v) :
     ppu.display.glue.scan.line_of (sv p v) = ppu.display.glue.scan.line_of p := by
@@ -32,13 +31,6 @@ theorem sv_lineClock (p : ppu.Ppu) (v) :
 theorem sv_first_dot_of (p : ppu.Ppu) (v) :
     ppu.display.glue.lcd.first_dot_of (sv p v) = ppu.display.glue.lcd.first_dot_of p := rfl
 
-theorem sv_hblank_at (p : ppu.Ppu) (v) : hblank_at (sv p v) = hblank_at p := by
-  simp only [hblank_at, ppu.display.glue.hblank.hblank_line_at,
-    ppu.display.glue.scan.scan_frame, ppu.display.glue.scan.frame_ok,
-    ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.hblank.run_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
 theorem sv_loop_of (p : ppu.Ppu) (v) :
     ppu.display.glue.loop_of (sv p v) = ppu.display.glue.loop_of p := by
   simp only [ppu.display.glue.loop_of, ppu.display.glue.copy_pace,
@@ -91,29 +83,6 @@ theorem sv_tail_at (p : ppu.Ppu) (v)
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
   rfl
 
-theorem sv_frame_ok (p : ppu.Ppu) (v) :
-    ppu.display.glue.scan.frame_ok (sv p v) = ppu.display.glue.scan.frame_ok p := by
-  simp only [ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
-
-theorem sv_hblank_line_at (p : ppu.Ppu) (v) (n : U8) :
-    ppu.display.glue.hblank.hblank_line_at (sv p v) n =
-      ppu.display.glue.hblank.hblank_line_at p n := by
-  simp only [ppu.display.glue.hblank.hblank_line_at,
-    ppu.display.glue.scan.scan_frame, ppu.display.glue.scan.frame_ok,
-    ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.hblank.run_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
-
-theorem sv_vblank_at (p : ppu.Ppu) (v) : vblank_at (sv p v) = vblank_at p := by
-  unfold vblank_at
-  simp only [sv_frame_ok, sv_hblank_line_at, sv_pace, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    bind_ok]
-  rfl
-
 /-- Ceres's state with its PPU's VRAM replaced. -/
 def svC (c : CerFull) (v : ppu.vram.Vram) : CerFull := { c with ppu := sv c.ppu v }
 
@@ -143,40 +112,6 @@ theorem sv_ghost_at (p : ppu.Ppu) (v) (c : ppu.display.objects.relation.CeresSid
 theorem ghostS_sv (c : CerFull) (v) : GhostS (svC c v) ↔ GhostS c := by
   unfold GhostS GhostOam svC
   simp only [sv_ghost_at, sv_oam_byte]
-
-theorem sv_first_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.first_at (sv p v) = ppu.display.glue.lcd.first_at p := by
-  unfold ppu.display.glue.lcd.first_at
-  simp only [sv_frame_ok, sv_pace, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-  rfl
-
-theorem sv_dmg_frame (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.dmg_frame (sv p v) = ppu.display.glue.lcd.dmg_frame p := by
-  simp only [ppu.display.glue.lcd.dmg_frame, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    sv, bind_ok]
-
-theorem sv_line_ready (p : ppu.Ppu) (v) :
-    ppu.display.glue.scan.line_ready (sv p v) = ppu.display.glue.scan.line_ready p := by
-  simp only [ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.line_clock, ppu.display.glue.clock_lead,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
-
-theorem sv_oam_locks_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.oam_locks_at (sv p v) = ppu.display.glue.oam_locks_at p := by
-  simp only [ppu.display.glue.oam_locks_at, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    sv, bind_ok]
-  rfl
-
-theorem sv_with_pace (p : ppu.Ppu) (v) (q : ppu.display.Pace) :
-    ({ sv p v with pace := q } : ppu.Ppu) = sv { p with pace := q } v := rfl
-
-theorem sv_off_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.off_at (sv p v) = ppu.display.glue.lcd.off_at p := by
-  unfold ppu.display.glue.lcd.off_at
-  simp only [sv_dmg_frame, sv_pace, sv_with_pace, sv_line_ready, sv_oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-  rfl
 
 theorem sv_model_start (p : ppu.Ppu) (v) : modelStart (sv p v) = modelStart p := rfl
 

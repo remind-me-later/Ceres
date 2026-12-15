@@ -45,7 +45,7 @@ const LINE_H: i32 = 2 * LINE_LENGTH;
 
 /// A register write on its way to the timing unit.
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 struct PendingWrite {
     value: u8,
     half_dots_left: u8,
@@ -98,7 +98,7 @@ const STAT_ENABLES: u8 = STAT_IF_HBLANK_B | STAT_IF_VBLANK_B | STAT_IF_OAM_B | S
 /// on every model; the CGB's phases were fitted to the CGB test suites (see
 /// `doc/hardware-tests.md` for what hardware should confirm).
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 struct Phases {
     /// The CGB: no STAT write glitch, writes and reads at the CGB's delays
     /// (`Ppu::delays`), and a written LYC takes effect at an LY=LYC sample.
@@ -158,7 +158,7 @@ const CGB_E_PHASES: Phases = Phases {
     reason = "Independent signals of the circuit"
 )]
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct LcdTiming {
     phases: Phases,
     on: bool,

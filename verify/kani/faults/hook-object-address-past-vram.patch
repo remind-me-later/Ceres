@@ -1,0 +1,14 @@
+# An object row's address leaves VRAM for one tile: its stub's never does.
+# harness: hook_object_line_address
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -405,7 +405,7 @@
+             pace.objs.fetched().y,
+             self.d.obj_fetch.tile,
+             self.d.obj_fetch.flags,
+-        )
++        ) | (u16::from(self.d.obj_fetch.tile == 0xFF) << 14)
+     }
+ 
+     /// Overlays the fetched object row on the object FIFO.

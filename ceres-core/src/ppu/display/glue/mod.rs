@@ -66,8 +66,9 @@
 //! accessed as the state machine's state has them (`oam_locks_at`, which
 //! every glue claim so proves kept); its other registers and display state
 //! any. Its memories, VRAM, OAM and the palettes, are any too
-//! (`glue-memories-through-hooks`); Kani's state machine's step has the
-//! hooks stubbed (`glue-stubs-cover-hooks`).
+//! (`glue-memories-through-hooks`); Kani's state machine's step has mode
+//! 3's hooks stubbed, each stub checked against its hook (`hooks`,
+//! `glue-stubs-cover-hooks`).
 #![cfg_attr(
     not(kani),
     expect(
@@ -104,6 +105,8 @@ use {
     },
 };
 
+#[cfg(kani)]
+mod hooks;
 #[cfg(kani)]
 mod proofs;
 

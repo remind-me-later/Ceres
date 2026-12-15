@@ -44,13 +44,13 @@ harness needs it, for its counterexample. CBMC's SAT solver is Kissat tuned
 for unsatisfiable formulas (`kissat-unsat`, `KANI_SOLVER` for another): the
 mode 3 proofs end in one hard one, which took CBMC's own CaDiCaL up to five
 times as long. The CPU's harnesses against the netlist's core run last,
-`KANI_SOLO_JOBS` at a time. The 269 harnesses take about eight and three
-quarter hours one after another: the PPU's glue (59) about four and a
-third, mode 3's and the pixel pipeline's (86) under three, the CPU's
-against the netlist's core (64) about one, the longest under ten minutes
-each but the memory bus's `netlist_bus_side`, a quarter of an hour; the run keeps
-every verdict whose program is unchanged, so a change runs only the
-harnesses it reaches.
+`KANI_SOLO_JOBS` at a time. The 276 harnesses take about nine hours one
+after another: the PPU's glue (60) about four and a third, mode 3's hooks
+against their stubs (6) under ten minutes, mode 3's and the pixel
+pipeline's (86) under three, the CPU's against the netlist's core (64)
+about one, the longest under ten minutes each but the memory bus's
+`netlist_bus_side`, a quarter of an hour; the run keeps every verdict whose
+program is unchanged, so a change runs only the harnesses it reaches.
 
 ## Memory
 

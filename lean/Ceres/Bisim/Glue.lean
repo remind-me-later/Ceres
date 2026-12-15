@@ -24,9 +24,10 @@ gives the PPU it leaves. Each part does so beside any OAM DMA the PPU
 sees, which it leaves as it was (`DmaSeen.lean`): the state machine's step
 beside one from VRAM, whose fetches write OAM, it leaves out
 (`dma::from_vram`). The harnesses take any PPU, its memories too
-(`glue-memories-through-hooks`, which they prove), and the state machine's
-step with mode 3's hooks stubbed (`glue-stubs-cover-hooks`); the claim
-here is of any PPU, on the stubs' assumption. It is what stands for
+(`glue-memories-through-hooks`), and the state machine's step with mode
+3's hooks stubbed, each stub checked to leave whatever its hook leaves and
+to panic nowhere it would not (`glue::hooks`, `glue-stubs-cover-hooks`):
+the claim here is of any PPU. It is what stands for
 ceres's dot in `Sketch/DmgMode3.lean`'s `Mode3InLine` (`hC`, `hCs`, and
 `after`), once that is instantiated on the PPU.
 -/

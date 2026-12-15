@@ -64,7 +64,7 @@ pub(crate) const STAT_IF_LYC_B: u8 = 0x40;
 
 #[non_exhaustive]
 #[derive(Clone, Copy, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub enum ColorCorrectionMode {
     CorrectCurves,
     Disabled,
@@ -113,6 +113,7 @@ impl DerefMut for Ppu {
 /// The PPU but the display's pace: its registers, memories and frame
 /// buffers, and the display's state outside the pace.
 #[derive(Default)]
+#[cfg_attr(kani, derive(Clone))]
 pub(crate) struct PpuCore {
     model: Model,
     bcp: ColorPalette,

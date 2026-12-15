@@ -22,7 +22,7 @@ and says how each part would be done. Each part says what is done.
 | 7 pixels | not started |
 | 8 APU | not started |
 
-The Kani claims behind this: 269 harnesses, planted faults 62 of 62 caught.
+The Kani claims behind this: 276 harnesses, planted faults 71 of 71 caught.
 
 ## 0. What "done" means
 

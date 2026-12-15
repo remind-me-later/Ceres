@@ -1,0 +1,15 @@
+# The object's push writes OBP0 for one row: its stub would not.
+# harness: hook_overlay_object_row
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -422,6 +422,9 @@
+             0
+         };
+         let [low, high] = self.d.obj_fetch.data;
++        if low == 0x42 {
++            self.obp0 ^= 1;
++        }
+         self.d.oam_fifo.overlay_object_row(
+             low,
+             high,

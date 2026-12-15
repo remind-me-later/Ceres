@@ -58,7 +58,7 @@ pub(super) struct ObjectSearch {
 /// each entry with these.
 // @fact oam-scan-during-dma
 #[derive(Clone, Copy, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct OamLatches {
     pub y: u8,
     pub x: u8,
@@ -147,9 +147,11 @@ impl ObjectSearch {
         self.count.checked_sub(1).map(|i| self.entries[i])
     }
 
-    /// The object being fetched (mode 3 only fetches with one left).
+    /// The object being fetched (mode 3 only fetches with one left). Taken
+    /// within the entries whatever the count, so that no search makes it
+    /// panic (`glue-stubs-cover-hooks`); with one left it is the last found.
     pub(super) const fn fetched(&self) -> Entry {
-        self.entries[self.count - 1]
+        self.entries[self.count.wrapping_sub(1) % MAX_OBJECTS_PER_LINE]
     }
 }
 
@@ -169,7 +171,7 @@ impl Default for ObjectSearch {
 /// What the fetch of an object's tile in mode 3 reads (whether one runs is
 /// the display's pace: `Pace::fetching_object`).
 #[derive(Clone, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct ObjectFetch {
     /// The tile number and the attributes read from the OAM.
     pub tile: u8,

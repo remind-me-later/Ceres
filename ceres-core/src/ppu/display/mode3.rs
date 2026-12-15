@@ -433,7 +433,7 @@ impl PpuCore {
         self.d.fetcher.sel_glitch_data = if self.d.bus.vram_ppu_blocked {
             0xFF
         } else {
-            self.vram_raw(self.d.obj_fetch.line_address + 1)
+            self.vram_raw(self.d.obj_fetch.line_address.wrapping_add(1))
         };
     }
 

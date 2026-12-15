@@ -93,12 +93,14 @@ impl PpuCore {
             return Rgb::BLACK;
         }
 
+        // A pixel is two bits: its shade is taken of those alone, so that no
+        // pixel makes the shift panic (`glue-stubs-cover-hooks`).
         if let Some(ObjPixel { pixel, palette }) = out.obj {
             let shade = if cgb_mode == CgbMode::Cgb {
                 pixel
             } else {
                 let obp = if palette == 0 { self.obp0 } else { self.obp1 };
-                (obp >> (pixel << 1)) & 3
+                (obp >> ((pixel & 3) << 1)) & 3
             };
             return match cgb_mode {
                 CgbMode::Dmg => Self::mono_rgb(shade),
@@ -109,7 +111,7 @@ impl PpuCore {
         let shade = if cgb_mode == CgbMode::Cgb {
             out.bg_pixel
         } else {
-            (self.bgp >> (out.bg_pixel << 1)) & 3
+            (self.bgp >> ((out.bg_pixel & 3) << 1)) & 3
         };
         match cgb_mode {
             CgbMode::Dmg => Self::mono_rgb(shade),

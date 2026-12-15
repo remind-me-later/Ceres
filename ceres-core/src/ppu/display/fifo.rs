@@ -56,10 +56,14 @@ impl Fifo {
         self.size = 0;
     }
 
+    /// The front item. The ring's indices are masked and its count wraps,
+    /// so that no FIFO makes it panic, sound or not: mode 3's hooks run it,
+    /// and the glue's harnesses stub them from any FIFO
+    /// (`glue-stubs-cover-hooks`). A sound FIFO with an item pops as ever.
     pub(super) fn pop(&mut self) -> Item {
-        let item = self.items[usize::from(self.read_end)];
-        self.read_end = (self.read_end + 1) & 7;
-        self.size -= 1;
+        let item = self.items[usize::from(self.read_end & 7)];
+        self.read_end = self.read_end.wrapping_add(1) & 7;
+        self.size = self.size.wrapping_sub(1);
         item
     }
 
@@ -106,14 +110,15 @@ impl Fifo {
         priority: u8,
         flip_x: bool,
     ) {
+        // Wrapping, as `pop`: no FIFO makes it panic.
         while self.size < 8 {
-            self.items[usize::from((self.read_end + self.size) & 7)] = Item::default();
+            self.items[usize::from(self.read_end.wrapping_add(self.size) & 7)] = Item::default();
             self.size += 1;
         }
         let flip_xor: u8 = if flip_x { 0 } else { 7 };
         for i in (0..8_u8).rev() {
             let pixel = (lower >> 7) | ((upper >> 7) << 1);
-            let target = &mut self.items[usize::from((self.read_end + (i ^ flip_xor)) & 7)];
+            let target = &mut self.items[usize::from(self.read_end.wrapping_add(i ^ flip_xor) & 7)];
             if pixel != 0 && (target.pixel == 0 || target.priority > priority) {
                 *target = Item {
                     pixel,

@@ -92,7 +92,7 @@ impl LateReg {
 }
 
 #[derive(Clone, Debug, Default)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct CgbC {
     /// Half dots since power on.
     now: u64,

@@ -1,0 +1,15 @@
+# A VRAM read writes SCX at one address: its stub would not.
+# harness: hook_vram_read
+diff --git a/ceres-core/src/ppu/display/bus.rs b/ceres-core/src/ppu/display/bus.rs
+--- a/ceres-core/src/ppu/display/bus.rs
++++ b/ceres-core/src/ppu/display/bus.rs
+@@ -122,6 +122,9 @@
+             return 0xFF;
+         }
+         let mut address = address;
++        if address == 0x1FFF {
++            self.scx ^= 1;
++        }
+         if self.d.bus.hdma_in_progress {
+             self.d.bus.addr_for_hdma_conflict = address;
+             return 0;

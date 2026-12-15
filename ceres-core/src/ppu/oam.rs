@@ -1,5 +1,6 @@
 use crate::ppu::{LCDC_ON_B, PpuCore};
 
+#[cfg_attr(kani, derive(Clone))]
 pub(crate) struct Oam {
     bytes: [u8; Self::SIZE as usize],
     /// The CGB's memory behind the unusable area (0xFEA0..=0xFEFF).
@@ -46,8 +47,18 @@ impl Oam {
         &mut self.extra
     }
 
+    /// The byte at `addr`'s low byte. Every read a run makes is within OAM;
+    /// past it the read gives 0xFF rather than panic, as the glue's claims
+    /// read OAM at a sprite's index and at a DMA's count, which are any in
+    /// the states they take (`glue-stubs-cover-hooks`). A bound, not a
+    /// remainder: a divider in every OAM read would weigh on Kani.
     pub(crate) const fn read(&self, addr: u16) -> u8 {
-        self.bytes[(addr & 0xFF) as usize]
+        let i = (addr & 0xFF) as usize;
+        if i < Self::SIZE as usize {
+            self.bytes[i]
+        } else {
+            0xFF
+        }
     }
 
     pub(crate) const fn write(&mut self, addr: u16, val: u8) {

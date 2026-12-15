@@ -1,5 +1,6 @@
 use crate::ppu::PpuCore;
 
+#[cfg_attr(kani, derive(Clone))]
 pub(crate) struct Vram {
     bytes: [u8; Self::SIZE_CGB as usize],
     vbk: bool,

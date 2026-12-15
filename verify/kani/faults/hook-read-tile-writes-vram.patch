@@ -1,0 +1,13 @@
+# The tile fetcher's read writes a VRAM byte: its stub would not.
+# harness: hook_read_tile
+diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/fetcher.rs
+--- a/ceres-core/src/ppu/display/fetcher.rs
++++ b/ceres-core/src/ppu/display/fetcher.rs
+@@ -178,6 +178,7 @@
+                 self.trace_tile_fetch(pace.window.wx_triggered);
+ 
+                 let y = self.fetcher_y_value(pace);
++                self.vram.write(0x9800, y);
+                 if model_ge_cgb_d(self.model) {
+                     // Cached on CGB-D and newer, so it cannot mix tiles.
+                     self.d.fetcher.y = y;

@@ -12,6 +12,7 @@ use {
 /// state of the PPU depends on them, and an operation on them changes nothing
 /// else (`vblank-present-frame`, `lcd-off-clears-frame`).
 #[derive(Default)]
+#[cfg_attr(kani, derive(Clone))]
 pub(super) struct Frames {
     drawn: RgbaBuf,
     presented: RgbaBuf,
@@ -47,6 +48,7 @@ impl Frames {
     }
 }
 
+#[cfg_attr(kani, derive(Clone))]
 struct RgbaBuf {
     data: Box<[u8; Self::RGB_BUF_SIZE as usize]>,
 }

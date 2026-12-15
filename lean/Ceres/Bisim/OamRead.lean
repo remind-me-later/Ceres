@@ -83,7 +83,12 @@ theorem oam_read_ok (o : ppu.oam.Oam) (a : U16) (h : (a &&& 255#u16).val < 160) 
   obtain ⟨b, hb, -⟩ := ceres_core.scan.spec_ok_exists
     (Std.Array.index_usize_spec o.bytes (UScalar.cast UScalarTy.Usize (a &&& 255#u16))
       (by simp only [Std.Array.length_eq]; scalar_tac))
-  exact ⟨b, by unfold ppu.oam.Oam.read; simp only [lift, bind_ok, hb]⟩
+  -- Past OAM the read gives 0xFF; within it, the byte.
+  unfold ppu.oam.Oam.read
+  simp only [lift, bind_ok]
+  split
+  · exact ⟨b, hb⟩
+  · exact ⟨255#u8, rfl⟩
 
 theorem latch_cpu_read_ok (p : ppu.Ppu) {addr : U16} (hlo : 65024 ≤ addr.val)
     (hhi : addr.val < 65184) :

@@ -122,7 +122,7 @@ structure ceres_netlist.joypad.NetJoypad where
   writing : Bool
 
 /-- [ceres_netlist::bus::Before]
-    Source: 'ceres-netlist/src/bus.rs', lines 316:0-316:17
+    Source: 'ceres-netlist/src/bus.rs', lines 314:0-314:17
     Name pattern: [ceres_netlist::bus::Before]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::Before"]
@@ -133,7 +133,7 @@ structure ceres_netlist.bus.Before where
   pins : ceres_netlist.bus.BusPins
 
 /-- [ceres_netlist::bus::NetBus]
-    Source: 'ceres-netlist/src/bus.rs', lines 293:0-293:17
+    Source: 'ceres-netlist/src/bus.rs', lines 292:0-292:17
     Name pattern: [ceres_netlist::bus::NetBus]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBus"]
@@ -148,7 +148,7 @@ structure ceres_netlist.bus.NetBus where
   before : ceres_netlist.bus.Before
 
 /-- [ceres_netlist::bus::BusOutputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 326:0-326:21
+    Source: 'ceres-netlist/src/bus.rs', lines 324:0-324:21
     Name pattern: [ceres_netlist::bus::BusOutputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusOutputs"]
@@ -1268,7 +1268,7 @@ structure ppu.color_palette.ChannelRange where
   high : Std.U16
 
 /-- [ceres_core::ppu::color_palette::ColorPalette]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 69:0-76:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 70:0-77:1 -/
 structure ppu.color_palette.ColorPalette where
   buffer : Array Std.U8 96#usize
   bit15 : Array Bool 32#usize
@@ -1652,24 +1652,24 @@ structure ppu.display.bus.CpuAccess where
   cgb_palettes_blocked : Bool
 
 /-- [ceres_core::ppu::vram::Vram]
-    Source: 'ceres-core/src/ppu/vram.rs', lines 3:0-6:1 -/
+    Source: 'ceres-core/src/ppu/vram.rs', lines 4:0-7:1 -/
 structure ppu.vram.Vram where
   bytes : Array Std.U8 16384#usize
   vbk : Bool
 
 /-- [ceres_core::ppu::rgba_buf::RgbaBuf]
-    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 50:0-52:1 -/
+    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 52:0-54:1 -/
 structure ppu.rgba_buf.RgbaBuf where
   data : Array Std.U8 92160#usize
 
 /-- [ceres_core::ppu::rgba_buf::Frames]
-    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 15:0-18:1 -/
+    Source: 'ceres-core/src/ppu/rgba_buf.rs', lines 16:0-19:1 -/
 structure ppu.rgba_buf.Frames where
   drawn : ppu.rgba_buf.RgbaBuf
   presented : ppu.rgba_buf.RgbaBuf
 
 /-- [ceres_core::ppu::oam::Oam]
-    Source: 'ceres-core/src/ppu/oam.rs', lines 3:0-7:1 -/
+    Source: 'ceres-core/src/ppu/oam.rs', lines 4:0-8:1 -/
 structure ppu.oam.Oam where
   bytes : Array Std.U8 160#usize
   extra : Array Std.U8 96#usize
@@ -1714,7 +1714,7 @@ structure ppu.display.timing.LcdTiming where
   dirty : Bool
 
 /-- [ceres_core::ppu::display::objects::ObjectFetch]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 173:0-182:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 175:0-184:1 -/
 structure ppu.display.objects.ObjectFetch where
   tile : Std.U8
   flags : Std.U8
@@ -1774,7 +1774,7 @@ structure ppu.display.Display where
   cpu : ppu.display.bus.CpuAccess
 
 /-- [ceres_core::ppu::PpuCore]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 116:0-150:1 -/
+    Source: 'ceres-core/src/ppu/mod.rs', lines 117:0-151:1 -/
 structure ppu.PpuCore where
   model : Model
   bcp : ppu.color_palette.ColorPalette
@@ -1822,13 +1822,13 @@ inductive ppu.display.fetcher.TileSelGlitch where
 | CgbD : ppu.display.fetcher.TileSelGlitch
 
 /-- [ceres_core::ppu::display::fifo::ObjPixel]
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 133:0-137:1 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 138:0-142:1 -/
 structure ppu.display.fifo.ObjPixel where
   pixel : Std.U8
   palette : Std.U8
 
 /-- [ceres_core::ppu::display::fifo::PixelOut]
-    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 141:0-148:1 -/
+    Source: 'ceres-core/src/ppu/display/fifo.rs', lines 146:0-153:1 -/
 structure ppu.display.fifo.PixelOut where
   lx : Std.U8
   bg_pixel : Std.U8
@@ -1863,7 +1863,7 @@ structure ppu.display.objects.relation.Line where
   tall : Bool
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 309:58-314:9 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 311:58-316:9 -/
 def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::display::objects::SizeChange}::large::{closure}]
@@ -1871,7 +1871,7 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 141:0-150:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 144:0-153:1 -/
 structure ppu.display.glue.CpuRegisters where
   lcdc : Std.U8
   scy : Std.U8
@@ -1883,14 +1883,14 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 182:0-186:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 185:0-189:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 450:0-455:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 453:0-458:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

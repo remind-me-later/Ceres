@@ -1,5 +1,6 @@
 import Ceres.Bisim.Scan
 import Ceres.Bisim.Compose
+import Ceres.Bisim.VramFrame
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -119,6 +120,11 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
       rw [UScalarTy.Usize_numBits_eq]
       rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide
     rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt (by omega)]
+  -- OAM's read is of its index within OAM, as `k`'s is.
+  have hSv : (UScalar.cast UScalarTy.Usize ppu.oam.Oam.SIZE).val = 160 := by
+    rw [hS]; simp
+  have hlt : i < UScalar.cast UScalarTy.Usize ppu.oam.Oam.SIZE := by scalar_tac
+  simp only [hlt, ↓reduceIte]
   simp only [Array.index_usize, Array.getElem?_Usize_eq, Array.from_val, hiv]
   have hlen : (p.core.oam.bytes.val).length = 160 := by simp
   by_cases hka : k.val % 160 = a
@@ -126,14 +132,16 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
     simp only [↓reduceIte, List.getElem?_set_self (by rw [hlen]; omega)]
   · simp only [hka, ↓reduceIte, List.getElem?_set_ne (Ne.symm hka)]
 
-/-- What Kani's `glue_oam_write_keeps` proves. -/
-def KaniWriteKeeps : Prop := ∀ p a v, ppu.display.glue.oam.write_keeps p a v = ok true
+/-- What Kani's `glue_oam_write_keeps_timed` and `glue_oam_write_keeps_rest`
+prove: each of the PPUs in HBlank or VBlank, and of the others, VRAM at
+power-on (`any_dmg_but_vram`: with it any too, they went past Kani's
+memory), which is `w0`. -/
+def KaniWriteKeeps : Prop :=
+  ∃ w0, ∀ p a v, ppu.display.glue.oam.write_keeps (vram_frame.sv p w0) a v = ok true
 
-/-- A CPU write to OAM, from HBlank's, VBlank's, the LCD off's or line 0's
-states, keeps them (`glue::oam::write_keeps`). -/
--- @assumes mapping-oam-write
--- @assumes glue-memories-through-hooks
-theorem write_keeps_of (k : KaniWriteKeeps) {p p' : ppu.Ppu} {a : U16} {v : U8}
+/-- `write_keeps_of` of a PPU of which `write_keeps` holds. -/
+theorem write_keeps_of_ok {p p' : ppu.Ppu} {a : U16} {v : U8}
+    (h : ppu.display.glue.oam.write_keeps p a v = ok true)
     (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
     (hw : ppu.oam_bug.Ppu.cpu_write_oam_area p a v false = ok p')
     (hany : ppu.display.glue.hblank.hblank_at p = ok true ∨
@@ -143,7 +151,6 @@ theorem write_keeps_of (k : KaniWriteKeeps) {p p' : ppu.Ppu} {a : U16} {v : U8}
       ppu.display.glue.vblank.vblank_at p' = ppu.display.glue.vblank.vblank_at p ∧
       ppu.display.glue.lcd.off_at p' = ppu.display.glue.lcd.off_at p ∧
       ppu.display.glue.lcd.first_at p' = ppu.display.glue.lcd.first_at p := by
-  have h := k p a v
   unfold ppu.display.glue.oam.write_keeps at h
   have hr : ((a >= 65024#u16) && (a < 65184#u16)) = true := by
     simp only [Bool.and_eq_true, decide_eq_true_eq]
@@ -177,5 +184,31 @@ theorem write_keeps_of (k : KaniWriteKeeps) {p p' : ppu.Ppu} {a : U16} {v : U8}
   obtain ⟨⟨⟨⟨⟨⟨⟨e0, e1⟩, e2⟩, e3⟩, -⟩, -⟩, -⟩, -⟩ := h
   subst e0 e1 e2 e3
   exact ⟨by rw [hb', hhb], by rw [hb1, hvb], by rw [hb2, hob], by rw [hb3, hfb]⟩
+
+/-- A CPU write to OAM, from HBlank's, VBlank's, the LCD off's or line 0's
+states, keeps them (`glue::oam::write_keeps`), of any VRAM: Kani's claim is
+of the PPU with VRAM at power-on, which neither the write nor the states
+read, nor does the write change it (`VramFrame.lean`). -/
+-- @assumes mapping-oam-write
+-- @assumes glue-memories-through-hooks
+theorem write_keeps_of (k : KaniWriteKeeps) {p p' : ppu.Ppu} {a : U16} {v : U8}
+    (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
+    (hw : ppu.oam_bug.Ppu.cpu_write_oam_area p a v false = ok p')
+    (hany : ppu.display.glue.hblank.hblank_at p = ok true ∨
+      ppu.display.glue.vblank.vblank_at p = ok true ∨ ppu.display.glue.lcd.off_at p = ok true ∨
+      ppu.display.glue.lcd.first_at p = ok true) :
+    ppu.display.glue.hblank.hblank_at p' = ppu.display.glue.hblank.hblank_at p ∧
+      ppu.display.glue.vblank.vblank_at p' = ppu.display.glue.vblank.vblank_at p ∧
+      ppu.display.glue.lcd.off_at p' = ppu.display.glue.lcd.off_at p ∧
+      ppu.display.glue.lcd.first_at p' = ppu.display.glue.lcd.first_at p := by
+  obtain ⟨w0, k⟩ := k
+  open vram_frame in
+  have hw' : ppu.oam_bug.Ppu.cpu_write_oam_area (sv p w0) a v false = ok (sv p' w0) := by
+    rw [sv_cpu_write_oam_area, hw, bind_ok]
+  open vram_frame in
+  have := write_keeps_of_ok (k p a v) hlo hhi hw'
+    (by simpa only [sv_hblank_at, sv_vblank_at, sv_off_at, sv_first_at] using hany)
+  open vram_frame in
+  simpa only [sv_hblank_at, sv_vblank_at, sv_off_at, sv_first_at] using this
 
 end ceres_core.oam_write

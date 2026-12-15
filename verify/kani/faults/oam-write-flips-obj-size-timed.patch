@@ -1,0 +1,14 @@
+# An OAM write that gets through, in HBlank or VBlank, flips LCDC's object
+# size: the glue's line (line_of's tall) would not keep.
+# harness: glue_oam_write_keeps_timed
+diff --git a/ceres-core/src/ppu/oam_bug.rs b/ceres-core/src/ppu/oam_bug.rs
+--- a/ceres-core/src/ppu/oam_bug.rs
++++ b/ceres-core/src/ppu/oam_bug.rs
+@@ -450,6 +450,7 @@
+             }
+ 
+             self.oam.bytes_mut()[low] = val;
++            self.lcdc ^= 4;
+ 
+             if self.pace.accessed_oam_row() == 0 {
+                 for i in 0..2 {

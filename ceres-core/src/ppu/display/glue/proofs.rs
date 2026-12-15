@@ -6,15 +6,15 @@
 //! palettes, so each claim holds whatever they hold
 //! (`glue-memories-through-hooks`). The frame buffers are left at power-on:
 //! a `Frames` gives what it holds to the frontend alone
-//! (`vblank-present-frame`). The stubs leave whatever the hooks could
-//! (`glue-stubs-cover-hooks`): VRAM's bytes are any, read by read, and the
-//! object's push writes any object FIFO and any `sel_glitch_data`, so the
-//! loop's dot must hold whatever the push leaves there. The hooks' work
-//! on the core alone (a pixel's mixing, the fill of the line's rest as
-//! `mode3_done` ends it) is left out of the state machine's step: the
-//! hooks get the pace as `&Pace` (`mode3-hooks-keep-pace`), and that work
-//! writes neither the fetcher nor the registers. The interrupts each part takes
-//! are any: the PPU only requests, and so never reads them.
+//! (`vblank-present-frame`). In the state machine's step mode 3's hooks
+//! are stubbed (`hook_stubs!`, the stubs in `super::hooks`, which checks
+//! that each can leave whatever its hook leaves, `glue-stubs-cover-hooks`):
+//! VRAM's bytes are any, read by read, the object's push writes any object
+//! FIFO and any `sel_glitch_data`, and a pixel's mixing any object FIFO and
+//! LCD column, so the loop's dot must hold whatever they leave there; the
+//! object fetch reads OAM as it is. The hooks get the pace as `&Pace`
+//! (`mode3-hooks-keep-pace`). The interrupts each part takes are any: the
+//! PPU only requests, and so never reads them.
 //!
 //! Each part keeps the line drawn and OAM, its byte `k` any (`keeps`), of
 //! any OAM.
@@ -44,9 +44,7 @@ use {
         ppu::{
             Ppu, PpuCore,
             display::{
-                Pace, State,
-                background::Popped,
-                fifo::{Item, PixelOut},
+                State,
                 objects::{OamLatches, relation::CeresSide},
                 pos,
             },
@@ -56,64 +54,21 @@ use {
     },
 };
 
-/// The object's push (`overlay_object_row`), which writes the object FIFO
-/// and the fetcher's `sel_glitch_data` (a byte of VRAM, or 0xFF while the
-/// PPU's VRAM is blocked): any of both.
-fn any_overlay(core: &mut PpuCore, _: &Pace) {
-    core.d.oam_fifo = kani::any();
-    core.d.fetcher.sel_glitch_data = kani::any();
-}
-
-/// The hooks' work on the core alone, which the harnesses of the state
-/// machine's step leave out (`any_byte` aside, the hooks get the pace as
-/// `&Pace`, and these write neither the fetcher nor the registers): a
-/// pixel's mixing, and the fill of the line's rest.
-
-fn no_pixel(_: &mut PpuCore, _: Item, _: Popped) -> Option<PixelOut> {
-    None
-}
-
-fn no_fill(_: &mut PpuCore) {}
-
-/// The fetcher's read, which leaves any fetcher (it writes the fetcher
-/// alone), and an object's, which reads any byte at any address.
-fn any_read(core: &mut PpuCore, _: &Pace) {
-    core.d.fetcher = kani::any();
-}
-
-/// A byte of OAM as the sprite fetch reads it: any, the same at each read of
-/// an address in a dot (`latches_follow` reads it again). A sprite's tile and
-/// its attributes are any two (registers no dot of the PPU writes), told
-/// apart by sprite.
-fn any_oam_byte(core: &PpuCore, addr: u16) -> u8 {
-    let salt = if addr & 1 == 0 { core.obp0 } else { core.obp1 };
-    salt.wrapping_add(addr.to_le_bytes()[0] >> 2)
-}
-
-fn any_address(_: &PpuCore, _: &Pace) -> u16 {
-    let address: u16 = kani::any();
-    // In VRAM, either bank.
-    kani::assume(address < 0x4000);
-    address
-}
-
-/// VRAM's byte, any at each read.
-fn any_byte(_: &mut PpuCore, _: u16) -> u8 {
-    kani::any()
-}
-
-/// A harness of the state machine's step, with the stubs above: each
-/// such harness takes them all, so none is left out of one.
+/// A harness of the state machine's step, with mode 3's hooks stubbed
+/// (`super::hooks`, which checks that each stub can leave what its hook
+/// leaves): each such harness takes them all, so none is left out of one.
 macro_rules! hook_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
-        #[kani::stub(PpuCore::vram_read, any_byte)]
-        #[kani::stub(PpuCore::overlay_object_row, any_overlay)]
-        #[kani::stub(PpuCore::mixed_pixel, no_pixel)]
-        #[kani::stub(PpuCore::fill_desynced_line, no_fill)]
-        #[kani::stub(PpuCore::read_tile, any_read)]
-        #[kani::stub(PpuCore::oam_read_fetch, any_oam_byte)]
-        #[kani::stub(PpuCore::current_object_line_address, any_address)]
+        #[kani::stub(PpuCore::vram_read, crate::ppu::display::glue::hooks::any_byte)]
+        #[kani::stub(PpuCore::overlay_object_row, crate::ppu::display::glue::hooks::any_overlay)]
+        #[kani::stub(PpuCore::mixed_pixel, crate::ppu::display::glue::hooks::no_pixel)]
+        #[kani::stub(PpuCore::fill_desynced_line, crate::ppu::display::glue::hooks::no_fill)]
+        #[kani::stub(PpuCore::read_tile, crate::ppu::display::glue::hooks::any_read)]
+        #[kani::stub(
+            PpuCore::current_object_line_address,
+            crate::ppu::display::glue::hooks::any_address
+        )]
         fn $name() $body
     };
 }
@@ -121,10 +76,21 @@ macro_rules! hook_stubs {
 /// Any DMG-B's PPU in DMG mode at single speed (`in_line`'s, set: CBMC
 /// would otherwise run the other models' arms), with any memories: VRAM,
 /// OAM and the palettes, the CGB's among them.
-fn any_dmg() -> Ppu {
-    let mut ppu = Ppu::new(Model::DmgB);
+pub(super) fn any_dmg() -> Ppu {
+    let mut ppu = any_dmg_but_vram();
     let vram: [u8; Vram::SIZE_CGB as usize] = kani::any();
     ppu.vram.bytes_mut().copy_from_slice(&vram);
+    ppu
+}
+
+/// `any_dmg`'s PPU with VRAM at power-on, for the OAM writes' harnesses:
+/// with VRAM's 16 KiB any too, they went past Kani's memory. Neither the
+/// write (`Ppu::cpu_write_oam_area`) nor the states it keeps read VRAM, nor
+/// does the write change it, which Lean proves (`VramFrame.lean`'s
+/// `sv_cpu_write_oam_area`, `sv_hblank_at` and the rest): `OamWrite.lean`'s
+/// `write_keeps_of` takes the claim to any VRAM.
+pub(super) fn any_dmg_but_vram() -> Ppu {
+    let mut ppu = Ppu::new(Model::DmgB);
     let oam: [u8; 0xA0] = kani::any();
     ppu.oam.bytes_mut().copy_from_slice(&oam);
     *ppu.oam.extra_mut() = kani::any();
@@ -588,18 +554,34 @@ fn glue_scan_ghost_starts() {
 }
 
 /// A CPU write to OAM keeps what the glue takes of the PPU where writes
-/// get through (`oam::write_keeps`), any write, the lock on or off.
+/// get through (`oam::write_keeps`), any write, the lock on or off: in
+/// HBlank and VBlank. With `glue_oam_write_keeps_rest`, of any PPU: one
+/// harness for both went past Kani's memory once the memories were any.
+/// VRAM is at power-on (`any_dmg_but_vram`), and Lean takes it any.
 // @discharges glue-memories-through-hooks
 #[kani::proof]
 #[kani::unwind(12)]
-fn glue_oam_write_keeps() {
-    let ppu = any_dmg();
+fn glue_oam_write_keeps_timed() {
+    let ppu = any_dmg_but_vram();
+    kani::assume(hblank_at(&ppu) | vblank_at(&ppu));
     let addr: u16 = kani::any();
     kani::cover!(
         hblank_at(&ppu) & !ppu.d.cpu.oam_write_blocked & (addr >= 0xFE00) & (addr < 0xFEA0),
         "a write in HBlank"
     );
     kani::cover!(vblank_at(&ppu), "a write in VBlank");
+    assert!(write_keeps(ppu, addr, kani::any()));
+}
+
+/// `glue_oam_write_keeps_timed`'s claim of the PPUs in neither HBlank nor
+/// VBlank: the LCD off, line 0, and the rest, where it holds at once.
+// @discharges glue-memories-through-hooks
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_oam_write_keeps_rest() {
+    let ppu = any_dmg_but_vram();
+    kani::assume(!(hblank_at(&ppu) | vblank_at(&ppu)));
+    let addr: u16 = kani::any();
     kani::cover!(off_at(&ppu), "a write with the LCD off");
     kani::cover!(first_at(&ppu), "a write on line 0");
     assert!(write_keeps(ppu, addr, kani::any()));

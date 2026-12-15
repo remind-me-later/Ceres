@@ -1,0 +1,15 @@
+# The fill of the line's rest writes LCDC: its stub would not.
+# harness: hook_fill_desynced_line
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -438,6 +438,9 @@
+     }
+ 
+     pub(super) fn fill_desynced_line(&mut self) {
++        if self.d.lcd_x == 3 {
++            self.lcdc ^= 2;
++        }
+         while self.d.lcd_x < PX_WIDTH {
+             if self.d.current_line < LINES {
+                 let x = u32::from(self.d.lcd_x);
