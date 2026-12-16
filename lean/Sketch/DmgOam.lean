@@ -1034,14 +1034,11 @@ the rest the line leaves out (`WriteK`). -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes pipeline-first-line
-theorem oam_phases
-    (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
+theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     (hLP : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
-    (kW : KaniWriteKeeps) (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kEdge : ceres_core.rest.KaniFirstEdge) :
+    (kc : LineKani) :
     ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   intro k l c hr ⟨w, i⟩ ⟨w', j⟩ ⟨hw, hij⟩
@@ -1088,7 +1085,8 @@ theorem oam_phases
       exact absurd (by omega) (start_not_E hrs)
     | mode3 =>
       obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
-      obtain ⟨h1, h2⟩ := held_step (x := x) kani kR kE hr hb1 hb2 hodd hon hK1 hp hn hc
+      obtain ⟨h1, h2⟩ := held_step (x := x) kc.mode3Dot kc.runs kc.scanEnded hr hb1 hb2 hodd hon
+          hK1 hp hn hc
       exact ⟨o, l', p, c', h1, h2, ho, hr'⟩
     | hblank =>
       have hr0 := hr
@@ -1096,9 +1094,10 @@ theorem oam_phases
       simp only [idleOf] at hrest he hodd' hlo' hhi'
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
       obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
-      obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inl rfl) hr hb hp hn
-      obtain ⟨f2, hf⟩ := idle_first_free kE kEnd kH he hodd' (Or.inl hlo') hhi' hrest hld
-      exact plain_step kW hL (Or.inr (Or.inr (Or.inl rfl))) hr hij
+      obtain ⟨hld, -⟩ := plain_of_latched kc.scanEnded (Or.inl rfl) hr hb hp hn
+      obtain ⟨f2, hf⟩ := idle_first_free kc.scanEnded kc.restEnd kc.restHBlank he hodd' (Or.inl
+          hlo') hhi' hrest hld
+      exact plain_step kc.writeKeeps hL (Or.inr (Or.inr (Or.inl rfl))) hr hij
         (frame_model (hblank_at_frame hat)) (hblank_unlocked hr.2) hodd hlo hhi
         ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
     | vblank =>
@@ -1109,18 +1108,20 @@ theorem oam_phases
       simp only [idleOf] at hrest he hodd' hhi'
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
       obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
-      obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inl rfl)) hr hb hp hn
-      obtain ⟨f2, hf⟩ := idle_first_free kE kEnd kH he hodd' (hvi.ended_at) hhi' hrest hld
+      obtain ⟨hld, -⟩ := plain_of_latched kc.scanEnded (Or.inr (Or.inl rfl)) hr hb hp hn
+      obtain ⟨f2, hf⟩ := idle_first_free kc.scanEnded kc.restEnd kc.restHBlank he hodd'
+          (hvi.ended_at) hhi' hrest hld
       have hm : c.ppu.core.model = .DmgB := by
         rcases hat with hat | ⟨-, -, hat⟩
         · exact frame_model (vblank_at_frame hat)
         · exact frame_model (hblank_at_frame hat)
-      exact plain_step kW hL (Or.inr (Or.inr (Or.inr rfl))) hr hij hm
+      exact plain_step kc.writeKeeps hL (Or.inr (Or.inr (Or.inr rfl))) hr hij hm
         (vblank_unlocked hr.2 (by omega)) hodd hlo hhi ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
     | off =>
       have hr0 := hr
       obtain ⟨hon', -, hat, -⟩ := hr0
-      exact plain_step kW hL (Or.inl rfl) hr hij (off_model hat) (off_unlocked hat) hodd hlo hhi
+      exact plain_step kc.writeKeeps hL (Or.inl rfl) hr hij (off_model hat) (off_unlocked hat) hodd
+          hlo hhi
         ⟨true, by simp [netFrees, hon']⟩ hn hK2
     | first =>
       have hr0 := hr
@@ -1138,8 +1139,9 @@ theorem oam_phases
         · exact absurd e hf3
       have hd77 := first_dot_le hd hs
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
-      obtain ⟨-, f2, -, hf⟩ := first_first_free kEdge (i := i.2) hfn (by omega)
-      exact plain_step kW hL (Or.inr (Or.inl rfl)) hr hij (frame_model (first_at_frame hat))
+      obtain ⟨-, f2, -, hf⟩ := first_first_free kc.firstEdge (i := i.2) hfn (by omega)
+      exact plain_step kc.writeKeeps hL (Or.inr (Or.inl rfl)) hr hij (frame_model (first_at_frame
+          hat))
         (first_unlocked hfn hfc hf1 hf2 hf3) hodd hlo hhi ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
 
 section
@@ -1182,22 +1184,7 @@ E (`hDots`, `mapping-oam-write`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
-theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
+theorem dmg_agrees_oam (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDIW (dotsN a) (dotsC b))
@@ -1225,14 +1212,9 @@ theorem dmg_agrees_oam (kStep : ceres_core.scan.KaniScanStep)
           (busK locksN locksC netWDot cerWDot dotsN dotsC memN memC ended perN perC
             busN busC joyN joyC KW KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
-    (oam_phases
-      (lcd_phases_latched kFD kF kRest kX kS kE kEdge
-        (lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL
-          kRD kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide
-          hFirstStart))
-      (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB
-        kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
-      kW kani kR kE kEnd kH kEdge)
+    (oam_phases (lcd_phases_latched kc
+        (lcd_phases_first kc hStart
+          hFirstStart)) (lcd_phases kc hStart hFirstStart) kc)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

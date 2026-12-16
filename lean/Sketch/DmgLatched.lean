@@ -971,22 +971,20 @@ related, so does it. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes store-saves-x
-theorem latched_scan (kF : ceres_core.scan.KaniFirstDot) (kFl : ceres_core.rest.KaniScanFlags)
-    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kS : ceres_core.rest.KaniStoreEdge)
-    {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull} {k' : Phase}
-    (hr0 : RL .scan n c) (hk : ¬ ScanTailCpu n i)
-    (hn : lineDot n i = ok (o, n')) (hr : RL k' n' c') :
+theorem latched_scan (kc : LineKani) {n n' : NetLine} {i : LineIn} {o : Bool} {c c' : CerFull}
+    {k' : Phase} (hr0 : RL .scan n c) (hk : ¬ ScanTailCpu n i) (hn : lineDot n i = ok (o, n'))
+    (hr : RL k' n' c') :
     ∃ n'', lineDotDL n i false = ok (o, n'') ∧ LatchesIdx n' n'' ∧ RL k' n'' c' := by
   obtain ⟨hlo, hhi, hodd⟩ := rl_scan_h hr0
   by_cases h7 : n.h.val = -7
-  · exact latched_first kF kFl h7 hr0 hn hr
+  · exact latched_first kc.firstDot kc.scanFlags h7 hr0 hn hr
   by_cases h151 : n.h.val ≤ 151
-  · exact latched_mid kFl (by omega) h151 hr0 hn hr
+  · exact latched_mid kc.scanFlags (by omega) h151 hr0 hn hr
   have h153 : 153 ≤ n.h.val := by omega
   simp only [ScanTailCpu, not_and, not_or] at hk
   obtain ⟨hf1, hf2⟩ := hk h153 hhi
-  obtain ⟨n'', h1, h2, h3, -⟩ := latched_tail kFl kRest kX kS h153 hhi hr0 hf1 hf2 hn hr
+  obtain ⟨n'', h1, h2, h3, -⟩ := latched_tail kc.scanFlags kc.restScan kc.scanKeepsXs kc.storeEdge
+      h153 hhi hr0 hf1 hf2 hn hr
   exact ⟨n'', h1, h2, h3⟩
 
 /-! ### The line with the LCD's switch, OAM's latches settled -/
@@ -1032,10 +1030,7 @@ off): `lcd_phases_first`'s, but for the CPU on OAM at the scan's last dots. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes store-saves-x
-theorem lcd_phases_latched_first (kF : ceres_core.scan.KaniFirstDot)
-    (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEdge : ceres_core.rest.KaniFirstEdge)
+theorem lcd_phases_latched_first (kc : LineKani)
     (hL : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
         (k' = .first → k = .off ∨ k = .first) ∧ (k = .off → k' = .off ∨ k' = .first))) :
@@ -1068,35 +1063,32 @@ theorem lcd_phases_latched_first (kF : ceres_core.scan.KaniFirstDot)
     obtain ⟨-, hfn, hfc⟩ := hr
     obtain ⟨-, -, ⟨d, -, hdv, hd83⟩, -, -⟩ := hfc
     have hks : k' ≠ .scan := hfs rfl
-    obtain ⟨l'', h1, hLI⟩ := latched_first_line kEdge hfn (by omega) hl
+    obtain ⟨l'', h1, hLI⟩ := latched_first_line kc.firstEdge hfn (by omega) hl
     exact Or.inr (hlift l'' h1 (rlcd_latchesIdx hks hLI hk'))
   | scan =>
     have hrl := hr.2
     by_cases hT : ScanTailCpu n.blocks i.2
     · exact Or.inl (Or.inr ⟨hi1, hon, hT⟩)
     have hkf : k' ≠ .first := fun h => by simpa using hff h
-    obtain ⟨l'', h1, -, h2⟩ := latched_scan kF kFl kRest kX kS hrl hT hl (rl_of_rlcd hkf hk')
+    obtain ⟨l'', h1, -, h2⟩ := latched_scan kc hrl hT hl (rl_of_rlcd hkf hk')
     exact Or.inr (hlift l'' h1 (rlcd_of h2))
   | _ =>
     have hrl := hr.2
     have hkf : k' ≠ .first := fun h => by simpa using hff h
     obtain ⟨he, hlo, hhi⟩ := rl_ended (by simp) hrl
-    obtain ⟨l'', h1, -, h2⟩ := latched_transfer kE he hlo hhi hl (rl_of_rlcd hkf hk')
+    obtain ⟨l'', h1, -, h2⟩ := latched_transfer kc.scanEnded he hlo hhi hl (rl_of_rlcd hkf hk')
     exact Or.inr (hlift l'' h1 (rlcd_of h2))
 
 
 /-- The same, forgetting which phases go on to which. -/
-theorem lcd_phases_latched (kF : ceres_core.scan.KaniFirstDot)
-    (kFl : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEdge : ceres_core.rest.KaniFirstEdge)
+theorem lcd_phases_latched (kc : LineKani)
     (hL : ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
         (k' = .first → k = .off ∨ k = .first) ∧ (k = .off → k' = .off ∨ k' = .first))) :
     ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   intro k n c hr i j hij
-  rcases lcd_phases_latched_first kF kFl kRest kX kS kE kEdge hL k n c hr i j hij with
+  rcases lcd_phases_latched_first kc hL k n c hr i j hij with
     h | ⟨o, n', p, c', hn, hc, ho, k', hk, -, -, -⟩
   · exact Or.inl h
   · exact Or.inr ⟨o, n', p, c', hn, hc, ho, k', hk⟩

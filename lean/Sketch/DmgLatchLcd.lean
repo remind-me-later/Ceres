@@ -507,30 +507,15 @@ turned off at. -/
 -- @assumes pipeline-rests
 -- @assumes pipeline-first-line
 -- @assumes store-saves-x
-theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kSt : ceres_core.rest.KaniStoreEdge)
-    (kFD : ceres_core.scan.KaniFirstDot) (kHB : KaniHBlank) (kSG : KaniScanGlue)
-    (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap)
-    (kS : KaniStartHoldsIds) (kStart : KaniMode3Start) (kL3S : KaniMode3LatchesStart)
-    (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : KaniRuns)
-    (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue) (kD : KaniDrawn) (kLen : KaniLength)
-    (kR : KaniDrawnRests) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank) (kFL : KaniFirstLength)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kFirst : KaniFirst)
-    (kOn : KaniLcdOn) (kOff : KaniLcdOff)
-    (kExcl : KaniFirstExcl)
-    {k k' : Phase} {n n' : NetLcdLine} {c c' : CerFull} {i : LcdIn} {j : CerLcdIn} {o : Bool}
-    (hr : RLcd k n c) (hl : LatchLcd k n c) (hix : IndexOk n.blocks) (hij : RDILcd i j)
-    (hk : ¬ KLcdP n c i j)
+theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
+    (kL3S : KaniMode3LatchesStart) (kL3 : KaniMode3Latches) {k k' : Phase} {n n' : NetLcdLine}
+    {c c' : CerFull} {i : LcdIn} {j : CerLcdIn} {o : Bool} (hr : RLcd k n c) (hl : LatchLcd k n c)
+    (hix : IndexOk n.blocks) (hij : RDILcd i j) (hk : ¬ KLcdP n c i j)
     (hs : k = .scan → i.1 = false → n.blocks.h.val = -7)
     (hq : i.1 = true → n.on = true → QuietIn k c i.2)
     (hT : k = .scan → i.1 = true → n.on = true → ¬ ScanTailCpu n.blocks i.2)
-    (hd : netLcdDot n i = ok (o, n')) (hcf : cerLcdDot c j = ok (o, c'))
-    (hr' : RLcd k' n' c')
-    (hoff : k = .off → k' = .off ∨ k' = .first)
-    (hfirst : k' = .first → k = .off ∨ k = .first) :
+    (hd : netLcdDot n i = ok (o, n')) (hcf : cerLcdDot c j = ok (o, c')) (hr' : RLcd k' n' c')
+    (hoff : k = .off → k' = .off ∨ k' = .first) (hfirst : k' = .first → k = .off ∨ k = .first) :
     LatchLcd k' n' c' ∧ IndexOk n'.blocks := by
   obtain ⟨hb, hrdi⟩ := hij
   have same : ∀ (m : NetLine) (c2 : CerFull), LatchedH n.blocks c →
@@ -556,7 +541,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
         simp only [off_at_lcd hat, Bool.false_eq_true, ↓reduceIte] at hcf
         split at hcf
         · have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
-          obtain ⟨p1, i1, p2, i2, hw, hdot, -, -, -, hlat, -⟩ := lcd_on_dot kOn hfrom
+          obtain ⟨p1, i1, p2, i2, hw, hdot, -, -, -, hlat, -⟩ := lcd_on_dot kc.lcdOn hfrom
           rw [hw, bind_ok] at hcf
           change (do let (p', _) ← ppuDot p1 i1; ok (false, { c with ppu := p', mh := firstH })) = ok (_, c') at hcf
           rw [hdot, bind_ok] at hcf
@@ -578,7 +563,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
       have off : ppu.display.glue.lcd.lcd_off_from c.ppu = ok true → lcdOn c.ppu →
           ppu.display.glue.latches_of c'.ppu = ppu.display.glue.latches_of c.ppu := by
         intro hfrom hlcd
-        obtain ⟨p', i', hw, -, -, hlat, -⟩ := lcd_off_write kOff hfrom
+        obtain ⟨p', i', hw, -, -, hlat, -⟩ := lcd_off_write kc.lcdOff hfrom
         unfold cerLcdDot at hcf
         simp only [hlcd, hj, Bool.false_eq_true, ↓reduceIte, hw, bind_ok] at hcf
         obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)
@@ -634,7 +619,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
       obtain ⟨hmh, hfa, ⟨d, hdo, hdv, hd83⟩, hline, hxs⟩ := hfc
       have h165 : n.blocks.h.val ≤ 165 := by omega
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
-      obtain ⟨p', i', hdot, hfa', hdo', -, hlat, -⟩ := first_dot_step kFirst hff
+      obtain ⟨p', i', hdot, hfa', hdo', -, hlat, -⟩ := first_dot_step kc.first hff
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hcer : cerLcdDot c j =
           ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh⟩) := by
@@ -647,7 +632,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
       let Q := fun (e o : ceres_netlist.oam.NetOamLatches) =>
         (e.first = y ∧ e.second = y) ∧ o.first = x ∧ o.second = x
       have res : Q l.side.latches l.odd := by
-        refine net_first_dot (P0 := P) (P1 := P) (P2 := Q) kEdge hfn h165 hdl ?_ ?_
+        refine net_first_dot (P0 := P) (P1 := P) (P2 := Q) kc.firstEdge hfn h165 hdl ?_ ?_
           ⟨he.1, ho.1⟩
         · intro net odd eb ob rd p ix h r hline' hsc hf _ hP
           obtain ⟨pc, a, b, -⟩ := line_latches_rest hline' hsc hf (Or.inl hq'.1) (Or.inl rfl)
@@ -678,8 +663,8 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
           (loopOr_count hl0).trans hcount
         refine ⟨⟨y, x, hlt', res.1, res.2⟩, ?_⟩
         -- the netlist's store, line 0's
-        obtain ⟨m, hm, hfm, -⟩ := first_dot_line kEdge (i := i.2) hfn h165
-        obtain ⟨m', hm', hidx⟩ := latched_first_line kEdge hfn h165 hm
+        obtain ⟨m, hm, hfm, -⟩ := first_dot_line kc.firstEdge (i := i.2) hfn h165
+        obtain ⟨m', hm', hidx⟩ := latched_first_line kc.firstEdge hfn h165 hm
         obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hm'.symm.trans hdl))
         obtain ⟨-, -, -, ⟨hp, -, hside, hpipe⟩, -⟩ := hfm
         have epipe : m'.pipe = m.pipe := by rw [hidx]
@@ -721,7 +706,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
         rcases hfirst h with h | h
         exacts [hk0 h, hkf h]
       have hlcd := rl_lcd_on hrl
-      have hnf := rl_not_first kExcl hrl
+      have hnf := rl_not_first kc.firstExcl hrl
       have hcer : cerLcdDot c j = cerFullDot c j.2 := by simp [cerLcdDot, hlcd, hj, hnf]
       rw [hcer] at hcf
       have hrl' : RL k' l c' := rl_of_rlcd hk'f (by
@@ -730,8 +715,7 @@ theorem latch_lcd (kStep : ceres_core.scan.KaniScanStep)
       have hlk : LatchOk k n.blocks c := by
         cases k <;> first | exact hl | exact absurd rfl hk0 | exact absurd rfl hkf
       have hkd : ¬ KDot n.blocks c i.2 j.2 := fun h => hk (Or.inl ⟨hi, hnon, h⟩)
-      have res := (latch_step kStep kLead kTail kRest kF kX kSt kFD kHB kSG kMR kST hStart kS
-        kStart kL3S kani kL3 kRuns kE kG kD kLen kR kEnd kFL kH kV hrl hlk hix hrdi hkd hq' (fun h => hT h hi hnon)
+      have res := (latch_step kc hStart kS kL3S kL3 hrl hlk hix hrdi hkd hq' (fun h => hT h hi hnon)
         hdl hcf hrl').1
       cases k' <;> first | exact res | exact absurd rfl hk'0 | exact absurd rfl hk'f
 

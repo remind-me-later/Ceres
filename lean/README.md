@@ -515,6 +515,18 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   as it is, the store's mapping onto mode 3's loop at its start
   (`StartMap`, `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees`
   on those two lines, `hPhase` discharged.
+- `Sketch/DmgClaims.lean`: the line's Kani claims together (`LineKani`),
+  one field a claim; the blocks' extend them (`BlocksKani`, in
+  `DmgDmaWired.lean`) and so do the CPU's and the bus side's (`KaniClaims`, in
+  `DmgCpu.lean`), so the top theorem takes its 51 claims as `kc : KaniClaims`.
+  A theorem from here up that takes five or more of the line's claims takes
+  `LineKani` (`kc`) and names each claim it uses (`kc.mode3Start`); one taking
+  fewer takes them one by one. The claims outside the bundles stay apart: the
+  latch layer's (`KaniMode3Latches` and the like), which the top theorem does
+  not take, and the scan's beside a DMA, one by one below `KaniDmaScan`. So
+  do the measured mappings and the typed assumptions (`StartMap`,
+  `FirstStartMap`, `hKeepsVram`), each a hypothesis of its own, so a
+  theorem's open assumptions show in its statement.
 - `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
   dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
   holds whether its LCD is on (`NetLcdLine`), its plain dot (`netLcdDotP`)
@@ -902,6 +914,11 @@ Aeneas itself, rerun `translate.sh`, and update the versions here and in
 
 What has worked on Aeneas's Lean, and what has not:
 
+- Take the Kani claims as a bundle (`LineKani`, `BlocksKani`, `KaniClaims`
+  in `Sketch`) where a theorem takes many, and name each by its field
+  (`kc.runs`): positional names drifted (`kR` was `KaniRuns`,
+  `KaniDrawnRests` or `KaniRestScan`, by the theorem), and threading them by
+  hand cost a change to every caller for each claim added.
 - A Kani claim is a `Result Bool` function; take its do-block apart with
   `unbind h [defs]` (`Unbind.lean`): one `simp only` turns each bind into
   `∃ x, g = ok x ∧ …` and the final `ok (... && ...)` into its parts,

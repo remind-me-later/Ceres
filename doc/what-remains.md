@@ -39,7 +39,7 @@ What it rests on:
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
 | `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
-| `KeepsVram` (`kV'`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
+| `KeepsVram` (`hKeepsVram`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
 Step 4 of `memory-block.md` is done: the memory block is gone. The bus

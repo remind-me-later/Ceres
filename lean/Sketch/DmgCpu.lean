@@ -552,6 +552,19 @@ variable {An Ac AON AOC : Type}
 variable {apuN : An → CpuOut → Result (AON × An)} {apuC : Ac → CpuOut → Result (AOC × Ac)}
 variable {RAO : AON → AOC → Prop} {KApu : An → Ac → CpuOut → CpuOut → Prop} {RA : An → Ac → Prop}
 
+/-- All the Kani claims the whole DMG takes: the blocks' (`BlocksKani`), the
+bus side's, the SM83's (an instruction, the reads ahead, an entry, HALT and
+its wake, the bus locks). -/
+structure KaniClaims : Prop extends BlocksKani where
+  busSide : bus_side.KaniBusSide
+  instruction : KaniInstruction
+  ahead : KaniAhead
+  entry : KaniEntry
+  halted : KaniHalted
+  wake : KaniWake
+  lockBegins : KaniLockBegins
+  locked : KaniLocked
+
 /-- The whole DMG with its CPU: `dmg_agrees_blocks` with the SM83's step as the
 driver (`cpu_driver`), its known differences `KCpu` on the zeros' M-cycle and on
 the real one. -/
@@ -562,26 +575,8 @@ the real one. -/
 -- @assumes sm83-instruction-agrees
 -- @assumes sm83-stages-agree
 -- @assumes sm83-reads-ahead-free
-theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
-    (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
-    (kse : serial_block.KaniSerial) (kjo : joy_block.KaniJoypad)
-    (perAccN : CpuOut → periph.PInN) (perAccC : CpuOut → periph.PInC)
+theorem dmg_agrees_cpu (kc : KaniClaims) (hStart : StartMap) (hFirstStart : FirstStartMap)
+    (hKeepsVram : KeepsVram) (perAccN : CpuOut → periph.PInN) (perAccC : CpuOut → periph.PInC)
     (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
@@ -592,11 +587,9 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
         32768 ≤ ad.val ∧ ad.val < 40960 ∧ writeN a = none))
     (hByte : ∀ o p m q, DmaOut o p → vramSrc o.2.1 = none → RMO m q →
       byteN (o, m) = byteC (p, q))
-    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
-    (hApu : Steps apuN apuC RAcc RAO KApu RA)
-    (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
-    (kLo : KaniLockBegins) (kLq : KaniLocked)
-    (readN : CpuOut → BusOutN Lk MON Unit AON → U8) (readC : CpuOut → BusOutC Lk MOC Unit AOC → U8)
+    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j) (hApu : Steps apuN apuC RAcc RAO KApu RA)
+    (readN : CpuOut → BusOutN Lk MON Unit AON → U8)
+    (readC : CpuOut → BusOutC Lk MOC Unit AOC → U8)
     (hRead : ∀ a o p, BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True)
       (fun _ _ => True) RAO o p → readN a o = readC a p)
     (hRefl : ∀ a, RAcc a a) (hOamRd : ∀ i j, RAcc i j → lineReadOf i = lineReadOf j) :
@@ -629,15 +622,13 @@ theorem dmg_agrees_cpu (kStep : ceres_core.scan.KaniScanStep)
             KSVD (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) (fun dn dc _ => KCpu dn dc zeroIn zeroIn)
           (KCpuIn readN readC)) n c := by
-  obtain ⟨hO, hN⟩ := cpu_driver k kA kEn kHa kWa kLo kLq (X := X) (RMO := RMO) (RAO := RAO)
+  obtain ⟨hO, hN⟩ := cpu_driver kc.instruction kc.ahead kc.entry kc.halted kc.wake kc.lockBegins
+    kc.locked (X := X) (RMO := RMO) (RAO := RAO)
     hRead
-  exact dmg_agrees_blocks (outN := cpuOutN) (outC := cpuOutC) (RC := RCpu)
-    (nextN := cpuNextN readN) (nextC := cpuNextC readC)
-    (KD := fun dn dc _ => KCpu dn dc zeroIn zeroIn)
-    (KN := KCpuIn readN readC)
-    kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
-    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS kV'
-    kl kt ki ks kd kse kjo perAccN perAccC hPart hLocks hMem hLine hByte
+  exact dmg_agrees_blocks (outN := cpuOutN) (outC := cpuOutC) (RC := RCpu) (nextN := cpuNextN
+      readN) (nextC := cpuNextC readC) (KD := fun dn dc _ => KCpu dn dc zeroIn zeroIn) (KN :=
+      KCpuIn readN readC) kc.toBlocksKani hStart hFirstStart hKeepsVram perAccN perAccC hPart hLocks hMem
+      hLine hByte
     (fun i j h => ⟨hOamRd i j h, fun _ hr h => lineReadOf_bound hr h⟩) hAhead hApu
     (fun dn dc x hr => (hO dn dc x hr).imp id (fun (h : cpuOutN dn x = cpuOutC dc x) => h ▸ hRefl _))
     hN
@@ -775,33 +766,10 @@ A write to a PPU register that no block takes is a known difference
 -- @assumes sm83-instruction-agrees
 -- @assumes sm83-stages-agree
 -- @assumes sm83-reads-ahead-free
-theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
-    (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
-    (kse : serial_block.KaniSerial) (kjo : joy_block.KaniJoypad)
-    (kb : bus_side.KaniBusSide)
-    {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
-    (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
-    (hApu : Steps apuN apuC RAccEq RAO KApu RA)
-    (k : KaniInstruction) (kA : KaniAhead) (kEn : KaniEntry) (kHa : KaniHalted) (kWa : KaniWake)
-    (kLo : KaniLockBegins) (kLq : KaniLocked)
-    (regs : Lk → U16 → U8)
-    (apuReadN : AON → U8) (apuReadC : AOC → U8)
+theorem dmg_agrees_cpu_map (kc : KaniClaims) (hStart : StartMap) (hFirstStart : FirstStartMap)
+    (hKeepsVram : KeepsVram) {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
+    (hLocks : ∀ n c, RSV n c → locksN n = locksC c) (hApu : Steps apuN apuC RAccEq RAO KApu RA)
+    (regs : Lk → U16 → U8) (apuReadN : AON → U8) (apuReadC : AOC → U8)
     (hApuRead : ∀ o p, RAO o p → apuReadN o = apuReadC p) :
     ∀ n c, RCpu n.1 c.1 →
       (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
@@ -841,19 +809,13 @@ theorem dmg_agrees_cpu_map (kStep : ceres_core.scan.KaniScanStep)
   intro n c hc hb
   refine agree_mono (fun _ _ _ _ h => Or.inr h) ?_
   revert n c
-  exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf)
-    (RMO := fun o p => o = p) (KMem := busMemK) (RMem := bus_side.SideRelated)
-    (writeN := fun a => oamWriteOf a.1) (writeC := fun a => oamWriteOf a.1)
-    (vwriteN := fun a => vramWriteOf a.1) (vwriteC := fun a => vramWriteOf a.1)
-    kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST
-    kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW kFD kRL kDS kV'
-    kl kt ki ks kd kse kjo
-    decodeN decodeC (fun i j h => (decode_alike i j h).1) hLocks (bus_mem_steps kb board image)
-    (fun a b h => by
+  exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf) (RMO := fun o p =>
+      o = p) (KMem := busMemK) (RMem := bus_side.SideRelated) (writeN := fun a => oamWriteOf a.1)
+      (writeC := fun a => oamWriteOf a.1) (vwriteN := fun a => vramWriteOf a.1) (vwriteC := fun a
+      => vramWriteOf a.1) kc hStart hFirstStart hKeepsVram decodeN decodeC (fun i j h => (decode_alike i j
+      h).1) hLocks (bus_mem_steps kc.busSide board image) (fun a b h => by
       have he : a.1 = b.1 := h.1
-      exact ⟨by rw [he], (writesOf_bound a.1).1, by rw [he], (writesOf_bound a.1).2⟩)
-    (fun _ _ _ _ _ _ h => by simp only [boardByte, h])
-    (fun _ _ h => by rw [h]) hApu k kA kEn kHa kWa kLo kLq (readOfN regs apuReadN)
+      exact ⟨by rw [he], (writesOf_bound a.1).1, by rw [he], (writesOf_bound a.1).2⟩) (fun _ _ _ _ _ _ h => by simp only [boardByte, h]) (fun _ _ h => by rw [h]) hApu (readOfN regs apuReadN)
     (readOfC regs apuReadC) (read_alike regs hApuRead)
     (fun _ => rfl) (fun _ _ h => by rw [h])
 

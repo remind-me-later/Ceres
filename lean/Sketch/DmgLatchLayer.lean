@@ -143,16 +143,12 @@ invariant, or, ending mode 3, leaves both sides' latches alike. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes mode3-hooks-keep-pace
 -- @assumes scan-outputs
-theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : KaniRuns)
-    (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue) (kD : KaniDrawn) (kLen : KaniLength)
-    (kR : KaniDrawnRests)
-    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool} {os sf t}
-    (hr : RL .mode3 n c) (hl : Latched3 n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
-    (hd : lineDotDL n i false = ok (o, n'))
-    (hf : netFed (fedOf n) (fedIn n i) = ok (os, sf))
-    (hc : cerStep c.loop (inC c j) = ok (p, t))
-    (hcf : cerFullDot c j = ok (p, c')) (haft : afterM c p t c')
-    (hq : Quiet c i) : if p then LatchedH n' c' else Latched3 n' c' := by
+theorem latch_mode3 (kc : LineKani) (kL3 : KaniMode3Latches) {n n' : NetLine} {c c' : CerFull}
+    {i : LineIn} {j : U8} {o p : Bool} {os sf t} (hr : RL .mode3 n c) (hl : Latched3 n c)
+    (hij : RDI i j) (hk : ¬ KDot n c i j) (hd : lineDotDL n i false = ok (o, n'))
+    (hf : netFed (fedOf n) (fedIn n i) = ok (os, sf)) (hc : cerStep c.loop (inC c j) = ok (p, t))
+    (hcf : cerFullDot c j = ok (p, c')) (haft : afterM c p t c') (hq : Quiet c i) :
+    if p then LatchedH n' c' else Latched3 n' c' := by
   have hr' := hr
   obtain ⟨hrel, -, hm⟩ := hr'
   have hm3 := m3_of hm
@@ -161,7 +157,7 @@ theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : Kani
   unfold M3F at hf3
   obtain ⟨-, -, -, -, -, -, -, -, hse, hlo, hhi, -⟩ := hf3
   obtain ⟨hcpu1, hcpu2, hdma⟩ := hq
-  have hscan := notScanning_ended kE hse (Or.inl hlo) (by omega)
+  have hscan := notScanning_ended kc.scanEnded hse (Or.inl hlo) (by omega)
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
   have hfk : ¬ FedK (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (Or.inr (Or.inl h))
@@ -182,7 +178,8 @@ theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : Kani
   rw [cerMode3.hGet] at hlp hinv
   cases d with
   | false =>
-    exact latched3_step kani kL3 kRuns kE kG kLen hr hl hij hscan hhi hd hf hc hfk hc1 hck
+    exact latched3_step kc.mode3Dot kL3 kc.runs kc.scanEnded kc.glue kc.length hr hl hij hscan hhi
+        hd hf hc hfk hc1 hck
       hcpu1 hcpu2 hdma hns (hinv rfl) ⟨rfl, hlp⟩
   | true =>
     have hf' := hf
@@ -190,7 +187,7 @@ theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : Kani
     obtain ⟨⟨e, s'⟩, hfe, -⟩ := bind_eq_ok hf'
     have hij' : i.2.2 = j := hij
     obtain ⟨g, hg⟩ := hrel
-    obtain ⟨l2, n2, kk⟩ := kani c.loop n.pipe g j (inC c j).2 e.1 e.2 hg
+    obtain ⟨l2, n2, kk⟩ := kc.mode3Dot c.loop n.pipe g j (inC c j).2 e.1 e.2 hg
     obtain ⟨b, hgd⟩ := guard_ok kk
     have hgt : guard c.loop n.pipe j e.1 e.2 = ok true := by
       cases b
@@ -199,7 +196,8 @@ theorem latch_mode3 (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : Kani
           simp only [fedOf, fedIn, hij']
           exact hgd⟩ hfk
       · exact hgd
-    exact latched3_end kani kL3 kE kD kLen kR hl hscan hlo hhi hd
+    exact latched3_end kc.mode3Dot kL3 kc.scanEnded kc.drawn kc.length kc.drawnRests hl hscan hlo
+        hhi hd
       (by simpa only [fedOf, fedIn, hij'] using hfe) hgt hc hc1 hcpu1 hcpu2 hcinv rfl
 
 /-! ### The scan
@@ -271,23 +269,20 @@ the latches are alike, whatever they held before. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes store-saves-x
-theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kSt : ceres_core.rest.KaniStoreEdge)
-    (kFD : ceres_core.scan.KaniFirstDot) (kH : KaniHBlank) (kSG : KaniScanGlue)
-    (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap)
-    (kS : KaniStartHoldsIds) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
-    (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j) (hT : ¬ ScanTailCpu n i) :
+theorem latch_scan (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds) {n : NetLine}
+    {c : CerFull} {i : LineIn} {j : U8} (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
+    (hT : ¬ ScanTailCpu n i) :
     ∃ o n' c' k', lineDotDL n i false = ok (o, n') ∧ cerFullDot c j = ok (o, c') ∧
       RL k' n' c' ∧ (k' = .start → StartLatched n' c') ∧ (k' = .scan ∨ k' = .start) := by
-  rcases ceres_core.sketch.dmg.scan_phase kStep kLead kTail kRest kF kX kSt
-      (scanLatched kH kSG kMR kST hStart kS kTail) n c ⟨hr, nofun, Or.inl rfl⟩ i j hij with
+  rcases ceres_core.sketch.dmg.scan_phase kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan
+      kc.scanFlags kc.scanKeepsXs kc.storeEdge
+      (scanLatched kc.hblank kc.scanGlue kc.modelReads kc.glueScanTail hStart kS kc.scanTail) n c
+          ⟨hr, nofun, Or.inl rfl⟩ i j hij with
     h | ⟨o, n1, p, c', hn, hcc, hop, k', hk1, hk2, hk3⟩
   · exact absurd h hk
   subst hop
   obtain ⟨hlo, hhi, -⟩ := rl_scan_h hr
-  obtain ⟨n'', hd, hLI, hr'⟩ := latched_scan kFD kF kRest kX kSt hr hT hn hk1
+  obtain ⟨n'', hd, hLI, hr'⟩ := latched_scan kc hr hT hn hk1
   refine ⟨o, n'', c', k', hd, hcc, hr', fun hs => ?_, hk3⟩
   subst hs
   have h163 : 163 ≤ n1.h.val := by
@@ -300,7 +295,8 @@ theorem latch_scan (kStep : ceres_core.scan.KaniScanStep)
     rw [endLine_of_ne (by omega)]
     exact hm
   have h161 : n.h.val = 161 := by omega
-  obtain ⟨m, hdm, -, -, e1, e2, e3⟩ := latched_tail kF kRest kX kSt (by omega) hhi hr
+  obtain ⟨m, hdm, -, -, e1, e2, e3⟩ := latched_tail kc.scanFlags kc.restScan kc.scanKeepsXs
+    kc.storeEdge (by omega) hhi hr
     (fun e => hT ⟨by omega, by omega, Or.inl e⟩) (fun e => hT ⟨by omega, by omega, Or.inr e⟩)
     hn hk1
   obtain rfl : m = n'' := (Prod.mk.inj (Result.ok_injective (hdm.symm.trans hd))).2
@@ -662,17 +658,15 @@ theorem rest_facts (kHB : KaniHBlank) (kV : KaniVBlank) {k : Phase}
 -- @assumes vblank-present-frame
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem latch_rest (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kV : KaniVBlank)
-    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
-    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool}
-    (hr : RL k n c) (hl : LatchedH n c)
-    (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c'))
-    (hq : NoRead c i) : LatchedH n' c' ∧ n'.pipe.mode3 = false := by
+theorem latch_rest (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank) {n n' : NetLine}
+    {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool} (hr : RL k n c) (hl : LatchedH n c)
+    (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c')) (hq : NoRead c i) :
+    LatchedH n' c' ∧ n'.pipe.mode3 = false := by
   obtain ⟨y, x, hold, hlt, he, ho⟩ := hl
   obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
-  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kHB kV hk hr hcf
-  obtain ⟨⟨a, b⟩, m⟩ := net_rest_latches kE kEnd kH hse hodd hlo hhi hp hq.1 hq.2.1 hd he ho
+  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kc.hblank kc.vblank hk hr hcf
+  obtain ⟨⟨a, b⟩, m⟩ := net_rest_latches kc.scanEnded kc.restEnd kc.restHBlank hse hodd hlo hhi hp
+      hq.1 hq.2.1 hd he ho
   refine ⟨⟨y, x, hold, ?_, a, b⟩, m⟩
   unfold ppu.display.glue.latches_of at hlt ⊢
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hlt ⊢
@@ -685,13 +679,10 @@ ceres's latches holding the word read: both sides' alike. -/
 -- @assumes vblank-present-frame
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem latch_rest_read (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kV : KaniVBlank)
-    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
+theorem latch_rest_read (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank)
     {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool} {y x : U8}
-    (hr : RL k n c) (hcopy : OamCopy c.ppu n)
-    (hlo : 65024 ≤ i.2.1.2.addr.val) (hhi : i.2.1.2.addr.val < 65184)
-    (hrd : i.1.2.rd = true) (hclk : i.1.2.clk_t4 = false)
+    (hr : RL k n c) (hcopy : OamCopy c.ppu n) (hlo : 65024 ≤ i.2.1.2.addr.val)
+    (hhi : i.2.1.2.addr.val < 65184) (hrd : i.1.2.rd = true) (hclk : i.1.2.clk_t4 = false)
     (hlt : ppu.display.glue.latches_of c.ppu = ok (y, x))
     (hy : ppu.display.glue.oam_byte c.ppu
       ⟨BitVec.ofNat 8 (2 * ((i.2.1.2.addr.val - 65024) / 2))⟩ = ok y)
@@ -700,10 +691,11 @@ theorem latch_rest_read (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
     (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c')) :
     LatchedH n' c' ∧ n'.pipe.mode3 = false := by
   obtain ⟨hse, hlo', hhi'⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
-  obtain ⟨hodd, hp, p', ints', -, hc', ey, ex⟩ := rest_facts kHB kV hk hr hcf
+  obtain ⟨hodd, hp, p', ints', -, hc', ey, ex⟩ := rest_facts kc.hblank kc.vblank hk hr hcf
   let P := fun e o (_ : Bool) =>
     ceres_core.mode3.Holds e y true ∧ ceres_core.mode3.Holds o x true
-  have net := net_rest_dot (P0 := fun _ _ _ => True) (P1 := fun _ _ _ => True) (P2 := P) kE kEnd kH
+  have net := net_rest_dot (P0 := fun _ _ _ => True) (P1 := fun _ _ _ => True) (P2 := P)
+    kc.scanEnded kc.restEnd kc.restHBlank
     hse hodd hlo' hhi' hp hd (fun _ _ _ _ _ => trivial) (by
       intro net odd eb ob rd p ix h res hq hs hm hf _
       refine line_latches_read hq hs hf hm hlo hhi hrd hclk ?_
@@ -889,22 +881,12 @@ invariant into whatever phase it reaches, and the sprite indices OAM's. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes store-saves-x
-theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kSt : ceres_core.rest.KaniStoreEdge)
-    (kFD : ceres_core.scan.KaniFirstDot) (kHB : KaniHBlank) (kSG : KaniScanGlue)
-    (kMR : KaniModelReads) (kST : ceres_core.glue.KaniScanTail) (hStart : StartMap)
-    (kS : KaniStartHoldsIds) (kStart : KaniMode3Start) (kL3S : KaniMode3LatchesStart)
-    (kani : KaniMode3Dot) (kL3 : KaniMode3Latches) (kRuns : KaniRuns)
-    (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue) (kD : KaniDrawn) (kLen : KaniLength)
-    (kR : KaniDrawnRests) (kEnd : ceres_core.rest.KaniRestEnd) (kFL : KaniFirstLength)
-    (kH : ceres_core.rest.KaniRestHBlank) (kV : KaniVBlank)
-    {k k' : Phase} {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o : Bool}
-    (hr : RL k n c) (hl : LatchOk k n c) (hix : IndexOk n) (hij : RDI i j)
-    (hk : ¬ KDot n c i j) (hq : QuietIn k c i) (hT : k = .scan → ¬ ScanTailCpu n i)
-    (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (o, c'))
-    (hr' : RL k' n' c') : LatchOk k' n' c' ∧ IndexOk n' := by
+theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
+    (kL3S : KaniMode3LatchesStart) (kL3 : KaniMode3Latches) {k k' : Phase} {n n' : NetLine}
+    {c c' : CerFull} {i : LineIn} {j : U8} {o : Bool} (hr : RL k n c) (hl : LatchOk k n c)
+    (hix : IndexOk n) (hij : RDI i j) (hk : ¬ KDot n c i j) (hq : QuietIn k c i)
+    (hT : k = .scan → ¬ ScanTailCpu n i) (hd : lineDotDL n i false = ok (o, n'))
+    (hcf : cerFullDot c j = ok (o, c')) (hr' : RL k' n' c') : LatchOk k' n' c' ∧ IndexOk n' := by
   refine ⟨?_, lineDotDL_index hd hix⟩
   have hoff : k' = .off ∨ k' = .first → LatchOk k' n' c' := by
     rintro (rfl | rfl) <;> trivial
@@ -912,8 +894,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
   | off => exact hr.elim
   | first => exact hr.elim
   | scan =>
-    obtain ⟨o2, n2, c2, k2, hd2, hc2, hr2, hs2, hk2⟩ := latch_scan kStep kLead kTail kRest kF
-      kX kSt kFD kHB kSG kMR kST hStart kS hr hij hk (hT rfl)
+    obtain ⟨o2, n2, c2, k2, hd2, hc2, hr2, hs2, hk2⟩ := latch_scan kc hStart kS hr hij hk (hT rfl)
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hd.symm.trans hd2))
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hc2))
     obtain ⟨hlo, hhi, -⟩ := rl_scan_h hr
@@ -962,7 +943,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
         rw [rl_rest_phase (Or.inr rfl) hr'] at hm
         simp at hm
   | hblank =>
-    obtain ⟨a, m⟩ := latch_rest kE kEnd kH kHB kV (Or.inl rfl) hr hl hd hcf hq
+    obtain ⟨a, m⟩ := latch_rest kc (Or.inl rfl) hr hl hd hcf hq
     cases k' with
     | scan => exact fun _ => a
     | hblank => exact a
@@ -975,11 +956,11 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
       simp at h1
     | mode3 =>
       obtain ⟨g, hg⟩ := hr'.1
-      have h1 : n'.pipe.mode3 = true := related_mode3 kRuns hg
+      have h1 : n'.pipe.mode3 = true := related_mode3 kc.runs hg
       rw [m] at h1
       simp at h1
   | vblank =>
-    obtain ⟨a, m⟩ := latch_rest kE kEnd kH kHB kV (Or.inr rfl) hr hl hd hcf hq
+    obtain ⟨a, m⟩ := latch_rest kc (Or.inr rfl) hr hl hd hcf hq
     cases k' with
     | scan => exact fun _ => a
     | hblank => exact a
@@ -992,7 +973,7 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
       simp at h1
     | mode3 =>
       obtain ⟨g, hg⟩ := hr'.1
-      have h1 : n'.pipe.mode3 = true := related_mode3 kRuns hg
+      have h1 : n'.pipe.mode3 = true := related_mode3 kc.runs hg
       rw [m] at h1
       simp at h1
   | start =>
@@ -1002,17 +983,19 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
     have hh := latchedDot_h hd (by omega) (by omega)
     have h903 : n.h.val ≠ 903 := by omega
     simp only [h903, ↓reduceIte] at hh
-    rcases mode3_start_fed_steps kStart kE (fedOf n) c.loop ⟨hst, hsi.1, hsi.2⟩ (fedIn n i)
+    rcases mode3_start_fed_steps kc.mode3Start kc.scanEnded (fedOf n) c.loop ⟨hst, hsi.1, hsi.2⟩
+        (fedIn n i)
         (inC c j) hij with h | ⟨os, sf, p, t, hfed, hc, -⟩
     · exact absurd (Or.inl h) hk
-    rcases m3_hCs kG kLen kFL j hr0 hc with h | ⟨c2, hc2, haft⟩
+    rcases m3_hCs kc.glue kc.length kc.firstLength j hr0 hc with h | ⟨c2, hc2, haft⟩
     · exact absurd (h i) hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
     have hp : p = false := by
       unfold cerStart at hc
       obtain ⟨_, -, hc⟩ := bind_eq_ok hc
       exact (Prod.mk.inj (Result.ok_injective hc)).1.symm
-    have hl3 := latch_start kStart kL3S kRuns kE kG hr0 hl hix hij hk hd hfed hc hc2 haft hq
+    have hl3 := latch_start kc.mode3Start kL3S kc.runs kc.scanEnded kc.glue hr0 hl hix hij hk hd
+        hfed hc hc2 haft hq
     obtain ⟨l, rfl, ⟨hlt, hinv, -⟩⟩ := haft
     have hI := hinv hp
     exact latchOk_of_latched3 hl3 (m3_of_inv hI hl3 hlt) (by omega) hr'
@@ -1024,14 +1007,15 @@ theorem latch_step (kStep : ceres_core.scan.KaniScanStep)
     have h903 : n.h.val ≠ 903 := by omega
     simp only [h903, ↓reduceIte] at hh
     obtain ⟨g, hg⟩ := hrel
-    rcases mode3_fed_steps kani kE (fedOf n) c.loop
+    rcases mode3_fed_steps kc.mode3Dot kc.scanEnded (fedOf n) c.loop
         ⟨⟨g, hg⟩, hsi, by simp only [fedOf]; omega⟩ (fedIn n i) (inC c j) hij with
       h | ⟨os, sf, p, t, hfed, hc, -⟩
     · exact absurd (Or.inr (Or.inl h)) hk
-    rcases m3_hC kani kG kD kLen kR j hr0 hc with h | ⟨c2, hc2, haft⟩
+    rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hr0 hc with h | ⟨c2, hc2,
+        haft⟩
     · exact absurd (h i) hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
-    have hl3 := latch_mode3 kani kL3 kRuns kE kG kD kLen kR hr0 hl hij hk hd hfed hc hc2 haft hq
+    have hl3 := latch_mode3 kc kL3 hr0 hl hij hk hd hfed hc hc2 haft hq
     obtain ⟨l, rfl, ⟨hlt, hinv, -, -, -, hend⟩⟩ := haft
     cases p with
     | false =>

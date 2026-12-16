@@ -1309,32 +1309,28 @@ waits from the dot before where the DMA runs. -/
 theorem gscan_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
-    (kT : ceres_core.rest.KaniGhostsTail) (kFl : ceres_core.rest.KaniScanFlags)
-    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kS : ceres_core.rest.KaniStoreEdgeDma) (kHB : KaniHBlank) (kMR : KaniModelReads)
-    (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail) {n : NetLine} {c : CerFull}
-    {gx gc : Std.Array U8 40#usize} {i : LineIn} {d : ppu.display.glue.dma.DmaSeen}
-    {r : Bool}
+    (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
+    {n : NetLine} {c : CerFull} {gx gc : Std.Array U8 40#usize} {i : LineIn}
+    {d : ppu.display.glue.dma.DmaSeen} {r : Bool}
     (hg : GRelX n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc))
     (hp : ScanPpu c) (hmh : c.mh.val = n.h.val) (hlo : -7 ≤ n.h.val) (hhi : n.h.val ≤ 161)
-    (hodd : n.h.val % 2 = 1)
-    (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
+    (hodd : n.h.val % 2 = 1) (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
     (hio : ppu.display.glue.dma.in_oam d = ok true)
     (hnw : d.runs = false → memory.dma.DmaPhase.written d.phase = ok none)
     (hline : ppu.display.glue.scan.line_of c.ppu = ok n.line) (hcopy : OamCopy c.ppu n)
-    (hgd : GhostD c gc)
-    (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
-    (hrd : n.reading = false ∨ r = false)
-    (hK : ¬ KScan n ((c.model, c.mh), gc) gx i r d.runs) :
+    (hgd : GhostD c gc) (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
+    (hrd : n.reading = false ∨ r = false) (hK : ¬ KScan n ((c.model, c.mh), gc) gx i r d.runs) :
     ∃ n' c' gx' gc', lineDotDL n i r = ok (false, n') ∧ cerScanBeside c d = ok (false, c') ∧
       (GRelX n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) ((c'.model, c'.mh), gc') ∨
         GEnd n.line ((((scanSide n', pipeOf n'), oddOf n'), gx')) ((c'.model, c'.mh), gc')) ∧
       n'.h.val = n.h.val + 2 ∧ n'.line = n.line ∧ n'.reading = false ∧ ScanPpu c' ∧
       ppu.display.glue.scan.line_of c'.ppu = ok n.line ∧ OamCopy c'.ppu n' ∧ GhostD c' gc' := by
   obtain ⟨c', gc', hdot, hcd, hp', hl', hkept, hgd'⟩ :=
-    gscan_cer_dot kHB kMR kSG kST r hp hmh hhi hodd hdmg hio hnw hline hcopy hgd
+    gscan_cer_dot kc.hblank kc.modelReads kc.scanGlue kc.glueScanTail r hp hmh hhi hodd hdmg hio
+        hnw hline hcopy hgd
   obtain ⟨n', gx', hDL, hrel, hh, hl, hx, hy, ht, ha, hr⟩ :=
-    gscan_net_dot kStep kLead kTail kG kL kT kFl kRest kX kS hg hlo hhi h1 h2 hrd hcd hK
+    gscan_net_dot kStep kLead kTail kG kL kT kc.scanFlags kc.restScan kc.scanKeepsXs kS hg hlo hhi
+        h1 h2 hrd hcd hK
   exact ⟨n', c', gx', gc', hDL, hdot, hrel, hh, hl, hr, hp', hl',
     (hcopy.kept hkept).of_eq hx hy ht ha, hgd'⟩
 
@@ -1555,12 +1551,9 @@ scan beside it a dot on, or, from its last dot, into mode 3's start
 theorem gscan_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
-    (kT : ceres_core.rest.KaniGhostsTail) (kFl : ceres_core.rest.KaniScanFlags)
-    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kS : ceres_core.rest.KaniStoreEdgeDma) (kHB : KaniHBlank) (kMR : KaniModelReads)
-    (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail) {n : NetLine} {c : CerFull}
-    (h : GScan n c) {i : LineIn} {d : ppu.display.glue.dma.DmaSeen} {r : Bool}
-    (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
+    (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
+    {n : NetLine} {c : CerFull} (h : GScan n c) {i : LineIn} {d : ppu.display.glue.dma.DmaSeen}
+    {r : Bool} (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
     (hio : ppu.display.glue.dma.in_oam d = ok true)
     (hnw : d.runs = false → memory.dma.DmaPhase.written d.phase = ok none)
     (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254)
@@ -1571,7 +1564,7 @@ theorem gscan_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
       n'.reading = false ∧ (GScan n' c' ∨ RL .start n' c') := by
   obtain ⟨⟨gx, gc, hg, hgd⟩, hp, hmh, hlo, hhi, hodd, hline, hc⟩ := h
   obtain ⟨n', c', gx', gc', hDL, hdot, hrel, hh, hl, hr, hp', hl', hc', hgd'⟩ :=
-    gscan_dot kStep kLead kTail kG kL kT kFl kRest kX kS kHB kMR kSG kST hg hp hmh hlo hhi hodd
+    gscan_dot kStep kLead kTail kG kL kT kc kS hg hp hmh hlo hhi hodd
       hdmg hio hnw hline hc hgd h1 h2 hrd (hK gx gc hg)
   have hly : n.line.ly < 144#u8 := by obtain ⟨_, h⟩ := hg; exact h.2.1
   refine ⟨n', c', hDL, hdot, hr, ?_⟩

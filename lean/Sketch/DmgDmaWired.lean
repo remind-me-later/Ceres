@@ -307,6 +307,19 @@ theorem noSide_steps {A B : Type} {RI : A → B → Prop} :
       (fun _ _ _ _ => False) (fun _ _ => True) :=
   fun _ _ _ _ _ _ => Or.inr ⟨(), (), (), (), rfl, rfl, trivial, trivial⟩
 
+/-- The Kani claims the whole DMG's blocks take: the line's (`LineKani`), the
+scan's beside a DMA, the M-cycle blocks' (the LCD's registers, the timer, IF,
+their order in the M-cycle, the OAM DMA, the serial port, the joypad). -/
+structure BlocksKani : Prop extends LineKani where
+  dmaScan : KaniDmaScan
+  lcd : KaniLcd
+  timer : KaniTimer
+  intFlags : KaniIf
+  seq : KaniSeq
+  dma : KaniDma
+  serial : serial_block.KaniSerial
+  joypad : joy_block.KaniJoypad
+
 /-- The whole DMG with the real line over whole M-cycles, the real M-cycle
 blocks, and the OAM DMA's M-cycle before the memory and the line; nothing
 after the line but the M-cycle blocks and the APU (`noSide`). -/
@@ -314,26 +327,8 @@ after the line but the M-cycle blocks and the APU (`noSide`). -/
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
-    (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : KaniDma)
-    (kse : serial_block.KaniSerial) (kjo : joy_block.KaniJoypad)
-    (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
+theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+    (hKeepsVram : KeepsVram) (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
     (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
@@ -348,8 +343,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
     (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
       ∀ r, readN i = some r → isReg r = false →
         (65024 ≤ r.val ∧ r.val < 65280) ∨ (32768 ≤ r.val ∧ r.val < 40960))
-    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
-    (hApu : Steps apuN apuC RAcc RAO KApu RA)
+    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j) (hApu : Steps apuN apuC RAcc RAO KApu RA)
     {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
       periph.PerOutN) × Unit) × Unit) × AON → Result Cn}
     {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
@@ -394,13 +388,14 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
       (fun s (y : AccC × Lk) => dmaC s (perAccC y.1).1)
       (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) DmaOut (fun _ _ _ _ => False)
       (fun n c => memory.dma.relation.related n c = ok true) :=
-    (dma_steps kd).comap (fun x : AccN × Lk => ((perAccN x.1).1, ((none, false), (none, 0#u8, 0#u8))))
+    (dma_steps kc.dma).comap (fun x : AccN × Lk => ((perAccN x.1).1, ((none, false), (none, 0#u8,
+        0#u8))))
       (fun y : AccC × Lk => ((perAccC y.1).1, (none, none, 0#u8, 0#u8)))
       (fun _ _ h => (hPart _ _ h.1).1.2.2.1)
   have hP : Steps (per3N perAccN) (per3C perAccC)
       (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       periph.PerOut (per3K perAccN perAccC) periph.PR :=
-    (periph.per_steps kl kt ki ks kse kjo).comap
+    (periph.per_steps kc.lcd kc.timer kc.intFlags kc.seq kc.serial kc.joypad).comap
       (fun x : AccN × List (List Bool) => withEndP (perAccN x.1, x.2.flatten))
       (fun y : AccC × List (List Bool) => withEndPC (perAccC y.1, y.2.flatten))
       (by
@@ -409,9 +404,7 @@ theorem dmg_agrees_blocks (kStep : ceres_core.scan.KaniScanStep)
         have hfe : fx = fy := forall2_eq_list hf
         subst hfe
         exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, ⟨rfl, h8⟩⟩, h9, h10, h11⟩)
-  exact dmg_agrees_parts kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-    kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart kW
-    kFD kRL kDS kV'
+  exact dmg_agrees_parts kc.toLineKani hStart hFirstStart kc.dmaScan hKeepsVram
     hLocks (hD.wire hMem)
     (fun a b h => by
       obtain ⟨h1, h2, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩

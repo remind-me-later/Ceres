@@ -169,13 +169,9 @@ through, holds it (`start_held_both`). -/
 -- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 -- @assumes glue-memories-through-hooks
-theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
-    (kR : ceres_core.mode3.KaniRuns) (kE : ceres_core.rest.KaniScanEnded)
-    (kF : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kST : ceres_core.glue.KaniScanTail) (kX : KaniFirstExcl)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
-    (hrk : RLcd .scan l c) (h161 : l.blocks.h.val = 161) (hxy : RMc x y) (hw : x.write = none)
-    (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
+theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn}
+    {os l'} (hrk : RLcd .scan l c) (h161 : l.blocks.h.val = 161) (hxy : RMc x y)
+    (hw : x.write = none) (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     ∃ o0 n1, netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, ⟨n1, true⟩) ∧
       lineMode3 l.blocks (x.dots 0) = ok (true, true) ∧ lineMode3 n1 (x.dots 1) = ok (true, true) := by
@@ -187,7 +183,7 @@ theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
   obtain ⟨hon', hrl⟩ := hrk
   have hmh := scan_mh hrl
   obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
-  have hnf := rl_not_first kX hrl
+  have hnf := rl_not_first kc.firstExcl hrl
   obtain ⟨-, ⟨hfl, hly⟩, hpa, -, hsf⟩ := hrl
   -- The scan's last dot: mode 3's latch set at both edges, the scan ended.
   have hl1b : lineDotDL l.blocks (x.dots 0) false = ok (o0, l1.blocks) := by
@@ -197,7 +193,7 @@ theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
     exact hn1
   have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
   obtain ⟨hm0, hh1, hline1, hfl1, -⟩ :=
-    scan_dot_mode3 kF kRest hfl hpa hly hlo' (by omega) hl1b
+    scan_dot_mode3 kc.scanFlags kc.restScan hfl hpa hly hlo' (by omega) hl1b
   rw [h161] at hm0 hh1
   simp only [show decide ((154 : Int) ≤ 161) = true from rfl,
     show decide ((153 : Int) ≤ 161) = true from rfl] at hm0
@@ -218,7 +214,8 @@ theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
     · omega
     · exact h
     · omega
-  obtain ⟨m, p', -, -, -, -, hfd, -⟩ := cer_scan_tail kST (y.dots 0) ⟨by omega, by omega⟩ htf
+  obtain ⟨m, p', -, -, -, -, hfd, -⟩ := cer_scan_tail kc.glueScanTail (y.dots 0) ⟨by omega, by
+      omega⟩ htf
   have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) =
       ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
@@ -237,7 +234,7 @@ theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
           obtain ⟨-, -, -, -, h161', -⟩ := hg
           simp only at h161'
           omega⟩⟩)
-  exact ⟨o0, n1, h0, hm0, start_held_both kStart kR kE (i := x.dots 1)
+  exact ⟨o0, n1, h0, hm0, start_held_both kc.mode3Start kc.runs kc.scanEnded (i := x.dots 1)
     (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ (y.dots 1)) hidle (by omega) (hd 1) hK1⟩
 
 end ceres_core.sketch.dmg.line

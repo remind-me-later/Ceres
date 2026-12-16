@@ -102,24 +102,8 @@ in the bus side's slot, after the line (`hSide`). -/
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
-    (kW : ceres_core.oam_write.KaniWriteKeeps) (kFD : ceres_core.scan.KaniFirstDot)
-    (kRL : ceres_core.oam_read.KaniReadKeeps) (kDS : KaniDmaScan) (kV' : KeepsVram)
-    (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
+theorem dmg_agrees_parts (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+    (kDS : KaniDmaScan) (hKeepsVram : KeepsVram) (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccD (lineN a) (lineC b))
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
@@ -155,18 +139,12 @@ theorem dmg_agrees_parts (kStep : ceres_core.scan.KaniScanStep)
           (busAheadK locksN locksC netSVD cerSVD lineN lineC memN memC
             perN perC sideN sideC joyN joyC
             KSVD KMem KP KBus KJoy KApu) KD KN) n c := by
-  have hL := lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart
-  have hLL := lcd_phases_latched kFD kF kRest kX kS kE kEdge
-    (lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-      kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
-  have hP := svd_steps <| sv_steps (s_steps (oam_phases hLL hL kW kani kR kE kEnd kH kEdge)
-    (fun _ _ _ _ _ _ hr hi hx hK =>
-      ⟨dma_dot kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK,
-        dma_dot_run kW kE kEnd kH kV kHB kSS kani kStart kG kD kL kFL kRD kR hL hr hi hx hK⟩)
-    (dscan_step kDS kF kRest kX kHB kMR kSG kST)
-    kani kE kEnd kH kG kD kL kRD kEdge kExcl kRL) kV' kani kG kD kL kRD kExcl kE kEnd kH kEdge kF kRest kX kS
-    kStart kR kST
+  have hL := lcd_phases kc hStart hFirstStart
+  have hLL := lcd_phases_latched kc
+    (lcd_phases_first kc hStart hFirstStart)
+  have hP := svd_steps <| sv_steps (s_steps (oam_phases hLL hL kc) (fun _ _ _ _ _ _ hr hi hx hK =>
+      ⟨dma_dot kc hL hr hi hx hK,
+        dma_dot_run kc hL hr hi hx hK⟩) (dscan_step kDS kc) kc) hKeepsVram kc
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))

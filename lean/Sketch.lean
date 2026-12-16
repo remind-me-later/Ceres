@@ -10,6 +10,7 @@ import Sketch.DmgVBlank
 import Sketch.DmgLine
 import Sketch.DmgLineCeres
 import Sketch.DmgLineInst
+import Sketch.DmgClaims
 import Sketch.DmgStartLatches
 import Sketch.DmgMode3Latches
 import Sketch.DmgLcd

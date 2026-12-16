@@ -179,11 +179,8 @@ start. No known difference. -/
 theorem gpin_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
-    (kT : ceres_core.rest.KaniGhostsTail) (kFl : ceres_core.rest.KaniScanFlags)
-    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kS : ceres_core.rest.KaniStoreEdgeDma) (kHB : KaniHBlank) (kMR : KaniModelReads)
-    (kSG : KaniScanGlue) (kST : ceres_core.glue.KaniScanTail) {n : NetLine} {c : CerFull}
-    (h : GPin n c) {i : LineIn} (j : U8)
+    (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
+    {n : NetLine} {c : CerFull} (h : GPin n c) {i : LineIn} (j : U8)
     (hdmg : ppu.display.PpuCore.is_cgb_hardware c.ppu.core = ok false)
     (h1 : i.2.1.1.addr.val / 256 ≠ 254) (h2 : i.2.1.2.addr.val / 256 ≠ 254) :
     ∃ n' c', lineDotDL n i false = ok (false, n') ∧ cerFullDot c j = ok (false, c') ∧
@@ -200,11 +197,14 @@ theorem gpin_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     rw [show (seenDma c.ppu).phase = .Idle from hidle]
     rfl
   obtain ⟨c', gc', hdot, hcd, hp', hl', hkept, hgd'⟩ :=
-    gscan_cer_dot kHB kMR kSG kST false hp hmh hhi hodd hdmg hio hnw hline hc hgd
-  rw [cerFullDot_pin kHB kSG kST j hp (by omega) (by omega) (by omega) hio] at hdot
+    gscan_cer_dot kc.hblank kc.modelReads kc.scanGlue kc.glueScanTail false hp hmh hhi hodd hdmg
+        hio hnw hline hc hgd
+  rw [cerFullDot_pin kc.hblank kc.scanGlue kc.glueScanTail j hp (by omega) (by omega) (by omega)
+      hio] at hdot
   rw [hr] at hcd
   obtain ⟨s', t', hL, hc', hrel⟩ :=
-    ceres_core.rest.scan_ghost_step_pin kStep kLead kTail kG kL kT kFl kRest kX kS hg (freeOf i)
+    ceres_core.rest.scan_ghost_step_pin kStep kLead kTail kG kL kT kc.scanFlags kc.restScan
+      kc.scanKeepsXs kS hg (freeOf i)
       (y1 := (ysOf n).1) (y2 := (ysOf n).2) rfl
   obtain rfl : t' = ((c'.model, c'.mh), gc') :=
     (Prod.mk.inj (Result.ok_injective (hc'.symm.trans hcd))).2
@@ -215,7 +215,8 @@ theorem gpin_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     · exact h.2.2.2.1
     · exact h.2.2.2.1
   obtain ⟨n', hDL, e, hh, hl, hx, hy, ht, ha, hrd⟩ :=
-    net_of_store (n := n) (i := i) (r := false) (hidden := false) (gx := gx) kFl kRest hF hP hly
+    net_of_store (n := n) (i := i) (r := false) (hidden := false) (gx := gx) kc.scanFlags
+      kc.restScan hF hP hly
       hlo hhi h1 h2 (Or.inr rfl) hL hpa
   have hcopy' : OamCopy c'.ppu n' := (hc.kept hkept).of_eq hx hy ht ha
   refine ⟨n', c', hDL, hdot, hrd, ?_⟩

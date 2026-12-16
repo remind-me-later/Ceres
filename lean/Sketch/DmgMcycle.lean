@@ -418,12 +418,8 @@ structure KaniDmaScan : Prop where
   tailGhosts : ceres_core.rest.KaniGhostsTail
   storeEdge : ceres_core.rest.KaniStoreEdgeDma
 
-theorem dscan_step (k : KaniDmaScan) (kFl : ceres_core.rest.KaniScanFlags)
-    (kRest : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanGlue)
-    (kST : ceres_core.glue.KaniScanTail) : DScanStep := fun hS _ _ _ _ h hi hK =>
-  dscan_m_dot hS k.step k.lead k.tail k.window k.leadIn k.tailGhosts kFl kRest kX k.storeEdge
-    kHB kMR kSG kST h hi hK
+theorem dscan_step (k : KaniDmaScan) (kc : LineKani) : DScanStep := fun hS _ _ _ _ h hi hK =>
+  dscan_m_dot hS k.step k.lead k.tail k.window k.leadIn k.tailGhosts kc k.storeEdge h hi hK
 
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
 with the M-cycle's known differences. -/

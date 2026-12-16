@@ -1,0 +1,65 @@
+import Sketch.DmgLineInst
+import Ceres.Bisim.LcdGlue
+import Ceres.Bisim.FirstLine
+import Ceres.Bisim.OamWrite
+import Ceres.Bisim.OamRead
+import Ceres.Bisim.ScanDots
+open Aeneas Aeneas.Std Result
+
+/-!
+# The line's Kani claims, together
+
+Each claim is a `Prop` that a Kani harness proves of the Rust (its harness is
+named in the claim's doc comment). The line's theorems take them together as
+`LineKani`, one field a claim, so a proof names the claim it uses
+(`kc.mode3Start`), whatever the theorem. What the line takes besides them,
+the measured mappings (`StartMap`, `FirstStartMap`) and the typed assumption
+`KeepsVram`, stays apart, a hypothesis of its own, so a theorem's open
+assumptions show in its statement. The blocks' and the CPU's claims extend
+it (`PeriphKani` in `DmgDmaWired.lean`, `KaniClaims` in `DmgCpu.lean`).
+-/
+
+namespace ceres_core.sketch.dmg.line
+open ceres_core.bisim ceres_core.glue ceres_core.linedot
+
+/-- The Kani claims the line takes: the scan's, mode 3's, HBlank's and
+VBlank's, the glue's, the LCD's switch and line 0's, the CPU's OAM writes and
+reads. -/
+structure LineKani : Prop where
+  scanStep : ceres_core.scan.KaniScanStep
+  scanLeadIn : ceres_core.scan.KaniScanLeadIn
+  scanTail : ceres_core.scan.KaniScanTail
+  restScan : ceres_core.rest.KaniRestScan
+  scanFlags : ceres_core.rest.KaniScanFlags
+  scanKeepsXs : ceres_core.rest.KaniScanKeepsXs
+  storeEdge : ceres_core.rest.KaniStoreEdge
+  scanEnded : ceres_core.rest.KaniScanEnded
+  restEnd : ceres_core.rest.KaniRestEnd
+  restHBlank : ceres_core.rest.KaniRestHBlank
+  mode3Dot : ceres_core.mode3.KaniMode3Dot
+  mode3Start : ceres_core.mode3.KaniMode3Start
+  runs : ceres_core.mode3.KaniRuns
+  glue : KaniGlue
+  drawn : KaniDrawn
+  length : ceres_core.mode3.KaniLength
+  firstLength : ceres_core.mode3.KaniFirstLength
+  drawnRests : KaniDrawnRests
+  hblank : KaniHBlank
+  scanGlue : KaniScanGlue
+  modelReads : KaniModelReads
+  glueScanTail : ceres_core.glue.KaniScanTail
+  storeStart : ceres_core.rest.KaniStoreStart
+  vblank : KaniVBlank
+  off : KaniOff
+  lcdOff : KaniLcdOff
+  lcdOn : KaniLcdOn
+  first : KaniFirst
+  firstEdge : ceres_core.rest.KaniFirstEdge
+  firstExcl : KaniFirstExcl
+  firstEnter : KaniFirstEnter
+  firstSideEnds : ceres_core.rest.KaniFirstSideEnds
+  writeKeeps : ceres_core.oam_write.KaniWriteKeeps
+  firstDot : ceres_core.scan.KaniFirstDot
+  readKeeps : ceres_core.oam_read.KaniReadKeeps
+
+end ceres_core.sketch.dmg.line

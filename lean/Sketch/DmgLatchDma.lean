@@ -72,17 +72,15 @@ are. -/
 -- @assumes vblank-present-frame
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem latch_rest_at (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kV : KaniVBlank)
-    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
-    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p hold : Bool}
-    (hr : RL k n c) (hl : LatchedAt hold n c)
-    (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c'))
-    (hq : NoRead c i) : LatchedAt hold n' c' := by
+theorem latch_rest_at (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank)
+    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p hold : Bool} (hr : RL k n c)
+    (hl : LatchedAt hold n c) (hd : lineDotDL n i false = ok (o, n'))
+    (hcf : cerFullDot c j = ok (p, c')) (hq : NoRead c i) : LatchedAt hold n' c' := by
   obtain ⟨y, x, hlt, he, ho⟩ := hl
   obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
-  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kHB kV hk hr hcf
-  obtain ⟨⟨a, b⟩, -⟩ := net_rest_latches kE kEnd kH hse hodd hlo hhi hp hq.1 hq.2.1 hd he ho
+  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kc.hblank kc.vblank hk hr hcf
+  obtain ⟨⟨a, b⟩, -⟩ := net_rest_latches kc.scanEnded kc.restEnd kc.restHBlank hse hodd hlo hhi hp
+      hq.1 hq.2.1 hd he ho
   exact ⟨y, x, latches_of_dot hlt (hc' ▸ hy) (hc' ▸ hx), a, b⟩
 
 /-- A dot of HBlank or VBlank whose second edge has the CPU off OAM's page
@@ -91,21 +89,18 @@ brings the second latches level with the first. -/
 -- @assumes vblank-present-frame
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem latch_rest_level (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
-    (kHB : KaniHBlank) (kV : KaniVBlank)
-    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
-    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool}
-    (hr : RL k n c) (hl : LatchedH n c)
-    (hd : lineDotDL n i false = ok (o, n')) (hcf : cerFullDot c j = ok (p, c'))
-    (hq : NoRead c i) (hoff : OffOam i.2.1.2.addr) :
+theorem latch_rest_level (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank)
+    {n n' : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {o p : Bool} (hr : RL k n c)
+    (hl : LatchedH n c) (hd : lineDotDL n i false = ok (o, n'))
+    (hcf : cerFullDot c j = ok (p, c')) (hq : NoRead c i) (hoff : OffOam i.2.1.2.addr) :
     LatchedEq n' c' ∧ n'.reading = false := by
   obtain ⟨y, x, hold, hlt, he, ho⟩ := hl
   obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
-  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kHB kV hk hr hcf
+  obtain ⟨hodd, hp, p', ints', -, hc', hy, hx⟩ := rest_facts kc.hblank kc.vblank hk hr hcf
   let P := fun e o (_ : Bool) => Holds e y hold ∧ Holds o x hold
   let Q := fun e o (rd : Bool) => Holds e y false ∧ Holds o x false ∧ rd = false
-  obtain ⟨⟨a, b, rd⟩, -⟩ := net_rest_dot (P0 := P) (P1 := P) (P2 := Q) kE kEnd kH hse hodd
+  obtain ⟨⟨a, b, rd⟩, -⟩ := net_rest_dot (P0 := P) (P1 := P) (P2 := Q) kc.scanEnded kc.restEnd
+      kc.restHBlank hse hodd
       hlo hhi hp hd (by
         intro net odd eb ob p ix h res hline hs _ hf hP
         obtain ⟨_, a, b, -⟩ := line_latches_rest hline hs hf hq.1 (Or.inl rfl)
@@ -190,14 +185,11 @@ latches alike on both sides. -/
 -- @assumes vblank-present-frame
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem latch_rest_dma (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kHB : KaniHBlank) (kV : KaniVBlank)
-    {k : Phase} (hk : k = .hblank ∨ k = .vblank)
+theorem latch_rest_dma (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank)
     {n : NetLcdLine} {c c' : CerFull} {w : Option OamWr} {d : DmaSeen} {i : LineIn} {n' : NetLine}
-    {o p hold : Bool}
-    (hr : RL k (netPut n w).blocks (cerPut c w)) (hl : LatchedAt hold n.blocks c)
-    (h1 : OffOam i.2.1.1.addr) (h2 : OffOam i.2.1.2.addr) (hrd : n.blocks.reading = false)
-    (hd : lineDotDL (netPut n w).blocks i true = ok (o, n'))
+    {o p hold : Bool} (hr : RL k (netPut n w).blocks (cerPut c w))
+    (hl : LatchedAt hold n.blocks c) (h1 : OffOam i.2.1.1.addr) (h2 : OffOam i.2.1.2.addr)
+    (hrd : n.blocks.reading = false) (hd : lineDotDL (netPut n w).blocks i true = ok (o, n'))
     (hc : cerBeside (cerPut c w) d = ok (p, c')) :
     LatchedAt hold n' c' ∧ n'.reading = false := by
   obtain ⟨y, x, hlt, he, ho⟩ := hl
@@ -214,8 +206,9 @@ theorem latch_rest_dma (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.r
     | some v => exact latches_of_dot hlt rfl rfl
   obtain ⟨hse, hlo, hhi⟩ := rl_ended (by rcases hk with h | h <;> simp [h]) hr
   obtain ⟨hodd, hp⟩ := rl_rest_net hk hr
-  obtain ⟨⟨a, b⟩, m⟩ := net_rest_dma kE kEnd kH hse hodd hlo hhi hp h1 h2 (hn.2.2.trans hrd) hd
+  obtain ⟨⟨a, b⟩, m⟩ := net_rest_dma kc.scanEnded kc.restEnd kc.restHBlank hse hodd hlo hhi hp h1
+      h2 (hn.2.2.trans hrd) hd
     (hn.1 ▸ he) (hn.2.1 ▸ ho)
-  exact ⟨⟨y, x, cer_beside_latches kHB kV hk hr hcl hc, a, b⟩, m⟩
+  exact ⟨⟨y, x, cer_beside_latches kc.hblank kc.vblank hk hr hcl hc, a, b⟩, m⟩
 
 end ceres_core.sketch.dmg.line

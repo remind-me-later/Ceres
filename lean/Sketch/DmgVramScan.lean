@@ -447,12 +447,8 @@ they and mode 3's latch move together. -/
 -- @assumes pipeline-first-line
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kF : ceres_core.rest.KaniScanFlags)
-    (kR : ceres_core.rest.KaniRestScan)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {os l'}
-    (hr : RMk l c) (hw : x.write = none) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
+theorem vram_read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16}
+    {os l'} (hr : RMk l c) (hw : x.write = none) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
     (hn : netM l x = ok (os, l')) (hv : VramCopy c.ppu l.blocks) (hR : ¬ ReadKV l c x) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
@@ -493,8 +489,8 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
     have hd77 := first_dot_le hdo hst
-    obtain ⟨n', hdn, hfn', hn'h, -⟩ := first_dot_line kEdge (i := x.dots 0) hfn (by omega)
-    obtain ⟨n'', hdn'', hLI⟩ := latched_first_line kEdge hfn (by omega) hdn
+    obtain ⟨n', hdn, hfn', hn'h, -⟩ := first_dot_line kc.firstEdge (i := x.dots 0) hfn (by omega)
+    obtain ⟨n'', hdn'', hLI⟩ := latched_first_line kc.firstEdge hfn (by omega) hdn
     have hfn'' : FirstN n'' := by unfold LatchesIdx at hLI; rw [hLI]; exact hfn'
     have hn''h : n''.h = n'.h := by unfold LatchesIdx at hLI; rw [hLI]
     have hl1' : netLcdDot l (l.on, x.dots 0) = ok (false, ⟨n'', true⟩) := by
@@ -502,7 +498,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
     rw [hl1] at hl1'
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1')
     exact vram_read_through h0
-      (by simp [netFrees, hon', first_frees kEdge (i := x.dots 1) hfn''
+      (by simp [netFrees, hon', first_frees kc.firstEdge (i := x.dots 1) hfn''
         (by rw [hn''h]; omega)]) hm (first_vram_open hfc hst).1 hv hlo hhi
   case scan =>
     obtain ⟨hon', hrl⟩ := hrk
@@ -518,13 +514,14 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
     obtain ⟨-, hh1, hline1, hfl1, hpa1⟩ :=
-      scan_dot_mode3 kF kR hfl hpa hly hlo' (by omega) hl1b
+      scan_dot_mode3 kc.scanFlags kc.restScan hfl hpa hly hlo' (by omega) hl1b
     have hl2b : lineDotDL l1.blocks (x.dots 1) false = ok (o1, l2.blocks) := by
       simp only [netLcdDot, hon', hl1on, Bool.and_self, ↓reduceIte] at hl2
       obtain ⟨⟨o', n1⟩, hn1, hl2⟩ := bind_eq_ok hl2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl2)
       exact hn1
-    obtain ⟨hm1, -⟩ := scan_dot_mode3 kF kR hfl1 hpa1 (by rw [hline1]; exact hly) (by omega)
+    obtain ⟨hm1, -⟩ := scan_dot_mode3 kc.scanFlags kc.restScan hfl1 hpa1 (by rw [hline1]; exact
+        hly) (by omega)
       (by omega) hl2b
     have hnm : netMode3 l1 (l.on, x.dots 1) =
         ok (decide (154 ≤ l1.blocks.h.val), decide (153 ≤ l1.blocks.h.val)) := by
@@ -553,7 +550,8 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
     exact vram_read_through h0
-      (by simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd'
+      (by simp [netFrees, hon', hl1on, idle_read_frees kc.scanEnded kc.restEnd kc.restHBlank (i1 :=
+          x.dots 1) he hodd'
         (Or.inl hlo') (by omega) hp hl1b]) hm hrb hv hlo hhi
   case vblank =>
     obtain ⟨hon', hp, hvi, hg⟩ := hrk
@@ -569,7 +567,8 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       exact hn1
     have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
     exact vram_read_through h0
-      (by simp [netFrees, hon', hl1on, idle_read_frees kE kEnd kH (i1 := x.dots 1) he hodd' hea
+      (by simp [netFrees, hon', hl1on, idle_read_frees kc.scanEnded kc.restEnd kc.restHBlank (i1 :=
+          x.dots 1) he hodd' hea
         (by omega) hp hl1b]) hm hrb hv hlo hhi
 
 /-- Where a write is no known difference: the netlist's and ceres's CPU write
@@ -585,13 +584,8 @@ scan's, where ceres's write lock is off and mode 3's latch low as E ends. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 -- @assumes store-saves-x
-theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kF : ceres_core.rest.KaniScanFlags)
-    (kR : ceres_core.rest.KaniRestScan) (kX : ceres_core.rest.KaniScanKeepsXs)
-    (kS : ceres_core.rest.KaniStoreEdge)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {v : U8}
-    (hr : RMk l c) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
+theorem vram_write_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16}
+    {v : U8} (hr : RMk l c) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
     (hv : VramCopy c.ppu l.blocks) (hR : ¬ WriteKV l c x) :
     ∃ l0 c0, netVramWriteS l x a v = ok l0 ∧ cerVramWriteS c a v = ok c0 ∧ RM l0 c0 ∧
       VramCopy c0.ppu l0.blocks := by
@@ -624,7 +618,7 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
     have hd77 := first_dot_le hdo hst
-    obtain ⟨r, f2, -, hfr⟩ := first_first_free kEdge (i := x.dots 0) hfn (by omega)
+    obtain ⟨r, f2, -, hfr⟩ := first_first_free kc.firstEdge (i := x.dots 0) hfn (by omega)
     obtain ⟨m1, m2, hm3, h1, -⟩ := lineMode3_of_frees hfr
     exact vram_write_through hrm (netLands_of_first (m2 := m2)
       (by simp [netMode3, hon', hm3, h1 rfl])) hm (first_vram_open hfc hst).2 hv hlo hhi
@@ -639,7 +633,8 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
       · exact (hlk.1 h145).2
       · exact (hlk.2.1 (by omega)).2
     obtain ⟨-, ⟨hfl, hly⟩, hpa, hsto, -⟩ := hrl
-    have hm0 := scan_first_mode3 kF kR kX kS (i := x.dots 0) hfl hpa hsto hly hlo' (by omega)
+    have hm0 := scan_first_mode3 kc.scanFlags kc.restScan kc.scanKeepsXs kc.storeEdge (i := x.dots
+        0) hfl hpa hsto hly hlo' (by omega)
     have hlow : decide (154 ≤ l.blocks.h.val) = false := by simp; omega
     rw [hlow] at hm0
     exact vram_write_through hrm (netLands_of_first (m2 := decide (153 ≤ l.blocks.h.val))
@@ -652,7 +647,8 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
     have hE := hal hon'
     have hrb := (hblank_vram_open ⟨hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ hE).2
     simp only [idleOf] at he hodd' hlo' hhi' hp
-    obtain ⟨f2, hf⟩ := idle_first_mode3 kE kEnd kH (i := x.dots 0) he hodd' (Or.inl hlo')
+    obtain ⟨f2, hf⟩ := idle_first_mode3 kc.scanEnded kc.restEnd kc.restHBlank (i := x.dots 0) he
+        hodd' (Or.inl hlo')
       (by omega) hp
     exact vram_write_through hrm (netLands_of_first (m2 := f2)
       (by simp [netMode3, hon', hf])) hm hrb hv hlo hhi
@@ -663,7 +659,8 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
     have hea := hvi.ended_at
     obtain ⟨he, hodd', hhi', -⟩ := hvi
     simp only [idleOf] at he hodd' hhi' hp hea
-    obtain ⟨f2, hf⟩ := idle_first_mode3 kE kEnd kH (i := x.dots 0) he hodd' hea (by omega) hp
+    obtain ⟨f2, hf⟩ := idle_first_mode3 kc.scanEnded kc.restEnd kc.restHBlank (i := x.dots 0) he
+        hodd' hea (by omega) hp
     exact vram_write_through hrm (netLands_of_first (m2 := f2)
       (by simp [netMode3, hon', hf])) hm hrb hv hlo hhi
 

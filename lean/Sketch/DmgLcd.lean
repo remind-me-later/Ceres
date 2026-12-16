@@ -1,4 +1,4 @@
-import Sketch.DmgLineInst
+import Sketch.DmgClaims
 import Ceres.Bisim.LcdGlue
 import Ceres.Bisim.FirstLine
 open Aeneas Aeneas.Std Result
@@ -454,27 +454,15 @@ and line 0's mode 3. -/
 -- @assumes lcd-off-clears-frame
 -- @assumes lcd-off-in-mode3
 -- @assumes mapping-lcd-switch-dot
-theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap) :
+theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap) :
     ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
         (k' = .first → k = .off ∨ k = .first) ∧
         (k = .off → k' = .off ∨ k' = .first)) := by
-  have hL := line_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD
-    kHB kSG kMR kST kSS kV hStart
+  have hL := line_phases kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan kc.scanFlags
+    kc.scanKeepsXs kc.storeEdge kc.scanEnded kc.restEnd kc.restHBlank kc.mode3Dot kc.mode3Start
+    kc.runs kc.glue kc.drawn kc.length kc.firstLength kc.drawnRests kc.hblank kc.scanGlue
+    kc.modelReads kc.glueScanTail kc.storeStart kc.vblank hStart
   intro k n c hr i j hij
   obtain ⟨hb, hrdi⟩ := hij
   -- The LCD off: held off while the bit stays clear, turned on else.
@@ -482,7 +470,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
   · subst hk
     obtain ⟨hon, ⟨hs0, hrr, hly, hh1⟩, hat, hline, hxs⟩ := hr
     have hodd : n.blocks.h.val % 2 = 1 := by rw [hh1]; rfl
-    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := 0#i32) hodd
+    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kc.off (i := i.2) (pat := 0#i32) hodd
       (reset_rest_mode3 hrr) (Or.inr (Or.inr (Or.inr hrr)))
     have hnet : netLcdDotP n i = ok (false, ⟨l, i.1⟩) := by simp [netLcdDotP, hon, hd]
     have hll' : l.line = n.blocks.line := by rw [hll, line_ly0 hly]
@@ -493,7 +481,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       simp [cerLcdDot, off_at_lcd hat, hj]
     · have hj : j.1 = true := hb ▸ hi
       have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
-      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, -, hline2⟩ := lcd_on_dot kOn hfrom
+      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, -, hline2⟩ := lcd_on_dot kc.lcdOn hfrom
       obtain ⟨hl0, hlr, hlly, hlh⟩ := hl
       refine Or.inr ⟨false, ⟨l, true⟩, false, { c with ppu := p2, mh := firstH },
         by rw [hnet, hi], by simp [cerLcdDot, off_at_lcd hat, hj, hw, hdot], rfl, .first, ⟨rfl,
@@ -515,11 +503,12 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       · exact Or.inl (Or.inr ⟨hi, hon, Or.inl hm3⟩)
       obtain ⟨-, -, hodd, ⟨hp, -, -, hpa⟩, hly⟩ := hfn
       obtain ⟨-, hfa, -, hline, hxs⟩ := hfc
-      obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := hp) hodd
+      obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kc.off (i := i.2) (pat := hp) hodd
         (by simpa using hm3) (Or.inr (Or.inr (Or.inl hpa)))
       have hframe := first_at_frame hfa
       have hlcd := (frame_lcd_off_from hframe).2
-      obtain ⟨p', i', hw, hoff, hkept, -, hline'⟩ := lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, hframe])
+      obtain ⟨p', i', hw, hoff, hkept, -, hline'⟩ := lcd_off_write kc.lcdOff (p := c.ppu) (by simp
+          [lcd_off_from, hframe])
       refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' },
         by simp [netLcdDotP, hi, hd], by simp [cerLcdDot, hlcd, hj, hw], rfl, .off, ⟨rfl, hl,
         hoff, ?_, (hxs.kept hkept).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
@@ -531,9 +520,10 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       have hj : j.1 = true := hb ▸ hi
       obtain ⟨hmh, hfa, ⟨d, hdo, hdv, hd83⟩, hline, hxs⟩ := hfc
       have h165 : n.blocks.h.val ≤ 165 := by omega
-      obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hlt, hla, hbs⟩ := first_dot_line kEdge (i := i.2) hfn h165
+      obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hlt, hla, hbs⟩ := first_dot_line kc.firstEdge (i :=
+          i.2) hfn h165
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
-      obtain ⟨p', i', hdot, hfa', hdo', hkept, -, hline'⟩ := first_dot_step kFirst hff
+      obtain ⟨p', i', hdot, hfa', hdo', hkept, -, hline'⟩ := first_dot_step kc.first hff
       obtain ⟨d', hd'v, hdo''⟩ := hdo' d hdo
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hlo : 1 ≤ n.blocks.h.val := hfn.1
@@ -552,12 +542,12 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       have hd84' : d' = 84#i32 := IScalar.eq_of_val_eq (by simp; omega)
       subst hd84'
       have hl167 : l.h.val = 167 := by simp at hd'v; omega
-      obtain ⟨hus, hdd, hfd, hst, hcfl⟩ := first_enter kEnter hfa' hdo''
+      obtain ⟨hus, hdd, hfd, hst, hcfl⟩ := first_enter kc.firstEnter hfa' hdo''
       obtain ⟨l0, hl0⟩ := dot_done_loop hdd
       obtain ⟨-, -, hodd, ⟨hp, hpv, hside, -⟩, hly⟩ := hl
       have hp166 : hp = 166#i32 := IScalar.eq_of_val_eq (by simp; omega)
       subst hp166
-      obtain ⟨hse, hsc⟩ := ceres_core.rest.first_side_ended kSide hside
+      obtain ⟨hse, hsc⟩ := ceres_core.rest.first_side_ended kc.firstSideEnds hside
       have hstart := hFirstStart l p' l0 hside (hbs hl167) hfa' hdo'' hl0 hline'' hxs'.1
       obtain ⟨hls, hlw, hlc⟩ := loop_of_sleep hl0
       have hw := first_dot_wait hfd
@@ -581,7 +571,7 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
     cases k <;> first | exact hr | exact absurd rfl hk | exact absurd rfl hk'
   obtain ⟨hon, hrl⟩ := hon
   have hlcd := rl_lcd_on hrl
-  have hnf := rl_not_first kExcl hrl
+  have hnf := rl_not_first kc.firstExcl hrl
   cases hi : i.1
   · -- The bit clear: the LCD turned off, but in mode 3.
     have hj : j.1 = false := hb ▸ hi
@@ -599,12 +589,13 @@ theorem lcd_phases_first (kStep : ceres_core.scan.KaniScanStep)
       · exact absurd rfl hk
       · exact absurd rfl hk'
     obtain ⟨pat, hp⟩ := rl_pipe hrl hk3 hst
-    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kOff (i := i.2) (pat := pat) (rl_odd hrl hk3) hm
+    obtain ⟨l, hd, hl, hx, hy, ht, ha, hll⟩ := off_dot_line kc.off (i := i.2) (pat := pat) (rl_odd
+        hrl hk3) hm
       (by rcases hp with hp | hp
           · exact Or.inl hp
           · exact Or.inr (Or.inl hp))
     obtain ⟨p', i', hw, hoff, hkept, -, hline'⟩ :=
-      lcd_off_write kLcd (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
+      lcd_off_write kc.lcdOff (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
     obtain ⟨L, hL, hLt⟩ := rl_line hrl hk3
     refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' }, ?_, ?_, rfl, .off, ⟨rfl, hl,
       hoff, ?_, ((rl_xs hrl hk3).kept hkept).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
@@ -631,25 +622,11 @@ only it or the LCD off go on to it). -/
 -- @assumes lcd-off-clears-frame
 -- @assumes lcd-off-in-mode3
 -- @assumes mapping-lcd-switch-dot
-theorem lcd_phases (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap) :
+theorem lcd_phases (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap) :
     ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   intro k n c hr i j hij
-  rcases lcd_phases_first kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart k n c hr i j hij with
+  rcases lcd_phases_first kc hStart hFirstStart k n c hr i j hij with
     h | ⟨o, n', p, c', hn, hc, ho, k', hk, -, -, -⟩
   · exact Or.inl h
   · exact Or.inr ⟨o, n', p, c', hn, hc, ho, k', hk⟩
@@ -692,21 +669,7 @@ relation the LCD off's too (`RLcd`), and `hPhase` discharged
 LCDC write lands: `mapping-lcd-switch-dot`). -/
 -- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
-theorem dmg_agrees_lcd (kStep : ceres_core.scan.KaniScanStep)
-    (kLead : ceres_core.scan.KaniScanLeadIn) (kTail : ceres_core.scan.KaniScanTail)
-    (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
-    (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
-    (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
-    (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
-    (kRD : KaniDrawnRests)
-    (kHB : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
-    (kST : ceres_core.glue.KaniScanTail)
-    (kSS : ceres_core.rest.KaniStoreStart) (kV : KaniVBlank) (hStart : StartMap)
-    (kOff : KaniOff) (kLcd : KaniLcdOff) (kOn : KaniLcdOn) (kFirst : KaniFirst)
-    (kEdge : ceres_core.rest.KaniFirstEdge) (kExcl : KaniFirstExcl) (kEnter : KaniFirstEnter)
-    (kSide : ceres_core.rest.KaniFirstSideEnds) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_lcd (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDILcd (dotsN a) (dotsC b))
@@ -734,8 +697,7 @@ theorem dmg_agrees_lcd (kStep : ceres_core.scan.KaniScanStep)
           (busK locksN locksC netLcdDotP cerLcdDot dotsN dotsC memN memC ended perN perC
             busN busC joyN joyC KLcdP KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
-    (lcd_phases kStep kLead kTail kRest kF kX kS kE kEnd kH kani kStart kR kG kD kL kFL kRD kHB kSG
-      kMR kST kSS kV hStart kOff kLcd kOn kFirst kEdge kExcl kEnter kSide hFirstStart)
+    (lcd_phases kc hStart hFirstStart)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

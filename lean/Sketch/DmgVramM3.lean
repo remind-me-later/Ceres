@@ -118,11 +118,8 @@ leaving the netlist in mode 3's relation. -/
 -- @assumes pipeline-rests
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
-    (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
-    (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
+theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn}
+    {os l'} (hrk : RLcd .mode3 l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     ∃ n1, netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (false, ⟨n1, true⟩) ∧
@@ -140,18 +137,19 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
     unfold KM; rw [hon]
     exact Or.inl ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
       fun _ hs => absurd hs (m3_not_dscan hrl)⟩)
-  obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kani kE kEnd kG kD kL kRD hrl (hd 0) hK0 hb2
+  obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kc hrl (hd 0) hK0 hb2
   obtain ⟨hen, hlon, hhin⟩ := rl_ended (Or.inr (Or.inr (Or.inl rfl))) hrl
   have hcut0 : l.blocks.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl.2.2
     omega
   have hnf0 : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks (x.dots 0))
       (inC c (y.dots 0)) := fun h => hK0 (Or.inr (Or.inl h))
-  have hm0 := mode3_held_both kani kE kEnd (i := x.dots 0) (j := inC c (y.dots 0)) hrl.1 hrl.2.1
+  have hm0 := mode3_held_both kc.mode3Dot kc.scanEnded kc.restEnd (i := x.dots 0) (j := inC c
+      (y.dots 0)) hrl.1 hrl.2.1
     hcut0 (hd 0) hnf0
   rw [← lineDotD_off _ _ (by omega)] at hdn
   obtain ⟨n1, hdn', hLI⟩ := lineDotDL_idle l.blocks (x.dots 0) false (by omega)
-    (notScanning_ended kE hen hlon hhin) hdn
+    (notScanning_ended kc.scanEnded hen hlon hhin) hdn
   have hrl1 : RL .mode3 n1 c1 := rl_latchesIdx (by simp) hLI hrl0
   have hl1' : netLcdDot l (l.on, x.dots 0) = ok (false, ⟨n1, true⟩) := by
     simp [netLcdDot, hon', hdn']
@@ -159,7 +157,7 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1')
   have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) = ok (false, c1) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
-    simp [cerLcdDot, hon, hon', rl_not_first kX hrl, hdc]
+    simp [cerLcdDot, hon, hon', rl_not_first kc.firstExcl hrl, hdc]
   -- The second dot.
   have hK1 : ¬ ceres_core.mode3.FedK (fedOf n1) c1.loop (fedIn n1 (x.dots 1)) (inC c1 (y.dots 1)) :=
     fun h => hK (by
@@ -171,7 +169,8 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
   have hcut : n1.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl1.2.2
     omega
-  have hm1 := mode3_held_both kani kE kEnd (i := x.dots 1) (j := inC c1 (y.dots 1)) hrl1.1 hrl1.2.1
+  have hm1 := mode3_held_both kc.mode3Dot kc.scanEnded kc.restEnd (i := x.dots 1) (j := inC c1
+      (y.dots 1)) hrl1.1 hrl1.2.1
     hcut (hd 1) hK1
   exact ⟨n1, by rw [h0], hm0, hm1⟩
 
@@ -182,13 +181,7 @@ theorem m3_dots_held (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes mapping-mode3-start
-theorem heldV_dots (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
-    (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
-    (kStart : ceres_core.mode3.KaniMode3Start) (kRuns : ceres_core.mode3.KaniRuns)
-    (kF : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kST : ceres_core.glue.KaniScanTail)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
+theorem heldV_dots (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
     (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
@@ -196,9 +189,9 @@ theorem heldV_dots (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.
       lineMode3 l.blocks (x.dots 0) = ok (true, true) ∧ lineMode3 n1 (x.dots 1) = ok (true, true) := by
   rcases hrk with hrk | ⟨hrk, h161⟩
   · obtain ⟨n1, h0, hm0, hm1⟩ :=
-      m3_dots_held kani kE kEnd kG kD kL kRD kX hrk hxy hw hwm hd0' hd1' hy0' hn hK
+      m3_dots_held kc hrk hxy hw hwm hd0' hd1' hy0' hn hK
     exact ⟨false, n1, h0, hm0, hm1⟩
-  · exact scan_last_held kStart kRuns kE kF kRest kST kX hrk h161 hxy hw hd0' hd1' hy0' hn hK
+  · exact scan_last_held kc hrk h161 hxy hw hd0' hd1' hy0' hn hK
 
 /-- From mode 3 (not its last dot) or the scan's last E, ceres is a DMG with its
 VRAM locks on. -/
@@ -214,18 +207,12 @@ theorem heldV_locks {l : NetLcdLine} {c : CerFull} (hrk : HeldV l c) (hwm : ¬ C
 /-- A CPU read of VRAM from mode 3 (not its last dot), no OAM DMA on and no known
 difference in its dots: both sides read FF, ceres under its lock and the netlist
 with mode 3's latch still set as H ends. -/
-theorem vram_read_m3 (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
-    (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {os l'}
-    (kStart : ceres_core.mode3.KaniMode3Start) (kRuns : ceres_core.mode3.KaniRuns)
-    (kF : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kST : ceres_core.glue.KaniScanTail)
-    (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
+theorem vram_read_m3 (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn}
+    {a : U16} {os l'} (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     netVramRead l x a = ok 255#u8 ∧ cerVramRead c a = ok 255#u8 := by
-  obtain ⟨o0, n1, h0, -, hm1⟩ := heldV_dots kani kE kEnd kG kD kL kRD kX kStart kRuns kF kRest kST
+  obtain ⟨o0, n1, h0, -, hm1⟩ := heldV_dots kc
     hrk hxy hw hwm hd0' hd1' hy0' hn hK
   obtain ⟨hm, hlr, -⟩ := heldV_locks hrk hwm
   refine ⟨?_, read_vram_locked hm hlr⟩
@@ -240,19 +227,12 @@ theorem vram_read_m3 (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.res
 /-- A CPU write of VRAM from mode 3 (not its last dot), no OAM DMA on and no known
 difference in its dots: the netlist's mode 3 latch is set as E, F and G end, so
 it does not land, and ceres's lock is on, so neither does it. -/
-theorem vram_write_m3 (kani : ceres_core.mode3.KaniMode3Dot) (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kG : KaniGlue) (kD : KaniDrawn)
-    (kL : ceres_core.mode3.KaniLength) (kRD : KaniDrawnRests) (kX : KaniFirstExcl)
-    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16} {v : U8} {os l'}
-    (kStart : ceres_core.mode3.KaniMode3Start) (kRuns : ceres_core.mode3.KaniRuns)
-    (kF : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
-    (kST : ceres_core.glue.KaniScanTail)
-    (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
-    (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
+theorem vram_write_m3 (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn}
+    {a : U16} {v : U8} {os l'} (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none)
+    (hwm : ¬ CerKV c) (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
     (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
     netVramWriteS l x a v = ok l ∧ cerVramWriteS c a v = ok c := by
-  obtain ⟨o0, n1, h0, hm0, hm1⟩ := heldV_dots kani kE kEnd kG kD kL kRD kX kStart kRuns kF kRest
-    kST hrk hxy hw hwm hd0' hd1' hy0' hn hK
+  obtain ⟨o0, n1, h0, hm0, hm1⟩ := heldV_dots kc hrk hxy hw hwm hd0' hd1' hy0' hn hK
   obtain ⟨hm, -, hlw⟩ := heldV_locks hrk hwm
   constructor
   · unfold netVramWriteS netLands
