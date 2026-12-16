@@ -14,9 +14,8 @@ covers the netlist's DMG and ceres's, an M-cycle at a time, each made of:
 - the PPU's line, from the LCD's switch through the scan, mode 3, HBlank
   and VBlank;
 - OAM, with the CPU's reads and writes and the OAM DMA's writes;
-- VRAM, with the CPU's reads and writes, where ceres's locks are off, in a
-  visible line's scan and in mode 3 (the scan's last M-cycle start and the
-  DMA from VRAM stay known differences);
+- VRAM, with the CPU's reads and writes and the OAM DMA's reads (what stays a
+  known difference is in section 3);
 - the LCD timing, the timer and IF;
 - the OAM DMA;
 - the bus side: HRAM, the boot ROM and FF50, the undecoded I/O, and the
@@ -31,14 +30,18 @@ What it rests on:
 - 277 Kani harnesses (the planted faults, 74, are all caught), all
   verified on the current sources (2026-12-15);
 - the knowledge base's assumptions: 48 proved, 32 measured, 11 replayed, 4
-  typed, 3 facts and 18 open;
+  typed, 3 facts and 18 open. One measured mapping the theorem rests on is
+  not among them yet (`mapping-vram-access`, `proof-plan.md`, 3);
+- two measured mappings taken as hypotheses, how each side starts mode 3
+  (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
+  `mapping-first-line-start`);
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
 
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
-| `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | the registers from the line's state; the locks' VRAM part is `vram_lock` already |
+| `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | both defined from the line's state (`proof-plan.md`, 6b); the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`hKeepsVram`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
@@ -47,7 +50,8 @@ side sits in its place, before the line, and serves the OAM DMA's reads of
 the board (`Sketch/DmgCpu.lean`'s `bus_mem_steps`), so `hMem` and `hByte`
 went with it. Render's strobes from the CPU's bus (`freeN`) and the bytes
 ceres's PPU sees the DMA copy (`bytesC`, `dma-seen-is-input`) are any
-functions: the theorem holds for every one.
+functions: the theorem holds for every one, and speaks of the DMG once they
+are the DMG's (`proof-plan.md`, 6b).
 
 ## 2. Gaps between the parts
 
@@ -176,7 +180,8 @@ Each `K` is a place the theorem says nothing. Some are real differences
 - **The CPU** (`KCpu`):
   - STOP, the one opcode outside the claims (the illegal ones lock both
     CPUs: `lock_begins_agrees`, `locked_agrees`);
-  - a halted CPU that does not stay.
+  - a halted CPU that does not stay: a request gone again within the M-cycle,
+    which nothing makes while it is halted, but no claim says so yet.
 
   Beyond `KCpu`, the theorem takes the core as never stopped
   (`sm83-not-stopped`).
@@ -227,7 +232,8 @@ the harnesses put in its place, panics included
 
 - **The pixels.** The line's relation holds timing, OAM and VRAM's bytes,
   not colours: the tiles, the objects' rows and priority, and the palettes.
-  VRAM is in the line now, so the fetches' addresses are next.
+  VRAM is in the line now; the pipeline Kani takes (`NetPipeline`) has no
+  fetch address yet (`proof-plan.md`, 7).
 - **The sound output.** It is the APU's, after `hApu`. The amplifier and the
   board's filter are an open question on hardware.
 - **The starting states in Lean.** `ceres-core/src/power_on.rs` runs both
@@ -256,28 +262,32 @@ These are outside any theorem by nature, but each has its check:
 ## A suggested order
 
 Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
-VRAM's CPU accesses, the register writes with the LCD off, the memory block (the bus side in its place), the joypad and the serial
-port (but the buttons held, which the theorem takes as all up), and the
-starting states, checked in Rust.
+VRAM's CPU accesses, the register writes with the LCD off, the memory block
+(the bus side in its place), the joypad and the serial port (but the buttons
+held, which the theorem takes as all up), and the starting states, checked in
+Rust.
 
-The order follows what each step frees, measured over the test ROMs
-(`proof-plan.md`, 1b, 2026-12-16):
+But for step 1, the order follows what each step frees, measured over the
+test ROMs (`proof-plan.md`, 1b, 2026-12-16):
 
-1. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs; the
-   LCD-off ones (2.3) are done.
-2. **The CPU's driver:** STOP (27 ROMs), and the blocks' half of
-   `next-access-from-reads` (the CPU's half is done).
-3. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
-4. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
-   latch work under way (section 2): one ROM meets it alone. The DMA from
-   VRAM is part of it (`dma-from-vram-fetch-address`).
-5. **The pixels.**
-6. **The APU:** the largest block; its own plan. Every run from power-on
+1. **The theorem's loose ends:** `mapping-vram-access` recorded, then
+   `hLocks`, `regs` and `freeN` the DMG's own (`proof-plan.md`, 3 and 6b).
+   No ROMs, but small, and the next step needs `freeN`.
+2. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs, nearly all
+   in mode 3. Its design is shared with the pixels' fetches, which change the
+   same relation.
+3. **The CPU's driver:** STOP (27 ROMs), which depends on neither step above
+   and can come first, and the blocks' half of `next-access-from-reads` (the
+   CPU's half is done).
+4. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
+5. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
+   latch work under way (section 2): one ROM meets it alone.
+6. **The pixels.**
+7. **The APU:** the largest block; its own plan. Every run from power-on
    writes it in the boot ROM.
-7. **The line timing once** (`proof-plan.md`, 4).
-8. **The line's known differences:** the window and the LCD turned off in
+8. **The line timing once** (`proof-plan.md`, 4).
+9. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
-Steps 1, 2 and 5 finish OAM and the line. After them, what is left
-for the whole DMG is the APU, the pixels and the composition's
-assumptions.
+After steps 1 to 5, what is left for the whole DMG is the pixels, the APU,
+the line's known differences and the composition's assumptions.

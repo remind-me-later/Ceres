@@ -238,11 +238,11 @@ Instead:
 (`vram_lock`), the write as a state change before the M-cycle, the read from
 the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
 `vram_write_m3`), wired into the top theorem (`sv_steps`). The glue's claims do
-not keep VRAM's bytes: `ppu-keeps-vram` is a typed assumption tested over
+not keep VRAM's bytes: `ppu-keeps-vram` is a measured assumption, tested over
 random VRAM (`KeepsVram`). The scan's accesses are done too
 (`Sketch/DmgVramScan.lean`, its last M-cycle start, h = 161, in
 `Sketch/DmgVramStart.lean`). Left:
-the `mapping-vram-access` entry (lands with a theorem under `lean/Ceres`),
+the `mapping-vram-access` entry (drafted in `proof-plan.md`, 3),
 render's fetches (the pixels). The design as it was:
 
 This follows what OAM did. VRAM becomes part of the line's state on both

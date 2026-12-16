@@ -9,17 +9,18 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | measured again 2026-12-16 (not committed), after the scan's VRAM accesses: their last E (since proved) first, then `KReg`, then STOP |
+| 1b reach test | measured three times, last 2026-12-16 (not committed); 951 of 1,085 ROMs (88%) should now meet no known difference, not measured again |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
-| 2.5 registers, timing | not started |
-| 3 VRAM, the memory block | done but the `mapping-vram-access` entry (3b to 3f done, the scan's accesses 2026-12-15, its last M-cycle start 2026-12-16); the memory block gone (items 4 and 5) |
+| 2.5 registers, timing | not started; the next large step, after 6b's `freeN` and a design note shared with part 7 |
+| 3 VRAM, the memory block | done; left is recording `mapping-vram-access`, which the theorem rests on and the knowledge base does not list (3, item 1) |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
-| 7 pixels | not started |
+| 6b the theorem's parameters (`hLocks`, `regs`, `freeN`) | not started |
+| 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
@@ -37,7 +38,8 @@ The theorem as it should end:
 Pixels and sound are two further claims on top, so there are three
 milestones:
 
-- **M1, the machine the CPU sees**, but the APU: parts 1 to 6.
+- **M1, the machine the CPU sees**, but the APU: parts 1 to 6b. The register
+  writes of 2.5 belong here: they change when mode 3 ends, which STAT shows.
 - **M2, the pixels:** part 7.
 - **M3, the APU:** part 8.
 
@@ -46,8 +48,9 @@ milestones:
 ### 1a. Register writes are dropped, not excused
 
 **Done.** `KReg` is in the top theorem; what it names has shrunk as part 2
-took registers in (see its definition in `Sketch/DmgCpu.lean`). The joypad's
-and the serial port's zeros are still part 5's. What follows is the design.
+took registers in (see its definition in `Sketch/DmgCpu.lean`). Part 5 has
+since replaced the joypad's and the serial port's zeros. What follows is the
+design as it was.
 
 The line's M-cycle takes the OAM write and read, the DMA's byte, LCDC's bit
 7 and SCX (`LineAcc`, `CerLineAcc`, `Ahead`). A CPU write to LCDC's bits 0
@@ -300,21 +303,54 @@ the write's dot (`mapping-render-registers`). Step 2.5 needs that dot.
 
 ### 2.5 The rest, by phase (new claims)
 
-About 71 ROMs. These change timing, so each needs the dot the write lands in
-and claims with a write in the dot (mode 3's relation excludes one:
-`holds_wx`). By ROMs gained: HBlank (8); the object enable, mostly mode 3
-(20 across phases); the window's three registers (18 across phases). The scan
-and VBlank are worth little alone. Mode 3 is a timing question per register:
-keep `K` and take them one at a time, as SCX was.
+The largest known difference left: 64 ROMs meet only `KReg` (1b). Where the
+gain is, from 2.1's cumulative table (register writes alone, 2026-12-11):
 
-Separately, the glue takes WX above 165 only with the window off. Programs
-park the window with such values; taking WX 167 to 255 as a window that never
-starts widens the predicate in `Kept`'s neighbourhood and needs the claims
-run again. Measure how often it happens first.
+| Writes taken, in this order | ROMs gained |
+|---|---|
+| WY and WX with the window off, VBlank, turning off | 3 |
+| HBlank | 8 |
+| the scan | 2 |
+| mode 3 | 58 |
 
-**Recommended:** 2.2 and 2.4 (done), then part 3 with 2.3's Rust change in
-the same Kani rerun. Come back to 2.5 when the pixels'
-claims (part 7) touch mode 3 anyway.
+So nearly all of it is mode 3, and the phases before it are worth little
+alone.
+
+What stands in the way, from the code:
+
+- **Mode 3** (`background::relation::writes::quiet`): every edge has LCDC's
+  object and window bits as ceres's loop has them, and with the window on no
+  strobe on WX. A write lands on the two sides at different half dots
+  (ceres's 2 before its access, `mapping-lcdc-write`; the netlist's latch in
+  E), so the relation must hold between the two, as `writes` does for SCX.
+- **The phases between** (`rest::holds_wy`): LCDC's window bit and WY's
+  latch do not change between two edges, as what SARY takes.
+- **`freeN` is any function** in the top theorem. The write has to drive
+  `rest::Free`'s `lcdc`, `addr`, `data` and `cpu_wr_sync` for the netlist to
+  see it, so `freeN` must be pinned to the CPU's access first (6b).
+
+Order:
+
+1. Pin `freeN`.
+2. The object enable (LCDC bit 1) in mode 3: 41 ROMs change it there, the
+   most of any of these, and it touches the sprite fetch and not the window.
+3. The window's three (LCDC bit 5, WY, WX), one at a time, as SCX was. The
+   window's start is the hardest part of the relation.
+4. The object size (bit 2): 2 ROMs in mode 3, 1 in the scan.
+
+Keep `KReg` for each until its claim is in.
+
+Separately, the glue takes WX above 165 only with the window off
+(`LAST_WX`). Programs park the window with such values; taking WX 167 to 255
+as a window that never starts widens the predicate and needs the glue's
+claims run again. Measure how often it happens first.
+
+**Design it with part 7's fetches, then build it first.** Both change mode
+3's relation, and the harnesses over it: `ppu::display::background`'s 87
+(3.1 hours of solver time) and the glue's 66 (4.5 hours, `results.tsv`). One
+note should say what the relation gains for both, the claims that are new,
+the harnesses that rerun, and any new assumption or change to ceres, which
+are the user's to decide.
 
 ## 3. VRAM into the line, and the memory block gone
 
@@ -326,11 +362,23 @@ As `memory-block.md` steps 3 and 4:
    already hold every access to one rule (write lands if mode 3 is off as
    E, F or G ends; read takes VRAM's byte if it is off as H ends), 1.39
    million accesses on ceres, and `ppu::display::proofs` proves ceres's
-   lock positions. What is left is the entry itself: it is drafted (kept
-   out of `assumptions.toml` because the knowledge check refuses an
-   assumption nothing uses) and lands with the first Lean theorem that
-   `@assumes` it, the VRAM read on the line (`DmgOamRead.lean`'s template:
-   `netRead`/`cerRead`, `RMcR`, `mr_steps`, `readOf`).
+   lock positions. **Left: the entry.** The theorem rests on this mapping
+   (`Sketch/DmgCpu.lean` names it), but `assumptions.toml` does not have it,
+   so the knowledge base's lists leave it out. The check does not read
+   `lean/Sketch` and refuses an entry nothing uses, so the entry goes in with
+   a tag on a `lean/Ceres` lemma the accesses use (`Ceres/Bisim/Vram.lean`
+   is the place; its `vram_read_eq` serves the DMA's byte only today). The
+   draft:
+
+   ```toml
+   [mapping-vram-access]
+   title = "On the DMG, a CPU access to VRAM (8000 to 9FFF, no OAM DMA reading it) is in the M-cycle from the netlist's E, as OAM's is (its access at D, h = 0 mod 8, its phases A to H at h - 3 to h + 4): the netlist's write lands if render's mode 3 latch (XYMU) is low as E, F or G ends and its read takes VRAM's byte if XYMU is low as H ends, FF otherwise; ceres's takes read_vram and write_vram under its VRAM locks as its state has them, where the locks come on 9 half dots (read) and 1 (write) before mode 3 rises and fall 2 before the timing unit's mode 3 ends"
+   evidence = "measured"
+   how = "The netlist: ceres-netlist's tests/vram_gate.rs tallies every CPU access to VRAM in 43 ROMs (Gambatte's vram_m3, gbmicrotest's vram ROMs) and hdl/probes/vram_sweep.asm by XYMU's level as each phase ends: all follow the rule, as hdl/results.md tabulates. Ceres: ceres-test-runner's tests/vram_gate.rs runs the same ROMs (1,388,944 accesses, all as the rule has them, 354,687 with the LCD off), with the netlist's mode 3 on ceres's clock by mapping-mode3-end; ppu::display::proofs proves the locks' positions from the code (cpu_locks_at_scan_end, cpu_locks_at_mode3_end, cpu_locks_in_first_line). The CPU's access and the DMA's reads of VRAM meet in dma-from-vram-fetch-address."
+   rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
+   facts = ["dma-from-vram-fetch-address"]
+   ```
+
 2. **Done in Rust (d132f898), run in Kani:** `glue::oam_locks_at` holds
    VRAM's two locks too (`vram_locks_of`, checked at every unit by
    `oam_locks_follow_the_state`, which fails if the table is a unit off), and
@@ -339,17 +387,17 @@ As `memory-block.md` steps 3 and 4:
    byte: a harness's memories were at power-on then, so a Kani claim of a
    VRAM byte would have said nothing (they are any since 2026-12-14,
    `glue-memories-through-hooks`); "a dot writes no VRAM"
-   goes in as a typed assumption instead, as the OAM's was (the writers are
+   goes in as an assumption instead (measured), as the OAM's was (the writers are
    `write_vram`, `write_hdma` and `write_vbk` only, none run by
    `run_display`), with a unit test that runs a frame over random VRAM.
    `read_vram` and `write_vram` are translated.
    The Lean route, in order (each a commit):
    - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93), and `VramCopy p n`
      (`p.core.vram.vbk = false` and the 8192 bytes alike). The dots keep VRAM
-     by the typed assumption `ppu-keeps-vram` (`KeepsVram`, one hypothesis on
+     by the measured assumption `ppu-keeps-vram` (`KeepsVram`, one hypothesis on
      ceres's PPU, not a conclusion in each glue theorem as `OamKept` is).
    - 3b. **Locks done** (`Sketch/DmgVram.lean`, `vram_lock`: free and held
-     states). Left: the netlist's level of mode 3 at the M-cycle's edges
+     states). The netlist's side is its level of mode 3 at the M-cycle's edges
      (`lineMode3`, as `lineFrees` without the scan). `first_frees`,
      `idle_read_frees` give mode 3 low there (`oamFree` is `!scanning &&
      !mode3`); `mode3_first_held` gives mode 3 high at the first edge only,
@@ -385,8 +433,7 @@ As `memory-block.md` steps 3 and 4:
      (`Sketch/DmgVramM3.lean`: `vram_read_m3`, FF on both sides: ceres's lock is
      on, the netlist's latch set as H ends, which `step_agrees` now asserts of
      the dot's second edge: `mode3_dot`, `mode3_fed_held`, `mode3_held_both`).
-     `mapping-vram-access` lands with the first theorem under `lean/Ceres` that
-     assumes it (draft in the scratchpad).
+     The mapping's entry is item 1's.
    - 3d. **Write done for the same phases** (`Sketch/DmgVramWrite.lean`:
      `netLands` low at E, F or G; `vram_write_agrees`, now in
      `Sketch/DmgVramScan.lean` with the scan's; `Sketch/DmgVramSet.lean`:
@@ -417,13 +464,13 @@ As `memory-block.md` steps 3 and 4:
    block are gone. A CPU access of the board beside the DMA's read is a
    known difference (`busMemK`, `cpu-board-access-beside-dma`).
 
-**Predicate changes.** Any change to what the glue claims keep reruns the 59
-glue harnesses, about 5 hours of solver time (`verify/kani/results.tsv`).
-Done once, for VRAM's locks. VRAM's byte is not in `Kept`: the harnesses'
-memories are at power-on, so a claim of it would say nothing; "the dots keep
-VRAM" is the typed assumption `ppu-keeps-vram`, tested over random VRAM
-(`KeepsVram`, a hypothesis of the top theorem). The WX widening (2.5) is the
-next change, if wanted.
+**Predicate changes.** Any change to what the glue claims keep reruns the 66
+glue harnesses, 4.5 hours of solver time (`verify/kani/results.tsv`). Done
+once, for VRAM's locks. VRAM's byte is not in `Kept`: "the dots keep VRAM" is
+the measured assumption `ppu-keeps-vram`, tested over random VRAM
+(`KeepsVram`, a hypothesis of the top theorem). The harnesses take any
+memories since 2026-12-14, so a claim of it is now possible, at the cost of a
+rerun: take it with 2.5's, if wanted.
 
 ## 4. The line timing once
 
@@ -516,13 +563,24 @@ driver's buttons in the access is the next step if wanted.
   that executes the opcode and a locked M-cycle (`netlist_sm83_lock_begins`,
   `netlist_sm83_locked`), Lean has a `locked` stage. The CPU is gone from the
   bus from there on: the blocks run on without it.
-- STOP: still a known difference (it stops the oscillator and wakes through
-  the joypad; the clock block's and the joypad's as much as the CPU's).
+- STOP: still a known difference, and the only one 27 ROMs meet. It stops the
+  oscillator and wakes through the joypad, so it is the clock block's and the
+  joypad's as much as the CPU's, and needs a short design first:
+  - the machine stopped, in the composition: every block holds, on both
+    sides, and what ceres's blocks do meanwhile (`enter_stop` resets DIV);
+  - the wake-up, with buttons the theorem now takes as all up: without one a
+    stopped machine never leaves, which may be enough for a first claim;
+  - the cases of `Sm83::stop` on a DMG: a button held as it enters, and a
+    request pending, where the operand is not skipped.
+
+  It retires `sm83-not-stopped` with it, and shares nothing with mode 3.
 - A request raised again during interrupt entry: done. The three masks of
   the acknowledged bit (the claim's, the core's `int_before`, `flags`) were
   ceres's and Lean's own; Kani proves `entry_agrees` without them, and
   `netCpu` takes the lines as they are. `KCpu .entry` is `False`.
-- A halted CPU that does not stay (`KCpu`): open.
+- A halted CPU that does not stay (`KCpu`): a request raised from E to H and
+  gone as the M-cycle ends, which nothing makes while the CPU is halted. Left
+  is proving that of IF's block (`sm83-requests-at-e`).
 - `next-access-from-reads`, the CPU's half: done. What the probe may get
   wrong is IF as the M-cycle ends (a source raised in its last dot), and no
   stage's write depends on IF's lines (`writes_lines_free`), nor does a
@@ -542,7 +600,20 @@ driver's buttons in the access is the next step if wanted.
   read and its STAT lines before the last dot not taking the next write,
   and the other blocks not taking it, are to be stated of `busAhead`.
 
-## 7. The pixels (after part 3)
+## 6b. The theorem's parameters
+
+`dmg_agrees_cpu_map` still takes some of the machine as parameters. It holds
+for every choice, but speaks of the DMG only once they are the DMG's:
+
+- `locksN`, `locksC` and `regs`: what the CPU reads of LCDC and render's
+  registers, through `hLocks`. Define them from the line's state and prove
+  `hLocks` from the line's relation. Lean only, expected.
+- `freeN`: render's inputs from the CPU's bus. Pin it to the access (2.5
+  needs it). Any known difference that reads the strobes then says something
+  of real programs, so run 1b's question again for them.
+- `bytesC`: the bytes ceres's PPU sees the DMA copy (`dma-seen-is-input`).
+
+## 7. The pixels (designed with 2.5, built after it)
 
 Timing is proved, so split what is left in two:
 
@@ -553,9 +624,19 @@ Timing is proved, so split what is left in two:
    palettes, from equal bytes to the same two-bit colour at each pushed
    pixel. No timing in it.
 
-The claim's output is the stream of pixels. The first half touches the
-mode 3 relation and its harnesses; plan it together with part 2's mode 3
-registers.
+The claim's output is the stream of pixels. What the first half starts from:
+
+- **The netlist's side has no address yet.** `NetPipeline`, the pipeline Kani
+  takes, holds what decides when mode 3 ends: not SCY, nor the tile's number,
+  nor the sprite's row and attributes. The transcription has the address
+  (`NetRender::ma`), so `NetPipeline` gains those fields and the same
+  function, checked against it edge by edge in `tests/render_edge.rs`.
+- **Ceres's side is stubbed.** The relation's loop has no memory: a fetch
+  takes any bytes (`fetcher_read`) and the object's reads do nothing
+  (`read_object_low` and the others), so it has to give their addresses.
+
+Adding fields to `NetPipeline` changes every harness over it, 2.5's too:
+the shared note decides whether they go in before 2.5's claims run.
 
 ## 8. The APU
 
@@ -589,33 +670,24 @@ expect fixes in ceres as much as proofs.
 
 ## Order
 
-```text
-1a ─► 1b ─► 1c
-              │
-      ┌───────┼──────────┬─────┬─────┐
-      2.2 to 2.4         4     5     6
-      │
-      3 (one Kani predicate change)
-      │
-      7 (and 2.5)
-      │
-      8 (own design; its step 1 can start any time)
-```
+Done: 1, 2.2 to 2.4, 3 (but its entry), 5, and part 6's illegal opcodes and
+entry. What is left, in order:
 
-| Part | New Kani | Size | Good for a small agent |
-|---|---|---|---|
-| 1a `KReg` | no | small | the Lean threading |
-| 1b reach test | no | small to medium | no |
-| 1c starting states | no | small | each block's related pair |
-| 2.2 (done), 2.3 (Lean half) registers, free cases | no | small to medium | the transfer lemmas |
-| 2.4 netlist's latches | no | small | the test |
-| 2.5 registers, timing | yes, plus the glue rerun | large | no |
-| 3 VRAM | done, but the scan and the DMA | large | |
-| 4 timing once | yes (the PPU's timing, a glue rerun) | medium | no |
-| 5 joypad, serial | yes, small | medium | the Lean block steps |
-| 6 CPU cases | yes | medium | no |
-| 7 pixels | yes | large | no |
-| 8 APU | yes | the largest | per-channel work, once one channel is done |
+| Step | What | New Kani | Size | Frees |
+|---|---|---|---|---|
+| 1 | `mapping-vram-access` recorded (3) | no | small | nothing: the theorem's assumptions listed whole |
+| 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | nothing: a theorem of the DMG's own registers |
+| 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |
+| 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
+| 5 | STOP (6) | yes | medium, after its design | 27 ROMs |
+| 6 | the rest of the CPU's driver: the blocks' half of `next-access-from-reads`, a halted CPU that stays (6) | perhaps | medium | |
+| 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
+| 8 | the pixels (7) | yes | large | M2 |
+| 9 | the APU (8) | yes | the largest | M3 |
+
+Step 5 depends on none of the others and can come before 3, or beside 4.
+The APU's first step (its edge-by-edge functions) can start any time too.
+Part 4 (the timing once) and the small cases of part 9 fill in between.
 
 Sizes are judgements from the work done so far, not measurements.
 
@@ -625,5 +697,9 @@ Sizes are judgements from the work done so far, not measurements.
    to the machine.
 2. **The starting point** (taken): power-on, from the boot ROM's third
    instruction (1c).
-3. **M1 before pixels** (recommended), or pixels as soon as VRAM is in.
-4. **STOP and illegal opcodes:** prove, or keep as a named difference.
+3. **M1 before pixels** (recommended): 2.5 is M1's, so mode 3's register
+   writes are built before the pixels, from one design for both.
+4. **STOP:** prove, or keep as a named difference. The illegal opcodes are
+   proved.
+5. **STOP or the register writes first:** STOP is smaller and apart from mode
+   3; the registers free more ROMs.
