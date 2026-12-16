@@ -351,24 +351,27 @@ theorem scan_vram_locks {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hE : n.
 theorem scan_mh {n : NetLine} {c : CerFull} (hr : RL .scan n c) : n.h = c.mh := hr.1.1
 
 /-- What ceres is doing where the line leaves the CPU's access of VRAM out:
-mode 3's last dot (`HBlankStart`, ceres's or its loop's), line 0 from its
-mode 3 step (`FirstLineMode3` to `FirstLineVramLock`), and the scan's last E
-(`161`, the netlist's mode 3 latch through mode 3's first dot still to
-show). -/
+mode 3's last dot (`HBlankStart`, ceres's or its loop's) and line 0 from its
+mode 3 step (`FirstLineMode3` to `FirstLineVramLock`). -/
 def CerKV (c : CerFull) : Prop :=
   c.ppu.pace.state = .HBlankStart ∨ c.loop.pace.state = .HBlankStart ∨
     c.ppu.pace.state = .FirstLineMode3 ∨ c.ppu.pace.state = .FirstLinePalettesLock ∨
-    c.ppu.pace.state = .FirstLineVramLock ∨ (c.mh.val = 161 ∧ scanState c.ppu.pace.state = true)
+    c.ppu.pace.state = .FirstLineVramLock
 
-/-- In the scan's relation, at the M-cycle's E and short of its last
-(`CerKV`), the dot is at `153` or before. -/
+/-- Where the netlist's mode 3 latch is held through the M-cycle's dots (but
+for their known differences): mode 3, and the scan's last E (`161`), whose
+M-cycle runs mode 3's first dot. -/
+def HeldV (l : NetLcdLine) (c : CerFull) : Prop :=
+  RLcd .mode3 l c ∨ (RLcd .scan l c ∧ l.blocks.h.val = 161)
+
+theorem heldV_on {l : NetLcdLine} {c : CerFull} (h : HeldV l c) : l.on = true := by
+  rcases h with h | ⟨h, -⟩ <;> exact h.1
+
+/-- In the scan's relation, at the M-cycle's E and short of its last, the dot
+is at `153` or before. -/
 theorem scan_E_le {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hE : n.h.val % 8 = 1)
-    (hk : ¬ CerKV c) : n.h.val ≤ 153 := by
+    (hk : n.h.val ≠ 161) : n.h.val ≤ 153 := by
   obtain ⟨-, hhi, -⟩ := rl_scan_h hr
-  have hst := scan_write_state hr hE
-  have hmh := scan_mh hr
-  have h161 : n.h.val ≠ 161 := fun e =>
-    hk (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by rw [← hmh]; exact e, hst.2⟩)))))
   omega
 
 /-- Where mode 3's latch is low as the second dot ends and ceres's read lock is
@@ -431,11 +434,11 @@ theorem vram_read_high {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o
   simp
 
 /-- A read of VRAM the line leaves out, by what ceres is doing (`CerKV`), an OAM
-DMA on in the M-cycle (the DMA's read of VRAM meets the CPU's), and mode 3 (the
-netlist's latch through the M-cycle's dots, `vram_read_m3`, takes mode 3's
-relation through them). -/
+DMA on in the M-cycle (the DMA's read of VRAM meets the CPU's), and mode 3 or
+the scan's last E (`HeldV`: the netlist's latch through the M-cycle's dots,
+`vram_read_m3`, takes the relations through them). -/
 def ReadKV (l : NetLcdLine) (c : CerFull) (x : McIn) : Prop :=
-  CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ RLcd .mode3 l c
+  CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ HeldV l c
 
 /-- Where the read is no known difference, both sides read the same byte of
 VRAM: the line's phases where ceres's locks are off, and the scan's, where
@@ -488,7 +491,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       · exact Or.inr e
       · exact absurd (Or.inr (Or.inr (Or.inl e))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
     have hd77 := first_dot_le hdo hst
     obtain ⟨n', hdn, hfn', hn'h, -⟩ := first_dot_line kEdge (i := x.dots 0) hfn (by omega)
     obtain ⟨n'', hdn'', hLI⟩ := latched_first_line kEdge hfn (by omega) hdn
@@ -505,7 +508,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
     obtain ⟨hon', hrl⟩ := hrk
     have hE := hal hon'
     obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
-    have h153 := scan_E_le hrl hE hwm
+    have h153 := scan_E_le hrl hE fun e => hR (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨hon', hrl⟩, e⟩))))
     have hlk := scan_vram_locks hrl hE
     obtain ⟨-, ⟨hfl, hly⟩, hpa, -, -⟩ := hrl
     have hl1b : lineDotDL l.blocks (x.dots 0) false = ok (o0, l1.blocks) := by
@@ -537,7 +540,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
       exact vram_read_high h0 hnm hm (hlk.2.1 h153').1
   case start =>
     exact absurd (hal hrk.1) (start_not_E hrk.2)
-  case mode3 => exact absurd (Or.inr (Or.inr (Or.inr hrk))) hR
+  case mode3 => exact absurd (Or.inr (Or.inr (Or.inr (Or.inl hrk)))) hR
   case hblank =>
     obtain ⟨hon', hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ := hrk
     have hE := hal hon'
@@ -572,7 +575,7 @@ theorem vram_read_agrees (kE : ceres_core.rest.KaniScanEnded)
 /-- Where a write is no known difference: the netlist's and ceres's CPU write
 of VRAM. -/
 def WriteKV (l : NetLcdLine) (c : CerFull) (x : McIn) : Prop :=
-  CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ RLcd .mode3 l c
+  CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ HeldV l c
 
 /-- Where the write is no known difference, both sides set the same byte of
 VRAM, or neither does: the line's phases where ceres's locks are off, and the
@@ -619,7 +622,7 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
       · exact Or.inr e
       · exact absurd (Or.inr (Or.inr (Or.inl e))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
     have hd77 := first_dot_le hdo hst
     obtain ⟨r, f2, -, hfr⟩ := first_first_free kEdge (i := x.dots 0) hfn (by omega)
     obtain ⟨m1, m2, hm3, h1, -⟩ := lineMode3_of_frees hfr
@@ -629,7 +632,7 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
     obtain ⟨hon', hrl⟩ := hrk
     have hE := hal hon'
     obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
-    have h153 := scan_E_le hrl hE hwm
+    have h153 := scan_E_le hrl hE fun e => hR (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨hon', hrl⟩, e⟩))))
     have hlk := scan_vram_locks hrl hE
     have hwb : c.ppu.core.d.cpu.vram_write_blocked = false := by
       by_cases h145 : l.blocks.h.val ≤ 145
@@ -643,7 +646,7 @@ theorem vram_write_agrees (kE : ceres_core.rest.KaniScanEnded)
       (by simp only [netMode3, hon', Bool.and_self, ↓reduceIte]; exact hm0)) hm hwb hv hlo hhi
   case start =>
     exact absurd (hal hrk.1) (start_not_E hrk.2)
-  case mode3 => exact absurd (Or.inr (Or.inr (Or.inr hrk))) hR
+  case mode3 => exact absurd (Or.inr (Or.inr (Or.inr (Or.inl hrk)))) hR
   case hblank =>
     obtain ⟨hon', hp, ⟨he, hodd', hlo', hhi'⟩, hg⟩ := hrk
     have hE := hal hon'

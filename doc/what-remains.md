@@ -149,13 +149,13 @@ Each `K` is a place the theorem says nothing. Some are real differences
     39's tile and attributes.
 
 - **VRAM** (`AccK0`, `ReadKV`, `WriteKV`, ceres's part `CerKV`): a CPU access
-  at the scan's last M-cycle start (h = 161, ceres at `Mode3Start`: the
-  netlist's mode 3 latch through mode 3's first dot is still to show), at
-  mode 3's last dot, in line 0 from its mode 3 step, or beside an OAM DMA.
-  The rest of the scan's accesses are proved (`Sketch/DmgVramScan.lean`):
-  ceres's read lock comes on at sprite 38's step and mode 3 rises at the edge
-  154, so to h = 145 both sides are open, and at 153 the read is locked on
-  both and the write lands on both. Mode 3's other accesses are proved
+  at mode 3's last dot, in line 0 from its mode 3 step, or beside an OAM DMA.
+  The scan's accesses are proved (`Sketch/DmgVramScan.lean`): ceres's read
+  lock comes on at sprite 38's step and mode 3 rises at the edge 154, so to
+  h = 145 both sides are open, and at 153 the read is locked on both and the
+  write lands on both. At its last M-cycle start (h = 161) both are locked,
+  the netlist's latch held through mode 3's first dot by Kani's start claim
+  (`Sketch/DmgVramStart.lean`). Mode 3's other accesses are proved
   (`Sketch/DmgVramM3.lean`).
 
 - **OAM** (`WriteK`, `ReadK`):
@@ -256,31 +256,26 @@ These are outside any theorem by nature, but each has its check:
 ## A suggested order
 
 Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
-VRAM's CPU accesses (but at the scan's last M-cycle start), the register writes with the LCD
-off, the memory block (the bus side in its place), the joypad and the serial
+VRAM's CPU accesses, the register writes with the LCD off, the memory block (the bus side in its place), the joypad and the serial
 port (but the buttons held, which the theorem takes as all up), and the
 starting states, checked in Rust.
 
 The order follows what each step frees, measured over the test ROMs
 (`proof-plan.md`, 1b, 2026-12-16):
 
-1. **The CPU's VRAM access at the scan's last M-cycle start** (h = 161,
-   `proof-plan.md` 3b): 98 ROMs, nearly all gbmicrotest's. Both sides are
-   locked; what is left is the netlist's mode 3 latch through mode 3's first
-   dot, from mode 3's start relation (`Starting`).
-2. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs; the
+1. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs; the
    LCD-off ones (2.3) are done.
-3. **The CPU's driver:** STOP (27 ROMs), and the blocks' half of
+2. **The CPU's driver:** STOP (27 ROMs), and the blocks' half of
    `next-access-from-reads` (the CPU's half is done).
-4. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
-5. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
+3. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
+4. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
    latch work under way (section 2): one ROM meets it alone. The DMA from
    VRAM is part of it (`dma-from-vram-fetch-address`).
-6. **The pixels.**
-7. **The APU:** the largest block; its own plan. Every run from power-on
+5. **The pixels.**
+6. **The APU:** the largest block; its own plan. Every run from power-on
    writes it in the boot ROM.
-8. **The line timing once** (`proof-plan.md`, 4).
-9. **The line's known differences:** the window and the LCD turned off in
+7. **The line timing once** (`proof-plan.md`, 4).
+8. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
 Steps 1, 2 and 5 finish OAM and the line. After them, what is left

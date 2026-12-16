@@ -705,7 +705,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   its dots, so the write turning the LCD on carries them into its first dot,
   `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
 - `Sketch/DmgVram.lean`, `DmgVramSet.lean`, `DmgVramWrite.lean`,
-  `DmgVramScan.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM reads and writes in the
+  `DmgVramScan.lean`, `DmgVramStart.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM
+  reads and writes in the
   line (`mapping-vram-access`, measured: a write lands if mode 3's latch is
   low as E, F or G ends, a read takes VRAM's byte if it is low as H ends; ceres
   reads and writes at the M-cycle's start under its locks, `vram_lock`). VRAM
@@ -718,10 +719,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   M-cycle's E: `scan_vram_locks`, `scan_dot_mode3`), and mode 3's too
   (`vram_read_m3`, `vram_write_m3`: ceres's locks on, the latch set through H,
   which `step_agrees` asserts of the dot's second edge, `mode3_dot`,
-  `mode3_held_both`). `sv_steps` wraps `s_steps` with them (`netSV`, `cerSV`,
-  `KeepsVram`, the assumption `ppu-keeps-vram`); left out (`AccK0`, ceres's
-  part `CerKV`): the scan's last E (161), mode 3's last dot, line 0 from its
-  mode 3 step, an OAM DMA in the M-cycle.
+  `mode3_held_both`), with the scan's last E (161) beside them (`HeldV`:
+  `Sketch/DmgVramStart.lean`, the latch through mode 3's first dot from
+  `start_agrees`, `start_held_both`, `scan_last_held`). `sv_steps` wraps
+  `s_steps` with them (`netSV`, `cerSV`, `KeepsVram`, the assumption
+  `ppu-keeps-vram`); left out (`AccK0`, ceres's part `CerKV`): mode 3's last
+  dot, line 0 from its mode 3 step, an OAM DMA in the M-cycle.
 - `Sketch/DmgDmaVram.lean`: the OAM DMA's byte from VRAM. The line's access
   carries the DMA's source where it is VRAM's (8000 to 9FFF), and the line
   puts in its own VRAM's byte there as the M-cycle starts (`dmaVramN`;

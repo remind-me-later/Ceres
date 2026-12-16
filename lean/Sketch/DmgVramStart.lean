@@ -1,0 +1,243 @@
+import Sketch.DmgVramScan
+open Aeneas Aeneas.Std Result
+
+/-!
+# The CPU's VRAM accesses at the scan's last E
+
+An M-cycle from `h = 161` runs the scan's last dot (E, F) and mode 3's first
+(G, H). Ceres's VRAM locks are on from mode 3's start, `Mode3Start`, as the
+M-cycle starts. The netlist's mode 3 latch (XYMU) rose at `154` and Kani's
+start claim (`start_agrees`) has it still set past mode 3's first dot's two
+edges, where the start's guard lets them through: the dot's other known
+difference, which the M-cycle's (`KM`) holds. So a read takes FF on both
+sides and a write lands on neither.
+-/
+
+namespace ceres_core.sketch.dmg.line
+open ceres_core.bisim ceres_core.glue ceres_core.linedot
+
+/-- The line's dot's second mode 3 bit is the pipeline's latch after the
+dot. -/
+theorem lineMode3_of_lineDot {n : NetLine} {i : LineIn} {r} (h : lineDot n i = ok r) :
+    ∃ n1 e1 p1, ppu.display.objects.relation.net_edge n.side n.h n.line (ysOf n).1 = ok n1 ∧
+      ceres_core.rest.outInputs n1.scan n.h i.2.1.1 = ok e1 ∧
+      ceres_netlist.render_edge.NetPipeline.edge n.pipe e1 = ok p1 ∧
+      lineMode3 n i = ok (p1.mode3, r.2.pipe.mode3) := by
+  unfold lineDot at h
+  obtain ⟨n1, hn1, h⟩ := bind_eq_ok h
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok h
+  obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
+  obtain ⟨s1, -, h⟩ := bind_eq_ok h
+  obtain ⟨x1, hx1, h⟩ := bind_eq_ok h
+  obtain ⟨r1, hr1, h⟩ := bind_eq_ok h
+  obtain ⟨a, ha, h⟩ := bind_eq_ok h
+  obtain ⟨n2, hn2, h⟩ := bind_eq_ok h
+  obtain ⟨e2, he2, h⟩ := bind_eq_ok h
+  obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  refine ⟨n1, e1, p1, hn1, he1, hp1, ?_⟩
+  unfold lineMode3
+  simp only [hn1, he1, hp1, hx1, hr1, ha, hn2, he2, hp2, bind_ok]
+  rw [← Result.ok_injective h]
+  unfold endLine
+  split <;> rfl
+
+/-- The start's guard letting the edges through starts from the scan's end
+(`start_before`). -/
+theorem startGuard_starting {l : ppu.display.background.relation.Mode3Loop}
+    {net : ceres_netlist.render_edge.NetPipeline} {rising falling}
+    (hg : ceres_core.mode3.startGuard l net rising falling = ok true) :
+    ceres_core.mode3.Starting net l := by
+  unfold ceres_core.mode3.startGuard at hg
+  obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
+  obtain ⟨b1, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b2, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b3, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b4, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b5, -, hg⟩ := bind_eq_ok hg
+  have e := Result.ok_injective hg
+  simp only [Bool.and_eq_true] at e
+  unfold ceres_core.mode3.Starting
+  rw [hb, e.1.1.1.1.1.1]
+
+/-- Where the start's guard lets the edges through, the guard's run (Kani's
+`start_agrees`) has the netlist's mode 3 latch set past the dot's first
+edge. -/
+-- @assumes mapping-mode3-start
+theorem start_held (kStart : ceres_core.mode3.KaniMode3Start)
+    {l : ppu.display.background.relation.Mode3Loop}
+    {net : ceres_netlist.render_edge.NetPipeline} {rising falling} (mixer : U8)
+    (reads : ppu.display.background.relation.Reads)
+    (hg : ceres_core.mode3.startGuard l net rising falling = ok true) :
+    ∃ net1, ceres_netlist.render_edge.NetPipeline.edge net rising = ok net1 ∧
+      net1.mode3 = true := by
+  obtain ⟨l', net', k⟩ := kStart l net mixer reads rising falling
+  unfold ppu.display.background.relation.start_agrees at k
+  unfold ceres_core.mode3.startGuard at hg
+  obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
+  obtain ⟨b1, hb1, hg⟩ := bind_eq_ok hg
+  obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
+  obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
+  obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
+  obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
+  rw [Result.ok.injEq] at hg
+  simp only [hb, hb1, hb2, hb3, hb4, hb5, bind_ok, Bool.and_assoc] at k hg
+  simp only [hg, ↓reduceIte] at k
+  obtain ⟨snap, -, k⟩ := bind_eq_ok k
+  obtain ⟨l1, -, k⟩ := bind_eq_ok k
+  obtain ⟨n1, hn1, k⟩ := bind_eq_ok k
+  obtain ⟨s1, -, k⟩ := bind_eq_ok k
+  obtain ⟨n2, -, k⟩ := bind_eq_ok k
+  obtain ⟨g0, -, k⟩ := bind_eq_ok k
+  obtain ⟨s2, -, k⟩ := bind_eq_ok k
+  obtain ⟨g1, -, k⟩ := bind_eq_ok k
+  obtain ⟨b7, -, k⟩ := bind_eq_ok k
+  simp only [Result.ok.injEq, Prod.mk.injEq] at k
+  obtain ⟨hk, -, -⟩ := k
+  simp only [Bool.and_eq_true] at hk
+  exact ⟨n1, hn1, hk.1⟩
+
+/-- At mode 3's start, the scan ended short of `167`, where the start's guard
+lets the dot's edges through, the netlist's mode 3 latch is set as both of the
+line's dot's edges end. -/
+-- @assumes mapping-mode3-start
+-- @assumes scan-outputs
+theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
+    (kR : ceres_core.mode3.KaniRuns) (kE : ceres_core.rest.KaniScanEnded)
+    {n : NetLine} {l : ppu.display.background.relation.Mode3Loop} {i : LineIn}
+    {j : ceres_core.mode3.CerIn}
+    (hs : ceres_core.rest.ScanIdle (fedOf n).2) (h167 : n.h.val ≤ 167)
+    (hij : ceres_core.mode3.FedRel (fedIn n i) j)
+    (hk : ¬ ceres_core.mode3.FedStartK (fedOf n) l (fedIn n i) j) :
+    lineMode3 n i = ok (true, true) := by
+  obtain ⟨he, hodd, hlo, hhi⟩ := hs
+  simp only [fedOf] at he hodd hlo hhi
+  obtain ⟨s1, e1, hs1, hend1, hoi, -, -⟩ :=
+    ceres_core.rest.ended_edge (line := n.line) kE (ysOf n).1 he (Or.inl hlo) (by omega) i.2.1.1
+  obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := n.h) (y := 1#i32) (by scalar_tac)
+    (by scalar_tac)
+  obtain ⟨s2, e2, hs2, he2, ho2, -, -⟩ := ceres_core.rest.ended_edge (line := n.line) (h := a) kE
+    (ysOf n).2 hend1 (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
+  obtain ⟨b, hb, -⟩ := ceres_core.scan.i32_add (x := n.h) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hfe : ceres_core.mode3.fedEdges (fedOf n).2 (fedIn n i) = ok ((e1, e2), (s2, b)) := by
+    simp [ceres_core.mode3.fedEdges, fedOf, fedIn, hs1, hoi, ha, hs2, ho2, hb]
+  -- The start's guard lets the edges through: the scan's end, as Kani takes it.
+  have hg : ∃ gb, ceres_core.mode3.startGuard l n.pipe e1 e2 = ok gb := by
+    obtain ⟨l', net', k⟩ := kStart l n.pipe i.2.2 j.2 e1 e2
+    unfold ppu.display.background.relation.start_agrees at k
+    obtain ⟨b, hb, k⟩ := bind_eq_ok k
+    obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
+    obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
+    obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
+    obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
+    obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
+    exact ⟨_, by simp only [ceres_core.mode3.startGuard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]; rfl⟩
+  obtain ⟨gb, hgb⟩ := hg
+  cases gb with
+  | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
+  | true =>
+  have hst := startGuard_starting hgb
+  rcases ceres_core.mode3.mode3_start_fed_steps kStart kE (fedOf n) l
+      ⟨hst, ⟨he, hodd, hlo, hhi⟩, h167⟩ (fedIn n i) j hij with hk' | ⟨o, s, p, t, hn, hc, ho, hR⟩
+  · exact absurd hk' hk
+  have hd := mode3_start_line kE (n := n) (i := i) he hlo h167 hn hc ho
+  obtain ⟨n1, e1', p1, hn1, he1, hp1, hm1⟩ := lineMode3_of_lineDot hd
+  simp only [setFed] at hm1
+  obtain ⟨g, hg⟩ := hR.1
+  rw [ceres_core.mode3.related_mode3 kR hg] at hm1
+  -- The first edge's latch: the start's run takes the same edge.
+  obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := (ysOf n).1) (ended_ceno he)
+    ⟨by omega, by omega⟩ hs1 (ended_ceno hend1)
+  rw [hn1] at hn1'
+  obtain rfl := Result.ok_injective hn1'
+  rw [he1] at hoi
+  obtain rfl := Result.ok_injective hoi
+  obtain ⟨m1, hm1', hm1v⟩ := start_held kStart (fedIn n i).1 j.2 hgb
+  rw [hp1] at hm1'
+  obtain rfl := Result.ok_injective hm1'
+  rw [hm1v] at hm1
+  exact hm1
+
+/-- From the scan's last E (`161`), no OAM DMA on and no known difference in the
+M-cycle's dots: mode 3's latch is set as E, F, G and H end. The scan's last dot
+sets it as it does from `154`; mode 3's first, its guard letting the edges
+through, holds it (`start_held_both`). -/
+-- @assumes mapping-mode3-start
+-- @assumes scan-outputs
+-- @assumes glue-memories-through-hooks
+theorem scan_last_held (kStart : ceres_core.mode3.KaniMode3Start)
+    (kR : ceres_core.mode3.KaniRuns) (kE : ceres_core.rest.KaniScanEnded)
+    (kF : ceres_core.rest.KaniScanFlags) (kRest : ceres_core.rest.KaniRestScan)
+    (kST : ceres_core.glue.KaniScanTail) (kX : KaniFirstExcl)
+    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
+    (hrk : RLcd .scan l c) (h161 : l.blocks.h.val = 161) (hxy : RMc x y) (hw : x.write = none)
+    (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)
+    (hn : netM l x = ok (os, l')) (hK : ¬ KM l c x y) :
+    ∃ o0 n1, netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, ⟨n1, true⟩) ∧
+      lineMode3 l.blocks (x.dots 0) = ok (true, true) ∧ lineMode3 n1 (x.dots 1) = ok (true, true) := by
+  obtain ⟨hwy, -, -, hd, -⟩ := hxy
+  have hon := rlcd_on hrk
+  obtain ⟨o0, l1, o1, l2, h0, h1⟩ := iterate_two hn
+  have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
+    netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
+  obtain ⟨hon', hrl⟩ := hrk
+  have hmh := scan_mh hrl
+  obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
+  have hnf := rl_not_first kX hrl
+  obtain ⟨-, ⟨hfl, hly⟩, hpa, -, hsf⟩ := hrl
+  -- The scan's last dot: mode 3's latch set at both edges, the scan ended.
+  have hl1b : lineDotDL l.blocks (x.dots 0) false = ok (o0, l1.blocks) := by
+    simp only [netLcdDot, hon', Bool.and_self, ↓reduceIte] at hl1
+    obtain ⟨⟨o', n1⟩, hn1, hl1⟩ := bind_eq_ok hl1
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hl1)
+    exact hn1
+  have hl1on : l1.on = true := by rw [(netLcdDot_h hl1).1, hon']
+  obtain ⟨hm0, hh1, hline1, hfl1, -⟩ :=
+    scan_dot_mode3 kF kRest hfl hpa hly hlo' (by omega) hl1b
+  rw [h161] at hm0 hh1
+  simp only [show decide ((154 : Int) ≤ 161) = true from rfl,
+    show decide ((153 : Int) ≤ 161) = true from rfl] at hm0
+  obtain ⟨n1, b1⟩ := l1
+  simp only at hl1on hh1 hline1 hfl1
+  subst hl1on
+  have hidle : ceres_core.rest.ScanIdle (fedOf n1).2 := by
+    obtain ⟨hq, hqv, hqf⟩ := hfl1
+    simp only at hqv hqf
+    refine ⟨ceres_core.rest.flags_ended hqf (by omega), ?_, ?_, ?_⟩ <;> simp only [fedOf] <;> omega
+  -- Ceres's: the scan's tail into mode 3's start.
+  obtain ⟨-, -, ⟨hpp, -⟩, -⟩ := hsf
+  have hmh' : c.mh.val = 161 := by rw [← hmh]; exact h161
+  have htf : ppu.display.glue.scan.tail_from c.ppu c.model c.mh = ok true := by
+    rcases hpp with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, -, h⟩ | ⟨h, -⟩
+    · omega
+    · omega
+    · omega
+    · exact h
+    · omega
+  obtain ⟨m, p', -, -, -, -, hfd, -⟩ := cer_scan_tail kST (y.dots 0) ⟨by omega, by omega⟩ htf
+  have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) =
+      ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) := by
+    rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
+    simp [cerLcdDot, hon, hon', hnf, hfd]
+  -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
+  -- known difference.
+  have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
+      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ (y.dots 1)) := fun h => hK (by
+    unfold KM; rw [hon]
+    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩, h0,
+      by rw [← hon]; exact hc0,
+      Or.inl ⟨fun _ => Or.inr ⟨hd1',
+          Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl h⟩))⟩,
+        fun _ hs => by
+          obtain ⟨-, hg, -⟩ := hs
+          obtain ⟨-, -, -, -, h161', -⟩ := hg
+          simp only at h161'
+          omega⟩⟩)
+  exact ⟨o0, n1, h0, hm0, start_held_both kStart kR kE (i := x.dots 1)
+    (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ (y.dots 1)) hidle (by omega) (hd 1) hK1⟩
+
+end ceres_core.sketch.dmg.line

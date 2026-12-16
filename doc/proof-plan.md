@@ -9,13 +9,13 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | measured again 2026-12-16 (not committed), after the scan's VRAM accesses: their last E first, then `KReg`, then STOP |
+| 1b reach test | measured again 2026-12-16 (not committed), after the scan's VRAM accesses: their last E (since proved) first, then `KReg`, then STOP |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
 | 2.5 registers, timing | not started |
-| 3 VRAM, the memory block | done but the scan's last M-cycle start (h = 161) and the `mapping-vram-access` entry (3b to 3f done, the scan's accesses 2026-12-15); the memory block gone (items 4 and 5) |
+| 3 VRAM, the memory block | done but the `mapping-vram-access` entry (3b to 3f done, the scan's accesses 2026-12-15, its last M-cycle start 2026-12-16); the memory block gone (items 4 and 5) |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
@@ -103,7 +103,9 @@ with ceres at `Mode3Start` (the state at h = 161). 103 ROMs meet it (100 of
 them gbmicrotest's), 98 as their only case; 853 ROMs (79%) meet no known
 difference, 397 of gbmicrotest's 513. Taking the last E then frees 98 (951),
 then `KReg` 64 (1,015), STOP 27 (1,042), as before. The other rows are
-unchanged.
+unchanged. The last E was proved the same day (3b,
+`Sketch/DmgVramStart.lean`), which by these counts leaves 951 ROMs (88%)
+meeting no known difference; not measured again.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
@@ -363,9 +365,18 @@ As `memory-block.md` steps 3 and 4:
      latch still low as E ends, ceres's write lock off: `scan_vram_locks`).
      The netlist's side comes from the scan's flags and the pipeline's
      `pipe_at` (`scan_dot_mode3`, `scan_first_mode3`), whose claims the
-     line already takes. Left: h = 161, mode 3's start on ceres, both locked,
-     but the netlist's latch at the next dot (mode 3's first) needs mode 3's
-     start relation (`CerKV`'s last clause).
+     line already takes. **Its last E, h = 161, done (2026-12-16,
+     `Sketch/DmgVramStart.lean`):** ceres is at `Mode3Start`, both locks on
+     (`scan_vram_locks`); the M-cycle runs the scan's last dot (the latch set
+     at both edges, as from 154) and mode 3's first. There Kani's start claim
+     (`start_agrees`) asserts the latch past the first edge (`start_held`)
+     and the pair related past the second (`related_mode3`), where the
+     start's guard lets the edges through; where it does not, the dot is
+     `StartK`, a known difference of the M-cycle's (`KM`), so no new one. The
+     guard holds `start_before`, so the start relation comes with it
+     (`startGuard_starting`, `start_held_both`, `scan_last_held`). The read
+     and the write take it as mode 3's do (`HeldV`: mode 3, or the scan at
+     161); `CerKV` loses its scan clause.
    - 3c. **Read done for the lock-free phases** (`Sketch/DmgVram.lean`:
      `vram_read_agrees`, off, line 0 before its OAM lock, HBlank, VBlank; now
      in `Sketch/DmgVramScan.lean` with the scan's, 3b). Its known
