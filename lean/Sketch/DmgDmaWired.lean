@@ -165,7 +165,7 @@ variable {RMem : Mn → Mc → Prop}
 variable {readN : AccN → Option U16} {readC : AccC → Option U16}
 variable {writeN : AccN × MON → Option OamWr} {writeC : AccC × MOC → Option OamWr}
 variable {vwriteN : AccN × MON → Option (U16 × U8)} {vwriteC : AccC × MOC → Option (U16 × U8)}
-variable {freeN : AccN × MON → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
+variable {freeN : AccN × MON → NetLcdLine → Ahead → Fin 4 → ceres_core.ppu.display.background.relation.rest.Free ×
   ceres_core.ppu.display.background.relation.rest.Free}
 variable {byteN : DmaNOut × MON → U8} {byteC : DmaCOut × MOC → U8}
 variable {bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8}
@@ -238,6 +238,16 @@ def lineDmaC (readC : AccC → Option U16) (writeC : AccC × MOC → Option OamW
     (bytesC : AccC × (DmaCOut × MOC) → U8 × Option U8) (y : AccC × (DmaCOut × MOC)) :
     (CerLineAcc × VAcc) × Option U16 :=
   (lineAtC readC writeC vwriteC bytesC y (byteC y.2), vramSrc y.2.1.written)
+
+/-- The same as the line's state gives it: render's other inputs (`freeN`)
+from the line and what the next access writes. -/
+def lineDmaF (readN : AccN → Option U16) (writeN : AccN × MON → Option OamWr)
+    (vwriteN : AccN × MON → Option (U16 × U8))
+    (freeN : AccN × MON → NetLcdLine → Ahead → Fin 4 →
+      ceres_core.ppu.display.background.relation.rest.Free ×
+      ceres_core.ppu.display.background.relation.rest.Free) (byteN : DmaNOut × MON → U8)
+    (x : AccN × (DmaNOut × MON)) : AccF :=
+  fun l a => lineDmaN readN writeN vwriteN (fun m => freeN m l a) byteN x
 
 /-- The memory's byte put in for the DMA's from VRAM: its dots with that
 byte. -/
@@ -365,7 +375,7 @@ theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : F
         True) ∧ RA n.2.2 c.2.2) →
       Agree
         (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netSVD (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netSVF (lineDmaF readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN))
         (closeAhead outC aheadC Ahead.hold nextC
           (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
@@ -373,16 +383,16 @@ theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : F
         (fun x y => x = y)
         (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO)
         (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netSVD (lineDmaN readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
+          (busAhead locksN netSVF (lineDmaF readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
             (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN)
           (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
             (per3C perAccC) (noSide (A := AccC)) (noJoy (A := AccC) (X := X)) apuC)
-          (busAheadK locksN locksC netSVD cerSVD (lineDmaN readN writeN vwriteN freeN byteN)
+          (busAheadK locksN locksC netSVF cerSVD (lineDmaF readN writeN vwriteN freeN byteN)
             (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
             (per3N perAccN) (per3C perAccC)
             (noSide (A := AccN))
             (noSide (A := AccC)) (noJoy (A := AccN) (X := X)) (noJoy (A := AccC) (X := X))
-            KSVD (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
+            KSVF (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
             (fun _ _ _ _ => False) KApu) KD KN) n c := by
   have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1).1)
       (fun s (y : AccC × Lk) => dmaC s (perAccC y.1).1)
@@ -406,12 +416,12 @@ theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : F
         exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, ⟨rfl, h8⟩⟩, h9, h10, h11⟩)
   exact dmg_agrees_parts kc.toLineKani hStart hFirstStart kc.dmaScan hKeepsVram
     hLocks (hD.wire hMem)
-    (fun a b h => by
+    (fun a b h l ah => by
       obtain ⟨h1, h2, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
       obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
       have hvr : ∀ r, readN a.1 = some r → isVramA r = true → 32768 ≤ r.val ∧ r.val < 40960 := by
         intro r _ hv; simpa [isVramA] using hv
-      have hAt : ∀ v, RAccV (lineAtN readN writeN vwriteN freeN a v)
+      have hAt : ∀ v, RAccV (lineAtN readN writeN vwriteN (fun m => freeN m l ah) a v)
           (lineAtC readC writeC vwriteC bytesC b v) := by
         intro v
         refine ⟨⟨?_, ?_, by simp only [lineAtN, lineAtC, hr1],
@@ -451,10 +461,10 @@ theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : F
           | some r => rw [hra] at hw; cases hw
       have hsrc : vramSrc a.2.1.2.1 = vramSrc b.2.1.written := by rw [h.2.1.2.1]
       refine ⟨hsrc, fun _ ha => vramSrc_bound ha, fun hn => ?_, fun _ v _ => ?_⟩
-      · simp only [lineDmaN, lineDmaC]
+      · simp only [lineDmaF, lineDmaN, lineDmaC]
         rw [hByte _ _ _ _ h.2.1 hn h.2.2]
         exact hAt _
-      · simp only [lineDmaN, lineDmaC]
+      · simp only [lineDmaF, lineDmaN, lineDmaC]
         rw [withByteN_lineAt, withByteC_lineAt]
         exact hAt v)
     hAhead hP noSide_steps noJoy_steps hApu hOut hNext

@@ -20,7 +20,12 @@
 //! address and 0xFF, and stays up three edges. And the line timing's LY
 //! and hclk (ceres-core's `background::relation::rest::hclk_at`, the
 //! window's WY match between lines): LY steps at `h = 904` (in line 153 to
-//! 0 at `h = 4`), hclk is high at `h = 4` to `7` (mod 8).
+//! 0 at `h = 4`), hclk is high at `h = 4` to `7` (mod 8). And the rest of
+//! what render takes from the CPU's bus and the line timing, as the line's
+//! M-cycle gives it (`lean/Sketch/DmgFree.lean`): VBlank's mode 1 changes at
+//! `h = 908` only, to LY being 144 or more; a write strobe, whatever its
+//! address, rises at `h = 1 (mod 8)` on the address of the edge before and
+//! holds it three edges; and LCDC changes only in the edge its strobe rises.
 //!
 //! `TEST_ROOT=<a checkout with external/> cargo test -p ceres-netlist
 //! --release --test render_edge -- --ignored --nocapture`, with the ROMs of
@@ -89,6 +94,17 @@ const fn hclk_at(h: u32) -> bool {
 const fn ly_steps_at(h: u32, before: u8, now: u8) -> bool {
     (h == LINE_END_H) && now == before.wrapping_add(1) || h == 4 && before == 153 && now == 0
 }
+
+/// Mode 1 changes at `h` to `now`, with LY `ly`: at hclk's first rise past
+/// the line's end, to LY being VBlank's.
+const fn mode1_steps_at(h: u32, ly: u8, now: bool) -> bool {
+    h == MODE1_H && now == (ly >= 144)
+}
+
+/// The half dot mode 1 takes LY at.
+const MODE1_H: u32 = 908;
+/// LCDC's address.
+const LCDC: u16 = 0xFF40;
 
 /// Where render's mode 3 rises, and the end of the dot before ceres's loop.
 const MODE3_RISE_H: u32 = 154;
@@ -191,6 +207,12 @@ struct Found {
     /// or hclk is not as `ly_steps_at` and `hclk_at` have it.
     timed: u64,
     first_timing: Option<String>,
+    /// The write strobes of any address, mode 1's and LCDC's changes, all on
+    /// the line timing, and the first that is not as the line's M-cycle has it.
+    writes: u64,
+    mode1_steps: u64,
+    lcdc_steps: u64,
+    first_input: Option<String>,
 }
 
 fn roms(root: &Path) -> Vec<String> {
@@ -227,6 +249,10 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
         latch_edges: 0,
         timed: 0,
         first_timing: None,
+        writes: 0,
+        mode1_steps: 0,
+        lcdc_steps: 0,
+        first_input: None,
     };
     // The line timing's half dot (once vclk has risen), and where mode 3
     // rose in this line, if the window was idle.
@@ -237,6 +263,8 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
     // The edges the SCX write strobe has been up, and whether it rose as it
     // should.
     let mut strobe: Option<(u32, bool)> = None;
+    // The same for a strobe of any address.
+    let mut write: Option<(u32, bool)> = None;
     while run.edge < edges {
         let before = run.chip.render;
         let vclk = run.chip.lcd.vclk;
@@ -263,6 +291,47 @@ fn check(rom: Vec<u8>, boot: Vec<u8>, edges: u64, name: &str) -> Found {
                     run.edge, b.ly, i.ly, i.hclk
                 ));
             }
+        }
+        if let Some(h) = h {
+            let mut ok = true;
+            if i.mode1 != b.mode1 {
+                found.mode1_steps += 1;
+                ok &= mode1_steps_at(h, i.ly, i.mode1);
+            }
+            let rises = i.cpu_wr_sync && !b.cpu_wr_sync;
+            if i.lcdc != b.lcdc {
+                found.lcdc_steps += 1;
+                ok &= rises && i.addr == LCDC;
+            }
+            write = match (write, i.cpu_wr_sync) {
+                (None, true) => {
+                    found.writes += 1;
+                    Some((1, h % 8 == STROBE_PHASE && rises && b.addr == i.addr))
+                }
+                (Some((n, held)), true) => Some((n + 1, held && b.addr == i.addr)),
+                (Some((n, held)), false) => {
+                    ok &= held && n == STROBE_EDGES;
+                    None
+                }
+                (None, false) => None,
+            };
+            if !ok && found.first_input.is_none() {
+                found.first_input = Some(format!(
+                    "edge {} h {h} ly {}: mode 1 {} to {}, LCDC {:02x} to {:02x}, strobe {} to {} on {:04x} to {:04x}",
+                    run.edge,
+                    i.ly,
+                    b.mode1,
+                    i.mode1,
+                    b.lcdc,
+                    i.lcdc,
+                    b.cpu_wr_sync,
+                    i.cpu_wr_sync,
+                    b.addr,
+                    i.addr
+                ));
+            }
+        } else {
+            write = None;
         }
         if h == Some(LINE_END_H) {
             dma_in_scan = false;
@@ -514,7 +583,7 @@ fn pipeline_follows_render() {
     let mut differ = 0;
     for (_, found) in &results {
         eprintln!(
-            "{}: {} edges compared ({} timed), {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed, {} after a DMA in the scan), {} SCX writes{}{}{}{}",
+            "{}: {} edges compared ({} timed), {} in mode 3, {} with the window, {} sprites fetched, {} saves, {} latch edges, {} starts ({} armed, {} after a DMA in the scan), {} SCX writes, {} writes, {} mode 1 steps, {} LCDC steps{}{}{}{}{}",
             found.rom,
             found.compared,
             found.timed,
@@ -527,6 +596,9 @@ fn pipeline_follows_render() {
             found.armed_starts,
             found.dma_starts,
             found.strobes,
+            found.writes,
+            found.mode1_steps,
+            found.lcdc_steps,
             if found.first.is_some() {
                 ", DIFFERS"
             } else {
@@ -546,21 +618,21 @@ fn pipeline_follows_render() {
                 ", TIMING DIFFERS"
             } else {
                 ""
+            },
+            if found.first_input.is_some() {
+                ", INPUT DIFFERS"
+            } else {
+                ""
             }
         );
-        if let Some(first) = &found.first {
-            differ += 1;
-            eprintln!("  {first}");
-        }
-        if let Some(first) = &found.first_start {
-            differ += 1;
-            eprintln!("  {first}");
-        }
-        if let Some(first) = &found.first_strobe {
-            differ += 1;
-            eprintln!("  {first}");
-        }
-        if let Some(first) = &found.first_timing {
+        let firsts = [
+            &found.first,
+            &found.first_start,
+            &found.first_strobe,
+            &found.first_timing,
+            &found.first_input,
+        ];
+        for first in firsts.into_iter().flatten() {
             differ += 1;
             eprintln!("  {first}");
         }

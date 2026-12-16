@@ -285,7 +285,7 @@ is measured on `NetChip`'s runs of the test ROMs, by tests that run with
 - `tests/render_edge.rs`: `NetPipeline`, the pixel pipeline as the proofs
   step it, against render edge by edge, and where its line's inputs
   change on the line's timing (`transcription-render-edge`,
-  `mapping-line-inputs`, `mapping-mode3-start`); `tests/render_edge_free.rs`
+  `mapping-line-inputs`, `mapping-render-bus`, `mapping-mode3-start`); `tests/render_edge_free.rs`
   the same from states no ROM run reaches.
 - `tests/first_line.rs`: line 0 after the LCD is turned on, where its line
   timing, OAM scan and mode 3 are edge by edge (`mapping-first-line`).

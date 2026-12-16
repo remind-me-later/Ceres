@@ -14,12 +14,12 @@ and says how each part would be done. Each part says what is done.
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
-| 2.5 registers, timing | not started; the next large step, after 6b's `freeN` and a design note shared with part 7 |
+| 2.5 registers, timing | not started; the next large step, after a design note shared with part 7 |
 | 3 VRAM, the memory block | done |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
-| 6b the theorem's parameters | `hLocks` and `regs` are gone (`lineRegN`, `lineRegC`); `freeN` and `bytesC` left |
+| 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
 
@@ -183,7 +183,7 @@ The pattern OAM's writes followed:
 2. Ceres: `Ppu`'s own write function, translated.
 3. Netlist: the write drives `rest::Free`'s `addr`, `data` and
    `cpu_wr_sync`, which are already inputs of the line's dot. This also
-   pins `freeN`, which the top theorem takes as any.
+   pins `freeN` (done since, 6b).
 4. A claim per register and phase that the write keeps the phase's relation
    with the new value (as `oam_write::write_keeps`).
 5. The dot each write lands in, measured (`mapping-lcdc-write` exists).
@@ -325,18 +325,18 @@ What stands in the way, from the code:
   E), so the relation must hold between the two, as `writes` does for SCX.
 - **The phases between** (`rest::holds_wy`): LCDC's window bit and WY's
   latch do not change between two edges, as what SARY takes.
-- **`freeN` is any function** in the top theorem. The write has to drive
-  `rest::Free`'s `lcdc`, `addr`, `data` and `cpu_wr_sync` for the netlist to
-  see it, so `freeN` must be pinned to the CPU's access first (6b).
+- **The registers the line holds.** The netlist's side sees the write already:
+  its strobe is up in the line's inputs (`freeAt`, 6b). LCDC's value there
+  is the line's register, which drops what `KReg` names (`netRegW`), so the
+  write has to reach it.
 
 Order:
 
-1. Pin `freeN`.
-2. The object enable (LCDC bit 1) in mode 3: 41 ROMs change it there, the
+1. The object enable (LCDC bit 1) in mode 3: 41 ROMs change it there, the
    most of any of these, and it touches the sprite fetch and not the window.
-3. The window's three (LCDC bit 5, WY, WX), one at a time, as SCX was. The
+2. The window's three (LCDC bit 5, WY, WX), one at a time, as SCX was. The
    window's start is the hardest part of the relation.
-4. The object size (bit 2): 2 ROMs in mode 3, 1 in the scan.
+3. The object size (bit 2): 2 ROMs in mode 3, 1 in the scan.
 
 Keep `KReg` for each until its claim is in.
 
@@ -596,9 +596,15 @@ for every choice, but speaks of the DMG only once they are the DMG's:
   and WX, and `hLocks`, that the two agree. They are the line's own registers
   (`lineRegN`, `lineRegC`, `Sketch/DmgCpu.lean`), and `lineReg_alike` proves
   the hypothesis from the line's relation.
-- `freeN`: render's inputs from the CPU's bus. Pin it to the access (2.5
-  needs it). Any known difference that reads the strobes then says something
-  of real programs, so run 1b's question again for them.
+- **Done:** `freeN`, render's inputs besides the scan (LCDC, LY, hclk, mode 1
+  and the CPU's bus). They are the line's and the access's (`freeAt`,
+  `Sketch/DmgFree.lean`), with the dots measured (`mapping-line-inputs`,
+  `mapping-render-bus`). They depend on the line's state, so the line's
+  M-cycle takes its access as a function of it (`netSVF`). In mode 3 they
+  are as the guard asks, but where the CPU writes WX (`freeEdge_quiet`).
+  The guard's other conditions read the pipeline too, so how often real
+  programs meet mode 3's known difference (`FedK`) is for 1b's probe, which
+  does not see it yet.
 - `bytesC`: the bytes ceres's PPU sees the DMA copy (`dma-seen-is-input`).
 
 ## 7. The pixels (designed with 2.5, built after it)
@@ -664,7 +670,7 @@ entry. What is left, in order:
 | Step | What | New Kani | Size | Frees |
 |---|---|---|---|---|
 | 1 | `mapping-vram-access` recorded (3) | no | small | done |
-| 2 | `hLocks`, `regs` (done), `freeN` (6b) | no | small to medium | nothing: a theorem of the DMG's own registers |
+| 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | done: a theorem of the DMG's own registers |
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |
 | 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
 | 5 | STOP (6) | yes | medium, after its design | 27 ROMs |

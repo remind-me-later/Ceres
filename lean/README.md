@@ -745,6 +745,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `Ceres/Bisim/Vram.lean`, `mapping-dma-vram-byte`, measured on the netlist:
   the DMA's address alone is on VRAM's lines, in mode 3 too), so `svd_steps`
   is `sv_steps` on the access with the byte put in (`netSVD`, `cerSVD`).
+- `Sketch/DmgFree.lean`: what render takes besides the scan (LCDC, LY, hclk,
+  mode 1, the CPU's bus) at each edge, from the line's state, the access and
+  what the next one writes (`freeAt`), on the measured timing of
+  `Ceres/Bisim/RenderIn.lean`. The access is then a function of the
+  line's state (`netSVF`, `svf_steps`). `freeEdge_quiet` (`DmgCpu.lean`): they
+  meet mode 3's guard on these inputs, but where the CPU writes WX.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle, with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part

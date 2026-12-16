@@ -264,6 +264,12 @@ evidence = "measured"
 how = "ceres-netlist's tests/render_edge.rs checks every edge once vclk has risen, over the 679 ROMs of transcription-render-edge (hdl/tests.txt's and those listed there), 0.2 s each: 925,910,426 of 1,141,176,288 edges on the line timing, no difference"
 rests_on = ["readable-model-is-dmg-sim"]
 
+[mapping-render-bus]
+title = "On the line timing, what else render takes from the line timing and the CPU's bus: mode 1 changes only at h = 908 (the next line's -4, hclk's first rise after vclk's), to LY being 144 or more; a write strobe, whatever its address, rises at h = 1 (mod 8) (E), on the address the bus had the edge before, and holds it three edges (E, F, G); LCDC changes only in the edge its strobe rises"
+evidence = "measured"
+how = "ceres-netlist's tests/render_edge.rs checks every edge once vclk has risen, on 156 ROMs (hdl/tests.txt's mooneye, gbmicrotest and blargg, gambatte's scx_during_m3, scy, sprites, window, m0int_m0stat, m2int_m3stat, m0enable, bgen, dmgpalette_during_m3 and enable_display, mealybug's, dmg-acid2), 0.3 s each: 320,648,032 edges, 2,376,327 strobes, 4,387 changes of mode 1 and 101,516 of LCDC (61 ROMs), no difference. The test fails with mode 1 expected a dot early, the strobe an edge late, or LCDC's strobe at FF41."
+rests_on = ["readable-model-is-dmg-sim"]
+
 [mapping-scx-write]
 title = "On the DMG, a CPU write that changes SCX's low bits reaches ceres's pixel mixer from the dot at h = H - 2, where the netlist's write strobe on SCX's address rises at H with the clock (H = 1 mod 8) and stays up three edges with the value on the data bus; the edge before carries SCX's address and 0xFF"
 evidence = "measured"

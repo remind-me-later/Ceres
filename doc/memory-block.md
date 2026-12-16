@@ -281,8 +281,8 @@ today, and ceres's PPU already holds it.
   first object. That falls outside `mapping-oam-write`, which covers writes
   below FEA0: it is a fact to check on hardware (`unusable-area-writes`),
   where the netlist drops the write. Render's inputs from
-  the CPU's bus (`freeN`) are any function of the access and the memory's
-  output: the line's claims hold for any, so nothing needs them pinned.
+  the CPU's bus were any function of the access; they are the access's own
+  since 2026-12-16 (`Sketch/DmgFree.lean`).
 - **The DMA's byte** comes from the bus side (cartridge and WRAM sources)
   or the line (VRAM sources): both done, 2026-12-15. The line puts in its
   own VRAM's byte as the M-cycle starts, where the DMA's source is VRAM's

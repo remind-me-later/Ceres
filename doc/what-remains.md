@@ -29,7 +29,7 @@ What it rests on:
 
 - 277 Kani harnesses (the planted faults, 74, are all caught), all
   verified on the current sources (2026-12-15);
-- the knowledge base's assumptions: 48 proved, 33 measured, 11 replayed, 4
+- the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
   typed, 3 facts and 18 open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
   (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
@@ -46,10 +46,11 @@ What it rests on:
 Step 4 of `memory-block.md` is done: the memory block is gone. The bus
 side sits in its place, before the line, and serves the OAM DMA's reads of
 the board (`Sketch/DmgCpu.lean`'s `bus_mem_steps`), so `hMem` and `hByte`
-went with it. Render's strobes from the CPU's bus (`freeN`) and the bytes
+went with it. What render takes besides the scan (LCDC, LY, hclk, VBlank, the
+CPU's bus) is the line's and the access's (`Sketch/DmgFree.lean`). The bytes
 ceres's PPU sees the DMA copy (`bytesC`, `dma-seen-is-input`) are any
-functions: the theorem holds for every one, and speaks of the DMG once they
-are the DMG's (`proof-plan.md`, 6b).
+function: the theorem holds for every one, and speaks of the DMG once it is
+the DMG's (`proof-plan.md`, 6b).
 
 ## 2. Gaps between the parts
 
@@ -265,26 +266,24 @@ VRAM's CPU accesses, the register writes with the LCD off, the memory block
 held, which the theorem takes as all up), and the starting states, checked in
 Rust.
 
-But for step 1, the order follows what each step frees, measured over the
+The order follows what each step frees, measured over the
 test ROMs (`proof-plan.md`, 1b, 2026-12-16):
 
-1. **The theorem's loose end:** `freeN` the DMG's own (`proof-plan.md`, 6b).
-   No ROMs, but the next step needs it.
-2. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs, nearly all
+1. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs, nearly all
    in mode 3. Its design is shared with the pixels' fetches, which change the
    same relation.
-3. **The CPU's driver:** STOP (27 ROMs), which depends on neither step above
+2. **The CPU's driver:** STOP (27 ROMs), which does not depend on step 1
    and can come first, and the blocks' half of `next-access-from-reads` (the
    CPU's half is done).
-4. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
-5. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
+3. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
+4. **The OAM DMA in a visible line's scan** (`memory-block.md` step 2), the
    latch work under way (section 2): one ROM meets it alone.
-6. **The pixels.**
-7. **The APU:** the largest block; its own plan. Every run from power-on
+5. **The pixels.**
+6. **The APU:** the largest block; its own plan. Every run from power-on
    writes it in the boot ROM.
-8. **The line timing once** (`proof-plan.md`, 4).
-9. **The line's known differences:** the window and the LCD turned off in
+7. **The line timing once** (`proof-plan.md`, 4).
+8. **The line's known differences:** the window and the LCD turned off in
    mode 3, each as the proofs reach them.
 
-After steps 1 to 5, what is left for the whole DMG is the pixels, the APU,
+After steps 1 to 4, what is left for the whole DMG is the pixels, the APU,
 the line's known differences and the composition's assumptions.
