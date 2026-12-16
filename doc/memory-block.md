@@ -241,8 +241,7 @@ the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
 not keep VRAM's bytes: `ppu-keeps-vram` is a measured assumption, tested over
 random VRAM (`KeepsVram`). The scan's accesses are done too
 (`Sketch/DmgVramScan.lean`, its last M-cycle start, h = 161, in
-`Sketch/DmgVramStart.lean`). Left:
-the `mapping-vram-access` entry (drafted in `proof-plan.md`, 3),
+`Sketch/DmgVramStart.lean`), and `mapping-vram-access` is recorded. Left:
 render's fetches (the pixels). The design as it was:
 
 This follows what OAM did. VRAM becomes part of the line's state on both

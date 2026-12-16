@@ -768,8 +768,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   held to both machines: `doc/address-map.md`) and takes the byte read from
   the block the map names, by the boot ROM's mapping the bus side gives out
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
-  line (`lineReadOf`, `lineRead`), VRAM's page too; the abstract blocks' reads are
-  hypotheses. The CPU's writes to OAM (below FEA0) and VRAM reach the line
+  line (`lineReadOf`, `lineRead`), VRAM's page too; LCDC, SCX,
+  WY and WX from the line's registers (`lineRegN`, `lineRegC`, alike by
+  `lineReg_alike`); the APU's read is a hypothesis. The CPU's writes to OAM (below FEA0) and VRAM reach the line
   from the access alone (`oamWriteOf`, `vramWriteOf`). The bus side is in
   the memory's place (`busMemN`, `busMemC`, `bus_mem_steps`): it takes the
   CPU's access and the DMA's read of the board, whose answer is the byte

@@ -182,54 +182,6 @@ theorem vramCopy_cycle (K : KeepsVram) {l l' : NetLcdLine} {c c' : CerFull} {x :
 
 /-! ### Ceres's read of VRAM -/
 
-/-- Ceres's read of VRAM at `addr` (8000 to 9FFF) with its locks off, a DMG's,
-its first bank: the byte at `addr - 8000`. -/
-theorem read_vram_open {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_read_blocked = false) (hv : p.core.vram.vbk = false)
-    (hlo : 32768 ≤ addr.val) (hhi : addr.val < 40960) :
-    ppu.vram.PpuCore.read_vram p.core addr = ok (p.core.vram.bytes.val[addr.val - 32768]!) := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_read_blocked p.core = ok false := by
-    simp [ppu.display.bus.PpuCore.vram_read_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  have hmask : (addr &&& 8191#u16).val = addr.val - 32768 := by
-    have : (addr &&& 8191#u16).val = addr.val &&& 8191 := by simp
-    rw [this]
-    have h8 : (8191 : Nat) = 2 ^ 13 - 1 := by norm_num
-    rw [h8, Nat.and_two_pow_sub_one_eq_mod]
-    omega
-  unfold ppu.vram.PpuCore.read_vram
-  rw [hb]
-  simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
-  unfold ppu.vram.Vram.read ppu.vram.Vram.vram_at_bank ppu.vram.Vram.index
-  simp [hv, ppu.vram.Vram.SIZE_GB]
-  have hz : UScalar.cast UScalarTy.U16 (UScalar.cast_fromBool UScalarTy.U8 false) = 0#u16 := by
-    decide
-  simp only [lift, bind_ok, hz]
-  have hm0 : (0#u16 * 8192#u16 : Result U16) = ok 0#u16 := by rfl
-  rw [hm0]
-  simp only [bind_ok]
-  obtain ⟨z, hzz, hzv⟩ := ceres_core.scan.spec_ok_exists
-    (UScalar.add_spec (x := addr &&& 8191#u16) (y := 0#u16) (by have := hmask; scalar_tac))
-  rw [hzz]
-  simp only [bind_ok]
-  have hzv' : z.val = addr.val - 32768 := by simpa [hmask] using hzv
-  have hcast : (UScalar.cast UScalarTy.Usize z).val = addr.val - 32768 := by scalar_tac
-  have hlen16 : p.core.vram.bytes.val.length = 16384 := by
-    have := p.core.vram.bytes.property
-    simpa using this
-  have hlen : (UScalar.cast UScalarTy.Usize z).val < p.core.vram.bytes.length := by
-    simp only [Array.length]
-    omega
-  obtain ⟨b, hb, hbv⟩ := ceres_core.scan.spec_ok_exists
-    (Array.index_usize_spec p.core.vram.bytes (UScalar.cast UScalarTy.Usize z) hlen)
-  rw [hb, hbv]
-  congr 1
-  have hi : addr.val - 32768 < p.core.vram.bytes.val.length := by omega
-  simp only [List.getElem?_eq_getElem hi, Option.getD_some]
-  simp [hcast]
-
 /-! ### Ceres's VRAM locks, where the line's phase leaves them off -/
 
 /-- In HBlank's relation, at the M-cycle's E, ceres's VRAM locks are off. -/
@@ -354,61 +306,6 @@ theorem rmk_withVram {l : NetLcdLine} {c : CerFull} (f : Nat → U8) (h : RMk l 
     RMk (withVram l f) c := by
   obtain ⟨⟨k, hk⟩, ha⟩ := h
   exact ⟨⟨k, by cases k <;> exact hk⟩, ha⟩
-
-/-- Ceres's write of VRAM at `addr` (8000 to 9FFF) with its lock off, a DMG's,
-its first bank: the core with that byte set and nothing else changed. -/
-theorem write_vram_open {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_write_blocked = false) (hv : p.core.vram.vbk = false)
-    (hlo : 32768 ≤ addr.val) (hhi : addr.val < 40960) :
-    ∃ q, ppu.vram.PpuCore.write_vram p.core addr v = ok q ∧
-      q.vram.vbk = false ∧ (∀ a, q.vram.bytes.val[a]! =
-        if a = addr.val - 32768 then v else p.core.vram.bytes.val[a]!) ∧
-      {q with vram := p.core.vram} = p.core := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_write_blocked p.core = ok false := by
-    simp [ppu.display.bus.PpuCore.vram_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  have hmask : (addr &&& 8191#u16).val = addr.val - 32768 := by
-    have : (addr &&& 8191#u16).val = addr.val &&& 8191 := by simp
-    rw [this]
-    have h8 : (8191 : Nat) = 2 ^ 13 - 1 := by norm_num
-    rw [h8, Nat.and_two_pow_sub_one_eq_mod]
-    omega
-  unfold ppu.vram.PpuCore.write_vram
-  rw [hb]
-  simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
-  unfold ppu.vram.Vram.write ppu.vram.Vram.index
-  simp [hv, ppu.vram.Vram.SIZE_GB]
-  have hz : UScalar.cast_fromBool UScalarTy.U16 false = 0#u16 := by decide
-  have hm0 : (0#u16 * 8192#u16 : Result U16) = ok 0#u16 := by rfl
-  simp only [lift, bind_ok, hz, hm0]
-  obtain ⟨z, hzz, hzv⟩ := ceres_core.scan.spec_ok_exists
-    (UScalar.add_spec (x := addr &&& 8191#u16) (y := 0#u16) (by have := hmask; scalar_tac))
-  rw [hzz]
-  simp only [bind_ok]
-  have hzv' : z.val = addr.val - 32768 := by simpa [hmask] using hzv
-  have hcast : (UScalar.cast UScalarTy.Usize z).val = addr.val - 32768 := by scalar_tac
-  have hlen16 : p.core.vram.bytes.val.length = 16384 := by
-    have := p.core.vram.bytes.property
-    simpa using this
-  have hlen : (UScalar.cast UScalarTy.Usize z).val < p.core.vram.bytes.length := by
-    simp only [Array.length]
-    omega
-  obtain ⟨arr, hup, hupv⟩ := ceres_core.scan.spec_ok_exists
-    (Array.update_spec p.core.vram.bytes (UScalar.cast UScalarTy.Usize z) v hlen)
-  rw [hup]
-  simp only [bind_ok]
-  refine ⟨_, rfl, rfl, fun a => ?_, rfl⟩
-  simp only [getElem!_def]
-  show arr.val[a]?.getD default = _
-  rw [hupv]
-  simp only [Std.Array.set, hcast]
-  rw [Std.Array.from_val]
-  have hi : addr.val - 32768 < p.core.vram.bytes.val.length := by omega
-  by_cases h : a = addr.val - 32768
-  · simp only [h, List.getElem?_set_self hi, Option.getD_some, eq_self_iff_true, if_true]
-  · simp only [List.getElem?_set_ne (Ne.symm h), h, ite_false]
 
 /-- Where both sides set the same byte of VRAM, the copy relation holds. -/
 theorem vramCopy_write {p : ppu.Ppu} {n : NetLine} {q : ppu.PpuCore} {i : Nat} {v : U8}

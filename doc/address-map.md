@@ -133,10 +133,10 @@ translation takes to Lean (`memory.region.region`).
   the real one.
 - **What stands for the read** in `dmg_agrees_cpu_map`:
   - the blocks still abstract give their reads by projections of their
-    outputs, alike where those are (`hMemRead`, `hJoyRead`, `hApuRead`);
-  - the line's registers (LCDC, SCY, SCX, the palettes, WY, WX) are read
-    from its Moore output by `regs`, which nothing yet ties to the
-    registers.
+    outputs, alike where those are (`hApuRead`, the APU's alone now);
+  - the line's registers are its own: SCY and the palettes it answers
+    itself (`isReg`), LCDC, SCX, WY and WX are read from its state
+    (`lineRegN`, `lineRegC`), alike on related lines (`lineReg_alike`).
 
 ## Cases that need a decision
 

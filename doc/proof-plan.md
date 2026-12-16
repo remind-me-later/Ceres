@@ -15,11 +15,11 @@ and says how each part would be done. Each part says what is done.
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
 | 2.5 registers, timing | not started; the next large step, after 6b's `freeN` and a design note shared with part 7 |
-| 3 VRAM, the memory block | done; left is recording `mapping-vram-access`, which the theorem rests on and the knowledge base does not list (3, item 1) |
+| 3 VRAM, the memory block | done |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
 | 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
-| 6b the theorem's parameters (`hLocks`, `regs`, `freeN`) | not started |
+| 6b the theorem's parameters | `hLocks` and `regs` are gone (`lineRegN`, `lineRegC`); `freeN` and `bytesC` left |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
 
@@ -56,7 +56,7 @@ The line's M-cycle takes the OAM write and read, the DMA's byte, LCDC's bit
 7 and SCX (`LineAcc`, `CerLineAcc`, `Ahead`). A CPU write to LCDC's bits 0
 to 6, SCY, WY, WX or a palette reaches no block on either side: ceres's PPU
 in the composed machine has no input for it, and the bus side takes the
-access and ignores it. `regs`, which answers their reads, is the line's
+access and ignores it. What answers their reads is the line's
 output, so a read gives the old value on both sides.
 
 The two sides agree, but the composed machine is not the DMG for such a
@@ -362,22 +362,9 @@ As `memory-block.md` steps 3 and 4:
    already hold every access to one rule (write lands if mode 3 is off as
    E, F or G ends; read takes VRAM's byte if it is off as H ends), 1.39
    million accesses on ceres, and `ppu::display::proofs` proves ceres's
-   lock positions. **Left: the entry.** The theorem rests on this mapping
-   (`Sketch/DmgCpu.lean` names it), but `assumptions.toml` does not have it,
-   so the knowledge base's lists leave it out. The check does not read
-   `lean/Sketch` and refuses an entry nothing uses, so the entry goes in with
-   a tag on a `lean/Ceres` lemma the accesses use (`Ceres/Bisim/Vram.lean`
-   is the place; its `vram_read_eq` serves the DMA's byte only today). The
-   draft:
-
-   ```toml
-   [mapping-vram-access]
-   title = "On the DMG, a CPU access to VRAM (8000 to 9FFF, no OAM DMA reading it) is in the M-cycle from the netlist's E, as OAM's is (its access at D, h = 0 mod 8, its phases A to H at h - 3 to h + 4): the netlist's write lands if render's mode 3 latch (XYMU) is low as E, F or G ends and its read takes VRAM's byte if XYMU is low as H ends, FF otherwise; ceres's takes read_vram and write_vram under its VRAM locks as its state has them, where the locks come on 9 half dots (read) and 1 (write) before mode 3 rises and fall 2 before the timing unit's mode 3 ends"
-   evidence = "measured"
-   how = "The netlist: ceres-netlist's tests/vram_gate.rs tallies every CPU access to VRAM in 43 ROMs (Gambatte's vram_m3, gbmicrotest's vram ROMs) and hdl/probes/vram_sweep.asm by XYMU's level as each phase ends: all follow the rule, as hdl/results.md tabulates. Ceres: ceres-test-runner's tests/vram_gate.rs runs the same ROMs (1,388,944 accesses, all as the rule has them, 354,687 with the LCD off), with the netlist's mode 3 on ceres's clock by mapping-mode3-end; ppu::display::proofs proves the locks' positions from the code (cpu_locks_at_scan_end, cpu_locks_at_mode3_end, cpu_locks_in_first_line). The CPU's access and the DMA's reads of VRAM meet in dma-from-vram-fetch-address."
-   rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
-   facts = ["dma-from-vram-fetch-address"]
-   ```
+   lock positions. The entry is in `assumptions.toml`, assumed by ceres's
+   reads and writes under its locks (`Ceres/Bisim/Vram.lean`:
+   `read_vram_open`, `read_vram_locked` and the writes').
 
 2. **Done in Rust (d132f898), run in Kani:** `glue::oam_locks_at` holds
    VRAM's two locks too (`vram_locks_of`, checked at every unit by
@@ -605,9 +592,10 @@ driver's buttons in the access is the next step if wanted.
 `dmg_agrees_cpu_map` still takes some of the machine as parameters. It holds
 for every choice, but speaks of the DMG only once they are the DMG's:
 
-- `locksN`, `locksC` and `regs`: what the CPU reads of LCDC and render's
-  registers, through `hLocks`. Define them from the line's state and prove
-  `hLocks` from the line's relation. Lean only, expected.
+- **Done:** `locksN`, `locksC` and `regs`, what the CPU reads of LCDC, SCX, WY
+  and WX, and `hLocks`, that the two agree. They are the line's own registers
+  (`lineRegN`, `lineRegC`, `Sketch/DmgCpu.lean`), and `lineReg_alike` proves
+  the hypothesis from the line's relation.
 - `freeN`: render's inputs from the CPU's bus. Pin it to the access (2.5
   needs it). Any known difference that reads the strobes then says something
   of real programs, so run 1b's question again for them.
@@ -670,13 +658,13 @@ expect fixes in ceres as much as proofs.
 
 ## Order
 
-Done: 1, 2.2 to 2.4, 3 (but its entry), 5, and part 6's illegal opcodes and
+Done: 1, 2.2 to 2.4, 3, 5, and part 6's illegal opcodes and
 entry. What is left, in order:
 
 | Step | What | New Kani | Size | Frees |
 |---|---|---|---|---|
-| 1 | `mapping-vram-access` recorded (3) | no | small | nothing: the theorem's assumptions listed whole |
-| 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | nothing: a theorem of the DMG's own registers |
+| 1 | `mapping-vram-access` recorded (3) | no | small | done |
+| 2 | `hLocks`, `regs` (done), `freeN` (6b) | no | small to medium | nothing: a theorem of the DMG's own registers |
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |
 | 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
 | 5 | STOP (6) | yes | medium, after its design | 27 ROMs |

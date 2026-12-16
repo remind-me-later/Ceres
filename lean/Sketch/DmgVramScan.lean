@@ -394,32 +394,6 @@ theorem vram_read_low {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0
     congr 1
     exact hv.2 _ (by omega)
 
-/-- Ceres's read of VRAM with its lock on, a DMG's: FF. -/
-theorem read_vram_locked {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_read_blocked = true) :
-    ppu.vram.PpuCore.read_vram p.core addr = ok 255#u8 := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_read_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_read_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.read_vram
-  rw [hb]
-  simp
-
-/-- Ceres's write of VRAM with its lock on, a DMG's: nothing. -/
-theorem write_vram_locked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_write_blocked = true) :
-    ppu.vram.PpuCore.write_vram p.core addr v = ok p.core := by
-  have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_write_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
-      ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.write_vram
-  rw [hb]
-  simp
-
 /-- Where it is high and ceres's read lock is on, both read FF. -/
 theorem vram_read_high {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0 m1 : Bool}
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))

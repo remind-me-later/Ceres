@@ -29,9 +29,8 @@ What it rests on:
 
 - 277 Kani harnesses (the planted faults, 74, are all caught), all
   verified on the current sources (2026-12-15);
-- the knowledge base's assumptions: 48 proved, 32 measured, 11 replayed, 4
-  typed, 3 facts and 18 open. One measured mapping the theorem rests on is
-  not among them yet (`mapping-vram-access`, `proof-plan.md`, 3);
+- the knowledge base's assumptions: 48 proved, 33 measured, 11 replayed, 4
+  typed, 3 facts and 18 open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
   (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
   `mapping-first-line-start`);
@@ -41,7 +40,6 @@ What it rests on:
 
 | Hypothesis | Stands for | What would discharge it |
 |---|---|---|
-| `hLocks`, `regs` | what ceres's locks are as a function of the line, and the registers read from the line (LCDC, SCX...) | both defined from the line's state (`proof-plan.md`, 6b); the locks' VRAM part is `vram_lock` already |
 | `KeepsVram` (`hKeepsVram`) | ceres's dots keep VRAM (`ppu-keeps-vram`, measured by a unit test over random VRAM) | a claim over `run_display`, if wanted |
 | `hApu` | the APU | the largest block left: ceres's APU has no relation yet; channel by channel against the transcribed netlist |
 
@@ -270,9 +268,8 @@ Rust.
 But for step 1, the order follows what each step frees, measured over the
 test ROMs (`proof-plan.md`, 1b, 2026-12-16):
 
-1. **The theorem's loose ends:** `mapping-vram-access` recorded, then
-   `hLocks`, `regs` and `freeN` the DMG's own (`proof-plan.md`, 3 and 6b).
-   No ROMs, but small, and the next step needs `freeN`.
+1. **The theorem's loose end:** `freeN` the DMG's own (`proof-plan.md`, 6b).
+   No ROMs, but the next step needs it.
 2. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs, nearly all
    in mode 3. Its design is shared with the pixels' fetches, which change the
    same relation.

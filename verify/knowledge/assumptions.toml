@@ -188,6 +188,13 @@ evidence = "measured"
 how = "The model's DMA traces (169 ROMs), which the DMA's replay follows by dma_phi."
 rests_on = ["readable-model-is-dmg-sim"]
 
+[mapping-vram-access]
+title = "On the DMG, a CPU access to VRAM (8000 to 9FFF, no OAM DMA reading it) is in the M-cycle from the netlist's E, as OAM's is (its access at D, h = 0 mod 8, its phases A to H at h - 3 to h + 4): the netlist's write lands if render's mode 3 latch (XYMU) is low as E, F or G ends and its read takes VRAM's byte if XYMU is low as H ends, FF otherwise; ceres's takes read_vram and write_vram under its VRAM locks as its state has them, where the locks come on 9 half dots (read) and 1 (write) before mode 3 rises and fall 2 before the timing unit's mode 3 ends"
+evidence = "measured"
+how = "The netlist: ceres-netlist's tests/vram_gate.rs tallies every CPU access to VRAM in 43 ROMs (Gambatte's vram_m3, gbmicrotest's vram ROMs) and hdl/probes/vram_sweep.asm by XYMU's level as each phase ends: all follow the rule, as hdl/results.md tabulates. Ceres: ceres-test-runner's tests/vram_gate.rs runs the same ROMs (1,388,944 accesses, all as the rule has them, 354,687 with the LCD off), with the netlist's mode 3 on ceres's clock by mapping-mode3-end; ppu::display::proofs proves the locks' positions from the code (cpu_locks_at_scan_end, cpu_locks_at_mode3_end, cpu_locks_in_first_line). The CPU's access and the DMA's reads of VRAM meet in dma-from-vram-fetch-address."
+rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"]
+facts = ["dma-from-vram-fetch-address"]
+
 [mapping-dma-vram-byte]
 title = "On the DMG, an OAM DMA from VRAM (sources 8000 to 9FFF) copies VRAM's byte at its source as the M-cycle of its write starts, in mode 3 too: the netlist's DMA puts its address alone on VRAM's lines and OAM's data lines follow VRAM's, and ceres's reads its VRAM without the PPU's locks at its step in the M-cycle before, after that M-cycle's CPU access"
 evidence = "measured"
