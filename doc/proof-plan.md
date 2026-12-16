@@ -9,7 +9,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | measured three times, last 2026-12-16 (not committed); 951 of 1,085 ROMs (88%) should now meet no known difference, not measured again |
+| 1b reach test | measured again 2026-12-16 (not committed): 30 of 1,085 ROMs meet no known difference as `CerKV` and `WriteM` stand, 942 (87%) once their stale loop clause is gone (step 0) |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
@@ -108,7 +108,43 @@ difference, 397 of gbmicrotest's 513. Taking the last E then frees 98 (951),
 then `KReg` 64 (1,015), STOP 27 (1,042), as before. The other rows are
 unchanged. The last E was proved the same day (3b,
 `Sketch/DmgVramStart.lean`), which by these counts leaves 951 ROMs (88%)
-meeting no known difference; not measured again.
+meeting no known difference. The next run shows that this was wrong.
+
+**Mode 3's guard, and a stale clause (2026-12-16, third run).** The probe now
+follows mode 3 dot by dot: the guard's conditions (`FedStartK`, `FedK`),
+`lead_in_matches`, `CerK`, and `CerKV`'s cases. Its earlier columns came out
+the same in all 1,085 ROMs.
+
+*The guard.* 55 ROMs meet it, all of them ROMs that `KReg` takes out already,
+so it costs no ROM of its own. A ROM can be in several rows:
+
+| Condition | ROMs | Events |
+|---|---|---|
+| LCDC's object bit changed in mode 3 | 41 | 848,448 |
+| WX changed in mode 3, the window on | 12 | 596,287 |
+| WX written with its own value there (not `KReg`'s) | 4 | 2,372 |
+| LCDC's window bit changed in mode 3 | 4 | 343,277 |
+| WY matched in mode 3 (`WyMatchedD`) | 1 | 297 |
+| the lead-in unmatched; more than 7 restarts; a strobe as the dot clock starts | 0 | 0 |
+
+39 of the 41 are gambatte's `sprites`. Of the 64 ROMs whose only case is
+`KReg`, 44 write nothing but the object bit, and 6 write only outside mode 3.
+So 2.5 frees most by taking the object bit in mode 3 first.
+
+*`CerKV`'s own cases.* A VRAM access at mode 3's last dot (7 ROMs) or in line
+0's mode 3 start (6) were not counted before: 942 ROMs, not 951.
+
+*The stale clause.* `CerKV` and `WriteM` (so `AccK0`, `ReadK`) also ask
+whether the line's copy of mode 3's loop is at `HBlankStart`. Mode 3's last
+dot leaves it there, and `cerFullDot` does not touch it again until the next
+scan. So the theorem leaves out **every CPU access of VRAM and OAM in HBlank
+and VBlank**, and with the LCD off after them, where the two sides were meant
+to be shown alike. Checked in Lean in a scratch file (a dot out of the scan
+and mode 3 keeps the loop, so `AccK0` and `WriteM` hold after it). By the
+probe, taking the loop as stale from the boot ROM's end: 1,055 ROMs meet it
+(48% of all VRAM accesses, 82% of OAM's), and 30 ROMs meet no known
+difference. The clause is used only in mode 3, where the loop's state is the
+PPU's (`inv_sleep`), so it should go without new Kani claims: not done.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
@@ -118,10 +154,11 @@ the boot ROM, 125 ROMs write the APU.
 What this does not say:
 
 - These are test ROMs, which seek out edge cases, not games.
-- The probe does not see mode 3's own guards (the window, the lead-in), the
-  CPU's halted cases, the scan's last dots on OAM (`ScanTailCpu`), mode 3's
-  last dot, or where the DMA scan's relation (`DScanL`) takes a DMA in the
-  scan: the counts free are an upper bound.
+- The probe does not see the CPU's halted cases, the scan's last dots on OAM
+  (`ScanTailCpu`), or where the DMA scan's relation (`DScanL`) takes a DMA in
+  the scan: the counts free are an upper bound.
+- It reads ceres alone. The guard's conditions on the netlist's inputs are
+  taken from the bus as `busAt` has it, not from a netlist run.
 
 ### 1c. The starting states (checked in Rust, not stated in Lean)
 
@@ -669,6 +706,7 @@ entry. What is left, in order:
 
 | Step | What | New Kani | Size | Frees |
 |---|---|---|---|---|
+| 0 | the loop clause out of `CerKV`, `WriteM` and `WriteK` (1b) | no | small | 912 ROMs |
 | 1 | `mapping-vram-access` recorded (3) | no | small | done |
 | 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | done: a theorem of the DMG's own registers |
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |

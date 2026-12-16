@@ -161,6 +161,10 @@ Each `K` is a place the theorem says nothing. Some are real differences
   (`Sketch/DmgVramStart.lean`). Mode 3's other accesses are proved
   (`Sketch/DmgVramM3.lean`).
 
+  **Also, by mistake, every access in HBlank and VBlank**, and OAM's there:
+  `CerKV`, `WriteM` and `WriteK` ask for the loop's copy of the state too,
+  which stays at `HBlankStart` until the next scan (`proof-plan.md`, 1b).
+
 - **OAM** (`WriteK`, `ReadK`):
   - the OAM bug: the scan's accesses and ceres's row glitches
     (`oam-corruption-bug`, open on hardware);
