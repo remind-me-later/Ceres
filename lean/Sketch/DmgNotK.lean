@@ -1,0 +1,93 @@
+import Sketch.DmgVramM3
+open Aeneas Aeneas.Std Result
+
+/-!
+# Where the line is no known difference
+
+A known difference that holds everywhere makes `Agree` say nothing, and the
+proofs do not notice: they only use that it does not hold. Twice a clause on
+the line's copy of mode 3's loop did that, the copy being the PPU's only in the
+scan and in mode 3: `KDot`'s guards held at every dot but mode 3's first, and
+`WriteM`'s and `CerKV`'s through HBlank and VBlank.
+
+So this states what is left in: with the LCD left on or off, no CPU write to
+OAM and no OAM DMA, no dot of HBlank, of VBlank or of the LCD off is a known
+difference (`rest_not_kddot`), nor is what ceres does there one for the CPU's
+accesses of VRAM (`rest_not_cerKV`). Mode 3's own dots are not here: whether
+its guards let a dot through is the program's doing.
+-/
+
+namespace ceres_core.sketch.dmg.line
+open ceres_core.bisim ceres_core.glue ceres_core.linedot
+
+/-- The phases in which neither the scan nor mode 3 runs, from line 0's first
+frame on. -/
+def AtRest (k : Phase) : Prop := k = .hblank ∨ k = .vblank ∨ k = .off
+
+/-- There ceres's PPU is in none of mode 3's states, nor in line 0's first. -/
+theorem rest_states {k : Phase} (hk : AtRest k) {n : NetLcdLine} {c : CerFull}
+    (hr : RLcd k n c) : k = .off ∨ (m3State c.ppu.pace.state = false ∧
+      c.ppu.pace.state ≠ .FirstLineMode3 ∧ c.ppu.pace.state ≠ .FirstLinePalettesLock) := by
+  rcases hk with rfl | rfl | rfl
+  · right
+    obtain ⟨-, -, -, -, hh, -⟩ := hr
+    obtain ⟨-, -, -, -, -, hst, -⟩ := hblank_facts hh
+    rcases hst with h | h | h | h | h | h | h | h <;> simp [m3State, h]
+  · right
+    obtain ⟨-, -, -, -, hh, -⟩ := hr
+    rcases hh with hh | ⟨-, -, hh⟩
+    · obtain ⟨-, -, -, -, hst, -⟩ := vblank_facts hh
+      rcases hst with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> simp [m3State, h]
+    · obtain ⟨-, -, -, -, -, hst, -⟩ := hblank_facts hh
+      rcases hst with h | h | h | h | h | h | h | h <;> simp [m3State, h]
+  · exact Or.inl rfl
+
+/-- Where ceres is not in mode 3 the line's dot is no known difference. -/
+theorem not_kdot {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
+    (h : m3State c.ppu.pace.state = false) : ¬ KDot n c i j := by
+  have hm : ¬ cerMode3.M3 c := fun hm => by
+    have := hm.2
+    rw [h] at this
+    cases this
+  rintro (k | k | k) <;> exact hm k.1
+
+/-- At rest, the LCD's bit as it is, no CPU write to OAM and no DMA, the dot is
+no known difference. -/
+theorem rest_not_kddot {k : Phase} (hk : AtRest k) {n : NetLcdLine} {c : CerFull} {x : DIn}
+    {y : CerDIn} (hr : RLcd k n c) (hon : x.2.2.1 = n.on) (hx : x.1 = none) (hy : y.1 = none)
+    (hw : x.2.1 = none) : ¬ KDDot n c x y := by
+  intro h
+  rcases h.1 ⟨k, hr⟩ with ⟨h | h, -⟩ | ⟨-, (h | ⟨h1, h2, h3⟩) | ⟨w, h, -⟩⟩
+  · exact h hx
+  · exact h hy
+  · rcases rest_states hk hr with rfl | ⟨hm, -, -⟩
+    · have hoff : n.on = false := hr.1
+      rcases h with ⟨-, h, -⟩ | ⟨-, h, -⟩ <;> rw [hoff] at h <;> cases h
+    · rcases h with ⟨-, -, h⟩ | ⟨h1, h2, -⟩
+      · exact not_kdot hm h
+      · rw [hon, h2] at h1; cases h1
+  · obtain ⟨hly, -, hhi, -⟩ := h3
+    rcases hk with rfl | rfl | rfl
+    · have hlo := hr.2.2.1.2.2.1
+      simp only [idleOf] at hlo
+      omega
+    · have hlo := hr.2.2.1.2
+      simp only [idleOf] at hlo
+      have hly' : n.blocks.line.ly.val < 144 := by simpa using hly
+      omega
+    · rw [hr.1] at h2; cases h2
+  · rw [hw] at h; cases h
+
+/-- At rest, the LCD on, ceres does nothing that leaves the CPU's access of VRAM
+out. -/
+theorem rest_not_cerKV {k : Phase} (hk : AtRest k) (hoff : k ≠ .off) {n : NetLcdLine}
+    {c : CerFull} (hr : RLcd k n c) : ¬ CerKV c := by
+  rcases rest_states hk hr with h | ⟨hm, h1, h2⟩
+  · exact absurd h hoff
+  · rintro (h | h | h | h)
+    · rw [h] at hm; cases hm
+    · exact h1 h
+    · exact h2 h
+    · rw [h] at hm; cases hm
+
+end ceres_core.sketch.dmg.line

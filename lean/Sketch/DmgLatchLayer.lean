@@ -111,7 +111,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   obtain ⟨b, hgd⟩ := startGuard_total kani c.loop n.pipe (inC c j).2 e.1 e.2
   have hg : startGuard c.loop n.pipe e.1 e.2 = ok true := by
     cases b
-    · exact absurd (Or.inl ⟨e, s', hfe, by
+    · exact absurd (Or.inl ⟨hm3, start_before_at hst, e, s', hfe, by
         unfold StartK
         simp only [fedOf]
         exact hgd⟩) hk
@@ -160,7 +160,7 @@ theorem latch_mode3 (kc : LineKani) (kL3 : KaniMode3Latches) {n n' : NetLine} {c
   have hscan := notScanning_ended kc.scanEnded hse (Or.inl hlo) (by omega)
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
-  have hfk : ¬ FedK (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (Or.inr (Or.inl h))
+  have hfk : ¬ FedK (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (kdot_m3 hr h)
   have hns : ¬ AtStart c.loop.pace.state := by
     obtain ⟨g, hg⟩ := hrel
     have hb := between_not_start (related_between hg)
@@ -297,7 +297,8 @@ theorem latch_scan (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds) 
   have h161 : n.h.val = 161 := by omega
   obtain ⟨m, hdm, -, -, e1, e2, e3⟩ := latched_tail kc.scanFlags kc.restScan kc.scanKeepsXs
     kc.storeEdge (by omega) hhi hr
-    (fun e => hT ⟨by omega, by omega, Or.inl e⟩) (fun e => hT ⟨by omega, by omega, Or.inr e⟩)
+    (fun e => hT ⟨hr.2.1.2, by omega, by omega, Or.inl e⟩)
+    (fun e => hT ⟨hr.2.1.2, by omega, by omega, Or.inr e⟩)
     hn hk1
   obtain rfl : m = n'' := (Prod.mk.inj (Result.ok_injective (hdm.symm.trans hd))).2
   have hs := hk2 rfl
@@ -986,7 +987,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
     rcases mode3_start_fed_steps kc.mode3Start kc.scanEnded (fedOf n) c.loop ⟨hst, hsi.1, hsi.2⟩
         (fedIn n i)
         (inC c j) hij with h | ⟨os, sf, p, t, hfed, hc, -⟩
-    · exact absurd (Or.inl h) hk
+    · exact absurd (kdot_start hr0 h) hk
     rcases m3_hCs kc.glue kc.length kc.firstLength j hr0 hc with h | ⟨c2, hc2, haft⟩
     · exact absurd (h i) hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
@@ -1010,7 +1011,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
     rcases mode3_fed_steps kc.mode3Dot kc.scanEnded (fedOf n) c.loop
         ⟨⟨g, hg⟩, hsi, by simp only [fedOf]; omega⟩ (fedIn n i) (inC c j) hij with
       h | ⟨os, sf, p, t, hfed, hc, -⟩
-    · exact absurd (Or.inr (Or.inl h)) hk
+    · exact absurd (kdot_m3 hr0 h) hk
     rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hr0 hc with h | ⟨c2, hc2,
         haft⟩
     · exact absurd (h i) hk

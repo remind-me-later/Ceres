@@ -318,7 +318,7 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hf
     omega
   have hnf : ¬ ceres_core.mode3.FedK (fedOf n) c.loop (fedIn n i) (inC c j) :=
-    fun h => hK (Or.inr (Or.inl h))
+    fun h => hK (kdot_m3 hrl h)
   rcases ceres_core.mode3.mode3_fed_steps kc.mode3Dot kc.scanEnded (fedOf n) c.loop ⟨⟨g, hg⟩, hsi,
       hcut⟩
       (fedIn n i) (inC c j) hij with hk | ⟨o, s, p, t, hn, hc, ho, hR, hsi'⟩
@@ -540,9 +540,9 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       rcases first_dot_state hdo hd0 with e | e | e | e | e
       · exact Or.inl e
       · exact Or.inr e
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e)))))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e)))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e))))) hwm
     obtain ⟨hrb, hwb⟩ := first_open hfc hst
     exact hopen hrb hwb (by simp)
   case scan =>
@@ -681,9 +681,9 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
       rcases first_dot_state hdo hd0 with e | e | e | e | e
       · exact Or.inl e
       · exact Or.inr e
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
       · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e)))))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e)))))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e))))) hwm
     have hd77 := first_dot_le hdo hst
     obtain ⟨hrb, hwb⟩ := first_open hfc hst
     obtain ⟨n', hdn, hfn', hn'h, -⟩ := first_dot_line kc.firstEdge (i := x.dots 0) hfn (by omega)
@@ -706,8 +706,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     obtain ⟨hon', hrl⟩ := hrk
     have hm3 := hrl.2.2
     have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
-    have hb2 : c.loop.pace.state ≠ .HBlankStart :=
-      fun e => hwm (Or.inr (Or.inr (Or.inr (Or.inl e))))
+    have hb2 : c.loop.pace.state ≠ .HBlankStart := by rw [m3_loop_state hm3]; exact hb1
     have hcer := hff (Or.inl (mode3_locked hm3 hb1))
     refine ⟨255#u8, c, ?_, hcer, ⟨⟨.mode3, hon', hrl⟩, hal⟩⟩
     have hK := hK _ _ hcer
@@ -735,7 +734,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
         unfold KM; rw [hon]
         exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0, by rw [← hon]; exact hc0,
           Or.inl ⟨fun _ => Or.inr ⟨hd1',
-              Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inr (Or.inl h)⟩))⟩,
+              Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
             fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩⟩)
     have hl2' : lineDotDL n1 (x.dots 1) false = ok (o1, l2.blocks) := by
       simp only [netLcdDot, hon', Bool.and_self, ↓reduceIte] at hl2

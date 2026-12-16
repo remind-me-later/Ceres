@@ -341,7 +341,7 @@ def RMc (x : McIn) (y : CerMcIn) : Prop :=
 without its clauses on the write's address and dot). -/
 def WriteM (c : CerFull) : Prop :=
   CerOdd c.ppu ∨ (c.mh.val ≤ 161 ∧ scanState c.ppu.pace.state = true) ∨
-    c.ppu.pace.state = .HBlankStart ∨ c.loop.pace.state = .HBlankStart ∨
+    c.ppu.pace.state = .HBlankStart ∨
     c.ppu.pace.state = .FirstLineMode3 ∨ c.ppu.pace.state = .FirstLinePalettesLock ∨
     c.ppu.pace.state = .FirstLineVramLock
 

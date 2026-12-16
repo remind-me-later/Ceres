@@ -118,8 +118,8 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     Ended s.1 t → ceres_core.rest.ScanIdle s.2 → p = true →
     ∃ k, RL k (setN (restN n i) s) c'
   hCut : ∀ n c, RL .mode3 n c → (pn n).2.2.2.val ≤ 901
-  hKs : ∀ n c i j, FedStartK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
-  hK : ∀ n c i j, FedK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
+  hKs : ∀ n c i j, RL .start n c → FedStartK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
+  hK : ∀ n c i j, RL .mode3 n c → FedK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
 
 section
 
@@ -224,7 +224,7 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
   intro n c hr i j hij
   obtain ⟨h1, h2, h3⟩ := (m.hRS n c).1 hr
   rcases e n c ⟨⟨h1, h2.1, h2.2⟩, h3⟩ i j hij with (k | k) | x
-  · exact Or.inl (m.hKs n c i j k)
+  · exact Or.inl (m.hKs n c i j hr k)
   · exact Or.inl (k i)
   · exact Or.inr x
 
@@ -261,7 +261,7 @@ theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
   intro n c hr i j hij
   obtain ⟨h1, h2, h3⟩ := (m.hRL n c).1 hr
   rcases e n c ⟨⟨h1, h2, m.hCut n c hr⟩, h3⟩ i j hij with (k | k) | x
-  · exact Or.inl (m.hK n c i j k)
+  · exact Or.inl (m.hK n c i j hr k)
   · exact Or.inl (k i)
   · exact Or.inr x
 

@@ -214,12 +214,28 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
     · omega
     · exact h
     · omega
-  obtain ⟨m, p', -, -, -, -, hfd, -⟩ := cer_scan_tail kc.glueScanTail (y.dots 0) ⟨by omega, by
+  obtain ⟨m, p', -, -, -, -, hfd, hph, -⟩ := cer_scan_tail kc.glueScanTail (y.dots 0) ⟨by omega, by
       omega⟩ htf
   have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) =
       ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', hnf, hfd]
+  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ ∧
+      AtStart (loopOr p' c.loop).pace.state := by
+    have hm3 : ppu.display.glue.scan.mode3_start_at p' m = ok true := by
+      rcases hph with ⟨-, h⟩ | ⟨h, -⟩
+      · exact h
+      · exact absurd (IScalar.eq_of_val_eq (by rw [hmh']; rfl)) h
+    obtain ⟨l0, hl0, -, -, hf, -⟩ := mode3_start_inv hm3
+    have hs := first_dot_start hf
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · have hv := nextHOr_val (h := c.mh) (by omega) (by omega)
+      simp only [inScan, decide_eq_false_iff_not]
+      omega
+    · show m3State p'.pace.state = true
+      rcases hs with h | h <;> rw [h] <;> rfl
+    · rw [loopOr_eq hl0, (loop_of_sleep hl0).1]
+      exact hs
   -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
   -- known difference.
   have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
@@ -228,7 +244,7 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
     exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩, h0,
       by rw [← hon]; exact hc0,
       Or.inl ⟨fun _ => Or.inr ⟨hd1',
-          Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl h⟩))⟩,
+          Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hst.1, hst.2, h⟩⟩))⟩,
         fun _ hs => by
           obtain ⟨-, hg, -⟩ := hs
           obtain ⟨-, -, -, -, h161', -⟩ := hg

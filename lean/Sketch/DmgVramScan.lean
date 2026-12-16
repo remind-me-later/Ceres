@@ -351,10 +351,10 @@ theorem scan_vram_locks {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hE : n.
 theorem scan_mh {n : NetLine} {c : CerFull} (hr : RL .scan n c) : n.h = c.mh := hr.1.1
 
 /-- What ceres is doing where the line leaves the CPU's access of VRAM out:
-mode 3's last dot (`HBlankStart`, ceres's or its loop's) and line 0 from its
-mode 3 step (`FirstLineMode3` to `FirstLineVramLock`). -/
+mode 3's last dot (`HBlankStart`) and line 0 from its mode 3 step
+(`FirstLineMode3` to `FirstLineVramLock`). -/
 def CerKV (c : CerFull) : Prop :=
-  c.ppu.pace.state = .HBlankStart ∨ c.loop.pace.state = .HBlankStart ∨
+  c.ppu.pace.state = .HBlankStart ∨
     c.ppu.pace.state = .FirstLineMode3 ∨ c.ppu.pace.state = .FirstLinePalettesLock ∨
     c.ppu.pace.state = .FirstLineVramLock
 
@@ -459,9 +459,9 @@ theorem vram_read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McI
       rcases first_dot_state hdo hd0' with e | e | e | e | e
       · exact Or.inl e
       · exact Or.inr e
+      · exact absurd (Or.inr (Or.inl e)) hwm
       · exact absurd (Or.inr (Or.inr (Or.inl e))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr e))) hwm
     have hd77 := first_dot_le hdo hst
     obtain ⟨n', hdn, hfn', hn'h, -⟩ := first_dot_line kc.firstEdge (i := x.dots 0) hfn (by omega)
     obtain ⟨n'', hdn'', hLI⟩ := latched_first_line kc.firstEdge hfn (by omega) hdn
@@ -588,9 +588,9 @@ theorem vram_write_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : Mc
       rcases first_dot_state hdo hd0' with e | e | e | e | e
       · exact Or.inl e
       · exact Or.inr e
+      · exact absurd (Or.inr (Or.inl e)) hwm
       · exact absurd (Or.inr (Or.inr (Or.inl e))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inl e)))) hwm
-      · exact absurd (Or.inr (Or.inr (Or.inr (Or.inr e)))) hwm
+      · exact absurd (Or.inr (Or.inr (Or.inr e))) hwm
     have hd77 := first_dot_le hdo hst
     obtain ⟨r, f2, -, hfr⟩ := first_first_free kc.firstEdge (i := x.dots 0) hfn (by omega)
     obtain ⟨m1, m2, hm3, h1, -⟩ := lineMode3_of_frees hfr

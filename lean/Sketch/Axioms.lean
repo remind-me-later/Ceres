@@ -1,4 +1,5 @@
 import Sketch.Chip
+import Sketch.DmgNotK
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -680,3 +681,15 @@ info: 'ceres_core.sketch.dmg.line.latch_line_start_dma' depends on axioms: [prop
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.latch_line_start_dma
+
+/--
+info: 'ceres_core.sketch.dmg.line.rest_not_kddot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rest_not_kddot
+
+/--
+info: 'ceres_core.sketch.dmg.line.rest_not_cerKV' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rest_not_cerKV

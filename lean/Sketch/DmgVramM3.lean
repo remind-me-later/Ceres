@@ -130,8 +130,8 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
   have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
     netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
   obtain ⟨hon', hrl⟩ := hrk
-  have hb2 : c.loop.pace.state ≠ .HBlankStart :=
-    fun e => hwm (Or.inr (Or.inl e))
+  have hb2 : c.loop.pace.state ≠ .HBlankStart := by
+    rw [m3_loop_state hrl.2.2]; exact fun e => hwm (Or.inl e)
   -- The first dot: mode 3's, ending nothing, into mode 3's relation.
   have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
     unfold KM; rw [hon]
@@ -143,7 +143,7 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl.2.2
     omega
   have hnf0 : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks (x.dots 0))
-      (inC c (y.dots 0)) := fun h => hK0 (Or.inr (Or.inl h))
+      (inC c (y.dots 0)) := fun h => hK0 (kdot_m3 hrl h)
   have hm0 := mode3_held_both kc.mode3Dot kc.scanEnded kc.restEnd (i := x.dots 0) (j := inC c
       (y.dots 0)) hrl.1 hrl.2.1
     hcut0 (hd 0) hnf0
@@ -164,7 +164,7 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
       unfold KM; rw [hon]
       exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0, by rw [← hon]; exact hc0,
         Or.inl ⟨fun _ => Or.inr ⟨hd1',
-            Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inr (Or.inl h)⟩))⟩,
+            Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
           fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩⟩)
   have hcut : n1.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl1.2.2

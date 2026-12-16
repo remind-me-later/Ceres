@@ -737,6 +737,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `s_steps` with them (`netSV`, `cerSV`, `KeepsVram`, the assumption
   `ppu-keeps-vram`); left out (`AccK0`, ceres's part `CerKV`): mode 3's last
   dot, line 0 from its mode 3 step, an OAM DMA in the M-cycle.
+- `Sketch/DmgNotK.lean`: where the line is *no* known difference: HBlank,
+  VBlank and the LCD off, with no OAM write and no DMA (`rest_not_kddot`,
+  `rest_not_cerKV`). A known difference that holds everywhere leaves every
+  proof standing and the theorem empty, so a new one gets a lemma here.
 - `Sketch/DmgDmaVram.lean`: the OAM DMA's byte from VRAM. The line's access
   carries the DMA's source where it is VRAM's (8000 to 9FFF), and the line
   puts in its own VRAM's byte there as the M-cycle starts (`dmaVramN`;

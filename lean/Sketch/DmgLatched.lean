@@ -946,10 +946,10 @@ end first_line
 
 /-! ### The scan's dots, put together -/
 
-/-- The CPU on OAM (FExx) at an edge of the scan's last dots (`153` to
-`161`): the one dot of the scan whose latches ceres does not follow. -/
+/-- The CPU on OAM (FExx) at an edge of a visible line's scan's last dots (`153`
+to `161`): the one dot of the scan whose latches ceres does not follow. -/
 def ScanTailCpu (n : NetLine) (i : LineIn) : Prop :=
-  153 ≤ n.h.val ∧ n.h.val ≤ 161 ∧
+  n.line.ly < 144#u8 ∧ 153 ≤ n.h.val ∧ n.h.val ≤ 161 ∧
     (i.2.1.1.addr.val / 256 = 254 ∨ i.2.1.2.addr.val / 256 = 254)
 
 /-- The scan's dots are odd, from `-7` to `161`. -/
@@ -982,7 +982,7 @@ theorem latched_scan (kc : LineKani) {n n' : NetLine} {i : LineIn} {o : Bool} {c
   · exact latched_mid kc.scanFlags (by omega) h151 hr0 hn hr
   have h153 : 153 ≤ n.h.val := by omega
   simp only [ScanTailCpu, not_and, not_or] at hk
-  obtain ⟨hf1, hf2⟩ := hk h153 hhi
+  obtain ⟨hf1, hf2⟩ := hk hr0.2.1.2 h153 hhi
   obtain ⟨n'', h1, h2, h3, -⟩ := latched_tail kc.scanFlags kc.restScan kc.scanKeepsXs kc.storeEdge
       h153 hhi hr0 hf1 hf2 hn hr
   exact ⟨n'', h1, h2, h3⟩

@@ -44,7 +44,8 @@ Y of their window (`scan_dot_pinned`), and ceres's model reads the same Y
 OAM's X with it, which ceres's ghost of the latched X takes (`GhostOam`,
 `ghost_step`), as mode 3's start has it (`StartMap`).
 The known differences (`KDot`) are mode 3's (`FedStartK`, `FedK`, the
-lead-in not matching the mixer's SCX, `CerK`).
+lead-in not matching the mixer's SCX, `CerK`), each only at the dots it is
+for: the guards are false at nearly every other dot.
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -451,8 +452,8 @@ noncomputable def inC (c : CerFull) (j : U8) : ceres_core.mode3.CerIn :=
 /-- The line's known differences, mode 3's: the guards', the lead-in not
 matching the mixer's SCX, `CerK`. -/
 def KDot (n : NetLine) (c : CerFull) (i : LineIn) (j : U8) : Prop :=
-  FedStartK (fedOf n) c.loop (fedIn n i) (inC c j) ∨
-  FedK (fedOf n) c.loop (fedIn n i) (inC c j) ∨
+  (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart c.loop.pace.state ∧ FedK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop j = ok false ∨
       CerK (toLine c) (dotIn j)))
@@ -1126,6 +1127,15 @@ theorem start_inv_sleep {l : CerLine} (h : CerStartInv l) :
   obtain ⟨b1, b2, b3⟩ := loop_of_sleep hL
   exact ⟨b1.symm, b2.symm, b3.symm⟩
 
+/-- In mode 3, the loop's state is the PPU's. Outside it the loop is not the
+PPU's: it stays where mode 3's last dot left it until the next scan. -/
+theorem m3_loop_state {n : NetLine} {c : CerFull} (h : M3F n c) :
+    c.loop.pace.state = c.ppu.pace.state := by
+  obtain ⟨-, -, -, -, -, hS, hI, -⟩ := h
+  by_cases hat : AtStart c.loop.pace.state
+  · exact (start_inv_sleep (hS hat)).1.symm
+  · exact (inv_sleep (hI hat)).1.symm
+
 /-- In mode 3, ceres's line's clock (`lineClock`) is a half dot behind the
 netlist's. -/
 theorem m3_clock {n : NetLine} {c : CerFull} (hf : M3F n c) :
@@ -1364,6 +1374,23 @@ theorem m3_hCs (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
   · exact Or.inl fun _ => Or.inr (Or.inr ⟨hm3, Or.inr k⟩)
   · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
 
+/-- A related loop is past mode 3's start. -/
+theorem related_not_start {net : ceres_netlist.render_edge.NetPipeline} {l : Mode3Loop}
+    (h : Related net l) : ¬ AtStart l.pace.state := by
+  obtain ⟨g, hg⟩ := h
+  have hb := between_not_start (related_between hg)
+  rintro (h | h) <;> rw [h] at hb <;> simp at hb
+
+/-- At mode 3's start the start's guard is the line's known difference. -/
+theorem kdot_start {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .start n c)
+    (h : FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) : KDot n c i j :=
+  Or.inl ⟨m3_of hr.2.2, start_before_at hr.1, h⟩
+
+/-- Past its first dot, the dot's guard is. -/
+theorem kdot_m3 {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .mode3 n c)
+    (h : FedK (fedOf n) c.loop (fedIn n i) (inC c j)) : KDot n c i j :=
+  Or.inr (Or.inl ⟨m3_of hr.2.2, related_not_start hr.1, h⟩)
+
 /-- How the line holds mode 3's blocks. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
@@ -1409,8 +1436,8 @@ noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
   hCut _ _ hr := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hr
     exact le_trans hhi (by decide)
-  hKs _ _ _ _ k := Or.inl k
-  hK _ _ _ _ k := Or.inr (Or.inl k)
+  hKs _ _ _ _ hr k := kdot_start hr k
+  hK _ _ _ _ hr k := kdot_m3 hr k
 
 /-! ### Mode 3 beside an OAM DMA
 
@@ -1431,12 +1458,22 @@ def RDIDm (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) : Prop := i.2.2
 DMA from VRAM. -/
 def KDotD (n : NetLine) (c : CerFull) (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
     Prop :=
-  FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd) ∨
-  FedK (fedOf n) c.loop (fedIn n i) (inCD c jd) ∨
+  (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart c.loop.pace.state ∧ FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop jd.1 = ok false ∨
       CerKD (toLine c) (dotIn jd.1) jd.2 ∨
       ppu.display.glue.dma.from_vram jd.2 ≠ ok false))
+
+/-- At mode 3's start the start's guard is the line's known difference beside a DMA. -/
+theorem kdotD_start {n : NetLine} {c : CerFull} {i : LineIn} {jd : U8 × ppu.display.glue.dma.DmaSeen} (hr : RL .start n c)
+    (h : FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) : KDotD n c i jd :=
+  Or.inl ⟨m3_of hr.2.2, start_before_at hr.1, h⟩
+
+/-- Past its first dot, the dot's guard is. -/
+theorem kdotD_m3 {n : NetLine} {c : CerFull} {i : LineIn} {jd : U8 × ppu.display.glue.dma.DmaSeen} (hr : RL .mode3 n c)
+    (h : FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) : KDotD n c i jd :=
+  Or.inr (Or.inl ⟨m3_of hr.2.2, related_not_start hr.1, h⟩)
 
 /-- `m3_hC` beside a DMA. -/
 -- @assumes glue-memories-through-hooks
@@ -1521,8 +1558,8 @@ noncomputable def mode3InLineD (kE : ceres_core.rest.KaniScanEnded)
   hCut _ _ hr := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hr
     exact le_trans hhi (by decide)
-  hKs _ _ _ _ k := Or.inl k
-  hK _ _ _ _ k := Or.inr (Or.inl k)
+  hKs _ _ _ _ hr k := kdotD_start hr k
+  hK _ _ _ _ hr k := kdotD_m3 hr k
 
 /-! ### HBlank -/
 

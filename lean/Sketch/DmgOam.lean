@@ -151,7 +151,7 @@ related to OAM by yet. -/
 def WriteK (n : NetLcdLine) (c : CerFull) (i : WIn) (w : OamWr) : Prop :=
   ¬ (65024 ≤ w.1.val ∧ w.1.val < 65184) ∨ n.blocks.h.val % 8 ≠ 1 ∨ i.2.1 ≠ n.on ∨
     CerOdd c.ppu ∨ (c.mh.val ≤ 161 ∧ scanState c.ppu.pace.state = true) ∨
-    c.ppu.pace.state = .HBlankStart ∨ c.loop.pace.state = .HBlankStart ∨
+    c.ppu.pace.state = .HBlankStart ∨
     c.ppu.pace.state = .FirstLineMode3 ∨ c.ppu.pace.state = .FirstLinePalettesLock ∨
     c.ppu.pace.state = .FirstLineVramLock
 
@@ -982,12 +982,13 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
     (kE : ceres_core.rest.KaniScanEnded)
     {l : NetLcdLine} {c : CerFull} {x : OamWr} {i : LcdIn} {j : CerLcdIn} {o l' p c'}
     (hr : RLcd .mode3 l c) (hb1 : c.ppu.pace.state ≠ .HBlankStart)
-    (hb2 : c.loop.pace.state ≠ .HBlankStart) (hodd : ¬ CerOdd c.ppu) (hon : i.1 = l.on)
+    (hodd : ¬ CerOdd c.ppu) (hon : i.1 = l.on)
     (hK1 : ¬ KLcd l c i j) {o' lp} (hp : netLcdDotP l i = ok (o', lp))
     (hn : netLcdDot l i = ok (o, l')) (hc : cerLcdDot c j = ok (p, c')) :
     netWDot l (some x, i) = ok (o, l') ∧ cerWDot c (some x, j) = ok (p, c') := by
   have hr0 := hr
   obtain ⟨hon', hrel, hidle, hm3⟩ := hr
+  have hb2 : c.loop.pace.state ≠ .HBlankStart := by rw [m3_loop_state hm3]; exact hb1
   have hlock := mode3_locked hm3 hb1
   have hm := in_frame_model (m3_in_frame hm3)
   have hrow : c.ppu.pace.objs.accessed_oam_row = 255#u8 ∨
@@ -1002,7 +1003,7 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
   have hb : (i.1 && l.on) = true := by rw [hi1, hon']; rfl
   obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inr (Or.inl rfl))) hr0 hb hp hn
   have hnf : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks i.2) (inC c j.2) :=
-    fun h => hK1 (Or.inl (Or.inl ⟨hi1, hon', Or.inr (Or.inl h)⟩))
+    fun h => hK1 (Or.inl (Or.inl ⟨hi1, hon', kdot_m3 hr0.2 h⟩))
   have hnd : ppu.display.background.relation.drawn c.loop.pace = ok false := by
     obtain ⟨b, hbd⟩ := drawn_ok c.loop.pace
     cases b
@@ -1067,14 +1068,12 @@ theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p =>
       fun h => hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
     have hb1 : c.ppu.pace.state ≠ .HBlankStart :=
       fun h => hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
-    have hb2 : c.loop.pace.state ≠ .HBlankStart :=
-      fun h => hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
     have hf1 : c.ppu.pace.state ≠ .FirstLineMode3 :=
-      fun h => hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
+      fun h => hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))
     have hf2 : c.ppu.pace.state ≠ .FirstLinePalettesLock := fun h =>
-      hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
+      hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))))
     have hf3 : c.ppu.pace.state ≠ .FirstLineVramLock := fun h =>
-      hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h)))))))))
+      hWK (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))))
     cases k with
     | scan =>
       obtain ⟨-, hrs⟩ := hr
@@ -1085,7 +1084,7 @@ theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p =>
       exact absurd (by omega) (start_not_E hrs)
     | mode3 =>
       obtain ⟨o', lp, -, -, hp, -⟩ := plain_of_steps hLP hr hij hK1
-      obtain ⟨h1, h2⟩ := held_step (x := x) kc.mode3Dot kc.runs kc.scanEnded hr hb1 hb2 hodd hon
+      obtain ⟨h1, h2⟩ := held_step (x := x) kc.mode3Dot kc.runs kc.scanEnded hr hb1 hodd hon
           hK1 hp hn hc
       exact ⟨o, l', p, c', h1, h2, ho, hr'⟩
     | hblank =>

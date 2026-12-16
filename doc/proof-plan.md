@@ -9,7 +9,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | measured again 2026-12-16 (not committed): 30 of 1,085 ROMs meet no known difference as `CerKV` and `WriteM` stand, 942 (87%) once their stale loop clause is gone (step 0) |
+| 1b reach test | measured again 2026-12-16 (not committed): 942 of 1,085 ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
@@ -134,17 +134,33 @@ So 2.5 frees most by taking the object bit in mode 3 first.
 *`CerKV`'s own cases.* A VRAM access at mode 3's last dot (7 ROMs) or in line
 0's mode 3 start (6) were not counted before: 942 ROMs, not 951.
 
-*The stale clause.* `CerKV` and `WriteM` (so `AccK0`, `ReadK`) also ask
-whether the line's copy of mode 3's loop is at `HBlankStart`. Mode 3's last
-dot leaves it there, and `cerFullDot` does not touch it again until the next
-scan. So the theorem leaves out **every CPU access of VRAM and OAM in HBlank
-and VBlank**, and with the LCD off after them, where the two sides were meant
-to be shown alike. Checked in Lean in a scratch file (a dot out of the scan
-and mode 3 keeps the loop, so `AccK0` and `WriteM` hold after it). By the
-probe, taking the loop as stale from the boot ROM's end: 1,055 ROMs meet it
-(48% of all VRAM accesses, 82% of OAM's), and 30 ROMs meet no known
-difference. The clause is used only in mode 3, where the loop's state is the
-PPU's (`inv_sleep`), so it should go without new Kani claims: not done.
+*Exclusions that held everywhere (fixed 2026-12-16).* The run's cases did not
+fit the Lean definitions, and reading them showed three known differences that
+held far from where they were meant. A known difference that holds makes
+`Agree` say nothing from there on, and no proof notices, since each uses only
+that it does *not* hold:
+
+- `KDot`'s guards (since 2026-11-26) asked for nothing but a guard that is
+  false. The start's is false at every dot but mode 3's first, so with the LCD
+  on **every dot of mode 3, HBlank and VBlank was a known difference**
+  (checked in Lean), and the top theorem said nothing past a program's first.
+- `CerKV`, `WriteM` and `WriteK` also asked whether the line's copy of mode 3's
+  loop is at `HBlankStart`. Mode 3's last dot leaves it there until the next
+  scan, so every CPU access of VRAM and OAM in HBlank and VBlank was one.
+- `ScanTailCpu` took the scan's last half dots on VBlank's lines too.
+
+Each guard now holds only in mode 3, at the dot it is for; the loop's clause is
+gone (`m3_loop_state`: in mode 3 its state is the PPU's); `ScanTailCpu` is a
+visible line's. No claim of Kani's or assumption was added. `Sketch/DmgNotK.lean`
+keeps it so: at rest (HBlank, VBlank, the LCD off) a dot with no OAM write and
+no DMA is no known difference (`rest_not_kddot`), nor is ceres's state one for
+a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
+
+So the counts of the runs before held only of what was meant. With the fix,
+942 ROMs by the probe. Not shown in Lean: that the blocks' other known
+differences (timer, LCD timing, bus side, CPU) are false where nothing happens
+(read, not proved), and that mode 3's guards let an ordinary dot through on the
+inputs `freeEdge` gives.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
@@ -706,7 +722,7 @@ entry. What is left, in order:
 
 | Step | What | New Kani | Size | Frees |
 |---|---|---|---|---|
-| 0 | the loop clause out of `CerKV`, `WriteM` and `WriteK` (1b) | no | small | 912 ROMs |
+| 0 | the exclusions that held everywhere (1b) | no | small | done: before it the theorem said nothing past the first mode 3 |
 | 1 | `mapping-vram-access` recorded (3) | no | small | done |
 | 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | done: a theorem of the DMG's own registers |
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |
