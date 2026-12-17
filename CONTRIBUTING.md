@@ -176,6 +176,7 @@ lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
 lean/translate.sh                 # retranslate
 (cd lean && lake build && lake build Sketch)
 verify/knowledge/knowledge.sh check   # the assumptions and facts hold together
+cargo test --package ceres-knowledge  # each check finds a planted row (needs souffle)
 ```
 
 Edits to comments and docs leave the verdicts verified

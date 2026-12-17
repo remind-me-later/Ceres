@@ -39,6 +39,11 @@ tables, and on a dozen copies broken so that each check finds something,
 the Datalog checks found the same rows as the SQL ones; the queries give
 the same rows too (with lists in their cells sorted by name).
 
+Each check has a test of its own (`tests/checks.rs`, `cargo test -p
+ceres-knowledge`): a small world where it finds nothing, and the same with
+one row planted, where it finds it. A check added to `knowledge.dl` without
+such a world fails the test.
+
 ## Races and facts, through the signals
 
 `hdl/oracle/rtl.awk` also reads `hdl/rtl/` as a graph of signals: an edge from
