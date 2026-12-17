@@ -28,6 +28,7 @@ import Sketch.DmgVramScan
 import Sketch.DmgVramStart
 import Sketch.DmgVramM3
 import Sketch.DmgNotK
+import Sketch.DmgScx
 import Sketch.DmgVramAcc
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired

@@ -159,8 +159,27 @@ a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
 So the counts of the runs before held only of what was meant. With the fix,
 942 ROMs by the probe. Not shown in Lean: that the blocks' other known
 differences (timer, LCD timing, bus side, CPU) are false where nothing happens
-(read, not proved), and that mode 3's guards let an ordinary dot through on the
-inputs `freeEdge` gives.
+(read, not proved).
+
+*Mode 3's guards (2026-12-17).* Whether they let an ordinary dot through was
+not shown either, and showing it found a fourth hole: ceres's line took the
+mixer's SCX from its dots in mode 3 only, so after a write of SCX's low bits in
+the scan, HBlank, VBlank or with the LCD off, the next line's start held the
+old one while the netlist's latch held the new, and the start's guard failed
+(`start_stale`, proved before the fix). Ceres itself is right
+(`write_scx` sets the mixer always); the model now takes it after each
+M-cycle outside mode 3 (`cerMixer`, `rm_mixer`, `Sketch/DmgMixer.lean`). Then
+`Sketch/DmgScx.lean`: SCX's latch changes by the strobe alone (`edge_scx`), the
+line's M-cycle leaves it at the register, the LCD on or off, with a DMA or not
+(`netSVF_ready`), each dot's inputs fit the guards (`ready_fits`,
+`going_fits`) and a dot that fits is a known difference only by the lead-in at
+WX 0, the eighth restart or WY matching (`mode3_not_kdot`, `start_not_kdot`).
+Still hypotheses there, not shown: that ceres's loop holds the register's SCX
+as an M-cycle starts in mode 3 (each dot sets it, `loopStep_mixer`, but the
+step across the M-cycle's dots is not written out), that no CPU write's
+strobe rises with the dot clock's start at 167 (`strobe_misses_start`,
+measured 0 by the probe), the CPU writing no WX in mode 3 with the window on,
+and the top theorem's `Agree` carrying `Ready` from power-on.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
@@ -654,10 +673,8 @@ for every choice, but speaks of the DMG only once they are the DMG's:
   `Sketch/DmgFree.lean`), with the dots measured (`mapping-line-inputs`,
   `mapping-render-bus`). They depend on the line's state, so the line's
   M-cycle takes its access as a function of it (`netSVF`). In mode 3 they
-  are as the guard asks, but where the CPU writes WX (`freeEdge_quiet`).
-  The guard's other conditions read the pipeline too, so how often real
-  programs meet mode 3's known difference (`FedK`) is for 1b's probe, which
-  does not see it yet.
+  are as the guard asks, but where the CPU writes WX (`freeEdge_quiet`), and
+  the pipeline's SCX follows the register (`Sketch/DmgScx.lean`, 1b).
 - `bytesC`: the bytes ceres's PPU sees the DMA copy (`dma-seen-is-input`).
 
 ## 7. The pixels (designed with 2.5, built after it)

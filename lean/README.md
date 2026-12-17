@@ -755,6 +755,14 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `Ceres/Bisim/RenderIn.lean`. The access is then a function of the
   line's state (`netSVF`, `svf_steps`). `freeEdge_quiet` (`DmgCpu.lean`): they
   meet mode 3's guard on these inputs, but where the CPU writes WX.
+- `Sketch/DmgMixer.lean`: ceres's line takes the mixer's SCX after an M-cycle
+  outside mode 3 (`cerMixer`), as `write_scx` does; nothing the line's
+  relation reads there reads it (`rm_mixer`).
+- `Sketch/DmgScx.lean`: mode 3's guards let an ordinary dot through. SCX's
+  latch changes by the strobe alone (`edge_scx`) and the line's M-cycle leaves
+  it at the register (`netSVF_ready`); the dots' inputs fit (`ready_fits`,
+  `going_fits`); a dot that fits is a known difference only by the lead-in,
+  the restarts or WY (`mode3_not_kdot`, `start_not_kdot`).
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle, with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part

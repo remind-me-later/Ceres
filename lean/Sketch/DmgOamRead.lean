@@ -1,4 +1,4 @@
-import Sketch.DmgRegsOff
+import Sketch.DmgMixer
 import Ceres.Bisim.OamRead
 open Aeneas Aeneas.Std Result
 
@@ -962,13 +962,14 @@ noncomputable def cerPre (c : CerFull) (w : Option (U16 × U8)) : Result CerFull
 noncomputable def cerPost (c c' : CerFull) (w : Option (U16 × U8)) : Result CerFull :=
   if lcdOn c.ppu then cerRegW c' w else ok c'
 
-/-- Ceres's. -/
+/-- Ceres's, the mixer's SCX taken after the dots where they do not take it
+(`cerMixer`). -/
 noncomputable def cerS (c : CerFull × U8) (y : CerLineAcc × Ahead) :
     Result ((List Bool × Option U8) × (CerFull × U8)) := do
   let c0 ← cerPre c.1 y.2.regWrite
   let (o, c') ← cerMR c0 (mcC y.1 y.2 c.2, y.1.read)
   let c'' ← cerPost c.1 c' y.2.regWrite
-  ok ((o.1, (y.1.regRead.map (cerRegVal c.1.ppu)).or o.2), (c'', y.2.scx.getD c.2))
+  ok ((o.1, (y.1.regRead.map (cerRegVal c.1.ppu)).or o.2), (cerMixer c'' (y.2.scx.getD c.2), y.2.scx.getD c.2))
 
 /-- Related accesses: the same OAM write, to OAM, the same OAM read, of OAM
 below FEA0, in an access that writes nothing, the DMA on alike in each dot
@@ -1021,6 +1022,7 @@ theorem rm_post {l l' : NetLcdLine} {c c' : CerFull} (h : RM l c) (h' : RM l' c'
 /-- The line's M-cycle steps with the registers the next access writes. -/
 -- @assumes mapping-oam-read
 -- @assumes mapping-render-registers
+-- @assumes mapping-scx-write
 theorem s_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     (hD : DmaStep) (hDS : DScanStep) (kc : LineKani) :
@@ -1041,7 +1043,9 @@ theorem s_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) K
       exact congrArg (Option.map · x.regRead) (funext fun r => (rm_regVal hr r).symm)
     exact Or.inr ⟨(o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2),
       (netPost l l' a.regWrite, a.scx.getD s),
-      (o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2), (c'', a.scx.getD s),
-      by simp [netS, hn], by simp [cerS, hc0, hc, hw', hv], rfl, hr'', rfl⟩
+      (o.1, (x.regRead.map (regVal l.blocks.regs)).or o.2),
+      (cerMixer c'' (a.scx.getD s), a.scx.getD s),
+      by simp [netS, hn], by simp [cerS, hc0, hc, hw', hv], rfl,
+      rm_mixer hr'' _, rfl⟩
 
 end ceres_core.sketch.dmg.line

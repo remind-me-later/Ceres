@@ -82,6 +82,12 @@ theorem cerPost_vram (K : KeepsVram) {c c' c'' : CerFull} {w : Option (U16 × U8
   · exact K.regs c' w c'' h
   · rw [Result.ok_injective h]
 
+/-- Nor does the mixer's SCX. -/
+theorem cerMixer_vram (c : CerFull) (m : U8) :
+    (cerMixer c m).ppu.core.vram = c.ppu.core.vram := by
+  unfold cerMixer
+  split_ifs <;> rfl
+
 theorem cerS_vram (K : KeepsVram) {c c' : CerFull × U8} {y : CerLineAcc × Ahead} {o}
     (h : cerS c y = ok (o, c')) : c'.1.ppu.core.vram = c.1.ppu.core.vram := by
   unfold cerS at h
@@ -89,8 +95,8 @@ theorem cerS_vram (K : KeepsVram) {c c' : CerFull × U8} {y : CerLineAcc × Ahea
   obtain ⟨⟨o1, c1⟩, h1, h⟩ := bind_eq_ok h
   obtain ⟨c2, h2, h⟩ := bind_eq_ok h
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  have e2 := (cerMixer_vram c2 (y.2.scx.getD c.2)).trans (cerPost_vram K h2)
   simp only
-  have e2 := cerPost_vram K h2
   rw [← cerPre_vram K h0']
   unfold cerMR at h1
   cases hr : y.1.read with

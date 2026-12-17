@@ -1,5 +1,6 @@
 import Sketch.Chip
 import Sketch.DmgNotK
+import Sketch.DmgScx
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -693,3 +694,51 @@ info: 'ceres_core.sketch.dmg.line.rest_not_cerKV' depends on axioms: [propext, C
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.rest_not_cerKV
+
+/--
+info: 'ceres_core.sketch.dmg.line.edge_scx' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.edge_scx
+
+/--
+info: 'ceres_core.sketch.dmg.line.netSVF_ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.netSVF_ready
+
+/--
+info: 'ceres_core.sketch.dmg.line.going_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.going_fits
+
+/--
+info: 'ceres_core.sketch.dmg.line.ready_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.ready_fits
+
+/--
+info: 'ceres_core.sketch.dmg.line.mode3_not_kdot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.mode3_not_kdot
+
+/--
+info: 'ceres_core.sketch.dmg.line.start_not_kdot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.start_not_kdot
+
+/--
+info: 'ceres_core.sketch.dmg.line.loopStep_mixer' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.loopStep_mixer
+
+/--
+info: 'ceres_core.sketch.dmg.line.rm_mixer' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rm_mixer
