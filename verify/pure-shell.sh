@@ -32,15 +32,15 @@ HOME_BIN="cargo-kani kani"
 HOST="systemd-run"
 
 cd "$ROOT"
-# stdin is /dev/null: nix develop runs the command as `exec bash -c` at
-# SHLVL 1, and nixpkgs's bash (built with SSH_SOURCE_BASHRC) takes a
-# connected socket on stdin for sshd and sources /etc/bashrc, which on NixOS
-# sets the host's PATH over the shell's (found 2026-12-17: the check failed
-# whenever its caller's stdin was a socket). Should PATH still hold nothing
-# of the store, the shell did not load: that is said, not a list of every
-# tool missing (exit 3).
+# bash --norc: a non-interactive bash whose stdin is a network connection
+# takes itself for one sshd started and reads ~/.bashrc (bash(1),
+# INVOCATION), and nixpkgs's bash /etc/bashrc too (SYS_BASHRC), which on
+# NixOS sets the host's PATH over the shell's: the check failed whenever its
+# caller's stdin was a socket (2026-12-17). --norc is bash's switch for it.
+# Should PATH still hold nothing of the store, the shell did not load: that
+# is said, not a list of every tool missing (exit 3).
 # shellcheck disable=SC2016
-nix develop -i --keep HOME --option warn-dirty false --command bash -c '
+nix develop -i --keep HOME --option warn-dirty false --command bash --norc -c '
     case :$PATH: in
     *:/nix/store/*) ;;
     *) echo "the dev shell did not load: PATH is the host'\''s ($PATH)"; exit 3 ;;
@@ -67,4 +67,4 @@ nix develop -i --keep HOME --option warn-dirty false --command bash -c '
     done
     [ "$status" = 0 ] && echo "every program the scripts call is the shell'\''s"
     exit "$status"
-' bash "$STORE" "$HOME_BIN" "$HOST" </dev/null
+' bash "$STORE" "$HOME_BIN" "$HOST"
