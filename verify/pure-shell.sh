@@ -22,7 +22,7 @@ STORE="awk basename cat cmp column cp cut diff dirname find grep head ln ls
 mkdir mktemp mv nice pgrep rm sed sh sha256sum sort tail taskset tee
 timeout touch tr uniq wc xargs
 cargo rustup cc g++ make pkg-config curl unzip git rgbasm rgbfix rgblink
-iverilog vvp nvc souffle kissat
+iverilog vvp nvc souffle kissat python3
 elan lake lean charon aeneas
 cargo-nextest cargo-llvm-cov cargo-deny rumdl tombi shellcheck"
 # Installed in CARGO_HOME by `cargo install` (Kani).
@@ -32,8 +32,19 @@ HOME_BIN="cargo-kani kani"
 HOST="systemd-run"
 
 cd "$ROOT"
+# stdin is /dev/null: nix develop runs the command as `exec bash -c` at
+# SHLVL 1, and nixpkgs's bash (built with SSH_SOURCE_BASHRC) takes a
+# connected socket on stdin for sshd and sources /etc/bashrc, which on NixOS
+# sets the host's PATH over the shell's (found 2026-12-17: the check failed
+# whenever its caller's stdin was a socket). Should PATH still hold nothing
+# of the store, the shell did not load: that is said, not a list of every
+# tool missing (exit 3).
 # shellcheck disable=SC2016
 nix develop -i --keep HOME --option warn-dirty false --command bash -c '
+    case :$PATH: in
+    *:/nix/store/*) ;;
+    *) echo "the dev shell did not load: PATH is the host'\''s ($PATH)"; exit 3 ;;
+    esac
     status=0
     for c in $1; do
         p=$(type -P "$c" || true)
@@ -56,4 +67,4 @@ nix develop -i --keep HOME --option warn-dirty false --command bash -c '
     done
     [ "$status" = 0 ] && echo "every program the scripts call is the shell'\''s"
     exit "$status"
-' bash "$STORE" "$HOME_BIN" "$HOST"
+' bash "$STORE" "$HOME_BIN" "$HOST" </dev/null
