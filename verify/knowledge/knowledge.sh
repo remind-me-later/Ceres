@@ -11,6 +11,9 @@
 #   knowledge.sh NAME           build them, and print the query NAME
 #   knowledge.sh list           the queries and the checks, with what each
 #                               finds
+#   knowledge.sh figures        write each figure the docs take
+#                               (NUMBER<!-- @figure NAME.KEY -->) as it is
+#                               now, and list those that changed
 #   knowledge.sh run FILE       build them, and run the rules of FILE (.dl)
 #                               with knowledge.dl's: what FILE
 #                               outputs to stdout (`.output r(IO=stdout)`)
@@ -139,6 +142,35 @@ check)
 		fi
 	done <"$out/checks.tsv"
 	exit $failed
+	;;
+figures)
+	build
+	datalog "$PROGRAM"
+	# file<TAB>line<TAB>name<TAB>value: on that line, the digits and commas
+	# before <!-- @figure name --> become value (with commas from 1,000).
+	cut -f 1 "$out/doc_figure_now.tsv" | LC_ALL=C sort -u | while IFS= read -r file; do
+		awk -F "$TAB" -v file="$file" -v doc="$ROOT/$file" '
+			FILENAME != doc { if ($1 == file) now[$2, $3] = $4; next }
+			{
+				for (key in now) {
+					split(key, k, SUBSEP)
+					if (k[1] != FNR) continue
+					tag = "<!-- @figure " k[2] " -->"; at = index($0, tag)
+					if (!at) continue
+					from = at
+					while (from > 1 && substr($0, from - 1, 1) ~ /[0-9,]/) from--
+					v = now[key]; w = ""
+					while (length(v) > 3) { w = "," substr(v, length(v) - 2) w; v = substr(v, 1, length(v) - 3) }
+					w = v w
+					old = substr($0, from, at - from)
+					if (old != w) print file ":" FNR ": " k[2] " " old " -> " w > "/dev/stderr"
+					$0 = substr($0, 1, from - 1) w substr($0, at)
+				}
+				print
+			}' "$out/doc_figure_now.tsv" "$ROOT/$file" >"$out/figure.tmp"
+		cat "$out/figure.tmp" >"$ROOT/$file"
+	done
+	rm -f "$out/figure.tmp"
 	;;
 run)
 	[ $# -eq 2 ] || { echo "usage: $0 run FILE.dl" >&2; exit 2; }

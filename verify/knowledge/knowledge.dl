@@ -585,19 +585,54 @@ lean_names_unknown(d, cat(file, ":", to_string(line))) :- lean_tagged(d, file, l
 lean_axioms_off(d, a, "yes") :- lean_axiom(d, a), top_used(d).
 lean_axioms_off(d, a, "no") :- lean_axiom(d, a), !top_used(d).
 
-// The docs' figures that are not their record's now: another value, a stale
-// record (rerun it: verify/probe/probe.sh run), or no such figure.
+// The knowledge base's own counts, the figure source `kb`, always fresh: the
+// docs take them as kb.KEY and `knowledge.sh figures` writes them in.
+.decl kb_count(key: symbol, n: number)
+.decl top_assumption(assumption: symbol, evidence: symbol)
+top_assumption(a, e) :- root_rests(_, a, _), assumption(a, _, e, _).
+kb_count("top.assumptions", n) :- n = count : { top_assumption(_, _) }.
+kb_count(cat("top.", e), n) :- evidence_rank(e, _), n = count : { top_assumption(_, e) }.
+kb_count("assumptions.open", n) :- n = count : { assumption(_, _, "open", _) }.
+kb_count("top.open_unreached", n) :-
+    n = count : { assumption(a, _, "open", _), !top_assumption(a, _) }.
+kb_count("differences.shown", n) :- n = count : { difference_def(_, "difference") }.
+kb_count("differences.unshown", n) :- n = count : { difference_def(_, "difference-unshown") }.
+kb_count("differences.unshown_top", n) :-
+    n = count : { difference_def(d, "difference-unshown"), top_used(d) }.
+kb_count("differences.composes", n) :- n = count : { difference_def(_, "composes") }.
+kb_count("lean.decls", n) :- n = count : { lean_decl(_, _, _) }.
+kb_count("lean.top_uses", n) :- n = count : { lean_decl(d, _, _), top_used(d) }.
+kb_count("kani.claims", n) :- n = count : { kani_tagged(_) }.
+
+// Every figure a doc can take: the measurements' and the knowledge base's.
+.decl figure(name: symbol, key: symbol, value: symbol)
+figure(m, k, v) :- measure_figure(m, k, v).
+figure("kb", k, to_string(n)) :- kb_count(k, n).
 .decl measure_known(name: symbol)
 measure_known(m) :- measure(m, _).
+measure_known("kb").
 .decl figure_known(name: symbol, key: symbol)
-figure_known(m, k) :- measure_figure(m, k, _).
+figure_known(m, k) :- figure(m, k, _).
+
+// Each tagged figure with its value now, for `knowledge.sh figures`.
+.decl known_figures(name: symbol, key: symbol, value: symbol)
+known_figures(m, k, v) :- figure(m, k, v).
+.output known_figures(IO=file, filename="known-figures.tsv", headers=true)
+.decl doc_figure_now(file: symbol, line: number, name: symbol, value: symbol)
+doc_figure_now(f, l, cat(m, ".", k), w) :- doc_figure(f, l, m, k, _), figure(m, k, w).
+.output doc_figure_now(IO=file, filename="doc_figure_now.tsv")
+
+// The docs' figures that are not their record's now: another value (run
+// knowledge.sh figures), a stale record (rerun it: verify/probe/probe.sh
+// run), or no such figure.
 .decl doc_figures_off(place: symbol, figure: symbol, problem: symbol)
 doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "names no measurement") :-
     doc_figure(f, l, m, k, _), !measure_known(m).
 doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "the record has no such figure") :-
     doc_figure(f, l, m, k, _), measure_known(m), !figure_known(m, k).
-doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), cat("says ", v, ", the record ", w)) :-
-    doc_figure(f, l, m, k, v), measure_figure(m, k, w), v != w.
+doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k),
+                cat("says ", v, ", the record ", w, ": knowledge.sh figures")) :-
+    doc_figure(f, l, m, k, v), figure(m, k, w), v != w.
 doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "its record is stale: run it again") :-
     doc_figure(f, l, m, k, _), measure(m, "stale").
 
@@ -649,7 +684,7 @@ check("lean-names-unknown",
 check("lean-axioms-off",
       "The Lean declarations that rest on an axiom beyond propext, Classical.choice and Quot.sound (a sorry is sorryAx).").
 check("doc-figures-off",
-      "The figures the docs take from a measurement's record that differ from it, come from a stale record, or name nothing.").
+      "The figures the docs take from a record (a measurement's, or the knowledge base's counts) that differ from it, come from a stale one, or name nothing.").
 check("harnesses-stating-nothing",
       "The tags that are not on a Kani harness, and the harnesses against the netlist with no tag.").
 check("proofs-resting-on-themselves",
@@ -763,6 +798,8 @@ query("followed-rules",
       "The rules that hold on a chip looked at only as it follows another (the CGB the DMG), and what they explain.").
 query("needs",
       "What settling the open questions takes, by how many open facts it serves.").
+query("known-figures",
+      "The figures a doc can take, as NUMBER<!-- @figure NAME.KEY -->: the knowledge base's counts (kb) and the measurements' (verify/probe).").
 query("differences",
       "The Lean proofs' known differences: what each is, whether the top theorem uses it, and the theorems that show it false somewhere (none for the unshown).").
 query("top-assumptions",

@@ -100,7 +100,8 @@ theorem uses. `knowledge.sh` builds the Lean proofs (a second when they are
 built) and runs `lean/scripts/Uses.lean`, which writes every declaration
 Lean knows of `lean/Ceres` (not `Gen`) and `lean/Sketch`, and those the top
 theorem (`LEAN_ROOTS`) uses through types, values and proofs, transitively:
-2,081 of 2,754 on 2026-12-17. The top theorem rests on what the
+2,082<!-- @figure kb.lean.top_uses --> of 2,754<!-- @figure kb.lean.decls -->,
+itself among them. The top theorem rests on what the
 declarations it uses assume, and on what the Kani harnesses of the claims
 it uses rest on.
 
@@ -125,9 +126,13 @@ A figure a doc takes from a measurement's record is tagged where it stands,
 `knowledge.sh check` refuses one that differs from the record, names a
 figure it has not, or comes from a stale record: a record is of the
 sources Kani hashes and of how it was made, and a change to either stales
-it. The records are the reach probe's (`verify/probe`, `probe.sh figures`
-lists its figures), so a change to ceres wants `probe.sh run` (six
-minutes) before the check passes again.
+it. The records are the reach probe's (`reach`: `verify/probe`), so a
+change to ceres wants `probe.sh run` (six minutes) before the check passes
+again, and the knowledge base's own counts (`kb`: the known differences by
+kind, the top theorem's assumptions by evidence, the declarations it
+uses), never stale. `knowledge.sh known-figures` lists them all, and
+`knowledge.sh figures` writes each tagged figure as it is now: no count in
+the docs is kept by hand.
 
 ## The known differences
 

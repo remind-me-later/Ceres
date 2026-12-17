@@ -180,6 +180,7 @@ verify/knowledge/knowledge.sh check   # the assumptions and facts hold together 
 cargo test --package ceres-knowledge  # each check finds a planted row (needs souffle)
 verify/probe/probe.sh run             # after a change to ceres: the docs' reach figures
                                       # (six minutes; knowledge.sh check wants it fresh)
+verify/knowledge/knowledge.sh figures # write the docs' tagged counts as they are now
 ```
 
 Edits to comments and docs leave the verdicts verified

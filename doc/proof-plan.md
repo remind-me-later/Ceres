@@ -166,8 +166,8 @@ So the counts of the runs before held only of what was meant. With the fix,
 942<!-- @figure reach.free --> ROMs by the probe. Not shown in Lean: that the
 blocks' other known differences (timer, LCD timing, bus side, CPU) are false
 where nothing happens (read, not proved); `knowledge.sh differences` lists
-every known difference no theorem shows false yet (27 that the top theorem
-uses, 2026-12-17).
+every known difference no theorem shows false yet
+(27<!-- @figure kb.differences.unshown_top --> that the top theorem uses).
 
 *Mode 3's guards (2026-12-17).* Whether they let an ordinary dot through was
 not shown either, and showing it found a fourth hole: ceres's line took the
