@@ -121,15 +121,18 @@ frames each, every end agrees (about 52,000 lines a ROM). Those ROMs clear the
 enable in an object's fetch: with ceres's abort taken out they part at a STAT
 read.
 
-**A parting on a free ROM.** `age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE`,
-which the probe counts free, parts within 30 frames: on line 11 ceres leaves
-HALT (on the mode 0 interrupt) one M-cycle before the netlist, the accesses
-alike but their time. The mode 3 ends agree; ceres's STAT requests come a half
-dot after the netlist's IF rises, on every line looked at, and ceres samples
-the lines two dots into each four while halted, so one falls between the two
-sides' samples. Both machines pass the ROM alone (ceres in the test runner,
-the netlist with its fast boot). Whether the proofs' interrupt and HALT
-assumptions hold here is open, and outside this note.
+**A parting that was the run's own.** On
+`age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE`, which the probe counts
+free, the run first parted on line 11: the mode 0 interrupt rises in HALT's
+fetch (its phase H, ceres's T-cycle 2, on both), and both take the HALT bug,
+reading the next opcode twice. Ceres reads it once more in the first of those
+M-cycles, the HALT's own read, whose time it drops (`Sm83::halt`), and the run
+took that read for one of the netlist's. It now merges a ceres access timed
+in the M-cycle of the one before, as `sm83::cosim`'s bus does. On the netlist
+alone, a request raised at any edge from the HALT's fetch up to the C after it
+gives the HALT bug, and from that D on the core halts for an M-cycle and
+wakes (a poke of IF between edges, not a source's rise). The evidence for
+`sm83-requests-at-e` (open) raises the lines at E only.
 
 **Step 2, so far** (`background/cosim.rs`, `objects_enable_written_in_mode3`,
 ignored: a measurement): the enable written each way at each dot of mode 3,

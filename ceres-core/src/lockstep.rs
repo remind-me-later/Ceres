@@ -4,7 +4,9 @@
 //! `power_on.rs` takes from ceres, through the boot ROM and the cartridge,
 //! for a number of frames counted from the cartridge's entry (the netlist's
 //! first read of 0100), as the reach probe counts them.
-//! Every M-cycle in which the CPU reads or writes is compared, in order: its
+//! Every M-cycle in which the CPU reads or writes is compared, in order (but
+//! a ceres access in the M-cycle of the one before, which must be that one:
+//! HALT's read of the next opcode, whose time ceres drops): its
 //! direction, its address, its byte, and its time, which must keep the gap
 //! the first access has (the netlist's as its testbench traces them,
 //! `Run::step`; ceres's through a bus that records them, `Logged`, timed by
@@ -368,6 +370,10 @@ mod tests {
 
         let mut seen = Seen::default();
         let mut gap0: Option<i128> = None;
+        // Ceres's last access: HALT reads the next opcode and drops the
+        // read's time, and the fetch that follows is in the same M-cycle
+        // (as `sm83::cosim`'s bus records it).
+        let mut last: Option<Access> = None;
         let mut entry: Option<u64> = None;
         let after = |chip: &Run, at: Option<u64>| at.map(|e| chip.mcycle.unwrap_or(0) - e);
         let ends = |m: u64, at: Option<u64>| at.map_or(m >= boot_mcycles, |e| m - e >= mcycles);
@@ -388,6 +394,19 @@ mod tests {
             m3.take_ceres(&mut gb);
 
             for ceres in log {
+                if let Some(before) = last.filter(|b| b.at == ceres.at) {
+                    if !before.same(ceres) {
+                        let at = format!(
+                            "ceres {} in the M-cycle of its {} ({})",
+                            ceres.show(),
+                            before.show(),
+                            where_ppus(&gb, &run)
+                        );
+                        return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
+                    }
+                    continue;
+                }
+                last = Some(ceres);
                 let net = match next_net(&mut run, m3, &mut entry, &ends, None) {
                     Net::Access(net) => net,
                     Net::End | Net::Caught => return (Ended::Agree, after(&run, entry)),
