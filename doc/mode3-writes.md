@@ -146,7 +146,9 @@ the 14 gambatte DMG ROMs with sprites at X 167, and 25,044 on ROMs made for
 it. Those put a sprite at X 167 on each line, set SCX 0 to 7, and HALT for
 the mode 0 interrupt each line, for 30 frames. At SCX 1 and 5 the dot
 crosses an M-cycle, and ceres wakes an M-cycle before the netlist, on
-line 1. With the sprites at
+line 1. `hdl/probes/sprite_x167_wake.asm` is those eight in one ROM, SCX one
+more each frame and the sprites at X 166 from the ninth, in the lockstep
+run's calibration (`verify/lockstep/calibration.tsv`). With the sprites at
 X 166 all eight agree. Gambatte's ROMs have SCX 0, where both sides' request
 falls in the same M-cycle. No proof covers the early end: the line timing's
 input leaves the pulse out (`timing/bisim.rs`), and the probe does not count

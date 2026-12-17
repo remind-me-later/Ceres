@@ -102,7 +102,9 @@ $(TINYBOOT_CGB): boot/tinyboot_cgb.asm
 # and of the bus side's, the timer's, IF's, IE's, the unused I/O
 # addresses' and the APU's, which check themselves and report as
 # probes/report.inc says, on the model and on a Game Boy (probes/ppu_regs.asm,
-# probes/vram_oam.asm, probes/bus.asm, probes/io_regs.asm, probes/sound.asm).
+# probes/vram_oam.asm, probes/bus.asm, probes/io_regs.asm, probes/sound.asm),
+# and of the mode 0 interrupt a sprite at X 167 raises, for ceres-core's
+# lockstep run (probes/sprite_x167_wake.asm).
 $(BUILD)/%.gb: probes/%.asm probes/report.inc
 	mkdir -p $(BUILD)
 	rgbasm -I probes/ -o $(BUILD)/$*.o $<

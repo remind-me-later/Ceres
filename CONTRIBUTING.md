@@ -189,6 +189,7 @@ cargo test --package ceres-knowledge  # each check finds a planted row (needs so
 verify/probe/probe.sh run             # after a change to ceres: the docs' reach figures
                                       # (six minutes; knowledge.sh check wants it fresh)
 verify/knowledge/knowledge.sh figures # write the docs' tagged counts as they are now
+verify/lockstep/calibrate.sh          # after a change to the lockstep run (13 minutes)
 ```
 
 Edits to comments and docs leave the verdicts verified
@@ -205,6 +206,14 @@ pass because it compares too little. Before its result is recorded (in
 catch and see it fail: Kani's are kept in `verify/kani/faults/`, and a
 test's can be a temporary patch, named in the commit that records the
 result.
+
+The other way round too: a comparer that reports a difference may be wrong
+itself, and its first parting is evidence about it before it is evidence
+about ceres. The lockstep run of both machines (`ceres-core/src/lockstep.rs`)
+has its own check, `verify/lockstep/calibrate.sh`: ROMs on which the two
+are known to agree, or to part in a known way, beside what a comparer can
+trip on (HALT's dropped read, a sprite at X 167, line 0 after the LCD comes
+on), each held to its expected row.
 
 ### CI/CD Pipeline
 

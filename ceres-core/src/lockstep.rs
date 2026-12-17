@@ -21,11 +21,14 @@
 //! edges, half dots too), a half dot after (`mapping-mode3-end`); the pairs
 //! must keep the gap the first has, which line 1 fixes again each time the
 //! LCD comes on (ceres's clock stops with it). The lines whose end is apart
-//! are counted and the first placed, and the run goes on. A sprite at X 167
+//! are counted, with the offsets they were apart by, and the first placed,
+//! and the run goes on. A sprite at X 167
 //! ends mode 3 early on both sides, before its fetch holds it again (ceres
 //! ends it for the interrupt, the netlist's mode 0 pulses,
 //! `sprite-at-167-mode-0-pulse`): a line's first end is compared there, and
-//! counted apart, as its last.
+//! counted apart, as its last. Each pair's lines must be the same: a line
+//! that is not is a slip, counted and placed apart from the gaps (a pairing
+//! that slipped once makes every pair after it apart).
 //!
 //! ```sh
 //! LOCKSTEP_ROMS=list.txt LOCKSTEP_OUT=out.tsv [LOCKSTEP_FRAMES=300] \
@@ -35,11 +38,26 @@
 //!
 //! `list.txt` holds a ROM's path a line (from the repository's root, or
 //! absolute); `out.tsv` gets a row per ROM as it ends: its path, `agree`,
-//! `parted` or `stopped`, the M-cycles run after the boot ROM (`-` if it
-//! never left it), the ends of mode 3 paired and apart, and where they
-//! parted. A ROM already in `out.tsv` is
-//! skipped, so a run stopped part way goes on where it was: remove the file
-//! to start over.
+//! `parted`, `stopped` or `error`, the M-cycles run after the boot ROM (`-`
+//! if it never left it), the ends of mode 3 paired and apart, and where they
+//! parted (each access with its M-cycle on the netlist's clock, ceres's moved
+//! by the gap the first access fixed) or what went wrong. A path that is not
+//! a `.gb` or `.gbc` file, a ROM that cannot be read or loaded, and a run
+//! that panics are `error` rows; the others run on. A ROM already in
+//! `out.tsv` is skipped, so a run stopped part way goes on where it was:
+//! remove the file to start over.
+//!
+//! With `LOCKSTEP_TRACE=dir`, each ROM also writes `dir/<path, its slashes
+//! as underscores>.txt`: every line whose ends are apart, early or slipped,
+//! with both sides' times, and the parting's report, for looking into a row
+//! without editing the run.
+//!
+//! `verify/lockstep/calibrate.sh` runs the ROMs of
+//! `verify/lockstep/calibration.tsv`, on which the two machines are known to
+//! agree in spite of what a comparer can trip on (HALT's dropped read, the
+//! sprite at X 167, line 0 after the LCD comes on, an object fetch cut
+//! short), and checks each row against what the list expects: run it after
+//! changing this file.
 //!
 //! # What it costs
 //!
@@ -61,9 +79,9 @@
 //!   run it in parts, resuming.
 //! - Memory is small (the two machines, some megabytes a job).
 //!
-//! It needs the `debug` feature for ceres's clock, which `verify/changed.sh`
-//! does not build: lint it with `cargo clippy -p ceres-core --features
-//! verify,debug --all-targets` (the other tests' findings there are older).
+//! It needs the `debug` feature for ceres's clock: `verify/changed.sh` lints
+//! it with `cargo clippy -p ceres-core --features verify,debug --all-targets`,
+//! counting only its own findings (the other tests' there are older).
 
 #[cfg(test)]
 mod tests {
@@ -75,9 +93,10 @@ mod tests {
     use core::{fmt::Write as _, iter, mem};
     use std::{
         boxed::Box,
-        collections::VecDeque,
+        collections::{BTreeSet, VecDeque},
         env, format, fs,
         io::Write as _,
+        panic::{self, AssertUnwindSafe},
         path::{Path, PathBuf},
         string::String,
         sync::{Arc, Mutex},
@@ -122,6 +141,12 @@ mod tests {
                 self.addr,
                 self.value
             )
+        }
+
+        /// The access and its M-cycle on the netlist's clock: `gap` is how
+        /// far that clock is past this side's (0 for the netlist's own).
+        fn show_at(self, gap: i128) -> String {
+            format!("{} @{}", self.show(), (i128::from(self.at) + gap) / 8)
         }
     }
 
@@ -310,11 +335,21 @@ mod tests {
         gap: Option<i128>,
         paired: u64,
         apart: u64,
+        /// How far apart, in half dots past the gap.
+        apart_by: BTreeSet<i128>,
         first: Option<String>,
         /// Lines with an early end on either side.
         early: u64,
         early_apart: u64,
+        /// How the early ends were apart: the half dots past the gap, or
+        /// which side alone had one.
+        early_by: BTreeSet<String>,
         early_first: Option<String>,
+        /// Pairs whose lines differ.
+        slipped: u64,
+        slip_first: Option<String>,
+        /// The lines worth a look, for `LOCKSTEP_TRACE`.
+        trace: Option<Vec<String>>,
     }
 
     impl Ends {
@@ -370,8 +405,37 @@ mod tests {
                 self.paired += 1;
                 let gap = i128::from(n.last) - i128::from(c.last);
                 let fixed = *self.gap.get_or_insert(gap);
+                let slip = c.line != n.line;
+                let early_gap = i128::from(n.first) - i128::from(c.first);
+                if let Some(trace) = self.trace.as_mut()
+                    && (slip || gap != fixed || c.early() || n.early())
+                {
+                    trace.push(format!(
+                        "ends: ceres line {} h {} first {} last {}; netlist line {} first {} \
+                         last {}; last {:+}, first {:+} half dots past the gap",
+                        c.line,
+                        c.h,
+                        c.first,
+                        c.last,
+                        n.line,
+                        n.first,
+                        n.last,
+                        gap - fixed,
+                        early_gap - fixed
+                    ));
+                }
+                if slip {
+                    self.slipped += 1;
+                    self.slip_first.get_or_insert_with(|| {
+                        format!(
+                            "ceres's line {} h {}, the netlist's {}",
+                            c.line, c.h, n.line
+                        )
+                    });
+                }
                 if gap != fixed {
                     self.apart += 1;
+                    self.apart_by.insert(gap - fixed);
                     self.first.get_or_insert_with(|| {
                         format!(
                             "line {} h {}: the netlist's {} half dots late",
@@ -383,9 +447,15 @@ mod tests {
                 }
                 if c.early() || n.early() {
                     self.early += 1;
-                    let early_gap = i128::from(n.first) - i128::from(c.first);
                     if !(c.early() && n.early()) || early_gap != fixed {
                         self.early_apart += 1;
+                        self.early_by.insert(if c.early() && n.early() {
+                            format!("{:+}", early_gap - fixed)
+                        } else if c.early() {
+                            String::from("ceres-only")
+                        } else {
+                            String::from("netlist-only")
+                        });
                         self.early_first.get_or_insert_with(|| {
                             let late = if c.early() && n.early() {
                                 format!("the netlist's {} half dots late", early_gap - fixed)
@@ -402,25 +472,42 @@ mod tests {
         }
 
         /// The column: lines paired, apart, and the first apart; then the
-        /// lines with an early end, if any.
+        /// lines with an early end, and the slips, if any.
         fn show(&self) -> String {
             let at = |first: &Option<String>| {
                 first
                     .as_ref()
                     .map_or_else(String::new, |f| format!(", first at {f}"))
             };
+            // The first four offsets, and "..." for more (a pairing
+            // that slipped is apart by a line more each line).
+            let by = |set: Vec<String>| {
+                if set.is_empty() {
+                    String::new()
+                } else {
+                    let more = if set.len() > 4 { ",..." } else { "" };
+                    format!(" by {}{more}", set[..set.len().min(4)].join(","))
+                }
+            };
+            let apart_by = by(self.apart_by.iter().map(|d| format!("{d:+}")).collect());
+            let early_by = by(self.early_by.iter().cloned().collect());
             let early = if self.early == 0 {
                 String::new()
             } else {
                 format!(
-                    "; {} early, {} apart{}",
+                    "; {} early, {} apart{early_by}{}",
                     self.early,
                     self.early_apart,
                     at(&self.early_first)
                 )
             };
+            let slipped = if self.slipped == 0 {
+                String::new()
+            } else {
+                format!("; {} slipped{}", self.slipped, at(&self.slip_first))
+            };
             format!(
-                "{} ends, {} apart{}{early}",
+                "{} ends, {} apart{apart_by}{}{early}{slipped}",
                 self.paired,
                 self.apart,
                 at(&self.first)
@@ -437,6 +524,8 @@ mod tests {
         Parted(String),
         /// Ceres stopped (STOP), which the proofs leave out.
         Stopped,
+        /// The ROM could not be run.
+        Error(String),
     }
 
     /// Runs `rom` on both machines for `mcycles` of the netlist's M-cycles
@@ -450,11 +539,18 @@ mod tests {
         boot_mcycles: u64,
         m3: &mut Ends,
     ) -> (Ended, Option<u64>) {
-        let mut gb: Gb<Silent> = GbBuilder::new(48000, Silent)
+        let mut gb: Gb<Silent> = match GbBuilder::new(48000, Silent)
             .with_model(Model::DmgB)
             .with_rom(rom.into())
-            .expect("a cartridge")
-            .build();
+        {
+            Ok(builder) => builder.build(),
+            Err(e) => {
+                return (
+                    Ended::Error(format!("not a cartridge ceres takes: {e:?}")),
+                    None,
+                );
+            }
+        };
         let boot = (0..0x100)
             .map(|addr| gb.bootrom.read(addr).expect("the boot ROM is mapped"))
             .collect();
@@ -501,7 +597,7 @@ mod tests {
                             before.show(),
                             where_ppus(&gb, &run)
                         );
-                        return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
+                        return seen.parted(&run, gap0.unwrap_or(0), &at, entry);
                     }
                     continue;
                 }
@@ -517,12 +613,12 @@ mod tests {
                 if !ceres.same(net) || gap != first_gap {
                     let at = format!(
                         "ceres {}, netlist {}, ceres {} T-cycles late ({})",
-                        ceres.show(),
-                        net.show(),
+                        ceres.show_at(first_gap),
+                        net.show_at(0),
                         (first_gap - gap) / 2,
                         where_ppus(&gb, &run)
                     );
-                    return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
+                    return seen.parted(&run, first_gap, &at, entry);
                 }
                 seen.push(ceres, net);
             }
@@ -538,10 +634,10 @@ mod tests {
                     Net::Access(net) => {
                         let at = format!(
                             "netlist {}, ceres none ({})",
-                            net.show(),
+                            net.show_at(0),
                             where_ppus(&gb, &run)
                         );
-                        return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
+                        return seen.parted(&run, gap, &at, entry);
                     }
                 }
             }
@@ -630,19 +726,33 @@ mod tests {
             }
         }
 
-        /// Where the two parted (`at`), with the accesses before.
-        fn report(&self, run: &Run, at: &str) -> String {
+        /// The run's end where the two parted: `report`, and the M-cycles
+        /// after the cartridge's entry (`entry`).
+        fn parted(
+            &self,
+            run: &Run,
+            gap: i128,
+            at: &str,
+            entry: Option<u64>,
+        ) -> (Ended, Option<u64>) {
+            let after = entry.map(|e| run.mcycle.unwrap_or(0) - e);
+            (Ended::Parted(self.report(run, gap, at)), after)
+        }
+
+        /// Where the two parted (`at`), with the accesses before, each at
+        /// its M-cycle on the netlist's clock (ceres's moved by `gap`).
+        fn report(&self, run: &Run, gap: i128, at: &str) -> String {
             let mut report = format!(
                 "after access {}, M-cycle {}: {at}; before, ceres",
                 self.count,
                 run.mcycle.unwrap_or(0)
             );
             for a in &self.ceres {
-                _ = write!(report, " {}", a.show());
+                _ = write!(report, " {}", a.show_at(gap));
             }
             report.push_str("; netlist");
             for a in &self.net {
-                _ = write!(report, " {}", a.show());
+                _ = write!(report, " {}", a.show_at(0));
             }
             report
         }
@@ -655,6 +765,40 @@ mod tests {
             .map_or_else(PathBuf::new, Path::to_path_buf)
     }
 
+    /// Runs the ROM at `name` (from the repository's root, or absolute) for
+    /// `frames` after the boot ROM: an `Error` for a path that is not a ROM,
+    /// a ROM that cannot be read, and a run that panics.
+    fn run_one(name: &str, frames: u64, m3: &mut Ends) -> (Ended, Option<u64>) {
+        let path = root().join(name);
+        let is_rom = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("gb") || e.eq_ignore_ascii_case("gbc"));
+        if !is_rom {
+            return (Ended::Error(String::from("not a .gb or .gbc file")), None);
+        }
+        let rom = match fs::read(&path) {
+            Ok(rom) => rom,
+            Err(e) => return (Ended::Error(format!("cannot read it: {e}")), None),
+        };
+        panic::catch_unwind(AssertUnwindSafe(|| {
+            lockstep(
+                &rom,
+                frames * FRAME_MCYCLES,
+                BOOT_FRAMES * FRAME_MCYCLES,
+                m3,
+            )
+        }))
+        .unwrap_or_else(|p| {
+            let why = p
+                .downcast_ref::<&str>()
+                .map(|s| String::from(*s))
+                .or_else(|| p.downcast_ref::<String>().cloned())
+                .unwrap_or_default();
+            (Ended::Error(format!("panicked: {why}")), None)
+        })
+    }
+
     #[test]
     #[ignore = "long: runs the netlist; LOCKSTEP_ROMS names the ROMs"]
     #[expect(clippy::expect_used, reason = "a test")]
@@ -665,6 +809,10 @@ mod tests {
             .ok()
             .and_then(|f| f.parse().ok())
             .unwrap_or(300);
+        let trace_dir = env::var("LOCKSTEP_TRACE").ok().map(PathBuf::from);
+        if let Some(dir) = trace_dir.as_ref() {
+            fs::create_dir_all(dir).expect("LOCKSTEP_TRACE: a directory");
+        }
         let jobs: usize = env::var("LOCKSTEP_JOBS")
             .ok()
             .and_then(|j| j.parse().ok())
@@ -693,25 +841,30 @@ mod tests {
         let report = Arc::new(Mutex::new(file));
         let workers: Vec<_> = iter::repeat_with(|| {
             let (todo, report) = (Arc::clone(&todo), Arc::clone(&report));
+            let trace_dir = trace_dir.clone();
             thread::spawn(move || {
                 loop {
                     let Some(name) = todo.lock().expect("the list").pop() else {
                         break;
                     };
-                    let path = root().join(&name);
-                    let rom = fs::read(&path).expect("the ROM");
-                    let mut m3 = Ends::default();
-                    let (ended, mcycles) = lockstep(
-                        &rom,
-                        frames * FRAME_MCYCLES,
-                        BOOT_FRAMES * FRAME_MCYCLES,
-                        &mut m3,
-                    );
+                    let mut m3 = Ends {
+                        trace: trace_dir.as_ref().map(|_| Vec::new()),
+                        ..Ends::default()
+                    };
+                    let (ended, mcycles) = run_one(&name, frames, &mut m3);
                     let (word, at) = match ended {
                         Ended::Agree => ("agree", String::new()),
                         Ended::Stopped => ("stopped", String::new()),
                         Ended::Parted(at) => ("parted", at),
+                        Ended::Error(why) => ("error", why),
                     };
+                    if let (Some(dir), Some(trace)) = (trace_dir.as_ref(), m3.trace.as_mut()) {
+                        trace.push(format!("{word}: {at}"));
+                        let mut text = trace.join("\n");
+                        text.push('\n');
+                        let to = dir.join(format!("{}.txt", name.replace('/', "_")));
+                        fs::write(to, text).expect("LOCKSTEP_TRACE");
+                    }
                     let row = format!(
                         "{name}\t{word}\t{}\t{}\t{at}\n",
                         mcycles.map_or_else(|| String::from("-"), |m| format!("{m}")),

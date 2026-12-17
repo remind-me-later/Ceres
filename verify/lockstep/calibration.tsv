@@ -1,0 +1,40 @@
+# The lockstep run's own check (ceres-core/src/lockstep.rs): ROMs on which
+# what the run compares is known, each for something a comparer can trip
+# on, and the row each must give at 30 frames (calibrate.sh). The columns:
+# the ROM (from the repository's root); how the run ends (agree, parted);
+# the lines whose last end of mode 3 is apart, with the offsets (half dots,
+# the netlist's late) they are apart by; those whose early end is apart, so
+# ("ceres-only" or "netlist-only" where one side alone has it), "-" where no
+# line has one; the lines slipped.
+#
+# A row that changes with ceres (a difference fixed) is changed here in the
+# same commit, with the reason.
+#rom	ended	apart	early	slipped
+# HALT reads the next opcode and drops the read's time (Sm83::halt).
+external/test-roms/age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE.gb	agree	0	-	0
+external/test-roms/blargg/halt_bug.gb	agree	0	-	0
+external/test-roms/gbmicrotest/halt_bug.gb	agree	0	-	0
+# A sprite at X 167 ends mode 3 twice on each side
+# (sprite-at-167-mode-0-pulse); ceres's first end is a dot early
+# (doc/mode3-writes.md), which SCX 0 does not show the CPU.
+external/test-roms/gambatte/sprites/10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2.gbc	agree	0	7 by +2	0
+external/test-roms/gambatte/window/m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2.gbc	agree	0	16 by +2	0
+external/test-roms/gambatte/m0enable/enable_wxA6_2x_spxA7_1_dmg08_cgb04c_out2.gbc	agree	0	16 by +2	0
+# The same at each SCX (hdl/probes/sprite_x167_wake.asm): lines 1 to 142
+# of the first frame, at SCX 0, have the early end; at SCX 1 the dot
+# shows, and the HALT wakes an M-cycle early on ceres, on line 0.
+hdl/build/sprite_x167_wake.gb	parted	0	142 by +2	0
+# The OAM DMA that HALT pauses: the sprite fetch's latches differ
+# (doc/mode3-writes.md), which only the screen shows.
+external/test-roms/mooneye-test-suite/madness/mgb_oam_dma_halt_sprites.gb	agree	144 by +126	3 by +2	0
+# An object's fetch cut short by LCDC's bit 1.
+external/test-roms/gambatte/sprites/sprite_late_disable_spx18_1_dmg08_out0.gb	agree	0	-	0
+external/test-roms/gambatte/sprites/late_disable_1_dmg08_out0.gb	agree	0	-	0
+external/test-roms/mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change.gb	agree	0	-	0
+# Line 0 after the LCD comes on, and the LCD's many turns.
+external/test-roms/gbmicrotest/lcdon_to_stat2_a.gb	agree	0	-	0
+external/test-roms/mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing_sprites.gb	agree	0	-	0
+# Plain ones: the timer, OAM DMA, a busy screen.
+external/test-roms/mooneye-test-suite/acceptance/timer/div_write.gb	agree	0	-	0
+external/test-roms/gbmicrotest/400-dma.gb	agree	0	-	0
+external/test-roms/dmg-acid2/dmg-acid2.gb	agree	0	-	0

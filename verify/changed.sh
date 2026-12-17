@@ -19,6 +19,10 @@
 #   ceres-core, ceres-netlist
 #                      lean/translate.sh check (two minutes); Kani's and the
 #                      probe's records, reported if stale
+#   ceres-core/src/lockstep.rs, verify/lockstep/, hdl/probes/sprite_x167_wake.asm
+#                      clippy on lockstep.rs with --features verify,debug
+#                      (its findings only: the other tests' there are
+#                      older); verify/lockstep/calibrate.sh, reported to do
 #   *.toml             tombi lint and tombi format --check
 #   *.md               rumdl check: the issues BASE's file has not
 #   *.sh, flake.*      shellcheck -x, verify/pure-shell.sh
@@ -102,6 +106,20 @@ if [ -n "$proved" ]; then
 	verify/probe/probe.sh status >/dev/null ||
 		todo "the reach probe's record is stale: verify/probe/probe.sh run (six minutes)"
 	todo "if the change should not change what ceres does: ceres-test-runner/avhash.sh ${1:-HEAD}"
+fi
+
+# The lockstep run builds only with the debug feature, which no check above
+# turns on; its lint counts only what lands in it.
+# shellcheck disable=SC2329 # run calls it
+lockstep_lint() {
+	cargo clippy -q -p ceres-core --features verify,debug --all-targets -- -D warnings \
+		>"$OUT/lockstep-clippy.txt" 2>&1 || true
+	! grep -B 3 -A 12 -e '--> ceres-core/src/lockstep\.rs' "$OUT/lockstep-clippy.txt"
+}
+lockstep=$(touched '^(ceres-core/src/lockstep\.rs|verify/lockstep/|hdl/probes/sprite_x167_wake\.asm)')
+if [ -n "$lockstep" ]; then
+	run clippy-lockstep lockstep_lint
+	todo "the lockstep run or its calibration changed: verify/lockstep/calibrate.sh (13 minutes)"
 fi
 
 toml=$(touched '\.toml$')
