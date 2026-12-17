@@ -18,8 +18,9 @@
 # The sources: hdl/rtl/ and hdl/board/ (hdl/oracle/rtl.awk and
 # controls.awk), facts.toml, races.toml, rules.toml and assumptions.toml
 # here, with the `@fact`, `@rule`, `@assumes` and `@discharges` tags and
-# the Lean proofs' difference and `@not-here` tags (read by
-# ceres-knowledge, src/), and the reports of find-runts.sh in
+# the Lean proofs' difference, `@not-here` and `@kani` tags (read by
+# ceres-knowledge, src/), what Lean says the top theorem uses
+# (lean/scripts/Uses.lean), Kani's states (verify/kani/kani.sh status), and the reports of find-runts.sh in
 # hdl/build/runts/reports. MODELS are the chips to look at, as facts.toml
 # names them: by default all that hdl/rtl/ has (dmg cgb cgb-c cgb-e), which
 # the checks need; MODELS="cgb cgb-c cgb-e" ./knowledge.sh borrowed-rules lists
@@ -31,6 +32,8 @@ KNOWLEDGE=$(cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(cd -- "$KNOWLEDGE/../.." && pwd)
 HDL=$ROOT/hdl
 MODELS=${MODELS:-dmg cgb cgb-c cgb-e}
+# The Lean theorems whose uses the knowledge base follows: the top theorem.
+LEAN_ROOTS=${LEAN_ROOTS:-ceres_core.sketch.dmg.line.dmg_agrees_cpu_map}
 TABLES=$HDL/build/knowledge
 PROGRAM=$KNOWLEDGE/knowledge.dl
 TAB=$(printf '\t')
@@ -52,6 +55,17 @@ build() {
 	find build/runts/reports -name '*.txt' -exec awk -f oracle/runts.awk "$TABLES/instance.tsv" {} + |
 		awk -F '\t' -v OFS='\t' '{ $6 = $6 / 1e6; $7 = $7 / 1e12; print }' >"$TABLES/runt.tsv"
 	cargo run -q --manifest-path "$ROOT/Cargo.toml" -p ceres-knowledge -- tsv "$TABLES"
+	# What Lean knows of the proofs and what the roots use
+	# (lean/scripts/Uses.lean), on the proofs as they are: built first (a
+	# second when they are).
+	# shellcheck disable=SC2086 # one root a word
+	(cd "$ROOT/lean" && lake build -q Ceres Sketch >/dev/null &&
+		lake env lean --run scripts/Uses.lean "$TABLES" $LEAN_ROOTS)
+	# Each Kani harness's state on these sources: the state, its path, its
+	# name.
+	"$ROOT/verify/kani/kani.sh" status |
+		awk -v OFS='\t' '$1 ~ /^(verified|stale|new)$/ { n = $2; sub(/.*::/, "", n); print $1, $2, n }' \
+			>"$TABLES/kani_status.tsv"
 	# shellcheck disable=SC2086 # one model a line
 	printf '%s\n' $MODELS >"$TABLES/tree_model.tsv"
 }

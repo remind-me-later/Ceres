@@ -54,6 +54,7 @@ def Differs (_ : NetJoy) (c : CeresJoy) (i : JoyIn) (_ : JoyIn) : Prop :=
   c.button_mask ≠ i.2
 
 /-- What Kani proves. -/
+-- @kani joypad::bisim::netlist_joypad
 def KaniJoypad : Prop :=
   ∀ net matrix access buttons, joypad.relation.step_agrees net matrix access buttons = ok true
 

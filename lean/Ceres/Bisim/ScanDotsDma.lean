@@ -28,15 +28,18 @@ namespace ceres_core.scan
 open ceres_core.ppu.display.objects.relation
 
 /-- What Kani proves of a window beside the DMA (`netlist_scan_step_dma`). -/
+-- @kani ppu::display::objects::bisim::netlist_scan_step_dma
 def KaniScanStepDma : Prop :=
   ∀ net ceres line j y lo hi, step_dma_agrees net ceres line j y lo hi = ok true
 
 /-- What Kani proves of the lead-in beside the DMA
 (`netlist_scan_lead_in_dma`). -/
+-- @kani ppu::display::objects::bisim::netlist_scan_lead_in_dma
 def KaniScanLeadInDma : Prop :=
   ∀ count ns held line ys runs, lead_in_dma_agrees count ns held line ys runs = ok true
 
 /-- What Kani proves of the tail beside the DMA (`netlist_scan_tail_dma`). -/
+-- @kani ppu::display::objects::bisim::netlist_scan_tail_dma
 def KaniScanTailDma : Prop :=
   ∀ net ceres line lo hi, tail_dma_agrees net ceres line lo hi = ok true
 

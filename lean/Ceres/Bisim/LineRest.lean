@@ -26,9 +26,11 @@ open ceres_core.ppu.display.objects.relation
 open ceres_netlist.render_edge ceres_netlist.oam_scan
 
 /-- What `netlist_scan_flags` proves. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_flags
 def KaniScanFlags : Prop := ∀ net h line y, flags_agrees net h line y = ok true
 
 /-- What `netlist_scan_ended` proves. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_ended
 def KaniScanEnded : Prop := ∀ scan h line y, ended_agrees scan h line y = ok true
 
 /-- Render's inputs at the edge `h`: the scan's outputs after it, the clock,

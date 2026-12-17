@@ -30,13 +30,17 @@ open ceres_core.ppu.display.background.relation.pipeline
 open ceres_netlist.render_edge
 
 /-- What `netlist_rest_hblank` proves. -/
+-- @kani ppu::display::background::bisim::netlist_rest_hblank
 def KaniRestHBlank : Prop := ∀ p i, hblank_agrees p i = ok true
 
 /-- What `netlist_rest_end` and `netlist_rest_end_window` prove. -/
+-- @kani ppu::display::background::bisim::netlist_rest_end
+-- @kani ppu::display::background::bisim::netlist_rest_end_window
 def KaniRestEnd : Prop :=
   ∀ l net g mixer rising falling next, end_agrees l net g mixer rising falling next = ok true
 
 /-- What `netlist_rest_scan` proves. -/
+-- @kani ppu::display::background::bisim::netlist_rest_scan
 def KaniRestScan : Prop := ∀ p h free, scan_agrees p h free = ok true
 
 /-- An edge of HBlank or VBlank keeps the pipeline at rest. -/

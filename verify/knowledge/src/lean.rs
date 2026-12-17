@@ -1,24 +1,32 @@
-//! The known differences of the Lean proofs, and the theorems that show each
-//! false somewhere.
+//! What the Lean proofs say of themselves: their declarations, and the tags
+//! before them.
 //!
-//! A known difference (a `K`) is where a block's theorem says nothing: the
-//! proofs use only that it does not hold, so one that holds everywhere makes
-//! the theorem empty and no proof notices (`KDot` did, from 2026-11-26 to
-//! 2026-12-16). So each `def` of one, in `lean/Ceres` and `lean/Sketch`, says
-//! what it is with a tag in the comment before it:
+//! Read from `lean/Ceres` (not its translation, `Gen`) and `lean/Sketch`,
+//! with the namespaces around each declaration. A tag is in a comment, and on
+//! the next declaration, of any kind.
 //!
-//! - `@difference`: it has cases of its own, and a theorem shows it false
-//!   somewhere it should be;
-//! - `@difference-unshown`: the same, with no such theorem yet;
-//! - `@composes`: it only joins others (`wireK`, `iterateK`, ...).
+//! - `@assumes <id>` and `@discharges <id>`: what it takes as given and what
+//!   it proves, as a Kani harness's tags (`assumptions`).
+//! - `@kani <harness>...`: a `Kani...` claim, and the harnesses (as
+//!   `kani.sh status` names them) that prove it.
+//! - The known differences. A known difference (a `K`) is where a block's
+//!   theorem says nothing: the proofs use only that it does not hold, so one
+//!   that holds everywhere makes the theorem empty and no proof notices
+//!   (`KDot` did, from 2026-11-26 to 2026-12-16). So each `def` of one says
+//!   what it is: `@difference` (it has cases of its own, and a theorem shows
+//!   it false somewhere it should be), `@difference-unshown` (the same, with
+//!   no such theorem yet) or `@composes` (it only joins others: `wireK`,
+//!   `iterateK`, ...). A theorem that shows some false says so with
+//!   `@not-here` and their names (as short as is unique), each of which its
+//!   statement names.
 //!
-//! A theorem that shows some false says so with `@not-here` and their names
-//! (as short as is unique), each of which its statement names. The checks
-//! (`verify/knowledge/knowledge.dl`) refuse a `def` named like a known
-//! difference without a tag, a `@difference` that no theorem shows false, an
-//! `@difference-unshown` that one does, and a `@not-here` that names none.
+//! The checks (`verify/knowledge/knowledge.dl`) refuse a `def` named like a
+//! known difference without a tag, a `@difference` that no theorem shows
+//! false, an `@difference-unshown` that one does, a `@not-here` that names
+//! none, and a `Kani...` claim the proofs use with no verified harness.
 
 use {
+    crate::assumptions::{Claim, tag_ids},
     anyhow::{Context as _, Result},
     std::{
         fs, mem,
@@ -59,26 +67,57 @@ pub struct NotHere {
     pub line: usize,
 }
 
-/// What the Lean proofs say of their known differences.
+/// A declaration: its full name, keyword and place.
+#[derive(Debug)]
+pub struct Decl {
+    pub full: String,
+    pub keyword: String,
+    pub file: PathBuf,
+    pub line: usize,
+}
+
+/// An `@assumes` or `@discharges` tag and the declaration after it.
+#[derive(Debug)]
+pub struct ClaimTag {
+    pub claim: Claim,
+    pub id: String,
+    pub decl: String,
+    pub file: PathBuf,
+    pub line: usize,
+}
+
+/// A harness that a `@kani` tag names, and the declaration after it.
+#[derive(Debug)]
+pub struct KaniTag {
+    pub decl: String,
+    pub harness: String,
+    pub file: PathBuf,
+    pub line: usize,
+}
+
+/// What the Lean proofs say of themselves.
 #[derive(Debug, Default)]
-pub struct Differences {
+pub struct Lean {
+    pub decls: Vec<Decl>,
     pub defs: Vec<Def>,
     pub tags: Vec<DifferenceTag>,
     pub not_here: Vec<NotHere>,
+    pub claims: Vec<ClaimTag>,
+    pub kani: Vec<KaniTag>,
 }
 
 const KINDS: [&str; 3] = ["difference-unshown", "difference", "composes"];
 
 /// Reads `lean/Ceres` (not its translation, `Gen`) and `lean/Sketch`.
-pub fn scan(root: &Path) -> Result<Differences> {
-    let mut out = Differences::default();
+pub fn scan(root: &Path) -> Result<Lean> {
+    let mut out = Lean::default();
     for dir in ["Ceres", "Sketch"] {
         collect(root, &root.join("lean").join(dir), &mut out)?;
     }
     Ok(out)
 }
 
-fn collect(root: &Path, dir: &Path, out: &mut Differences) -> Result<()> {
+fn collect(root: &Path, dir: &Path, out: &mut Lean) -> Result<()> {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .with_context(|| format!("reading {}", dir.display()))?
         .map(|e| e.map(|e| e.path()))
@@ -102,15 +141,16 @@ fn collect(root: &Path, dir: &Path, out: &mut Differences) -> Result<()> {
 /// One open scope: a namespace's components, or a section (none).
 type Scope = Vec<String>;
 
-/// The tags read and not yet on a declaration: difference kinds and
-/// `@not-here` names, with their lines.
+/// The tags read and not yet on a declaration, with their lines.
 #[derive(Default)]
 struct Pending {
     kinds: Vec<(&'static str, usize)>,
     ids: Vec<(String, usize)>,
+    claims: Vec<(Claim, String, usize)>,
+    kani: Vec<(String, usize)>,
 }
 
-fn read_file(text: &str, file: &Path, out: &mut Differences) {
+fn read_file(text: &str, file: &Path, out: &mut Lean) {
     let lines: Vec<&str> = text.lines().collect();
     let mut scopes: Vec<Scope> = Vec::new();
     let mut pending = Pending::default();
@@ -127,8 +167,16 @@ fn read_file(text: &str, file: &Path, out: &mut Differences) {
             if let Some(kind) = difference_kind(comment) {
                 pending.kinds.push((kind, index + 1));
             }
-            for id in not_here_ids(comment) {
+            for id in names_after(comment, "@not-here ") {
                 pending.ids.push((id.to_owned(), index + 1));
+            }
+            for harness in names_after(comment, "@kani ") {
+                pending.kani.push((harness.to_owned(), index + 1));
+            }
+            for claim in Claim::ALL {
+                for id in tag_ids(comment, claim.tag()) {
+                    pending.claims.push((claim, id.to_owned(), index + 1));
+                }
             }
             continue;
         }
@@ -190,7 +238,7 @@ struct Place<'a> {
 /// `full` "" for none) at `at`, whose lines start at `from`, and records it
 /// if it is a `def`.
 fn declare(
-    out: &mut Differences,
+    out: &mut Lean,
     pending: &mut Pending,
     at: Place,
     keyword: &str,
@@ -204,6 +252,31 @@ fn declare(
             keyword: keyword.to_owned(),
             file: at.file.to_path_buf(),
             line,
+        });
+    }
+    for (claim, id, line) in mem::take(&mut pending.claims) {
+        out.claims.push(ClaimTag {
+            claim,
+            id,
+            decl: full.to_owned(),
+            file: at.file.to_path_buf(),
+            line,
+        });
+    }
+    for (harness, line) in mem::take(&mut pending.kani) {
+        out.kani.push(KaniTag {
+            decl: full.to_owned(),
+            harness,
+            file: at.file.to_path_buf(),
+            line,
+        });
+    }
+    if keyword != "none" {
+        out.decls.push(Decl {
+            full: full.to_owned(),
+            keyword: keyword.to_owned(),
+            file: at.file.to_path_buf(),
+            line: at.line,
         });
     }
     if matches!(keyword, "theorem" | "none") {
@@ -239,14 +312,15 @@ fn difference_kind(comment: &str) -> Option<&'static str> {
     KINDS.into_iter().find(|k| *k == word)
 }
 
-/// The names after a comment's `@not-here`.
-fn not_here_ids(comment: &str) -> impl Iterator<Item = &str> {
+/// The names after a comment's `tag` (`@not-here `, `@kani `): Lean names,
+/// or Rust paths (a family's ending in `*`).
+fn names_after<'a>(comment: &'a str, tag: &str) -> impl Iterator<Item = &'a str> {
     let rest = comment
-        .find("@not-here ")
-        .map_or("", |at| &comment[at + "@not-here ".len()..]);
+        .find(tag)
+        .map_or("", |at| &comment[at + tag.len()..]);
     rest.split_whitespace().take_while(|w| {
         w.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '\''))
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '\'' | ':' | '*'))
     })
 }
 
@@ -309,7 +383,7 @@ fn names(text: &str, name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Differences, declaration, difference_kind, names, not_here_ids, read_file};
+    use super::{Lean, declaration, difference_kind, names, names_after, read_file};
     use std::path::Path;
 
     #[test]
@@ -333,7 +407,8 @@ mod tests {
             Some("difference-unshown")
         );
         assert_eq!(difference_kind(" @differences"), None);
-        let ids: Vec<_> = not_here_ids(" @not-here KDot bus_side.KDma (at rest)").collect();
+        let ids: Vec<_> =
+            names_after(" @not-here KDot bus_side.KDma (at rest)", "@not-here ").collect();
         assert_eq!(ids, ["KDot", "bus_side.KDma"]);
     }
 
@@ -348,12 +423,26 @@ mod tests {
         let text = "namespace a.b\n-- @difference\ndef K1 : Prop := True\n\
             section\n-- @not-here K1\ntheorem t (h : x) :\n  ¬ K1 := by\n  simp\nend\n\
             end a.b\ndef c : Nat := 0\n";
-        let mut out = Differences::default();
+        let mut out = Lean::default();
         read_file(text, Path::new("f.lean"), &mut out);
         assert_eq!(out.defs[0].full, "a.b.K1");
         assert_eq!(out.defs[1].full, "c");
         assert_eq!(out.tags[0].decl, "a.b.K1");
         assert_eq!(out.not_here[0].theorem, "a.b.t");
         assert!(out.not_here[0].stated);
+        assert_eq!(out.decls.len(), 3);
+    }
+
+    #[test]
+    fn claims_and_harnesses_go_to_the_next_declaration() {
+        let text = "namespace n\n/-- A claim. -/\n-- @kani a::b::netlist_x a::y\n\
+            -- @assumes some-thing\ndef KaniX : Prop := True\nend n\n";
+        let mut out = Lean::default();
+        read_file(text, Path::new("f.lean"), &mut out);
+        let harnesses: Vec<_> = out.kani.iter().map(|k| k.harness.as_str()).collect();
+        assert_eq!(harnesses, ["a::b::netlist_x", "a::y"]);
+        assert_eq!(out.kani[0].decl, "n.KaniX");
+        assert_eq!(out.claims[0].id, "some-thing");
+        assert_eq!(out.claims[0].decl, "n.KaniX");
     }
 }

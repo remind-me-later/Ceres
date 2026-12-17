@@ -35,15 +35,18 @@ theorem spec_ok_exists {α} {m : Result α} {p : α → Prop} (h : WP.spec m p) 
   | div => exact absurd h (by simp [WP.spec_div])
 
 /-- What Kani proves of a window. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_step
 def KaniScanStep : Prop :=
   ∀ net ceres line j y, step_agrees net ceres line j y = ok true
 
 /-- What Kani proves of the scan's start. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_lead_in
 def KaniScanLeadIn : Prop :=
   ∀ count ns latches mid held line (ys : LeadYs),
     lead_in_agrees count ns latches mid held line ys = ok true
 
 /-- What Kani proves of the scan's end. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_tail
 def KaniScanTail : Prop :=
   ∀ net ceres line, tail_agrees net ceres line = ok true
 

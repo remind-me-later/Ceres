@@ -28,6 +28,11 @@ open ceres_core.ppu.display.background.relation
 open ceres_netlist.render_edge
 
 /-- What Kani's length harnesses prove. -/
+-- @kani ppu::display::background::bisim::ceres_mode3_length_armed
+-- @kani ppu::display::background::bisim::ceres_mode3_length_inside
+-- @kani ppu::display::background::bisim::ceres_mode3_length_off
+-- @kani ppu::display::background::bisim::ceres_mode3_length_start
+-- @kani ppu::display::background::bisim::ceres_mode3_length_window
 def KaniLength : Prop :=
   (∀ l net g restarts, related l net g = ok true →
     length.budget_bounds l net g restarts = ok true) ∧
@@ -220,6 +225,7 @@ theorem start_budget (k : KaniLength) {l net mixer reads l1}
   simpa using this.symm
 
 /-- What Kani's `ceres_mode3_length_first_line` proves. -/
+-- @kani ppu::display::background::bisim::ceres_mode3_length_first_line
 def KaniFirstLength : Prop :=
   ∀ l net mixer reads, length.first_start_keeps_budget l net mixer reads = ok true
 
@@ -246,6 +252,11 @@ theorem first_start_budget (k : KaniFirstLength) {l net mixer reads l1}
 /-- What the length harnesses also prove (`related_runs`, asserted beside
 the budget): a related pair's netlist is in mode 3, its mode 3 latch set
 and not stopped. -/
+-- @kani ppu::display::background::bisim::ceres_mode3_length_armed
+-- @kani ppu::display::background::bisim::ceres_mode3_length_inside
+-- @kani ppu::display::background::bisim::ceres_mode3_length_off
+-- @kani ppu::display::background::bisim::ceres_mode3_length_start
+-- @kani ppu::display::background::bisim::ceres_mode3_length_window
 def KaniRuns : Prop :=
   ∀ l net g, related l net g = ok true → related_runs l net g = ok true
 

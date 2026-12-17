@@ -31,6 +31,9 @@ open ceres_core.ppu.display.objects.relation (CeresSide)
 /-- What Kani's scan glue harnesses prove, part by part: each beside any
 OAM DMA the PPU sees (`dma`), the ghost `gx` of the X the reads latched
 kept (`ghost_at`), the state machine's step a read on (`ghost_dot`). -/
+-- @kani ppu::display::glue::proofs::glue_scan_start
+-- @kani ppu::display::glue::proofs::glue_scan_machine
+-- @kani ppu::display::glue::proofs::glue_scan_rest
 def KaniScanGlue : Prop :=
   (∀ ppu c h ints n dma gx, scan_start_from ppu c h = ok true →
     ∃ p, scan_start_agrees ppu c h ints n dma gx = ok (true, p)) ∧
@@ -302,6 +305,7 @@ theorem model_dot_scan {p : ppu.Ppu} {c c' : CeresSide} {h : I32} {L y}
 from its last read and each dot of its tail, the PPU's dot, the model's
 beside it, leaves the tail's next dot, or mode 3's start; beside any OAM
 DMA, the ghost of the latched X kept, its last read on. -/
+-- @kani ppu::display::glue::proofs::glue_scan_tail_*
 def KaniScanTail : Prop :=
   ∀ ppu c h ints n dma gx, tail_from ppu c h = ok true →
     ∃ p c' gx', tail_agrees ppu c h ints n dma gx = ok (true, p, c', gx')

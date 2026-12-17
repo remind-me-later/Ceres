@@ -74,7 +74,7 @@ difference the facts record, or a case left out. Each is an entry of
 [assumptions.toml](assumptions.toml), with its evidence:
 proved, replayed, measured, fact or open. A harness names what it rests on
 with `@assumes` tags before its `fn`, and what it proves for the others
-with `@discharges` tags; a Lean theorem in `lean/Ceres` or `lean/Sketch`
+with `@discharges` tags; a Lean declaration in `lean/Ceres` or `lean/Sketch`
 names what it rests on the same way, before it (`lean/Sketch` was not read
 until 2026-12-17, and 403 of its tags went unchecked). The
 knowledge base follows them recursively: `netlist_scan_dma` assumes
@@ -93,6 +93,31 @@ proves (or one that is not proved and is discharged), an entry nothing
 uses, and a proof that rests, through the others, on what it proves. So
 what is not proved is written down: open, measured or a fact.
 
+## What the top theorem rests on
+
+The tags say what each proof assumes; Lean says which proofs the top
+theorem uses. `knowledge.sh` builds the Lean proofs (a second when they are
+built) and runs `lean/scripts/Uses.lean`, which writes every declaration
+Lean knows of `lean/Ceres` (not `Gen`) and `lean/Sketch`, and those the top
+theorem (`LEAN_ROOTS`) uses through types, values and proofs, transitively:
+2,081 of 2,754 on 2026-12-17. The top theorem rests on what the
+declarations it uses assume, and on what the Kani harnesses of the claims
+it uses rest on.
+
+A `Kani...` claim names its harnesses, as `kani.sh status` prints them, in a
+`@kani` tag before it (a path ending in `*` stands for every harness it
+starts, and must stand for one). `knowledge.sh` takes each harness's state
+from `kani.sh status`, and `knowledge.sh check` refuses a claim the top
+theorem uses with no tag, with a harness kani.sh does not list, or with one
+not verified on these sources: a change to ceres that stales a harness the
+theorem rests on fails the check until Kani runs again. It also refuses a
+tag the reader of the Lean sources put on a name Lean does not have.
+
+```sh
+./knowledge.sh top-assumptions    # what the top theorem rests on, open first
+./knowledge.sh differences        # the known differences, and which it uses
+```
+
 ## The known differences
 
 A Lean proof's known difference (a `K`) is where its theorem says nothing.
@@ -109,9 +134,6 @@ tag, a `@difference` no theorem shows false, a `@difference-unshown` one
 does, and a `@not-here` name that stands for none, for several, or that
 the statement leaves out (src/differences.rs).
 
-```sh
-./knowledge.sh differences        # each, and what shows it false (unshown first)
-```
 
 The check sees that a theorem exists, not where it holds: `not_kdot` shows
 `KDot` false outside mode 3, where it is trivially so, and only

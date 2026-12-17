@@ -265,6 +265,7 @@ theorem line_done_flags {l l' : Mode3Loop} {line} (h : line_done l line = ok l')
 
 /-- What Kani's harnesses of the background where mode 3 leaves it prove
 (`ceres_drawn_rests*`: from every related pair where the line is drawn). -/
+-- @kani ppu::display::background::bisim::ceres_drawn_rests*
 def KaniDrawnRests : Prop :=
   ∀ l net g, ppu.display.background.relation.related l net g = ok true →
     ppu.display.background.relation.rest.drawn_agrees l net g = ok true

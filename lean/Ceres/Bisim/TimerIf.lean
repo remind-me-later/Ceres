@@ -138,13 +138,16 @@ def JointOut (o : (Option Std.U8 × Bool) × (Option Std.U8 × Std.U8 × Std.U8)
   o.1.1 = p.1 ∧ o.2.1 = p.2.1 ∧ o.2.2 = p.2.2
 
 /-- What Kani proves. -/
+-- @kani timing::bisim::netlist_timer_bisimulation
 def KaniTimer : Prop :=
   ∀ net clock access mask, timing.relation.step_agrees net clock access mask = ok true
 
+-- @kani interrupts::bisim::netlist_if_bisimulation
 def KaniIf : Prop :=
   ∀ net ints access ack rises nt ct ns cs ss sc,
     interrupts.relation.step_agrees net ints access ack rises nt ct ns cs ss sc = ok true
 
+-- @kani timer_if::bisim::ceres_timer_and_if_in_sequence
 def KaniSeq : Prop :=
   ∀ net clock clock' ints ints' ta mask ia ack rises stat serial,
     timer_if.relation.in_sequence net clock clock' ints ints' ta mask ia ack rises stat serial

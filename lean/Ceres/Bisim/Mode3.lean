@@ -37,6 +37,10 @@ open ceres_netlist.render_edge
 
 /-- What Kani's dot harnesses prove, together (`netlist_mode3_dot_split`:
 they take every related pair). -/
+-- @kani ppu::display::background::bisim::netlist_mode3_dot_*
+-- @kani ppu::display::background::bisim::netlist_mode3_armed_*
+-- @kani ppu::display::background::bisim::netlist_mode3_inside_*
+-- @kani ppu::display::background::bisim::netlist_mode3_window_*
 def KaniMode3Dot : Prop :=
   ∀ l net g mixer reads rising falling, related l net g = ok true →
     ∃ l' net', step_agrees l net g mixer reads rising falling = ok (true, l', net')
@@ -265,6 +269,8 @@ theorem mode3_dot_steps (kani : KaniMode3Dot) :
 
 /-- What Kani proves of the loop's first dot (`netlist_mode3_start`; its
 loop as `start_before` takes it, `netlist_mode3_dot_split`). -/
+-- @kani ppu::display::background::bisim::netlist_mode3_start
+-- @kani ppu::display::background::bisim::netlist_mode3_dot_split
 def KaniMode3Start : Prop :=
   ∀ l net mixer reads rising falling, ∃ l' net',
     start_agrees l net mixer reads rising falling = ok (true, l', net')

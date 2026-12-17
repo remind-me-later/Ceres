@@ -39,6 +39,9 @@ open ceres_core.ppu.display.glue
 /-- What Kani's glue harnesses prove, part by part (the state machine's
 step in nine harnesses: one per sleep of the loop, and two for its first
 dot, the window off or armed; `machine_from` takes those and no other). -/
+-- @kani ppu::display::glue::proofs::glue_unit_start
+-- @kani ppu::display::glue::proofs::glue_unit_rest
+-- @kani ppu::display::glue::proofs::glue_machine_*
 def KaniGlue : Prop :=
   (∀ ppu ints k dma, unit_start_from ppu = ok true →
     ∃ p, unit_start_agrees ppu ints k dma = ok (true, p)) ∧
@@ -71,6 +74,7 @@ part by part as `KaniGlue`: from a dot's start once the loop has drawn the
 line (`drawn_from`), the dot's first unit runs the state machine,
 `HBlankStart`'s step leaves HBlank's next state, and the rest of the dot
 runs no state machine. -/
+-- @kani ppu::display::glue::proofs::glue_drawn_*
 def KaniDrawn : Prop :=
   (∀ ppu ints k dma, drawn_from ppu = ok true →
     ∃ p, drawn_start_agrees ppu ints k dma = ok (true, p)) ∧

@@ -30,6 +30,9 @@ open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 
 /-- What Kani's harnesses of the dots from the last visible line's end to
 line 0's start prove. -/
+-- @kani ppu::display::glue::proofs::glue_vblank_*
+-- @kani ppu::display::glue::proofs::glue_line153_*
+-- @kani ppu::display::glue::proofs::glue_frame_end
 def KaniVBlank : Prop :=
   ∀ ppu ints n dma, vblank_from ppu = ok true →
     ∃ p, vblank_agrees ppu ints n dma = ok (true, p)

@@ -857,6 +857,16 @@ lake build
 Lake fetches Aeneas's Lean library at the nightly that `lakefile.toml`
 names, and downloads its built files when that release has them.
 
+`scripts/` holds two tools on the built proofs:
+
+- `scripts/check.sh FILE...` elaborates files with errors kept short
+  (deep terms as `⋯`, proofs elided, five errors): a failed proof on the
+  translation prints whole structures otherwise (107 KB for one of
+  `settle`'s, 7.3 KB this way). `DEPTH` and `ERRORS` raise the limits.
+- `scripts/Uses.lean`, run by `verify/knowledge/knowledge.sh`, writes the
+  declarations of `Ceres` and `Sketch` and those the top theorem uses, for
+  the knowledge base ([its README](../verify/knowledge/README.md)).
+
 ### The language server for Claude Code
 
 `.mcp.json` at the repository's root gives Claude Code the Lean language

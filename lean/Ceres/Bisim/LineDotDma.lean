@@ -118,23 +118,27 @@ open ceres_core.ppu.display.objects.relation
 open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
 
 /-- What `netlist_store_edge_dma` proves. -/
+-- @kani ppu::display::objects::bisim::netlist_store_edge_dma
 def KaniStoreEdgeDma : Prop :=
   ∀ net odd xs exs gx h line y ox rb r,
     store_dma_agrees net odd xs exs gx h line y ox rb r = ok true
 
 /-- What `netlist_scan_ghosts_dma` proves: the netlist's ghost of the X
 the scan's reads latched and ceres's, alike over a window beside the DMA. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_ghosts_dma
 def KaniGhostsWindow : Prop :=
   ∀ net ceres odd xs gn gc oamX line j y lo hi,
     ghosts_window_agree net ceres odd xs gn gc oamX line j y lo hi = ok true
 
 /-- What `netlist_scan_ghosts_lead_in_dma` proves: the same over the
 lead-in, from the line's end. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_ghosts_lead_in_dma
 def KaniGhostsLeadIn : Prop :=
   ∀ count ns held odd xs oamX line ys runs,
     ghosts_lead_in_agree count ns held odd xs oamX line ys runs = ok true
 
 /-- What `netlist_scan_ghosts_tail_dma` proves: the same over the tail. -/
+-- @kani ppu::display::objects::bisim::netlist_scan_ghosts_tail_dma
 def KaniGhostsTail : Prop :=
   ∀ net ceres odd xs gn gc oamX line lo hi,
     ghosts_tail_agree net ceres odd xs gn gc oamX line lo hi = ok true

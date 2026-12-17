@@ -31,14 +31,17 @@ open ceres_core.ppu.display.objects.relation
 open ceres_netlist.render_edge ceres_netlist.oam_scan ceres_netlist.oam
 
 /-- What `netlist_store_start` proves. -/
+-- @kani ppu::display::objects::bisim::netlist_store_start
 def KaniStoreStart : Prop :=
   ∀ count ns latches odd xs oamX, store_starts count ns latches odd xs oamX = ok true
 
 /-- What `netlist_store_edge` proves. -/
+-- @kani ppu::display::objects::bisim::netlist_store_edge
 def KaniStoreEdge : Prop :=
   ∀ net odd xs exs oamX h line y, store_agrees net odd xs exs oamX h line y = ok true
 
 /-- What `netlist_rest_scan_xs` proves. -/
+-- @kani ppu::display::background::bisim::netlist_rest_scan_xs
 def KaniScanKeepsXs : Prop := ∀ p h free xs, scan_keeps_xs p h free xs = ok true
 
 /-- The netlist's dot in the scan with the store: the scan's edge, the

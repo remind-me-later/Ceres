@@ -818,6 +818,7 @@ after it leave the side as from the latches that edge left, but for the
 latches, and the pipeline's X alike (`netlist_scan_first_dot_latches`). -/
 
 /-- What Kani proves of the scan's first edge (`netlist_scan_first_dot_latches`). -/
+-- @kani ppu::display::objects::bisim::netlist_scan_first_dot_latches
 def KaniFirstDot : Prop :=
   ∀ count ns latches mid line y39 y0 xs odd odd_mid x,
     first_dot_latches_only count ns latches mid line y39 y0 xs odd odd_mid x = ok true

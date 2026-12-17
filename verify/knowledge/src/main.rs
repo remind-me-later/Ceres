@@ -4,15 +4,15 @@
 //! fact. `tsv DIR` writes the facts, their tags, the races of `races.toml`,
 //! the rules of `rules.toml`, and the assumptions of the proofs
 //! (`assumptions.toml`) with ceres-core's harnesses and their tags, and the
-//! Lean proofs' known differences with their tags, as tables, for the knowledge base (`knowledge.sh`).
+//! Lean proofs' declarations with their tags, as tables, for the knowledge base (`knowledge.sh`).
 //!
 //! Usage: `cargo run -p ceres-knowledge -- [open|netlist|races|tags|tsv DIR]`
 //! (the first four without an argument).
 
 use ceres_knowledge::{
-    assumptions, differences,
+    assumptions,
     facts::{Emulators, Facts, Hardware, Need, Netlist, Race, load, repo_root, tags},
-    races, rules,
+    lean, races, rules,
 };
 use std::{collections::BTreeMap, fs, io::Write as _, path::Path};
 
@@ -177,8 +177,9 @@ fn tsv(facts: &Facts, dir: &Path) {
     );
     race_tables(dir);
     rule_tables(dir);
-    assumption_tables(dir);
-    difference_tables(dir);
+    let found = lean::scan(&repo_root()).expect("the Lean proofs");
+    assumption_tables(dir, &found);
+    lean_tables(dir, &found);
 }
 
 /// The races and the signals and delays each covers, as tables.
@@ -273,9 +274,9 @@ fn rule_tables(dir: &Path) {
 }
 
 /// The Lean proofs' `def`s, with every dotted end of each name, their
-/// difference tags and their `@not-here` names, as tables.
-fn difference_tables(dir: &Path) {
-    let found = differences::scan(&repo_root()).expect("the Lean proofs");
+/// difference tags, their `@not-here` names and their `@kani` harnesses, as
+/// tables.
+fn lean_tables(dir: &Path, found: &lean::Lean) {
     let at = |file: &Path| file.display().to_string();
     table(
         dir,
@@ -325,11 +326,23 @@ fn difference_tables(dir: &Path) {
             ]
         }),
     );
+    table(
+        dir,
+        "kani_tag",
+        found.kani.iter().map(|k| {
+            vec![
+                k.decl.clone(),
+                k.harness.clone(),
+                at(&k.file),
+                k.line.to_string(),
+            ]
+        }),
+    );
 }
 
 /// The proofs' assumptions, what each points to, and the harnesses with
 /// their tags, as tables.
-fn assumption_tables(dir: &Path) {
+fn assumption_tables(dir: &Path, found: &lean::Lean) {
     let root = repo_root();
     let assumptions = assumptions::load(&root).expect("verify/knowledge/assumptions.toml");
     table(
@@ -356,25 +369,42 @@ fn assumption_tables(dir: &Path) {
     table(
         dir,
         "harness",
-        harnesses.iter().map(|h| {
-            vec![
-                h.name.clone(),
-                h.file.display().to_string(),
-                h.line.to_string(),
-            ]
-        }),
+        harnesses
+            .iter()
+            .map(|h| (&h.name, &h.file, h.line))
+            .chain(lean_proofs(found))
+            .map(|(name, file, line)| {
+                vec![name.clone(), file.display().to_string(), line.to_string()]
+            }),
     );
     table(
         dir,
         "harness_tag",
-        tags.iter().map(|t| {
-            vec![
-                t.function.clone(),
-                t.claim.name().to_owned(),
-                t.id.clone(),
-                t.file.display().to_string(),
-                t.line.to_string(),
-            ]
-        }),
+        tags.iter()
+            .map(|t| (&t.function, t.claim, &t.id, &t.file, t.line))
+            .chain(
+                found
+                    .claims
+                    .iter()
+                    .map(|t| (&t.decl, t.claim, &t.id, &t.file, t.line)),
+            )
+            .map(|(function, claim, id, file, line)| {
+                vec![
+                    function.clone(),
+                    claim.name().to_owned(),
+                    id.clone(),
+                    file.display().to_string(),
+                    line.to_string(),
+                ]
+            }),
     );
+}
+
+/// The Lean proofs: every theorem, and the declarations a claim tag is on.
+fn lean_proofs(found: &lean::Lean) -> impl Iterator<Item = (&String, &std::path::PathBuf, usize)> {
+    found
+        .decls
+        .iter()
+        .filter(|d| d.keyword == "theorem" || found.claims.iter().any(|t| t.decl == d.full))
+        .map(|d| (&d.full, &d.file, d.line))
 }

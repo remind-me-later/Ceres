@@ -40,10 +40,12 @@ open ceres_core.ppu.display.objects.relation (CeresSide)
 open ceres_core.bisim (bind_eq_ok)
 
 /-- What Kani's `glue_lcd_off` proves. -/
+-- @kani ppu::display::glue::proofs::glue_lcd_off
 def KaniLcdOff : Prop :=
   ∀ ppu ints k, lcd_off_from ppu = ok true → ∃ p, lcd_off_agrees ppu ints k = ok (true, p)
 
 /-- What Kani's `netlist_rest_reset` proves. -/
+-- @kani ppu::display::background::bisim::netlist_rest_reset
 def KaniOff : Prop :=
   ∀ net pipe h pat first second, off_agrees net pipe h pat first second = ok true
 
@@ -113,10 +115,16 @@ theorem vblank_at_frame {p : ppu.Ppu} (h : vblank_at p = ok true) : frame_ok p =
 /-! ### The claims in the dot -/
 
 /-- What Kani's `glue_lcd_on` proves. -/
+-- @kani ppu::display::glue::proofs::glue_lcd_on
 def KaniLcdOn : Prop :=
   ∀ ppu ints k, lcd_on_from ppu = ok true → ∃ p, lcd_on_agrees ppu ints k = ok (true, p)
 
 /-- What Kani's `glue_first_*` prove. -/
+-- @kani ppu::display::glue::proofs::glue_first_line
+-- @kani ppu::display::glue::proofs::glue_first_mode3
+-- @kani ppu::display::glue::proofs::glue_first_oam_lock
+-- @kani ppu::display::glue::proofs::glue_first_palettes_lock
+-- @kani ppu::display::glue::proofs::glue_first_vram_lock
 def KaniFirst : Prop :=
   ∀ ppu ints k, first_from ppu = ok true → ∃ p, first_agrees ppu ints k = ok (true, p)
 
@@ -313,6 +321,7 @@ theorem off_dot_rest (k : KaniOff) {net pipe h pat first second} (hodd : h.val %
     rcases hc with rfl | rfl | rfl | rfl <;> simp_all
 
 /-- What Kani's `glue_first_excludes` proves. -/
+-- @kani ppu::display::glue::proofs::glue_first_excludes
 def KaniFirstExcl : Prop := ∀ ppu, first_excludes ppu = ok true
 
 /-- In the scan's glue's states or mode 3's, or where HBlank's or VBlank's
@@ -398,6 +407,7 @@ theorem first_at_frame {p : ppu.Ppu} (h : first_at p = ok true) : frame_ok p = o
   · exact hb
 
 /-- What Kani's `glue_first_enters` proves. -/
+-- @kani ppu::display::glue::proofs::glue_first_enters
 def KaniFirstEnter : Prop := ∀ ppu, first_enters ppu = ok true
 
 /-- Line 0's dot 84, where its last lock runs and mode 3's loop starts, is

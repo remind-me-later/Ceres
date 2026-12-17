@@ -137,6 +137,7 @@ theorem latch_cpu_read_ok (p : ppu.Ppu) {addr : U16} (hlo : 65024 ≤ addr.val)
   simp only [lift, bind_ok, hy, hx, latched]
 
 /-- What Kani's `glue_oam_read_keeps` proves. -/
+-- @kani ppu::display::glue::proofs::glue_oam_read_keeps
 def KaniReadKeeps : Prop := ∀ p a, ppu.display.glue.oam.read_keeps p a = ok true
 
 /-- A CPU read of OAM that gets through, from HBlank's, VBlank's, the LCD

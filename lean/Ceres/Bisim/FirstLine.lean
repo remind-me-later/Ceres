@@ -27,6 +27,7 @@ open ceres_netlist.oam (NetOamLatches)
 open ceres_netlist.oam_scan (NetScan)
 
 /-- What Kani's `netlist_first_line_edge` proves. -/
+-- @kani ppu::display::background::bisim::netlist_first_line_edge
 def KaniFirstEdge : Prop :=
   ∀ net odd pipe oamX h line y free, first_agrees net odd pipe oamX h line y free = ok true
 
@@ -84,6 +85,7 @@ theorem first_line_edge (k : KaniFirstEdge) {n : NetSide} {h : I32} {p : NetPipe
     exact ⟨by scalar_tac, by scalar_tac⟩
 
 /-- What Kani's `netlist_first_side_ends` proves. -/
+-- @kani ppu::display::background::bisim::netlist_first_side_ends
 def KaniFirstSideEnds : Prop := ∀ net, first_side_ends net = ok true
 
 /-- Line 0's scan's side after its edge `166`, mode 3's start, is the ended

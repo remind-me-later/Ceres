@@ -91,6 +91,7 @@ def KDma {Bd : Type} (_ : NetBus × Bd) (c : CeresBus × Bd) (_ b : BusIn) : Pro
   memory.relation.dma_conflict b.1 c.1.mapped b.2 = ok true
 
 /-- What Kani proves. -/
+-- @kani memory::bisim::netlist_bus_side
 def KaniBusSide : Prop :=
   ∀ net ceres image access dma_before dma_after byte,
     memory.relation.step_agrees net ceres image access dma_before dma_after byte = ok true

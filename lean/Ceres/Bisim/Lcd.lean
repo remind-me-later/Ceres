@@ -60,6 +60,7 @@ def LcdK (n : NetLcd) (_ : CeresLcd) (i : NetIn) (_ : CeresIn) : Prop :=
   ppu.display.timing.relation.outside n i.lcd i.mode3End = ok true
 
 /-- What Kani proves. -/
+-- @kani ppu::display::timing::bisim::netlist_lcd_access
 def KaniLcd : Prop :=
   ∀ net t access mode3End,
     ppu.display.timing.relation.step_agrees net t access mode3End = ok true

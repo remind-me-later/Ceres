@@ -177,6 +177,38 @@ const WORLDS: &[World] = &[
         ],
     },
     World {
+        check: "kani-claims-unverified",
+        good: &[
+            ("lean_def", &["n.KaniX", "KaniX", "a.lean", "1"]),
+            ("lean_def", &["n.KaniY", "KaniY", "a.lean", "5"]),
+            ("lean_uses", &["n.top", "n.KaniX"]),
+            ("lean_uses", &["n.top", "n.KaniY"]),
+            ("kani_tag", &["n.KaniX", "m::netlist_x", "a.lean", "1"]),
+            ("kani_tag", &["n.KaniY", "m::fam_*", "a.lean", "5"]),
+            ("kani_status", &["verified", "m::netlist_x", "netlist_x"]),
+            ("kani_status", &["verified", "m::fam_a", "fam_a"]),
+        ],
+        bad: &[("kani_status", &["stale", "m::fam_b", "fam_b"])],
+    },
+    World {
+        check: "lean-names-unknown",
+        good: &[
+            ("lean_decl", &["n.t", "Sketch.A", "theorem"]),
+            (
+                "harness_tag",
+                &["n.t", "assumes", "a", "lean/Sketch/A.lean", "1"],
+            ),
+            (
+                "harness_tag",
+                &["netlist_x", "assumes", "a", "ceres-core/src/x.rs", "1"],
+            ),
+        ],
+        bad: &[(
+            "harness_tag",
+            &["n.u", "assumes", "a", "lean/Sketch/A.lean", "9"],
+        )],
+    },
+    World {
         check: "differences-untagged",
         good: &[
             ("lean_def", &["n.KFoo", "KFoo", "a.lean", "1"]),

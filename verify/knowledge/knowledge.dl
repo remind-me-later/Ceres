@@ -101,6 +101,19 @@
 .decl def_suffix(full: symbol, suffix: symbol)
 .decl difference_tag(decl: symbol, kind: symbol, keyword: symbol, file: symbol, line: number)
 .decl not_here_tag(theorem: symbol, id: symbol, stated: symbol, file: symbol, line: number)
+// The harnesses a `Kani...` claim's `@kani` tag names (as kani.sh names them).
+.decl kani_tag(decl: symbol, harness: symbol, file: symbol, line: number)
+
+// What Lean knows (lean/scripts/Uses.lean): the proofs' declarations (the
+// name as the source writes it, the module, the kind), and those each root
+// (knowledge.sh's LEAN_ROOTS, the top theorem) uses through types, values
+// and proofs, transitively.
+.decl lean_decl(name: symbol, module: symbol, kind: symbol)
+.decl lean_uses(root: symbol, decl: symbol)
+
+// Each Kani harness's state on these sources (kani.sh status): verified,
+// stale (run on others, or failed) or new; its path, and its name.
+.decl kani_status(state: symbol, path: symbol, name: symbol)
 
 // The chips looked at (knowledge.sh's MODELS): by default all that rtl/ has.
 .decl tree_model(model: symbol)
@@ -141,6 +154,10 @@
 .input def_suffix(IO=file, filename="def_suffix.tsv")
 .input difference_tag(IO=file, filename="difference_tag.tsv")
 .input not_here_tag(IO=file, filename="not_here_tag.tsv")
+.input kani_tag(IO=file, filename="kani_tag.tsv")
+.input lean_decl(IO=file, filename="lean_decl.tsv")
+.input lean_uses(IO=file, filename="lean_uses.tsv")
+.input kani_status(IO=file, filename="kani_status.tsv")
 .input tree_model(IO=file, filename="tree_model.tsv")
 
 // The models, as verify/knowledge/facts.toml names them, and how they stand to each
@@ -499,6 +516,51 @@ differences_never_false(d, cat("marked @difference-unshown at ", file, ":", to_s
                                ", and ", t, " shows it false")) :-
     difference_tag(d, "difference-unshown", "def", file, line), shown_false(d, t).
 
+// What a root uses: itself, and what Lean says it uses.
+.decl lean_root(root: symbol)
+lean_root(r) :- lean_uses(r, _).
+.decl root_uses(root: symbol, decl: symbol)
+root_uses(r, r) :- lean_root(r).
+root_uses(r, d) :- lean_uses(r, d).
+.decl top_used(decl: symbol)
+top_used(d) :- root_uses(_, d).
+
+// The `Kani...` claims the roots use with no harness verified on these
+// sources: no `@kani` tag, a harness kani.sh does not know (a tag ending
+// in `*` stands for every harness its path starts, and must stand for
+// one), or one not verified.
+.decl kani_claim(decl: symbol)
+kani_claim(d) :- lean_def(d, n, _, _), match("Kani[A-Z].*", n).
+.decl kani_tagged(decl: symbol)
+kani_tagged(d) :- kani_tag(d, _, _, _).
+.decl kani_covers(decl: symbol, tag: symbol, path: symbol)
+kani_covers(d, h, h) :- kani_tag(d, h, _, _), kani_status(_, h, _).
+kani_covers(d, h, p) :-
+    kani_tag(d, h, _, _), n = strlen(h), n > 1, substr(h, n - 1, 1) = "*",
+    kani_status(_, p, _), match(cat(substr(h, 0, n - 1), ".*"), p).
+.decl kani_known(decl: symbol, tag: symbol)
+kani_known(d, h) :- kani_covers(d, h, _).
+.decl kani_claims_unverified(claim: symbol, problem: symbol)
+kani_claims_unverified(d, "the top theorem uses it, and no @kani tag names its harness") :-
+    kani_claim(d), top_used(d), !kani_tagged(d).
+kani_claims_unverified(d, cat(h, ", which kani.sh status does not list (", file, ":",
+                              to_string(line), ")")) :-
+    kani_tag(d, h, file, line), !kani_known(d, h).
+kani_claims_unverified(d, cat(h, " is ", s, " on these sources")) :-
+    kani_covers(d, _, h), top_used(d), kani_status(s, h, _), s != "verified".
+
+// The names the reader of the Lean sources (src/lean.rs) put a tag on that
+// Lean does not have: its namespaces went wrong.
+.decl lean_name(name: symbol)
+lean_name(n) :- lean_decl(n, _, _).
+.decl lean_tagged(decl: symbol, file: symbol, line: number)
+lean_tagged(d, file, line) :- harness_tag(d, _, _, file, line), match(".*[.]lean", file).
+lean_tagged(d, file, line) :- difference_tag(d, _, _, file, line), d != "".
+lean_tagged(t, file, line) :- not_here_tag(t, _, _, file, line), t != "".
+lean_tagged(d, file, line) :- kani_tag(d, _, file, line).
+.decl lean_names_unknown(decl: symbol, place: symbol)
+lean_names_unknown(d, cat(file, ":", to_string(line))) :- lean_tagged(d, file, line), !lean_name(d).
+
 // The proofs that rest on what they prove, through the others.
 .decl proofs_resting_on_themselves(harness: symbol, assumption: symbol)
 proofs_resting_on_themselves(h, a) :- discharges(h, a), rests(h, a).
@@ -540,6 +602,10 @@ check("not-here-naming-nothing",
       "The @not-here names that stand for no tagged known difference, or for several, or that the theorem's statement does not name.").
 check("differences-never-false",
       "The known differences tagged @difference that no @not-here theorem shows false, and those marked @difference-unshown that one does.").
+check("kani-claims-unverified",
+      "The Kani claims the top theorem uses with no @kani tag, with a harness kani.sh does not list, or with one not verified on these sources.").
+check("lean-names-unknown",
+      "The names the reader of the Lean sources tagged that Lean has no declaration of.").
 check("harnesses-stating-nothing",
       "The tags that are not on a Kani harness, and the harnesses against the netlist with no tag.").
 check("proofs-resting-on-themselves",
@@ -569,6 +635,8 @@ check("width-facts-without-race",
 .output assumptions_naming_nothing(IO=file, filename="assumptions-naming-nothing.tsv", headers=true)
 .output assumptions_without_evidence(IO=file, filename="assumptions-without-evidence.tsv", headers=true)
 .output harnesses_stating_nothing(IO=file, filename="harnesses-stating-nothing.tsv", headers=true)
+.output kani_claims_unverified(IO=file, filename="kani-claims-unverified.tsv", headers=true)
+.output lean_names_unknown(IO=file, filename="lean-names-unknown.tsv", headers=true)
 .output differences_untagged(IO=file, filename="differences-untagged.tsv", headers=true)
 .output not_here_naming_nothing(IO=file, filename="not-here-naming-nothing.tsv", headers=true)
 .output differences_never_false(IO=file, filename="differences-never-false.tsv", headers=true)
@@ -650,7 +718,9 @@ query("followed-rules",
 query("needs",
       "What settling the open questions takes, by how many open facts it serves.").
 query("differences",
-      "The Lean proofs' known differences: what each is, and the theorems that show it false somewhere (none for the unshown).").
+      "The Lean proofs' known differences: what each is, whether the top theorem uses it, and the theorems that show it false somewhere (none for the unshown).").
+query("top-assumptions",
+      "What the top theorem rests on, through what Lean says it uses and the Kani harnesses of its claims, open first: the assumption, its evidence, and how many declarations and harnesses bring it in.").
 query("open-assumptions",
       "The open assumptions, and the proofs that rest on each.").
 query("pulses",
@@ -708,13 +778,30 @@ needs(-n, need, n, which) :-
     member("need-facts", need, _), n = count : { member("need-facts", need, _) },
     list("need-facts", need, which).
 
-.decl differences(rank: number, kind: symbol, difference: symbol, at: symbol, shown_false_by: symbol)
+.decl differences(rank: number, kind: symbol, difference: symbol, top_uses: symbol, at: symbol,
+                   shown_false_by: symbol)
+.decl uses_word(decl: symbol, word: symbol)
+uses_word(d, "yes") :- difference_def(d, _), top_used(d).
+uses_word(d, "no") :- difference_def(d, _), !top_used(d).
 member("shown-by", d, t) :- shown_false(d, t).
-differences(n, k, d, cat(file, ":", to_string(line)), by) :-
-    difference_def(d, k), difference_tag(d, k, "def", file, line), k != "composes",
+differences(n, k, d, u, cat(file, ":", to_string(line)), by) :-
+    difference_def(d, k), difference_tag(d, k, "def", file, line), k != "composes", uses_word(d, u),
     (k = "difference-unshown", n = 0 ; k = "difference", n = 1),
     list("shown-by", d, by).
 list("shown-by", d, "") :- difference_def(d, _), !has_members("shown-by", d).
+
+.decl root_rests(root: symbol, assumption: symbol, via: symbol)
+root_rests(r, a, d) :- root_uses(r, d), harness_tag(d, "assumes", a, _, _).
+root_rests(r, a, h) :- root_uses(r, d), kani_covers(d, _, p), kani_status(_, p, h), rests(h, a).
+root_rests(r, b, v) :- root_rests(r, a, v), assumption_rests(a, b).
+root_rests(r, b, v) :- root_rests(r, a, v), discharges(p, a), rests(p, b).
+.decl evidence_rank(evidence: symbol, rank: number)
+evidence_rank("open", 0). evidence_rank("measured", 1). evidence_rank("fact", 2).
+evidence_rank("replayed", 3). evidence_rank("typed", 4). evidence_rank("proved", 5).
+.decl top_assumptions(rank: number, root: symbol, assumption: symbol, evidence: symbol, via: number)
+top_assumptions(n, r, a, e, ways) :-
+    root_rests(r, a, _), assumption(a, _, e, _), evidence_rank(e, n),
+    ways = count : { root_rests(r, a, _) }.
 
 .decl open_assumptions(assumption: symbol, harness: symbol, title: symbol)
 open_assumptions(a, h, title) :- rests(h, a), assumption(a, title, "open", _).
@@ -779,6 +866,7 @@ width_facts(f, "", "", tags) :-
 .output departures(IO=file, filename="departures.tsv", headers=true)
 .output followed_rules(IO=file, filename="followed-rules.tsv", headers=true)
 .output needs(IO=file, filename="needs.tsv", headers=true)
+.output top_assumptions(IO=file, filename="top-assumptions.tsv", headers=true)
 .output differences(IO=file, filename="differences.tsv", headers=true)
 .output open_assumptions(IO=file, filename="open-assumptions.tsv", headers=true)
 .output pulses(IO=file, filename="pulses.tsv", headers=true)

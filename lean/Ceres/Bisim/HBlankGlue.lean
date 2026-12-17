@@ -26,6 +26,7 @@ open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 
 /-- What Kani's harnesses of the dots between mode 3 and the scan prove. -/
+-- @kani ppu::display::glue::proofs::glue_hblank_*
 def KaniHBlank : Prop :=
   ∀ ppu ints n dma, hblank_from ppu = ok true → ∃ p, hblank_agrees ppu ints n dma = ok (true, p)
 

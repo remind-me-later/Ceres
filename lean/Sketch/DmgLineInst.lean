@@ -603,6 +603,8 @@ theorem scan_yk_reads {n : NetLine} {c : CerFull} (hr : RL .scan n c) {m}
 /-- What Kani's `glue_scan_model_reads` proves, beside any OAM DMA, and
 `glue_scan_ghost_starts`: the ghost of the latched X at the scan's first
 dot. -/
+-- @kani ppu::display::glue::proofs::glue_scan_model_reads
+-- @kani ppu::display::glue::proofs::glue_scan_ghost_starts
 def KaniModelReads : Prop :=
   (∀ p c h ints dma, ppu.display.glue.scan.model_reads_oam p c h ints dma = ok true) ∧
     ∀ p, ppu.display.glue.scan.ghost_starts p = ok true

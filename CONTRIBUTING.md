@@ -175,7 +175,8 @@ verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)
 lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
 lean/translate.sh                 # retranslate
 (cd lean && lake build && lake build Sketch)
-verify/knowledge/knowledge.sh check   # the assumptions and facts hold together
+verify/knowledge/knowledge.sh check   # the assumptions and facts hold together (builds Lean,
+                                      # reads kani.sh status: a stale harness fails it)
 cargo test --package ceres-knowledge  # each check finds a planted row (needs souffle)
 ```
 

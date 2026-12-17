@@ -40,6 +40,7 @@ def DmaOut (o : Option Std.U8 × Option (Std.U16 × Std.U8) × Bool × Bool)
     p.blocks_oam = o.2.2.2 ∧ memory.dma.relation.phase_in_oam p.phase_after_access = ok true
 
 /-- What Kani proves. -/
+-- @kani memory::dma::bisim::netlist_dma_bisimulation
 def KaniDma : Prop :=
   ∀ net ceres access, memory.dma.relation.step_agrees net ceres access = ok true
 

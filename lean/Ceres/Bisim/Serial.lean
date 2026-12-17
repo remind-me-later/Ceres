@@ -60,6 +60,7 @@ def Differs (n : NetSerial) (c : CeresPort) (i : NetIn) (j : CeresIn) : Prop :=
   ¬ serial.relation.in_scope n c i.1 i.2 j.2 = ok true
 
 /-- What Kani proves. -/
+-- @kani serial::bisim::netlist_serial
 def KaniSerial : Prop :=
   ∀ net port access div5 edges,
     serial.relation.step_agrees net port access div5 edges = ok true

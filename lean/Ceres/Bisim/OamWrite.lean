@@ -136,6 +136,8 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
 prove: each of the PPUs in HBlank or VBlank, and of the others, VRAM at
 power-on (`any_dmg_but_vram`: with it any too, they went past Kani's
 memory), which is `w0`. -/
+-- @kani ppu::display::glue::proofs::glue_oam_write_keeps_timed
+-- @kani ppu::display::glue::proofs::glue_oam_write_keeps_rest
 def KaniWriteKeeps : Prop :=
   ∃ w0, ∀ p a v, ppu.display.glue.oam.write_keeps (vram_frame.sv p w0) a v = ok true
 

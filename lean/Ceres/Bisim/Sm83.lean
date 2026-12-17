@@ -44,12 +44,14 @@ structure CpuIn where
 
 /-- What Kani's harnesses prove, a class of instructions and an M-cycle count
 each: on a memory as it starts (`Recorder.new`), whatever it gives. -/
+-- @kani sm83::bisim::instructions::netlist_sm83_*
 def KaniInstruction : Prop :=
   ∀ (net : Net) (cpu : Cpu) op bytes lines mids before ie peeked mcycles mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.instruction_agrees net cpu op mem mcycles = ok true
 
 /-- What `ceres_sm83_reads_ahead_free` proves. -/
+-- @kani sm83::bisim::instructions::ceres_sm83_reads_ahead_free
 def KaniAhead : Prop :=
   ∀ (cpu : Cpu) op bytes lines mids before ie peeked byte line mid m mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
@@ -474,16 +476,20 @@ def quiet (mem m1 : Rec) : Rec := { given mem m1 with acks := Array.repeat 7#usi
 
 /-- What Kani proves of the other stages (`netlist_sm83_interrupt_entry`,
 `netlist_sm83_halted`, `netlist_sm83_halted_from_halt`, `netlist_sm83_wake`). -/
+-- @kani sm83::bisim::interrupts::netlist_sm83_interrupt_entry
 def KaniEntry : Prop :=
   ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.entry_agrees net cpu mem = ok true
 
+-- @kani sm83::bisim::interrupts::netlist_sm83_halted
+-- @kani sm83::bisim::interrupts::netlist_sm83_halted_from_halt
 def KaniHalted : Prop :=
   ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.halted_agrees net cpu mem = ok true
 
+-- @kani sm83::bisim::interrupts::netlist_sm83_wake
 def KaniWake : Prop :=
   ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
@@ -700,11 +706,13 @@ theorem wake_step (k : KaniWake) {net : Net} {c : CerCpu}
 
 /-- What Kani proves of the lock (`netlist_sm83_lock_begins`,
 `netlist_sm83_locked`). -/
+-- @kani sm83::bisim::interrupts::netlist_sm83_lock_begins
 def KaniLockBegins : Prop :=
   ∀ (net : Net) (cpu : Cpu) (op : U8) bytes lines mids before ie peeked mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.lock_begins_agrees net cpu op mem = ok true
 
+-- @kani sm83::bisim::interrupts::netlist_sm83_locked
 def KaniLocked : Prop :=
   ∀ (net : Net) (cpu : Cpu) bytes lines mids before ie peeked mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →

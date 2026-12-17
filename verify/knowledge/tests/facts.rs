@@ -21,8 +21,8 @@ fn assumptions_parse() {
 }
 
 #[test]
-fn differences_are_found() {
-    let found = ceres_knowledge::differences::scan(&repo_root()).expect("the Lean proofs");
+fn lean_declarations_are_found() {
+    let found = ceres_knowledge::lean::scan(&repo_root()).expect("the Lean proofs");
     assert!(
         found
             .defs

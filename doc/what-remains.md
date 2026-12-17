@@ -145,7 +145,11 @@ A `K` that held everywhere would make the theorem empty unnoticed, so each
 says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh
 check`). On 2026-12-17: 3 are shown (`KDot`, `KDDot`, `CerKV`), 29 not yet
-(`@difference-unshown`), 27 only join others.
+(`@difference-unshown`; 27 of them in the top theorem, as Lean says what it
+uses: not `ScanDotK` nor `ScanK`), 27 only join others. What the top
+theorem rests on, through the declarations it uses and the Kani harnesses
+of its claims, is `knowledge.sh top-assumptions`: 105 assumptions, 17 of the
+18 open ones (not `locks-with-wx-166-glitch`).
 
 - **The line** (`KDot`, `KLcd`):
   - mode 3's guards;
