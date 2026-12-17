@@ -2,7 +2,7 @@
 //! the `@assumes` and `@discharges` tags of the proofs.
 //!
 //! The proofs are ceres-core's Kani harnesses and the Lean theorems in
-//! `lean/Ceres` (not its translation, `Gen`).
+//! `lean/Ceres` (not its translation, `Gen`) and `lean/Sketch`.
 //!
 //! Each entry is something a harness takes as given: a transcription of the
 //! readable model, a mapping of ceres's time onto the netlist's, a
@@ -135,6 +135,7 @@ pub fn scan(root: &Path) -> Result<(Vec<Tag>, Vec<Harness>)> {
     for dir in [
         root.join("ceres-core").join("src"),
         root.join("lean").join("Ceres"),
+        root.join("lean").join("Sketch"),
     ] {
         collect(root, &dir, &mut tags, &mut harnesses)?;
     }

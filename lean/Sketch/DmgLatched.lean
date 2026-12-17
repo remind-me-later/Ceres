@@ -1002,6 +1002,7 @@ def netLcdDot (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
 /-- `KLcdP`, and the CPU on OAM at the scan's last dots (`ScanTailCpu`),
 whose latches ceres does not follow. -/
 -- @assumes cpu-does-not-address-oam
+-- @difference-unshown
 def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
   KLcdP n c i j ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
 

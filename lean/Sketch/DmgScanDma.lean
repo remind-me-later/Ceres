@@ -1052,6 +1052,7 @@ def DotYs (n : NetLine) (r hidden : Bool) (y1 y2 : U8) : Prop :=
 
 /-- What a dot of the scan beside a DMA leaves out: the DMA scan's known
 difference (`KGX`) for every Ys the dot can be taken with (`DotYs`). -/
+-- @difference-unshown
 def KScan (n : NetLine) (t : CerG) (gx : Std.Array U8 40#usize) (i : LineIn) (r hidden : Bool) :
     Prop :=
   ∀ y1 y2, DotYs n r hidden y1 y2 →

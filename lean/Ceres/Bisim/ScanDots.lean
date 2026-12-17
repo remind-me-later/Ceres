@@ -619,6 +619,7 @@ def ScanEnd (line : Line) (s : NetSide × I32) (t : CeresSide × I32) : Prop :=
 
 /-- The scan's known differences: OAM gives a dot a Y that is not the one
 of the window it is in. -/
+-- @difference-unshown
 def ScanDotK (line : Line) (s : NetSide × I32) (t : CeresSide × I32) (i _ : ScanIn) : Prop :=
   let c := t.1
   (∃ (k : Nat) (ys : LeadYs), k ≤ 6 ∧ s.2.val = 2 * (k : Int) - 7 ∧

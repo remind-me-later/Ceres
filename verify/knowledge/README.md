@@ -69,9 +69,9 @@ difference the facts record, or a case left out. Each is an entry of
 [assumptions.toml](assumptions.toml), with its evidence:
 proved, replayed, measured, fact or open. A harness names what it rests on
 with `@assumes` tags before its `fn`, and what it proves for the others
-with `@discharges` tags; a Lean theorem in `lean/Ceres` names what it
-rests on the same way, before it (the outline, `lean/Sketch`, is not read:
-what only it assumes is tagged on the `lean/Ceres` lemmas it uses). The
+with `@discharges` tags; a Lean theorem in `lean/Ceres` or `lean/Sketch`
+names what it rests on the same way, before it (`lean/Sketch` was not read
+until 2026-12-17, and 403 of its tags went unchecked). The
 knowledge base follows them recursively: `netlist_scan_dma` assumes
 `dma-runs-is-netlist-run`, which `netlist_dma_bisimulation` discharges, so
 the scan's proof also rests on what the DMA's assumes, such as the open
@@ -87,6 +87,31 @@ harness against the netlist with no tag, a proved assumption no harness
 proves (or one that is not proved and is discharged), an entry nothing
 uses, and a proof that rests, through the others, on what it proves. So
 what is not proved is written down: open, measured or a fact.
+
+## The known differences
+
+A Lean proof's known difference (a `K`) is where its theorem says nothing.
+The proofs only use that one does not hold, so a `K` that holds everywhere
+makes the theorem empty and no proof notices: `KDot` did from 2026-11-26 to
+2026-12-16. So each `def` of one says what it is in a tag before it:
+`@difference` (cases of its own, and a theorem shows it false somewhere),
+`@difference-unshown` (no such theorem yet) or `@composes` (it only joins
+others: true only where one of them is). A theorem that shows some false
+names them after `@not-here`, as short as is unique, and its statement
+must name each. `knowledge.sh check` refuses a `def` named like one (a K
+last or before a capital, digit or `_`, or a block's `Differs`) with no
+tag, a `@difference` no theorem shows false, a `@difference-unshown` one
+does, and a `@not-here` name that stands for none, for several, or that
+the statement leaves out (src/differences.rs).
+
+```sh
+./knowledge.sh differences        # each, and what shows it false (unshown first)
+```
+
+The check sees that a theorem exists, not where it holds: `not_kdot` shows
+`KDot` false outside mode 3, where it is trivially so, and only
+`mode3_not_kdot` speaks of where it lives. Which theorem is the meaningful
+one is for review.
 
 ## The rules beyond the die
 

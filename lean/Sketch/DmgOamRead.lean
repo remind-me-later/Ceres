@@ -384,6 +384,7 @@ bug, the scan, mode 3's last dot, line 0 from its OAM lock), or an OAM DMA
 that starts or ends between the first dot and the second, or a read of
 the unusable area (FEA0 to FEFF) where ceres's locks are off and no DMA is
 on: ceres's DMG reads 00 there, the netlist FF (`unusable-area-reads`). -/
+-- @difference-unshown
 def ReadK (c : CerFull) (x : McIn) (a : U16) : Prop :=
   WriteM c ∨ (x.dma 0).isSome ≠ (x.dma 1).isSome ∨
     (65184 ≤ a.val ∧ c.ppu.core.d.cpu.oam_read_blocked = false ∧
@@ -814,6 +815,7 @@ def RMcR (x : McIn × Option U16) (y : CerMcIn × Option U16) : Prop :=
 
 /-- The known differences: the M-cycle's (`KM`), from ceres's state as its
 read left it, and the read's (`ReadK`). -/
+-- @difference-unshown
 def KMR (l : NetLcdLine) (c : CerFull) (x : McIn × Option U16) (y : CerMcIn × Option U16) :
     Prop :=
   (x.2 = none ∧ KM l c x.1 y.1) ∨
@@ -988,6 +990,7 @@ def RS (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RM l.1 c.1 ∧ l.2 =
 
 /-- Its known differences: the line's M-cycle's, with the read, from the
 states the write before it leaves. -/
+-- @composes
 def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) :
     Prop :=
   ∃ c0, cerPre c.1 y.2.regWrite = ok c0 ∧

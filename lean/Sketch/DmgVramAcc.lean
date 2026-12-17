@@ -188,6 +188,7 @@ def RSV (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RS l c ∧ VramCopy
 
 /-- Its known differences: the M-cycle's, a read or write of VRAM the line
 leaves out (`ReadKV`, `WriteKV`, the DMA scan), or the M-cycle's after the write. -/
+-- @difference-unshown
 def KSV (l : NetLcdLine × U8) (c : CerFull × U8) (x : (LineAcc × VAcc) × Ahead)
     (y : (CerLineAcc × VAcc) × Ahead) : Prop :=
   KS l c (x.1.1, x.2) (y.1.1, y.2) ∨

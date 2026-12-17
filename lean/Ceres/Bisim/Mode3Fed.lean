@@ -53,6 +53,7 @@ def netFed (x : NetPipeline × (Line × (NetScan × I32))) (i : FedIn) :
 def FedRel (i : FedIn) (j : CerIn) : Prop := i.1 = j.1.1
 
 /-- The known differences: the guard turns away the edges the scan feeds. -/
+-- @composes
 def FedK (x : NetPipeline × (Line × (NetScan × I32))) (l : Mode3Loop) (i : FedIn)
     (j : CerIn) : Prop :=
   ∃ e s', fedEdges x.2 i = ok (e, s') ∧ DotK x.1 l (i.1, e.1, e.2) j
@@ -124,6 +125,7 @@ theorem mode3_fed_held (kani : KaniMode3Dot) {x : NetPipeline × (Line × (NetSc
 
 /-- The known differences of the first dot: the start's guard turns away
 the edges the scan feeds. -/
+-- @composes
 def FedStartK (x : NetPipeline × (Line × (NetScan × I32))) (l : Mode3Loop) (i : FedIn)
     (j : CerIn) : Prop :=
   ∃ e s', fedEdges x.2 i = ok (e, s') ∧ StartK x.1 l (i.1, e.1, e.2) j

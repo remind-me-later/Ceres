@@ -3,14 +3,14 @@
 //! netlist and what that rests on, the races, and where the code tags each
 //! fact. `tsv DIR` writes the facts, their tags, the races of `races.toml`,
 //! the rules of `rules.toml`, and the assumptions of the proofs
-//! (`assumptions.toml`) with ceres-core's harnesses and their tags, as
-//! tables, for the knowledge base (`knowledge.sh`).
+//! (`assumptions.toml`) with ceres-core's harnesses and their tags, and the
+//! Lean proofs' known differences with their tags, as tables, for the knowledge base (`knowledge.sh`).
 //!
 //! Usage: `cargo run -p ceres-knowledge -- [open|netlist|races|tags|tsv DIR]`
 //! (the first four without an argument).
 
 use ceres_knowledge::{
-    assumptions,
+    assumptions, differences,
     facts::{Emulators, Facts, Hardware, Need, Netlist, Race, load, repo_root, tags},
     races, rules,
 };
@@ -178,6 +178,7 @@ fn tsv(facts: &Facts, dir: &Path) {
     race_tables(dir);
     rule_tables(dir);
     assumption_tables(dir);
+    difference_tables(dir);
 }
 
 /// The races and the signals and delays each covers, as tables.
@@ -269,6 +270,61 @@ fn rule_tables(dir: &Path) {
     );
     table(dir, "rule_fact", each_rule(|r| &r.facts));
     table(dir, "rule_race", each_rule(|r| &r.races));
+}
+
+/// The Lean proofs' `def`s, with every dotted end of each name, their
+/// difference tags and their `@not-here` names, as tables.
+fn difference_tables(dir: &Path) {
+    let found = differences::scan(&repo_root()).expect("the Lean proofs");
+    let at = |file: &Path| file.display().to_string();
+    table(
+        dir,
+        "lean_def",
+        found.defs.iter().map(|d| {
+            vec![
+                d.full.clone(),
+                d.name.clone(),
+                at(&d.file),
+                d.line.to_string(),
+            ]
+        }),
+    );
+    table(
+        dir,
+        "def_suffix",
+        found.defs.iter().flat_map(|d| {
+            let parts: Vec<&str> = d.full.split('.').collect();
+            (0..parts.len())
+                .map(|i| vec![d.full.clone(), parts[i..].join(".")])
+                .collect::<Vec<_>>()
+        }),
+    );
+    table(
+        dir,
+        "difference_tag",
+        found.tags.iter().map(|t| {
+            vec![
+                t.decl.clone(),
+                t.kind.to_owned(),
+                t.keyword.clone(),
+                at(&t.file),
+                t.line.to_string(),
+            ]
+        }),
+    );
+    table(
+        dir,
+        "not_here_tag",
+        found.not_here.iter().map(|n| {
+            vec![
+                n.theorem.clone(),
+                n.id.clone(),
+                (if n.stated { "yes" } else { "no" }).to_owned(),
+                at(&n.file),
+                n.line.to_string(),
+            ]
+        }),
+    );
 }
 
 /// The proofs' assumptions, what each points to, and the harnesses with

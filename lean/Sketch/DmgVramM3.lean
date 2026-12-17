@@ -90,6 +90,7 @@ theorem mode3_vram_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
 /-- An access of VRAM the line leaves out wherever it is: by what ceres is doing
 (`CerKV`) or an OAM DMA on in the M-cycle. Mode 3's accesses are no known
 difference but where the M-cycle's dots are. -/
+-- @difference-unshown
 def AccK0 (c : CerFull) (x : McIn) : Prop :=
   CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true
 

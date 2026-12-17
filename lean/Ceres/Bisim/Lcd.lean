@@ -55,6 +55,7 @@ def LcdOut (o : Option Std.U8 × Array Bool 8#usize) (p : Option Std.U8 × Array
 /-- What the step leaves out: turning the LCD on with LYC 0, its enable on
 and the flag clear, and mode 3 ending where the pixel pipeline does not
 end it. -/
+-- @difference-unshown
 def LcdK (n : NetLcd) (_ : CeresLcd) (i : NetIn) (_ : CeresIn) : Prop :=
   ppu.display.timing.relation.outside n i.lcd i.mode3End = ok true
 
@@ -130,6 +131,7 @@ def BlocksOut (o : ((Option Std.U8 × Array Bool 8#usize) ×
 
 /-- The known differences: the line timing's left-out STAT write, or the
 timer's. -/
+-- @composes
 def BlocksK := wireK (wire netLcd (fun s x => wire netTimer netIf s (withStat x)))
   (wire ceresLcd (fun s y => ceresJoint s (withStatC y)))
   (wireK netLcd ceresLcd LcdK (fun s t x y =>
@@ -152,6 +154,7 @@ def netBlocks3 := wire netLcd (fun s x => wire netTimer netIf s (withStat x))
 def ceresBlocks3 := wire ceresLcd (fun s y => ceresJoint s (withStatC y))
 
 /-- Their known differences. -/
+-- @composes
 def Blocks3K := wireK netLcd ceresLcd LcdK
   (fun (s : NetTimer × NetIf) (t : CeresTimer × CeresIf) x y =>
   wireK netTimer ceresTimer TimerK (fun _ _ _ _ => False) s t (withStat x) (withStatC y))

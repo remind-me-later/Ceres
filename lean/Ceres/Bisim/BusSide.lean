@@ -86,6 +86,7 @@ def SideRelated {Bd : Type} (n : NetBus × Bd) (c : CeresBus × Bd) : Prop :=
 
 /-- The known difference: a CPU access of the board in an M-cycle where the
 DMA reads it, by the mapping ceres holds (`dma_conflict`). -/
+-- @difference-unshown
 def KDma {Bd : Type} (_ : NetBus × Bd) (c : CeresBus × Bd) (_ b : BusIn) : Prop :=
   memory.relation.dma_conflict b.1 c.1.mapped b.2 = ok true
 

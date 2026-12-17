@@ -1096,6 +1096,7 @@ def RCpu (n : Net) (c : CerCpu) : Prop :=
 /-- What the step leaves out: STOP, the one opcode the claims do not take (the
 illegal ones lock the CPU); and a halted M-cycle whose requests from E to H are
 not all there as it ends, which nothing makes while the CPU is halted. -/
+-- @difference-unshown
 def KCpu (_ : Net) (c : CerCpu) (i _ : CpuIn) : Prop :=
   match c.stage with
   | .instr => ¬ Takes c.op ∧ sm83.relation.illegal_op c.op ≠ ok true

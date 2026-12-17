@@ -79,6 +79,7 @@ def closeAhead {Sd Sb X I W O : Type} (out : Sd → X → I) (ahead : I → W) (
 
 /-- Its known differences: the block's on the probe, or on the real step
 the probe leads both sides to. -/
+-- @composes
 def closeAheadK {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
     (outN : Sdn → X → In) (outC : Sdc → X → Ic)
     (aheadN : In → Wn) (aheadC : Ic → Wc) (holdN : Wn) (holdC : Wc)
@@ -150,6 +151,7 @@ in this step, on what it takes from the probe, on the access the probe leads
 it to, and on what it takes from the real step. -/
 
 /-- The closure's known differences with the driver's. -/
+-- @composes
 def closeAheadKD {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
     (outN : Sdn → X → In) (outC : Sdc → X → Ic)
     (aheadN : In → Wn) (aheadC : Ic → Wc) (holdN : Wn) (holdC : Wc)

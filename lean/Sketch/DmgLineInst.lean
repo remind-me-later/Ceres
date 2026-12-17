@@ -451,6 +451,7 @@ noncomputable def inC (c : CerFull) (j : U8) : ceres_core.mode3.CerIn :=
 
 /-- The line's known differences, mode 3's: the guards', the lead-in not
 matching the mixer's SCX, `CerK`. -/
+-- @difference
 def KDot (n : NetLine) (c : CerFull) (i : LineIn) (j : U8) : Prop :=
   (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
   (cerMode3.M3 c ∧ ¬ AtStart c.loop.pace.state ∧ FedK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
@@ -1456,6 +1457,7 @@ def RDIDm (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) : Prop := i.2.2
 
 /-- The line's known differences in mode 3 beside a DMA: mode 3's, and a
 DMA from VRAM. -/
+-- @difference-unshown
 def KDotD (n : NetLine) (c : CerFull) (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
     Prop :=
   (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨

@@ -49,6 +49,7 @@ def JoyRelated (n : NetJoy) (c : CeresJoy) : Prop :=
 
 /-- The machine's driver holds the buttons, as ceres's `press` and
 `release` have them: the known difference is an input that does not. -/
+-- @difference-unshown
 def Differs (_ : NetJoy) (c : CeresJoy) (i : JoyIn) (_ : JoyIn) : Prop :=
   c.button_mask ≠ i.2
 

@@ -87,6 +87,7 @@ def POut (o : OutN) (p : OutC) : Prop :=
 
 /-- The known differences: the line timing's, the timer's, and buttons the
 driver does not hold as ceres's `press` and `release` have them. -/
+-- @difference-unshown
 def PK (n : S_N) (c : S_C) (x : PInN) (y : PInC) : Prop :=
   LcdK n.1 c.1 x.1 y.1 ∨ TimerK n.2.1.1 c.2.1.1 x.1 y.1 ∨
     joy_block.Differs n.2.2.1 c.2.2.1 x.2.2 y.2.2

@@ -21,6 +21,20 @@ fn assumptions_parse() {
 }
 
 #[test]
+fn differences_are_found() {
+    let found = ceres_knowledge::differences::scan(&repo_root()).expect("the Lean proofs");
+    assert!(
+        found
+            .defs
+            .iter()
+            .any(|d| d.full == "ceres_core.sketch.dmg.line.KDot"),
+        "KDot not found"
+    );
+    assert!(!found.tags.is_empty(), "no difference tags");
+    assert!(!found.not_here.is_empty(), "no @not-here tags");
+}
+
+#[test]
 fn races_hold_together() {
     let root = repo_root();
     let facts = load(&root).expect("verify/knowledge/facts.toml");

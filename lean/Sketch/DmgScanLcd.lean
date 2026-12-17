@@ -196,6 +196,7 @@ a CPU's OAM write, the CPU on OAM at either edge, a DMA ceres's PPU sees in
 a state its scan cannot take, and the known difference (`KScan`: the DMA's
 run changing mid sprite window). -/
 -- @assumes cpu-does-not-address-oam
+-- @difference-unshown
 def KScanDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   x.2.2.1 = false ∨ x.2.1 ≠ none ∨
     x.2.2.2.2.1.1.addr.val / 256 = 254 ∨ x.2.2.2.2.1.2.addr.val / 256 = 254 ∨

@@ -189,6 +189,7 @@ def dmaMemC (perAccC : AccC → periph.PInC) (memC : Mc → (AccC × Lk) × DmaC
   wire (fun s (y : AccC × Lk) => dmaC s (perAccC y.1).1) memC
 
 /-- Their known differences: the memory's, on what the DMA gave. -/
+-- @composes
 def dmaMemK (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
     (KMem : Mn → Mc → (AccN × Lk) × DmaNOut → (AccC × Lk) × DmaCOut → Prop) :
     NetDma × Mn → CeresDma × Mc → AccN × Lk → AccC × Lk → Prop :=
@@ -293,6 +294,7 @@ def per3C (perAccC : AccC → periph.PInC) (s : periph.S_C)
     (y : AccC × List (List Bool)) := periph.perC s (withEndPC (perAccC y.1, y.2.flatten))
 
 /-- Their known differences. -/
+-- @composes
 def per3K (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC) (s : periph.S_N)
     (t : periph.S_C) (x : AccN × List (List Bool))
     (y : AccC × List (List Bool)) : Prop :=

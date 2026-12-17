@@ -148,6 +148,7 @@ netlist's mode 3 relation not yet shown kept by it; or on line 0 after
 the LCD is turned on once its OAM lock is on (`FirstLineMode3` on), where
 the netlist's mode 3 latch rises (`158`) in a shape its edges are not
 related to OAM by yet. -/
+-- @difference-unshown
 def WriteK (n : NetLcdLine) (c : CerFull) (i : WIn) (w : OamWr) : Prop :=
   ¬ (65024 ≤ w.1.val ∧ w.1.val < 65184) ∨ n.blocks.h.val % 8 ≠ 1 ∨ i.2.1 ≠ n.on ∨
     CerOdd c.ppu ∨ (c.mh.val ≤ 161 ∧ scanState c.ppu.pace.state = true) ∨
@@ -158,6 +159,7 @@ def WriteK (n : NetLcdLine) (c : CerFull) (i : WIn) (w : OamWr) : Prop :=
 /-- The line's known differences with the CPU's OAM writes: the LCD's
 line's, on the line as it is or as the write leaves it, and the writes it
 leaves out (`WriteK`). -/
+-- @composes
 def KW (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
   KLcd n c i.2 j.2 ∨ ∃ w, i.1 = some w ∧ (WriteK n c i w ∨
     KLcd (netWrite n w) { c with ppu := ceres_core.oam_write.setOam c.ppu (w.1.val - 65024) w.2 }

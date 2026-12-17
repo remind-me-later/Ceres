@@ -48,6 +48,7 @@ def RSVFc (x : AccF × Ahead) (y : ((CerLineAcc × VAcc) × Option U16) × Ahead
   RAccF x.1 y.1 ∧ x.2 = y.2
 
 /-- Its known differences: the step's, on the access the state gives. -/
+-- @composes
 def KSVF (l : NetLcdLine × U8) (c : CerFull × U8) (x : AccF × Ahead)
     (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) : Prop :=
   KSVD l c (x.1 l.1 x.2, x.2) y

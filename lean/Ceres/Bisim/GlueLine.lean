@@ -364,12 +364,14 @@ def CerInv (c : CerLine) : Prop :=
 /-- The dots the line leaves out: WY matched in it (the window armed in
 mode 3, `window-armed-in-mode3`), or it restarted the lead-in an eighth
 time (`lead-in-restarts-few`). -/
+-- @difference-unshown
 def CerKD (c : CerLine) (i : DotIn) (dm : DmaSeen) : Prop :=
   WyMatchedD (withMixer c.ppu i.1) dm noInts ∨
   ∃ d l' r', cerStep c.loop (cerInD c i dm) = ok (d, l') ∧
     ceres_core.mode3.restartsAfter c.loop l' c.restarts = ok r' ∧ 7 < r'.val
 
 /-- The same with the DMA as it is. -/
+-- @composes
 def CerK (c : CerLine) (i : DotIn) : Prop := CerKD c i (seenDma c.ppu)
 
 /-- What a dot leaves has a loop. -/

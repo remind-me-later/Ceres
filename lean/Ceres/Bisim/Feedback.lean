@@ -34,6 +34,7 @@ def feedback {Sa Sb I Oa Pa Ob : Type} (outA : Sa → Oa)
 /-- The loop's known differences: B's on A's Moore outputs, or A's on the
 outputs B gives, both sides' B stepping to them (a B that fails is no known
 difference). -/
+-- @composes
 def feedbackK {Sa Sb Ta Tb I J Oa Pa Ob Qb : Type} (outA : Sa → Oa) (outC : Ta → Pa)
     (b : Sb → I × Oa → Result (Ob × Sb)) (cb : Tb → J × Pa → Result (Qb × Tb))
     (KA : Sa → Ta → I × Ob → J × Qb → Prop) (KB : Sb → Tb → I × Oa → J × Pa → Prop) :

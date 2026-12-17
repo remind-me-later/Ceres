@@ -353,6 +353,7 @@ theorem scan_mh {n : NetLine} {c : CerFull} (hr : RL .scan n c) : n.h = c.mh := 
 /-- What ceres is doing where the line leaves the CPU's access of VRAM out:
 mode 3's last dot (`HBlankStart`) and line 0 from its mode 3 step
 (`FirstLineMode3` to `FirstLineVramLock`). -/
+-- @difference
 def CerKV (c : CerFull) : Prop :=
   c.ppu.pace.state = .HBlankStart ∨
     c.ppu.pace.state = .FirstLineMode3 ∨ c.ppu.pace.state = .FirstLinePalettesLock ∨
@@ -411,6 +412,7 @@ theorem vram_read_high {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o
 DMA on in the M-cycle (the DMA's read of VRAM meets the CPU's), and mode 3 or
 the scan's last E (`HeldV`: the netlist's latch through the M-cycle's dots,
 `vram_read_m3`, takes the relations through them). -/
+-- @difference-unshown
 def ReadKV (l : NetLcdLine) (c : CerFull) (x : McIn) : Prop :=
   CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ HeldV l c
 
@@ -547,6 +549,7 @@ theorem vram_read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McI
 
 /-- Where a write is no known difference: the netlist's and ceres's CPU write
 of VRAM. -/
+-- @difference-unshown
 def WriteKV (l : NetLcdLine) (c : CerFull) (x : McIn) : Prop :=
   CerKV c ∨ (x.dma 0).isSome = true ∨ (x.dma 1).isSome = true ∨ HeldV l c
 

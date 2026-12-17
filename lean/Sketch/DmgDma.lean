@@ -637,6 +637,7 @@ switch; at the end of line 153, where ceres's PPU is at line 0's start
 (from `899`); in a visible line's scan, and line 0's after the LCD is
 turned on; in mode 3, where its dot is a known difference of mode 3's
 beside the DMA (`KDotD`: a DMA from VRAM among them). -/
+-- @difference-unshown
 def KDma (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   x.2.1 ≠ none ∨ x.2.2.1 ≠ n.on ∨
     (n.on = true ∧ n.blocks.line.ly.val = 153 ∧ 899 ≤ n.blocks.h.val) ∨

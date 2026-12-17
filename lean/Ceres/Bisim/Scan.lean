@@ -228,6 +228,7 @@ def ScanRelated (line : Line) (s : NetSide × U8) (c : CeresSide) : Prop :=
   related s.1 c line s.2 = ok true ∧ 2 ≤ s.2.val
 
 /-- Past window 38: the tail's, not the step's. -/
+-- @difference-unshown
 def ScanK (s : NetSide × U8) (_ : CeresSide) (_ _ : U8) : Prop := 38 < s.2.val
 
 /-- The scan's window, as a block. -/

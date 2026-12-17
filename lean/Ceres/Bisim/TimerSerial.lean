@@ -59,6 +59,7 @@ def RO (o : timer_if.NetTimerOut × serial_block.NetOut)
   timer_if.TimerOut (o.1.1, o.1.2.1) (p.1.1, p.1.2.1, p.1.2.2.1) ∧
     timer_if.TimerEdges o.1 p.1 ∧ serial_block.SameOut o.2 p.2
 
+-- @composes
 def K (n : timer_if.NetTimer × serial_block.NetSerial)
     (c : timer_if.CeresTimer × serial_block.CeresPort) (x : NetInTS) (y : CeresInTS) : Prop :=
   timer_if.TimerK n.1 c.1 x.1 y.1

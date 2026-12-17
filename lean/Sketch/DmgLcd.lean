@@ -160,6 +160,7 @@ def RDILcd (i : LcdIn) (j : CerLcdIn) : Prop := i.1 = j.1 ∧ RDI i.2 j.2
 the LCD on; the LCD turned off in mode 3 (`lcd-off-in-mode3`: the
 netlist's mode 3 latch set, the dot of its stop, ceres in mode 3's
 states). -/
+-- @difference-unshown
 def KLcdP (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
   (i.1 = true ∧ n.on = true ∧ KDot n.blocks c i.2 j.2) ∨
   (i.1 = false ∧ n.on = true ∧

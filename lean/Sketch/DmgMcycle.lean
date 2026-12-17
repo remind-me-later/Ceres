@@ -346,6 +346,7 @@ def WriteM (c : CerFull) : Prop :=
     c.ppu.pace.state = .FirstLineVramLock
 
 /-- A dot's known differences in an M-cycle: `KW`'s, the write's `WriteM`. -/
+-- @difference-unshown
 def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
   KLcd n c i.2 j.2 ∨ ∃ w, i.1 = some w ∧ (WriteM c ∨
     KLcd (netWrite n w) { c with ppu := ceres_core.oam_write.setOam c.ppu (w.1.val - 65024) w.2 }
@@ -353,6 +354,7 @@ def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
 
 /-- The same with the DMA: a DMA the line leaves out (`KDma`), or, none on,
 the dot's. -/
+-- @composes
 def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
 
@@ -360,10 +362,12 @@ def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
 the line's phases' (`KPhaseDot`) nor, with the DMA scan's mode 3 start
 (`StartMapD`), the scan's beside a DMA (`KScanDot`). -/
 -- @assumes mapping-mode3-start-dma
+-- @difference
 def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (StartMapD → DScanL n c → KScanDot n c x y)
 
 /-- The M-cycle's known differences: one of its dots'. -/
+-- @composes
 def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
   iterateK netDDotR cerDDot KDDot l c (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y)
 

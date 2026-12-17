@@ -83,6 +83,7 @@ def perCerReal (s : Pc) (y : CeresIn × List Bool) : Result (SeenC × Pc) :=
   ceresBlocks s (withEndC y)
 
 /-- The known differences on the flags' input. -/
+-- @composes
 def BlocksKReal (s : Pn) (t : Pc) (x : NetIn × List Bool) (y : CeresIn × List Bool) : Prop :=
   BlocksK s t (withEndN x) (withEndC y)
 

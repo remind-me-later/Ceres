@@ -84,6 +84,7 @@ theorem wire_eq_ok {Sa Sb I Oa Ob : Type} {a : Sa → I → Result (Oa × Sa)}
 
 /-- The pair's known differences: A's, or B's on the outputs A gives, both
 sides' A stepping to them (an A that fails is no known difference). -/
+-- @composes
 def wireK {Sa Sb Ta Tb I J Oa Pa : Type} (a : Sa → I → Result (Oa × Sa))
     (ca : Ta → J → Result (Pa × Ta)) (KA : Sa → Ta → I → J → Prop)
     (KB : Sb → Tb → I × Oa → J × Pa → Prop) : Sa × Sb → Ta × Tb → I → J → Prop :=

@@ -89,6 +89,7 @@ def RSVDc (x : ((LineAcc × VAcc) × Option U16) × Ahead)
   RAccD x.1 y.1 ∧ x.2 = y.2
 
 /-- Its known differences: the step's, on the access with the byte put in. -/
+-- @composes
 def KSVD (l : NetLcdLine × U8) (c : CerFull × U8) (x : ((LineAcc × VAcc) × Option U16) × Ahead)
     (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) : Prop :=
   ∃ y1, dmaVramC c.1 y.1 = ok y1 ∧ KSV l c (dmaVramN l.1 x.1, x.2) (y1, y.2)

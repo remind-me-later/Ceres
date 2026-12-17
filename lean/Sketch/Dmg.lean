@@ -137,6 +137,7 @@ blocks' (`dmgK_none`: where no block's holds, the whole's does not). -/
 
 /-- The video part's known differences: the memory's, on the locks, or one
 of the M-cycle's dots', on what the memory gave. -/
+-- @composes
 def videoK {Ln Lc Mn Mc Lk AccN AccC MON MOC DIn DIc DOn DOc : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
     (dotN : Ln → DIn → Result (DOn × Ln)) (dotC : Lc → DIc → Result (DOc × Lc))
@@ -149,6 +150,7 @@ def videoK {Ln Lc Mn Mc Lk AccN AccC MON MOC DIn DIc DOn DOc : Type}
 
 /-- The PPU's known differences: the video part's, or the M-cycle blocks',
 on the dots' mode-3 ends. -/
+-- @composes
 def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO E : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
     (dotN : Ln → DIn → Result (DO × Ln)) (dotC : Lc → DIc → Result (DO × Lc))
@@ -164,6 +166,7 @@ def ppuK {Ln Lc Mn Mc Pn Pc Lk AccN AccC MON MOC DIn DIc DO E : Type}
 
 /-- The bus's known differences: the PPU's, HRAM's side's, the joypad's and
 serial port's, or the APU's, each once the ones before have stepped. -/
+-- @composes
 def busK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc DO E SeenN SeenC
       BON BOC JON JOC X : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)
@@ -201,6 +204,7 @@ def busK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc DO E 
 
 /-- The closed machine's known differences: the bus's, on the access the
 CPU gives. -/
+-- @composes
 def dmgK {Cn Cc Sn Sc AccN AccC X : Type} (outN : Cn → X → AccN) (outC : Cc → X → AccC)
     (K : Sn → Sc → AccN × X → AccC × X → Prop) : Cn × Sn → Cc × Sc → X → X → Prop :=
   fun s t x y => K s.2 t.2 (outN s.1 x, x) (outC t.1 y, y)

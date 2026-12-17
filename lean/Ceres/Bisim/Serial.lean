@@ -55,6 +55,7 @@ def SameOut (o : NetOut) (p : CeresOut) : Prop :=
 
 /-- The inputs the claim does not cover: the edges not alike, or in the phases
 of a write. -/
+-- @difference-unshown
 def Differs (n : NetSerial) (c : CeresPort) (i : NetIn) (j : CeresIn) : Prop :=
   ¬ serial.relation.in_scope n c i.1 i.2 j.2 = ok true
 

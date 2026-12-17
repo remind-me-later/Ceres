@@ -205,6 +205,7 @@ def Ended (net : NetPipeline) (l : Mode3Loop) : Prop :=
 
 /-- The known differences: the guard turns the pair's input away (it reads
 ceres's state as well as the netlist's). -/
+-- @difference-unshown
 def DotK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
   guard l net i.1 i.2.1 i.2.2 = ok false
 
@@ -329,6 +330,7 @@ def Starting (net : NetPipeline) (l : Mode3Loop) : Prop := start_before l net = 
 
 /-- The first dot's known differences: the start's guard turns the pair's
 input away. -/
+-- @difference-unshown
 def StartK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
   startGuard l net i.2.1 i.2.2 = ok false
 

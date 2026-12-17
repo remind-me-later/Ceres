@@ -666,6 +666,7 @@ def ScanEndD (line : Line) (s : NetSide × I32) (t : CeresSide × I32) : Prop :=
   s.2 = t.2 ∧ s.2.val = 163 ∧ EndedD line s.1 t.1
 
 /-- The inputs the scan beside the DMA leaves out (the module's doc). -/
+-- @difference-unshown
 def ScanDotKD (line : Line) (s : NetSide × I32) (t : CeresSide × I32) (i _ : ScanInD) : Prop :=
   let c := t.1
   (∃ (k : Nat) (ys : LeadYs) (rs : LeadRuns), k ≤ 6 ∧ s.2.val = 2 * (k : Int) - 7 ∧

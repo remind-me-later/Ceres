@@ -13,8 +13,10 @@ scan and in mode 3: `KDot`'s guards held at every dot but mode 3's first, and
 So this states what is left in: with the LCD left on or off, no CPU write to
 OAM and no OAM DMA, no dot of HBlank, of VBlank or of the LCD off is a known
 difference (`rest_not_kddot`), nor is what ceres does there one for the CPU's
-accesses of VRAM (`rest_not_cerKV`). Mode 3's own dots are not here: whether
-its guards let a dot through is the program's doing.
+accesses of VRAM (`rest_not_cerKV`). Mode 3's own dots are in
+`Sketch/DmgScx.lean` (`mode3_not_kdot`). Each theorem here says which known
+differences it shows false (`@not-here`), and `verify/knowledge/knowledge.sh
+differences` lists those no theorem does yet.
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -43,6 +45,7 @@ theorem rest_states {k : Phase} (hk : AtRest k) {n : NetLcdLine} {c : CerFull}
   · exact Or.inl rfl
 
 /-- Where ceres is not in mode 3 the line's dot is no known difference. -/
+-- @not-here KDot
 theorem not_kdot {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
     (h : m3State c.ppu.pace.state = false) : ¬ KDot n c i j := by
   have hm : ¬ cerMode3.M3 c := fun hm => by
@@ -53,6 +56,7 @@ theorem not_kdot {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
 
 /-- At rest, the LCD's bit as it is, no CPU write to OAM and no DMA, the dot is
 no known difference. -/
+-- @not-here KDDot
 theorem rest_not_kddot {k : Phase} (hk : AtRest k) {n : NetLcdLine} {c : CerFull} {x : DIn}
     {y : CerDIn} (hr : RLcd k n c) (hon : x.2.2.1 = n.on) (hx : x.1 = none) (hy : y.1 = none)
     (hw : x.2.1 = none) : ¬ KDDot n c x y := by
@@ -80,6 +84,7 @@ theorem rest_not_kddot {k : Phase} (hk : AtRest k) {n : NetLcdLine} {c : CerFull
 
 /-- At rest, the LCD on, ceres does nothing that leaves the CPU's access of VRAM
 out. -/
+-- @not-here CerKV
 theorem rest_not_cerKV {k : Phase} (hk : AtRest k) (hoff : k ≠ .off) {n : NetLcdLine}
     {c : CerFull} (hr : RLcd k n c) : ¬ CerKV c := by
   rcases rest_states hk hr with h | ⟨hm, h1, h2⟩

@@ -1150,6 +1150,7 @@ theorem glead_last (kLead : KaniScanLeadInDma) (kStep : KaniScanStepDma) (kL : K
 /-- The inputs the scan with both ghosts leaves out: `ScanDotKD`'s (a first
 dot whose run is not the one the store started with is not among them: at
 the line's end the store takes any run, `storeAtD_m8_run`). -/
+-- @composes
 def KG (line : Line) (_ : Std.Array U8 40#usize) (s : NetG) (t : CerG)
     (_ : ScanInD × (Free × Free)) (j : ScanInD) : Prop :=
   ScanDotKD line s.1.1.1 t.1 j j
@@ -1569,6 +1570,7 @@ frozen copy the scan's relation holds reads as OAM's X is: the netlist's
 edges without the DMA at an index whose X differs, or ceres's read not
 hidden with OAM's X near the scan differing (an X the DMA wrote in the
 chunk, read after it stopped). -/
+-- @difference-unshown
 def KGX (line : Line) (s : NetG) (t : CerG)
     (_ : (ScanInD × (Free × Free)) × Std.Array U8 40#usize) (y : ScanInD × Std.Array U8 40#usize) :
     Prop :=

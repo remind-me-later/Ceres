@@ -337,6 +337,7 @@ theorem holds_of {b n : EdgeInputs} (h : n.cpu_wr_sync = true → b.addr ≠ 653
 /-- A dot of mode 3 whose inputs fit is a known difference only by the lead-in
 (`lead_in_matches`) or by what ceres's line leaves out (`CerK`). -/
 -- @assumes scan-outputs
+-- @not-here KDot
 theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
     (hr : RL .mode3 n c) (hf : DotFits n.pipe c i.2.1)
     (hl : window.lead_in_matches c.loop i.2.2 = ok true)
@@ -361,6 +362,7 @@ theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
 
 /-- The same of mode 3's first dot. -/
 -- @assumes scan-outputs
+-- @not-here KDot
 theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
     (hr : RL .start n c) (hf : DotFits n.pipe c i.2.1)
     (hl' : window.lead_in_matches c.loop j = ok true) (hk : ¬ CerK (toLine c) (dotIn j)) :

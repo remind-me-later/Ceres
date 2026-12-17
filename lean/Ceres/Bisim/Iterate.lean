@@ -26,6 +26,7 @@ def iterate {S I O : Type} (step : S → I → Result (O × S)) :
 
 /-- A run's known differences: one of its steps is one, the two sides
 stepped to it (a step that fails before is no known difference). -/
+-- @composes
 def iterateK {S T I J O P : Type} (step : S → I → Result (O × S))
     (cstep : T → J → Result (P × T)) (K : S → T → I → J → Prop) :
     S → T → List I → List J → Prop

@@ -4,7 +4,8 @@
 // checks that must find nothing, and the queries. Every table is generated;
 // the hand-written judgement lives in verify/knowledge/facts.toml (the facts),
 // verify/knowledge/races.toml (the races' verdicts), verify/knowledge/rules.toml (the rules) and
-// verify/knowledge/assumptions.toml (what the proofs assume). Each check and each query
+// verify/knowledge/assumptions.toml (what the proofs assume), and in the Lean proofs'
+// difference tags (what each known difference is). Each check and each query
 // is a relation, written to its own file; knowledge.sh check fails if a
 // check is not empty, and knowledge.sh NAME prints a query.
 //
@@ -91,6 +92,16 @@
 .decl harness_tag(function: symbol, claim: symbol, assumption: symbol, file: symbol,
                   line: number)
 
+// The Lean proofs' known differences (ceres-knowledge's src/differences.rs):
+// their `def`s (with the namespaces around each, and every dotted end of the
+// name), the tag before a declaration (difference, difference-unshown or
+// composes, and the declaration's keyword), and the names a theorem's
+// `@not-here` gives, with whether its statement names them.
+.decl lean_def(full: symbol, name: symbol, file: symbol, line: number)
+.decl def_suffix(full: symbol, suffix: symbol)
+.decl difference_tag(decl: symbol, kind: symbol, keyword: symbol, file: symbol, line: number)
+.decl not_here_tag(theorem: symbol, id: symbol, stated: symbol, file: symbol, line: number)
+
 // The chips looked at (knowledge.sh's MODELS): by default all that rtl/ has.
 .decl tree_model(model: symbol)
 
@@ -126,6 +137,10 @@
 .input assumption_rests(IO=file, filename="assumption_rests.tsv")
 .input harness(IO=file, filename="harness.tsv")
 .input harness_tag(IO=file, filename="harness_tag.tsv")
+.input lean_def(IO=file, filename="lean_def.tsv")
+.input def_suffix(IO=file, filename="def_suffix.tsv")
+.input difference_tag(IO=file, filename="difference_tag.tsv")
+.input not_here_tag(IO=file, filename="not_here_tag.tsv")
 .input tree_model(IO=file, filename="tree_model.tsv")
 
 // The models, as verify/knowledge/facts.toml names them, and how they stand to each
@@ -431,6 +446,59 @@ assumptions_without_evidence(a, "discharged, but not proved") :-
 assumptions_without_evidence(a, "nothing assumes, proves or rests on it") :-
     assumption_id(a), !used(a).
 
+// A known difference that holds everywhere makes its theorem say nothing,
+// and no proof notices (src/differences.rs). The `def`s named like one (a K
+// last or before a capital, a digit or `_`: KDot, AccK0, busMemK, not
+// KaniScan; or the blocks' `Differs`) with no tag, and the tags on what is not a `def`.
+.decl difference_def(full: symbol, kind: symbol)
+difference_def(d, k) :- difference_tag(d, k, "def", _, _).
+.decl tagged_def(full: symbol)
+tagged_def(d) :- difference_def(d, _).
+.decl differences_untagged(decl: symbol, problem: symbol)
+differences_untagged(d, cat("named like a known difference, at ", file, ":", to_string(line),
+                            ", and no tag says what it is")) :-
+    lean_def(d, name, file, line), (match(".*K([A-Z0-9_].*)?", name) ; name = "Differs"),
+    !tagged_def(d).
+differences_untagged(d, cat("tagged at ", file, ":", to_string(line), ", on a ", kw,
+                            ", not a def")) :-
+    difference_tag(d, _, kw, file, line), kw != "def".
+differences_untagged(d, "tagged twice") :-
+    difference_tag(d, _, "def", _, l1), difference_tag(d, _, "def", _, l2), l1 < l2.
+
+// What each `@not-here` name stands for: the tagged difference whose name
+// ends in it; it is shown false where that is the only one and the
+// theorem's statement names it.
+.decl not_here_names(theorem: symbol, id: symbol, full: symbol)
+not_here_names(t, id, d) :- not_here_tag(t, id, _, _, _), def_suffix(d, id), tagged_def(d).
+.decl shown_false(full: symbol, theorem: symbol)
+shown_false(d, t) :-
+    not_here_names(t, id, d), not_here_tag(t, id, "yes", _, _), 1 = count : { not_here_names(t, id, _) }.
+.decl shown(full: symbol)
+shown(d) :- shown_false(d, _).
+
+// The `@not-here` names that stand for no tagged difference or for more than
+// one, that the theorem's statement does not name, or that no theorem follows.
+.decl not_here_naming_nothing(place: symbol, id: symbol, problem: symbol)
+not_here_naming_nothing(cat(file, ":", to_string(line)), id, "names no tagged difference") :-
+    not_here_tag(t, id, _, file, line), t != "", !not_here_names(t, id, _).
+not_here_naming_nothing(cat(file, ":", to_string(line)), id, "names more than one: qualify it") :-
+    not_here_tag(t, id, _, file, line), 1 < count : { not_here_names(t, id, _) }.
+not_here_naming_nothing(cat(file, ":", to_string(line)), id,
+                        cat("the statement of ", t, " does not name it")) :-
+    not_here_tag(t, id, "no", file, line), t != "".
+not_here_naming_nothing(cat(file, ":", to_string(line)), id, "no theorem follows the tag") :-
+    not_here_tag("", id, _, file, line).
+
+// The differences that no theorem shows false anywhere, and those marked so
+// that one does.
+.decl differences_never_false(decl: symbol, problem: symbol)
+differences_never_false(d, cat("no @not-here theorem shows it false: mark it ",
+                               "@difference-unshown or prove one (", file, ":", to_string(line), ")")) :-
+    difference_tag(d, "difference", "def", file, line), !shown(d).
+differences_never_false(d, cat("marked @difference-unshown at ", file, ":", to_string(line),
+                               ", and ", t, " shows it false")) :-
+    difference_tag(d, "difference-unshown", "def", file, line), shown_false(d, t).
+
 // The proofs that rest on what they prove, through the others.
 .decl proofs_resting_on_themselves(harness: symbol, assumption: symbol)
 proofs_resting_on_themselves(h, a) :- discharges(h, a), rests(h, a).
@@ -466,6 +534,12 @@ check("assumptions-naming-nothing",
       "The tags of the proofs and the fields of verify/knowledge/assumptions.toml that name no assumption or fact.").
 check("assumptions-without-evidence",
       "The assumptions whose evidence does not hold, and those nothing uses.").
+check("differences-untagged",
+      "The Lean defs named like a known difference with no tag saying what each is, and the difference tags not on a def.").
+check("not-here-naming-nothing",
+      "The @not-here names that stand for no tagged known difference, or for several, or that the theorem's statement does not name.").
+check("differences-never-false",
+      "The known differences tagged @difference that no @not-here theorem shows false, and those marked @difference-unshown that one does.").
 check("harnesses-stating-nothing",
       "The tags that are not on a Kani harness, and the harnesses against the netlist with no tag.").
 check("proofs-resting-on-themselves",
@@ -495,6 +569,9 @@ check("width-facts-without-race",
 .output assumptions_naming_nothing(IO=file, filename="assumptions-naming-nothing.tsv", headers=true)
 .output assumptions_without_evidence(IO=file, filename="assumptions-without-evidence.tsv", headers=true)
 .output harnesses_stating_nothing(IO=file, filename="harnesses-stating-nothing.tsv", headers=true)
+.output differences_untagged(IO=file, filename="differences-untagged.tsv", headers=true)
+.output not_here_naming_nothing(IO=file, filename="not-here-naming-nothing.tsv", headers=true)
+.output differences_never_false(IO=file, filename="differences-never-false.tsv", headers=true)
 .output proofs_resting_on_themselves(IO=file, filename="proofs-resting-on-themselves.tsv", headers=true)
 
 .output applied_rules_off_their_models(IO=file, filename="applied-rules-off-their-models.tsv", headers=true)
@@ -572,6 +649,8 @@ query("followed-rules",
       "The rules that hold on a chip looked at only as it follows another (the CGB the DMG), and what they explain.").
 query("needs",
       "What settling the open questions takes, by how many open facts it serves.").
+query("differences",
+      "The Lean proofs' known differences: what each is, and the theorems that show it false somewhere (none for the unshown).").
 query("open-assumptions",
       "The open assumptions, and the proofs that rest on each.").
 query("pulses",
@@ -628,6 +707,14 @@ followed_rules(m, r, status, from, facts) :-
 needs(-n, need, n, which) :-
     member("need-facts", need, _), n = count : { member("need-facts", need, _) },
     list("need-facts", need, which).
+
+.decl differences(rank: number, kind: symbol, difference: symbol, at: symbol, shown_false_by: symbol)
+member("shown-by", d, t) :- shown_false(d, t).
+differences(n, k, d, cat(file, ":", to_string(line)), by) :-
+    difference_def(d, k), difference_tag(d, k, "def", file, line), k != "composes",
+    (k = "difference-unshown", n = 0 ; k = "difference", n = 1),
+    list("shown-by", d, by).
+list("shown-by", d, "") :- difference_def(d, _), !has_members("shown-by", d).
 
 .decl open_assumptions(assumption: symbol, harness: symbol, title: symbol)
 open_assumptions(a, h, title) :- rests(h, a), assumption(a, title, "open", _).
@@ -692,6 +779,7 @@ width_facts(f, "", "", tags) :-
 .output departures(IO=file, filename="departures.tsv", headers=true)
 .output followed_rules(IO=file, filename="followed-rules.tsv", headers=true)
 .output needs(IO=file, filename="needs.tsv", headers=true)
+.output differences(IO=file, filename="differences.tsv", headers=true)
 .output open_assumptions(IO=file, filename="open-assumptions.tsv", headers=true)
 .output pulses(IO=file, filename="pulses.tsv", headers=true)
 .output race_links(IO=file, filename="race-links.tsv", headers=true)

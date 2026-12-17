@@ -66,6 +66,7 @@ def busAhead {Ls Ms Ps Bs Js As Lk Acc MO DI Seen BO JO AO X : Type}
     (fun s i => joy s (i.1.1, i.2)) (fun s i => apu s i.1)
 
 /-- Its known differences, the blocks' (`busK`). -/
+-- @composes
 def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc SeenN SeenC
       BON BOC JON JOC X : Type}
     (locksN : Ln → Lk) (locksC : Lc → Lk)

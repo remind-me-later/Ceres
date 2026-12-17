@@ -17,8 +17,9 @@
 #
 # The sources: hdl/rtl/ and hdl/board/ (hdl/oracle/rtl.awk and
 # controls.awk), facts.toml, races.toml, rules.toml and assumptions.toml
-# here, with the `@fact`, `@rule`, `@assumes` and `@discharges` tags
-# (read by ceres-knowledge, src/), and the reports of find-runts.sh in
+# here, with the `@fact`, `@rule`, `@assumes` and `@discharges` tags and
+# the Lean proofs' difference and `@not-here` tags (read by
+# ceres-knowledge, src/), and the reports of find-runts.sh in
 # hdl/build/runts/reports. MODELS are the chips to look at, as facts.toml
 # names them: by default all that hdl/rtl/ has (dmg cgb cgb-c cgb-e), which
 # the checks need; MODELS="cgb cgb-c cgb-e" ./knowledge.sh borrowed-rules lists

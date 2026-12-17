@@ -141,6 +141,12 @@ the DMA in the scan (`KDma`).
 Each `K` is a place the theorem says nothing. Some are real differences
 (facts), others are cases not proved yet.
 
+A `K` that held everywhere would make the theorem empty unnoticed, so each
+says in a tag whether a theorem shows it false somewhere
+(`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh
+check`). On 2026-12-17: 3 are shown (`KDot`, `KDDot`, `CerKV`), 29 not yet
+(`@difference-unshown`), 27 only join others.
+
 - **The line** (`KDot`, `KLcd`):
   - mode 3's guards;
   - the lead-in not matching the mixer's SCX;

@@ -105,6 +105,7 @@ theorem if_alike {Lk MON MOC JON JOC AON AOC : Type} {RMO : MON → MOC → Prop
 
 /-- The CPU's known differences in an M-cycle: on the zeros' M-cycle, which
 made its access, or on the real one. -/
+-- @composes
 def KCpuIn {Lk MON MOC JON JOC AON AOC X : Type} (readN : CpuOut → BusOutN Lk MON JON AON → U8)
     (readC : CpuOut → BusOutC Lk MOC JOC AOC → U8) (dn : Net) (dc : CerCpu) (x : X)
     (o : BusOutN Lk MON JON AON) (p : BusOutC Lk MOC JOC AOC) : Prop :=
@@ -652,6 +653,7 @@ does not do either; `KReg` takes it as nothing. -/
 ceres's PPU holds: with the LCD on and left on, LCDC's bits 1, 2 or 5, WY or
 WX; with it off or turned off, LCDC or WX leaving WX where the LCD off's
 state does not take it (`offOk`). -/
+-- @difference-unshown
 def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
@@ -711,6 +713,7 @@ def busMemC {Lk Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
 
 /-- Its known difference: a CPU access of the board beside the DMA's read of
 it (`bus_side.KDma`). -/
+-- @composes
 def busMemK {Lk Bd : Type} (s : bus_side.NetBus × Bd) (t : bus_side.CeresBus × Bd)
     (x : (CpuOut × Lk) × DmaNOut) (y : (CpuOut × Lk) × DmaCOut) : Prop :=
   bus_side.KDma s t (sideOf x.1.1, boardSrc x.2.2.1) (sideOf y.1.1, boardSrc y.2.written)

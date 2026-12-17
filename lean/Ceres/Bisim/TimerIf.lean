@@ -100,6 +100,7 @@ def ceresTimer (c : CeresTimer) (j : CeresIn) :
 def TimerOut (o : Option Std.U8 × Bool) (p : Option Std.U8 × Option Std.U8 × Bool) : Prop :=
   o.1 = p.1 ∧ timing.relation.same_interrupt o.2 p.2.1 = ok true ∧ p.2.2 = false
 
+-- @difference-unshown
 def TimerK (n : NetTimer) (_ : CeresTimer) (i : NetIn) (_ : CeresIn) : Prop :=
   timing.relation.known_difference n i.timer = ok true
 
