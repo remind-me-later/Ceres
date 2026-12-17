@@ -18,7 +18,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # coreutils and the rest, procps, util-linux), the builds (Cargo, Make,
 # build.rs, the Gambatte oracle), hdl/, verify/, lean/, and the commands
 # README.md and CONTRIBUTING.md give.
-STORE="awk basename cat cmp column cp cut diff dirname find grep head ln ls
+STORE="awk basename cat cmp column cp cut date diff dirname find grep head ln ls
 mkdir mktemp mv nice pgrep rm sed sh sha256sum sort tail taskset tee
 timeout touch tr uniq wc xargs
 cargo rustup cc g++ make pkg-config curl unzip git rgbasm rgbfix rgblink

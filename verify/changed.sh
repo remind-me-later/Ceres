@@ -1,0 +1,154 @@
+#!/bin/sh
+# The checks a change needs, picked from the files it touches, run, and
+# reported: what passed, what failed (with the end of its log), and what is
+# left to do by hand because it is long or takes the machine (Kani, the
+# reach probe, the A/V hash). Only issues the change adds count: a Markdown
+# file's lint is compared with the file at BASE, so old issues do not fail
+# it.
+#
+#   verify/changed.sh [BASE]   the change from BASE (where it forks from
+#                              HEAD) to the working tree: HEAD by default,
+#                              the uncommitted work, untracked files
+#                              included; main, the branch's too. Exits 1
+#                              if a check fails.
+#
+# What each kind of file asks (CONTRIBUTING.md, "Code Style" and "Testing"):
+#   *.rs, Cargo.*      cargo fmt, clippy (-D warnings) on each package
+#                      touched (ceres-core's with --features verify too),
+#                      and its tests (ceres-core's: the test runner's)
+#   ceres-core, ceres-netlist
+#                      lean/translate.sh check (two minutes); Kani's and the
+#                      probe's records, reported if stale
+#   *.toml             tombi lint and tombi format --check
+#   *.md               rumdl check: the issues BASE's file has not
+#   *.sh, flake.*      shellcheck -x, verify/pure-shell.sh
+#   always             verify/knowledge/knowledge.sh check (builds Lean)
+# Logs are in target/changed/.
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT=$ROOT/target/changed
+cd "$ROOT"
+BASE=$(git merge-base "${1:-HEAD}" HEAD)
+rm -rf "$OUT"
+mkdir -p "$OUT"
+
+# The files touched: changed since BASE (the working tree's), and new.
+{
+	git diff --name-only "$BASE" --
+	git ls-files --others --exclude-standard
+} | sort -u >"$OUT/files"
+present() { while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done; }
+touched() { grep -E "$1" "$OUT/files" | present || true; }
+
+if [ ! -s "$OUT/files" ]; then
+	echo "no change since ${1:-HEAD}"
+	exit 0
+fi
+echo "$(wc -l <"$OUT/files") files changed since ${1:-HEAD}"
+
+failed=0
+# run NAME COMMAND...: runs it, logs it in $OUT/NAME.log, says how it went.
+# A check reads nothing: its stdin is /dev/null (a socket there once took
+# nix develop's shell to the host's PATH: verify/pure-shell.sh says how).
+run() {
+	check=$1
+	shift
+	start=$(date +%s)
+	if "$@" </dev/null >"$OUT/$check.log" 2>&1; then
+		echo "ok    $check ($(($(date +%s) - start)) s)"
+	else
+		echo "FAIL  $check ($(($(date +%s) - start)) s): $OUT/$check.log"
+		tail -n 15 "$OUT/$check.log" | sed 's/^/      /'
+		failed=1
+	fi
+}
+todo() { echo "$1" >>"$OUT/todo"; }
+
+# The package a file is in: the nearest Cargo.toml with a [package].
+package_of() {
+	d=$(dirname "$1")
+	while [ "$d" != . ] && [ "$d" != / ]; do
+		if [ -f "$d/Cargo.toml" ] && grep -q '^\[package\]' "$d/Cargo.toml"; then
+			sed -n 's/^name *= *"\(.*\)"/\1/p' "$d/Cargo.toml" | head -n 1
+			return
+		fi
+		d=$(dirname "$d")
+	done
+}
+
+rust=$(touched '\.rs$|(^|/)Cargo\.(toml|lock)$')
+if [ -n "$rust" ]; then
+	run rustfmt cargo fmt --all -- --check
+	packages=$(echo "$rust" | while IFS= read -r f; do package_of "$f"; done | sort -u)
+	for p in $packages; do
+		run "clippy-$p" cargo clippy -q -p "$p" --all-targets -- -D warnings
+		case $p in
+		ceres-core)
+			run clippy-ceres-core-verify cargo clippy -q -p ceres-core --features verify -- -D warnings
+			run tests-ceres-test-runner cargo test -q -p ceres-test-runner
+			;;
+		*) run "tests-$p" cargo test -q -p "$p" ;;
+		esac
+	done
+fi
+
+proved=$(touched '^ceres-(core|netlist)/.*\.rs$')
+if [ -n "$proved" ]; then
+	run translation lean/translate.sh check
+	stale=$(verify/kani/kani.sh status | awk '$1 != "verified"' | wc -l)
+	[ "$stale" -eq 0 ] ||
+		todo "Kani: $stale harnesses not verified on these sources (kani.sh status; kani.sh run)"
+	verify/probe/probe.sh status >/dev/null ||
+		todo "the reach probe's record is stale: verify/probe/probe.sh run (six minutes)"
+	todo "if the change should not change what ceres does: ceres-test-runner/avhash.sh ${1:-HEAD}"
+fi
+
+toml=$(touched '\.toml$')
+if [ -n "$toml" ]; then
+	# shellcheck disable=SC2086 # one word per path: the repo's have no space
+	run tombi-lint tombi lint $toml
+	# shellcheck disable=SC2086
+	run tombi-format tombi format --check $toml
+fi
+
+# Markdown: each issue rumdl finds that BASE's file has not (as rule and
+# message, the line aside; BASE's copy is linted under target/, hence
+# --no-exclude, with the repository's settings).
+# shellcheck disable=SC2329 # run calls it
+markdown_new() {
+	# An issue, PATH:LINE:COLUMN: MESSAGE, as its message (paths have no space).
+	issue='s|^[^ ]*:[0-9][0-9]*:[0-9][0-9]*: ||p'
+	status=0
+	for f in $1; do
+		rumdl check "$f" 2>/dev/null | sed -n "$issue" >"$OUT/md.now" || true
+		: >"$OUT/md.base"
+		if git cat-file -e "$BASE:$f" 2>/dev/null; then
+			mkdir -p "$OUT/base/$(dirname "$f")"
+			git show "$BASE:$f" >"$OUT/base/$f"
+			rumdl check --no-exclude "$OUT/base/$f" 2>/dev/null | sed -n "$issue" >"$OUT/md.base" || true
+		fi
+		new=$(awk 'FILENAME == ARGV[1] { had[$0]++; next } had[$0]-- <= 0' "$OUT/md.base" "$OUT/md.now")
+		if [ -n "$new" ]; then
+			echo "$f:"
+			echo "$new" | sed 's/^/  /'
+			status=1
+		fi
+	done
+	return "$status"
+}
+markdown=$(touched '\.md$')
+[ -z "$markdown" ] || run markdown markdown_new "$markdown"
+
+scripts=$(touched '\.sh$')
+# shellcheck disable=SC2086
+[ -z "$scripts" ] || run shellcheck shellcheck -x $scripts
+[ -z "$scripts$(touched '^flake\.(nix|lock)$')" ] || run pure-shell verify/pure-shell.sh
+
+run knowledge verify/knowledge/knowledge.sh check
+
+if [ -s "$OUT/todo" ]; then
+	echo "left to do:"
+	sed 's/^/  /' "$OUT/todo"
+fi
+exit $failed

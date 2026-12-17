@@ -103,6 +103,14 @@ script downloads the test ROM collection from
 
 ### Running Tests
 
+#### The checks a change needs
+
+`verify/changed.sh [BASE]` picks the checks below from the files a change
+touches (since `BASE`, `HEAD` by default: the uncommitted work), runs them,
+and says what is left by hand because it is long (Kani, the reach probe,
+the A/V hash). A Markdown file counts only the issues it did not have at
+`BASE`. Its header lists what each kind of file asks.
+
 #### Run All Tests
 
 ```bash
