@@ -209,6 +209,11 @@ const WORLDS: &[World] = &[
         )],
     },
     World {
+        check: "lean-axioms-off",
+        good: &[("lean_decl", &["n.t", "Sketch.A", "theorem"])],
+        bad: &[("lean_axiom", &["n.t", "sorryAx"])],
+    },
+    World {
         check: "doc-figures-off",
         good: &[
             ("measure", &["reach", "fresh"]),

@@ -408,7 +408,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   stands for the scan's dots too.
 - `Ceres/Axioms.lean`: the build fails if a theorem comes to rest on more
   than Lean's own axioms (`sorry`, or the compiler's through
-  `native_decide`).
+  `native_decide`). Since 2026-12-17 `verify/knowledge/knowledge.sh check`
+  checks every declaration of `Ceres` and `Sketch` (`lean-axioms-off`), so
+  a new theorem needs no pin here or in `Sketch/Axioms.lean`.
 
 ## The chip in outline
 
@@ -796,7 +798,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the line takes it. Its known difference is a CPU access of the board
   beside the DMA's read (`busMemK`). `doc/memory-block.md` tells how.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
-  axioms, with no `sorry`.
+  axioms, with no `sorry` (the pins from before 2026-12-17; the knowledge
+  check now covers every declaration).
 
 `lake build Sketch` builds it.
 
@@ -864,8 +867,10 @@ names, and downloads its built files when that release has them.
   translation prints whole structures otherwise (107 KB for one of
   `settle`'s, 7.3 KB this way). `DEPTH` and `ERRORS` raise the limits.
 - `scripts/Uses.lean`, run by `verify/knowledge/knowledge.sh`, writes the
-  declarations of `Ceres` and `Sketch` and those the top theorem uses, for
-  the knowledge base ([its README](../verify/knowledge/README.md)).
+  declarations of `Ceres` and `Sketch`, those the top theorem uses, the
+  constants each theorem's statement names, and any axiom a declaration
+  rests on beyond Lean's three (five seconds), for the knowledge base
+  ([its README](../verify/knowledge/README.md)).
 
 ### The language server for Claude Code
 

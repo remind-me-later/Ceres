@@ -112,6 +112,9 @@
 .decl lean_decl(name: symbol, module: symbol, kind: symbol)
 .decl lean_uses(root: symbol, decl: symbol)
 .decl lean_states(theorem: symbol, decl: symbol)
+// The axioms a declaration rests on beyond Lean's three (propext,
+// Classical.choice, Quot.sound): `sorryAx` for a `sorry`, an `axiom` of ours.
+.decl lean_axiom(decl: symbol, axiom: symbol)
 
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
@@ -167,6 +170,7 @@
 .input lean_decl(IO=file, filename="lean_decl.tsv")
 .input lean_uses(IO=file, filename="lean_uses.tsv")
 .input lean_states(IO=file, filename="lean_states.tsv")
+.input lean_axiom(IO=file, filename="lean_axiom.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
 .input measure(IO=file, filename="measure.tsv")
 .input measure_figure(IO=file, filename="measure_figure.tsv")
@@ -574,6 +578,13 @@ lean_tagged(d, file, line) :- kani_tag(d, _, file, line).
 .decl lean_names_unknown(decl: symbol, place: symbol)
 lean_names_unknown(d, cat(file, ":", to_string(line))) :- lean_tagged(d, file, line), !lean_name(d).
 
+// The declarations of lean/Ceres and lean/Sketch that rest on an axiom
+// beyond Lean's three: every one, with no pin to add per theorem
+// (Sketch/Axioms.lean keeps the pins from before 2026-12-17).
+.decl lean_axioms_off(decl: symbol, axiom: symbol, top_uses: symbol)
+lean_axioms_off(d, a, "yes") :- lean_axiom(d, a), top_used(d).
+lean_axioms_off(d, a, "no") :- lean_axiom(d, a), !top_used(d).
+
 // The docs' figures that are not their record's now: another value, a stale
 // record (rerun it: verify/probe/probe.sh run), or no such figure.
 .decl measure_known(name: symbol)
@@ -635,6 +646,8 @@ check("kani-claims-unverified",
       "The Kani claims the top theorem uses with no @kani tag, with a harness kani.sh does not list, or with one not verified on these sources.").
 check("lean-names-unknown",
       "The names the reader of the Lean sources tagged that Lean has no declaration of.").
+check("lean-axioms-off",
+      "The Lean declarations that rest on an axiom beyond propext, Classical.choice and Quot.sound (a sorry is sorryAx).").
 check("doc-figures-off",
       "The figures the docs take from a measurement's record that differ from it, come from a stale record, or name nothing.").
 check("harnesses-stating-nothing",
@@ -668,6 +681,7 @@ check("width-facts-without-race",
 .output harnesses_stating_nothing(IO=file, filename="harnesses-stating-nothing.tsv", headers=true)
 .output kani_claims_unverified(IO=file, filename="kani-claims-unverified.tsv", headers=true)
 .output lean_names_unknown(IO=file, filename="lean-names-unknown.tsv", headers=true)
+.output lean_axioms_off(IO=file, filename="lean-axioms-off.tsv", headers=true)
 .output doc_figures_off(IO=file, filename="doc-figures-off.tsv", headers=true)
 .output differences_untagged(IO=file, filename="differences-untagged.tsv", headers=true)
 .output not_here_naming_nothing(IO=file, filename="not-here-naming-nothing.tsv", headers=true)

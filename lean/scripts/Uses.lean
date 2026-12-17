@@ -10,7 +10,9 @@ its translation, `Gen`) and `lean/Sketch` that Lean knows (`lean_decl.tsv`:
 the name, the module, the kind), the proofs' declarations each theorem's
 statement names (`lean_states.tsv`: the theorem, the name), and those each
 root uses, through types, values and proofs, transitively (`lean_uses.tsv`:
-the root, the name).
+the root, the name), and the axioms each declaration rests on beyond Lean's
+three (`propext`, `Classical.choice`, `Quot.sound`), `sorryAx` among them
+(`lean_axiom.tsv`: the name, the axiom).
 Names are as the source writes them: a private name without Lean's prefix,
 the compiler's auxiliaries (`match_1`, `proof_1`, ...) left out but followed.
 -/
@@ -33,6 +35,30 @@ def kindOf : ConstantInfo → String
   | .recInfo _ => "recursor"
   | .quotInfo _ => "quot"
 
+/-- Lean's own axioms: a proof may rest on these. -/
+def standard : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+
+/-- The axioms a constant rests on, with every constant's kept: one cache for
+all, where `collectAxioms` starts afresh for each. -/
+partial def axiomsOf (env : Environment) (c : Name) : StateM (NameMap NameSet) NameSet := do
+  if let some axs := (← get).find? c then return axs
+  modify (·.insert c {})
+  let mut axs : NameSet := {}
+  let consts : Array Name := match env.find? c with
+    | some (.axiomInfo _) => #[]
+    | some (.defnInfo v) => v.type.getUsedConstants ++ v.value.getUsedConstants
+    | some (.thmInfo v) => v.type.getUsedConstants ++ v.value.getUsedConstants
+    | some (.opaqueInfo v) => v.type.getUsedConstants ++ v.value.getUsedConstants
+    | some (.ctorInfo v) => v.type.getUsedConstants
+    | some (.recInfo v) => v.type.getUsedConstants
+    | some (.inductInfo v) => v.type.getUsedConstants ++ v.ctors.toArray
+    | _ => #[]
+  if let some (.axiomInfo _) := env.find? c then axs := axs.insert c
+  for d in consts do
+    for a in (← axiomsOf env d) do axs := axs.insert a
+  modify (·.insert c axs)
+  return axs
+
 def main (args : List String) : IO Unit := do
   let out :: roots := args | throw <| IO.userError "usage: Uses.lean OUT ROOT..."
   initSearchPath (← findSysroot)
@@ -50,6 +76,16 @@ def main (args : List String) : IO Unit := do
           if isOurs m && !m.isInternalDetail then
             states := states ++ s!"{userName n}\t{userName m}\n"
   IO.FS.writeFile (System.FilePath.mk out / "lean_decl.tsv") decls
+  let mut axioms := ""
+  let mut cache : NameMap NameSet := {}
+  for (n, _) in env.constants.map₁.toList do
+    if isOurs n && !n.isInternalDetail then
+      let (axs, cache') := (axiomsOf env n).run cache
+      cache := cache'
+      for a in axs do
+        unless standard.contains a do
+          axioms := axioms ++ s!"{userName n}\t{a}\n"
+  IO.FS.writeFile (System.FilePath.mk out / "lean_axiom.tsv") axioms
   IO.FS.writeFile (System.FilePath.mk out / "lean_states.tsv") states
   let mut uses := ""
   for r in roots do
