@@ -140,7 +140,8 @@ makes the theorem empty and no proof notices: `KDot` did from 2026-11-26 to
 others: true only where one of them is). A theorem that shows some false
 names them after `@not-here`, as short as is unique, and its statement
 must name each (as Lean says: `lean/scripts/Uses.lean` writes the
-constants each theorem's statement names). `knowledge.sh check` refuses a `def` named like one (a K
+constants each theorem's statement names). `knowledge.sh check` refuses
+a `def` named like one (a K
 last or before a capital, digit or `_`, or a block's `Differs`) with no
 tag, a `@difference` no theorem shows false, a `@difference-unshown` one
 does, and a `@not-here` name that stands for none, for several, or that
