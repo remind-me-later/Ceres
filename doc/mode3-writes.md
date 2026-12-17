@@ -134,6 +134,38 @@ gives the HALT bug, and from that D on the core halts for an M-cycle and
 wakes (a poke of IF between edges, not a source's rise). The evidence for
 `sm83-requests-at-e` (open) raises the lines at E only.
 
+**Two differences the ends found.** Two things in the run hid them. A
+sprite at X 167 ends mode 3 twice on each side, and the run paired a line's
+ends in order. Ceres ends it for the interrupt as the pixel counter meets the
+sprite, then for STAT (`mode3.rs`), once per such sprite. The netlist's
+mode 0 pulses within an edge, then rises (`sprite-at-167-mode-0-pulse`). The
+run now takes a line's ends together. It compares the first, the pulse or the
+early end, apart from the last, where mode 0 stays. The last ends agree on
+every ROM run. The early ones are all the netlist's a dot late: 188 lines on
+the 14 gambatte DMG ROMs with sprites at X 167, and 25,044 on ROMs made for
+it. Those put a sprite at X 167 on each line, set SCX 0 to 7, and HALT for
+the mode 0 interrupt each line, for 30 frames. At SCX 1 and 5 the dot
+crosses an M-cycle, and ceres wakes an M-cycle before the netlist, on
+line 1. With the sprites at
+X 166 all eight agree. Gambatte's ROMs have SCX 0, where both sides' request
+falls in the same M-cycle. No proof covers the early end: the line timing's
+input leaves the pulse out (`timing/bisim.rs`), and the probe does not count
+a sprite at X 167.
+
+The other is the OAM DMA that HALT pauses, in
+`mooneye-test-suite/madness/mgb_oam_dma_halt_sprites`. The probe counts it
+free. Halted while the DMA copies entry 0's tile byte (1A), the scan
+compares OAM's latches on every line, as the fact
+`oam-scan-during-halted-dma` has it on both sides. Line 143 shows its
+`9F A7` entry, a sprite at X 167, and that sprite's fetch reloads the
+latches. Ceres's take FF, the byte the DMA copied last (`oam_read_fetch`,
+with no next byte while the DMA is paused). The netlist's take 1A, the byte
+the paused DMA holds for its write. From the next frame the netlist's scan
+finds ten sprites (Y 1A) on lines 10 to 17, ceres's none: mode 3 ends 63
+dots apart there. The CPU, halted for good, sees nothing. The proofs leave a
+halted DMA out (`dma-one-run-per-m-cycle`), and the probe has no case for
+it.
+
 **Step 2, so far** (`background/cosim.rs`, `objects_enable_written_in_mode3`,
 ignored: a measurement): the enable written each way at each dot of mode 3,
 against objects at 31 X (one, two alike, two adjacent) and each SCX: 256,218

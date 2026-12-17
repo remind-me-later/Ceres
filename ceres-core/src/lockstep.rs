@@ -21,7 +21,11 @@
 //! edges, half dots too), a half dot after (`mapping-mode3-end`); the pairs
 //! must keep the gap the first has, which line 1 fixes again each time the
 //! LCD comes on (ceres's clock stops with it). The lines whose end is apart
-//! are counted and the first placed, and the run goes on.
+//! are counted and the first placed, and the run goes on. A sprite at X 167
+//! ends mode 3 early on both sides, before its fetch holds it again (ceres
+//! ends it for the interrupt, the netlist's mode 0 pulses,
+//! `sprite-at-167-mode-0-pulse`): a line's first end is compared there, and
+//! counted apart, as its last.
 //!
 //! ```sh
 //! LOCKSTEP_ROMS=list.txt LOCKSTEP_OUT=out.tsv [LOCKSTEP_FRAMES=300] \
@@ -244,13 +248,62 @@ mod tests {
         }
     }
 
-    /// The ends of mode 3 on each side, paired as they come.
+    /// A line's ends of mode 3 on one side: the first, which a sprite at
+    /// X 167 brings early (ceres ends mode 3 for the interrupt, and the
+    /// netlist's mode 0 pulses: `sprite-at-167-mode-0-pulse`), and the last,
+    /// where mode 0 stays (ceres's `HBlankStart`); the same on other lines.
+    #[derive(Clone, Copy)]
+    struct LineEnds {
+        line: u8,
+        h: i32,
+        first: u64,
+        last: u64,
+        /// On the netlist: the first line since its LCD came on.
+        after_on: bool,
+    }
+
+    impl LineEnds {
+        const fn early(&self) -> bool {
+            self.first != self.last
+        }
+    }
+
+    /// Adds an end at `at` on `line` to the line's ends in `open`, or, on
+    /// another line (or half a line on), closes those into `done` and
+    /// opens the line's.
+    fn add_end(
+        open: &mut Option<LineEnds>,
+        done: &mut VecDeque<LineEnds>,
+        line: u8,
+        h: i32,
+        at: u64,
+        after_on: bool,
+    ) {
+        match *open {
+            Some(ref mut ends) if ends.line == line && at - ends.first < 456 => ends.last = at,
+            _ => {
+                let ends = LineEnds {
+                    line,
+                    h,
+                    first: at,
+                    last: at,
+                    after_on,
+                };
+                if let Some(closed) = open.replace(ends) {
+                    done.push_back(closed);
+                }
+            }
+        }
+    }
+
+    /// The ends of mode 3 on each side, a line's at a time, paired as they
+    /// come.
     #[derive(Default)]
     struct Ends {
-        ceres: VecDeque<(u64, u8, i32)>,
-        /// The netlist's ends, each with whether it is the first since its
-        /// LCD came on.
-        net: VecDeque<(u64, bool)>,
+        ceres: VecDeque<LineEnds>,
+        ceres_open: Option<LineEnds>,
+        net: VecDeque<LineEnds>,
+        net_open: Option<LineEnds>,
         mode0: bool,
         lcd_on: bool,
         turned_on: bool,
@@ -258,6 +311,10 @@ mod tests {
         paired: u64,
         apart: u64,
         first: Option<String>,
+        /// Lines with an early end on either side.
+        early: u64,
+        early_apart: u64,
+        early_first: Option<String>,
     }
 
     impl Ends {
@@ -266,7 +323,14 @@ mod tests {
         fn take_ceres(&mut self, gb: &mut Gb<Silent>) {
             for e in gb.ppu.take_trace() {
                 if matches!(e.kind, PpuEventKind::Mode3End) {
-                    self.ceres.push_back((e.unit, e.timing_line, e.timing_h));
+                    add_end(
+                        &mut self.ceres_open,
+                        &mut self.ceres,
+                        e.timing_line,
+                        e.timing_h,
+                        e.unit,
+                        false,
+                    );
                 }
             }
             self.pair();
@@ -274,13 +338,17 @@ mod tests {
 
         /// The netlist's edge just run: mode 0 rising, with the LCD on and
         /// on a visible line (it rises too as the LCD goes off, and is high
-        /// as it comes on).
+        /// as it comes on), or pulsing within the edge (the flag also marks
+        /// mode 0's fall, which it held before).
         fn net_edge(&mut self, run: &Run) {
             let mode0 = run.chip.render.mode0();
+            let pulse = run.chip.render.mode0_pulse && !self.mode0;
             let lcd_on = run.chip.control.lcdc & 0x80 != 0;
             self.turned_on |= lcd_on && !self.lcd_on;
-            if mode0 && !self.mode0 && lcd_on && run.chip.lcd.ly < 144 {
-                self.net.push_back((run.edge, self.turned_on));
+            let ly = run.chip.lcd.ly;
+            if (pulse || mode0 && !self.mode0) && lcd_on && ly < 144 {
+                let after_on = self.turned_on;
+                add_end(&mut self.net_open, &mut self.net, ly, 0, run.edge, after_on);
                 self.turned_on = false;
             }
             self.mode0 = mode0;
@@ -288,43 +356,74 @@ mod tests {
         }
 
         fn pair(&mut self) {
-            while let (Some(&(unit, line, h)), Some(&(edge, after_on))) =
-                (self.ceres.front(), self.net.front())
-            {
+            while let (Some(&c), Some(&n)) = (self.ceres.front(), self.net.front()) {
                 self.ceres.pop_front();
                 self.net.pop_front();
                 // Ceres's clock stops with its LCD and the netlist's does
                 // not: the line after line 0 fixes the gap again, and line 0
                 // after the LCD comes on is left out (`mapping-mode3-end`
                 // measures ceres two half dots ahead there).
-                if after_on {
+                if n.after_on {
                     self.gap = None;
                     continue;
                 }
                 self.paired += 1;
-                let gap = i128::from(edge) - i128::from(unit);
-                let first = *self.gap.get_or_insert(gap);
-                if gap != first {
+                let gap = i128::from(n.last) - i128::from(c.last);
+                let fixed = *self.gap.get_or_insert(gap);
+                if gap != fixed {
                     self.apart += 1;
                     self.first.get_or_insert_with(|| {
                         format!(
-                            "line {line} h {h}: the netlist's {} half dots late",
-                            gap - first
+                            "line {} h {}: the netlist's {} half dots late",
+                            c.line,
+                            c.h,
+                            gap - fixed
                         )
                     });
+                }
+                if c.early() || n.early() {
+                    self.early += 1;
+                    let early_gap = i128::from(n.first) - i128::from(c.first);
+                    if !(c.early() && n.early()) || early_gap != fixed {
+                        self.early_apart += 1;
+                        self.early_first.get_or_insert_with(|| {
+                            let late = if c.early() && n.early() {
+                                format!("the netlist's {} half dots late", early_gap - fixed)
+                            } else if c.early() {
+                                String::from("ceres's alone")
+                            } else {
+                                String::from("the netlist's alone")
+                            };
+                            format!("line {} h {}: {late}", c.line, c.h)
+                        });
+                    }
                 }
             }
         }
 
-        /// The column: lines paired, apart, and the first apart.
+        /// The column: lines paired, apart, and the first apart; then the
+        /// lines with an early end, if any.
         fn show(&self) -> String {
-            format!(
-                "{} ends, {} apart{}",
-                self.paired,
-                self.apart,
-                self.first
+            let at = |first: &Option<String>| {
+                first
                     .as_ref()
                     .map_or_else(String::new, |f| format!(", first at {f}"))
+            };
+            let early = if self.early == 0 {
+                String::new()
+            } else {
+                format!(
+                    "; {} early, {} apart{}",
+                    self.early,
+                    self.early_apart,
+                    at(&self.early_first)
+                )
+            };
+            format!(
+                "{} ends, {} apart{}{early}",
+                self.paired,
+                self.apart,
+                at(&self.first)
             )
         }
     }
