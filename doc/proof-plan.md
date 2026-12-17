@@ -14,7 +14,7 @@ and says how each part would be done. Each part says what is done.
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
-| 2.5 registers, timing | not started; the next large step, after a design note shared with part 7 |
+| 2.5 registers, timing | designed (`mode3-writes.md`, 2026-12-17, for approval): the objects' enable first (44 of its 64 ROMs), after a lockstep run of both machines |
 | 3 VRAM, the memory block | done |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
@@ -425,6 +425,9 @@ Separately, the glue takes WX above 165 only with the window off
 as a window that never starts widens the predicate and needs the glue's
 claims run again. Measure how often it happens first.
 
+The design is `mode3-writes.md` (2026-12-17): `KReg` and mode 3's guard
+fall together, and the objects' enable alone frees 44 of the 64 ROMs.
+
 **Design it with part 7's fetches, then build it first.** Both change mode
 3's relation, and the harnesses over it: `ppu::display::background`'s 87
 (3.1 hours of solver time) and the glue's 66 (4.5 hours, `results.tsv`). One
@@ -750,7 +753,7 @@ entry. What is left, in order:
 | 0 | the exclusions that held everywhere (1b) | no | small | done: before it the theorem said nothing past the first mode 3 |
 | 1 | `mapping-vram-access` recorded (3) | no | small | done |
 | 2 | `hLocks`, `regs`, `freeN` (6b) | no | small to medium | done: a theorem of the DMG's own registers |
-| 3 | the design note for mode 3's relation (2.5 with 7) | no | small | |
+| 3 | the design note for mode 3's relation (2.5 with 7) | no | small | written: `mode3-writes.md` |
 | 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
 | 5 | STOP (6) | yes | medium, after its design | 27 ROMs |
 | 6 | the rest of the CPU's driver: the blocks' half of `next-access-from-reads`, a halted CPU that stays (6) | perhaps | medium | |

@@ -1,0 +1,173 @@
+# Mode 3's register writes, a design
+
+Part 2.5 of `proof-plan.md`, designed with part 7 (the pixels), which change
+the same relation. Written 2026-12-17, for approval: nothing here is built.
+The figures are the reach probe's record (`verify/probe/reach.tsv`) on that
+day.
+
+## What it frees
+
+Two known differences stand for these writes, and they fall together:
+
+- `KReg` (`Sketch/DmgCpu.lean`): a write of LCDC's bits 1, 2 or 5, WY or WX
+  with the LCD on reaches no block on either side (both drop it), and WX
+  parked past 165 with the LCD off.
+- `DotK` (`Ceres/Bisim/Mode3.lean`), mode 3's guard: a dot whose inputs
+  `relation::quiet` turns away, among them an edge where the netlist's LCDC
+  object or window bit is not ceres's, or a strobe on WX with the window on
+  (`holds_wx`).
+
+70 ROMs meet `KReg` and 55 the guard, all 55 among the 70: a write in mode 3
+meets both. 64 ROMs meet no other known difference, so taking the writes
+frees 64 (to 1,006 of 1,085), and taking either alone frees 9 or none. By the
+register a ROM writes, taken one at a time:
+
+| Register | ROMs freed |
+|---|---|
+| LCDC bit 1, the objects' enable | 44 |
+| LCDC bit 2, their size | 2 |
+| WY | 1 |
+| WX | 8 |
+| LCDC bit 5, the window's enable | 6 |
+| WX parked past 165 | 3 |
+
+So the objects' enable comes first. Of its 44 ROMs, 30 change the bit in mode
+3 only, 11 in mode 3 and outside it, 3 outside it only; 39 are gambatte's
+`sprites`.
+
+## Where each side takes a write
+
+The CPU's write of FF40 at an M-cycle whose access is at `h` (D, `h = 0 mod
+8`; its phases A to H at `h - 3` to `h + 4`):
+
+- **Ceres** lands it 2 half dots before the access, at B (`h - 2`), in
+  `Ppu::write_lcdc` (`mapping-lcdc-write`), which also aborts an object fetch
+  under way when the objects' bit goes from set to clear
+  (`abort_object_fetch_on_obj_disable`). Mode 3's loop reads the bit in three
+  steps (`display/mode3.rs`): whether the next object starts a fetch
+  (`NextObject`), whether an object at X 0 holds the pixels
+  (`OutputPixel`), and the window's start at WX 0 (`WindowCheck`). Outside
+  mode 3 nothing of the line's timing reads it; the pixel mixer does.
+- **The netlist** latches it as E starts (`h + 1`), three half dots after
+  ceres (`mapping-render-registers`). Its pipeline reads the latch from its
+  inputs (`EdgeInputs::lcdc`). Its scan reads bit 2, not bit 1.
+- **The line** drops it on both sides with the LCD on (`netRegW`,
+  `cerRegW`, `Sketch/DmgRegsOff.lean`): that is `KReg`.
+- **Mode 3's relation** asks of each edge that the netlist's bit be the
+  loop's (`quiet`), so a dot that carries the change is the guard's.
+
+SCX is the one register mode 3's relation takes across a write, and it is the
+pattern: ceres's mixer takes it a dot before the netlist's latch
+(`mapping-scx-write`), the dot's input carries the mixer's SCX (as `mixer_scx`
+in `step_agrees`), `writes` ties the data bus to it while SCX's address is
+strobed, and `reachable` keeps the compares the netlist still has to make
+with the value ceres compared with.
+
+## The question first: do the two agree?
+
+Ceres takes the bit three half dots before the netlist, and decides on an
+object two dots before the netlist does: it stops as its position plus 8
+reaches the object's X, the netlist's pixel counter (6 ahead) two dots later
+(`relation/mod.rs`). A write that lands between the two decisions could have
+the two sides decide apart. Ceres passes every gambatte ROM on the DMG,
+`sprites` included, and the netlist is the chip; but those ROMs judge what
+the screen shows, and the top theorem speaks of what the CPU sees (the
+`m3stat` ROMs read STAT, so mode 3's length is in it). Nothing has compared
+the two machines with these writes: the mode 3 cosim walks lines with SCX
+alone, and the probe reads ceres alone.
+
+So the first step measures, before any relation is written:
+
+1. **A lockstep run of the two machines** (a Rust test, no Kani, no change to
+   ceres): from the start `power_on.rs` relates, both run the boot ROM and
+   then a test ROM; at each instruction's fetch the opcode and the CPU's
+   registers must be the same; the first difference is reported with both
+   PPUs' state. It runs on the 64 ROMs above, which meet no other known
+   difference, so a difference there is one of these writes, or a hole the
+   proofs have not seen. Kept, it also checks the whole machine on every ROM
+   the probe counts free.
+2. **The cosim with a write in the line** (`background/cosim.rs`): LCDC's
+   bit 1 changed at each half dot of mode 3, against an object at each X, on
+   each side at its own landing. Where the outcome is the same it shows the
+   clauses the relation needs; where not, the dot that parts them.
+
+If the two agree, the relation is built as below. If they part, the
+difference is between ceres and the netlist: which one the hardware follows
+is a fact to find (`facts.toml`), and what to do (change ceres, or name a
+known difference) is the user's decision.
+
+## The relation for the objects' enable
+
+Following SCX:
+
+- **The dot's input** carries the loop's object enable for the dot, as it
+  carries the mixer's SCX: the loop has the dot before's, and the write
+  lands in the dot ceres takes it.
+- **`quiet`** loses its clause on LCDC's bit 1. A new clause, written as
+  `writes` is, ties the netlist's latched bit and any strobe of FF40 to the
+  loop's value: either the same, or the write pending for the netlist's
+  latch at its E.
+- **The ghost** keeps the enable each side decided an object with, where
+  ceres decided and the netlist has not yet (two dots), as it keeps the
+  objects' history today (`objects_agree`).
+- **The abort**: `related_but_pipeline` asks `!object_fetch_aborted`. A
+  write that clears the bit in an object's fetch aborts ceres's; the
+  relation needs the netlist's sprite fetch at that point, which the cosim
+  of step 2 shows.
+- **Outside mode 3** the bit is carried, read by nothing: a Lean lemma as
+  the palettes' (`rm_with`, `Sketch/DmgRegs.lean`), with no claim.
+- **Lean**: `netRegW` and `cerRegW` take bit 1 with the LCD on, `KReg`'s mask
+  drops it (38 to 36), the guard's clause goes, and the mode 3 bundles
+  (`KaniMode3Dot`, `KaniMode3Start`) are restated.
+
+The window's three (bit 5, WY, WX) and the objects' size come after, each
+with an addendum here, from what the objects' enable teaches: the window
+has state of its own (WY's match, `sary` against ceres's `WyMatched`, where
+`window-armed-in-mode3` is open), and the size is read by the scan as well.
+WX parked past 165 is the glue's `LAST_WX`: taking WX 167 to 255 as a window
+that never starts widens its predicate and reruns its claims.
+
+## With the pixels (part 7)
+
+The pixels need the fetches' addresses, which `NetPipeline` does not have:
+LCDC's bits 3 and 4, SCY, the window's line, and the mixing's palettes and
+priority. Part 2.5 should not build them. It should give mode 3's dot one
+input for every register the loop reads as the dot runs (SCX, LCDC, WY, WX
+now; SCY, the palettes, LCDC's bits 0, 3, 4 and 6 with part 7), each with
+its landing on both sides, so that part 7 adds fields to it and not a new
+pattern.
+
+## Left from the guard's work
+
+`69541c8d` left these in `Sketch/DmgScx.lean`:
+
+- that ceres's loop holds the register's SCX as an M-cycle starts in mode 3
+  (`loopStep_mixer` across the M-cycle's dots): the per-dot input above makes
+  it a lemma about every register, so it is done with step 4 below;
+- that the top theorem's `Agree` carries `Ready` from power-on: the lockstep
+  run's start is `power_on.rs`'s, where `Ready` can be checked as the other
+  relations are;
+- `strobe_misses_start`, measured 0 by the probe: kept as it is.
+
+## The cost
+
+- **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 87
+  harnesses (3.1 hours of solver time) and the glue's 66 (4.5 hours), with new
+  dot harnesses for the write (`results.tsv`).
+- **Lean**: `Ceres/Bisim/Mode3.lean` and `Mode3Fed.lean`, a lemma file as
+  `DmgScx.lean`, `DmgRegsOff.lean`'s writes, `KReg`.
+- **Ceres**: none expected; the loop already reads the enable through its
+  hooks.
+- **Assumptions**: a measured mapping of the bit's landing on each side, as
+  `mapping-scx-write` is (from step 1's and step 2's runs). No open one is
+  foreseen; one would be the user's to approve.
+
+## Steps
+
+1. The lockstep run (above), on the 64 ROMs, then on all of them.
+2. The cosim with LCDC's bit 1 written in the line.
+3. The relation's new clauses and dot harnesses, in Rust; their planted
+   faults; the reruns.
+4. Lean: the per-dot input, the line's write, `KReg` and the guard.
+5. The probe run again: the figures should gain the 44.
+6. The window's three, the size and WX parked, each designed here first.
