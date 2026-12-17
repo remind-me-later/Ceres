@@ -79,10 +79,12 @@ alone, and the probe reads ceres alone.
 So the first step measures, before any relation is written:
 
 1. **A lockstep run of the two machines** (a Rust test, no Kani, no change to
-   ceres): from the start `power_on.rs` relates, both run the boot ROM and
-   then a test ROM; at each instruction's fetch the opcode and the CPU's
-   registers must be the same; the first difference is reported with both
-   PPUs' state. It runs on the 64 ROMs above, which meet no other known
+   ceres; `ceres-core/src/lockstep.rs`): from the start `power_on.rs`
+   relates, both run the boot ROM and then a test ROM; every access the CPU
+   makes must be the same on both, its address, byte and direction, and its
+   time, keeping the gap the first access has; the first difference is
+   reported with the accesses before it. It runs on the 64 ROMs above, which
+   meet no other known
    difference, so a difference there is one of these writes, or a hole the
    proofs have not seen. Kept, it also checks the whole machine on every ROM
    the probe counts free.
@@ -95,6 +97,18 @@ If the two agree, the relation is built as below. If they part, the
 difference is between ceres and the netlist: which one the hardware follows
 is a fact to find (`facts.toml`), and what to do (change ceres, or name a
 known difference) is the user's decision.
+
+**Step 1's result** (2026-12-17): the 64 agree, and so does one ROM the
+probe counts free (`mooneye … timer/div_write`): every access and its time,
+through the boot ROM and the 300 frames after it, 5,266,800 M-cycles each.
+So the writes these ROMs make (44 of them the objects' enable) change nothing
+the CPU sees on either machine where they land apart, or they land alike: the
+relation is built as below, and step 2 shows which. The run catches a ceres
+that never fetches an object (it parts at the STAT read of
+`10spritesPrLine_10xposA7_m3stat_1`) and a NOP one M-cycle long (every ROM
+parts at its first NOP, 4 T-cycles late). It is blind to what only the screen
+shows: forcing the objects' enable on in ceres parts nothing in two `sprites`
+ROMs that judge the screen, so the pixels stay part 7's.
 
 ## The relation for the objects' enable
 
@@ -151,6 +165,10 @@ pattern.
 
 ## The cost
 
+- **The lockstep run** (step 1): the netlist runs the boot ROM too, about
+  330 s a ROM on one thread at 300 frames; 16 jobs on this machine do about
+  4 times one thread's work. The 64 took 86 minutes, all the free ROMs would
+  take about 21 hours (`ceres-core/src/lockstep.rs`, "What it costs").
 - **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 87
   harnesses (3.1 hours of solver time) and the glue's 66 (4.5 hours), with new
   dot harnesses for the write (`results.tsv`).
@@ -164,7 +182,8 @@ pattern.
 
 ## Steps
 
-1. The lockstep run (above), on the 64 ROMs, then on all of them.
+1. The lockstep run (above), on the 64 ROMs (done: they agree), then on all
+   of them (some 21 hours, in parts).
 2. The cosim with LCDC's bit 1 written in the line.
 3. The relation's new clauses and dot harnesses, in Rust; their planted
    faults; the reruns.

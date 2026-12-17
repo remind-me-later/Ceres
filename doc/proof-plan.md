@@ -14,7 +14,7 @@ and says how each part would be done. Each part says what is done.
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
 | 2.4 netlist's latches | done (`render_regs.rs`) |
-| 2.5 registers, timing | designed (`mode3-writes.md`, 2026-12-17, for approval): the objects' enable first (44 of its 64 ROMs), after a lockstep run of both machines |
+| 2.5 registers, timing | designed (`mode3-writes.md`, 2026-12-17, approved): the objects' enable first (44 of its 64 ROMs); the lockstep run of both machines done, the 64 agree |
 | 3 VRAM, the memory block | done |
 | 4 timing once | assessed, not started: little gain |
 | 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |

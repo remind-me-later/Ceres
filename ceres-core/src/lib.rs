@@ -645,3 +645,8 @@ impl<A: AudioCallback> GbBuilder<A> {
         Ok(self)
     }
 }
+
+// Last in the file, so that the lines of what Aeneas translates stay put
+// (lean/Ceres/Gen cites them).
+#[cfg(all(test, feature = "verify", feature = "debug"))]
+mod lockstep;
