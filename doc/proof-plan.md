@@ -9,7 +9,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | measured again 2026-12-16 (not committed): 942 of 1,085 ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
+| 1b reach test | `verify/probe` (kept since 2026-12-17, `knowledge.sh check` refuses a figure its record no longer gives): 942<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
 | 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
 | 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
@@ -74,8 +74,12 @@ replaces.
 `Agree` says nothing past the first known difference of a run, so a rare
 case early in every program costs more than a common one late in a few.
 
-A temporary probe in ceres's CPU bus records the first frame each case is
-met. It ran over the 1,085 `.gb` ROMs of `external/test-roms`, 300 frames
+A probe in ceres's CPU bus records the first frame each case is met. It was
+temporary until 2026-12-17; it is now `verify/probe` (`probe.sh run`, six
+minutes), a patch applied in a worktree so that ceres-core and Kani's
+verdicts are untouched, and its record, `reach.tsv`, is keyed to the sources
+as Kani's verdicts are. It ran over the 1,085 `.gb` ROMs of
+`external/test-roms`, 300 frames
 each, as a DMG-CPU B from the state after the boot ROM, and again from
 power-on (2026-12-15, not committed; the first run was 2026-12-11, before
 part 2 and the illegal opcodes). `KReg` is its Lean definition; the other
@@ -115,7 +119,8 @@ follows mode 3 dot by dot: the guard's conditions (`FedStartK`, `FedK`),
 `lead_in_matches`, `CerK`, and `CerKV`'s cases. Its earlier columns came out
 the same in all 1,085 ROMs.
 
-*The guard.* 55 ROMs meet it, all of them ROMs that `KReg` takes out already,
+*The guard.* 55<!-- @figure reach.case.guard --> ROMs meet it, all of them
+ROMs that `KReg` takes out already,
 so it costs no ROM of its own. A ROM can be in several rows:
 
 | Condition | ROMs | Events |
@@ -132,7 +137,8 @@ so it costs no ROM of its own. A ROM can be in several rows:
 So 2.5 frees most by taking the object bit in mode 3 first.
 
 *`CerKV`'s own cases.* A VRAM access at mode 3's last dot (7 ROMs) or in line
-0's mode 3 start (6) were not counted before: 942 ROMs, not 951.
+0's mode 3 start (6) were not counted before:
+942<!-- @figure reach.free --> ROMs, not 951.
 
 *Exclusions that held everywhere (fixed 2026-12-16).* The run's cases did not
 fit the Lean definitions, and reading them showed three known differences that
@@ -157,9 +163,11 @@ no DMA is no known difference (`rest_not_kddot`), nor is ceres's state one for
 a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
 
 So the counts of the runs before held only of what was meant. With the fix,
-942 ROMs by the probe. Not shown in Lean: that the blocks' other known
-differences (timer, LCD timing, bus side, CPU) are false where nothing happens
-(read, not proved).
+942<!-- @figure reach.free --> ROMs by the probe. Not shown in Lean: that the
+blocks' other known differences (timer, LCD timing, bus side, CPU) are false
+where nothing happens (read, not proved); `knowledge.sh differences` lists
+every known difference no theorem shows false yet (27 that the top theorem
+uses, 2026-12-17).
 
 *Mode 3's guards (2026-12-17).* Whether they let an ordinary dot through was
 not shown either, and showing it found a fourth hole: ceres's line took the

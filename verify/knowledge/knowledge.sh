@@ -61,6 +61,24 @@ build() {
 	# shellcheck disable=SC2086 # one root a word
 	(cd "$ROOT/lean" && lake build -q Ceres Sketch >/dev/null &&
 		lake env lean --run scripts/Uses.lean "$TABLES" $LEAN_ROOTS)
+	# The measurements, each record's state (fresh or stale: of other
+	# sources) and figures (verify/probe), and the figures the docs take
+	# from them: NUMBER<!-- @figure MEASURE.KEY --> in a tracked .md, as
+	# file, line, measure, key, value.
+	state=fresh
+	"$ROOT/verify/probe/probe.sh" status >/dev/null || state=stale
+	printf 'reach\t%s\n' "$state" >"$TABLES/measure.tsv"
+	"$ROOT/verify/probe/probe.sh" figures |
+		awk -v OFS='\t' '{ print "reach", $1, $2 }' >"$TABLES/measure_figure.tsv"
+	(cd "$ROOT" && git ls-files -z '*.md' |
+		xargs -0 grep -no '[0-9][0-9,]*<!-- @figure [a-z0-9_.]* -->' || true) |
+		awk -v OFS='\t' '{
+			split($0, at, ":"); text = substr($0, length(at[1]) + length(at[2]) + 3)
+			value = substr(text, 1, index(text, "<") - 1); gsub(",", "", value)
+			name = text; sub(/.*@figure /, "", name); sub(/ -->$/, "", name)
+			dot = index(name, ".")
+			print at[1], at[2], substr(name, 1, dot - 1), substr(name, dot + 1), value
+		}' >"$TABLES/doc_figure.tsv"
 	# Each Kani harness's state on these sources: the state, its path, its
 	# name.
 	"$ROOT/verify/kani/kani.sh" status |

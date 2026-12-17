@@ -118,6 +118,17 @@ tag the reader of the Lean sources put on a name Lean does not have.
 ./knowledge.sh differences        # the known differences, and which it uses
 ```
 
+## The docs' figures
+
+A figure a doc takes from a measurement's record is tagged where it stands,
+`942<!-- @figure reach.free -->` (the tag does not render), and
+`knowledge.sh check` refuses one that differs from the record, names a
+figure it has not, or comes from a stale record: a record is of the
+sources Kani hashes and of how it was made, and a change to either stales
+it. The records are the reach probe's (`verify/probe`, `probe.sh figures`
+lists its figures), so a change to ceres wants `probe.sh run` (six
+minutes) before the check passes again.
+
 ## The known differences
 
 A Lean proof's known difference (a `K`) is where its theorem says nothing.
@@ -132,8 +143,7 @@ must name each. `knowledge.sh check` refuses a `def` named like one (a K
 last or before a capital, digit or `_`, or a block's `Differs`) with no
 tag, a `@difference` no theorem shows false, a `@difference-unshown` one
 does, and a `@not-here` name that stands for none, for several, or that
-the statement leaves out (src/differences.rs).
-
+the statement leaves out (src/lean.rs).
 
 The check sees that a theorem exists, not where it holds: `not_kdot` shows
 `KDot` false outside mode 3, where it is trivially so, and only

@@ -92,7 +92,7 @@
 .decl harness_tag(function: symbol, claim: symbol, assumption: symbol, file: symbol,
                   line: number)
 
-// The Lean proofs' known differences (ceres-knowledge's src/differences.rs):
+// The Lean proofs' known differences (ceres-knowledge's src/lean.rs):
 // their `def`s (with the namespaces around each, and every dotted end of the
 // name), the tag before a declaration (difference, difference-unshown or
 // composes, and the declaration's keyword), and the names a theorem's
@@ -114,6 +114,13 @@
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
 .decl kani_status(state: symbol, path: symbol, name: symbol)
+
+// The measurements (verify/probe): each record's state, fresh or stale (of
+// other sources or another patch), and its figures; and the figures the docs
+// take from them (NUMBER<!-- @figure MEASURE.KEY -->), commas dropped.
+.decl measure(name: symbol, state: symbol)
+.decl measure_figure(name: symbol, key: symbol, value: symbol)
+.decl doc_figure(file: symbol, line: number, measure: symbol, key: symbol, value: symbol)
 
 // The chips looked at (knowledge.sh's MODELS): by default all that rtl/ has.
 .decl tree_model(model: symbol)
@@ -158,6 +165,9 @@
 .input lean_decl(IO=file, filename="lean_decl.tsv")
 .input lean_uses(IO=file, filename="lean_uses.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
+.input measure(IO=file, filename="measure.tsv")
+.input measure_figure(IO=file, filename="measure_figure.tsv")
+.input doc_figure(IO=file, filename="doc_figure.tsv")
 .input tree_model(IO=file, filename="tree_model.tsv")
 
 // The models, as verify/knowledge/facts.toml names them, and how they stand to each
@@ -464,7 +474,7 @@ assumptions_without_evidence(a, "nothing assumes, proves or rests on it") :-
     assumption_id(a), !used(a).
 
 // A known difference that holds everywhere makes its theorem say nothing,
-// and no proof notices (src/differences.rs). The `def`s named like one (a K
+// and no proof notices (src/lean.rs). The `def`s named like one (a K
 // last or before a capital, a digit or `_`: KDot, AccK0, busMemK, not
 // KaniScan; or the blocks' `Differs`) with no tag, and the tags on what is not a `def`.
 .decl difference_def(full: symbol, kind: symbol)
@@ -561,6 +571,22 @@ lean_tagged(d, file, line) :- kani_tag(d, _, file, line).
 .decl lean_names_unknown(decl: symbol, place: symbol)
 lean_names_unknown(d, cat(file, ":", to_string(line))) :- lean_tagged(d, file, line), !lean_name(d).
 
+// The docs' figures that are not their record's now: another value, a stale
+// record (rerun it: verify/probe/probe.sh run), or no such figure.
+.decl measure_known(name: symbol)
+measure_known(m) :- measure(m, _).
+.decl figure_known(name: symbol, key: symbol)
+figure_known(m, k) :- measure_figure(m, k, _).
+.decl doc_figures_off(place: symbol, figure: symbol, problem: symbol)
+doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "names no measurement") :-
+    doc_figure(f, l, m, k, _), !measure_known(m).
+doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "the record has no such figure") :-
+    doc_figure(f, l, m, k, _), measure_known(m), !figure_known(m, k).
+doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), cat("says ", v, ", the record ", w)) :-
+    doc_figure(f, l, m, k, v), measure_figure(m, k, w), v != w.
+doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "its record is stale: run it again") :-
+    doc_figure(f, l, m, k, _), measure(m, "stale").
+
 // The proofs that rest on what they prove, through the others.
 .decl proofs_resting_on_themselves(harness: symbol, assumption: symbol)
 proofs_resting_on_themselves(h, a) :- discharges(h, a), rests(h, a).
@@ -606,6 +632,8 @@ check("kani-claims-unverified",
       "The Kani claims the top theorem uses with no @kani tag, with a harness kani.sh does not list, or with one not verified on these sources.").
 check("lean-names-unknown",
       "The names the reader of the Lean sources tagged that Lean has no declaration of.").
+check("doc-figures-off",
+      "The figures the docs take from a measurement's record that differ from it, come from a stale record, or name nothing.").
 check("harnesses-stating-nothing",
       "The tags that are not on a Kani harness, and the harnesses against the netlist with no tag.").
 check("proofs-resting-on-themselves",
@@ -637,6 +665,7 @@ check("width-facts-without-race",
 .output harnesses_stating_nothing(IO=file, filename="harnesses-stating-nothing.tsv", headers=true)
 .output kani_claims_unverified(IO=file, filename="kani-claims-unverified.tsv", headers=true)
 .output lean_names_unknown(IO=file, filename="lean-names-unknown.tsv", headers=true)
+.output doc_figures_off(IO=file, filename="doc-figures-off.tsv", headers=true)
 .output differences_untagged(IO=file, filename="differences-untagged.tsv", headers=true)
 .output not_here_naming_nothing(IO=file, filename="not-here-naming-nothing.tsv", headers=true)
 .output differences_never_false(IO=file, filename="differences-never-false.tsv", headers=true)

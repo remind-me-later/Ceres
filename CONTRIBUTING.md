@@ -178,6 +178,8 @@ lean/translate.sh                 # retranslate
 verify/knowledge/knowledge.sh check   # the assumptions and facts hold together (builds Lean,
                                       # reads kani.sh status: a stale harness fails it)
 cargo test --package ceres-knowledge  # each check finds a planted row (needs souffle)
+verify/probe/probe.sh run             # after a change to ceres: the docs' reach figures
+                                      # (six minutes; knowledge.sh check wants it fresh)
 ```
 
 Edits to comments and docs leave the verdicts verified

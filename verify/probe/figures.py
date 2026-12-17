@@ -1,0 +1,44 @@
+"""The reach probe's figures, from its record (verify/probe/probe.sh figures).
+
+Prints NAME<tab>VALUE: the ROMs run (roms), those that meet no case the top
+theorem leaves out (free), and for each case the ROMs that meet it
+(case.NAME). The cases group the record's columns as the Lean proofs'
+known differences do: a PPU register write no block takes (kreg), mode 3's
+guards and ceres's CerK (guard), the VRAM access at mode 3's edge and in
+line 0 (vram_edge, vram_line0), and the rest one column each.
+"""
+
+import csv
+import sys
+
+GUARD = ["obj_m3", "win_m3", "wx_m3_winon", "g_wx_same", "g_wy_match", "g_lead_in",
+         "g_restarts", "g_strobe_start"]
+ONE_EACH = ["lcd_off_mode3", "oam_in_scan", "oam_line0", "unusable_free_read",
+            "dma_line0_scan", "dma_in_scan", "dma_vram_mode3", "vram_beside_dma",
+            "board_beside_dma", "oam_write_in_dma", "stop"]
+COUNTED = ["vram_edge", "vram_line0"]
+
+
+def cases(row):
+    """The cases a ROM's row meets."""
+    met = {c for c in ONE_EACH if row[c] != "-"}
+    if row["kreg"] != "-":
+        met.add("kreg")
+    if any(int(row[c + "#"]) for c in GUARD):
+        met.add("guard")
+    met.update(c for c in COUNTED if int(row[c + "#"]))
+    return met
+
+
+def main(path):
+    with open(path, encoding="utf-8") as f:
+        rows = list(csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"))
+    met = [cases(r) for r in rows]
+    print(f"roms\t{len(rows)}")
+    print(f"free\t{sum(not m for m in met)}")
+    for case in ["kreg", "guard", *ONE_EACH, *COUNTED]:
+        print(f"case.{case}\t{sum(case in m for m in met)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

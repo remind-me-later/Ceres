@@ -209,6 +209,15 @@ const WORLDS: &[World] = &[
         )],
     },
     World {
+        check: "doc-figures-off",
+        good: &[
+            ("measure", &["reach", "fresh"]),
+            ("measure_figure", &["reach", "free", "942"]),
+            ("doc_figure", &["doc/a.md", "3", "reach", "free", "942"]),
+        ],
+        bad: &[("doc_figure", &["doc/a.md", "9", "reach", "free", "951"])],
+    },
+    World {
         check: "differences-untagged",
         good: &[
             ("lean_def", &["n.KFoo", "KFoo", "a.lean", "1"]),

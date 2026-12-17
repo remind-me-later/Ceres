@@ -1,0 +1,553 @@
+diff --git a/ceres-core/src/cpu_bus/mod.rs b/ceres-core/src/cpu_bus/mod.rs
+index 0b3992fc..e806cb86 100644
+--- a/ceres-core/src/cpu_bus/mod.rs
++++ b/ceres-core/src/cpu_bus/mod.rs
+@@ -44,6 +44,7 @@ impl<A: AudioCallback> Bus for Gb<A> {
+     fn read(&mut self, addr: u16) -> u8 {
+         self.flush_deferred_time();
+         self.address_bus = addr;
++        self.reach(addr, None);
+         let val = self.cpu_read_mem(addr);
+         #[cfg(feature = "debug")]
+         {
+@@ -252,6 +253,7 @@ impl<A: AudioCallback> Bus for Gb<A> {
+             self.clock.div_cycles = -4;
+         }
+         self.ppu.enter_stop_mode();
++        crate::reach::hit(crate::reach::STOP);
+         self.clock.stopped = true;
+         self.ppu.set_cpu_idle(true);
+         self.hdma.note_stop(matches!(self.ppu.mode(), Mode::HBlank));
+diff --git a/ceres-core/src/cpu_bus/write.rs b/ceres-core/src/cpu_bus/write.rs
+index a5387d0f..6cc65eff 100644
+--- a/ceres-core/src/cpu_bus/write.rs
++++ b/ceres-core/src/cpu_bus/write.rs
+@@ -32,6 +32,7 @@ impl<A: AudioCallback> Gb<A> {
+             }
+             self.log_io(addr, val, crate::MemoryAccess::Write, self.time_deferred);
+         }
++        self.reach(addr, Some(val));
+         let conflict = conflict::get_conflict(self.model, self.key1.is_enabled(), addr);
+ 
+         let pending = self.time_deferred;
+diff --git a/ceres-core/src/lib.rs b/ceres-core/src/lib.rs
+index 94badade..f2914d4b 100644
+--- a/ceres-core/src/lib.rs
++++ b/ceres-core/src/lib.rs
+@@ -16,6 +16,8 @@ mod memory;
+ #[cfg(all(test, feature = "verify"))]
+ mod power_on;
+ mod ppu;
++pub mod reach;
++pub mod reach_m3;
+ mod serial;
+ mod sm83;
+ #[cfg(any(kani, feature = "verify"))]
+diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
+index 917a375c..5056affd 100644
+--- a/ceres-core/src/ppu/display/mod.rs
++++ b/ceres-core/src/ppu/display/mod.rs
+@@ -178,6 +178,14 @@ impl Pace {
+         self.window.wy_units = 0;
+     }
+ 
++    pub(crate) const fn probe_pace(&self) -> (State, i32, u8, bool, bool) {
++        (self.state, self.wait, self.bg.position, self.window.wy_triggered, self.window.wx_triggered)
++    }
++
++    pub(crate) const fn probe_index(&self) -> u8 {
++        self.objs.index
++    }
++
+     pub(super) const fn state(&self) -> State {
+         self.state
+     }
+diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
+index 16795ea4..dfd2798b 100644
+--- a/ceres-core/src/ppu/mod.rs
++++ b/ceres-core/src/ppu/mod.rs
+@@ -477,7 +477,9 @@ impl Ppu {
+         self.cgb_mode = cgb_mode;
+         self.double_speed = double_speed;
+         self.count_chunk_cycle();
++        let before = self.probe_snap();
+         if self.lcdc & LCDC_ON_B == 0 {
++            crate::reach_m3::dot(before, before);
+             return;
+         }
+         for _ in 0..if double_speed { 1 } else { 2 } {
+@@ -489,6 +491,7 @@ impl Ppu {
+             #[cfg(feature = "debug")]
+             self.trace_unit(ints);
+         }
++        crate::reach_m3::dot(before, self.probe_snap());
+     }
+ 
+     /// Runs the display `cycles` T-cycles ahead of the CPU, which will not
+@@ -594,3 +597,65 @@ impl Ppu {
+         self.core.d.lcd_off_related(lcd, control)
+     }
+ }
++
++impl Ppu {
++    /// The probe: 1 in line 0's scan after the LCD's switch, 2 in its mode 3
++    /// and after, 0 elsewhere.
++    pub(crate) const fn probe_first(&self) -> u8 {
++        use display::State;
++        match self.pace.state() {
++            State::FirstLine | State::FirstLineOamLock => 1,
++            State::FirstLineMode3 | State::FirstLinePalettesLock | State::FirstLineVramLock => 2,
++            _ => 0,
++        }
++    }
++
++    /// The probe: 1 in a visible line's scan before VRAM's read lock (sprite
++    /// 37), 2 in its tail or its start of mode 3, 0 elsewhere.
++    pub(crate) const fn probe_scan(&self) -> u8 {
++        use display::State;
++        match self.pace.state() {
++            State::LineOamWriteLock
++            | State::LineLy
++            | State::OamScanStart
++            | State::OamScanNext
++            | State::OamScanObject => {
++                if self.core.d.cpu().vram_read_blocked || self.pace.probe_index() >= 37 {
++                    2
++                } else {
++                    1
++                }
++            }
++            State::Mode3PalettesLock | State::Mode3Start => 2,
++            _ => 0,
++        }
++    }
++}
++
++impl Ppu {
++    /// The probe: the pace between two dots.
++    fn probe_snap(&self) -> crate::reach_m3::Snap {
++        use display::State as S;
++        let on = self.lcdc & LCDC_ON_B != 0;
++        let (st, wait, pos, wy_trig, wx_trig) = self.pace.probe_pace();
++        crate::reach_m3::Snap {
++            m3: match st {
++                _ if !on => 0,
++                S::Mode3Start | S::FirstLineVramLock if wait == 1 => 1,
++                S::Mode3 | S::Mode3WindowDelay | S::Mode3ObjectWait | S::Mode3ObjectFetch
++                | S::Mode3ObjectAttributes | S::Mode3ObjectLow | S::Mode3ObjectHigh
++                | S::Mode3Pixel => 2,
++                _ => 0,
++            },
++            edge: on && matches!(st, S::HBlankStart),
++            scan: on && matches!(st, S::LineOamWriteLock | S::LineLy | S::OamScanStart | S::OamScanNext
++                | S::OamScanObject | S::Mode3PalettesLock | S::Mode3Start | S::FirstLine
++                | S::FirstLineOamLock | S::FirstLineMode3 | S::FirstLinePalettesLock),
++            line0: on && matches!(st, S::FirstLineMode3 | S::FirstLinePalettesLock | S::FirstLineVramLock),
++            pos, wy_trig, wx_trig,
++            win: self.lcdc & LCDC_WIN_EN_B != 0,
++            wx: self.wx,
++            scx: self.mixer_scx,
++        }
++    }
++}
+diff --git a/ceres-core/src/reach.rs b/ceres-core/src/reach.rs
+new file mode 100644
+index 00000000..b7fefb88
+--- /dev/null
++++ b/ceres-core/src/reach.rs
+@@ -0,0 +1,121 @@
++//! The reach probe (verify/probe): the first frame each case the top
++//! theorem leaves out is met.
++
++use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
++
++pub const NAMES: [&str; 17] = [
++    "kreg", "kreg_mode3", "lcd_off_mode3", "oam_in_scan", "oam_line0", "unusable_free_read",
++    "dma_line0_scan", "dma_in_scan", "dma_vram_mode3", "vram_scan_early", "vram_beside_dma",
++    "board_beside_dma", "oam_write_in_dma", "stop", "apu_write", "booted", "vram_scan_late",
++];
++pub(crate) const STOP: usize = 13;
++pub const BOOTED: usize = 15;
++
++pub static FRAME: AtomicU32 = AtomicU32::new(0);
++pub static FIRST: [AtomicU32; 17] = [const { AtomicU32::new(u32::MAX) }; 17];
++
++pub fn reset() {
++    FRAME.store(0, Relaxed);
++    crate::reach_m3::reset();
++    for f in &FIRST {
++        f.store(u32::MAX, Relaxed);
++    }
++}
++
++pub(crate) fn hit(i: usize) {
++    FIRST[i].fetch_min(FRAME.load(Relaxed), Relaxed);
++}
++
++const fn off_ok(lcdc: u8, wx: u8) -> bool {
++    wx != 166 && (lcdc & 32 == 0 || wx <= 165)
++}
++
++impl<A: crate::AudioCallback> crate::Gb<A> {
++    pub(crate) fn reach(&mut self, addr: u16, write: Option<u8>) {
++        use crate::ppu::Mode;
++        let lcdc = self.ppu.read_lcdc();
++        crate::reach_m3::access(addr, write, u32::try_from(self.time_deferred).unwrap_or(0),
++            lcdc, self.ppu.read_wy(), self.ppu.read_wx());
++        let lcd = lcdc & 0x80 != 0;
++        let mode = self.ppu.mode();
++        let first = if lcd { self.ppu.probe_first() } else { 0 };
++        let dma = self.dma.runs();
++        let src = self.dma.read();
++        let from_vram = (0x80..0xA0).contains(&src);
++        if addr == 0x0100 && write.is_none() {
++            hit(BOOTED);
++        }
++        if let Some(v) = write {
++            let off = !lcd || (addr == 0xFF40 && v & 0x80 == 0);
++            let kreg = if off {
++                (addr == 0xFF40 || addr == 0xFF4B)
++                    && !off_ok(
++                        if addr == 0xFF40 { v } else { lcdc },
++                        if addr == 0xFF4B { v } else { self.ppu.read_wx() },
++                    )
++            } else {
++                (addr == 0xFF40 && v & 38 != lcdc & 38)
++                    || (addr == 0xFF4A && v != self.ppu.read_wy())
++                    || (addr == 0xFF4B && v != self.ppu.read_wx())
++            };
++            if kreg {
++                hit(0);
++                if off {
++                    crate::reach_m3::parked();
++                }
++                if lcd && mode == Mode::Drawing {
++                    hit(1);
++                }
++            }
++            if addr == 0xFF40 && v & 0x80 == 0 && lcd && mode == Mode::Drawing {
++                hit(2);
++            }
++            if (0xFE00..0xFEA0).contains(&addr) && dma {
++                hit(12);
++            }
++            if (0xFF10..0xFF40).contains(&addr) {
++                hit(14);
++            }
++        }
++        if (0xFE00..0xFF00).contains(&addr) {
++            if lcd && mode == Mode::OamScan && first == 0 {
++                hit(3);
++            }
++            if first != 0 {
++                hit(4);
++            }
++            if addr >= 0xFEA0
++                && write.is_none()
++                && !dma
++                && (!lcd || matches!(mode, Mode::HBlank | Mode::VBlank))
++            {
++                hit(5);
++            }
++        }
++        if dma && first == 1 {
++            hit(6);
++        }
++        if dma && lcd && first == 0 && mode == Mode::OamScan {
++            hit(7);
++        }
++        if dma && lcd && mode == Mode::Drawing && from_vram {
++            hit(8);
++        }
++        if (0x8000..0xA000).contains(&addr) {
++            let scan = if lcd { self.ppu.probe_scan() } else { 0 };
++            if scan == 1 {
++                hit(9);
++            }
++            if scan == 2 {
++                hit(16);
++            }
++            if dma {
++                hit(10);
++            }
++        }
++        let board = addr < 0x8000 || (0xA000..0xFE00).contains(&addr);
++        if dma && !from_vram && board {
++            hit(11);
++        }
++    }
++}
+diff --git a/ceres-core/src/reach_m3.rs b/ceres-core/src/reach_m3.rs
+new file mode 100644
+index 00000000..23dc0799
+--- /dev/null
++++ b/ceres-core/src/reach_m3.rs
+@@ -0,0 +1,197 @@
++//! The reach probe (verify/probe): mode 3's guard, dot by dot.
++//! A write's strobe is up in the first two dots after the M-cycles pending
++//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
++//! before them (d3).
++use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
++
++pub const NAMES: [&str; N] = [
++    "obj_m3", "obj_out", "size_m3", "size_out", "win_m3", "win_out", "wy_m3", "wy_out",
++    "wx_m3_winon", "wx_m3_winoff", "wx_out", "parked",
++    "g_wx_same", "g_wy_match", "g_wy_match_nokreg", "g_lead_in", "g_restarts",
++    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
++    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
++];
++pub const N: usize = 28;
++pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
++pub static FIRST: [AtomicU32; N] = [const { AtomicU32::new(u32::MAX) }; N];
++
++static DOT: AtomicU32 = AtomicU32::new(0);
++static KREG_FRAME_DOT: AtomicU32 = AtomicU32::new(u32::MAX);
++const SLOTS: usize = 32;
++static KIND: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
++static LO: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
++static HIT: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
++/// The proof's loop copy is still at mode 3's end (the boot ROM drew lines).
++static STALE: AtomicU32 = AtomicU32::new(1);
++static NEXT: AtomicU32 = AtomicU32::new(0);
++static LOOP_DOTS: AtomicU32 = AtomicU32::new(0);
++static RESTARTS: AtomicU32 = AtomicU32::new(0);
++
++// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write
++fn slot(kind: u32, lo: u32) {
++    let i = NEXT.fetch_add(1, Relaxed) as usize % SLOTS;
++    assert!(KIND[i].load(Relaxed) == 0, "ring full");
++    KIND[i].store(kind, Relaxed);
++    LO[i].store(lo, Relaxed);
++    HIT[i].store(0, Relaxed);
++}
++
++pub fn reset() {
++    for i in 0..N {
++        COUNT[i].store(0, Relaxed);
++        FIRST[i].store(u32::MAX, Relaxed);
++    }
++    for k in &KIND {
++        k.store(0, Relaxed);
++    }
++    STALE.store(1, Relaxed);
++    LOOP_DOTS.store(0, Relaxed);
++    RESTARTS.store(0, Relaxed);
++    KREG_FRAME_DOT.store(u32::MAX, Relaxed);
++}
++
++fn hit(i: usize) {
++    COUNT[i].fetch_add(1, Relaxed);
++    FIRST[i].fetch_min(crate::reach::FRAME.load(Relaxed), Relaxed);
++}
++
++/// An access, `pending` dots before its M-cycle's E.
++pub(crate) fn access(addr: u16, write: Option<u8>, pending: u32, lcdc: u8, wy: u8, wx: u8) {
++    let base = DOT.load(Relaxed) + pending; // d3 of the M-cycle before
++    if (0x8000..0xA000).contains(&addr) {
++        slot(7, base + 1);
++    }
++    if (0xFE00..0xFF00).contains(&addr) {
++        slot(10, base + 1);
++    }
++    let Some(v) = write else { return };
++    slot(8, base + 1);
++    let off = lcdc & 0x80 == 0 || (addr == 0xFF40 && v & 0x80 == 0);
++    if off {
++        return;
++    }
++    let mut kreg = false;
++    match addr {
++        0xFF40 => {
++            for (bit, kind) in [(2, 1), (4, 2), (32, 3)] {
++                if (v ^ lcdc) & bit != 0 {
++                    slot(kind, base);
++                    kreg = true;
++                }
++            }
++        }
++        0xFF43 => slot(9, base),
++        0xFF4A if v != wy => {
++            slot(4, base);
++            kreg = true;
++        }
++        0xFF4B => {
++            slot(if v == wx { 6 } else { 5 }, base + 1);
++            kreg = v != wx;
++        }
++        _ => {}
++    }
++    if kreg {
++        KREG_FRAME_DOT.fetch_min(base, Relaxed);
++    }
++}
++
++pub(crate) fn parked() {
++    hit(11);
++}
++
++#[derive(Clone, Copy)]
++pub(crate) struct Snap {
++    /// 0 elsewhere, 1 the loop's first dot (or line 0's), 2 in the loop.
++    pub m3: u8,
++    pub edge: bool,
++    /// A dot that takes the loop from the PPU again: the scan, line 0's start.
++    pub scan: bool,
++    pub line0: bool,
++    pub pos: u8,
++    pub wy_trig: bool,
++    pub wx_trig: bool,
++    pub win: bool,
++    pub wx: u8,
++    pub scx: u8,
++}
++
++pub(crate) fn dot(a: Snap, b: Snap) {
++    let now = DOT.fetch_add(1, Relaxed) + 1;
++    let in3 = a.m3 != 0;
++    let n = if a.m3 == 1 { 1 } else if a.m3 == 2 { LOOP_DOTS.load(Relaxed) + 1 } else { 0 };
++    LOOP_DOTS.store(n, Relaxed);
++    if a.m3 == 1 {
++        RESTARTS.store(0, Relaxed);
++        hit(23);
++    }
++    if a.m3 == 2 {
++        if a.win && a.wx == 0 && a.wx_trig && a.pos == 247 {
++            hit(17);
++            if a.scx & 7 != 7 {
++                hit(15);
++            }
++        }
++        if a.pos == 247 && b.pos == 240 {
++            hit(18);
++            if RESTARTS.fetch_add(1, Relaxed) + 1 > 7 {
++                hit(16);
++            }
++        }
++    }
++    if in3 && a.wy_trig != b.wy_trig {
++        hit(13);
++        if KREG_FRAME_DOT.load(Relaxed) > now {
++            hit(14);
++        }
++    }
++    for i in 0..SLOTS {
++        let k = KIND[i].load(Relaxed);
++        if k == 0 {
++            continue;
++        }
++        let lo = LO[i].load(Relaxed);
++        if now == lo && k == 7 {
++            if a.edge {
++                hit(20);
++            }
++            if a.line0 {
++                hit(21);
++            }
++        }
++        if now == lo && (k == 7 || k == 10) {
++            let o = usize::from(k == 10);
++            hit(26 + o);
++            // past mode 3's last dot, which the other cases count
++            if STALE.load(Relaxed) != 0 && !a.edge {
++                hit(24 + o);
++            }
++        }
++        if now == lo && k == 8 && n == 3 {
++            hit(19);
++        }
++        if (lo..=lo + 1).contains(&now) && in3 {
++            HIT[i].store(if a.win { 2 } else { HIT[i].load(Relaxed).max(1) }, Relaxed);
++        }
++        if now > lo {
++            let h = HIT[i].load(Relaxed);
++            let m3 = h != 0;
++            match k {
++                1 => hit(usize::from(!m3)),
++                2 => hit(2 + usize::from(!m3)),
++                3 => hit(4 + usize::from(!m3)),
++                4 => hit(6 + usize::from(!m3)),
++                5 => hit(if h == 2 { 8 } else if h == 1 { 9 } else { 10 }),
++                6 if h == 2 => hit(12),
++                9 if m3 => hit(22),
++                _ => {}
++            }
++            KIND[i].store(0, Relaxed);
++        }
++    }
++    if b.edge {
++        STALE.store(1, Relaxed);
++    } else if b.scan || b.m3 != 0 {
++        STALE.store(0, Relaxed);
++    }
++}
+diff --git a/ceres-test-runner/examples/reach.rs b/ceres-test-runner/examples/reach.rs
+new file mode 100644
+index 00000000..69958fd6
+--- /dev/null
++++ b/ceres-test-runner/examples/reach.rs
+@@ -0,0 +1,65 @@
++//! The reach probe's runner (verify/probe/probe.sh).
++use ceres_core::{Gb, GbBuilder, Model, reach, reach_m3};
++use std::sync::atomic::Ordering::Relaxed;
++
++struct Silent;
++impl ceres_core::AudioCallback for Silent {
++    fn audio_sample(&self, _l: ceres_core::Sample, _r: ceres_core::Sample) {}
++}
++
++fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
++    for e in std::fs::read_dir(dir).unwrap() {
++        let p = e.unwrap().path();
++        if p.is_dir() {
++            walk(&p, out);
++        } else if p.extension().is_some_and(|x| x == "gb") {
++            out.push(p);
++        }
++    }
++}
++
++fn main() {
++    let boot = std::env::var("BOOT").is_ok();
++    let frames: u32 = std::env::var("FRAMES").map_or(if boot { 450 } else { 300 }, |f| f.parse().unwrap());
++    let mut roms = Vec::new();
++    let root = std::env::var("ROMS").unwrap();
++    walk(std::path::Path::new(&root), &mut roms);
++    roms.sort();
++    let (k, n): (usize, usize) = (
++        std::env::args().nth(1).map_or(0, |a| a.parse().unwrap()),
++        std::env::args().nth(2).map_or(1, |a| a.parse().unwrap()),
++    );
++    if k == 0 {
++        println!("rom\t{}\t{}\t{}", reach::NAMES.join("\t"),
++            reach_m3::NAMES.map(|n| format!("{n}#")).join("\t"),
++            reach_m3::NAMES.map(|n| format!("{n}@")).join("\t"));
++    }
++    for rom in roms.into_iter().skip(k).step_by(n) {
++        let bytes = std::fs::read(&rom).unwrap().into_boxed_slice();
++        let Ok(b) = GbBuilder::new(48000, Silent)
++            .with_model(Model::DmgB)
++            .with_run_bootrom(boot)
++            .with_rom(bytes)
++        else {
++            continue;
++        };
++        let mut gb: Gb<Silent> = b.build();
++        reach::reset();
++        for f in 0..frames {
++            reach::FRAME.store(f, Relaxed);
++            gb.run_frame();
++        }
++        let cells: Vec<String> = reach::FIRST
++            .iter()
++            .map(|a| {
++                let v = a.load(Relaxed);
++                if v == u32::MAX { "-".into() } else { v.to_string() }
++            })
++            .collect();
++        let c: Vec<String> = reach_m3::COUNT.iter().map(|a| a.load(Relaxed).to_string()).collect();
++        let fs: Vec<String> = reach_m3::FIRST.iter().map(|a| match a.load(Relaxed) {
++            u32::MAX => "-".into(), v => v.to_string() }).collect();
++        println!("{}\t{}\t{}\t{}", rom.strip_prefix(&root).unwrap().display(),
++            cells.join("\t"), c.join("\t"), fs.join("\t"));
++    }
++}
