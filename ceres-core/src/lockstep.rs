@@ -13,6 +13,14 @@
 //! it on each side. That is the top theorem's claim, measured: on a ROM that
 //! meets no known difference the two machines agree on what the CPU sees.
 //!
+//! Beside them, each line's end of mode 3, which the CPU sees only where a
+//! read falls on the dot: ceres's `Mode3End` (its PPU trace, half dots its
+//! display has run) paired in order with the netlist's mode 0 rising (its
+//! edges, half dots too), a half dot after (`mapping-mode3-end`); the pairs
+//! must keep the gap the first has, which line 1 fixes again each time the
+//! LCD comes on (ceres's clock stops with it). The lines whose end is apart
+//! are counted and the first placed, and the run goes on.
+//!
 //! ```sh
 //! LOCKSTEP_ROMS=list.txt LOCKSTEP_OUT=out.tsv [LOCKSTEP_FRAMES=300] \
 //!   [LOCKSTEP_JOBS=8] cargo test --release -p ceres-core --features verify,debug \
@@ -22,7 +30,8 @@
 //! `list.txt` holds a ROM's path a line (from the repository's root, or
 //! absolute); `out.tsv` gets a row per ROM as it ends: its path, `agree`,
 //! `parted` or `stopped`, the M-cycles run after the boot ROM (`-` if it
-//! never left it), and where they parted. A ROM already in `out.tsv` is
+//! never left it), the ends of mode 3 paired and apart, and where they
+//! parted. A ROM already in `out.tsv` is
 //! skipped, so a run stopped part way goes on where it was: remove the file
 //! to start over.
 //!
@@ -53,7 +62,7 @@
 #[cfg(test)]
 mod tests {
     use crate::{
-        AudioCallback, Gb, GbBuilder, Model, Sample,
+        AudioCallback, Gb, GbBuilder, Model, PpuEventKind, Sample,
         sm83::{Bus, Sm83},
     };
     use ceres_netlist::run::Run;
@@ -233,6 +242,91 @@ mod tests {
         }
     }
 
+    /// The ends of mode 3 on each side, paired as they come.
+    #[derive(Default)]
+    struct Ends {
+        ceres: VecDeque<(u64, u8, i32)>,
+        /// The netlist's ends, each with whether it is the first since its
+        /// LCD came on.
+        net: VecDeque<(u64, bool)>,
+        mode0: bool,
+        lcd_on: bool,
+        turned_on: bool,
+        gap: Option<i128>,
+        paired: u64,
+        apart: u64,
+        first: Option<String>,
+    }
+
+    impl Ends {
+        /// Ceres's ends since the last call (its trace's other events
+        /// dropped).
+        fn take_ceres(&mut self, gb: &mut Gb<Silent>) {
+            for e in gb.ppu.take_trace() {
+                if matches!(e.kind, PpuEventKind::Mode3End) {
+                    self.ceres.push_back((e.unit, e.timing_line, e.timing_h));
+                }
+            }
+            self.pair();
+        }
+
+        /// The netlist's edge just run: mode 0 rising, with the LCD on and
+        /// on a visible line (it rises too as the LCD goes off, and is high
+        /// as it comes on).
+        fn net_edge(&mut self, run: &Run) {
+            let mode0 = run.chip.render.mode0();
+            let lcd_on = run.chip.control.lcdc & 0x80 != 0;
+            self.turned_on |= lcd_on && !self.lcd_on;
+            if mode0 && !self.mode0 && lcd_on && run.chip.lcd.ly < 144 {
+                self.net.push_back((run.edge, self.turned_on));
+                self.turned_on = false;
+            }
+            self.mode0 = mode0;
+            self.lcd_on = lcd_on;
+        }
+
+        fn pair(&mut self) {
+            while let (Some(&(unit, line, h)), Some(&(edge, after_on))) =
+                (self.ceres.front(), self.net.front())
+            {
+                self.ceres.pop_front();
+                self.net.pop_front();
+                // Ceres's clock stops with its LCD and the netlist's does
+                // not: the line after line 0 fixes the gap again, and line 0
+                // after the LCD comes on is left out (`mapping-mode3-end`
+                // measures ceres two half dots ahead there).
+                if after_on {
+                    self.gap = None;
+                    continue;
+                }
+                self.paired += 1;
+                let gap = i128::from(edge) - i128::from(unit);
+                let first = *self.gap.get_or_insert(gap);
+                if gap != first {
+                    self.apart += 1;
+                    self.first.get_or_insert_with(|| {
+                        format!(
+                            "line {line} h {h}: the netlist's {} half dots late",
+                            gap - first
+                        )
+                    });
+                }
+            }
+        }
+
+        /// The column: lines paired, apart, and the first apart.
+        fn show(&self) -> String {
+            format!(
+                "{} ends, {} apart{}",
+                self.paired,
+                self.apart,
+                self.first
+                    .as_ref()
+                    .map_or_else(String::new, |f| format!(", first at {f}"))
+            )
+        }
+    }
+
     /// How a ROM's run ended.
     enum Ended {
         /// Every access alike for the M-cycles given.
@@ -246,9 +340,15 @@ mod tests {
 
     /// Runs `rom` on both machines for `mcycles` of the netlist's M-cycles
     /// after the boot ROM (and the boot ROM's own, at most `boot_mcycles`):
-    /// how it ended, and the M-cycles after the boot ROM.
+    /// how it ended, and the M-cycles after the boot ROM; the ends of mode 3
+    /// in `m3`.
     #[expect(clippy::expect_used, reason = "a test")]
-    fn lockstep(rom: &[u8], mcycles: u64, boot_mcycles: u64) -> (Ended, Option<u64>) {
+    fn lockstep(
+        rom: &[u8],
+        mcycles: u64,
+        boot_mcycles: u64,
+        m3: &mut Ends,
+    ) -> (Ended, Option<u64>) {
         let mut gb: Gb<Silent> = GbBuilder::new(48000, Silent)
             .with_model(Model::DmgB)
             .with_rom(rom.into())
@@ -264,6 +364,7 @@ mod tests {
         run.chip.timer.enable_race_counts = false;
         run.chip.dma.source = 0xFF;
         run.chip.bus.serial.half = Some(false);
+        gb.ppu.set_trace(true, &gb.ints);
 
         let mut seen = Seen::default();
         let mut gap0: Option<i128> = None;
@@ -284,9 +385,10 @@ mod tests {
             gb.cpu = cpu;
             let deferred = mem::take(&mut gb.time_deferred);
             gb.advance_t_cycles(deferred);
+            m3.take_ceres(&mut gb);
 
             for ceres in log {
-                let net = match next_net(&mut run, &mut entry, &ends, None) {
+                let net = match next_net(&mut run, m3, &mut entry, &ends, None) {
                     Net::Access(net) => net,
                     Net::End | Net::Caught => return (Ended::Agree, after(&run, entry)),
                 };
@@ -296,10 +398,11 @@ mod tests {
                 let first_gap = *gap0.get_or_insert(gap);
                 if !ceres.same(net) || gap != first_gap {
                     let at = format!(
-                        "ceres {}, netlist {}, ceres {} T-cycles late",
+                        "ceres {}, netlist {}, ceres {} T-cycles late ({})",
                         ceres.show(),
                         net.show(),
-                        (first_gap - gap) / 2
+                        (first_gap - gap) / 2,
+                        where_ppus(&gb, &run)
                     );
                     return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
                 }
@@ -311,16 +414,39 @@ mod tests {
             if let Some(gap) = gap0 {
                 let now = i128::from(gb.clock_units) + gap - 8;
                 let until = u64::try_from(now.max(0)).unwrap_or_default();
-                match next_net(&mut run, &mut entry, &ends, Some(until)) {
+                match next_net(&mut run, m3, &mut entry, &ends, Some(until)) {
                     Net::Caught => {}
                     Net::End => return (Ended::Agree, after(&run, entry)),
                     Net::Access(net) => {
-                        let at = format!("netlist {}, ceres none", net.show());
+                        let at = format!(
+                            "netlist {}, ceres none ({})",
+                            net.show(),
+                            where_ppus(&gb, &run)
+                        );
                         return (Ended::Parted(seen.report(&run, &at)), after(&run, entry));
                     }
                 }
             }
         }
+    }
+
+    /// Where the two PPUs are: ceres's line and half dot on its timing
+    /// unit's clock, the netlist's LY and LX, and whether each LCD is on.
+    fn where_ppus(gb: &Gb<Silent>, run: &Run) -> String {
+        let c = gb.ppu.debug_state();
+        format!(
+            "ceres's PPU: LCD {}, line {} h {}; the netlist's: LCD {}, LY {} LX {}",
+            if c.lcd_on { "on" } else { "off" },
+            c.line,
+            c.half_dot,
+            if run.chip.control.lcdc & 0x80 != 0 {
+                "on"
+            } else {
+                "off"
+            },
+            run.chip.lcd.ly,
+            run.chip.lcd.lx
+        )
     }
 
     /// What the netlist did next.
@@ -335,9 +461,10 @@ mod tests {
 
     /// Steps the netlist to its next access, or to the run's end (`ends`, of
     /// the M-cycle and the cartridge's entry, which it notes), or, given
-    /// `until`, to that time (8 an M-cycle).
+    /// `until`, to that time (8 an M-cycle); its mode 0's rises to `m3`.
     fn next_net(
         run: &mut Run,
+        m3: &mut Ends,
         entry: &mut Option<u64>,
         ends: &impl Fn(u64, Option<u64>) -> bool,
         until: Option<u64>,
@@ -346,7 +473,9 @@ mod tests {
             if until.is_some_and(|u| 8 * run.mcycle.unwrap_or(0) >= u) {
                 return Net::Caught;
             }
-            if let Some(a) = run.step() {
+            let access = run.step();
+            m3.net_edge(run);
+            if let Some(a) = access {
                 return Net::Access(Access {
                     write: a.write,
                     addr: a.addr,
@@ -453,16 +582,22 @@ mod tests {
                     };
                     let path = root().join(&name);
                     let rom = fs::read(&path).expect("the ROM");
-                    let (ended, mcycles) =
-                        lockstep(&rom, frames * FRAME_MCYCLES, BOOT_FRAMES * FRAME_MCYCLES);
+                    let mut m3 = Ends::default();
+                    let (ended, mcycles) = lockstep(
+                        &rom,
+                        frames * FRAME_MCYCLES,
+                        BOOT_FRAMES * FRAME_MCYCLES,
+                        &mut m3,
+                    );
                     let (word, at) = match ended {
                         Ended::Agree => ("agree", String::new()),
                         Ended::Stopped => ("stopped", String::new()),
                         Ended::Parted(at) => ("parted", at),
                     };
                     let row = format!(
-                        "{name}\t{word}\t{}\t{at}\n",
-                        mcycles.map_or_else(|| String::from("-"), |m| format!("{m}"))
+                        "{name}\t{word}\t{}\t{}\t{at}\n",
+                        mcycles.map_or_else(|| String::from("-"), |m| format!("{m}")),
+                        m3.show()
                     );
                     report
                         .lock()

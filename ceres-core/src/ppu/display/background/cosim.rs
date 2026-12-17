@@ -1080,3 +1080,193 @@ fn latches_stay_related() {
         }
     }
 }
+
+/// How a line with the objects' enable written in mode 3 ended: the dot in
+/// which ceres drew the line (its `HBlankStart` set), and the half dot at
+/// which the netlist's mode 3 stopped (twice the dot, and 1 at its second
+/// edge). Together, the netlist stops at the second edge of the dot after
+/// ceres's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct LineEnd {
+    drawn: u32,
+    stopped: u32,
+}
+
+impl LineEnd {
+    /// Half dots the netlist's stop is past where it should be.
+    fn late(self) -> i64 {
+        i64::from(self.stopped) - i64::from(2 * (self.drawn + 1) + 1)
+    }
+}
+
+impl Walk {
+    /// Ceres's write of the objects' enable, landed between two of its dots
+    /// (at `h = 8m + 6`, `mapping-lcdc-write`) as `Ppu::write_lcdc` lands it:
+    /// clearing it in an object's fetch aborts the fetch
+    /// (`abort_object_fetch_on_obj_disable`, written again here).
+    fn write_objects(&mut self, on: bool) {
+        let pace = &mut self.l.pace;
+        if self.l.objects_enabled && !on && pace.fetching_object {
+            pace.cfl -= pace.wait - 1;
+            pace.wait = 1;
+            pace.object_fetch_aborted = true;
+        }
+        self.l.objects_enabled = on;
+    }
+
+    /// A dot with the netlist's objects' enable `net_on` in both its edges,
+    /// ceres's loop run if it has not drawn the line; the netlist's stop, if
+    /// it stops in this dot, as `LineEnd::stopped` counts it.
+    fn dot_objects(&mut self, net_on: bool) -> Option<u32> {
+        let drawn = matches!(self.l.pace.state, State::HBlankStart);
+        let before = Before::of(&self.l);
+        if !drawn {
+            let reads = keeping(&self.l);
+            ceres_dot(&mut self.l, reads);
+        }
+        let with = |mut i: EdgeInputs| {
+            i.lcdc = if net_on {
+                i.lcdc | LCDC_OBJ_EN
+            } else {
+                i.lcdc & !LCDC_OBJ_EN
+            };
+            i
+        };
+        let dot = self.dot + 1;
+        self.net.edge(with(inputs(&self.l, true)));
+        let rising = self.net.stop_mode3();
+        self.net.edge(with(inputs(&self.l, false)));
+        let falling = self.net.stop_mode3();
+        self.g = self.g.after(before, &self.l.pace);
+        self.row();
+        if rising {
+            Some(2 * dot)
+        } else if falling {
+            Some(2 * dot + 1)
+        } else {
+            None
+        }
+    }
+}
+
+/// A line whose objects' enable starts `from` and is written `!from` in
+/// mode 3, as the CPU's write lands on each side
+/// (`cpu_bus::write`'s `DmgLcdc`): ceres's second landing, with every bit,
+/// comes before its dot `at` (counted from the loop's first, 1, which
+/// `first_dot` runs: `at` is 3 or more), two half dots before the access;
+/// its first, a dot before, carries a clear of the enable if an object's
+/// fetch is under way or the position is 0 (it aborts the fetch); the
+/// netlist's latch takes the write from the dot after `at`'s first edge (as
+/// E starts, `mapping-render-registers`). How the line ends, the dots at
+/// which ceres's loop decided to fetch an object, and the table.
+fn objects_written(line: &Line<'_>, from: bool, at: u32) -> (LineEnd, Vec<u32>, String) {
+    let mut w = Walk::start(line);
+    w.l.objects_enabled = from;
+    w.net.inputs.lcdc = inputs(&w.l, false).lcdc;
+    w.first_dot();
+    let mut drawn = None;
+    let mut stopped = None;
+    let mut decided = Vec::new();
+    while drawn.is_none() || stopped.is_none() {
+        assert!(w.dot < 1000, "the line does not end\n{}", w.table);
+        let next = w.dot + 1;
+        if next + 1 == at && from && (w.l.pace.fetching_object || signed(w.l.pace.bg.position) == 0)
+        {
+            w.write_objects(false);
+        }
+        if next == at {
+            w.write_objects(!from);
+        }
+        let net_on = if next > at { !from } else { from };
+        let fetching = w.l.pace.fetching_object;
+        let stop = w.dot_objects(net_on);
+        if !fetching && w.l.pace.fetching_object {
+            decided.push(w.dot);
+        }
+        if stopped.is_none() {
+            stopped = stop;
+        }
+        if drawn.is_none() && matches!(w.l.pace.state, State::HBlankStart) {
+            drawn = Some(w.dot);
+        }
+    }
+    let end = LineEnd {
+        drawn: drawn.unwrap_or(0),
+        stopped: stopped.unwrap_or(0),
+    };
+    (end, decided, w.table)
+}
+
+/// The objects' enable written at each dot of mode 3, each way, against
+/// objects at each X near the lead-in and some past it, for each SCX: where
+/// the netlist's mode 3 does not stop a dot after ceres draws the line, by
+/// how much, against where the write fell from ceres's decision to fetch
+/// the nearest object (`mode3-writes.md`, step 2).
+#[test]
+#[ignore = "a measurement for mode3-writes.md: prints where the two part"]
+#[expect(
+    clippy::print_stdout,
+    reason = "a measurement: its table is its output"
+)]
+fn objects_enable_written_in_mode3() {
+    use std::collections::BTreeMap;
+    let mut kinds: BTreeMap<(&str, bool, i64, i64), u32> = BTreeMap::new();
+    let mut examples: BTreeMap<(&str, bool, i64, i64), String> = BTreeMap::new();
+    let (mut lines, mut parted) = (0_u32, 0_u32);
+    for scx in 0..8 {
+        for x in (0..=24_u8).chain([40, 80, 159, 160, 166, 167]) {
+            for xs in [vec![x], vec![x, x], vec![x, x.saturating_add(1)]] {
+                let line = Line {
+                    scx,
+                    wx: None,
+                    objects: &xs,
+                };
+                // The line with the objects on, unwritten: its length bounds
+                // the dots to try, and its decisions place the writes.
+                let (on, decided, on_table) = objects_written(&line, true, u32::MAX);
+                assert_eq!(on.late(), 0, "SCX {scx}, objects {xs:?}\n{on_table}");
+                let (off, _, off_table) = objects_written(&line, false, u32::MAX);
+                assert_eq!(off.late(), 0, "SCX {scx}, objects {xs:?} off\n{off_table}");
+                for from in [true, false] {
+                    for at in 3..=off.drawn.max(decided.last().copied().unwrap_or(0) + 20) {
+                        lines += 1;
+                        let (written, _, _) = objects_written(&line, from, at);
+                        if written.late() != 0 {
+                            parted += 1;
+                            // From the nearest decision at or before the write
+                            // (or the first, if none is).
+                            let near = decided
+                                .iter()
+                                .rev()
+                                .find(|&&d| d <= at)
+                                .or_else(|| decided.first())
+                                .copied()
+                                .unwrap_or(0);
+                            let place = match x {
+                                0..8 => "lead-in",
+                                8..160 => "line",
+                                _ => "end",
+                            };
+                            let key =
+                                (place, from, i64::from(at) - i64::from(near), written.late());
+                            *kinds.entry(key).or_default() += 1;
+                            examples
+                                .entry(key)
+                                .or_insert_with(|| format!("SCX {scx} objects {xs:?} at dot {at}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    std::println!("{lines} lines written, {parted} parted");
+    std::println!("object  write  from-decision  netlist-late(half dots)  lines  example");
+    for (key, n) in &kinds {
+        let (place, from, off, late) = *key;
+        std::println!(
+            "{place:7} {:6} {off:13} {late:24} {n:6}  {}",
+            if from { "clear" } else { "set" },
+            examples[key]
+        );
+    }
+}

@@ -40,16 +40,20 @@ So the objects' enable comes first. Of its 44 ROMs, 30 change the bit in mode
 The CPU's write of FF40 at an M-cycle whose access is at `h` (D, `h = 0 mod
 8`; its phases A to H at `h - 3` to `h + 4`):
 
-- **Ceres** lands it 2 half dots before the access, at B (`h - 2`), in
-  `Ppu::write_lcdc` (`mapping-lcdc-write`), which also aborts an object fetch
-  under way when the objects' bit goes from set to clear
-  (`abort_object_fetch_on_obj_disable`). Mode 3's loop reads the bit in three
-  steps (`display/mode3.rs`): whether the next object starts a fetch
-  (`NextObject`), whether an object at X 0 holds the pixels
+- **Ceres** lands it in two steps (`cpu_bus::write`'s `DmgLcdc`): every bit
+  at B, 2 half dots before the access (`h - 2`, `mapping-lcdc-write`); a dot
+  before that (`h - 4`), the fetcher's bits, and a clear of the objects' bit
+  if an object's fetch is under way or the position is 0 (not on the MGB).
+  `Ppu::write_lcdc` aborts an object fetch under way when the bit goes from
+  set to clear (`abort_object_fetch_on_obj_disable`). Step 2 found the early
+  step: without it the cosim parts from both machines. Mode 3's loop reads
+  the bit in three steps (`display/mode3.rs`): whether the next object starts
+  a fetch (`NextObject`), whether an object at X 0 holds the pixels
   (`OutputPixel`), and the window's start at WX 0 (`WindowCheck`). Outside
   mode 3 nothing of the line's timing reads it; the pixel mixer does.
 - **The netlist** latches it as E starts (`h + 1`), three half dots after
-  ceres (`mapping-render-registers`). Its pipeline reads the latch from its
+  ceres's second step and five after its first
+  (`mapping-render-registers`). Its pipeline reads the latch from its
   inputs (`EdgeInputs::lcdc`). Its scan reads bit 2, not bit 1.
 - **The line** drops it on both sides with the LCD on (`netRegW`,
   `cerRegW`, `Sketch/DmgRegsOff.lean`): that is `KReg`.
@@ -109,6 +113,35 @@ that never fetches an object (it parts at the STAT read of
 parts at its first NOP, 4 T-cycles late). It is blind to what only the screen
 shows: forcing the objects' enable on in ceres parts nothing in two `sprites`
 ROMs that judge the screen, so the pixels stay part 7's.
+
+The run also compares each line's end of mode 3 (ceres's `Mode3End` against
+the netlist's mode 0), which the CPU sees only where a read falls on its dot.
+On 26 gambatte `late_disable`/`late_enable` sprite ROMs and three free ones, 30
+frames each, every end agrees (about 52,000 lines a ROM). Those ROMs clear the
+enable in an object's fetch: with ceres's abort taken out they part at a STAT
+read.
+
+**A parting on a free ROM.** `age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE`,
+which the probe counts free, parts within 30 frames: on line 11 ceres leaves
+HALT (on the mode 0 interrupt) one M-cycle before the netlist, the accesses
+alike but their time. The mode 3 ends agree; ceres's STAT requests come a half
+dot after the netlist's IF rises, on every line looked at, and ceres samples
+the lines two dots into each four while halted, so one falls between the two
+sides' samples. Both machines pass the ROM alone (ceres in the test runner,
+the netlist with its fast boot). Whether the proofs' interrupt and HALT
+assumptions hold here is open, and outside this note.
+
+**Step 2, so far** (`background/cosim.rs`, `objects_enable_written_in_mode3`,
+ignored: a measurement): the enable written each way at each dot of mode 3,
+against objects at 31 X (one, two alike, two adjacent) and each SCX: 256,218
+lines. With ceres's two-step landing, the line of
+`sprite_late_disable_spx18_1` (X 24, cleared at its dot 27) ends as both
+machines end it. 2,151 lines still part, by a dot or more: mid-line, setting
+the enable a dot or two after ceres's decision (496; the netlist's pixel
+counter skips a count) and clearing it at a second adjacent object (768); and
+objects at X 0 to 7 (485) and 160 to 167 (402). None is yet seen on the whole
+machines, and the landing was wrong once: each needs a whole-machine case
+before it counts as a difference.
 
 ## The relation for the objects' enable
 
