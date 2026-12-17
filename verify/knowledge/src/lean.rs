@@ -18,7 +18,7 @@
 //!   no such theorem yet) or `@composes` (it only joins others: `wireK`,
 //!   `iterateK`, ...). A theorem that shows some false says so with
 //!   `@not-here` and their names (as short as is unique), each of which its
-//!   statement names.
+//!   statement names (as Lean says: `lean/scripts/Uses.lean`).
 //!
 //! The checks (`verify/knowledge/knowledge.dl`) refuse a `def` named like a
 //! known difference without a tag, a `@difference` that no theorem shows
@@ -61,8 +61,6 @@ pub struct DifferenceTag {
 pub struct NotHere {
     pub theorem: String,
     pub id: String,
-    /// Whether the theorem's statement (to its `:=`) names it.
-    pub stated: bool,
     pub file: PathBuf,
     pub line: usize,
 }
@@ -221,10 +219,10 @@ fn read_file(text: &str, file: &Path, out: &mut Lean) {
             file,
             line: index + 1,
         };
-        declare(out, &mut pending, at, keyword, &full, &lines[index..]);
+        declare(out, &mut pending, at, keyword, &full);
     }
     let at = Place { file, line: 0 };
-    declare(out, &mut pending, at, "none", "", &[]);
+    declare(out, &mut pending, at, "none", "");
 }
 
 /// A declaration's file and line.
@@ -235,16 +233,8 @@ struct Place<'a> {
 }
 
 /// Puts the pending tags on the declaration `full` (`keyword` "none" and
-/// `full` "" for none) at `at`, whose lines start at `from`, and records it
-/// if it is a `def`.
-fn declare(
-    out: &mut Lean,
-    pending: &mut Pending,
-    at: Place,
-    keyword: &str,
-    full: &str,
-    from: &[&str],
-) {
+/// `full` "" for none) at `at`, and records it.
+fn declare(out: &mut Lean, pending: &mut Pending, at: Place, keyword: &str, full: &str) {
     for (kind, line) in mem::take(&mut pending.kinds) {
         out.tags.push(DifferenceTag {
             kind,
@@ -280,11 +270,8 @@ fn declare(
         });
     }
     if matches!(keyword, "theorem" | "none") {
-        let statement = statement(from);
         for (id, line) in mem::take(&mut pending.ids) {
-            let last = id.rsplit('.').next().unwrap_or(&id);
             out.not_here.push(NotHere {
-                stated: names(&statement, last),
                 theorem: full.to_owned(),
                 id,
                 file: at.file.to_path_buf(),
@@ -360,30 +347,9 @@ fn declaration(line: &str) -> Option<(&str, &str)> {
     })
 }
 
-/// A theorem's statement: its lines to the first `:=`.
-fn statement(lines: &[&str]) -> String {
-    let mut text = String::new();
-    for line in lines {
-        if let Some(at) = line.find(":=") {
-            text.push_str(&line[..at]);
-            break;
-        }
-        text.push_str(line);
-        text.push(' ');
-    }
-    text
-}
-
-/// Whether `text` holds `name` as a whole word.
-fn names(text: &str, name: &str) -> bool {
-    let word = |c: char| c.is_alphanumeric() || c == '_' || c == '\'';
-    text.match_indices(name)
-        .any(|(at, _)| !text[..at].ends_with(word) && !text[at + name.len()..].starts_with(word))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Lean, declaration, difference_kind, names, names_after, read_file};
+    use super::{Lean, declaration, difference_kind, names_after, read_file};
     use std::path::Path;
 
     #[test]
@@ -413,12 +379,6 @@ mod tests {
     }
 
     #[test]
-    fn statements_name_whole_words() {
-        assert!(names("¬ KDot n c i j", "KDot"));
-        assert!(!names("¬ KDotD n c i j", "KDot"));
-    }
-
-    #[test]
     fn files_are_read() {
         let text = "namespace a.b\n-- @difference\ndef K1 : Prop := True\n\
             section\n-- @not-here K1\ntheorem t (h : x) :\n  ¬ K1 := by\n  simp\nend\n\
@@ -429,7 +389,6 @@ mod tests {
         assert_eq!(out.defs[1].full, "c");
         assert_eq!(out.tags[0].decl, "a.b.K1");
         assert_eq!(out.not_here[0].theorem, "a.b.t");
-        assert!(out.not_here[0].stated);
         assert_eq!(out.decls.len(), 3);
     }
 

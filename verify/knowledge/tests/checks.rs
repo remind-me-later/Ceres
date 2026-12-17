@@ -238,9 +238,10 @@ const WORLDS: &[World] = &[
                 "difference_tag",
                 &["n.KFoo", "difference", "def", "a.lean", "1"],
             ),
-            ("not_here_tag", &["n.t", "KFoo", "yes", "a.lean", "5"]),
+            ("not_here_tag", &["n.t", "KFoo", "a.lean", "5"]),
+            ("lean_states", &["n.t", "n.KFoo"]),
         ],
-        bad: &[("not_here_tag", &["n.t", "KBar", "yes", "a.lean", "5"])],
+        bad: &[("not_here_tag", &["n.t", "KBar", "a.lean", "5"])],
     },
     World {
         check: "differences-never-false",
@@ -251,7 +252,8 @@ const WORLDS: &[World] = &[
                 "difference_tag",
                 &["n.KFoo", "difference", "def", "a.lean", "1"],
             ),
-            ("not_here_tag", &["n.t", "KFoo", "yes", "a.lean", "5"]),
+            ("not_here_tag", &["n.t", "KFoo", "a.lean", "5"]),
+            ("lean_states", &["n.t", "n.KFoo"]),
         ],
         bad: &[
             ("lean_def", &["n.KBar", "KBar", "a.lean", "7"]),

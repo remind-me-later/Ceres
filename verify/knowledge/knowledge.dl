@@ -96,20 +96,22 @@
 // their `def`s (with the namespaces around each, and every dotted end of the
 // name), the tag before a declaration (difference, difference-unshown or
 // composes, and the declaration's keyword), and the names a theorem's
-// `@not-here` gives, with whether its statement names them.
+// `@not-here` gives (whether its statement names them is lean_states).
 .decl lean_def(full: symbol, name: symbol, file: symbol, line: number)
 .decl def_suffix(full: symbol, suffix: symbol)
 .decl difference_tag(decl: symbol, kind: symbol, keyword: symbol, file: symbol, line: number)
-.decl not_here_tag(theorem: symbol, id: symbol, stated: symbol, file: symbol, line: number)
+.decl not_here_tag(theorem: symbol, id: symbol, file: symbol, line: number)
 // The harnesses a `Kani...` claim's `@kani` tag names (as kani.sh names them).
 .decl kani_tag(decl: symbol, harness: symbol, file: symbol, line: number)
 
 // What Lean knows (lean/scripts/Uses.lean): the proofs' declarations (the
 // name as the source writes it, the module, the kind), and those each root
 // (knowledge.sh's LEAN_ROOTS, the top theorem) uses through types, values
-// and proofs, transitively.
+// and proofs, transitively; and the proofs' declarations each theorem's
+// statement names (lean_states).
 .decl lean_decl(name: symbol, module: symbol, kind: symbol)
 .decl lean_uses(root: symbol, decl: symbol)
+.decl lean_states(theorem: symbol, decl: symbol)
 
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
@@ -164,6 +166,7 @@
 .input kani_tag(IO=file, filename="kani_tag.tsv")
 .input lean_decl(IO=file, filename="lean_decl.tsv")
 .input lean_uses(IO=file, filename="lean_uses.tsv")
+.input lean_states(IO=file, filename="lean_states.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
 .input measure(IO=file, filename="measure.tsv")
 .input measure_figure(IO=file, filename="measure_figure.tsv")
@@ -494,12 +497,12 @@ differences_untagged(d, "tagged twice") :-
 
 // What each `@not-here` name stands for: the tagged difference whose name
 // ends in it; it is shown false where that is the only one and the
-// theorem's statement names it.
+// theorem's statement names it, as Lean says (lean_states).
 .decl not_here_names(theorem: symbol, id: symbol, full: symbol)
-not_here_names(t, id, d) :- not_here_tag(t, id, _, _, _), def_suffix(d, id), tagged_def(d).
+not_here_names(t, id, d) :- not_here_tag(t, id, _, _), def_suffix(d, id), tagged_def(d).
 .decl shown_false(full: symbol, theorem: symbol)
 shown_false(d, t) :-
-    not_here_names(t, id, d), not_here_tag(t, id, "yes", _, _), 1 = count : { not_here_names(t, id, _) }.
+    not_here_names(t, id, d), lean_states(t, d), 1 = count : { not_here_names(t, id, _) }.
 .decl shown(full: symbol)
 shown(d) :- shown_false(d, _).
 
@@ -507,14 +510,14 @@ shown(d) :- shown_false(d, _).
 // one, that the theorem's statement does not name, or that no theorem follows.
 .decl not_here_naming_nothing(place: symbol, id: symbol, problem: symbol)
 not_here_naming_nothing(cat(file, ":", to_string(line)), id, "names no tagged difference") :-
-    not_here_tag(t, id, _, file, line), t != "", !not_here_names(t, id, _).
+    not_here_tag(t, id, file, line), t != "", !not_here_names(t, id, _).
 not_here_naming_nothing(cat(file, ":", to_string(line)), id, "names more than one: qualify it") :-
-    not_here_tag(t, id, _, file, line), 1 < count : { not_here_names(t, id, _) }.
+    not_here_tag(t, id, file, line), 1 < count : { not_here_names(t, id, _) }.
 not_here_naming_nothing(cat(file, ":", to_string(line)), id,
-                        cat("the statement of ", t, " does not name it")) :-
-    not_here_tag(t, id, "no", file, line), t != "".
+                        cat("the statement of ", t, " does not name it, as Lean says")) :-
+    not_here_tag(t, id, file, line), not_here_names(t, id, d), !lean_states(t, d).
 not_here_naming_nothing(cat(file, ":", to_string(line)), id, "no theorem follows the tag") :-
-    not_here_tag("", id, _, file, line).
+    not_here_tag("", id, file, line).
 
 // The differences that no theorem shows false anywhere, and those marked so
 // that one does.
@@ -566,7 +569,7 @@ lean_name(n) :- lean_decl(n, _, _).
 .decl lean_tagged(decl: symbol, file: symbol, line: number)
 lean_tagged(d, file, line) :- harness_tag(d, _, _, file, line), match(".*[.]lean", file).
 lean_tagged(d, file, line) :- difference_tag(d, _, _, file, line), d != "".
-lean_tagged(t, file, line) :- not_here_tag(t, _, _, file, line), t != "".
+lean_tagged(t, file, line) :- not_here_tag(t, _, file, line), t != "".
 lean_tagged(d, file, line) :- kani_tag(d, _, file, line).
 .decl lean_names_unknown(decl: symbol, place: symbol)
 lean_names_unknown(d, cat(file, ":", to_string(line))) :- lean_tagged(d, file, line), !lean_name(d).

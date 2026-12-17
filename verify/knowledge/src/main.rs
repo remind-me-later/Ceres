@@ -320,7 +320,6 @@ fn lean_tables(dir: &Path, found: &lean::Lean) {
             vec![
                 n.theorem.clone(),
                 n.id.clone(),
-                (if n.stated { "yes" } else { "no" }).to_owned(),
                 at(&n.file),
                 n.line.to_string(),
             ]

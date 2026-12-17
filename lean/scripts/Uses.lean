@@ -7,8 +7,10 @@ open Lean
 `lake env lean --run scripts/Uses.lean OUT ROOT...`: writes, for the
 knowledge base (`verify/knowledge`), the declarations of `lean/Ceres` (but
 its translation, `Gen`) and `lean/Sketch` that Lean knows (`lean_decl.tsv`:
-the name, the module, the kind), and those each root uses, through types,
-values and proofs, transitively (`lean_uses.tsv`: the root, the name).
+the name, the module, the kind), the proofs' declarations each theorem's
+statement names (`lean_states.tsv`: the theorem, the name), and those each
+root uses, through types, values and proofs, transitively (`lean_uses.tsv`:
+the root, the name).
 Names are as the source writes them: a private name without Lean's prefix,
 the compiler's auxiliaries (`match_1`, `proof_1`, ...) left out but followed.
 -/
@@ -39,10 +41,16 @@ def main (args : List String) : IO Unit := do
     (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
   let isOurs (n : Name) : Bool := (modOf n).any ours
   let mut decls := ""
+  let mut states := ""
   for (n, c) in env.constants.map₁.toList do
     if isOurs n && !n.isInternalDetail then
       decls := decls ++ s!"{userName n}\t{(modOf n).get!}\t{kindOf c}\n"
+      if let .thmInfo t := c then
+        for m in t.type.getUsedConstants do
+          if isOurs m && !m.isInternalDetail then
+            states := states ++ s!"{userName n}\t{userName m}\n"
   IO.FS.writeFile (System.FilePath.mk out / "lean_decl.tsv") decls
+  IO.FS.writeFile (System.FilePath.mk out / "lean_states.tsv") states
   let mut uses := ""
   for r in roots do
     let root := r.toName
