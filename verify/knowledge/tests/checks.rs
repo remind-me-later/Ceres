@@ -214,6 +214,19 @@ const WORLDS: &[World] = &[
         bad: &[("lean_axiom", &["n.t", "sorryAx"])],
     },
     World {
+        check: "measure-copies-changed",
+        good: &[
+            (
+                "difference_tag",
+                &["n.KFoo", "difference-unshown", "def", "a.lean", "3"],
+            ),
+            ("lean_uses", &["n.top", "n.KFoo"]),
+            ("lean_meaning", &["n.KFoo", "17"]),
+            ("measure_lean", &["reach", "n.KFoo", "17"]),
+        ],
+        bad: &[("lean_meaning", &["n.KFoo", "18"])],
+    },
+    World {
         check: "doc-figures-off",
         good: &[
             ("measure", &["reach", "fresh"]),

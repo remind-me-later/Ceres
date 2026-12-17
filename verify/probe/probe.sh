@@ -8,7 +8,8 @@
 #                      ROM, JOBS at a time (the CPUs), and write the record,
 #                      reach.tsv: per ROM, the first frame of each case
 #   probe.sh status    whether reach.tsv is of these sources and this patch:
-#                      fresh or stale (exits 1 if stale)
+#                      fresh or stale (exits 1 if stale); whether it is of
+#                      these known differences, knowledge.sh check says
 #   probe.sh figures   the record's figures (figures.py), NAME<tab>VALUE
 #
 # The patch hooks ceres's bus and PPU (it changes nothing ceres computes),
@@ -18,6 +19,10 @@
 # a doc takes from it (knowledge.sh check). The cases are ceres's side of
 # the Lean proofs' known differences, written again in reach.rs and
 # reach_m3.rs: a known difference changed in Lean is changed there by hand.
+# So the record is also of those known differences (every one the top
+# theorem uses), by each one's meaning in Lean as it is made (knowledge.sh
+# measure-copies; header lines "# lean NAME HASH"): one changed, gone or new
+# stales it (knowledge.sh check: measure-copies-changed).
 set -eu
 
 PROBE=$(cd -- "$(dirname -- "$0")" && pwd)
@@ -38,6 +43,11 @@ run)
 	git -C "$ROOT" worktree remove --force "$tree" 2>/dev/null || true
 	git -C "$ROOT" worktree add --quiet --detach "$tree" HEAD
 	sources=$("$tree/verify/kani/kani.sh" canon | sha256sum | cut -c1-16)
+	# The known differences it copies, as Lean has them now (their title and
+	# header lines first, then NAME HASH per row).
+	lean=$("$ROOT/verify/knowledge/knowledge.sh" measure-copies |
+		awk 'NR > 2 && $1 == "reach" { printf "# lean\t%s\t%s\n", $2, $3 }')
+	[ -n "$lean" ] || { echo "probe.sh: no known differences from knowledge.sh" >&2; exit 1; }
 	git -C "$tree" apply "$PROBE/reach.patch"
 	# The submodules, the repository's (as avhash.sh does).
 	for dir in gb-bootroms test-roms; do
@@ -60,6 +70,7 @@ run)
 		printf '# The reach probe'"'"'s record (verify/probe/probe.sh run): per ROM, the\n'
 		printf '# first frame each case is met in, "-" for none, then counts.\n'
 		printf '# sources\t%s\n# patch\t%s\n# frames\t%s\n' "$sources" "$(patch_hash)" "$FRAMES"
+		echo "$lean"
 		head -n 1 "$out/0.tsv"
 		# Shard 0 starts with the header; the others are rows only.
 		{ tail -n +2 "$out/0.tsv"; cat "$out"/[1-9]*.tsv; } | sort

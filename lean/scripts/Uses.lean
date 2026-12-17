@@ -12,7 +12,10 @@ statement names (`lean_states.tsv`: the theorem, the name), and those each
 root uses, through types, values and proofs, transitively (`lean_uses.tsv`:
 the root, the name), and the axioms each declaration rests on beyond Lean's
 three (`propext`, `Classical.choice`, `Quot.sound`), `sorryAx` among them
-(`lean_axiom.tsv`: the name, the axiom).
+(`lean_axiom.tsv`: the name, the axiom), and each `def`'s meaning
+(`lean_meaning.tsv`: the name, a hash that changes when the definition or a
+declaration of the proofs it rests on does, a theorem by its statement:
+not when a proof does).
 Names are as the source writes them: a private name without Lean's prefix,
 the compiler's auxiliaries (`match_1`, `proof_1`, ...) left out but followed.
 -/
@@ -59,6 +62,19 @@ partial def axiomsOf (env : Environment) (c : Name) : StateM (NameMap NameSet) N
   modify (·.insert c axs)
   return axs
 
+/-- A constant's own part of a meaning (a definition by its type and value,
+a theorem by its statement), and the constants that part names. -/
+def ownPart (c : ConstantInfo) : UInt64 × Array Name :=
+  match c with
+  | .defnInfo v => (mixHash v.type.hash v.value.hash, v.type.getUsedConstants ++ v.value.getUsedConstants)
+  | .opaqueInfo v => (mixHash v.type.hash v.value.hash, v.type.getUsedConstants ++ v.value.getUsedConstants)
+  | .thmInfo v => (v.type.hash, v.type.getUsedConstants)
+  | .axiomInfo v => (v.type.hash, v.type.getUsedConstants)
+  | .inductInfo v => (v.type.hash, v.type.getUsedConstants ++ v.ctors.toArray)
+  | .ctorInfo v => (v.type.hash, v.type.getUsedConstants)
+  | .recInfo v => (v.type.hash, v.type.getUsedConstants)
+  | .quotInfo v => (v.type.hash, #[])
+
 def main (args : List String) : IO Unit := do
   let out :: roots := args | throw <| IO.userError "usage: Uses.lean OUT ROOT..."
   initSearchPath (← findSysroot)
@@ -87,6 +103,32 @@ def main (args : List String) : IO Unit := do
           axioms := axioms ++ s!"{userName n}\t{a}\n"
   IO.FS.writeFile (System.FilePath.mk out / "lean_axiom.tsv") axioms
   IO.FS.writeFile (System.FilePath.mk out / "lean_states.tsv") states
+  -- A def's meaning: the sum, over it and the proofs' declarations its own
+  -- part names transitively, of each one's name and own part. A sum is of
+  -- the set, so it does not hang on the order they are reached in.
+  let mut parts : NameMap (UInt64 × Array Name) := {}
+  for (n, c) in env.constants.map₁.toList do
+    if isOurs n then
+      let (h, names) := ownPart c
+      parts := parts.insert n (mixHash (hash n) h, names.filter isOurs)
+  let mut meanings := ""
+  for (n, c) in env.constants.map₁.toList do
+    if let .defnInfo _ := c then
+      if isOurs n && !n.isInternalDetail then
+        let mut seen : NameSet := {}
+        let mut todo := #[n]
+        let mut sum : UInt64 := 0
+        while h : todo.size > 0 do
+          let m := todo.back
+          todo := todo.pop
+          if seen.contains m then continue
+          seen := seen.insert m
+          let some (part, names) := parts.find? m | continue
+          sum := sum + part
+          for k in names do
+            unless seen.contains k do todo := todo.push k
+        meanings := meanings ++ s!"{userName n}\t{sum}\n"
+  IO.FS.writeFile (System.FilePath.mk out / "lean_meaning.tsv") meanings
   let mut uses := ""
   for r in roots do
     let root := r.toName

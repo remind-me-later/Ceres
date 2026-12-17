@@ -115,6 +115,9 @@
 // The axioms a declaration rests on beyond Lean's three (propext,
 // Classical.choice, Quot.sound): `sorryAx` for a `sorry`, an `axiom` of ours.
 .decl lean_axiom(decl: symbol, axiom: symbol)
+// Each def's meaning: a hash that changes when the def, or a declaration of
+// the proofs it rests on, does (a theorem by its statement, not its proof).
+.decl lean_meaning(decl: symbol, hash: symbol)
 
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
@@ -125,6 +128,9 @@
 // take from them (NUMBER<!-- @figure MEASURE.KEY -->), commas dropped.
 .decl measure(name: symbol, state: symbol)
 .decl measure_figure(name: symbol, key: symbol, value: symbol)
+// The Lean declarations a measurement's record copies, with the meaning each
+// had when the record was made (lean_meaning).
+.decl measure_lean(name: symbol, decl: symbol, hash: symbol)
 .decl doc_figure(file: symbol, line: number, measure: symbol, key: symbol, value: symbol)
 
 // The chips looked at (knowledge.sh's MODELS): by default all that rtl/ has.
@@ -171,6 +177,8 @@
 .input lean_uses(IO=file, filename="lean_uses.tsv")
 .input lean_states(IO=file, filename="lean_states.tsv")
 .input lean_axiom(IO=file, filename="lean_axiom.tsv")
+.input lean_meaning(IO=file, filename="lean_meaning.tsv")
+.input measure_lean(IO=file, filename="measure_lean.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
 .input measure(IO=file, filename="measure.tsv")
 .input measure_figure(IO=file, filename="measure_figure.tsv")
@@ -604,6 +612,30 @@ kb_count("lean.decls", n) :- n = count : { lean_decl(_, _, _) }.
 kb_count("lean.top_uses", n) :- n = count : { lean_decl(d, _, _), top_used(d) }.
 kb_count("kani.claims", n) :- n = count : { kani_tagged(_) }.
 
+// What each measurement copies of the Lean proofs, with its meaning now: the
+// reach probe writes ceres's side of every known difference the top theorem
+// uses again (reach.rs, reach_m3.rs), so its record is of those.
+.decl measure_copies(name: symbol, decl: symbol, hash: symbol)
+measure_copies("reach", d, h) :- difference_def(d, _), top_used(d), lean_meaning(d, h).
+.output measure_copies(IO=file, filename="measure-copies.tsv", headers=true)
+.decl measure_copied(name: symbol, decl: symbol)
+measure_copied(m, d) :- measure_copies(m, d, _).
+.decl measure_recorded(name: symbol, decl: symbol)
+measure_recorded(m, d) :- measure_lean(m, d, _).
+
+// The declarations a record copies that are not as they were when it was
+// made: changed, gone from what it copies, or new to it. Its record is stale.
+.decl measure_copies_changed(measure: symbol, decl: symbol, problem: symbol)
+measure_copies_changed(m, d, "changed since the record: verify/probe/probe.sh run") :-
+    measure_lean(m, d, h), measure_copies(m, d, w), h != w.
+measure_copies_changed(m, d, "no longer copied: verify/probe/probe.sh run") :-
+    measure_lean(m, d, _), !measure_copied(m, d).
+measure_copies_changed(m, d, "new since the record: verify/probe/probe.sh run") :-
+    measure_copies(m, d, _), !measure_recorded(m, d).
+.decl measure_stale(name: symbol)
+measure_stale(m) :- measure(m, "stale").
+measure_stale(m) :- measure_copies_changed(m, _, _).
+
 // Every figure a doc can take: the measurements' and the knowledge base's.
 .decl figure(name: symbol, key: symbol, value: symbol)
 figure(m, k, v) :- measure_figure(m, k, v).
@@ -634,7 +666,7 @@ doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k),
                 cat("says ", v, ", the record ", w, ": knowledge.sh figures")) :-
     doc_figure(f, l, m, k, v), figure(m, k, w), v != w.
 doc_figures_off(cat(f, ":", to_string(l)), cat(m, ".", k), "its record is stale: run it again") :-
-    doc_figure(f, l, m, k, _), measure(m, "stale").
+    doc_figure(f, l, m, k, _), measure_stale(m).
 
 // The proofs that rest on what they prove, through the others.
 .decl proofs_resting_on_themselves(harness: symbol, assumption: symbol)
@@ -683,6 +715,8 @@ check("lean-names-unknown",
       "The names the reader of the Lean sources tagged that Lean has no declaration of.").
 check("lean-axioms-off",
       "The Lean declarations that rest on an axiom beyond propext, Classical.choice and Quot.sound (a sorry is sorryAx).").
+check("measure-copies-changed",
+      "The Lean declarations a measurement copies (the reach probe: the known differences the top theorem uses) that changed, went or came since its record.").
 check("doc-figures-off",
       "The figures the docs take from a record (a measurement's, or the knowledge base's counts) that differ from it, come from a stale one, or name nothing.").
 check("harnesses-stating-nothing",
@@ -717,6 +751,7 @@ check("width-facts-without-race",
 .output kani_claims_unverified(IO=file, filename="kani-claims-unverified.tsv", headers=true)
 .output lean_names_unknown(IO=file, filename="lean-names-unknown.tsv", headers=true)
 .output lean_axioms_off(IO=file, filename="lean-axioms-off.tsv", headers=true)
+.output measure_copies_changed(IO=file, filename="measure-copies-changed.tsv", headers=true)
 .output doc_figures_off(IO=file, filename="doc-figures-off.tsv", headers=true)
 .output differences_untagged(IO=file, filename="differences-untagged.tsv", headers=true)
 .output not_here_naming_nothing(IO=file, filename="not-here-naming-nothing.tsv", headers=true)
@@ -798,6 +833,8 @@ query("followed-rules",
       "The rules that hold on a chip looked at only as it follows another (the CGB the DMG), and what they explain.").
 query("needs",
       "What settling the open questions takes, by how many open facts it serves.").
+query("measure-copies",
+      "The Lean declarations each measurement copies, with their meaning now (verify/probe/probe.sh run records them in reach.tsv).").
 query("known-figures",
       "The figures a doc can take, as NUMBER<!-- @figure NAME.KEY -->: the knowledge base's counts (kb) and the measurements' (verify/probe).").
 query("differences",

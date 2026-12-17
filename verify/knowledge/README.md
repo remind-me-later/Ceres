@@ -122,13 +122,20 @@ tag the reader of the Lean sources put on a name Lean does not have.
 ## The docs' figures
 
 A figure a doc takes from a measurement's record is tagged where it stands,
-`942<!-- @figure reach.free -->` (the tag does not render), and
+`NUMBER<!-- @figure reach.free -->` (the tag does not render), and
 `knowledge.sh check` refuses one that differs from the record, names a
 figure it has not, or comes from a stale record: a record is of the
 sources Kani hashes and of how it was made, and a change to either stales
 it. The records are the reach probe's (`reach`: `verify/probe`), so a
 change to ceres wants `probe.sh run` (six minutes) before the check passes
-again, and the knowledge base's own counts (`kb`: the known differences by
+again. The probe writes ceres's side of every known difference the top
+theorem uses again, by hand, so its record is also of those as Lean has
+them: `lean/scripts/Uses.lean` gives each `def` a meaning, a hash of it and
+of every declaration of the proofs it rests on (a theorem by its statement,
+so a proof's change leaves it), the record keeps the meanings it was made
+with, and `measure-copies-changed` names one that changed, went or came
+since (`knowledge.sh measure-copies` lists them now). The figures also
+come from the knowledge base's own counts (`kb`: the known differences by
 kind, the top theorem's assumptions by evidence, the declarations it
 uses), never stale. `knowledge.sh known-figures` lists them all, and
 `knowledge.sh figures` writes each tagged figure as it is now: no count in

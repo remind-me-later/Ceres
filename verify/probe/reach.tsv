@@ -3,6 +3,59 @@
 # sources	132d4f765394c82a
 # patch	55b95f31c4a3bf12
 # frames	300
+# lean	ceres_core.bisim.closeAheadKD	10385190480964213652
+# lean	ceres_core.bisim.feedbackK	5723439203950786206
+# lean	ceres_core.bisim.iterateK	17620499952811444743
+# lean	ceres_core.bisim.wireK	11480153850774123332
+# lean	ceres_core.bus_side.KDma	3519252441846699996
+# lean	ceres_core.cpu.KCpu	6615503657964984552
+# lean	ceres_core.glue.CerK	11154004800023770388
+# lean	ceres_core.glue.CerKD	11660380544042714006
+# lean	ceres_core.joy_block.Differs	11011932119179744989
+# lean	ceres_core.lcd.LcdK	17438504011541038598
+# lean	ceres_core.mode3.DotK	13735272846376759904
+# lean	ceres_core.mode3.FedK	12973478959932044542
+# lean	ceres_core.mode3.FedStartK	12580438415422343925
+# lean	ceres_core.mode3.StartK	981280247003308555
+# lean	ceres_core.periph.PK	17950574498367031451
+# lean	ceres_core.rest.KG	11411531414977352159
+# lean	ceres_core.rest.KGX	3784358842819410222
+# lean	ceres_core.scan.ScanDotKD	13186448973488654299
+# lean	ceres_core.serial_block.Differs	17265498594019127540
+# lean	ceres_core.sketch.dmg.busK	1265846256584801876
+# lean	ceres_core.sketch.dmg.line.AccK0	13222798641274502362
+# lean	ceres_core.sketch.dmg.line.CerKV	14676343986105820474
+# lean	ceres_core.sketch.dmg.line.KCpuIn	2780255213326348102
+# lean	ceres_core.sketch.dmg.line.KDDot	13854580105577797658
+# lean	ceres_core.sketch.dmg.line.KDma	14321599058966034343
+# lean	ceres_core.sketch.dmg.line.KDot	17588129029855137913
+# lean	ceres_core.sketch.dmg.line.KDotD	15753932276056738260
+# lean	ceres_core.sketch.dmg.line.KLcd	6903299899151475327
+# lean	ceres_core.sketch.dmg.line.KLcdP	13806975593633597966
+# lean	ceres_core.sketch.dmg.line.KM	16695625688138219337
+# lean	ceres_core.sketch.dmg.line.KMDot	2366754612041834359
+# lean	ceres_core.sketch.dmg.line.KMR	5967358233224830836
+# lean	ceres_core.sketch.dmg.line.KPhaseDot	10730735670123858803
+# lean	ceres_core.sketch.dmg.line.KReg	5615869703364527697
+# lean	ceres_core.sketch.dmg.line.KS	7108610985945116882
+# lean	ceres_core.sketch.dmg.line.KSV	9304355183120585433
+# lean	ceres_core.sketch.dmg.line.KSVD	17408089144110001922
+# lean	ceres_core.sketch.dmg.line.KSVF	8472806484895575652
+# lean	ceres_core.sketch.dmg.line.KScan	9719682072185021073
+# lean	ceres_core.sketch.dmg.line.KScanDot	1044192998201376222
+# lean	ceres_core.sketch.dmg.line.KW	1679573937641359090
+# lean	ceres_core.sketch.dmg.line.ReadK	1375433217144923523
+# lean	ceres_core.sketch.dmg.line.ReadKV	9086561514225092293
+# lean	ceres_core.sketch.dmg.line.WriteK	11587424722211683761
+# lean	ceres_core.sketch.dmg.line.WriteKV	9098246554739634980
+# lean	ceres_core.sketch.dmg.line.busAheadK	1977568458920963612
+# lean	ceres_core.sketch.dmg.line.busMemK	11265213241889469383
+# lean	ceres_core.sketch.dmg.line.dmaMemK	3108178568480801015
+# lean	ceres_core.sketch.dmg.line.per3K	6181954615180404106
+# lean	ceres_core.sketch.dmg.ppuK	1468321718504933866
+# lean	ceres_core.sketch.dmg.videoK	3660351363608606485
+# lean	ceres_core.timer_if.TimerK	14608789706416773005
+# lean	ceres_core.timer_serial.K	10067421337647777088
 rom	kreg	kreg_mode3	lcd_off_mode3	oam_in_scan	oam_line0	unusable_free_read	dma_line0_scan	dma_in_scan	dma_vram_mode3	vram_scan_early	vram_beside_dma	board_beside_dma	oam_write_in_dma	stop	apu_write	booted	vram_scan_late	obj_m3#	obj_out#	size_m3#	size_out#	win_m3#	win_out#	wy_m3#	wy_out#	wx_m3_winon#	wx_m3_winoff#	wx_out#	parked#	g_wx_same#	g_wy_match#	g_wy_match_nokreg#	g_lead_in#	g_restarts#	near_wx0_lead_in#	near_restart#	g_strobe_start#	vram_edge#	vram_line0#	scx_m3#	lines_m3#	vram_stale#	oam_stale#	vram_any#	oam_any#	obj_m3@	obj_out@	size_m3@	size_out@	win_m3@	win_out@	wy_m3@	wy_out@	wx_m3_winon@	wx_m3_winoff@	wx_out@	parked@	g_wx_same@	g_wy_match@	g_wy_match_nokreg@	g_lead_in@	g_restarts@	near_wx0_lead_in@	near_restart@	g_strobe_start@	vram_edge@	vram_line0@	scx_m3@	lines_m3@	vram_stale@	oam_stale@	vram_any@	oam_any@
 age-test-roms/halt/ei-halt-dmgC-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42718	4704	0	4704	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-
 age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42729	4704	0	4704	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	1	-	1	-

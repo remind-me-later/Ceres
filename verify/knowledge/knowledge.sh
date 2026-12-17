@@ -71,6 +71,10 @@ build() {
 	state=fresh
 	"$ROOT/verify/probe/probe.sh" status >/dev/null || state=stale
 	printf 'reach\t%s\n' "$state" >"$TABLES/measure.tsv"
+	# The Lean declarations the record copies, by their meaning when it was
+	# made (header lines "# lean NAME HASH").
+	awk -F '\t' -v OFS='\t' '$1 == "# lean" { print "reach", $2, $3 }' \
+		"$ROOT/verify/probe/reach.tsv" >"$TABLES/measure_lean.tsv"
 	"$ROOT/verify/probe/probe.sh" figures |
 		awk -v OFS='\t' '{ print "reach", $1, $2 }' >"$TABLES/measure_figure.tsv"
 	(cd "$ROOT" && git ls-files -z '*.md' |
