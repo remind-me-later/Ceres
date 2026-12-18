@@ -150,9 +150,11 @@ line 1. `hdl/probes/sprite_x167_wake.asm` is those eight in one ROM, SCX one
 more each frame and the sprites at X 166 from the ninth, in the lockstep
 run's calibration (`verify/lockstep/calibration.tsv`). With the sprites at
 X 166 all eight agree. Gambatte's ROMs have SCX 0, where both sides' request
-falls in the same M-cycle. No proof covers the early end: the line timing's
-input leaves the pulse out (`timing/bisim.rs`), and the probe does not count
-a sprite at X 167.
+falls in the same M-cycle. Since 2026-12-18 ceres's DMG takes that end as the
+next dot starts (`Display::object_mode3_end`): every early end agrees, and
+the probe ROM agrees at every SCX, its A/V hash and test runner unchanged.
+No proof covers the early end: the line timing's input leaves the pulse out
+(`timing/bisim.rs`), and the probe does not count a sprite at X 167.
 
 The other is the OAM DMA that HALT pauses, in
 `mooneye-test-suite/madness/mgb_oam_dma_halt_sprites`. The probe counts it

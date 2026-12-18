@@ -152,6 +152,7 @@ pub(crate) fn frame_ok(dmg: &Ppu) -> bool {
         & (dmg.lcdc & 0x80 != 0)
         & dmg.d.timing.sound()
         & !dmg.d.line153_compare_pending
+        & !dmg.d.object_mode3_end
         & (dmg.pace.window.wy_units <= 7)
         & !dmg.d.bus.oam_ppu_blocked
         & matches!(dmg.d.bus.dma_phase, DmaPhase::Idle)

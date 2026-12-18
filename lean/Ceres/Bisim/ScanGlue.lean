@@ -50,7 +50,7 @@ theorem frame_ok_dma {p : ppu.Ppu} (h : ppu.display.glue.scan.frame_ok p = ok tr
     p.core.model = .DmgB ∧ p.core.d.bus.dma_phase = .Idle ∧ p.core.d.bus.dma_runs = false := by
   unfold ppu.display.glue.scan.frame_ok at h
   unbind h [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift]
-  obtain ⟨y, hy, _, -, _, -, y3, h3, _, -, _, -, rfl, -, -, -, -, -, -, -, rfl, hr, -, -, -⟩ := h
+  obtain ⟨y, hy, _, -, _, -, y3, h3, _, -, _, -, rfl, -, -, -, -, -, -, -, -, rfl, hr, -, -, -⟩ := h
   refine ⟨?_, ?_, by simpa using hr⟩
   · cases hm : p.core.model <;>
       simp_all [Model.Insts.CoreCmpPartialEqModel.eq, Model.read_discriminant]

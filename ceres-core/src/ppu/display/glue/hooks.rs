@@ -104,6 +104,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         obj_fetch,
         ly_for_comparison,
         line153_compare_pending,
+        object_mode3_end,
         cgb_c,
         timing,
         bus,
@@ -123,6 +124,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *obj_fetch == b.obj_fetch
         && *ly_for_comparison == b.ly_for_comparison
         && *line153_compare_pending == b.line153_compare_pending
+        && *object_mode3_end == b.object_mode3_end
         && *cgb_c == b.cgb_c
         && *timing == b.timing
         && *bus == b.bus

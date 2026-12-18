@@ -647,9 +647,11 @@ pub(crate) fn unit_start_agrees(
 }
 
 /// What the state machine's step starts from: the dot's first unit (its
-/// first half) run, from a dot's start.
+/// first half) run, from a dot's start. That unit takes a sprite's X 167
+/// end from the dot before (`object_mode3_end`, set in the step, so free
+/// in the loop's invariants between).
 pub(crate) fn machine_from(dmg: &Ppu) -> bool {
-    at_dot(dmg) & dmg.d.half_dot & clock_at(dmg, false)
+    at_dot(dmg) & dmg.d.half_dot & clock_at(dmg, false) & !dmg.d.object_mode3_end
 }
 
 /// What `Ppu::mode3_done` does to the loop as it ends the line on `line`.
@@ -838,13 +840,15 @@ pub(crate) fn ticked(dmg: &Ppu, half_dot: i32) -> bool {
     line_clock(dmg) == half_dot % (2 * LINE_LENGTH)
 }
 
-/// What `HBlankStart`'s step starts from: the dot's first unit run.
+/// What `HBlankStart`'s step starts from: the dot's first unit run, a
+/// sprite's X 167 end taken (`machine_from`).
 pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
     in_line(dmg, LONGEST_LINE)
         & matches!(dmg.pace.state, State::HBlankStart)
         & (dmg.pace.wait == 1)
         & dmg.d.half_dot
         & clock_at(dmg, false)
+        & !dmg.d.object_mode3_end
         & line_ready(dmg)
 }
 
@@ -875,13 +879,14 @@ pub(crate) fn drawn_machine_agrees(
 }
 
 /// What the drawn line's dot's rest starts from: `HBlankStart`'s step run,
-/// HBlank's next state two dots away.
+/// HBlank's next state two dots away, a sprite's X 167 end taken.
 pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
     in_line(dmg, LONGEST_LINE + 2)
         & matches!(dmg.pace.state, State::HBlankHdma)
         & (dmg.pace.wait == 2)
         & dmg.d.half_dot
         & clock_at(dmg, true)
+        & !dmg.d.object_mode3_end
         & line_ready(dmg)
 }
 

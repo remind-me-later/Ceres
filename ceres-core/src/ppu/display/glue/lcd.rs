@@ -68,6 +68,7 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & (dmg.d.current_line == 0)
         & !dmg.d.line_clock_valid
         & !dmg.d.line153_compare_pending
+        & !dmg.d.object_mode3_end
         & !bus.oam_ppu_blocked
         & matches!(bus.dma_phase, DmaPhase::Idle)
         & !bus.dma_runs

@@ -75,8 +75,9 @@ pub(super) trait Mode3Ppu {
     fn push_object(&mut self, pace: &Pace);
     /// The background FIFO's pixel, mixed and drawn.
     fn mix_pixel(&mut self, item: Item, popped: Popped);
-    /// The HBlank interrupt's source, before the STAT mode (`timing.rs`).
-    fn signal_mode3_end(&mut self);
+    /// The HBlank interrupt's source, before the STAT mode (`timing.rs`):
+    /// `by_object` for a sprite at X 167, not the WX 166 glitch.
+    fn signal_mode3_end(&mut self, by_object: bool);
 }
 
 /// The window's part of the fetch first (`Pace::window_before_fetch`), then
@@ -169,7 +170,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                     if obj.x == 167 {
                         // The HBlank interrupt does not wait for the fetch of an
                         // object at the right edge, unlike the STAT mode.
-                        p.signal_mode3_end();
+                        p.signal_mode3_end(true);
                     }
                     Step::WaitForTile
                 } else {
@@ -258,7 +259,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
             }
             Step::AfterPixel => {
                 if pace.window.wx_166_interrupt_glitch {
-                    p.signal_mode3_end();
+                    p.signal_mode3_end(false);
                 }
                 Step::WindowCheck
             }
@@ -348,8 +349,20 @@ impl Mode3Ppu for PpuCore {
         }
     }
 
-    fn signal_mode3_end(&mut self) {
-        self.timing_mode3_end();
+    /// On the DMG a sprite at X 167 ends mode 3 a dot later than the
+    /// pixel counter's compare does here: the netlist's mode 0 pulses there,
+    /// and STAT's line rises in it (`sprite-at-167-mode-0-pulse`;
+    /// `hdl/probes/sprite_x167_wake.asm` shows it at SCX 1 and 5, where the
+    /// dot crosses an M-cycle). The next dot's start takes it
+    /// (`Display::object_mode3_end`). The CGB's and the WX 166 glitch's
+    /// are SameBoy's.
+    // @fact sprite-at-167-mode-0-pulse
+    fn signal_mode3_end(&mut self, by_object: bool) {
+        if by_object && !self.is_cgb_hardware() {
+            self.d.object_mode3_end = true;
+        } else {
+            self.timing_mode3_end();
+        }
     }
 }
 

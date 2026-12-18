@@ -131,6 +131,10 @@ pub(super) struct Display {
     /// Line 153's comparison line changes in the second half of the current
     /// dot (CGB-C in double speed).
     line153_compare_pending: bool,
+    /// A sprite at X 167 ended mode 3 for the interrupt in this dot, on the
+    /// DMG: the line timing takes the end as the next dot starts, where the
+    /// netlist's mode 0 pulses (`sprite-at-167-mode-0-pulse`).
+    object_mode3_end: bool,
     cgb_c: CgbC,
     /// The LCD timing and STAT interrupt (`timing.rs`).
     timing: timing::LcdTiming,
@@ -314,6 +318,7 @@ impl Ppu {
         self.pace.window.wy_triggered = false;
         self.pace.window.line0_wy_countdown = 0;
         core.d.line_clock_valid = false;
+        core.d.object_mode3_end = false;
         core.d.cpu.unlock_all();
     }
 
@@ -362,6 +367,9 @@ impl Ppu {
             self.d.line_clock = self.d.line_clock.wrapping_add(1);
             if count_down(&mut self.d.hblank_hdma_delay) {
                 self.d.hblank_hdma_edge = true;
+            }
+            if mem::replace(&mut self.d.object_mode3_end, false) {
+                self.timing_mode3_end();
             }
             if count_down(&mut self.pace.window.line0_wy_countdown) {
                 // The trigger of line 0 is decided afresh: a WY that

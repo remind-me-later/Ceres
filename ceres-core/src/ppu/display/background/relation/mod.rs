@@ -227,7 +227,7 @@ impl Mode3Ppu for Hooks {
 
     fn mix_pixel(&mut self, _: Item, _: Popped) {}
 
-    fn signal_mode3_end(&mut self) {}
+    fn signal_mode3_end(&mut self, _: bool) {}
 }
 
 /// A dot of ceres's mode 3: the sleep it is in passes a dot, and when it

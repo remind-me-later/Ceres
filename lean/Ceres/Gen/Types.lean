@@ -1534,7 +1534,7 @@ def ppu.display.window.Pace.mode3_window.closure :=
   ppu.display.fetcher.Fetcher
 
 /-- Trait declaration: [ceres_core::ppu::display::mode3::Mode3Ppu]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-80:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-81:1 -/
 structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   objects_enabled : Self → Result Bool
   mixer_scx : Self → Result Std.U8
@@ -1550,26 +1550,26 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   push_object : Self → ppu.display.Pace → Result Self
   mix_pixel : Self → ppu.display.fifo.Item → ppu.display.background.Popped
     → Result Self
-  signal_mode3_end : Self → Result Self
+  signal_mode3_end : Self → Bool → Result Self
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 243:67-243:79 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 244:67-244:79 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_3 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 156:33-156:67 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 157:33-157:67 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_2 (P : Type _) :=
   ppu.display.background.Background
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 141:52-141:64 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 142:52-142:64 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 106:25-108:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 107:25-109:5 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure (P : Type _) := Unit
 
@@ -1752,7 +1752,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 104:0-139:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 104:0-143:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1768,6 +1768,7 @@ structure ppu.display.Display where
   obj_fetch : ppu.display.objects.ObjectFetch
   ly_for_comparison : Std.I32
   line153_compare_pending : Bool
+  object_mode3_end : Bool
   cgb_c : ppu.display.cgb_c.CgbC
   timing : ppu.display.timing.LcdTiming
   bus : ppu.display.bus.PpuBus
