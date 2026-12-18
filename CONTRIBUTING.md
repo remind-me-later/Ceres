@@ -1,5 +1,8 @@
 # Contributing to Ceres
 
+*How-to guide: how to change Ceres and show that the change is done. It also
+holds reference (the commit convention, the practices), to be split out.*
+
 Thank you for your interest in contributing to Ceres!
 
 ## Commit Message Convention
@@ -87,12 +90,15 @@ principles from the texts below, not their processes. We claim conformance
 to none of them. Several of the standards are sold, so check the text
 itself before you change what this section says it draws from.
 
-- **Terms** (terms are exact). A glossary defines each term the project
-  coins: what kind of thing it is, and what sets it apart. It also says
-  which names of the netlist (dmg-sim's gates), of the hardware
-  documentation (Pan Docs) and of ceres refer to the same thing. The
-  glossary is not written yet. Drawn from ISO 704 and ISO 1087; general
-  software engineering terms are used as ISO/IEC/IEEE 24765 defines them.
+- **Terms** (terms are exact). [doc/glossary.md](doc/glossary.md) defines
+  each term the project uses: what kind of thing it is, and what sets it
+  apart. It lists the words not to use for it, and the names the code uses
+  for it today. It should also say which names of the netlist (dmg-sim's
+  gates), of the hardware documentation (Pan Docs) and of ceres refer to
+  the same thing; so far it gives only the rule for gate names. A new term
+  goes into the glossary with the change that first uses it. Drawn from
+  ISO 704 and ISO 1087; general software engineering terms are used as
+  ISO/IEC/IEEE 24765 defines them.
 - **Facts and assumptions** (terms are exact; we are honest).
   - Each entry of `verify/knowledge/facts.toml` is singular, unambiguous
     and verifiable, and says what would settle it (ISO/IEC/IEEE 29148, on
@@ -124,8 +130,8 @@ itself before you change what this section says it draws from.
   exist yet.
 - **Documents** (terms are exact; everything is auditable).
   - Each document is one Diátaxis type and says which in its first line:
-    tutorial, how-to guide, reference or explanation. Most documents do
-    not say yet.
+    tutorial, how-to guide, reference or explanation. A document that
+    still mixes types says so in that line, and is to be split.
   - Documents are written in plain language (ISO 24495-1): readers get what
     they need, can find it, can understand it and can use it.
   - Where plain language and exact terms pull apart, exact terms win. A

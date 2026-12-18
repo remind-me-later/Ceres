@@ -1,5 +1,8 @@
 # Test ROM results of the oracle
 
+*Reference: the test ROMs' results on dmg-sim and on ceres's transcriptions.
+It is a log of records, to be moved into records.*
+
 Results of `run-tests.sh` (the ROMs of [tests.txt](tests.txt)) on dmg-sim
 with Icarus Verilog 13, from power-on with dmg-sim's quickboot ROM. The CPU
 reaches the cartridge's entry point (`0100`) at 182.06 ms; the times are

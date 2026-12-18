@@ -1,5 +1,8 @@
 # Running the Kani proofs
 
+*How-to guide: running the Kani proofs and keeping their records. It also
+holds reference (the records' formats), to be split out.*
+
 `kani.sh` runs ceres-core's Kani harnesses and records what they found,
 through the crate here, `ceres-kani` (`src/main.rs` says how it goes). A
 verdict holds for the sources it was run on, so `results.tsv` keeps,

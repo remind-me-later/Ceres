@@ -1,5 +1,8 @@
 # Mode 3's register writes, a design
 
+*Explanation: a design note on mode 3's register writes in the proof. It also
+holds records of measurements, to be moved out.*
+
 Part 2.5 of `proof-plan.md`, designed with part 7 (the pixels), which change
 the same relation. Written 2026-12-17, for approval: nothing here is built.
 The figures are the reach probe's record (`verify/probe/reach.tsv`) on that

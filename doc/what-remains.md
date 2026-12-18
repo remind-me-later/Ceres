@@ -1,5 +1,8 @@
 # What remains of the whole-DMG proof, a sketch
 
+*Reference: what stands between the proofs and the whole-DMG claim, part by
+part.*
+
 A map of the distance between what is proved and the claim the work is for:
 ceres's DMG, run on any program, does what the DMG-CPU B's netlist does,
 but for differences each named and accounted for. DMG only; the CGB is out

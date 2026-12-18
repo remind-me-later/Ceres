@@ -1,5 +1,8 @@
 # Instructions for AI Agents
 
+*How-to guide: what an AI agent working on Ceres reads first, and where its
+rules are.*
+
 [CONTRIBUTING.md](CONTRIBUTING.md) is the development guide, and its rules
 bind agents as they bind people. Read the parts your change touches: "Commit
 Message Convention" before you commit, "Code Style" for the formatters and

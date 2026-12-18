@@ -1,5 +1,7 @@
 # The rest of the whole-DMG proof, a design
 
+*Explanation: the design of the rest of the whole-DMG proof, part by part.*
+
 How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) to a claim
 about the whole DMG. `what-remains.md` lists what is missing; this orders it
 and says how each part would be done. Each part says what is done.

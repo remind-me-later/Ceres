@@ -1,5 +1,8 @@
 # Ceres
 
+*How-to guide: building and running Ceres. It also holds reference (the key
+bindings, the folders), to be split out.*
+
 [![Test](https://github.com/remind-me-later/Ceres/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/remind-me-later/Ceres/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/remind-me-later/Ceres/branch/main/graph/badge.svg)](https://codecov.io/gh/remind-me-later/Ceres)
 

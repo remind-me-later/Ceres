@@ -1,5 +1,7 @@
 # Debugger
 
+*Reference: the console debugger, how to start it, and its commands.*
+
 Ceres has a console debugger in the style of SameBoy's. Build a frontend with
 the `debugger` feature and start it with `--debugger` from a terminal: the
 game runs in its window and the console reads commands in the terminal.

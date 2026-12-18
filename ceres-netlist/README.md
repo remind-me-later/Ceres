@@ -1,5 +1,8 @@
 # ceres-netlist: the readable model's blocks in Rust
 
+*Reference: the transcriptions of the readable model's blocks, and how each is
+checked. It also holds how-to (checking, probing), to be split out.*
+
 Rust transcriptions of the blocks of the readable model
 ([`hdl/rtl`](../hdl/rtl), described in [hdl/README.md](../hdl/README.md)),
 which ceres-core's proofs against the netlist hold ceres to

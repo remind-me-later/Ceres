@@ -1,5 +1,8 @@
 # Lean proofs
 
+*Explanation: what the Lean proofs prove and how they rest on Kani's. It also
+holds how-to (building, translating, writing proofs), to be split out.*
+
 Proofs in [Lean](https://lean-lang.org) that ceres's blocks are bisimilar
 to the netlist's, built on ceres-core's Kani proofs. Kani proves one step of
 a block, from every pair of states; Lean proves by coinduction that the

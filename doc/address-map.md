@@ -1,5 +1,8 @@
 # The address map in the whole-DMG theorem
 
+*Explanation: a design note on how the CPU's accesses reach the blocks of the
+top theorem.*
+
 A design note, written before the work and updated as it went: how the
 CPU's accesses reach the
 blocks of `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) and how the byte

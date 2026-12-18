@@ -1,5 +1,7 @@
 # Gambatte oracle
 
+*How-to guide: building and running the Gambatte oracle beside ceres.*
+
 Gambatte (the `external/reference-implementations/gambatte-core` submodule)
 passes every check of its own hardware test ROMs, on both the DMG and the CGB
 (4674 checks). That makes it a precise reference for the cases ceres still

@@ -1,5 +1,7 @@
 # The CGB model: what differs from the DMG
 
+*Reference: where the CGB's model differs from the DMG's, and why.*
+
 No netlist of the CGB's chip (the CPU CGB) is public. The model of it is
 the DMG-CPU B's, which the netlist describes, changed where the CGB is known
 to differ. Both chips are in `rtl/`: `dmg_cpu_b.vhd` and `cgb_cpu.vhd` wire

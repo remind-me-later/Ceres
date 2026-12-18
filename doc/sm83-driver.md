@@ -1,5 +1,7 @@
 # The SM83 in the whole-DMG theorem
 
+*Explanation: a design note on the SM83 in the top theorem.*
+
 A design note, written before the work: what `lean/`'s top theorem needs of
 the CPU, what Kani proves of it today, and how the two are to meet. The
 first step is one class of instructions end to end; the rest follows only if

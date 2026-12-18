@@ -1,5 +1,7 @@
 # Tracing the emulator
 
+*How-to guide: tracing the emulator, a line per instruction.*
+
 `ceres-test-runner`'s `trace` example writes a line per instruction in
 [Gameboy Doctor](https://github.com/robert/gameboy-doctor)'s format, the CPU's
 state before it runs, as fast as the machine allows:

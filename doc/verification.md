@@ -1,5 +1,8 @@
 # How ceres is verified
 
+*Explanation: how ceres is verified, layer by layer, and what each layer is
+checked against.*
+
 Each layer checks the next against something more trusted:
 
 1. **dmg-sim** (`external/reference-implementations/dmg-sim`), the

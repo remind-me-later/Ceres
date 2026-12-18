@@ -1,5 +1,7 @@
 # The knowledge base
 
+*Reference: the knowledge base's tables, checks and queries.*
+
 `knowledge.sh` gathers what the repository knows into tables,
 `hdl/build/knowledge/*.tsv`, generated from the sources each time: the model's
 instances, its signals and the ones that control its storage, its delays

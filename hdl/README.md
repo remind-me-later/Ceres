@@ -1,5 +1,8 @@
 # The hardware oracle and the readable model
 
+*Explanation: the hardware oracle and the readable model. It also holds how-to
+(running them), to be split out.*
+
 The reference for how the Game Boy's hardware behaves is the chip itself,
 the DMG-CPU B, at the level of its logic cells:
 

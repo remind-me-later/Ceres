@@ -1,5 +1,9 @@
 # Behaviour to check on hardware
 
+*Reference: the open questions only hardware can settle, and what settling
+each takes. It also holds explanation (the kinds of evidence) and how-to
+(writing a test), to be split out.*
+
 What ceres does rests on three kinds of evidence, and each settles different
 things:
 
