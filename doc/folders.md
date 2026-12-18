@@ -23,8 +23,8 @@
   their step relations (`relation.rs`), co-simulations (`cosim.rs`) and
   proofs (`bisim.rs`, `proofs.rs`).
 - `verify/knowledge` is the knowledge base: the facts, the races, the rules
-  and what the proofs assume, with the crate `ceres-knowledge` that checks
-  them (see [verify/knowledge/README.md](../verify/knowledge/README.md)).
+  and what the proofs assume, the glossary's terms, the documents and the
+  decisions, with the crate `ceres-knowledge` that checks them (see [verify/knowledge/README.md](../verify/knowledge/README.md)).
 - `lean` contains Lean proofs, built on the Kani proofs, that ceres's
   blocks are bisimilar to those transcriptions (see
   [lean/README.md](../lean/README.md)).

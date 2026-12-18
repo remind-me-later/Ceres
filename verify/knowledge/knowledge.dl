@@ -133,6 +133,14 @@
 .decl measure_lean(name: symbol, decl: symbol, hash: symbol)
 .decl doc_figure(file: symbol, line: number, measure: symbol, key: symbol, value: symbol)
 
+// The documents (documents.toml) with their Diátaxis type and the records
+// they hold typed in (empty if none), the decisions (decisions.toml), and
+// each glossary term's uses left of the words it retires (terms.toml,
+// counted in ceres-core's sources and the documents).
+.decl document(path: symbol, type: symbol, records: symbol)
+.decl decision(id: symbol, date: symbol)
+.decl retired_use(term: symbol, n: number)
+
 // The chips looked at (knowledge.sh's MODELS): by default all that rtl/ has.
 .decl tree_model(model: symbol)
 
@@ -184,6 +192,9 @@
 .input measure_figure(IO=file, filename="measure_figure.tsv")
 .input doc_figure(IO=file, filename="doc_figure.tsv")
 .input tree_model(IO=file, filename="tree_model.tsv")
+.input document(IO=file, filename="document.tsv")
+.input decision(IO=file, filename="decision.tsv")
+.input retired_use(IO=file, filename="retired_use.tsv")
 
 // The models, as verify/knowledge/facts.toml names them, and how they stand to each
 // other: the CGB-C and the CGB-E are revisions of the CGB, and what is
@@ -611,6 +622,9 @@ kb_count("differences.composes", n) :- n = count : { difference_def(_, "composes
 kb_count("lean.decls", n) :- n = count : { lean_decl(_, _, _) }.
 kb_count("lean.top_uses", n) :- n = count : { lean_decl(d, _, _), top_used(d) }.
 kb_count("kani.claims", n) :- n = count : { kani_tagged(_) }.
+kb_count("decisions", n) :- n = count : { decision(_, _) }.
+kb_count("documents.records", n) :- n = count : { document(_, _, r), r != "" }.
+kb_count(cat("retire.", t), n) :- retired_use(t, n).
 
 // What each measurement copies of the Lean proofs, with its meaning now: the
 // reach probe writes ceres's side of every known difference the top theorem

@@ -1,0 +1,187 @@
+# The decisions that change what the project takes as given: the source of
+# doc/decisions.md, which `cargo run -p ceres-knowledge -- decisions >
+# doc/decisions.md` writes from it (the test `decisions` checks that the
+# two agree, and that each reference names something that exists).
+#
+# One [[decision]] each, oldest first. Fields:
+#
+# - id: the decision's name (lowercase, `_`), for `refs` of later ones.
+# - date: when it was made (YYYY-MM-DD).
+# - title: the decision, in a line.
+# - by: who made it ("the maintainer"; "Claude, as the maintainer asked" for
+#   a choice delegated).
+# - context: what made a decision necessary (Markdown).
+# - options: the options weighed (Markdown, one each).
+# - decision: what was chosen, and why (Markdown).
+# - consequences: what follows, and what is left (Markdown).
+# - refs: what it changes or rests on, as KIND:ID: term (terms.toml),
+#   fact (facts.toml), assumption (assumptions.toml), document (a path in
+#   documents.toml) or decision (an earlier one here).
+
+[[decision]]
+id = "follow_dmg_sim_in_mode_3"
+date = "2026-12-18"
+title = "In mode 3, the model, NetChip and ceres follow dmg-sim"
+by = "the maintainer"
+context = """
+Writing the objects' enable in mode 3, the readable model, NetChip and ceres
+disagreed with dmg-sim, and with each other, on how the pixel counter moves
+in the dot of the write."""
+options = [
+  "Keep ceres's rule and record the difference as a departure.",
+  "Fix the model and NetChip to dmg-sim, and make ceres follow them.",
+]
+decision = """
+Follow dmg-sim: it is the closest thing the project has to a source of
+truth. The model and NetChip take three of its gates, and ceres counts twice
+in a dot where the netlist does."""
+consequences = """
+The objects' enable written at an object at X 166 or 167 still ends mode 3
+half a dot from ceres's end: following it needs mode 3 to end on a dot's
+second half dot, not done yet."""
+refs = ["term:dmg_sim", "document:doc/mode3-writes.md"]
+
+[[decision]]
+id = "two_principles"
+date = "2026-12-18"
+title = "The project holds itself to two principles"
+by = "the maintainer"
+context = """
+The project cares about exact terms, auditability and honesty, and needed
+them stated as principles its practices can be derived from."""
+options = [
+  "Adopt standards (ISO 704, ISO/IEC/IEEE 15289, ISO 15489-1) whole.",
+  "State a few values, each with its practices.",
+  "State the fewest principles, and derive the rest from them.",
+]
+decision = """
+Two principles: a small kernel that people judge, everything else computed
+from it (the de Bruijn criterion); and a kernel that answers to evidence.
+Composability, small interfaces, exact terms, auditability and honesty
+follow from them."""
+consequences = """
+MANIFESTO.md states them; practices change by an ordinary change, the
+principles only by a decision here."""
+refs = ["document:MANIFESTO.md", "term:kernel"]
+
+[[decision]]
+id = "standards_as_sources"
+date = "2026-12-18"
+title = "Take principles from standards, and claim conformance to none"
+by = "the maintainer"
+context = """
+Standards on terminology, records, assurance cases and plain language say
+much that the project wants, but assume an organisation with roles and
+controlled documents."""
+options = [
+  "Conform to them.",
+  "Draw on their principles, cite them, and claim no conformance.",
+]
+decision = """
+Draw on them. Several are sold, so the practices cite a principle and not
+its clauses."""
+consequences = """
+doc/practices.md names, for each practice, the principle it serves and the
+texts it draws from, and what is not taken."""
+refs = ["decision:two_principles", "document:doc/practices.md"]
+
+[[decision]]
+id = "diataxis_types"
+date = "2026-12-18"
+title = "Each document is one Diátaxis type"
+by = "the maintainer"
+context = "The documents mixed instructions, descriptions and explanations."
+options = [
+  "ISO/IEC/IEEE 15289's information items.",
+  "Diátaxis: tutorial, how-to guide, reference, explanation.",
+]
+decision = """
+Diátaxis, as a practice rather than a principle. A document says its type in
+its first line, and a document that mixed types was split."""
+consequences = """
+documents.toml lists every document with its type; three still hold records
+typed in, to move into kept records."""
+refs = ["decision:standards_as_sources", "term:document"]
+
+[[decision]]
+id = "glossary_terms"
+date = "2026-12-18"
+title = "One term for each concept the project's words had split"
+by = "Claude, as the maintainer asked"
+context = """
+A count of the documents and code found one concept under several words
+(sprite and object; half dot and unit), and one word under several concepts
+(unit for a half dot, a block and a Game Boy)."""
+options = [
+  "Keep the words in use, and define each.",
+  "Choose one term for each concept, and retire the others.",
+]
+decision = """
+Object, not sprite (Pan Docs's word, and most of ceres-core's); half dot,
+not unit; unit only for a physical Game Boy; agree and disagree for two
+machines or runs; a departure as one kind of known difference."""
+consequences = """
+The retired words are counted (the glossary's "Names still to change"); a
+change that touches one may rename it."""
+refs = [
+  "term:object",
+  "term:half_dot",
+  "term:unit",
+  "term:agree",
+  "term:departure",
+  "term:known_difference",
+]
+
+[[decision]]
+id = "assisted_by_spelling"
+date = "2026-12-18"
+title = "The Assisted-by footer names the model as people call it"
+by = "the maintainer"
+context = "The footer had four spellings over the commits of two months."
+options = [
+  "The model's identifier (claude-opus-5-5).",
+  "The model's name, as CONTRIBUTING.md's example has it (Claude Opus 5.5).",
+]
+decision = "The model's name: `Assisted-by: Claude Code (Claude Opus 5.5)`."
+consequences = """
+`ceres-knowledge commits` checks the commits of a change for it, and
+verify/changed.sh runs it."""
+refs = ["document:CONTRIBUTING.md"]
+
+[[decision]]
+id = "links_checked_on_main"
+date = "2026-12-18"
+title = "CI checks the documents' links on merges to main only"
+by = "the maintainer"
+context = """
+A renamed file or heading breaks links in documents a change does not
+touch; ceres-knowledge's test `links` finds them."""
+options = [
+  "Run it on every push and pull request.",
+  "Run it on merges to main, and locally through verify/changed.sh.",
+]
+decision = "On merges to main, and in verify/changed.sh on every change."
+consequences = "A broken link can reach a pull request, not main."
+refs = ["document:doc/practices.md"]
+
+[[decision]]
+id = "data_for_what_checks_read"
+date = "2026-12-18"
+title = "What a check reads is data; what people read whole is prose"
+by = "the maintainer"
+context = """
+The glossary, the documents' types and the state of the practices were
+prose, so no check could count a retired word or notice a status gone
+stale."""
+options = [
+  "Keep them as Markdown, checked by reading its structure.",
+  "Keep them as data, and write the Markdown from it.",
+]
+decision = """
+Data where a computation reads it and its shape is settled: the terms, the
+documents, the decisions. Arguments, explanations, investigations and the
+judgment in how-to guides stay prose."""
+consequences = """
+terms.toml, documents.toml and decisions.toml are sources; doc/glossary.md
+and doc/decisions.md are written from them and checked against them."""
+refs = ["decision:two_principles", "document:doc/glossary.md", "document:doc/decisions.md"]

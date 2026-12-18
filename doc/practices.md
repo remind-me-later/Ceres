@@ -9,10 +9,12 @@ principles from the texts below, not their processes. We claim conformance
 to none of them. Several of the standards are sold, so check the text
 itself before you change what this page says it draws from.
 
-- **Terms** (terms are exact). [the glossary](glossary.md) defines
+- **Terms** (terms are exact). [The glossary](glossary.md) defines
   each term the project uses: what kind of thing it is, and what sets it
   apart. It lists the words not to use for it, and the names the code uses
-  for it today. It should also say which names of the netlist (dmg-sim's
+  for it today. Its source is `verify/knowledge/terms.toml`, from which
+  ceres-knowledge writes the glossary and counts the uses left of the
+  words it retires. It should also say which names of the netlist (dmg-sim's
   gates), of the hardware documentation (Pan Docs) and of ceres refer to
   the same thing; so far it gives only the rule for gate names. A new term
   goes into the glossary with the change that first uses it. Drawn from
@@ -45,12 +47,19 @@ itself before you change what this page says it draws from.
 - **Decisions** (everything is auditable). A decision that changes what
   the project takes as given is recorded with its context, the options
   weighed, and its consequences: Nygard's decision records, and
-  ISO/IEC/IEEE 42010 on decisions and their rationale. No decision records
-  exist yet.
+  ISO/IEC/IEEE 42010 on decisions and their rationale. They are kept in
+  `verify/knowledge/decisions.toml`, from which ceres-knowledge writes
+  [decisions.md](decisions.md); a check holds each reference to what it
+  names. There are 8<!-- @figure kb.decisions --> so far.
 - **Documents** (terms are exact; everything is auditable).
   - Each document is one Diátaxis type and says which in its first line:
-    tutorial, how-to guide, reference or explanation. A document that
-    still mixes types says so in that line, and is to be split.
+    tutorial, how-to guide, reference or explanation.
+    `verify/knowledge/documents.toml` lists every document with its type,
+    and a check holds the two together (`cargo test --package
+    ceres-knowledge --test documents`, which also checks the glossary and
+    the decisions against their sources). It also marks the documents that
+    still hold records typed in rather than computed:
+    3<!-- @figure kb.documents.records --> so far.
   - Documents are written in plain language (ISO 24495-1): readers get what
     they need, can find it, can understand it and can use it.
   - Every relative link and anchor resolves, and a check computes it
@@ -61,7 +70,10 @@ itself before you change what this page says it draws from.
     term is repeated, never varied. A term that is also an everyday word is
     defined in the glossary or replaced.
 - **Commits** (everything is auditable): Conventional Commits
-  ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-message-convention)).
+  ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-message-convention)), with
+  an `Assisted-by:` footer on every commit an AI agent helped with.
+  `cargo run --package ceres-knowledge -- commits BASE` checks the commits
+  since BASE, and `verify/changed.sh` runs it on the branch's.
 
 Not taken:
 

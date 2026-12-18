@@ -139,9 +139,32 @@ with, and `measure-copies-changed` names one that changed, went or came
 since (`knowledge.sh measure-copies` lists them now). The figures also
 come from the knowledge base's own counts (`kb`: the known differences by
 kind, the top theorem's assumptions by evidence, the declarations it
-uses), never stale. `knowledge.sh known-figures` lists them all, and
-`knowledge.sh figures` writes each tagged figure as it is now: no count in
-the docs is kept by hand.
+uses, the uses left of each word the glossary retires, the decisions, the
+documents that still hold records typed in), never stale. `knowledge.sh
+known-figures` lists them all, and `knowledge.sh figures` writes each
+tagged figure as it is now: no count in the docs is kept by hand.
+
+## The documents' sources
+
+Three files are the sources of what the documents say of themselves, and
+ceres-knowledge holds the documents to them (its test `documents`):
+
+- `terms.toml`, the glossary's terms: `cargo run -p ceres-knowledge --
+  glossary > doc/glossary.md` writes the glossary from it, with the uses
+  left of each word it retires (`kb.retire.TERM`, counted in ceres-core's
+  sources and the documents as words of prose and parts of identifiers);
+- `documents.toml`, every Markdown document with its Diátaxis type, the
+  records it still holds typed in, and the source a generated one is
+  written from; each document's first line must say its type;
+- `decisions.toml`, the decisions that change what the project takes as
+  given: `cargo run -p ceres-knowledge -- decisions > doc/decisions.md`
+  writes them, and each reference must name a term, fact, assumption,
+  document or earlier decision that exists.
+
+The same crate checks commit messages (`cargo run -p ceres-knowledge --
+commits BASE [TIP]`): a Conventional Commits subject, and the
+`Assisted-by:` footer on a commit an AI agent helped with, from the time
+in `commits::CHECKED_FROM` on.
 
 ## The known differences
 

@@ -1,0 +1,127 @@
+# Every Markdown document of the repository, with its Diátaxis type.
+# The test `documents` checks that each tracked .md is here and each entry's
+# file exists, and that a document's first line under its title says its
+# type ("*How-to guide:", "*Reference:", "*Explanation:", "*Tutorial:").
+#
+# Fields:
+#
+# - type: tutorial, how-to, reference, explanation, or none (not
+#   documentation: a licence).
+# - records (optional): what records the document holds, typed in rather
+#   than computed, that are to move into kept records (knowledge.sh counts
+#   these documents: kb.documents.records).
+# - generated (optional): the source the document is written from; edit
+#   that, not the document.
+
+["AGENTS.md"]
+type = "how-to"
+
+["CONTRIBUTING.md"]
+type = "how-to"
+
+["LICENSE.md"]
+type = "none"
+
+["MANIFESTO.md"]
+type = "explanation"
+
+["README.md"]
+type = "how-to"
+records = "the test suites' pass counts, typed in"
+
+["ceres-netlist/README.md"]
+type = "reference"
+
+["ceres-netlist/probing.md"]
+type = "how-to"
+
+["ceres-test-runner/tools/gambatte-oracle/README.md"]
+type = "how-to"
+
+["doc/address-map.md"]
+type = "explanation"
+
+["doc/debugger.md"]
+type = "reference"
+
+["doc/decisions.md"]
+type = "reference"
+generated = "verify/knowledge/decisions.toml"
+
+["doc/evidence.md"]
+type = "explanation"
+
+["doc/folders.md"]
+type = "reference"
+
+["doc/glossary.md"]
+type = "reference"
+generated = "verify/knowledge/terms.toml"
+
+["doc/hardware-tests.md"]
+type = "reference"
+
+["doc/key-bindings.md"]
+type = "reference"
+
+["doc/memory-block.md"]
+type = "explanation"
+
+["doc/mode3-writes.md"]
+type = "explanation"
+records = "its figures of the co-simulation and the lockstep run, typed in"
+
+["doc/practices.md"]
+type = "reference"
+
+["doc/proof-plan.md"]
+type = "explanation"
+
+["doc/sm83-driver.md"]
+type = "explanation"
+
+["doc/tracing.md"]
+type = "how-to"
+
+["doc/verification.md"]
+type = "explanation"
+
+["doc/what-remains.md"]
+type = "reference"
+
+["doc/writing-hardware-tests.md"]
+type = "how-to"
+
+["hdl/README.md"]
+type = "explanation"
+
+["hdl/cgb.md"]
+type = "reference"
+
+["hdl/how-to.md"]
+type = "how-to"
+
+["hdl/results.md"]
+type = "reference"
+records = "its tables are the oracle's and the transcriptions' results, typed in"
+
+["lean/README.md"]
+type = "explanation"
+
+["lean/how-to.md"]
+type = "how-to"
+
+["test_roms/README.md"]
+type = "reference"
+
+["test_roms/building.md"]
+type = "how-to"
+
+["verify/kani/README.md"]
+type = "how-to"
+
+["verify/kani/reference.md"]
+type = "reference"
+
+["verify/knowledge/README.md"]
+type = "reference"

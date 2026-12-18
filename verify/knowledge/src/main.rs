@@ -5,18 +5,24 @@
 //! the rules of `rules.toml`, and the assumptions of the proofs
 //! (`assumptions.toml`) with ceres-core's harnesses and their tags, and the
 //! Lean proofs' declarations with their tags, as tables, for the knowledge base (`knowledge.sh`).
+//! `glossary` and `decisions` print doc/glossary.md and doc/decisions.md as
+//! their sources (`terms.toml`, `decisions.toml`) write them; `commits BASE
+//! [TIP]` prints the commits from BASE to TIP (HEAD) that break the commit
+//! convention, and fails if there are any.
 //!
-//! Usage: `cargo run -p ceres-knowledge -- [open|netlist|races|tags|tsv DIR]`
-//! (the first four without an argument).
+//! Usage: `cargo run -p ceres-knowledge --
+//! [open|netlist|races|tags|tsv DIR|glossary|decisions|commits BASE [TIP]]` (the
+//! first four without an argument).
 
 use ceres_knowledge::{
-    assumptions,
+    assumptions, commits, decisions, documents,
     facts::{Emulators, Facts, Hardware, Need, Netlist, Race, load, repo_root, tags},
-    lean, races, rules,
+    lean, links, races, rules, terms,
 };
 use std::{collections::BTreeMap, fs, io::Write as _, path::Path};
 
-const USAGE: &str = "usage: facts [open|netlist|races|tags|tsv DIR]";
+const USAGE: &str =
+    "usage: facts [open|netlist|races|tags|tsv DIR|glossary|decisions|commits BASE [TIP]]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -34,6 +40,26 @@ fn main() {
         Some("races") => races(&facts),
         Some("tags") => tagged(&facts),
         Some("tsv") if args.len() == 2 => tsv(&facts, Path::new(&args[1])),
+        Some("glossary") => {
+            let terms = terms::load(&root).expect("verify/knowledge/terms.toml");
+            let known = links::known(&root).expect("git ls-files");
+            let uses = terms::retired_uses(&root, &terms, &known).expect("the sources");
+            print!("{}", terms::glossary(&terms, &uses));
+        }
+        Some("decisions") => {
+            let found = decisions::load(&root).expect("verify/knowledge/decisions.toml");
+            print!("{}", decisions::document(&found));
+        }
+        Some("commits") if (2..=3).contains(&args.len()) => {
+            let tip = args.get(2).map_or("HEAD", String::as_str);
+            let found = commits::check(&args[1], tip).expect("git log");
+            for line in &found {
+                println!("{line}");
+            }
+            if !found.is_empty() {
+                std::process::exit(1);
+            }
+        }
         Some(_) => {
             eprintln!("{USAGE}");
             std::process::exit(2);
@@ -177,9 +203,44 @@ fn tsv(facts: &Facts, dir: &Path) {
     );
     race_tables(dir);
     rule_tables(dir);
+    document_tables(dir);
     let found = lean::scan(&repo_root()).expect("the Lean proofs");
     assumption_tables(dir, &found);
     lean_tables(dir, &found);
+}
+
+/// The terms' uses left of the words they retire, the documents and their
+/// types, and the decisions, as tables.
+fn document_tables(dir: &Path) {
+    let root = repo_root();
+    let found = terms::load(&root).expect("verify/knowledge/terms.toml");
+    let known = links::known(&root).expect("git ls-files");
+    let uses = terms::retired_uses(&root, &found, &known).expect("the sources");
+    table(
+        dir,
+        "retired_use",
+        uses.iter().map(|(id, n)| vec![id.clone(), n.to_string()]),
+    );
+    let docs = documents::load(&root).expect("verify/knowledge/documents.toml");
+    table(
+        dir,
+        "document",
+        docs.iter().map(|(path, d)| {
+            vec![
+                path.clone(),
+                d.kind.name().to_owned(),
+                d.records.clone().unwrap_or_default(),
+            ]
+        }),
+    );
+    let made = decisions::load(&root).expect("verify/knowledge/decisions.toml");
+    table(
+        dir,
+        "decision",
+        made.decision
+            .iter()
+            .map(|d| vec![d.id.clone(), d.date.clone()]),
+    );
 }
 
 /// The races and the signals and delays each covers, as tables.

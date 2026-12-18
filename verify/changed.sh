@@ -27,8 +27,13 @@
 #   *.md               rumdl check: the issues BASE's file has not
 #   *.sh, flake.*      shellcheck -x, verify/pure-shell.sh
 #   always             the documents' links (ceres-knowledge's test links:
-#                      a renamed file or heading breaks links elsewhere),
-#                      verify/knowledge/knowledge.sh check (builds Lean)
+#                      a renamed file or heading breaks links elsewhere);
+#                      the documents' types, and the glossary and the
+#                      decisions against their sources (its test
+#                      documents: a retired word's count can change with
+#                      any file); the commit messages from BASE to HEAD
+#                      (ceres-knowledge commits); verify/knowledge/
+#                      knowledge.sh check (builds Lean)
 # Logs are in target/changed/.
 set -eu
 
@@ -166,6 +171,8 @@ scripts=$(touched '\.sh$')
 [ -z "$scripts$(touched '^flake\.(nix|lock)$')" ] || run pure-shell verify/pure-shell.sh
 
 run links cargo test -q --package ceres-knowledge --test links
+run documents cargo test -q --package ceres-knowledge --test documents
+run commits cargo run -q --package ceres-knowledge -- commits "$BASE"
 run knowledge verify/knowledge/knowledge.sh check
 
 if [ -s "$OUT/todo" ]; then

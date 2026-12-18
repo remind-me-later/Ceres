@@ -49,8 +49,10 @@ Assisted-by: Claude Code (Claude Opus 5.5)
 ```
 
 AI agents working on this repository must add this footer to every commit they
-create. The contributor submitting the change remains responsible for it and
-should review the result as they would their own code.
+create, naming the model as people call it, not by its identifier. `cargo run
+--package ceres-knowledge -- commits main` checks a branch's commits for the
+subject and the footer. The contributor submitting the change remains
+responsible for it and should review the result as they would their own code.
 
 ### Examples
 
