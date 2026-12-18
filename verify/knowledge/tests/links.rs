@@ -3,13 +3,16 @@
 //! `ceres_knowledge::links`, whose own tests plant each kind of break).
 
 use ceres_knowledge::facts::repo_root;
-use ceres_knowledge::links::{documents, problems};
+use ceres_knowledge::links::{known, problems};
 
 #[test]
 fn documents_links_resolve() {
     let root = repo_root();
-    let docs = documents(&root).expect("git ls-files");
-    assert!(docs.len() > 20, "only {} documents found", docs.len());
-    let problems = problems(&root, &docs).expect("the documents");
+    let known = known(&root).expect("git ls-files");
+    let documents = known
+        .iter()
+        .filter(|f| f.extension().is_some_and(|e| e == "md"));
+    assert!(documents.count() > 20, "too few documents found");
+    let problems = problems(&root, &known).expect("the documents");
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }

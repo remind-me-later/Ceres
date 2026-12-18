@@ -55,7 +55,8 @@ itself before you change what this page says it draws from.
     they need, can find it, can understand it and can use it.
   - Every relative link and anchor resolves, and a check computes it
     (`cargo test --package ceres-knowledge --test links`, which
-    `verify/changed.sh` runs on every change).
+    `verify/changed.sh` runs on every change and CI on every merge to
+    main).
   - Where plain language and exact terms pull apart, exact terms win. A
     term is repeated, never varied. A term that is also an everyday word is
     defined in the glossary or replaced.

@@ -123,3 +123,20 @@ jobs:
         with:
           files: lcov.info
           use_oidc: true
+
+  # The documents' links: every relative link names a file git tracks, and
+  # every anchor a heading of it (ceres-knowledge's `links`). Only on a
+  # push to main, that is, a merge: verify/changed.sh runs it before then.
+  links:
+    name: Documents' links
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4.4.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check the links
+        run: cargo test --package ceres-knowledge --test links

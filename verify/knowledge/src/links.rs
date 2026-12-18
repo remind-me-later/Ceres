@@ -1,7 +1,8 @@
 //! The documents' links: each relative link resolves.
 //!
-//! A relative link in a Markdown file names a file or folder that exists,
-//! and a link to a Markdown file's anchor names one of that file's headings,
+//! A relative link in a Markdown file names a file or folder that git
+//! knows of (tracked, or new and not ignored: what a fresh checkout has, so
+//! a link to build output fails here as it would in CI), and a link to a Markdown file's anchor names one of that file's headings,
 //! as GitHub makes them (`facts::anchor`; the second heading of a name takes
 //! `-1`, the third `-2`). Links in code blocks and code spans are text, not
 //! links. Links to the web are not followed.
@@ -15,9 +16,9 @@ use anyhow::{Context, Result, bail};
 
 use crate::facts::{anchor, headings};
 
-/// The Markdown files git knows of under `root`, tracked or new (not
-/// ignored), as paths relative to it.
-pub fn documents(root: &Path) -> Result<Vec<PathBuf>> {
+/// The files git knows of under `root`, tracked or new (not ignored), as
+/// paths relative to it.
+pub fn known(root: &Path) -> Result<Vec<PathBuf>> {
     let out = Command::new("git")
         .args([
             "ls-files",
@@ -25,7 +26,6 @@ pub fn documents(root: &Path) -> Result<Vec<PathBuf>> {
             "--cached",
             "--others",
             "--exclude-standard",
-            "*.md",
         ])
         .current_dir(root)
         .output()
@@ -118,10 +118,17 @@ fn resolve(dir: &Path, path: &str) -> PathBuf {
     out
 }
 
-/// What does not resolve: one line per link, empty if all is well.
-pub fn problems(root: &Path, documents: &[PathBuf]) -> Result<Vec<String>> {
+/// What does not resolve in the Markdown files of `known` (the files git
+/// knows of, as `known` gives them): one line per link, empty if all is
+/// well.
+pub fn problems(root: &Path, known: &[PathBuf]) -> Result<Vec<String>> {
+    let files: BTreeSet<&Path> = known.iter().map(PathBuf::as_path).collect();
+    let folders: BTreeSet<&Path> = known.iter().flat_map(|f| f.ancestors().skip(1)).collect();
     let mut problems = Vec::new();
     let mut cache: BTreeMap<PathBuf, BTreeSet<String>> = BTreeMap::new();
+    let documents = known
+        .iter()
+        .filter(|f| f.extension().is_some_and(|e| e == "md"));
     for doc in documents {
         let text = fs::read_to_string(root.join(doc))
             .with_context(|| format!("reading {}", doc.display()))?;
@@ -136,7 +143,7 @@ pub fn problems(root: &Path, documents: &[PathBuf]) -> Result<Vec<String>> {
             } else {
                 resolve(dir, path)
             };
-            if !root.join(&file).exists() {
+            if !files.contains(file.as_path()) && !folders.contains(file.as_path()) {
                 problems.push(format!("{}: {target}: no such file", doc.display()));
                 continue;
             }
@@ -181,9 +188,10 @@ mod tests {
         root
     }
 
-    fn found(root: &Path, docs: &[&str]) -> Vec<String> {
-        let docs: Vec<PathBuf> = docs.iter().map(PathBuf::from).collect();
-        let found = problems(root, &docs).expect("the documents");
+    /// What `problems` finds when git knows of `known` alone.
+    fn found(root: &Path, known: &[&str]) -> Vec<String> {
+        let known: Vec<PathBuf> = known.iter().map(PathBuf::from).collect();
+        let found = problems(root, &known).expect("the documents");
         let _ = fs::remove_dir_all(root);
         found
     }
@@ -214,6 +222,18 @@ mod tests {
     }
 
     #[test]
+    fn a_file_git_does_not_know_is_missing() {
+        // On disk, but ignored (as build output is): a fresh checkout has
+        // none of it.
+        let root = world(
+            "ignored",
+            &[("a.md", "[out](build/out.txt)\n"), ("build/out.txt", "")],
+        );
+        let problems = found(&root, &["a.md"]);
+        assert_eq!(problems, ["a.md: build/out.txt: no such file"]);
+    }
+
+    #[test]
     fn a_missing_anchor_is_found() {
         let root = world(
             "anchor",
@@ -222,7 +242,7 @@ mod tests {
                 ("a.md", "[b](b.md#notes-2) [r][x]\n\n[x]: b.md#gone\n"),
             ],
         );
-        let problems = found(&root, &["a.md"]);
+        let problems = found(&root, &["a.md", "b.md"]);
         assert_eq!(
             problems,
             [
