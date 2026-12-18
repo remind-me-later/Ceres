@@ -1,5 +1,8 @@
 # Draft test ROMs
 
+*Reference: the draft test ROMs for the failures that comparing ceres with the
+readable model turned up, and what each expects.*
+
 Drafts of test ROMs for the failures that comparing Ceres with the readable
 model of the DMG (`hdl/`) and with Mealybug Tearoom's screenshots turned up
 (see [hdl/results.md](../hdl/results.md)). They are written in RGBDS (1.0 is
@@ -15,20 +18,7 @@ screenshots of the real DMG can be compared, it agrees with them), or, for
 becomes a test of Ceres it needs a capture from a DMG, which replaces
 "expected" below.
 
-## Building and running
-
-```bash
-make                 # all the ROMs, with rgbasm, rgblink and rgbfix
-../hdl/compare-ceres.sh test_roms/win_off_during_tile_fetch.gb 0.12
-```
-
-The ROMs clear and load all the VRAM they use, so the fastboot of `hdl/` (the
-default of `compare-ceres.sh`) does. The picture of each is steady after the
-first frames; `compare-ceres.sh` compares the pictures of ceres and of the
-model frame by frame. Mealybug's ROMs, and these, are tests of a picture, not
-of a register, so nothing in them reports a result: a test in
-`ceres-test-runner/tests` takes the screenshot after a few frames and
-compares it (see `mealybug_tests.rs`).
+How to build and run them is in [building.md](building.md).
 
 ## The ROMs
 
