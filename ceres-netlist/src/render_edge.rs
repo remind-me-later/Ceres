@@ -35,17 +35,24 @@ const SPRITE_DONE: u8 = 5;
 pub const SLOTS: usize = 10;
 pub const NO_X: u8 = 0xFF;
 /// The nanoseconds after the edge in which something can still change: the
-/// CPU's data bus arrives at 4 ns, and what it opens settles by 6; a match
-/// that rises at 2 ns reaches mode 3's stop at 6.
+/// CPU's data bus arrives at 4 ns, and what it opens settles by 6; LCDC
+/// arrives at 3, and a match it makes moves the pixel counter's halves at 4
+/// and 5, and the fine count at 6. A match's rise that reaches mode 3's
+/// stop, and SACU's fall, after 6 have landed by the next edge, which
+/// starts from the wires as they settle.
 const NS: u8 = 7;
 /// The delay from a sprite's X match to mode 3's stop.
 const MATCH_HELD_AFTER: u8 = 4;
+/// The delay of SACU's fall (`clkpipe`), which swallows a shorter low
+/// pulse of its input (`NetRender`'s `Tx::Clkpipe`).
+const SACU_FALL_AFTER: u8 = 2;
 const NEVER: u8 = u8::MAX;
 
 /// When the inputs reach render, as `NetRender::edge_with_pins` takes them.
 const INPUTS_AT: u8 = 1;
 const SCAN_AT: u8 = 2;
 const MODE1_AT: u8 = 3;
+const LCDC_AT: u8 = 3;
 const DATA_AT: u8 = 4;
 
 /// SCX's, WY's and WX's addresses.
@@ -445,6 +452,7 @@ impl NetPipeline {
             self.rene = false;
             self.sprite.tobu = false;
             self.sprite.vonu = false;
+            self.sprite.seba = false;
         } else if self.fetcher.pygo {
             self.fetcher.started = true;
         } else {
@@ -769,6 +777,10 @@ impl NetPipeline {
         let mut held_at = NEVER;
         let mut before = self.wires(&old, held);
         let mut wires = self.wires(&now_in, held);
+        let sacu_at = sacu(before, wires, NEVER, 0);
+        before = sacu_at.0;
+        wires = sacu_at.1;
+        let mut fall_at = sacu_at.2;
         let mut changes = self.clocked(&now_in, before, wires, old.clk != inputs.clk, false);
         self.latch_scx(&now_in);
         let mut ns = 1;
@@ -776,7 +788,6 @@ impl NetPipeline {
             if ns == INPUTS_AT {
                 now_in.ppu_reset = inputs.ppu_reset;
                 now_in.hard_reset = inputs.hard_reset;
-                now_in.lcdc = inputs.lcdc;
                 now_in.ly = inputs.ly;
                 now_in.hclk = inputs.hclk;
                 // stop_scan falls with the other inputs, rises with the scan's.
@@ -789,6 +800,9 @@ impl NetPipeline {
             }
             if ns == MODE1_AT {
                 now_in.mode1 = inputs.mode1;
+            }
+            if ns == LCDC_AT {
+                now_in.lcdc = inputs.lcdc;
             }
             if ns == DATA_AT {
                 now_in.addr = inputs.addr;
@@ -820,6 +834,10 @@ impl NetPipeline {
             }
             before = wires;
             wires = self.wires(&now_in, held);
+            let sacu_at = sacu(before, wires, fall_at, ns);
+            before = sacu_at.0;
+            wires = sacu_at.1;
+            fall_at = sacu_at.2;
             let clocked = self.clocked(&now_in, before, wires, false, hclk_rose);
             changes = merge(next, clocked);
             ns += 1;
@@ -832,6 +850,34 @@ impl NetPipeline {
     pub fn same_as(&self, r: &NetRender) -> bool {
         *self == Self::of(r)
     }
+}
+
+/// SACU (`clkpipe`) at nanosecond `ns`, from its level the nanosecond
+/// before (`before`) and its input (`segu | discard`, `wires`' clkpipe)
+/// now: it follows the input's rise at once and its fall `SACU_FALL_AFTER`
+/// later (at `fall_at`), and a rise before cancels the fall. A fall due at
+/// `ns` lands as the nanosecond starts, before what the nanosecond's
+/// inputs make (in `NetRender`, before its deltas): if the input is high,
+/// SACU falls and rises again in it, a pulse its rise clocks (`before`'s
+/// clkpipe low). The wires before and now with SACU's level, and when it
+/// falls. Whole wires in and out, so that Aeneas keeps the loop's state
+/// in them.
+const fn sacu(mut before: Wires, mut wires: Wires, fall_at: u8, ns: u8) -> (Wires, Wires, u8) {
+    let input = wires.clkpipe;
+    let (level, fall, pulsed) = if fall_at == ns {
+        (input, NEVER, input)
+    } else if input {
+        (true, NEVER, false)
+    } else if !before.clkpipe {
+        (false, NEVER, false)
+    } else if fall_at == NEVER {
+        (true, ns + SACU_FALL_AFTER, false)
+    } else {
+        (true, fall_at, false)
+    };
+    wires.clkpipe = level;
+    before.clkpipe &= !pulsed;
+    (before, wires, fall)
 }
 
 /// The changes of a nanosecond: the pixel counter's high half and the

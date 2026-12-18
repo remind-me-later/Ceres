@@ -390,9 +390,13 @@ impl NetRender {
         // The wires.
         // @hw die: WODU XUGU XENA, TYFA SOCY VYBO SEGU, SACU
         n.stop_mode3 = (cur.px == 167) & !w.x_match_held;
-        n.dot = !cur.rydy & cur.started & !w.x_match & !w.stop_mode3 & i.clk;
+        // At X 167 the match or the stop holds VYBO low; as the match falls
+        // the stop comes a delta later, so the term is the counter's
+        // compare (../../../hdl/rtl/render.vhd's dot).
+        n.dot = !cur.rydy & cur.started & !w.x_match & (cur.px != 167) & i.clk;
         n.segu = !w.dot;
-        n.clkpipe = w.segu | cur.discard;
+        // Its fall comes from the edge's schedule (`delta`).
+        n.clkpipe = w.segu | cur.discard | w.clkpipe;
         // @hw die: LEBO MOCE, NYXU; MYSO, XUHA; MOFU
         n.fetch_reset = i.stop_scan | w.win_start | w.restart;
         n.fetch_done = count2 & count0 & !w.fetch_reset;

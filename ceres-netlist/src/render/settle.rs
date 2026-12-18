@@ -52,6 +52,8 @@ pub(super) enum Tx {
     OamBus(u8, u8),
     Maka(bool),
     XMatchHeld(bool),
+    /// SACU's fall, 2 ns after its input's.
+    Clkpipe(bool),
     SpShift {
         mask: u8,
         a: u8,
@@ -108,11 +110,12 @@ impl Tx {
             Self::OamBus(..) => 36,
             Self::Maka(_) => 37,
             Self::XMatchHeld(_) => 38,
+            Self::Clkpipe(_) => 39,
         }
     }
 }
 /// How many flip-flops (`Tx::target`) a change can be pending for.
-pub(super) const TARGETS: usize = 39;
+pub(super) const TARGETS: usize = 40;
 /// No change is pending for a target.
 pub(super) const NEVER: u32 = u32::MAX;
 /// The changes scheduled for later nanoseconds of an edge.
@@ -218,6 +221,11 @@ pub(super) const SCAN_AT: u32 = 2;
 /// So it changes after SARY, which hclk clocks: as a frame starts, WY's
 /// latch sees SARY's new level before VBlank ends.
 pub(super) const MODE1_AT: u32 = 3;
+/// LCDC's latch, open 3 ns after the CPU's strobe (`write_lcdc` in
+/// `hdl/rtl/lcd_control.vhd`): after SACU's fall, which the dot's rise
+/// starts at the edge, as on dmg-sim.
+/// @fact lcdc-write-latch-delay
+pub(super) const LCDC_AT: u32 = 3;
 /// The CPU's access: its address, strobes and data bus, which settles
 /// after what drives it (a register read takes the modes as they change).
 pub(super) const DATA_AT: u32 = 4;
@@ -286,7 +294,7 @@ impl NetRender {
             mode0_held |= self.mode0();
             // The next nanosecond: the inputs' next arrival, or the
             // earliest change pending.
-            let arrivals = [INPUTS_AT, SCAN_AT, MODE1_AT, DATA_AT];
+            let arrivals = [INPUTS_AT, SCAN_AT, MODE1_AT, LCDC_AT, DATA_AT];
             let mut at = schedule.next_due();
             for k in 0..arrivals.len() {
                 if (arrivals[k] > schedule.now) & (arrivals[k] < at) {
@@ -313,6 +321,7 @@ impl NetRender {
                     wr: was.wr,
                     d: was.d,
                     mode1: was.mode1,
+                    lcdc: was.lcdc,
                     // stop_scan falls with doba, rises with byba.
                     stop_scan: was.stop_scan & inputs.stop_scan,
                     ..inputs
@@ -320,6 +329,9 @@ impl NetRender {
             }
             if at == MODE1_AT {
                 self.inputs.mode1 = inputs.mode1;
+            }
+            if at == LCDC_AT {
+                self.inputs.lcdc = inputs.lcdc;
             }
             if at == DATA_AT {
                 self.inputs.data = inputs.data;
@@ -395,6 +407,7 @@ impl NetRender {
             }
             Tx::Maka(v) => self.oam.maka = v,
             Tx::XMatchHeld(v) => self.wires.x_match_held = v,
+            Tx::Clkpipe(v) => self.wires.clkpipe = v,
             Tx::SpShift {
                 mask,
                 a,
@@ -532,6 +545,17 @@ impl NetRender {
             schedule.after(4, Tx::XMatchHeld(true));
         } else {
             // The rise is pending or done.
+        }
+
+        // SACU falls 2 ns after its input; its input's rise, which it
+        // follows at once, cancels a fall still pending
+        // (../../../hdl/rtl/render.vhd's clkpipe).
+        if w.segu | cur.discard {
+            schedule.cancel(Tx::Clkpipe(false));
+        } else if pw.segu | prev.discard {
+            schedule.after(2, Tx::Clkpipe(false));
+        } else {
+            // The fall is pending or done.
         }
 
         // Mode 3: set a nanosecond after the scan stops.
@@ -830,7 +854,14 @@ impl NetRender {
         }
         if clk_fell {
             schedule.after_tco(Tx::Tyfo(cur.sprite_step & 1 != 0));
-            schedule.after_tco(Tx::Seba(cur.mode3 & cur.vonu));
+        }
+        if !cur.mode3 {
+            next.seba = false;
+            schedule.cancel(Tx::Seba(false));
+        } else if clk_fell {
+            schedule.after_tco(Tx::Seba(cur.vonu));
+        } else {
+            // The flip-flop holds.
         }
 
         // The sprite's two bytes.
