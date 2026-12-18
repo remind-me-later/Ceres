@@ -2,12 +2,14 @@
 //! hardware (`facts.toml`), the races of the readable model
 //! (`races.toml`), the rules it follows beyond the die (`rules.toml`) and
 //! what the proofs against the netlist assume (`assumptions.toml`), all in
-//! this folder, and what the Lean proofs say of themselves (`lean`). The binary prints lists from them and writes them as tables
+//! this folder, what the Lean proofs say of themselves (`lean`), and
+//! whether the documents' links resolve (`links`). The binary prints lists from them and writes them as tables
 //! for the Datalog program (`knowledge.sh`, `knowledge.dl`).
 
 pub mod assumptions;
 pub mod facts;
 pub mod lean;
+pub mod links;
 pub mod races;
 pub mod rules;
 

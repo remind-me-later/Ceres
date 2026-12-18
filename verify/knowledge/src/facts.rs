@@ -298,7 +298,7 @@ fn tag_ids(line: &str) -> impl Iterator<Item = &str> {
 
 /// GitHub's anchor for a heading: lower case, spaces to hyphens, and only
 /// letters, digits, hyphens and underscores kept.
-fn anchor(heading: &str) -> String {
+pub(crate) fn anchor(heading: &str) -> String {
     heading
         .trim()
         .chars()
@@ -312,7 +312,7 @@ fn anchor(heading: &str) -> String {
 }
 
 /// The headings of a Markdown file (outside code blocks), with their level.
-fn headings(text: &str) -> Vec<(usize, &str)> {
+pub(crate) fn headings(text: &str) -> Vec<(usize, &str)> {
     let mut fenced = false;
     let mut headings = Vec::new();
     for line in text.lines() {

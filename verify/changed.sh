@@ -26,7 +26,9 @@
 #   *.toml             tombi lint and tombi format --check
 #   *.md               rumdl check: the issues BASE's file has not
 #   *.sh, flake.*      shellcheck -x, verify/pure-shell.sh
-#   always             verify/knowledge/knowledge.sh check (builds Lean)
+#   always             the documents' links (ceres-knowledge's test links:
+#                      a renamed file or heading breaks links elsewhere),
+#                      verify/knowledge/knowledge.sh check (builds Lean)
 # Logs are in target/changed/.
 set -eu
 
@@ -163,6 +165,7 @@ scripts=$(touched '\.sh$')
 [ -z "$scripts" ] || run shellcheck shellcheck -x $scripts
 [ -z "$scripts$(touched '^flake\.(nix|lock)$')" ] || run pure-shell verify/pure-shell.sh
 
+run links cargo test -q --package ceres-knowledge --test links
 run knowledge verify/knowledge/knowledge.sh check
 
 if [ -s "$OUT/todo" ]; then

@@ -53,10 +53,14 @@ itself before you change what this page says it draws from.
     still mixes types says so in that line, and is to be split.
   - Documents are written in plain language (ISO 24495-1): readers get what
     they need, can find it, can understand it and can use it.
+  - Every relative link and anchor resolves, and a check computes it
+    (`cargo test --package ceres-knowledge --test links`, which
+    `verify/changed.sh` runs on every change).
   - Where plain language and exact terms pull apart, exact terms win. A
     term is repeated, never varied. A term that is also an everyday word is
     defined in the glossary or replaced.
-- **Commits** (everything is auditable): Conventional Commits, above.
+- **Commits** (everything is auditable): Conventional Commits
+  ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-message-convention)).
 
 Not taken:
 
