@@ -24,6 +24,9 @@
 DEF DMAX EQU 70                   ; the two sleds' NOPs, together
 DEF FIRST EQU 15                  ; the first sled's NOPs on band line 0, frame 0
 DEF FRAMES EQU 112
+IF !DEF(START)
+DEF START EQU 0                   ; the first frame (rgbasm -D START=n)
+ENDC
 
 DEF hFrame EQU $FF80
 
@@ -68,8 +71,8 @@ main:
 	ld c, a
 	cp 16 + 8 * 18
 	jr nz, .band
-	ld a, $FF
-	ldh [hFrame], a           ; VBlank makes it frame 0
+	ld a, LOW(START - 1)
+	ldh [hFrame], a           ; VBlank makes it frame START
 	ld a, $20
 	ldh [$FF41], a            ; STAT: mode 2's source
 	ld a, $02

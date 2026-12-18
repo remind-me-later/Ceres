@@ -201,16 +201,41 @@ at X 0 to 2 with the enable set, where the cosim has the netlist 14 to 32
 half dots late and the machines 2 early or agree: the cosim's own, in the
 lead-in.
 
-The machines show one more, which the cosim stops short of: the enable
-cleared in the fetch of an object at X 166 or 167, once the pixel counter
-has passed 167 (mode 0's pulse, `sprite-at-167-mode-0-pulse`). The fetch
-stops, the netlist's counter runs on to 255 and round, and its mode 3
-ends only as the counter meets 167 again, some 85 dots into the next line
-(33 lines, and 3 line 0s after line 143). Ceres ends the line as the fetch
-stops. Each such line comes after one at one half dot, where both
+The lockstep run shows one more, which the cosim stops short of: the
+enable cleared in the fetch of an object at X 166 or 167, once the pixel
+counter has passed 167 (mode 0's pulse, `sprite-at-167-mode-0-pulse`).
+The fetch stops, `NetChip`'s counter runs on to 255 and round, and its
+mode 3 ends only as the counter meets 167 again, some 85 dots into the
+next line (33 lines, and 3 line 0s after line 143). Ceres ends the line as
+the fetch stops. Each such line comes after one at one half dot, where both
 comparers pair the pulse as the end: 36 of those 39 lines. Of the other 3,
 one is line 143, whose next is VBlank's (no end compared), and two set the
 enable at an object at X 166.
+
+**Against dmg-sim** (2026-12-18): the ROM built with `-D START=8` and
+`-D START=80` (frames 8 to 10, 80 to 82) ran on dmg-sim from
+`build/fastboot.bin` for 0.09 s with the phase probe, and `NetChip` from
+the same boot ROM. Mode 3's fall, in half dots from LY's change, is the
+same on both on every line but the 26 the run-on touches (13 that run
+on, with no fall, and the 13 they run into) and the line of frame 10 at 22
+half dots, where dmg-sim's is ceres's. Against ceres's ends
+(less a constant 9 half dots, which 832 of the 858 lines have), dmg-sim's
+are:
+
+- a dot early on 11 lines: the lockstep run's -2 lines of these frames,
+  set and cleared, objects at X 0 to 160;
+- a dot late on 15 lines, the enable cleared at an object at X 166 or 167:
+  dmg-sim does not run on, and ends mode 3 a dot after ceres.
+
+So the run-on is `NetChip`'s, and the readable model's (`make check`
+against these recordings departs first in mode 3 and the pixel counter at
+frame 80's line 125, the first such write, and at frame 10's line 71),
+not dmg-sim's. Both are races at the pixel clock: `find-runts.sh` on the
+model finds pulses at `render.dot`, `clkpipe` and `segu`, which clock the
+pixel counter, 1 ns at the shortest in frames 8 to 10 and of no width (a
+delta cycle) in frames 80 to 82, as the write changes the objects' match
+within a dot. The check also finds the model's SEBA a phase apart from
+dmg-sim's on every line with an object at X 167, with no write.
 
 ## The relation for the objects' enable
 
