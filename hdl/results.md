@@ -1318,6 +1318,15 @@ both, with the sound channels' outputs compared too.
 `../verify/knowledge/knowledge.sh check` now finds no delay, and no pulse under
 10 ns, without a verdict, and no fact on a width race without its race.
 
+The table is the sweep's of 2026-10-27 to 29. Races found since, of the CGB
+and of mode 3's writes, bring `races.toml` to
+17<!-- @figure kb.races.order --> order races and
+14<!-- @figure kb.races.width --> width races. The latest is the pipe
+clock's (`pipe-clock-swallows-the-carry-dip`, 2026-12-18): SACU's fall waits
+2 ns, which swallows the object match's dip as the pixel counter carries
+(4.3 ns on dmg-sim, against SACU's 5.8 ns) and lets through LCDC's 3 ns cut;
+the 23 `late_sizechange` ROMs and `ppu_win_vs_wx` are unchanged.
+
 | Verdict | Races                                                        |
 | ------- | ------------------------------------------------------------ |
 | order   | 17: the flip-flops' tco, the CPU's bus timings (scaled by 0.8 and 1.2), the VRAM address drivers, the fetcher's flags and cycles at a fetch start or window start, the window's start flag, the sprite load, the sprite store's priority, OAM's read strobes and precharge, the interrupt boundary, the sound channels' volume ripple, frequency counter reload, envelope tick and length expiry, channel 1's load and stop |

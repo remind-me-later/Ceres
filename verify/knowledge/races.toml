@@ -143,6 +143,14 @@ signals = ["render.dot", "render.clkpipe", "render.segu"]
 facts = ["lcdc-write-latch-delay"]
 evidence = "With the latch opened at once, Gambatte's late_sizechange2_sp00_2, late_sizechange2_sp02_2 and late_sizechange_sp00_4 show 3, not the DMG-08's 0; at 6 ns the 23 late_sizechange ROMs and 86 gbmicrotest ROMs are unchanged. A write that turns the window on cuts the dot clock (and CLKPIPE, SEGU) for those 3 ns: with dot filtered (4 ns) gbmicrotest's ppu_win_vs_wx draws differently, with dot delayed as much but not filtered it does not (2026-10-27)."
 
+[pipe-clock-swallows-the-carry-dip]
+title = "The pipe clock (SACU) swallows the object match's dip as the pixel counter carries"
+models = ["dmg", "cgb"]
+race = "width"
+delays = ["render.clkpipe"]
+facts = ["objects-enable-written-in-a-dot"]
+evidence = "On dmg-sim, with LCDC bit 1 set at X 15 and objects at X 15 and 16, SEGU dips for 4.3 ns as the counter's low half wraps before its high half counts; SACU, whose fall takes 5.8 ns there, swallows it, and the fine count (PECU) takes it (hdl/probes/obj_en_mode3.asm). The model's dip is a tco wide: with SACU's fall at 2 ns, the model and NetChip end all 1258 of the probe's lines where dmg-sim does, and with no delay the pixel counter counts the dip. The 2 ns stays under the 3 ns cut of a write to LCDC (lcdc-write-latch): the 23 late_sizechange ROMs pass on the model, gbmicrotest's ppu_win_vs_wx gives the same pictures and accesses on the model and on ceres, and tests.txt passes 42 of 47 on the model, the five it failed before (2026-12-18). On a DMG the dip's width against SACU's fall is the die's physics."
+
 [oam-write-in-free-gap]
 title = "A CPU write to OAM in the 1 ns between the OAM scan and mode 3"
 models = ["dmg", "cgb"]

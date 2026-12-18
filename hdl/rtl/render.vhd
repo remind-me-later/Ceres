@@ -113,6 +113,7 @@ architecture rtl of render is
 	signal mode3_i, mode0_i    : std_ulogic;
 	signal voga                : std_ulogic := '0';  -- mode 3's end, a clock later
 	signal stop_mode3          : std_ulogic;
+	signal xano                : std_ulogic;  -- the counter at 167
 	signal x_match_held        : std_ulogic;  -- x_match, its rise as late as FEPO's
 	signal px_i                : unsigned(7 downto 0) := (others => '0');
 	signal px9                 : std_ulogic := '0';
@@ -272,6 +273,7 @@ begin
 	-- @rule sprite-at-167-mode-0-pulse
 	x_match_held <= '1' after 4 ns when x_match = '1' else '0';
 	stop_mode3   <= '1' when px_i = 167 and x_match_held = '0' else '0';
+	xano         <= '1' when px_i = 167 else '0';
 	mode0_i      <= stop_mode3 and not mode1;
 	-- On the chip, the pixel counter's clock comes 8 ns after hclk, and mode
 	-- 0 rises 14 ns after it, when LY = LYC's flag has long changed at that
@@ -311,11 +313,24 @@ begin
 	-- A dot passes while the clock is high, unless the fetcher has not
 	-- finished its first tile, a sprite is to be fetched, or mode 3 is over.
 	-- clkpipe rises at the end of a dot; the fine scroll holds it high while
-	-- it discards pixels.
-	-- @hw die: TYFA SOCY VYBO SEGU, ROXY (nor_latch), SACU
-	dot     <= not rydy and started and not x_match and not stop_mode3 and clk;
+	-- it discards pixels. At X 167 the match or the stop holds VYBO low:
+	-- as the match falls, on the die WODU rises two gates (XENA, WODU)
+	-- later, and VYBO swallows the gap (dmg-sim, a write that clears LCDC
+	-- bit 1 in an object's fetch at X 167). Here the stop would come a delta
+	-- after the match and clock the counter in between, so the term is the
+	-- counter's compare (XANO), which is the same but for that delta.
+	-- SACU, which clocks the pixel counter and the shifters, swallows a
+	-- low pulse narrower than its fall's delay (5.8 ns on dmg-sim, with
+	-- their load); PECU, the fine count's clock, and RYFA take it. The
+	-- match dips so as the counter carries into its upper half at an object
+	-- (dmg-sim: LCDC bit 1 set at X 15 with objects at X 15 and 16, a dip
+	-- of 4.3 ns at SEGU; ../probes/obj_en_mode3.asm). Here the dip is a
+	-- tco wide, and the fall waits 2 ns: that swallows it and keeps the
+	-- 3 ns cut of a write to LCDC (races.toml, lcdc-write-latch).
+	-- @hw die: TYFA SOCY VYBO SEGU, ROXY (nor_latch), SACU; XANO
+	dot     <= not rydy and started and not x_match and not xano and clk;
 	segu    <= not dot;
-	clkpipe <= segu or discard;
+	clkpipe <= '0' after 2 ns when (segu or discard) = '0' else '1';
 
 	-- The pixel counter counts the dots. Its upper four bits count when
 	-- bit 3 falls.
@@ -752,15 +767,17 @@ begin
 		end if;
 	end process;
 
+	-- SEBA is reset as mode 3 falls, as TOBU and VONU are (dmg-sim: a dffr
+	-- with mode 3 at its reset; an object at X 167 ends mode 3 with it set).
 	sprite_ff2 : process (clk, mode3_i)
 	begin
 		if falling_edge(clk) then
 			tyfo <= sprite_step(0) after tco;
-			if mode3_i = '0' then
-				seba <= '0' after tco;
-			else
-				seba <= vonu after tco;
-			end if;
+		end if;
+		if mode3_i = '0' then
+			seba <= '0';
+		elsif falling_edge(clk) then
+			seba <= vonu after tco;
 		end if;
 	end process;
 
