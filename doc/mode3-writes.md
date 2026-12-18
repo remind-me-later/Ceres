@@ -168,7 +168,12 @@ the paused DMA holds for its write. From the next frame the netlist's scan
 finds ten sprites (Y 1A) on lines 10 to 17, ceres's none: mode 3 ends 63
 dots apart there. The CPU, halted for good, sees nothing. The proofs leave a
 halted DMA out (`dma-one-run-per-m-cycle`), and the probe has no case for
-it.
+it. Since 2026-12-18 ceres's DMG takes the byte the paused copy holds
+(`dma_byte_after`): every line's ends agree for 30 frames, as on Gambatte's
+four ROMs that halt in an OAM DMA, and the screen shows the netlist's
+sprite, its pixels at x 19 to 24, y 10 to 15. The MGB's photo has its stray
+sprite at x 83 to 88, y 42 to 47, so the test stays ignored. The A/V hash is
+unchanged.
 
 **Step 2, so far** (`background/cosim.rs`, `objects_enable_written_in_mode3`,
 ignored: a measurement): the enable written each way at each dot of mode 3,

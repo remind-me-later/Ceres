@@ -59,7 +59,7 @@ hardware = "none"
 emulators = "disagree"
 open = ["doc/hardware-tests.md#what-the-oam-scan-reads-while-an-oam-dma-is-copying"]
 needs = ["flash-cart", "dmg-b", "dmg-c"]
-note = "As in the netlist: OAM's latches take the DMA's data lines, which carry the byte it copies (the source byte at its count as the fetch's read ends), as the tile and as the attributes; they hold it for the next line's scan if the DMA hides OAM then. hdl/probes/dma_fetch.asm: the model and ceres agree on all 1666 fetches during a DMA. Until 2026-10-29 ceres, as SameBoy, read the OAM pair at the DMA's address; the CGBs still do."
+note = "As in the netlist: OAM's latches take the DMA's data lines, which carry the byte it copies (the source byte at its count as the fetch's read ends), as the tile and as the attributes; they hold it for the next line's scan if the DMA hides OAM then. hdl/probes/dma_fetch.asm: the model and ceres agree on all 1666 fetches during a DMA. Until 2026-10-29 ceres, as SameBoy, read the OAM pair at the DMA's address; the CGBs still do. A copy HALT pauses holds its next source byte, its count on and no write; until 2026-12-18 ceres took the byte copied last there (mgb_oam_dma_halt_sprites, doc/mode3-writes.md)."
 
 [oam-scan-during-dma-restart]
 title = "The OAM scan and STAT while an OAM DMA is restarted"

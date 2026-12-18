@@ -512,8 +512,19 @@ impl<A: AudioCallback> Gb<A> {
     }
 
     /// The byte the transfer copies last in the next `cycles`, if it copies
-    /// one (the steps of `dma_phase_after`).
+    /// one (the steps of `dma_phase_after`). On the DMG, a copy HALT pauses
+    /// holds its next source byte on the data lines, its count already on
+    /// and the byte not written (the netlist's DMA counts as `dma_phi`
+    /// rises, which a halted CPU holds high).
     pub(crate) fn dma_byte_after(&self, cycles: i32) -> Option<u8> {
+        // @fact oam-fetch-during-dma
+        if self.hdma.cpu_halted()
+            && !self.clock.stopped
+            && !self.model.is_cgb_hardware()
+            && matches!(self.dma.phase, DmaPhase::Copy { .. })
+        {
+            return Some(self.dma_source_byte(self.dma.current_src));
+        }
         if !self.dma.is_active() || self.hdma.cpu_halted() || self.clock.stopped {
             return None;
         }

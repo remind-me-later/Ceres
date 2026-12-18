@@ -444,7 +444,9 @@ rom_test!(
 // madness/ tests
 // =============================================================================
 
-// An OAM DMA during `halt` leaves a stray sprite on the MGB; Ceres shows none.
+// An OAM DMA during `halt` leaves a stray sprite on the MGB, its pixels at x 83
+// to 88, y 42 to 47. Ceres shows the DMG-CPU B netlist's, at x 19 to 24, y 10
+// to 15 (Y and X 1A, the byte the paused DMA holds: `oam-fetch-during-dma`).
 rom_test!(
     #[ignore = "the MGB's OAM DMA during halt sprite glitch is not emulated"]
     test_madness_mgb_oam_dma_halt_sprites: run_ranked_screenshot(

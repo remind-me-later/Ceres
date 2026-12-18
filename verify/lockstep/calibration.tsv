@@ -24,9 +24,10 @@ external/test-roms/gambatte/m0enable/enable_wxA6_2x_spxA7_1_dmg08_cgb04c_out2.gb
 # and 5 the dot ceres was early by crossed an M-cycle and its HALT woke
 # early.
 hdl/build/sprite_x167_wake.gb	agree	0	0	0
-# The OAM DMA that HALT pauses: the sprite fetch's latches differ
-# (doc/mode3-writes.md), which only the screen shows.
-external/test-roms/mooneye-test-suite/madness/mgb_oam_dma_halt_sprites.gb	agree	144 by +126	0	0
+# The OAM DMA that HALT pauses: the sprite fetch's latches take the byte
+# it holds, ten sprites on lines 10 to 17 from the second frame (ceres's
+# latches took the byte copied last until 2026-12-18: doc/mode3-writes.md).
+external/test-roms/mooneye-test-suite/madness/mgb_oam_dma_halt_sprites.gb	agree	0	0	0
 # An object's fetch cut short by LCDC's bit 1.
 external/test-roms/gambatte/sprites/sprite_late_disable_spx18_1_dmg08_out0.gb	agree	0	-	0
 external/test-roms/gambatte/sprites/late_disable_1_dmg08_out0.gb	agree	0	-	0
