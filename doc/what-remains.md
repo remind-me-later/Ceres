@@ -290,7 +290,12 @@ test ROMs (`proof-plan.md`, 1b, 2026-12-16):
 1. **The timing register writes** (`proof-plan.md`, 2.5): 64 ROMs, nearly all
    in mode 3, with mode 3's guard. Its design is `mode3-writes.md`: the
    objects' enable first (44 ROMs). Its first step, a lockstep run of both
-   machines, is done: the 64 ROMs agree; next, the cosim with the write.
+   machines, is done: the 64 ROMs agree. The cosim with the write found
+   where the two disagree, and dmg-sim settled it (2026-12-18): the model and
+   `NetChip` take three of its gates, and ceres's loop counts twice in a dot
+   where the netlist does. Left: the write at an object at X 166 or 167,
+   which ends mode 3 at its latch, half a dot from ceres's end (306 of the
+   cosim's 256,218 lines); next, the relation with the write.
 2. **The CPU's driver:** STOP (27 ROMs), which does not depend on step 1
    and can come first, and the blocks' half of `next-access-from-reads` (the
    CPU's half is done).

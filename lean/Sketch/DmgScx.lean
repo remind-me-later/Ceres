@@ -102,6 +102,7 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨p1, hp1, h⟩ := bind_eq_ok h
   obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
   rw [Result.ok.injEq] at h
@@ -110,16 +111,16 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
   simp only at hs1 ⊢
   unfold NetPipeline.edge_loop at hp2
   refine loop_leaves
-    (fun x => 7 - x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val)
-    (fun x => x.2.2.1 = false ∧ 1 ≤ x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val ∧
+    (fun x => 7 - x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val)
+    (fun x => x.2.2.1 = false ∧ 1 ≤ x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val ∧
       (x.2.2.2.2.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2.2.2.2.2.1) =
-        (if x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val ≤ 4 then (p.inputs.addr, p.inputs.data)
+        (if x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val ≤ 4 then (p.inputs.addr, p.inputs.data)
           else (e.addr, e.data)) ∧
       x.1.scx = if e.cpu_wr_sync = true ∧ x.2.2.2.2.2.2.2.2.2.2.1 = 65347#u16 then
         x.2.2.2.2.2.2.2.2.2.2.2.1 else p.scx)
     (fun r => r.scx = if e.cpu_wr_sync = true ∧ e.addr = 65347#u16 then e.data else p.scx)
     _ ?_ ?_ _ p2 ?_ hp2
-  · rintro ⟨x, b18, b19, i8, i9, b20, b21, b22, b23, b24, i10, i11, held, ha, bf, w, c, ns⟩ y
+  · rintro ⟨x, b18, b19, i8, i9, b20, b21, b22, b23, b24, i10, i11, held, ha, bf, w, fa, c, ns⟩ y
       ⟨-, -, ha, hs⟩ hb
     simp only at ha hs hb
     unfold NetPipeline.edge_loop.body at hb
@@ -132,15 +133,16 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
       rw [ite_eq_right (by simp only [ceres_netlist.render_edge.NS] at hn; scalar_tac)] at ha
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj ha
       exact hs
-  · rintro ⟨x, b18, b19, i8, i9, b20, b21, b22, b23, b24, i10, i11, held, ha, bf, w, c, ns⟩ x'
+  · rintro ⟨x, b18, b19, i8, i9, b20, b21, b22, b23, b24, i10, i11, held, ha, bf, w, fa, c, ns⟩ x'
       ⟨hr, h1', ha, hs⟩ hb
     simp only at hr h1' ha hs hb
     unfold NetPipeline.edge_loop.body at hb
     by_cases hn : ns < ceres_netlist.render_edge.NS <;>
       simp only [hn, ↓reduceIte] at hb
-    · obtain ⟨⟨c18, c19, c8, c9, c20, c21⟩, hq1, hb⟩ := bind_eq_ok hb
+    · obtain ⟨⟨c18, c19, c8, c20, c21⟩, hq1, hb⟩ := bind_eq_ok hb
       obtain ⟨⟨c22, c23, c24⟩, -, hb⟩ := bind_eq_ok hb
       obtain ⟨c25, -, hb⟩ := bind_eq_ok hb
+      obtain ⟨c9, -, hb⟩ := bind_eq_ok hb
       obtain ⟨⟨c10, c11⟩, hq2, hb⟩ := bind_eq_ok hb
       obtain ⟨⟨s1, nx⟩, ha1, hb⟩ := bind_eq_ok hb
       obtain ⟨_, -, hb⟩ := bind_eq_ok hb
@@ -150,6 +152,7 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
       obtain ⟨_, -, hb⟩ := bind_eq_ok hb
       obtain ⟨⟨_, _, _⟩, -, hb⟩ := bind_eq_ok hb
       obtain ⟨_, -, hb⟩ := bind_eq_ok hb
+      obtain ⟨⟨_, _, _⟩, -, hb⟩ := bind_eq_ok hb
       obtain ⟨_, -, hb⟩ := bind_eq_ok hb
       obtain ⟨_, -, hb⟩ := bind_eq_ok hb
       obtain ⟨ns1, hns, hb⟩ := bind_eq_ok hb

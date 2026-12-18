@@ -89,6 +89,10 @@ pub(super) struct Pace {
     fetching_object: bool,
     /// The DMG aborted the object fetch (LCDC's object bit fell).
     object_fetch_aborted: bool,
+    /// The loop's last dot decided to fetch an object: a fetch the DMG
+    /// aborts before the next dot never held the netlist's pixel counter,
+    /// which the loop catches up (`mode3::mode3`).
+    object_just_decided: bool,
     window: Window,
 }
 
@@ -197,6 +201,22 @@ impl Pace {
 
     pub(super) const fn fetching_object(&self) -> bool {
         self.fetching_object
+    }
+
+    /// The DMG's objects' enable cleared in an object's fetch: the fetch
+    /// is dropped, the loop resumes the next dot.
+    pub(super) const fn abort_object_fetch(&mut self) {
+        self.cfl -= self.wait - 1;
+        self.wait = 1;
+        self.object_fetch_aborted = true;
+    }
+
+    /// The DMG's LCDC write lands its early bits (`cpu_bus::write`'s
+    /// `DmgLcdc`), a dot before the netlist latches it: a fetch it aborts
+    /// was decided before the dot the latch follows, which the netlist's
+    /// pixel counter stopped for (no catch-up, `mode3::mode3`).
+    pub(super) const fn lcdc_landed_early(&mut self) {
+        self.object_just_decided = false;
     }
 
     pub(super) const fn set_wx_just_changed(&mut self, active: bool) {

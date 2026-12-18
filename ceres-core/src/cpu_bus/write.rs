@@ -129,6 +129,7 @@ impl<A: AudioCallback> Gb<A> {
                 }
 
                 self.write_mem(addr, (old & !FETCHER_BITS) | (val & FETCHER_BITS));
+                self.ppu.lcdc_landed_early();
                 // The object fetch (not the object search) sees OBJ_SIZE early.
                 self.ppu.set_obj_size_fetch(val & LCDC_OBJ_SIZE_B != 0);
                 self.advance_t_cycles(1);
@@ -144,6 +145,7 @@ impl<A: AudioCallback> Gb<A> {
                 // Hack to force aborting an object fetch.
                 self.write_mem(addr, val);
                 self.write_mem(addr, old);
+                self.ppu.lcdc_landed_early();
                 self.advance_t_cycles(1);
                 self.write_mem(addr, val);
                 self.time_deferred = 5;

@@ -1103,13 +1103,15 @@ impl Walk {
     /// Ceres's write of the objects' enable, landed between two of its dots
     /// (at `h = 8m + 6`, `mapping-lcdc-write`) as `Ppu::write_lcdc` lands it:
     /// clearing it in an object's fetch aborts the fetch
-    /// (`abort_object_fetch_on_obj_disable`, written again here).
-    fn write_objects(&mut self, on: bool) {
+    /// (`abort_object_fetch_on_obj_disable`'s test); the early landing, a
+    /// dot before the full one, as `lcdc_landed_early` marks it.
+    fn write_objects(&mut self, on: bool, early: bool) {
         let pace = &mut self.l.pace;
         if self.l.objects_enabled && !on && pace.fetching_object {
-            pace.cfl -= pace.wait - 1;
-            pace.wait = 1;
-            pace.object_fetch_aborted = true;
+            pace.abort_object_fetch();
+        }
+        if early {
+            pace.lcdc_landed_early();
         }
         self.l.objects_enabled = on;
     }
@@ -1170,12 +1172,12 @@ fn objects_written(line: &Line<'_>, from: bool, at: u32) -> (LineEnd, Vec<u32>, 
     while drawn.is_none() || stopped.is_none() {
         assert!(w.dot < 1000, "the line does not end\n{}", w.table);
         let next = w.dot + 1;
-        if next + 1 == at && from && (w.l.pace.fetching_object || signed(w.l.pace.bg.position) == 0)
-        {
-            w.write_objects(false);
+        if next + 1 == at {
+            let clears = w.l.pace.fetching_object || signed(w.l.pace.bg.position) == 0;
+            w.write_objects(from && !clears, true);
         }
         if next == at {
-            w.write_objects(!from);
+            w.write_objects(!from, false);
         }
         let net_on = if next > at { !from } else { from };
         let fetching = w.l.pace.fetching_object;

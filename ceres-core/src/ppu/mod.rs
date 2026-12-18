@@ -459,6 +459,11 @@ impl Ppu {
         self.pace.fetching_object()
     }
 
+    /// The DMG's LCDC write has landed its early bits (`Pace::lcdc_landed_early`).
+    pub(crate) const fn lcdc_landed_early(&mut self) {
+        self.pace.lcdc_landed_early();
+    }
+
     /// The PPU is at the edge between HBlank and the OAM scan (SameBoy's
     /// display state 7), where some register writes behave differently.
     #[must_use]

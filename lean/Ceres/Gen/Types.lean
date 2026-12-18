@@ -337,7 +337,7 @@ structure ceres_netlist.oam_scan.NetScan where
   count : Std.U8
 
 /-- [ceres_netlist::render_edge::EdgeInputs]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 65:0-65:21
+    Source: 'ceres-netlist/src/render_edge.rs', lines 72:0-72:21
     Name pattern: [ceres_netlist::render_edge::EdgeInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::EdgeInputs"]
@@ -357,7 +357,7 @@ structure ceres_netlist.render_edge.EdgeInputs where
   data : Std.U8
 
 /-- [ceres_netlist::render_edge::NetFetcher]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 112:0-112:21
+    Source: 'ceres-netlist/src/render_edge.rs', lines 119:0-119:21
     Name pattern: [ceres_netlist::render_edge::NetFetcher]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetFetcher"]
@@ -370,7 +370,7 @@ structure ceres_netlist.render_edge.NetFetcher where
   started : Bool
 
 /-- [ceres_netlist::render_edge::NetSpriteFetch]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 125:0-125:25
+    Source: 'ceres-netlist/src/render_edge.rs', lines 132:0-132:25
     Name pattern: [ceres_netlist::render_edge::NetSpriteFetch]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetSpriteFetch"]
@@ -385,7 +385,7 @@ structure ceres_netlist.render_edge.NetSpriteFetch where
   tyfo : Bool
 
 /-- [ceres_netlist::render_edge::NetPipeline]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 140:0-140:22
+    Source: 'ceres-netlist/src/render_edge.rs', lines 147:0-147:22
     Name pattern: [ceres_netlist::render_edge::NetPipeline]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetPipeline"]
@@ -419,7 +419,7 @@ structure ceres_netlist.render_edge.NetPipeline where
   inputs : ceres_netlist.render_edge.EdgeInputs
 
 /-- [ceres_netlist::render_edge::Wires]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 204:0-204:12
+    Source: 'ceres-netlist/src/render_edge.rs', lines 211:0-211:12
     Name pattern: [ceres_netlist::render_edge::Wires] -/
 @[rust_type "ceres_netlist::render_edge::Wires"]
 structure ceres_netlist.render_edge.Wires where
@@ -439,7 +439,7 @@ structure ceres_netlist.render_edge.Wires where
   wx_clk : Bool
 
 /-- [ceres_netlist::render_edge::Changes]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 229:0-229:14
+    Source: 'ceres-netlist/src/render_edge.rs', lines 236:0-236:14
     Name pattern: [ceres_netlist::render_edge::Changes] -/
 @[rust_type "ceres_netlist::render_edge::Changes"]
 structure ceres_netlist.render_edge.Changes where
@@ -1466,7 +1466,7 @@ structure ppu.display.objects.ObjectSearch where
   size_change : Option ppu.display.objects.SizeChange
 
 /-- [ceres_core::ppu::display::Pace]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 79:0-93:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 79:0-97:1 -/
 structure ppu.display.Pace where
   state : ppu.display.state.State
   wait : Std.I32
@@ -1475,6 +1475,7 @@ structure ppu.display.Pace where
   objs : ppu.display.objects.ObjectSearch
   fetching_object : Bool
   object_fetch_aborted : Bool
+  object_just_decided : Bool
   window : ppu.display.window.Window
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
@@ -1552,19 +1553,23 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
     → Result Self
   signal_mode3_end : Self → Bool → Result Self
 
-/-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 244:67-244:79 -/
+/-- [ceres_core::ppu::display::mode3::mode3::{closure#4}]
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 267:67-267:79 -/
 @[reducible]
-def ppu.display.mode3.mode3.closure_3 (P : Type _) := Unit
+def ppu.display.mode3.mode3.closure_4 (P : Type _) := Unit
+
+/-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 173:37-173:71 -/
+@[reducible]
+def ppu.display.mode3.mode3.closure_3 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 157:33-157:67 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 169:51-169:68 -/
 @[reducible]
-def ppu.display.mode3.mode3.closure_2 (P : Type _) :=
-  ppu.display.background.Background
+def ppu.display.mode3.mode3.closure_2 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 142:52-142:64 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 154:52-154:64 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 
@@ -1752,7 +1757,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 104:0-143:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 108:0-147:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1891,7 +1896,7 @@ structure ppu.display.glue.Kept where
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 453:0-458:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 454:0-459:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

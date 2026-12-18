@@ -408,9 +408,7 @@ impl Ppu {
             && val & LCDC_OBJ_EN_B == 0
             && self.pace.fetching_object
         {
-            self.pace.cfl -= self.pace.wait - 1;
-            self.pace.wait = 1;
-            self.pace.object_fetch_aborted = true;
+            self.pace.abort_object_fetch();
         }
     }
 }

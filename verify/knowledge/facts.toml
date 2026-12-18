@@ -323,6 +323,13 @@ netlist = "same"
 hardware = "none"
 note = "Flip-flops half a dot or more apart, read from render.vhd; the CPU can see it in STAT, and no hardware test reads there. Only the netlist speaks."
 
+[objects-enable-written-in-a-dot]
+title = "The objects' enable written in mode 3 can move the pixel counter twice in a dot"
+models = ["dmg"]
+netlist = "same"
+hardware = "none"
+note = "The enable, latched 3 ns into the CPU's write (lcdc-write-latch-delay), changes the object match (FEPO) within the dot. Set as the counter is at an object the dot before passed with the objects off, the match rises, the counter counts, the match falls (VYBO lets the clock through again) and it counts again at the clock's fall: the object is not fetched and the line is a dot shorter. Cleared in the dot after ceres's loop decided a fetch, by the write's late landing, the match rises and falls with no stop. Ceres's loop counts twice in that dot (catch_up in mode3.rs), the fetcher's step first if the second count would find the FIFO empty, as its load is. On dmg-sim (hdl/probes/obj_en_mode3.asm, frames 8 to 10 and 80 to 82) the model and NetChip end all 1258 lines where dmg-sim does; the cosim objects_enable_written_in_mode3 disagrees with ceres on 310 of 256218 lines (2151 before, 2026-12-18), the lockstep run on 60 of 64077 ends on hdl/build/obj_en_mode3.gb (120 before), all of them at X 166 and 167, where the write ends mode 3 at its latch, half a dot from ceres's end (doc/mode3-writes.md)."
+
 # The STAT interrupt
 
 [stat-or-at-vblank-end]

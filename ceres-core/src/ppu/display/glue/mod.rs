@@ -420,6 +420,7 @@ fn same_pace(a: &Pace, b: &Pace) -> bool {
         & same_search(&a.objs, &b.objs)
         & (a.fetching_object == b.fetching_object)
         & (a.object_fetch_aborted == b.object_fetch_aborted)
+        & (a.object_just_decided == b.object_just_decided)
         & same_window(&a.window, &b.window)
 }
 

@@ -204,7 +204,8 @@ at X 0 to 2 with the enable set, where the cosim has the netlist 14 to 32
 half dots late and the machines 2 early or agree: the cosim's own, in the
 lead-in.
 
-The lockstep run shows one more, which the cosim stops short of: the
+The lockstep run showed one more until the fixes below (a run-on of
+`NetChip`'s and the model's, not dmg-sim's), which the cosim stops short of: the
 enable cleared in the fetch of an object at X 166 or 167, once the pixel
 counter has passed 167 (mode 0's pulse, `sprite-at-167-mode-0-pulse`).
 The fetch stops, `NetChip`'s counter runs on to 255 and round, and its
@@ -239,6 +240,45 @@ pixel counter, 1 ns at the shortest in frames 8 to 10 and of no width (a
 delta cycle) in frames 80 to 82, as the write changes the objects' match
 within a dot. The check also finds the model's SEBA a phase apart from
 dmg-sim's on every line with an object at X 167, with no write.
+
+**Following dmg-sim** (2026-12-18). Three gates of dmg-sim, with their
+delays, settle it; the model (`rtl/render.vhd`), `NetChip`'s render and
+`NetPipeline` (`render_edge.rs`) now have them:
+
+- VYBO, the dot clock's gate, takes the counter at 167 (XANO) as well as
+  the match: as the match falls at 167, mode 3's stop rises a gate later,
+  and the gap between them, a pulse of no width at the dot clock, was the
+  run-on. dmg-sim's NOR has no gap.
+- SEBA, the object fetch's last flip-flop, is reset as mode 3 falls, as
+  TOBU and VONU are.
+- SACU, the pipe clock, falls 2 ns after its input and swallows a shorter
+  low pulse. At the counter's carry from 15 to 16, its low half wraps a
+  tco before the high half counts, and an object at 16 drops the match
+  for that time: dmg-sim's SEGU dips for 4.3 ns, which reaches the fine
+  count (PECU) and not the pixel counter. The model's 1 ns dip did both.
+  `NetChip` takes LCDC 3 ns after the edge, as the model's latch does,
+  which the 2 ns fall needs.
+
+`make check` on the two recordings now finds 32,237 differences (906,061
+before), none in mode 3, the pixel counter or the fetches: OAM's address
+in mode 3 on 47 lines of frames 8 to 10, and the object fetch's data on 13
+lines of frames 80 to 82. `NetChip`'s mode 3 falls where dmg-sim's does on
+all 1,258 lines.
+
+Ceres follows (`mode3.rs`, `catch_up`; `objects-enable-written-in-a-dot`):
+its loop counts twice in a dot where the netlist's pixel counter does, in
+the dot after an object it passed with the objects off, with the enable
+now on, and in the dot after a fetch it decided, aborted by the write's
+late landing (`Pace::lcdc_landed_early` tells the early one from the
+late). The cosim disagrees on 310 lines of 256,218 (2,151 before), the
+lockstep run on 60 of 64,077 last ends and 2 of 1,353 early ones (135
+before), all by half a dot. In both, what is left is the enable written at
+an object at X 166 or 167, where the write itself ends mode 3: the
+netlist's end falls on the half dot of the write's latch, and ceres's ends
+only on a dot's first half dot (306 of the cosim's lines). The cosim's
+other 4 set the enable at objects at X 15 and 16 at SCX 0 and 7, where the
+carry's dip moves the fine count; the whole machines have shown none of
+them.
 
 ## The relation for the objects' enable
 
@@ -304,8 +344,10 @@ pattern.
   dot harnesses for the write (`results.tsv`).
 - **Lean**: `Ceres/Bisim/Mode3.lean` and `Mode3Fed.lean`, a lemma file as
   `DmgScx.lean`, `DmgRegsOff.lean`'s writes, `KReg`.
-- **Ceres**: none expected; the loop already reads the enable through its
-  hooks.
+- **Ceres**: the loop reads the enable through its hooks; its second count
+  in a dot (`catch_up`, 2026-12-18, above) is a new flag in the pace
+  (`object_just_decided`), which the relation leaves free while it pins
+  `object_fetch_aborted`, the only flag it acts with.
 - **Assumptions**: a measured mapping of the bit's landing on each side, as
   `mapping-scx-write` is (from step 1's and step 2's runs). No open one is
   foreseen; one would be the user's to approve.

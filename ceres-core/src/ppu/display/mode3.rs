@@ -107,6 +107,18 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
     let unless_aborted = |aborted: bool, step| {
         if aborted { Step::OutputPixel } else { step }
     };
+    // On the DMG, the objects' enable written within a dot can leave the
+    // netlist's pixel counter a count ahead of the loop, which it catches
+    // up in the dot (`catch_up`: it pops a pixel and looks for an object
+    // again before its fetcher steps). An abort of a fetch the last dot
+    // decided: the netlist's counter never stopped for it.
+    // @fact objects-enable-written-in-a-dot
+    let mut catch_up = pace.object_fetch_aborted && pace.object_just_decided;
+    pace.object_just_decided = false;
+    // An object passed with the objects off in the dot before.
+    let mut passed = false;
+    // The fetcher has stepped in this dot (before a catch-up's second count).
+    let mut stepped = false;
     let mut step = match resume {
         State::Mode3WindowDelay => {
             pace.mode3_window_activated();
@@ -150,12 +162,15 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
             Step::Objects => {
                 let (wx, scx, hw) = (p.wx(), p.mixer_scx(), p.cgb_hardware());
                 pace.window_pixel_insertion(wx, scx, hw);
-                // Drop the objects left of the current position.
-                while pace
-                    .objs
-                    .next()
-                    .is_some_and(|e| e.x < pace.bg.object_match_x())
-                {
+                // Drop the objects left of the current position, noting one
+                // the dot before passed (it was not fetched).
+                let match_x = pace.bg.object_match_x();
+                passed = false;
+                while pace.objs.next().is_some_and(|e| e.x < match_x) {
+                    passed |= pace
+                        .objs
+                        .next()
+                        .is_some_and(|e| e.x.wrapping_add(1) == match_x);
                     pace.objs.count -= 1;
                 }
                 pace.fetching_object = true;
@@ -172,8 +187,14 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                         // object at the right edge, unlike the STAT mode.
                         p.signal_mode3_end(true);
                     }
+                    pace.object_just_decided = true;
                     Step::WaitForTile
                 } else {
+                    // The objects turned on in the dot after one was passed:
+                    // on the DMG the netlist's match rose at it within the
+                    // dot, its counter counted, the match fell, and it
+                    // counted again.
+                    catch_up |= passed && enabled && !p.cgb_hardware();
                     Step::OutputPixel
                 }
             }
@@ -197,7 +218,9 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                     } else {
                         State::Mode3ObjectFetch
                     };
-                    advance_fetcher(p, pace);
+                    if !stepped {
+                        advance_fetcher(p, pace);
+                    }
                     pace.sleep_in_line(next, 1);
                 }
                 running = false;
@@ -248,14 +271,28 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                     }
                     p.mix_pixel(item, popped);
                 }
-                advance_fetcher(p, pace);
-                if pace.bg.position == PX_WIDTH {
-                    flow = Mode3Flow::Done;
+                if catch_up && pace.bg.position != PX_WIDTH {
+                    // The netlist's second count in the dot. Its FIFO
+                    // loads the waiting tile as it empties: the fetcher
+                    // steps first if this count emptied it.
+                    catch_up = false;
+                    if pace.bg.fifo.is_empty() {
+                        advance_fetcher(p, pace);
+                        stepped = true;
+                    }
+                    Step::Objects
                 } else {
-                    pace.sleep_in_line(State::Mode3Pixel, 1);
+                    if !stepped {
+                        advance_fetcher(p, pace);
+                    }
+                    if pace.bg.position == PX_WIDTH {
+                        flow = Mode3Flow::Done;
+                    } else {
+                        pace.sleep_in_line(State::Mode3Pixel, 1);
+                    }
+                    running = false;
+                    step
                 }
-                running = false;
-                step
             }
             Step::AfterPixel => {
                 if pace.window.wx_166_interrupt_glitch {
