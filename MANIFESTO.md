@@ -1,7 +1,7 @@
 # What we care about
 
 *Explanation: why Ceres is built and checked the way it is. How we do it is in
-[CONTRIBUTING.md](CONTRIBUTING.md#practices).*
+[doc/practices.md](doc/practices.md).*
 
 Ceres aims to be an emulator whose every claim about the Game Boy can be
 traced to its evidence. This page is held to its own first principle. Two
@@ -111,7 +111,7 @@ can compute it again.*
 ## Practices
 
 The practices that meet these principles today are in
-[CONTRIBUTING.md](CONTRIBUTING.md#practices): the glossary, the facts and
+[doc/practices.md](doc/practices.md): the glossary, the facts and
 assumptions, the checks and their planted faults, the records and figures,
 the decision records, the documents' types and plain language, and the
 commits. Each says which principle it serves. Practices change by an

@@ -87,13 +87,13 @@ A test ends with `LD B,B` and passes with the Fibonacci numbers 3, 5, 8, 13,
 The whole list took 2 hours 40 minutes with six tests at once.
 
 The readable model, on its own (`MODEL=1 ./run-tests.sh`, see the
-[README](README.md#running-it)), gets every result of these tables, with
+[README](how-to.md#running-the-readable-model)), gets every result of these tables, with
 the same values, finished at the same times. It took 9 minutes.
 
 ## Pictures
 
 `compare-ceres.sh` also compares the frames (see the
-[README](README.md#comparing-ceres-with-it)). The 32 ROMs of Mealybug
+[README](how-to.md#comparing-ceres-with-the-model)). The 32 ROMs of Mealybug
 Tearoom's `ppu/` directory, run for 0.5 s from quickboot, make the same
 accesses on ceres and on the readable model in all of them. Their pictures:
 
@@ -121,7 +121,7 @@ purpose at a window start (`window-start-tile-register-pulse`).
 ## What the blocks show each other
 
 `compare-ceres.sh` with `CUTS=1` (see the
-[README](README.md#comparing-ceres-with-it)) over the 513 gbmicrotest ROMs,
+[README](how-to.md#comparing-ceres-with-the-model)) over the 513 gbmicrotest ROMs,
 from fastboot to their results (9 minutes, six at a time): 491 make the same
 accesses; the 22 others are the read after HALT (7, since fixed in ceres)
 and the power-on state (15). In 507, the IF, TIMA, DMA, LY, MODE, OAMB,
@@ -146,7 +146,7 @@ their accesses (TIMA counts from the power-on state), and:
 ### The lockstep oracle
 
 `ceres-test-runner`'s example `lockstep` (see the
-[README](README.md#comparing-ceres-with-it)) runs ceres and `NetChip` side
+[README](how-to.md#comparing-ceres-with-the-model)) runs ceres and `NetChip` side
 by side and compares their accesses, from tinyboot, VRAM zeroed, four at a
 time:
 

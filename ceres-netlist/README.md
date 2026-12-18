@@ -1,7 +1,7 @@
 # ceres-netlist: the readable model's blocks in Rust
 
 *Reference: the transcriptions of the readable model's blocks, and how each is
-checked. It also holds how-to (checking, probing), to be split out.*
+checked.*
 
 Rust transcriptions of the blocks of the readable model
 ([`hdl/rtl`](../hdl/rtl), described in [hdl/README.md](../hdl/README.md)),
@@ -311,18 +311,5 @@ and, for the line timing and the OAM scan,
 [results.md](../hdl/results.md#ceress-transcription-of-the-line-timing) and
 [results.md](../hdl/results.md#ceress-transcription-of-the-oam-scan).
 
-## Probing
-
-A question the replays and the tests do not answer yet can be asked with a
-temporary probe, removed before committing:
-
-- What a block does at a phase: trace the ROM with `hdl/trace-blocks.sh`,
-  and add an ignored test to `tests/replay.rs` that prints the fields
-  wanted (its parsed `ScanLine`, say: the Y, the match, the save strobe,
-  the scan's flip-flops) at each phase in the window of interest.
-- Where ceres and the netlist part on a run: record the same event on both
-  and compare. For the OAM latches at each scan start, ceres pushed its
-  latches into a static `Vec` in `add_object_from_index(0)` (ceres-core's
-  `ppu/display/objects`), and `NetChip`'s run took its second latches
-  (`oam`) just before the scan's `scanning` rose. Over a few hundred ROMs
-  `NetChip` takes about 12 minutes on 8 threads.
+To ask a block a question the replays do not answer, see
+[probing.md](probing.md).
