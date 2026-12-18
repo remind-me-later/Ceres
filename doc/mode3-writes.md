@@ -187,6 +187,31 @@ objects at X 0 to 7 (485) and 160 to 167 (402). None is yet seen on the whole
 machines, and the landing was wrong once: each needs a whole-machine case
 before it counts as a difference.
 
+**Step 2 on the whole machines** (2026-12-18,
+`hdl/probes/obj_en_mode3.asm`, the lockstep run at 115 frames): 18 bands
+of the cosim's objects, the write an M-cycle later on each line of a band,
+each SCX and each way, from ceres's dot 79 of the line to 299. The CPU's
+accesses agree (the ROM reads nothing of the PPU's); of 64,077 lines' ends
+paired, 135 are apart. Each line is the cosim's case at its dot 88 before
+ceres's line clock at the write, and on the 15,951 lines compared (those
+not in or after a run-on line, below) the cosim's verdict is the whole
+machines' on all but 6: the 58 lines the netlist ends a dot early, the 32
+and 7 at one half dot, and the 2 at 22 and 16 half dots. The 6 are objects
+at X 0 to 2 with the enable set, where the cosim has the netlist 14 to 32
+half dots late and the machines 2 early or agree: the cosim's own, in the
+lead-in.
+
+The machines show one more, which the cosim stops short of: the enable
+cleared in the fetch of an object at X 166 or 167, once the pixel counter
+has passed 167 (mode 0's pulse, `sprite-at-167-mode-0-pulse`). The fetch
+stops, the netlist's counter runs on to 255 and round, and its mode 3
+ends only as the counter meets 167 again, some 85 dots into the next line
+(33 lines, and 3 line 0s after line 143). Ceres ends the line as the fetch
+stops. Each such line comes after one at one half dot, where both
+comparers pair the pulse as the end: 36 of those 39 lines. Of the other 3,
+one is line 143, whose next is VBlank's (no end compared), and two set the
+enable at an object at X 166.
+
 ## The relation for the objects' enable
 
 Following SCX:

@@ -104,7 +104,8 @@ $(TINYBOOT_CGB): boot/tinyboot_cgb.asm
 # probes/report.inc says, on the model and on a Game Boy (probes/ppu_regs.asm,
 # probes/vram_oam.asm, probes/bus.asm, probes/io_regs.asm, probes/sound.asm),
 # and of the mode 0 interrupt a sprite at X 167 raises, for ceres-core's
-# lockstep run (probes/sprite_x167_wake.asm).
+# lockstep run (probes/sprite_x167_wake.asm), and of LCDC's objects' enable
+# written in mode 3, for it too (probes/obj_en_mode3.asm).
 $(BUILD)/%.gb: probes/%.asm probes/report.inc
 	mkdir -p $(BUILD)
 	rgbasm -I probes/ -o $(BUILD)/$*.o $<
