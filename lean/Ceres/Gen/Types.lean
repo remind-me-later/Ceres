@@ -1461,7 +1461,7 @@ structure ppu.display.objects.ObjectSearch where
   size_change : Option ppu.display.objects.SizeChange
 
 /-- [ceres_core::ppu::display::Pace]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 82:0-100:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 83:0-101:1 -/
 structure ppu.display.Pace where
   state : ppu.display.state.State
   wait : Std.I32
@@ -1763,7 +1763,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 111:0-154:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 112:0-155:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1874,6 +1874,20 @@ structure ppu.display.objects.relation.CeresSide where
 structure ppu.display.objects.relation.Line where
   ly : Std.U8
   tall : Bool
+
+/-- [ceres_core::ppu::display::state_timing::StateTiming]
+    Source: 'ceres-core/src/ppu/display/state_timing.rs', lines 12:0-36:1 -/
+structure ppu.display.state_timing.StateTiming where
+  line153_ly_wait : Std.I32
+  line153_early_ly_zero : Bool
+  line153_ly_zero_resets_ly : Bool
+  line153_compare_wait : Std.I32
+  line153_comparison : Std.I32
+  line153_compare_zero_wait : Std.I32
+  line153_rest_wait : Std.I32
+  line0_wy_countdown : Std.U8
+  wy_check_offset : Std.U8
+  wy_compares_ly : Bool
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}]
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 308:58-313:9 -/

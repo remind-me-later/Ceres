@@ -33,6 +33,7 @@ mod pixels;
 mod proofs;
 mod stat;
 mod state;
+mod state_timing;
 mod timing;
 mod window;
 mod wy;

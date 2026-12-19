@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19), step 3 under way (2026-12-20) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -856,6 +856,17 @@ proof the CGB gets: there is no CGB netlist.
    to 8 stand on.
 3. **Per-model timing tables** for the states outside mode 3: line 153's
    delays, line 0's WY countdown, and the offset of the scheduled WY check.
+   Done: `StateTiming` (`display/state_timing.rs`), one row for the DMG and
+   one for each speed of the CGB up to revision C and from revision D, read
+   where `line_153`, `FrameEnd`, `wy_check` and `step_wy_match` branched on
+   the model; the CPU's access delays were a table already (`timing`'s
+   `Delays`). The DMG's row ignores the speed: a DMG never runs in double
+   speed, and the glue's frames hold it single. The rows were checked
+   against the branches they replace for every model and speed, by a test
+   kept out of the tree (a planted wrong value failed it). What stays a
+   branch is what the models do differently, not when: `LcdOn`'s extra
+   dot, the CGB's line 0 keeping its mode bits, and the scan adding an
+   object before or after its sleep.
 4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and
    `oam_latches` leave `Display`; `Pace` keeps the state machine's `state`,
    `wait` and `cfl`.

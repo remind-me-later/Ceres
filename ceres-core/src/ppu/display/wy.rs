@@ -41,12 +41,11 @@ impl Ppu {
         if self.lcdc & LCDC_ON_B == 0 {
             return;
         }
-        let comparison =
-            if (!self.is_cgb_hardware() || self.double_speed()) && self.d.ly_for_comparison != -1 {
-                i32_of(self.d.ly_for_comparison.to_le_bytes()[0])
-            } else {
-                i32_of(self.d.current_line)
-            };
+        let comparison = if self.state_timing().wy_compares_ly && self.d.ly_for_comparison != -1 {
+            i32_of(self.d.ly_for_comparison.to_le_bytes()[0])
+        } else {
+            i32_of(self.d.current_line)
+        };
         if self.lcdc & LCDC_WIN_EN_B != 0 && i32_of(self.wy) == comparison {
             self.d.wy_match.triggered = true;
         }
@@ -62,13 +61,7 @@ impl Ppu {
     pub(in crate::ppu) fn step_wy_match(&mut self) {
         self.d.wy_match.phase = (self.d.wy_match.phase + 1) & 7;
         if self.d.wy_match.scheduled && !self.d.wy_match.triggered {
-            let offset = if self.double_speed {
-                6
-            } else if self.is_cgb_hardware() {
-                0
-            } else {
-                2
-            };
+            let offset = self.state_timing().wy_check_offset;
             if (self.d.wy_match.phase + offset) & 7 == 0 {
                 self.d.wy_match.scheduled = false;
                 self.wy_check();

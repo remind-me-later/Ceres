@@ -11,7 +11,7 @@ use {
     super::{
         LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH,
         mode3::{Mode3Flow, mode3},
-        model_ge_cgb_d, pos,
+        pos,
         window::Window,
     },
     crate::{
@@ -395,10 +395,10 @@ impl Ppu {
         }
     }
 
-    /// Line 153: LY reads 0 for most of it, at a revision specific time.
+    /// Line 153: LY reads 0 for most of it, at a revision specific time
+    /// (`state_timing`).
     fn line_153(&mut self, state: State) -> Option<State> {
-        let cgb_d = model_ge_cgb_d(self.model);
-        let early_lyzero = self.is_cgb_hardware() && !cgb_d && self.double_speed();
+        let t = self.state_timing();
         match state {
             State::Line153 => {
                 self.d.ly_for_comparison = -1;
@@ -406,66 +406,37 @@ impl Ppu {
             }
             State::Line153Ly => {
                 self.ly = LAST_LINE;
-                self.sleep(
-                    State::Line153LyZero,
-                    if cgb_d {
-                        2
-                    } else if early_lyzero {
-                        3
-                    } else {
-                        4
-                    },
-                );
+                self.sleep(State::Line153LyZero, t.line153_ly_wait);
             }
             State::Line153LyZero => {
-                if early_lyzero {
+                if t.line153_early_ly_zero {
                     // The compare comes in the half dot before this dot's work.
                     self.d.line153_compare_pending = true;
-                    self.sleep(State::Line153Compare, 3);
+                    self.sleep(State::Line153Compare, t.line153_compare_wait);
                     return None;
                 }
-                if !cgb_d && !self.double_speed() {
+                if t.line153_ly_zero_resets_ly {
                     self.ly = 0;
                 }
                 self.d.ly_for_comparison = i32_of(LAST_LINE);
-                self.sleep(State::Line153Compare, if cgb_d { 4 } else { 2 });
+                self.sleep(State::Line153Compare, t.line153_compare_wait);
             }
             State::Line153Compare => {
                 self.ly = 0;
-                self.d.ly_for_comparison = if cgb_d || self.double_speed() {
-                    153
-                } else {
-                    -1
-                };
+                self.d.ly_for_comparison = t.line153_comparison;
                 // The DMG compares with line 0 one dot later, and so does the
                 // CGB in double speed.
-                let compare_zero = if self.is_cgb_hardware() && !self.double_speed() {
-                    4
-                } else {
-                    5
-                };
-                self.sleep(State::Line153CompareZero, compare_zero);
+                self.sleep(State::Line153CompareZero, t.line153_compare_zero_wait);
             }
             State::Line153CompareZero => {
                 self.d.ly_for_comparison = 0;
-                let rest = if self.is_cgb_hardware() && !self.double_speed() {
-                    12
-                } else {
-                    11
-                };
-                self.sleep(State::Line153LycGlitch, rest);
+                self.sleep(State::Line153LycGlitch, t.line153_rest_wait);
             }
             State::Line153LycGlitch => self.sleep(State::FrameEnd, LINE_LENGTH - 24),
             State::FrameEnd => {
                 self.d.current_line = 0;
                 self.d.wy_match.triggered = false;
-                self.d.wy_match.line0_countdown = if self.double_speed() {
-                    8
-                } else if self.is_cgb_hardware() {
-                    7
-                } else {
-                    6
-                };
+                self.d.wy_match.line0_countdown = t.line0_wy_countdown;
                 self.line_start();
             }
             _ => unreachable!(),
