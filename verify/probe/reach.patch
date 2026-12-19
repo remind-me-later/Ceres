@@ -19,7 +19,7 @@ index 0b3992fc..e806cb86 100644
          self.ppu.set_cpu_idle(true);
          self.hdma.note_stop(matches!(self.ppu.mode(), Mode::HBlank));
 diff --git a/ceres-core/src/cpu_bus/write.rs b/ceres-core/src/cpu_bus/write.rs
-index a5387d0f..6cc65eff 100644
+index cffd6e2f..5a8148b7 100644
 --- a/ceres-core/src/cpu_bus/write.rs
 +++ b/ceres-core/src/cpu_bus/write.rs
 @@ -32,6 +32,7 @@ impl<A: AudioCallback> Gb<A> {
@@ -31,7 +31,7 @@ index a5387d0f..6cc65eff 100644
  
          let pending = self.time_deferred;
 diff --git a/ceres-core/src/lib.rs b/ceres-core/src/lib.rs
-index 94badade..f2914d4b 100644
+index 15ed369a..f9a0207c 100644
 --- a/ceres-core/src/lib.rs
 +++ b/ceres-core/src/lib.rs
 @@ -16,6 +16,8 @@ mod memory;
@@ -44,15 +44,15 @@ index 94badade..f2914d4b 100644
  mod sm83;
  #[cfg(any(kani, feature = "verify"))]
 diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
-index 917a375c..5056affd 100644
+index a3e4e59e..1dd611f5 100644
 --- a/ceres-core/src/ppu/display/mod.rs
 +++ b/ceres-core/src/ppu/display/mod.rs
-@@ -178,6 +178,14 @@ impl Pace {
-         self.window.wy_units = 0;
+@@ -189,6 +189,14 @@ impl Pace {
+         self.cfl = 0;
      }
  
-+    pub(crate) const fn probe_pace(&self) -> (State, i32, u8, bool, bool) {
-+        (self.state, self.wait, self.bg.position, self.window.wy_triggered, self.window.wx_triggered)
++    pub(crate) const fn probe_pace(&self) -> (State, i32, u8, bool) {
++        (self.state, self.wait, self.bg.position, self.window.wx_triggered)
 +    }
 +
 +    pub(crate) const fn probe_index(&self) -> u8 {
@@ -62,11 +62,22 @@ index 917a375c..5056affd 100644
      pub(super) const fn state(&self) -> State {
          self.state
      }
+@@ -232,6 +240,10 @@ impl Pace {
+ }
+ 
+ impl Display {
++    pub(crate) const fn probe_wy(&self) -> bool {
++        self.wy_match.triggered
++    }
++
+     pub(super) const fn restart(&mut self) {
+         self.half_dot = false;
+         self.wy_match.phase = 0;
 diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
-index 16795ea4..dfd2798b 100644
+index f2d535cb..880db4d2 100644
 --- a/ceres-core/src/ppu/mod.rs
 +++ b/ceres-core/src/ppu/mod.rs
-@@ -477,7 +477,9 @@ impl Ppu {
+@@ -482,7 +482,9 @@ impl Ppu {
          self.cgb_mode = cgb_mode;
          self.double_speed = double_speed;
          self.count_chunk_cycle();
@@ -76,7 +87,7 @@ index 16795ea4..dfd2798b 100644
              return;
          }
          for _ in 0..if double_speed { 1 } else { 2 } {
-@@ -489,6 +491,7 @@ impl Ppu {
+@@ -494,6 +496,7 @@ impl Ppu {
              #[cfg(feature = "debug")]
              self.trace_unit(ints);
          }
@@ -84,7 +95,7 @@ index 16795ea4..dfd2798b 100644
      }
  
      /// Runs the display `cycles` T-cycles ahead of the CPU, which will not
-@@ -594,3 +597,65 @@ impl Ppu {
+@@ -599,3 +602,66 @@ impl Ppu {
          self.core.d.lcd_off_related(lcd, control)
      }
  }
@@ -128,7 +139,8 @@ index 16795ea4..dfd2798b 100644
 +    fn probe_snap(&self) -> crate::reach_m3::Snap {
 +        use display::State as S;
 +        let on = self.lcdc & LCDC_ON_B != 0;
-+        let (st, wait, pos, wy_trig, wx_trig) = self.pace.probe_pace();
++        let (st, wait, pos, wx_trig) = self.pace.probe_pace();
++        let wy_trig = self.core.d.probe_wy();
 +        crate::reach_m3::Snap {
 +            m3: match st {
 +                _ if !on => 0,
@@ -152,7 +164,7 @@ index 16795ea4..dfd2798b 100644
 +}
 diff --git a/ceres-core/src/reach.rs b/ceres-core/src/reach.rs
 new file mode 100644
-index 00000000..b7fefb88
+index 00000000..6d4e9f47
 --- /dev/null
 +++ b/ceres-core/src/reach.rs
 @@ -0,0 +1,121 @@
@@ -279,7 +291,7 @@ index 00000000..b7fefb88
 +}
 diff --git a/ceres-core/src/reach_m3.rs b/ceres-core/src/reach_m3.rs
 new file mode 100644
-index 00000000..23dc0799
+index 00000000..ac870522
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
 @@ -0,0 +1,197 @@
@@ -482,7 +494,7 @@ index 00000000..23dc0799
 +}
 diff --git a/ceres-test-runner/examples/reach.rs b/ceres-test-runner/examples/reach.rs
 new file mode 100644
-index 00000000..69958fd6
+index 00000000..b123664a
 --- /dev/null
 +++ b/ceres-test-runner/examples/reach.rs
 @@ -0,0 +1,65 @@
