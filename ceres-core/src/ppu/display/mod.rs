@@ -25,6 +25,7 @@ mod fetcher;
 mod fifo;
 #[cfg(any(kani, feature = "verify"))]
 mod glue;
+mod locks;
 mod mode3;
 mod objects;
 mod pixels;
