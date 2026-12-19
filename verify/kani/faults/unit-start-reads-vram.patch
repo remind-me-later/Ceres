@@ -2,10 +2,10 @@
 # turns the LCD off: caught only of any VRAM, not of VRAM at power-on.
 # harness: glue_unit_start
 diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
-index 917a375c..d7199339 100644
+index a3e4e59..ca45089 100644
 --- a/ceres-core/src/ppu/display/mod.rs
 +++ b/ceres-core/src/ppu/display/mod.rs
-@@ -337,6 +337,9 @@ impl Ppu {
+@@ -361,6 +361,9 @@ impl Ppu {
      fn unit_start(&mut self, ints: &mut Interrupts) -> bool {
          self.timing_unit(ints);
          self.cgb_c_unit();
@@ -13,5 +13,5 @@ index 917a375c..d7199339 100644
 +            self.lcdc ^= 0x80;
 +        }
          // Pre-run bookkeeping (top of GB_display_run).
-         if self.pace.window.wy_triggered {
-             self.pace.window.wy_check_scheduled = false;
+         if self.d.wy_match.triggered {
+             self.d.wy_match.scheduled = false;

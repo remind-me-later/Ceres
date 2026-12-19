@@ -58,6 +58,7 @@ pub(super) trait Mode3Ppu {
     fn window_enabled(&self) -> bool;
     /// WX.
     fn wx(&self) -> u8;
+    fn wy_triggered(&self) -> bool;
     /// CGB hardware (its window differs from the DMG's).
     fn cgb_hardware(&self) -> bool;
     /// What the tile fetcher read.
@@ -84,10 +85,15 @@ pub(super) trait Mode3Ppu {
 /// the tile fetcher's read and its step, which pushes what it read; the
 /// window's column steps with its tile's last read.
 fn advance_fetcher<P: Mode3Ppu>(p: &mut P, pace: &mut Pace) {
-    let (enabled, wx, hw) = (p.window_enabled(), p.wx(), p.cgb_hardware());
-    pace.window_before_fetch(enabled, wx, hw);
+    let (enabled, wx, hw, wy) = (
+        p.window_enabled(),
+        p.wx(),
+        p.cgb_hardware(),
+        p.wy_triggered(),
+    );
+    pace.window_before_fetch(enabled, wx, hw, wy);
     p.fetcher_read(pace);
-    let (cgb_wx_glitch, insertion_wx) = pace.fetcher_glitches(enabled, wx, hw);
+    let (cgb_wx_glitch, insertion_wx) = pace.fetcher_glitches(enabled, wx, hw, wy);
     if matches!(pace.bg.step, FetcherStep::DataHighT2) && pace.window.wx_triggered {
         pace.window.tile_x = (pace.window.tile_x + 1) & 0x1F;
     }
@@ -143,8 +149,13 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
     while running {
         step = match step {
             Step::WindowCheck => {
-                let (enabled, wx, scx, hw) =
-                    (p.window_enabled(), p.wx(), p.mixer_scx(), p.cgb_hardware());
+                let (enabled, wx, scx, hw, wy) = (
+                    p.window_enabled(),
+                    p.wx(),
+                    p.mixer_scx(),
+                    p.cgb_hardware(),
+                    p.wy_triggered(),
+                );
                 // The DMG fetches an object at X 0 before its window starts
                 // at WX 0: the window's first tile waits for the object.
                 // @fact window-wx-0-object-first
@@ -152,7 +163,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                     && wx == 0
                     && p.objects_enabled()
                     && pace.objs.next().is_some_and(|e| e.x == 0);
-                if !object_first && pace.mode3_window(enabled, wx, scx, hw, p.fetcher()) {
+                if !object_first && pace.mode3_window(enabled, wx, scx, hw, p.fetcher(), wy) {
                     running = false;
                     step
                 } else {
@@ -327,6 +338,11 @@ impl Mode3Ppu for PpuCore {
     }
 
     #[inline]
+    fn wy_triggered(&self) -> bool {
+        self.d.wy_match.triggered
+    }
+
+    #[inline]
     fn cgb_hardware(&self) -> bool {
         self.is_cgb_hardware()
     }
@@ -435,7 +451,8 @@ impl Ppu {
             self.pace.window.line = Window::NO_LINE;
         }
         let cgb = self.is_cgb_hardware();
-        self.pace.window.line_done(cgb, self.wx);
+        let wy = self.d.wy_match.triggered;
+        self.pace.window.line_done(cgb, self.wx, wy);
 
         if !self.double_speed() {
             self.stat &= !STAT_MODE_B;

@@ -128,12 +128,12 @@ pub(super) fn any_dmg_but_vram() -> Ppu {
 fn glue_unit_start() {
     let ppu = any_dmg();
     kani::assume(unit_start_from(&ppu));
-    let wy = ppu.pace.window.wy_triggered;
+    let wy = ppu.d.wy_match.triggered;
     let dma = any_seen();
     kani::cover!(dma.runs, "beside an OAM DMA that runs");
     let (ok, after) = unit_start_agrees(ppu, kani::any(), kani::any(), dma);
     kani::cover!(
-        after.pace.window.wy_triggered != wy,
+        after.d.wy_match.triggered != wy,
         "WY matches before the state machine"
     );
     assert!(ok, "the unit changes the loop or a register");
@@ -281,7 +281,7 @@ fn machine_start(state: State, wy_triggered: bool) {
     ppu.pace.bg.insert_blank = false;
     ppu.pace.window.wx_triggered = false;
     ppu.pace.window.being_fetched = false;
-    ppu.pace.window.wy_triggered = wy_triggered;
+    ppu.d.wy_match.triggered = wy_triggered;
     ppu.d.half_dot = true;
     kani::assume(machine_from(&ppu) & first_dot(&ppu));
     // The first dot draws no line.
@@ -356,12 +356,12 @@ hook_stubs! {
 fn glue_unit_rest() {
     let ppu = any_dmg();
     kani::assume(unit_rest_from(&ppu));
-    let wy = ppu.pace.window.wy_triggered;
+    let wy = ppu.d.wy_match.triggered;
     let dma = any_seen();
     kani::cover!(dma.runs, "beside an OAM DMA that runs");
     let (ok, after) = unit_rest_agrees(ppu, kani::any(), kani::any(), dma);
     kani::cover!(
-        after.pace.window.wy_triggered != wy,
+        after.d.wy_match.triggered != wy,
         "WY matches after the state machine"
     );
     assert!(ok, "the dot's rest changes the loop or a register");

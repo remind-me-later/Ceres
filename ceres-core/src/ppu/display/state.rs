@@ -186,7 +186,7 @@ impl Ppu {
             State::FirstLine => {
                 self.d.current_line = 0;
                 self.pace.window.line = Window::NO_LINE;
-                self.pace.window.wy_triggered = false;
+                self.d.wy_match.triggered = false;
                 self.pace.bg.restart_line();
                 self.d.ly_for_comparison = 0;
                 self.stat &= !STAT_MODE_B;
@@ -493,8 +493,8 @@ impl Ppu {
             State::Line153LycGlitch => self.sleep(State::FrameEnd, LINE_LENGTH - 24),
             State::FrameEnd => {
                 self.d.current_line = 0;
-                self.pace.window.wy_triggered = false;
-                self.pace.window.line0_wy_countdown = if self.double_speed() {
+                self.d.wy_match.triggered = false;
+                self.d.wy_match.line0_countdown = if self.double_speed() {
                     8
                 } else if self.is_cgb_hardware() {
                     7

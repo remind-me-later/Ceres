@@ -528,7 +528,7 @@ pub(super) const fn net_window_waits(net: &NetPipeline) -> bool {
 /// it started: `reachable` says when).
 pub(super) const fn ceres_window_waits(l: &Mode3Loop, wy_triggered: bool, started: bool) -> bool {
     let w = &l.pace.window;
-    (w.wy_triggered == wy_triggered)
+    (l.wy_triggered == wy_triggered)
         & (w.wx_triggered == started)
         & (started | !w.being_fetched)
         & !w.started_after_line

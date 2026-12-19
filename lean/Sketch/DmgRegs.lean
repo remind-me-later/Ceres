@@ -41,8 +41,10 @@ def ppuWith (p : ppu.Ppu) (w : Held) : ppu.Ppu :=
   { p with
     core := { p.core with
       scy := w.scy, bgp := w.bgp, obp0 := w.obp0, obp1 := w.obp1, lcdc := w.lcdc,
-      d := { p.core.d with cgb_c := w.cgb, obj_fetch := w.fetch } },
-    pace := { p.pace with window := { p.pace.window with wy_check_scheduled := w.sched } } }
+      d := { p.core.d with
+        cgb_c := w.cgb
+        obj_fetch := w.fetch
+        wy_match := { p.core.d.wy_match with scheduled := w.sched } } } }
 
 def cerWith (c : CerFull) (w : Held) : CerFull := { c with ppu := ppuWith c.ppu w }
 
@@ -72,7 +74,8 @@ macro "blind" : tactic => `(tactic| (simp (config := { failIfUnchanged := false 
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled,
-  ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx, ppu.display.Ppu.sleep,
+  ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx,
+  ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered, ppu.display.Ppu.sleep,
   ppu.display.Ppu.sleep_in_line, ppu.display.PpuCore.double_speed,
   ppu.display.PpuCore.is_cgb_hardware, ppu.display.cgb_c.PpuCore.cgb_c_hblank,
   ppu.display.cgb_c.PpuCore.cgb_c_timing, ppu.display.glue.clock_at, ppu.display.glue.clock_lead,
@@ -94,7 +97,7 @@ macro "blind" : tactic => `(tactic| (simp (config := { failIfUnchanged := false 
   ppu.display.mode3.PpuCore.fill_desynced_line_loop.body,
   ppu.display.pixels.PpuCore.desync_color, ppu.display.state.Ppu.hblank,
   ppu.display.state.Ppu.line_start, ppu.display.timing.PpuCore.timing_line_end,
-  ppu.display.timing.PpuCore.timing_mode3_end, ppu.display.window.Ppu.wy_check,
+  ppu.display.timing.PpuCore.timing_mode3_end, ppu.display.wy.Ppu.wy_check,
   ppu.oam.PpuCore.oam]))
 
 /-- Rewrite LCDC's masked reads to the PPU's own. -/
@@ -412,7 +415,7 @@ theorem write_lcdc_alike (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
       ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked, ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc,
       ppu.display.cgb_c.LateReg.set, ppu.display.PpuCore.is_cgb_hardware,
-      ppu.display.objects.PpuCore.set_obj_size_fetch, ppu.display.Pace.schedule_wy_check, ppuWith]
+      ppu.display.objects.PpuCore.set_obj_size_fetch, ppu.display.wy.PpuCore.schedule_wy_check, ppuWith]
 /-- Both sides hold the same bytes. -/
 theorem rm_regVal {l : NetLcdLine} {c : CerFull} (h : RM l c) (a : U16) :
     regVal l.blocks.regs a = cerRegVal c.ppu a := by
@@ -467,7 +470,7 @@ theorem rm_regOn {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 ×
         if a = 65352#u16 then v else l.blocks.regs.obp0,
         if a = 65353#u16 then v else l.blocks.regs.obp1,
         c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
-        c.ppu.pace.window.wy_check_scheduled⟩, ?_, ?_⟩
+        c.ppu.core.d.wy_match.scheduled⟩, ?_, ?_⟩
       · simp only [cerRegOn, cerWith, ppuWith, if_neg hl, hg]
         split_ifs <;>
           first
@@ -480,7 +483,7 @@ theorem rm_regOn {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 ×
           if a = 65352#u16 then v else l.blocks.regs.obp0,
           if a = 65353#u16 then v else l.blocks.regs.obp1,
           c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
-          c.ppu.pace.window.wy_check_scheduled⟩ rfl
+          c.ppu.core.d.wy_match.scheduled⟩ rfl
         simp only [netRegOn, if_neg hl]
         have el : c.ppu.core.lcdc &&& ~~~ ppu.LCDC_ON_B = l.blocks.regs.lcdc := by rw [hg]
         rwa [el] at this

@@ -432,7 +432,7 @@ theorem loopOr_count {p : ppu.Ppu} {l l0 : Mode3Loop} (h : loop_of p = ok l0) :
   rw [loopOr_eq h]
   unfold loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  iterate 7 obtain ⟨_, -, h⟩ := bind_eq_ok h
   cases Result.ok_injective h
   unfold ppu.display.glue.copy_pace at hp
   obtain ⟨_, -, hp⟩ := bind_eq_ok hp

@@ -163,7 +163,7 @@ theorem write_lcdc_off (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
       ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked, ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc,
       ppu.display.cgb_c.LateReg.set, ppu.display.PpuCore.is_cgb_hardware,
-      ppu.display.objects.PpuCore.set_obj_size_fetch, ppu.display.Pace.schedule_wy_check, ppuWith]
+      ppu.display.objects.PpuCore.set_obj_size_fetch, ppu.display.wy.PpuCore.schedule_wy_check, ppuWith]
 
 /-- A write of WY with the LCD timing off: WY, its CGB copy set, and WY's
 check scheduled. -/
@@ -177,7 +177,7 @@ theorem write_wy_off (p : ppu.Ppu) (v : U8) (ht : p.core.d.timing.is_on = ok fal
   unfold ppu.Ppu.write_wy
   simp [ht, ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
     ppu.display.cgb_c.PpuCore.cgb_c_write_wy, ppu.display.PpuCore.double_speed,
-    ppu.display.cgb_c.LateReg.set, ppu.display.Pace.schedule_wy_check, ppuOff, ppuWith]
+    ppu.display.cgb_c.LateReg.set, ppu.display.wy.PpuCore.schedule_wy_check, ppuOff, ppuWith]
 
 /-- A write of WX: WX. -/
 theorem write_wx_off (p : ppu.Ppu) (v : U8) :
@@ -186,7 +186,7 @@ theorem write_wx_off (p : ppu.Ppu) (v : U8) :
       (do let core ← ppu.PpuCore.write_wx p.core v; ok { p with core := core }) =
         ok (ppuOff p w p.core.wy v) := by
   refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, p.core.lcdc, p.core.d.cgb_c,
-    p.core.d.obj_fetch, p.pace.window.wy_check_scheduled⟩, rfl, rfl, rfl, rfl, rfl, ?_⟩
+    p.core.d.obj_fetch, p.core.d.wy_match.scheduled⟩, rfl, rfl, rfl, rfl, rfl, ?_⟩
   simp [ppu.PpuCore.write_wx, ppuOff, ppuWith]
 
 /-! ### The LCD off's relation through the write -/
@@ -359,7 +359,7 @@ theorem cer_off_write (c : CerFull) (a : U16) (v : U8)
       if a = 65352#u16 then v else c.ppu.core.obp0,
       if a = 65353#u16 then v else c.ppu.core.obp1,
       c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
-      c.ppu.pace.window.wy_check_scheduled⟩, c.ppu.core.wy,
+      c.ppu.core.d.wy_match.scheduled⟩, c.ppu.core.wy,
       if a = 65355#u16 then v else c.ppu.core.wx, ?_, rfl, ?_⟩
     · clear hf ht hm hoff hat
       simp only [cerOffW, h40, h4a, ↓reduceIte]

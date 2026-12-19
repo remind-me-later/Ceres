@@ -143,7 +143,7 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
     (h : unit_start_agrees c ints k d = ok (true, c1)) :
     ∃ q1 i1, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, q1, i1) ∧
       seenDma q1 = d ∧ c1 = putDma q1 (seenDma c) ∧
-      ((∃ l, loop_of c = ok l ∧ c1.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
+      ((∃ l, loop_of c = ok l ∧ c1.core.d.wy_match.triggered ≠ l.wy_triggered) ∨
         loop_of c1 = loop_of c ∧ registers c1 = registers c ∧ machine_from c1 = ok true) ∧
       scan.line_of c1 = scan.line_of c ∧ ByteKept c c1 k ∧
       ppu.display.glue.latches_of c1 = ppu.display.glue.latches_of c := by
@@ -166,12 +166,14 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
   obtain ⟨d3, hd3, h⟩ := bind_eq_ok h
   rw [put_dma_eq] at hd3
   obtain rfl := Result.ok_injective hd3
+  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+  subst hpc
   obtain ⟨ml, hml, h⟩ := bind_eq_ok h
   obtain ⟨b, hs, h⟩ := bind_eq_ok h
   obtain ⟨r, hr1, h⟩ := bind_eq_ok h
   obtain ⟨b1, hsr, h⟩ := bind_eq_ok h
   obtain ⟨mf, hmf, h⟩ := bind_eq_ok h
-  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
   obtain ⟨b4, hb4, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
@@ -278,7 +280,7 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
     ∃ q2a q2b i3 q3, ppu.display.Ppu.unit_end (putDma c2 d) = ok q2a ∧
       ppu.display.Ppu.unit_start q2a ints = ok (false, q2b, i3) ∧
       ppu.display.Ppu.unit_end q2b = ok q3 ∧ seenDma q3 = d ∧ c3 = putDma q3 (seenDma c2) ∧
-      ((∃ l, loop_of c2 = ok l ∧ c3.pace.window.wy_triggered ≠ l.pace.window.wy_triggered) ∨
+      ((∃ l, loop_of c2 = ok l ∧ c3.core.d.wy_match.triggered ≠ l.wy_triggered) ∨
         loop_of c3 = loop_of c2 ∧ registers c3 = registers c2 ∧ dot_done c3 = ok true) ∧
       scan.line_of c3 = scan.line_of c2 ∧ ByteKept c2 c3 k ∧
       ppu.display.glue.latches_of c3 = ppu.display.glue.latches_of c2 := by
@@ -303,12 +305,14 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
   obtain ⟨d5, hd5, h⟩ := bind_eq_ok h
   rw [put_dma_eq] at hd5
   obtain rfl := Result.ok_injective hd5
+  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
+  subst hpc
   obtain ⟨ml, hml, h⟩ := bind_eq_ok h
   obtain ⟨b, hs, h⟩ := bind_eq_ok h
   obtain ⟨r, hr1, h⟩ := bind_eq_ok h
   obtain ⟨b1, hsr, h⟩ := bind_eq_ok h
   obtain ⟨b2, hdd, h⟩ := bind_eq_ok h
-  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
   obtain ⟨b4, hb4, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne,
@@ -327,7 +331,7 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
 not as the PPU has it. -/
 theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
     l.pace.state = c.pace.state ∧
-      l.pace.window.wy_triggered = c.pace.window.wy_triggered := by
+      l.wy_triggered = c.core.d.wy_match.triggered := by
   unfold loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
   obtain ⟨pc, -, h⟩ := bind_eq_ok h
@@ -336,8 +340,12 @@ theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
+  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered,
+    Result.ok.injEq] at hb2
+  subst hb2
   unfold copy_pace at hp
   obtain ⟨saved, -, hp'⟩ := bind_eq_ok hp
   obtain ⟨bg, -, hp''⟩ := bind_eq_ok hp'
@@ -349,13 +357,13 @@ theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
 unit, or in its rest (the window armed in mode 3, `window-armed-in-mode3`). -/
 def WyMatchedD (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts) : Prop :=
   (∃ c1 i1, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
-    c1.pace.window.wy_triggered ≠ c.pace.window.wy_triggered) ∨
+    c1.core.d.wy_match.triggered ≠ c.core.d.wy_match.triggered) ∨
   (∃ c1 i1 c2 i2 c2a c2b i3 c3, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
     ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧
     ppu.display.Ppu.unit_end c2 = ok c2a ∧
     ppu.display.Ppu.unit_start c2a i2 = ok (false, c2b, i3) ∧
     ppu.display.Ppu.unit_end c2b = ok c3 ∧
-    c3.pace.window.wy_triggered ≠ c2.pace.window.wy_triggered)
+    c3.core.d.wy_match.triggered ≠ c2.core.d.wy_match.triggered)
 
 /-- WY matched in the PPU's dot from `c` (`WyMatchedD`, the DMA as it is). -/
 def WyMatched (c : ppu.Ppu) (ints : interrupts.Interrupts) : Prop :=

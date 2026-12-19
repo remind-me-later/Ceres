@@ -131,6 +131,8 @@ pub(crate) struct Mode3Loop {
     pub objects_enabled: bool,
     pub window_enabled: bool,
     pub wx: u8,
+    /// WY's match in the frame (`wy::WyMatch`), which the loop reads alone.
+    pub wy_triggered: bool,
 }
 
 impl Mode3Loop {
@@ -144,6 +146,7 @@ impl Mode3Loop {
             objects_enabled: self.objects_enabled,
             window_enabled: self.window_enabled,
             wx: self.wx,
+            wy_triggered: self.wy_triggered,
         };
         let flow = mode3(&mut hooks, &mut self.pace, resume);
         self.fetcher = hooks.fetcher;
@@ -183,6 +186,7 @@ struct Hooks {
     objects_enabled: bool,
     window_enabled: bool,
     wx: u8,
+    wy_triggered: bool,
 }
 
 impl Mode3Ppu for Hooks {
@@ -200,6 +204,10 @@ impl Mode3Ppu for Hooks {
 
     fn wx(&self) -> u8 {
         self.wx
+    }
+
+    fn wy_triggered(&self) -> bool {
+        self.wy_triggered
     }
 
     fn cgb_hardware(&self) -> bool {

@@ -75,6 +75,7 @@ theorem loop_of_sleep {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
   unfold copy_pace at hp

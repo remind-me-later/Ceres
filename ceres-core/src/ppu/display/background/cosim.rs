@@ -124,7 +124,6 @@ impl Walk {
             ..Pace::default()
         };
         let armed = line.wx.is_some();
-        pace.window.wy_triggered = armed;
         let mut xs = [NO_X; SLOTS];
         pace.objs.count = line.objects.len();
         pace.objs.found = line.objects.len();
@@ -141,6 +140,7 @@ impl Walk {
             objects_enabled: !line.objects.is_empty(),
             window_enabled: armed,
             wx: line.wx.unwrap_or(0),
+            wy_triggered: armed,
         };
         let carried = NetPipeline {
             mode3: false,

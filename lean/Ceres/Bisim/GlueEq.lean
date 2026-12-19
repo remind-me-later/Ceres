@@ -193,7 +193,7 @@ theorem same_eq {a b : ppu.display.background.relation.Mode3Loop}
   obtain ⟨b1, h1, h⟩ := bind_eq_ok h
   obtain ⟨b2, h2, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩, hy⟩ := h
   have := same_pace_eq h1
   have := fetcher_eq h2
   cases a; cases b; simp_all

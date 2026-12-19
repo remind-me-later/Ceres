@@ -57,8 +57,11 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
       ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled p.core := rfl
   have e3 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx (withMixer p m).core =
       ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx p.core := rfl
+  have e4 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered
+      (withMixer p m).core =
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered p.core := rfl
   unfold loop_of at h ⊢
-  rw [e1, e2, e3]
+  rw [e1, e2, e3, e4]
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨f, hf, h⟩ := bind_eq_ok h
@@ -66,6 +69,7 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   obtain ⟨i1, hi1, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
   simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
@@ -73,7 +77,7 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   subst hi
   simp only [Result.ok.injEq] at h
   subst h
-  simp [withMixer, hp, hf, hb, hb1, hi1, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+  simp [withMixer, hp, hf, hb, hb1, hi1, hb2, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx]
 
 /-- The mixer's SCX is no part of the PPU in the line. -/
@@ -234,6 +238,7 @@ theorem loop_of_flags {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨b2, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
   unfold copy_pace at hp

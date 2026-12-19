@@ -547,7 +547,7 @@ impl Ppu {
 
         self.lcdc = val;
         self.set_obj_size_fetch(val & LCDC_OBJ_SIZE_B != 0);
-        self.pace.schedule_wy_check();
+        self.schedule_wy_check();
         #[cfg(feature = "debug")]
         self.trace_requests(ints);
     }
@@ -581,7 +581,7 @@ impl Ppu {
     pub(crate) fn write_wy(&mut self, val: u8) {
         self.cgb_c_write_wy(val);
         self.wy = val;
-        self.pace.schedule_wy_check();
+        self.schedule_wy_check();
     }
 }
 

@@ -46,7 +46,7 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
 theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.pace.objs = q.pace.objs := by
   unfold ppu.display.glue.loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  iterate 7 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain rfl := Result.ok_injective h
   unfold ppu.display.glue.copy_pace at hp
   obtain ⟨_, -, hp⟩ := bind_eq_ok hp

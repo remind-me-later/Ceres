@@ -292,7 +292,7 @@ impl Ppu {
         c.wy.settle(c.now);
         c.lcdc.settle(c.now);
         if ly != 0 && c.lcdc.val & LCDC_WIN_EN_B != 0 && c.wy.val == ly {
-            self.pace.window.wy_triggered = true;
+            self.d.wy_match.triggered = true;
         }
     }
 

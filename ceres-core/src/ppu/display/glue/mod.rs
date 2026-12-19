@@ -30,9 +30,6 @@
 //! interrupts: the PPU only requests them. The dot differs from the loop's
 //! in:
 //!
-//! - The WY unit's counters (`wy_units`, `wy_check_scheduled`), which it
-//!   runs in every unit and the loop never reads: `loop_of` leaves them
-//!   out.
 //! - A WY match in the dot (the scheduled check after a write to WY or
 //!   LCDC, or line 0's decided afresh), in either part around the state
 //!   machine: the window armed in the line, which the mode 3 proofs leave
@@ -380,11 +377,7 @@ fn same_window(a: &Window, b: &Window) -> bool {
     (a.line == b.line)
         & (a.tile_x == b.tile_x)
         & (a.wx_triggered == b.wx_triggered)
-        & (a.wy_triggered == b.wy_triggered)
         & (a.being_fetched == b.being_fetched)
-        & (a.wy_check_scheduled == b.wy_check_scheduled)
-        & (a.line0_wy_countdown == b.line0_wy_countdown)
-        & (a.wy_units == b.wy_units)
         & (a.wy_just_checked == b.wy_just_checked)
         & (a.cgb_wx_glitch == b.cgb_wx_glitch)
         & (a.no_pixel_insertion_glitch == b.no_pixel_insertion_glitch)
@@ -424,20 +417,17 @@ fn same_pace(a: &Pace, b: &Pace) -> bool {
         & same_window(&a.window, &b.window)
 }
 
-/// The loop the PPU holds: its pace without the WY unit's counters, the
-/// fetcher, and the registers the loop's hooks give.
+/// The loop the PPU holds: its pace, the fetcher, and the registers and
+/// WY's match the loop's hooks give.
 pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
-    let mut pace = copy_pace(&dmg.pace);
-    pace.window.wy_units = 0;
-    pace.window.wy_check_scheduled = false;
-    pace.window.line0_wy_countdown = 0;
     Mode3Loop {
-        pace,
+        pace: copy_pace(&dmg.pace),
         fetcher: dmg.d.fetcher.clone(),
         mixer_scx: dmg.core.mixer_scx(),
         objects_enabled: dmg.core.objects_enabled(),
         window_enabled: dmg.core.window_enabled(),
         wx: dmg.core.wx(),
+        wy_triggered: dmg.core.wy_triggered(),
     }
 }
 
@@ -448,9 +438,10 @@ fn same(a: &Mode3Loop, b: &Mode3Loop) -> bool {
         & (a.objects_enabled == b.objects_enabled)
         & (a.window_enabled == b.window_enabled)
         & (a.wx == b.wx)
+        & (a.wy_triggered == b.wy_triggered)
 }
 
-/// What the WY unit and `mode3_done` read of the PPU outside `loop_of`.
+/// What WY's match and `mode3_done` read of the PPU outside `loop_of`.
 struct Registers {
     lcdc: u8,
     wy: u8,
@@ -562,7 +553,7 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & !w.wx_just_changed
         & !w.cgb_wx_glitch
         & (pace.cfl >= MODE2_LENGTH)
-        & (w.wy_units <= 7)
+        & (dmg.d.wy_match.phase <= 7)
         & (w.tile_x <= 0x1F)
         // The window on only where mode 3's relation takes it: at WX 166
         // its glitch ends mode 3 early (`locks-with-wx-166-glitch`).
@@ -633,7 +624,7 @@ pub(crate) fn unit_start_agrees(
     let runs = dmg.unit_start(&mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
-    let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
+    let matched = dmg.d.wy_match.triggered != before.wy_triggered;
     let kept = same(&before, &loop_of(&dmg))
         & same_registers(&registers(&dmg), &regs)
         & machine_from(&dmg);
@@ -663,7 +654,7 @@ const fn line_done(l: &mut Mode3Loop, line: u8) {
     if line == LINES - 1 {
         l.pace.window.line = Window::NO_LINE;
     }
-    l.pace.window.line_done(false, l.wx);
+    l.pace.window.line_done(false, l.wx, l.wy_triggered);
 }
 
 /// The reads the PPU's state machine made in a dot, from the fetcher
@@ -769,7 +760,7 @@ pub(crate) fn unit_rest_agrees(
     dmg.unit_end();
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
-    let matched = dmg.pace.window.wy_triggered != before.pace.window.wy_triggered;
+    let matched = dmg.d.wy_match.triggered != before.wy_triggered;
     let kept =
         same(&before, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs) & dot_done(&dmg);
     (

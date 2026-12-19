@@ -404,7 +404,7 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         return true;
     }
     let mut w = l.pace.window.clone();
-    w.line_done(false, l.wx);
+    w.line_done(false, l.wx, l.wy_triggered);
     !w.wx_triggered
         & !w.being_fetched
         & !w.started_after_line
@@ -414,7 +414,7 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         & !w.wx_just_changed
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
-        & (w.wy_triggered == l.window_enabled)
+        & (l.wy_triggered == l.window_enabled)
 }
 
 /// WY's address.

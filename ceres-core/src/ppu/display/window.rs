@@ -1,6 +1,6 @@
-//! The window: the WY trigger, the WX start and their glitches.
+//! The window: the WX start and its glitches. WY's match, which it needs,
+//! is `wy`'s.
 
-use crate::widen::i32_of;
 use {
     super::{
         Pace,
@@ -9,7 +9,7 @@ use {
         pos,
         state::State,
     },
-    crate::ppu::{LCDC_ON_B, LCDC_WIN_EN_B, Ppu},
+    crate::ppu::{LCDC_WIN_EN_B, Ppu},
 };
 
 #[expect(
@@ -24,18 +24,9 @@ pub(super) struct Window {
     pub tile_x: u8,
     /// The window started on this line.
     pub wx_triggered: bool,
-    /// WY matched LY in this frame.
-    pub wy_triggered: bool,
     /// The window started and no pixel came out since: its first tile is
     /// being fetched.
     pub being_fetched: bool,
-    pub wy_check_scheduled: bool,
-    /// Dots until the WY trigger of line 0 is decided (0: not pending).
-    pub line0_wy_countdown: u8,
-    /// SameBoy's `wy_check_modulo`: time since the LCD was turned on modulo 8,
-    /// in units of half a dot (a T-cycle in double speed, two per dot in
-    /// single speed).
-    pub wy_units: u8,
     pub wy_just_checked: bool,
     pub cgb_wx_glitch: bool,
     pub no_pixel_insertion_glitch: bool,
@@ -63,10 +54,11 @@ impl Window {
     pub(super) const NO_LINE: u8 = 0xFF;
 
     /// Mode 3's end (`mode3_done`): the window no longer started; on the
-    /// DMG, WX 166 after WY matched carries the start to the next line.
-    pub(super) const fn line_done(&mut self, cgb: bool, wx: u8) {
+    /// DMG, WX 166 after WY matched (`wy_triggered`) carries the start to
+    /// the next line.
+    pub(super) const fn line_done(&mut self, cgb: bool, wx: u8, wy_triggered: bool) {
         self.wx_triggered = false;
-        self.wx_166_carry = !cgb && self.wy_triggered && wx == 166;
+        self.wx_166_carry = !cgb && wy_triggered && wx == 166;
     }
 }
 
@@ -76,11 +68,7 @@ impl Default for Window {
             line: Self::NO_LINE,
             tile_x: 0,
             wx_triggered: false,
-            wy_triggered: false,
             being_fetched: false,
-            wy_check_scheduled: false,
-            line0_wy_countdown: 0,
-            wy_units: 0,
             wy_just_checked: false,
             cgb_wx_glitch: false,
             no_pixel_insertion_glitch: false,
@@ -95,51 +83,6 @@ impl Default for Window {
 }
 
 impl Ppu {
-    pub(super) fn wy_check(&mut self) {
-        if self.lcdc & LCDC_ON_B == 0 {
-            return;
-        }
-        let comparison =
-            if (!self.is_cgb_hardware() || self.double_speed()) && self.d.ly_for_comparison != -1 {
-                i32_of(self.d.ly_for_comparison.to_le_bytes()[0])
-            } else {
-                i32_of(self.d.current_line)
-            };
-        if self.lcdc & LCDC_WIN_EN_B != 0 && i32_of(self.wy) == comparison {
-            self.pace.window.wy_triggered = true;
-        }
-    }
-
-    /// Half a dot passes. SameBoy runs the scheduled WY check on a grid of
-    /// 8 of them (counted from the moment the LCD was turned on), which sits
-    /// at a different offset in each speed and hardware.
-    #[expect(
-        clippy::verbose_bit_mask,
-        reason = "Aeneas (lean/) does not model trailing_zeros"
-    )]
-    pub(in crate::ppu) fn advance_wy_unit(&mut self) {
-        self.pace.window.wy_units = (self.pace.window.wy_units + 1) & 7;
-        if self.pace.window.wy_check_scheduled && !self.pace.window.wy_triggered {
-            let offset = if self.double_speed {
-                6
-            } else if self.is_cgb_hardware() {
-                0
-            } else {
-                2
-            };
-            if (self.pace.window.wy_units + offset) & 7 == 0 {
-                self.pace.window.wy_check_scheduled = false;
-                self.wy_check();
-                if self.pace.state == State::Mode3Pixel
-                    && self.is_cgb_hardware()
-                    && !self.double_speed()
-                {
-                    self.pace.window.wy_just_checked = true;
-                }
-            }
-        }
-    }
-
     /// On CGB, disabling the window while its start is still in progress (its
     /// first tile not pushed yet) calls it off: the pixels go on from the
     /// background where they were instead of waiting for the window's tile.
@@ -168,11 +111,11 @@ impl Ppu {
 }
 
 impl Pace {
-    fn update_wx_glitch(&mut self, enabled: bool, wx: u8, hw: bool) {
+    fn update_wx_glitch(&mut self, enabled: bool, wx: u8, hw: bool, wy_triggered: bool) {
         if !hw {
             return;
         }
-        if !enabled || !self.window.wy_triggered {
+        if !enabled || !wy_triggered {
             self.window.cgb_wx_glitch = false;
             return;
         }
@@ -223,16 +166,22 @@ impl Pace {
     /// glitch is decided as a tile's fetch and each of its rows' reads
     /// start, and a window that LCDC turned off stops as a tile's fetch
     /// starts (the fetcher reads the background's tile).
-    pub(super) fn window_before_fetch(&mut self, enabled: bool, wx: u8, hw: bool) {
+    pub(super) fn window_before_fetch(
+        &mut self,
+        enabled: bool,
+        wx: u8,
+        hw: bool,
+        wy_triggered: bool,
+    ) {
         match self.bg.step {
             FetcherStep::GetTileT1 => {
-                self.update_wx_glitch(enabled, wx, hw);
+                self.update_wx_glitch(enabled, wx, hw, wy_triggered);
                 if !enabled {
                     self.window.wx_triggered = false;
                 }
             }
             FetcherStep::DataLowT1 | FetcherStep::DataHighT1 => {
-                self.update_wx_glitch(enabled, wx, hw);
+                self.update_wx_glitch(enabled, wx, hw, wy_triggered);
             }
             _ => {}
         }
@@ -247,16 +196,14 @@ impl Pace {
         enabled: bool,
         wx: u8,
         hw: bool,
+        wy_triggered: bool,
     ) -> (bool, Option<u8>) {
-        let insertion_wx = if self.window.wy_triggered
-            && !enabled
-            && !hw
-            && !self.window.no_pixel_insertion_glitch
-        {
-            Some(wx)
-        } else {
-            None
-        };
+        let insertion_wx =
+            if wy_triggered && !enabled && !hw && !self.window.no_pixel_insertion_glitch {
+                Some(wx)
+            } else {
+                None
+            };
         (self.window.cgb_wx_glitch, insertion_wx)
     }
 
@@ -271,12 +218,13 @@ impl Pace {
         mixer_scx: u8,
         hw: bool,
         fetcher: &Fetcher,
+        wy_triggered: bool,
     ) -> bool {
         self.window.wx_166_interrupt_glitch = false;
         if self.window.wy_just_checked {
             self.window.wy_just_checked = false;
         } else if !self.window.wx_triggered
-            && self.window.wy_triggered
+            && wy_triggered
             && enabled
             && !self.window.enable_pending
         {
@@ -355,18 +303,21 @@ impl Pace {
 #[kani::unwind(12)]
 fn window_waiting_is_off() {
     let pace: Pace = kani::any();
-    kani::assume(!pace.window.wy_triggered & !pace.window.wx_triggered);
+    kani::assume(!pace.window.wx_triggered);
     let wx: u8 = kani::any();
     let scx: u8 = kani::any();
     let fetcher: Fetcher = kani::any();
     let mut on = pace.clone();
     let mut off = pace;
-    on.window_before_fetch(true, wx, false);
-    off.window_before_fetch(false, wx, false);
+    on.window_before_fetch(true, wx, false, false);
+    off.window_before_fetch(false, wx, false, false);
     assert!(on == off);
-    assert!(on.fetcher_glitches(true, wx, false) == off.fetcher_glitches(false, wx, false));
-    let slept = on.mode3_window(true, wx, scx, false, &fetcher);
-    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher));
+    assert!(
+        on.fetcher_glitches(true, wx, false, false)
+            == off.fetcher_glitches(false, wx, false, false)
+    );
+    let slept = on.mode3_window(true, wx, scx, false, &fetcher, false);
+    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher, false));
     assert!(on == off);
-    assert!(!on.window.wy_triggered & !on.window.wx_triggered);
+    assert!(!on.window.wx_triggered);
 }

@@ -34,6 +34,7 @@ mod stat;
 mod state;
 mod timing;
 mod window;
+mod wy;
 
 use crate::widen::i32_of;
 use {
@@ -46,6 +47,7 @@ use {
     fifo::Fifo,
     objects::{OamLatches, ObjectFetch, ObjectSearch},
     window::Window,
+    wy::WyMatch,
 };
 
 use super::{LCDC_WIN_EN_B, PX_HEIGHT, Ppu, PpuCore, STAT_MODE_B, oam_bug::NO_ROW};
@@ -140,6 +142,8 @@ pub(super) struct Display {
     /// netlist's mode 0 pulses (`sprite-at-167-mode-0-pulse`).
     object_mode3_end: bool,
     cgb_c: CgbC,
+    /// WY's match in the frame and its sources (`wy.rs`).
+    wy_match: WyMatch,
     /// The LCD timing and STAT interrupt (`timing.rs`).
     timing: timing::LcdTiming,
     bus: PpuBus,
@@ -183,7 +187,6 @@ impl Pace {
         self.state = State::LcdOn;
         self.wait = 0;
         self.cfl = 0;
-        self.window.wy_units = 0;
     }
 
     pub(super) const fn state(&self) -> State {
@@ -226,16 +229,12 @@ impl Pace {
     pub(super) const fn set_window_enable_pending(&mut self, active: bool) {
         self.window.enable_pending = active;
     }
-
-    /// Schedule the WY comparison that follows an LCDC/WY write.
-    pub(super) const fn schedule_wy_check(&mut self) {
-        self.window.wy_check_scheduled = true;
-    }
 }
 
 impl Display {
     pub(super) const fn restart(&mut self) {
         self.half_dot = false;
+        self.wy_match.phase = 0;
         self.cgb_c.restart();
     }
 
@@ -335,8 +334,8 @@ impl Ppu {
         core.stat &= !STAT_MODE_B;
         core.d.current_line = 0;
         core.d.ly_for_comparison = 0;
-        self.pace.window.wy_triggered = false;
-        self.pace.window.line0_wy_countdown = 0;
+        core.d.wy_match.triggered = false;
+        core.d.wy_match.line0_countdown = 0;
         core.d.line_clock_valid = false;
         core.d.object_mode3_end = false;
         core.d.cpu.unlock_all();
@@ -363,8 +362,8 @@ impl Ppu {
         self.timing_unit(ints);
         self.cgb_c_unit();
         // Pre-run bookkeeping (top of GB_display_run).
-        if self.pace.window.wy_triggered {
-            self.pace.window.wy_check_scheduled = false;
+        if self.d.wy_match.triggered {
+            self.d.wy_match.scheduled = false;
         }
 
         // A line that would outgrow 456 dots is cut off (mode 3 abort).
@@ -391,10 +390,10 @@ impl Ppu {
             if mem::replace(&mut self.d.object_mode3_end, false) {
                 self.timing_mode3_end();
             }
-            if count_down(&mut self.pace.window.line0_wy_countdown) {
+            if count_down(&mut self.d.wy_match.line0_countdown) {
                 // The trigger of line 0 is decided afresh: a WY that
                 // changed since the line began can also take it away.
-                self.pace.window.wy_triggered = self.lcdc & LCDC_WIN_EN_B != 0 && self.wy == 0;
+                self.d.wy_match.triggered = self.lcdc & LCDC_WIN_EN_B != 0 && self.wy == 0;
             }
             return true;
         }
@@ -409,7 +408,7 @@ impl Ppu {
     /// The unit after the state machine: the CGB-C's and the WY unit.
     fn unit_end(&mut self) {
         self.cgb_c_after_unit();
-        self.advance_wy_unit();
+        self.step_wy_match();
     }
 }
 

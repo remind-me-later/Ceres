@@ -365,6 +365,7 @@ fn rests(ppu: &Ppu) -> bool {
 #[cfg(any(test, kani))]
 fn window_rests(ppu: &Ppu, f: bool) -> bool {
     let w = &ppu.pace.window;
+    let m = &ppu.d.wy_match;
     let en = ppu.lcdc & LCDC_WIN_EN_B != 0;
     let line = ppu.d.current_line;
     let compared = ppu.d.ly_for_comparison;
@@ -377,28 +378,28 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
         & !w.wx_just_changed
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
-        & !w.wy_check_scheduled
-        & (w.line0_wy_countdown == 0)
+        & !m.scheduled
+        & (m.line0_countdown == 0)
         // The grid of the WY check counts in 8 units.
-        & (w.wy_units < 8);
+        & (m.phase < 8);
     let frame = match ppu.pace.state {
         State::HBlankStart
         | State::HBlankHdma
         | State::HBlankPalettesUnlock
         | State::LineEnd
         | State::NextLine => {
-            (w.wy_triggered == f) & (!en | (ppu.wy != line) | f) & (compared == i32::from(line))
+            (m.triggered == f) & (!en | (ppu.wy != line) | f) & (compared == i32::from(line))
         }
         State::LineOamWriteLock | State::LineLy => {
             let before = line.wrapping_sub(1);
             (line != 0)
-                & (w.wy_triggered == f)
+                & (m.triggered == f)
                 & (!en | (ppu.wy != before) | f)
                 & (compared == i32::from(before))
         }
-        State::OamScanStart => (line != 0) & (w.wy_triggered == f) & (compared == -1),
+        State::OamScanStart => (line != 0) & (m.triggered == f) & (compared == -1),
         State::OamScanObject | State::Mode3PalettesLock | State::Mode3Start => {
-            (w.wy_triggered == (f | en & (ppu.wy == line))) & (compared == i32::from(line))
+            (m.triggered == (f | en & (ppu.wy == line))) & (compared == i32::from(line))
         }
         _ => false,
     };
@@ -521,7 +522,7 @@ fn window_rests_between_lines() {
     let arms = !f & (ppu.lcdc & LCDC_WIN_EN_B != 0) & (ppu.wy == line);
     let mut ints = Interrupts::default();
     ppu.run_display(&mut ints);
-    kani::cover!(arms & ppu.pace.window.wy_triggered, "WY matches the line");
+    kani::cover!(arms & ppu.d.wy_match.triggered, "WY matches the line");
     assert!(window_rests(&ppu, f));
 }
 
@@ -676,7 +677,7 @@ mod tests {
                     let mut locks = Locks::of(&ppu);
                     // The frame's WY match as the line before left it, then as
                     // mode 3 ends.
-                    let mut frame = ppu.pace.window.wy_triggered;
+                    let mut frame = ppu.d.wy_match.triggered;
                     let mut next_line = None;
                     for unit in 0..1000_u32 {
                         if loop_starts(&ppu) && loop_start.is_none() {
@@ -702,7 +703,7 @@ mod tests {
                             "line {line}, LCDC {lcdc:02X}, OAM {seed}: unit {unit} does not rest"
                         );
                         if matches!(state, State::HBlankStart) && end.is_none() {
-                            frame = ppu.pace.window.wy_triggered;
+                            frame = ppu.d.wy_match.triggered;
                         }
                         // The window at rest (`window_rests`), but WX 166's carry
                         // (`window-wx-166`), which the proofs leave out.

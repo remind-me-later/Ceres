@@ -315,6 +315,7 @@ fn any_loop() -> Mode3Loop {
         objects_enabled: kani::any(),
         window_enabled: kani::any(),
         wx: kani::any(),
+        wy_triggered: kani::any(),
     }
 }
 
@@ -366,7 +367,7 @@ fn dot_pair(
     // window is on, started inside it, its first tile fetched.
     let on = window != Window::Off;
     l.window_enabled = on;
-    l.pace.window.wy_triggered = on;
+    l.wy_triggered = on;
     if window == Window::Armed {
         kani::assume(signed(l.pace.bg.position) + 7 < i16::from(l.wx));
     }
@@ -875,6 +876,8 @@ fn netlist_mode3_latches_scanned() {
         objects_enabled: kani::any(),
         window_enabled: kani::any(),
         wx: kani::any(),
+
+        wy_triggered: kani::any(),
     };
     let net = any_pipeline();
     let (side, model) = any_scanned();
@@ -1229,7 +1232,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
         1
     };
     l.window_enabled = true;
-    l.pace.window.wy_triggered = true;
+    l.wy_triggered = true;
     let mut g = any_ghost();
     if let Some(dots) = window {
         g.window = dots;
@@ -1420,6 +1423,8 @@ fn netlist_mode3_dot_split() {
         objects_enabled: kani::any(),
         window_enabled: kani::any(),
         wx: kani::any(),
+
+        wy_triggered: kani::any(),
     };
     let net = any_pipeline();
     let g = free_ghost();
@@ -1524,7 +1529,7 @@ fn in_dot_pair(
     let two_dots = matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow);
     (l.pace.state == state)
         & (l.window_enabled == on)
-        & (w.wy_triggered == on)
+        & (l.wy_triggered == on)
         & ((window != Window::Armed) | (signed(l.pace.bg.position) + 7 < i16::from(l.wx)))
         & (w.wx_triggered == inside)
         & (inside | !w.being_fetched)
@@ -1554,7 +1559,7 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
         None => delay | (state == State::Mode3Pixel) | (state == State::HBlankStart),
     }) & ((l.pace.wait == 1) | two_dots & (l.pace.wait == 2))
         & l.window_enabled
-        & l.pace.window.wy_triggered
+        & l.wy_triggered
         & match window {
             Some(dots) => g.window == dots,
             None => (g.window >= 1) & (g.window < INSIDE),

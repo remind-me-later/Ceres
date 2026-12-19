@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; not started |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; step 1 done (2026-12-19) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -817,8 +817,11 @@ proof the CGB gets: there is no CGB netlist.
 
 1. **One WY match**: every source of a WY match in one struct whose output
    is `wy_triggered`: `wy_check`, the check scheduled after a write, line
-   0's countdown, and CGB-C's late WY and LCDC. They are now in `Window`,
-   `unit_start`, `advance_wy_unit` and `cgb_c_unit`.
+   0's countdown, and CGB-C's late WY and LCDC. They were in `Window`,
+   `unit_start`, `advance_wy_unit` and `cgb_c_unit`. Done: `WyMatch`
+   (`display/wy.rs`) in `Display`, and mode 3 takes `wy_triggered` as an
+   input (`Mode3Loop` holds it). CGB-C's late WY and LCDC stay in `CgbC`,
+   whose clock delays them; the match they make is written to `WyMatch`.
 2. **The locks as a function of the state**: the CPU's OAM, VRAM and
    palette locks as `locks(state, index, model, double_speed)`, not flags
    set at transitions. The glue computes the DMG's already
