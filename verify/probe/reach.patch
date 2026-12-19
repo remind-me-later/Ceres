@@ -122,7 +122,7 @@ index f2d535cb..880db4d2 100644
 +            | State::OamScanStart
 +            | State::OamScanNext
 +            | State::OamScanObject => {
-+                if self.core.d.cpu().vram_read_blocked || self.pace.probe_index() >= 37 {
++                if self.cpu_locks().vram_read_blocked || self.pace.probe_index() >= 37 {
 +                    2
 +                } else {
 +                    1

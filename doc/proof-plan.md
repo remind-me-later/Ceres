@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; step 1 done, step 2 under way (2026-12-19) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -839,7 +839,9 @@ proof the CGB gets: there is no CGB netlist.
    behaviour on ROMs that hold a line past 456 dots. In three commits: the
    change of behaviour and the latch; `locks.rs` beside the flags, with a
    check that they agree; then the readers call the functions, the flags
-   go, and the glue's lock invariant shrinks to the search's index. That
+   go, and the glue's lock invariant shrinks to a DMG, the search's index
+   and the latch (`oam_locks_at`; `Ceres/Bisim/Locks.lean` reads the
+   locks off `locks` at the state). That
    they agree is checked at every T-cycle of DMG and CGB runs, with speed
    switches and lines cut short (`locks::tests::locks_follow_the_state`,
    which three planted faults fail: the aborted line's lock, a latch, the
@@ -847,8 +849,11 @@ proof the CGB gets: there is no CGB netlist.
    claims then prove the functions themselves against the netlist, and on
    the CGB one step of the state machine from any state runs the object
    search, mode 3's loop and the line's fill, which would all need stubs,
-   for a claim the runs already check at every T-cycle. Kani runs once,
-   after the third commit.
+   for a claim the runs already check at every T-cycle. Kani ran once,
+   after the third commit, and every harness passed; the step did not
+   make the harnesses cheaper (the glue's and mode 3's against the
+   netlist took a little longer), nor was it meant to: it is what steps 4
+   to 8 stand on.
 3. **Per-model timing tables** for the states outside mode 3: line 153's
    delays, line 0's WY countdown, and the offset of the scheduled WY check.
 4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and

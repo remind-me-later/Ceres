@@ -1,15 +1,13 @@
 # The scan locks VRAM reads at sprite 38, 4 units late.
 # harness: cpu_locks_at_scan_end
-diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
-index 0ed7e93..a557549 100644
---- a/ceres-core/src/ppu/display/state.rs
-+++ b/ceres-core/src/ppu/display/state.rs
-@@ -24,7 +24,7 @@ const HBLANK_HDMA_DELAY: u8 = 1;
+--- a/ceres-core/src/ppu/display/locks.rs
++++ b/ceres-core/src/ppu/display/locks.rs
+@@ -10,7 +10,7 @@
  
- /// The OAM scan index at which the CPU's VRAM and palette access changes
+ /// The OAM scan index whose step changes the CPU's VRAM and palette access
  /// (SameBoy's 37).
 -const OAM_SCAN_UNLOCK_INDEX: u8 = 37;
 +const OAM_SCAN_UNLOCK_INDEX: u8 = 38;
  
- #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
- #[repr(u8)]
+ /// The CPU's locks while the state machine sleeps in `state`.
+ ///

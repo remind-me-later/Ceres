@@ -2,9 +2,9 @@
 # harness: glue_first_line
 --- a/ceres-core/src/ppu/display/state.rs
 +++ b/ceres-core/src/ppu/display/state.rs
-@@ -192,6 +192,7 @@
+@@ -186,6 +186,7 @@
+                 self.d.ly_for_comparison = 0;
                  self.stat &= !STAT_MODE_B;
-                 self.d.cpu.unlock_all();
                  self.pace.cfl = MODE2_LENGTH - 4;
 +                self.d.oam_latches.x = 0;
                  self.d.line_clock = 0;
