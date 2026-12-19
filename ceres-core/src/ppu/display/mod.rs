@@ -144,6 +144,9 @@ pub(super) struct Display {
     cgb_c: CgbC,
     /// WY's match in the frame and its sources (`wy.rs`).
     wy_match: WyMatch,
+    /// Double speed as it was when the state machine last set a lock that
+    /// depends on it (`locks.rs` reads it, not the speed now).
+    locks_double_speed: bool,
     /// The LCD timing and STAT interrupt (`timing.rs`).
     timing: timing::LcdTiming,
     bus: PpuBus,

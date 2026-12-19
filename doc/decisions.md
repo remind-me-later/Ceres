@@ -6,6 +6,36 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-19: A line aborted in mode 3 locks as any mode 3 does, and VBlank unlocks
+
+**By:** the maintainer.
+
+**Context:** The CPU's locks on OAM, VRAM and the CGB palettes are to become a
+function of the state machine's state (doc/proof-plan.md, 10.3 step 2). One
+path breaks that: a line cut off at 456 dots, or one that ends long, starts
+the next line straight in mode 3, without the scan that sets the locks, so
+that mode 3 runs with whatever locks the line before left, all off after a
+long line's HBlank; cut on line 143, mode 3's locks stay on through VBlank.
+Ceres follows SameBoy there, whose code says the timing of that path is almost
+completely untested; there is no CGB netlist, and on the DMG the lines the
+proofs cover are never cut (dmg-lines-not-cut).
+
+**Options:**
+
+- Keep ceres as it is: an aborted line carries its locks, flag by flag, until
+  each is set again.
+- An aborted line's mode 3 locks as any mode 3 does, and VBlank unlocks: the
+  locks become a function of the state on every model.
+
+**Decision:** The second: the aborted line locks as mode 3 does, and VBlank
+unlocks.
+
+**Consequences:** Ceres departs from SameBoy on ROMs that hold a line past 456
+dots, which SameBoy warns could damage a real LCD. The locks need no state of
+their own but a latch of the speed they were set under.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-19: Ceres's code may change to make the proofs cheaper
 
 **By:** the maintainer.

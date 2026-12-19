@@ -103,6 +103,16 @@ impl CpuAccess {
         self.unlock_oam_vram();
         self.cgb_palettes_blocked = false;
     }
+
+    /// The CPU can access none of the OAM, the VRAM and the CGB palettes, as
+    /// in mode 3.
+    pub(crate) const fn lock_all(&mut self) {
+        self.oam_read_blocked = true;
+        self.oam_write_blocked = true;
+        self.vram_read_blocked = true;
+        self.vram_write_blocked = true;
+        self.cgb_palettes_blocked = true;
+    }
 }
 
 impl PpuCore {

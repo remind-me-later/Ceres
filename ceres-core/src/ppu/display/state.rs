@@ -166,6 +166,7 @@ impl Ppu {
         if !self.cgb_c_timing() {
             self.wy_check();
         }
+        self.d.locks_double_speed = self.double_speed();
         self.d.cpu.oam_write_blocked = self.is_cgb_hardware() && !self.double_speed();
         self.pace.objs.accessed_oam_row = 0;
         self.pace.objs.size_change = None;
@@ -210,6 +211,7 @@ impl Ppu {
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
                 self.d.cpu.oam_write_blocked = true;
                 self.d.cpu.oam_read_blocked = true;
+                self.d.locks_double_speed = self.double_speed();
                 // `|`, not `||`: Aeneas's Lean output (lean/) takes a lazy `||` as a
                 // branch, whose arms it types apart.
                 let vram_blocked = self.double_speed() | !self.is_cgb_hardware();
@@ -245,6 +247,7 @@ impl Ppu {
             }
             State::LineLy => {
                 self.ly = self.d.current_line;
+                self.d.locks_double_speed = self.double_speed();
                 self.d.cpu.oam_read_blocked = !self.double_speed() || model_ge_cgb_d(self.model);
                 self.d.ly_for_comparison = if self.d.current_line != 0 { -1 } else { 0 };
                 // The mode bits clear a dot before mode 2 (the CGB's line 0
@@ -331,6 +334,7 @@ impl Ppu {
                 None
             }
             State::HBlankHdma => {
+                self.d.locks_double_speed = self.double_speed();
                 self.d.cpu.cgb_palettes_blocked = !self.double_speed();
                 self.sleep_in_line(State::HBlankPalettesUnlock, 2);
                 None
@@ -356,6 +360,10 @@ impl Ppu {
                 self.pace.cfl = 0;
                 if self.d.current_line != LINES {
                     self.pace.cfl = 2;
+                    // The aborted line's mode 3 locks as any mode 3 does: its
+                    // scan, which would lock, is skipped
+                    // (`aborted_lines_lock_as_mode3`).
+                    self.d.cpu.lock_all();
                     self.sleep(State::AbortedLineStart, 2);
                     return None;
                 }
@@ -393,6 +401,8 @@ impl Ppu {
     fn vblank(&mut self, ints: &mut Interrupts, state: State) -> Option<State> {
         match state {
             State::VBlankLine => {
+                // Unlocked as after any HBlank, also after a line aborted in mode 3.
+                self.d.cpu.unlock_all();
                 self.d.ly_for_comparison = -1;
                 self.sleep(State::VBlankLy, 2);
                 None

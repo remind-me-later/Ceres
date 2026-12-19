@@ -19005,7 +19005,7 @@ def ppu.display.background.Background.object_match_x
   else ok x
 
 /-- [ceres_core::ppu::display::pos]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 155:0-157:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 159:0-161:1 -/
 def ppu.display.pos (signed : Std.I8) : Result Std.U8 := do
   core.num.I8.cast_unsigned signed
 
@@ -22548,7 +22548,7 @@ def ppu.display.background.relation.drawn
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::wake]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 179:4-184:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 183:4-188:5 -/
 def ppu.display.Pace.wake
   (self : ppu.display.Pace) : Result (Bool × ppu.display.Pace) := do
   let i ← if self.wait > 0#i32
@@ -22557,7 +22557,7 @@ def ppu.display.Pace.wake
   ok (i = 0#i32, { self with wait := i })
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 162:4-165:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 166:4-169:5 -/
 def ppu.display.Pace.sleep
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -22565,7 +22565,7 @@ def ppu.display.Pace.sleep
   ok { self with state := id, wait := n }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 169:4-174:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 173:4-178:5 -/
 def ppu.display.Pace.sleep_in_line
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -24203,7 +24203,7 @@ def ppu.display.background.relation.latches.latch_first_dot
   ok (l1, net2, s3)
 
 /-- [ceres_core::ppu::display::MODE2_LENGTH]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 57:0-57:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 58:0-58:40 -/
 @[global_simps, irreducible] def ppu.display.MODE2_LENGTH : Std.I32 := 80#i32
 
 /-- [ceres_core::ppu::display::background::relation::length::START]
@@ -26913,6 +26913,19 @@ def ppu.display.bus.CpuAccess.unlock_all
   let self1 ← ppu.display.bus.CpuAccess.unlock_oam_vram self
   ok { self1 with cgb_palettes_blocked := false }
 
+/-- [ceres_core::ppu::display::bus::{ceres_core::ppu::display::bus::CpuAccess}::lock_all]:
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 109:4-115:5 -/
+def ppu.display.bus.CpuAccess.lock_all
+  (self : ppu.display.bus.CpuAccess) : Result ppu.display.bus.CpuAccess := do
+  ok
+    {
+      oam_read_blocked := true,
+      oam_write_blocked := true,
+      vram_read_blocked := true,
+      vram_write_blocked := true,
+      cgb_palettes_blocked := true
+    }
+
 /-- [ceres_core::ppu::vram::{ceres_core::ppu::vram::Vram}::SIZE_GB]
     Source: 'ceres-core/src/ppu/vram.rs', lines 20:4-20:43 -/
 @[global_simps, irreducible] def ppu.vram.Vram.SIZE_GB : Std.U16 := 8192#u16
@@ -26935,11 +26948,11 @@ def ppu.vram.Vram.vram_at_bank
   Array.index_usize self.bytes i1
 
 /-- [ceres_core::ppu::display::VRAM_BANK1]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 59:0-59:42 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 60:0-60:42 -/
 @[global_simps, irreducible] def ppu.display.VRAM_BANK1 : Std.U16 := 8192#u16
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_raw]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 110:4-116:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 120:4-126:5 -/
 def ppu.display.bus.PpuCore.vram_raw
   (self : ppu.PpuCore) (address : Std.U16) : Result Std.U8 := do
   if address >= ppu.display.VRAM_BANK1
@@ -26966,19 +26979,19 @@ def ppu.oam.Oam.bytes_mut
   ok (s, back)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::is_cgb_hardware]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 297:4-299:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 301:4-303:5 -/
 def ppu.display.PpuCore.is_cgb_hardware
   (self : ppu.PpuCore) : Result Bool := do
   Model.is_cgb_hardware self.model
 
 /-- [ceres_core::ppu::display::VRAM_OFFSET_MASK]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 61:0-61:56 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 62:0-62:56 -/
 @[global_simps, irreducible]
 def ppu.display.VRAM_OFFSET_MASK : Result Std.U16 :=
   ppu.display.VRAM_BANK1 - 1#u16
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_read]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 120:4-159:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 130:4-169:5 -/
 def ppu.display.bus.PpuCore.vram_read
   (self : ppu.PpuCore) (address : Std.U16) :
   Result (Std.U8 × ppu.PpuCore)
@@ -27156,7 +27169,7 @@ def ppu.display.bus.PpuCore.vram_read
         })
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::set_dma_byte]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 176:4-178:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 186:4-188:5 -/
 def ppu.display.bus.PpuCore.set_dma_byte
   (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
   ok
@@ -27164,13 +27177,13 @@ def ppu.display.bus.PpuCore.set_dma_byte
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::line_clock_valid]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 245:4-247:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 249:4-251:5 -/
 def ppu.display.Display.impl.line_clock_valid
   (self : ppu.display.Display) : Result Bool := do
   ok self.line_clock_valid
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::double_speed]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 307:4-309:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 311:4-313:5 -/
 def ppu.display.PpuCore.double_speed (self : ppu.PpuCore) : Result Bool := do
   ok self.double_speed
 
@@ -27184,7 +27197,7 @@ def ppu.display.cgb_c.PpuCore.lock_delay
   else ok 4#u16
 
 /-- [ceres_core::ppu::display::model_ge_cgb_d]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 291:0-293:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 295:0-297:1 -/
 def ppu.display.model_ge_cgb_d (m : Model) : Result Bool := do
   match m with
   | Model.CgbE => ok true
@@ -27229,14 +27242,14 @@ def ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked
   else ok pipeline
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_read_blocked]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 236:4-238:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 246:4-248:5 -/
 def ppu.display.bus.PpuCore.vram_read_blocked
   (self : ppu.PpuCore) : Result Bool := do
   ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked self
     self.d.cpu.vram_read_blocked
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_write_blocked]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 241:4-243:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 251:4-253:5 -/
 def ppu.display.bus.PpuCore.vram_write_blocked
   (self : ppu.PpuCore) : Result Bool := do
   ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked self
@@ -27516,7 +27529,7 @@ def ppu.display.timing.LcdTiming.position
   ok { line := self.line, half_dot := self.h }
 
 /-- [ceres_core::ppu::display::LINE_LENGTH]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 64:0-64:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 65:0-65:40 -/
 @[global_simps, irreducible] def ppu.display.LINE_LENGTH : Std.I32 := 456#i32
 
 /-- [ceres_core::ppu::display::timing::LINE_H]
@@ -27540,7 +27553,7 @@ def ppu.display.timing.VBLANK_H : Result Std.I32 := do
   i + 4#i32
 
 /-- [ceres_core::ppu::display::LAST_LINE]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 68:0-68:37 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 69:0-69:37 -/
 @[global_simps, irreducible] def ppu.display.LAST_LINE : Std.U8 := 153#u8
 
 /-- [ceres_core::ppu::display::cgb_c::{ceres_core::ppu::Ppu}::cgb_c_unit]:
@@ -27746,7 +27759,7 @@ def ppu.display.cgb_c.Ppu.cgb_c_unit (self : ppu.Ppu) : Result ppu.Ppu := do
   else ok self
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::state]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 192:4-194:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 196:4-198:5 -/
 def ppu.display.Pace.impl.state
   (self : ppu.display.Pace) : Result ppu.display.state.State := do
   ok self.state
@@ -28021,7 +28034,7 @@ def ppu.display.fetcher.PpuCore.tile_index_address
 @[global_simps, irreducible] def ppu.ATTR_BANK_B : Std.U8 := 8#u8
 
 /-- [ceres_core::ppu::display::TILE_BYTES]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 63:0-63:40 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 64:0-64:40 -/
 @[global_simps, irreducible] def ppu.display.TILE_BYTES : Std.U16 := 16#u16
 
 /-- [ceres_core::ppu::display::fetcher::{ceres_core::ppu::PpuCore}::tile_address]:
@@ -28393,7 +28406,7 @@ def ppu.display.fetcher.PpuCore.read_tile
       let (m, cp, i, ccm, cm, b1, i1, i2, i3, o, i4, i5, cp1, b2, f, i6, i7,
         i8, i9, v, i10, i11, b3, i12, i13, i14, b4, i15, b5, b6, i16, i17, a,
         i18, i19, b7, i20, b8, i21, i22, b9, f1, ol, of, i23, b10, b11, cc, wm,
-        lt, pb, ca, i24) ←
+        b12, lt, pb, ca, i24) ←
         match glitch with
         | ppu.display.fetcher.TileSelGlitch.ReadVram =>
           do
@@ -28417,7 +28430,8 @@ def ppu.display.fetcher.PpuCore.read_tile
             self3.d.oam_fifo, self3.d.oam_latches, self3.d.obj_fetch,
             self3.d.ly_for_comparison, self3.d.line153_compare_pending,
             self3.d.object_mode3_end, self3.d.cgb_c, self3.d.wy_match,
-            self3.d.timing, self3.d.bus, self3.d.cpu, self3.skip_units)
+            self3.d.locks_double_speed, self3.d.timing, self3.d.bus,
+            self3.d.cpu, self3.skip_units)
         | ppu.display.fetcher.TileSelGlitch.Use data =>
           do
           let a1 ← Array.update self2.d.fetcher.data 1#usize data
@@ -28437,8 +28451,8 @@ def ppu.display.fetcher.PpuCore.read_tile
             self2.d.fetcher.tile_sel_glitch, self2.d.oam_fifo,
             self2.d.oam_latches, self2.d.obj_fetch, self2.d.ly_for_comparison,
             self2.d.line153_compare_pending, self2.d.object_mode3_end,
-            self2.d.cgb_c, self2.d.wy_match, self2.d.timing, self2.d.bus,
-            self2.d.cpu, self2.skip_units)
+            self2.d.cgb_c, self2.d.wy_match, self2.d.locks_double_speed,
+            self2.d.timing, self2.d.bus, self2.d.cpu, self2.skip_units)
         | ppu.display.fetcher.TileSelGlitch.CgbD =>
           do
           let (value, self3) ←
@@ -28461,7 +28475,8 @@ def ppu.display.fetcher.PpuCore.read_tile
             self3.d.oam_fifo, self3.d.oam_latches, self3.d.obj_fetch,
             self3.d.ly_for_comparison, self3.d.line153_compare_pending,
             self3.d.object_mode3_end, self3.d.cgb_c, self3.d.wy_match,
-            self3.d.timing, self3.d.bus, self3.d.cpu, self3.skip_units)
+            self3.d.locks_double_speed, self3.d.timing, self3.d.bus,
+            self3.d.cpu, self3.skip_units)
       if b8
       then
         if b9
@@ -28523,6 +28538,7 @@ def ppu.display.fetcher.PpuCore.read_tile
                     object_mode3_end := b11,
                     cgb_c := cc,
                     wy_match := wm,
+                    locks_double_speed := b12,
                     timing := lt,
                     bus := pb,
                     cpu := ca
@@ -28598,6 +28614,7 @@ def ppu.display.fetcher.PpuCore.read_tile
                   object_mode3_end := b11,
                   cgb_c := cc,
                   wy_match := wm,
+                  locks_double_speed := b12,
                   timing := lt,
                   bus := pb,
                   cpu := ca
@@ -28661,6 +28678,7 @@ def ppu.display.fetcher.PpuCore.read_tile
                 object_mode3_end := b11,
                 cgb_c := cc,
                 wy_match := wm,
+                locks_double_speed := b12,
                 timing := lt,
                 bus := pb,
                 cpu := ca
@@ -29002,7 +29020,7 @@ def ppu.display.glue.hblank.run_at (dmg : ppu.Ppu) : Result Std.I32 := do
 @[global_simps, irreducible] def ppu.PX_HEIGHT : Std.U8 := 144#u8
 
 /-- [ceres_core::ppu::display::LINES]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 66:0-66:39 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 67:0-67:39 -/
 @[global_simps, irreducible] def ppu.display.LINES : Std.U8 := ppu.PX_HEIGHT
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::sound]:
@@ -29789,7 +29807,7 @@ def ppu.display.wy.Ppu.wy_check (self : ppu.Ppu) : Result ppu.Ppu := do
     else ok self
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 315:4-317:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 319:4-321:5 -/
 def ppu.display.Ppu.sleep
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -29798,7 +29816,7 @@ def ppu.display.Ppu.sleep
   ok { self with pace := p }
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::line_start]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 165:4-173:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 165:4-174:5 -/
 def ppu.display.state.Ppu.line_start (self : ppu.Ppu) : Result ppu.Ppu := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
   let b ← ppu.display.cgb_c.PpuCore.cgb_c_timing pc
@@ -29806,33 +29824,39 @@ def ppu.display.state.Ppu.line_start (self : ppu.Ppu) : Result ppu.Ppu := do
                 then ok self
                 else ppu.display.wy.Ppu.wy_check self
   let pc1 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
-  let b1 ← ppu.display.PpuCore.is_cgb_hardware pc1
-  let b2 ←
-    if b1
-    then do
-         let b3 ← ppu.display.PpuCore.double_speed pc1
-         ok (¬ b3)
-    else ok false
+  let b1 ← ppu.display.PpuCore.double_speed pc1
   let (pc2, deref_mut_back) ←
     ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
   let self2 :=
-    deref_mut_back
+    deref_mut_back { pc2 with d := { pc2.d with locks_double_speed := b1 } }
+  let pc3 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self2
+  let b2 ← ppu.display.PpuCore.is_cgb_hardware pc3
+  let b3 ←
+    if b2
+    then do
+         let b4 ← ppu.display.PpuCore.double_speed pc3
+         ok (¬ b4)
+    else ok false
+  let (pc4, deref_mut_back1) ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
+  let self3 :=
+    deref_mut_back1
       {
-        pc2
+        pc4
           with
-          d := { pc2.d with cpu := { pc2.d.cpu with oam_write_blocked := b2 } }
+          d := { pc4.d with cpu := { pc4.d.cpu with oam_write_blocked := b3 } }
       }
   ppu.display.Ppu.sleep
     {
-      self2
+      self3
         with
         pace :=
           {
-            self2.pace
+            self3.pace
               with
               objs :=
                 {
-                  self2.pace.objs
+                  self3.pace.objs
                     with
                     accessed_oam_row := 0#u8, size_change := none
                 }
@@ -29840,7 +29864,7 @@ def ppu.display.state.Ppu.line_start (self : ppu.Ppu) : Result ppu.Ppu := do
     } ppu.display.state.State.LineOamWriteLock 2#i32
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::line_153]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 434:4-509:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 444:4-519:5 -/
 def ppu.display.state.Ppu.line_153
   (self : ppu.Ppu) (state : ppu.display.state.State) :
   Result ((Option ppu.display.state.State) × ppu.Ppu)
@@ -30117,7 +30141,7 @@ def ppu.rgba_buf.Frames.present
 @[global_simps, irreducible] def ppu.STAT_MODE_B : Std.U8 := 3#u8
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::vblank]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 393:4-431:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 401:4-441:5 -/
 def ppu.display.state.Ppu.vblank
   (self : ppu.Ppu) (ints : interrupts.Interrupts)
   (state : ppu.display.state.State) :
@@ -30156,12 +30180,16 @@ def ppu.display.state.Ppu.vblank
   | ppu.display.state.State.VBlankLine =>
     let (pc, deref_mut_back) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-    let self1 :=
-      deref_mut_back
-        { pc with d := { pc.d with ly_for_comparison := (-1)#i32 } }
-    let self2 ←
-      ppu.display.Ppu.sleep self1 ppu.display.state.State.VBlankLy 2#i32
-    ok (none, self2, ints)
+    let ca ← ppu.display.bus.CpuAccess.unlock_all pc.d.cpu
+    let self1 := deref_mut_back { pc with d := { pc.d with cpu := ca } }
+    let (pc1, deref_mut_back1) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
+    let self2 :=
+      deref_mut_back1
+        { pc1 with d := { pc1.d with ly_for_comparison := (-1)#i32 } }
+    let self3 ←
+      ppu.display.Ppu.sleep self2 ppu.display.state.State.VBlankLy 2#i32
+    ok (none, self3, ints)
   | ppu.display.state.State.VBlankLy =>
     let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
     let (pc1, deref_mut_back) ←
@@ -30344,7 +30372,7 @@ def ppu.display.pixels.PpuCore.desync_color
   | CgbMode.Dmg => ppu.display.pixels.PpuCore.mono_rgb 0#u8
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 508:8-520:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 509:8-521:9 -/
 @[rust_loop_body]
 def ppu.display.mode3.PpuCore.fill_desynced_line_loop.body
   (self : ppu.PpuCore) :
@@ -30356,7 +30384,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop.body
     Bool × Std.U8 × Bool × Bool × ppu.display.fetcher.Fetcher ×
     ppu.display.fifo.Fifo × ppu.display.objects.OamLatches ×
     ppu.display.objects.ObjectFetch × Std.I32 × Bool × Bool ×
-    ppu.display.cgb_c.CgbC × ppu.display.wy.WyMatch ×
+    ppu.display.cgb_c.CgbC × ppu.display.wy.WyMatch × Bool ×
     ppu.display.timing.LcdTiming × ppu.display.bus.PpuBus ×
     ppu.display.bus.CpuAccess × Std.U8))
   := do
@@ -30391,11 +30419,12 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop.body
       self.d.line_clock_valid, self.d.lcd_off_hdma_edge, self.d.fetcher,
       self.d.oam_fifo, self.d.oam_latches, self.d.obj_fetch,
       self.d.ly_for_comparison, self.d.line153_compare_pending,
-      self.d.object_mode3_end, self.d.cgb_c, self.d.wy_match, self.d.timing,
-      self.d.bus, self.d.cpu, self.skip_units))
+      self.d.object_mode3_end, self.d.cgb_c, self.d.wy_match,
+      self.d.locks_double_speed, self.d.timing, self.d.bus, self.d.cpu,
+      self.skip_units))
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]: loop 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 508:8-520:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 509:8-521:9 -/
 @[rust_loop]
 def ppu.display.mode3.PpuCore.fill_desynced_line_loop
   (self : ppu.PpuCore) :
@@ -30407,7 +30436,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop
     Bool × Std.U8 × Bool × Bool × ppu.display.fetcher.Fetcher ×
     ppu.display.fifo.Fifo × ppu.display.objects.OamLatches ×
     ppu.display.objects.ObjectFetch × Std.I32 × Bool × Bool ×
-    ppu.display.cgb_c.CgbC × ppu.display.wy.WyMatch ×
+    ppu.display.cgb_c.CgbC × ppu.display.wy.WyMatch × Bool ×
     ppu.display.timing.LcdTiming × ppu.display.bus.PpuBus ×
     ppu.display.bus.CpuAccess × Std.U8)
   := do
@@ -30416,12 +30445,12 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop
     self
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 507:4-521:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 508:4-522:5 -/
 def ppu.display.mode3.PpuCore.fill_desynced_line
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   let (m, cp, i, ccm, cm, b, i1, i2, i3, o, i4, i5, cp1, b1, f, i6, i7, i8, i9,
     v, i10, i11, b2, i12, i13, i14, b3, i15, b4, b5, f1, f2, ol, of, i16, b6,
-    b7, cc, wm, lt, pb, ca, i17) ←
+    b7, cc, wm, b8, lt, pb, ca, i17) ←
     ppu.display.mode3.PpuCore.fill_desynced_line_loop self
   ok
     {
@@ -30466,6 +30495,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line
           object_mode3_end := b7,
           cgb_c := cc,
           wy_match := wm,
+          locks_double_speed := b8,
           timing := lt,
           bus := pb,
           cpu := ca
@@ -30571,7 +30601,7 @@ def ppu.display.mode3.Ppu.mode3_start (self : ppu.Ppu) : Result ppu.Ppu := do
       }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 321:4-323:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 325:4-327:5 -/
 def ppu.display.Ppu.sleep_in_line
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -30580,7 +30610,7 @@ def ppu.display.Ppu.sleep_in_line
   ok { self with pace := p }
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::hblank]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 322:4-390:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 325:4-398:5 -/
 def ppu.display.state.Ppu.hblank
   (self : ppu.Ppu) (state : ppu.display.state.State) :
   Result ((Option ppu.display.state.State) × ppu.Ppu)
@@ -30649,21 +30679,27 @@ def ppu.display.state.Ppu.hblank
     let (pc1, deref_mut_back) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
     let self1 :=
-      deref_mut_back
+      deref_mut_back { pc1 with d := { pc1.d with locks_double_speed := b } }
+    let pc2 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
+    let b1 ← ppu.display.PpuCore.double_speed pc2
+    let (pc3, deref_mut_back1) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
+    let self2 :=
+      deref_mut_back1
         {
-          pc1
+          pc3
             with
             d :=
               {
-                pc1.d
+                pc3.d
                   with
-                  cpu := { pc1.d.cpu with cgb_palettes_blocked := (¬ b) }
+                  cpu := { pc3.d.cpu with cgb_palettes_blocked := (¬ b1) }
               }
         }
-    let self2 ←
-      ppu.display.Ppu.sleep_in_line self1
+    let self3 ←
+      ppu.display.Ppu.sleep_in_line self2
         ppu.display.state.State.HBlankPalettesUnlock 2#i32
-    ok (none, self2)
+    ok (none, self3)
   | ppu.display.state.State.HBlankPalettesUnlock =>
     let (pc, deref_mut_back) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
@@ -30756,11 +30792,15 @@ def ppu.display.state.Ppu.hblank
         { self4 with pace := { self4.pace with cfl := 0#i32 } }
     if pc4.d.current_line != ppu.display.LINES
     then
-      let self5 ←
-        ppu.display.Ppu.sleep
+      let (pc5, deref_mut_back3) ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut
           { self4 with pace := { self4.pace with cfl := 2#i32 } }
-          ppu.display.state.State.AbortedLineStart 2#i32
-      ok (none, self5)
+      let ca ← ppu.display.bus.CpuAccess.lock_all pc5.d.cpu
+      let self5 := deref_mut_back3 { pc5 with d := { pc5.d with cpu := ca } }
+      let self6 ←
+        ppu.display.Ppu.sleep self5 ppu.display.state.State.AbortedLineStart
+          2#i32
+      ok (none, self6)
     else
       let b ← ppu.display.background.Background.restart_line self4.pace.bg
       ok (some ppu.display.state.State.VBlankLine,
@@ -30796,11 +30836,15 @@ def ppu.display.state.Ppu.hblank
         { self4 with pace := { self4.pace with cfl := 0#i32 } }
     if pc4.d.current_line != ppu.display.LINES
     then
-      let self5 ←
-        ppu.display.Ppu.sleep
+      let (pc5, deref_mut_back3) ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut
           { self4 with pace := { self4.pace with cfl := 2#i32 } }
-          ppu.display.state.State.AbortedLineStart 2#i32
-      ok (none, self5)
+      let ca ← ppu.display.bus.CpuAccess.lock_all pc5.d.cpu
+      let self5 := deref_mut_back3 { pc5 with d := { pc5.d with cpu := ca } }
+      let self6 ←
+        ppu.display.Ppu.sleep self5 ppu.display.state.State.AbortedLineStart
+          2#i32
+      ok (none, self6)
     else
       let b ← ppu.display.background.Background.restart_line self4.pace.bg
       ok (some ppu.display.state.State.VBlankLine,
@@ -31445,7 +31489,7 @@ def ppu.display.objects.Ppu.add_object_from_index
         ok { self1 with pace := { self1.pace with objs := os } }
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::oam_scan]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 239:4-318:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 241:4-321:5 -/
 def ppu.display.state.Ppu.oam_scan
   (self : ppu.Ppu) (state : ppu.display.state.State) :
   Result ((Option ppu.display.state.State) × ppu.Ppu)
@@ -31480,51 +31524,57 @@ def ppu.display.state.Ppu.oam_scan
     let self1 := deref_mut_back { pc1 with ly := pc.d.current_line }
     let pc2 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self1
     let b ← ppu.display.PpuCore.double_speed pc2
-    let b1 ← if b
-               then ppu.display.model_ge_cgb_d pc2.model
-               else ok true
     let (pc3, deref_mut_back1) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
     let self2 :=
-      deref_mut_back1
-        {
-          pc3
-            with
-            d :=
-              { pc3.d with cpu := { pc3.d.cpu with oam_read_blocked := b1 } }
-        }
+      deref_mut_back1 { pc3 with d := { pc3.d with locks_double_speed := b } }
     let pc4 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self2
-    let i ← if pc4.d.current_line != 0#u8
-              then ok (-1)#i32
-              else ok 0#i32
+    let b1 ← ppu.display.PpuCore.double_speed pc4
+    let b2 ← if b1
+               then ppu.display.model_ge_cgb_d pc4.model
+               else ok true
     let (pc5, deref_mut_back2) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
     let self3 :=
-      deref_mut_back2 { pc5 with d := { pc5.d with ly_for_comparison := i } }
+      deref_mut_back2
+        {
+          pc5
+            with
+            d :=
+              { pc5.d with cpu := { pc5.d.cpu with oam_read_blocked := b2 } }
+        }
     let pc6 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self3
-    let self4 ←
-      if pc6.d.current_line != 0#u8
+    let i ← if pc6.d.current_line != 0#u8
+              then ok (-1)#i32
+              else ok 0#i32
+    let (pc7, deref_mut_back3) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
+    let self4 :=
+      deref_mut_back3 { pc7 with d := { pc7.d with ly_for_comparison := i } }
+    let pc8 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self4
+    let self5 ←
+      if pc8.d.current_line != 0#u8
       then
         do
         let i1 ← lift (~~~ ppu.STAT_MODE_B)
-        let (pc7, deref_mut_back3) ←
-          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
-        let i2 ← lift (pc7.stat &&& i1)
-        ok (deref_mut_back3 { pc7 with stat := i2 })
+        let (pc9, deref_mut_back4) ←
+          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
+        let i2 ← lift (pc9.stat &&& i1)
+        ok (deref_mut_back4 { pc9 with stat := i2 })
       else
         do
-        let b2 ← ppu.display.PpuCore.is_cgb_hardware pc6
-        if b2
-        then ok self3
+        let b3 ← ppu.display.PpuCore.is_cgb_hardware pc8
+        if b3
+        then ok self4
         else
           let i1 ← lift (~~~ ppu.STAT_MODE_B)
-          let (pc7, deref_mut_back3) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
-          let i2 ← lift (pc7.stat &&& i1)
-          ok (deref_mut_back3 { pc7 with stat := i2 })
-    let self5 ←
-      ppu.display.Ppu.sleep self4 ppu.display.state.State.OamScanStart 1#i32
-    ok (none, self5)
+          let (pc9, deref_mut_back4) ←
+            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
+          let i2 ← lift (pc9.stat &&& i1)
+          ok (deref_mut_back4 { pc9 with stat := i2 })
+    let self6 ←
+      ppu.display.Ppu.sleep self5 ppu.display.state.State.OamScanStart 1#i32
+    ok (none, self6)
   | ppu.display.state.State.OamScanStart =>
     let (pc, deref_mut_back) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
@@ -31881,7 +31931,7 @@ def ppu.display.state.Ppu.oam_scan
 def ppu.display.window.Window.NO_LINE : Std.U8 := 255#u8
 
 /-- [ceres_core::ppu::display::state::{ceres_core::ppu::Ppu}::first_line]:
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 177:4-236:5 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 178:4-238:5 -/
 def ppu.display.state.Ppu.first_line
   (self : ppu.Ppu) (state : ppu.display.state.State) :
   Result ((Option ppu.display.state.State) × ppu.Ppu)
@@ -32028,40 +32078,47 @@ def ppu.display.state.Ppu.first_line
         }
     let pc4 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self3
     let b ← ppu.display.PpuCore.double_speed pc4
-    let b1 ← ppu.display.PpuCore.is_cgb_hardware pc4
     let (pc5, deref_mut_back3) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
     let self4 :=
-      deref_mut_back3
-        {
-          pc5
-            with
-            d :=
-              {
-                pc5.d
-                  with
-                  cpu := { pc5.d.cpu with vram_read_blocked := (b || (¬ b1)) }
-              }
-        }
-    let (pc6, deref_mut_back4) ←
+      deref_mut_back3 { pc5 with d := { pc5.d with locks_double_speed := b } }
+    let pc6 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self4
+    let b1 ← ppu.display.PpuCore.double_speed pc6
+    let b2 ← ppu.display.PpuCore.is_cgb_hardware pc6
+    let (pc7, deref_mut_back4) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
     let self5 :=
       deref_mut_back4
         {
-          pc6
+          pc7
             with
             d :=
               {
-                pc6.d
+                pc7.d
                   with
                   cpu :=
-                    { pc6.d.cpu with vram_write_blocked := (b || (¬ b1)) }
+                    { pc7.d.cpu with vram_read_blocked := (b1 || (¬ b2)) }
               }
         }
-    let self6 ←
-      ppu.display.Ppu.sleep_in_line self5
+    let (pc8, deref_mut_back5) ←
+      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self5
+    let self6 :=
+      deref_mut_back5
+        {
+          pc8
+            with
+            d :=
+              {
+                pc8.d
+                  with
+                  cpu :=
+                    { pc8.d.cpu with vram_write_blocked := (b1 || (¬ b2)) }
+              }
+        }
+    let self7 ←
+      ppu.display.Ppu.sleep_in_line self6
         ppu.display.state.State.FirstLinePalettesLock 2#i32
-    ok (none, self6)
+    ok (none, self7)
   | ppu.display.state.State.FirstLinePalettesLock =>
     let (pc, deref_mut_back) ←
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
@@ -32169,7 +32226,7 @@ def ppu.display.window.Window.line_done
     else ok { self with wx_triggered := false, wx_166_carry := false }
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::Ppu}::mode3_done]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 442:4-466:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 442:4-467:5 -/
 def ppu.display.mode3.Ppu.mode3_done (self : ppu.Ppu) : Result ppu.Ppu := do
   let (b, b1) ← ppu.display.background.Background.end_line self.pace.bg
   let self1 ←
@@ -32227,71 +32284,78 @@ def ppu.display.mode3.Ppu.mode3_done (self : ppu.Ppu) : Result ppu.Ppu := do
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
       { self3 with pace := { self3.pace with window := w } }
   let b2 ← ppu.display.PpuCore.double_speed pc5
-  let self4 ←
-    if b2
-    then ok { self3 with pace := { self3.pace with window := w } }
+  let (pc6, deref_mut_back1) ←
+    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut
+      { self3 with pace := { self3.pace with window := w } }
+  let self4 :=
+    deref_mut_back1 { pc6 with d := { pc6.d with locks_double_speed := b2 } }
+  let pc7 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self4
+  let b3 ← ppu.display.PpuCore.double_speed pc7
+  let self5 ←
+    if b3
+    then ok self4
     else
       do
       let i1 ← lift (~~~ ppu.STAT_MODE_B)
-      let (pc6, deref_mut_back1) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut
-          { self3 with pace := { self3.pace with window := w } }
-      let i2 ← lift (pc6.stat &&& i1)
-      let self5 := deref_mut_back1 { pc6 with stat := i2 }
-      let pc7 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self5
-      let b3 ← ppu.display.model_ge_cgb_d pc7.model
       let (pc8, deref_mut_back2) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self5
-      let self6 :=
-        deref_mut_back2
-          {
-            pc8
-              with
-              d :=
-                { pc8.d with cpu := { pc8.d.cpu with oam_read_blocked := b3 } }
-          }
-      let (pc9, deref_mut_back3) ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self4
+      let i2 ← lift (pc8.stat &&& i1)
+      let self6 := deref_mut_back2 { pc8 with stat := i2 }
+      let pc9 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self6
+      let b4 ← ppu.display.model_ge_cgb_d pc9.model
+      let (pc10, deref_mut_back3) ←
         ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self6
       let self7 :=
         deref_mut_back3
           {
-            pc9
+            pc10
               with
               d :=
-                {
-                  pc9.d
-                    with
-                    cpu := { pc9.d.cpu with vram_read_blocked := false }
+                { pc10.d with cpu := { pc10.d.cpu with oam_read_blocked := b4 }
                 }
           }
-      let (pc10, deref_mut_back4) ←
+      let (pc11, deref_mut_back4) ←
         ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self7
       let self8 :=
         deref_mut_back4
           {
-            pc10
+            pc11
               with
               d :=
                 {
-                  pc10.d
+                  pc11.d
                     with
-                    cpu := { pc10.d.cpu with oam_write_blocked := false }
+                    cpu := { pc11.d.cpu with vram_read_blocked := false }
                 }
           }
-      let (pc11, deref_mut_back5) ←
+      let (pc12, deref_mut_back5) ←
         ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self8
-      ok (deref_mut_back5
+      let self9 :=
+        deref_mut_back5
+          {
+            pc12
+              with
+              d :=
+                {
+                  pc12.d
+                    with
+                    cpu := { pc12.d.cpu with oam_write_blocked := false }
+                }
+          }
+      let (pc13, deref_mut_back6) ←
+        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self9
+      ok (deref_mut_back6
         {
-          pc11
+          pc13
             with
             d :=
               {
-                pc11.d
+                pc13.d
                   with
-                  cpu := { pc11.d.cpu with vram_write_blocked := false }
+                  cpu := { pc13.d.cpu with vram_write_blocked := false }
               }
         })
-  ppu.display.Ppu.sleep_in_line self4 ppu.display.state.State.HBlankStart 1#i32
+  ppu.display.Ppu.sleep_in_line self5 ppu.display.state.State.HBlankStart 1#i32
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::PpuCore}::signal_mode3_end]:
     Source: 'ceres-core/src/ppu/display/mode3.rs', lines 413:4-419:5 -/
@@ -32389,7 +32453,7 @@ def ppu.display.pixels.PpuCore.output_pixel
 @[global_simps, irreducible] def ppu.LCDC_BG_EN_B : Std.U8 := 1#u8
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::cgb_mode_on]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 302:4-304:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 306:4-308:5 -/
 def ppu.display.PpuCore.cgb_mode_on (self : ppu.PpuCore) : Result Bool := do
   match self.cgb_mode with
   | CgbMode.Cgb => ok true
@@ -32505,7 +32569,7 @@ def ppu.display.objects.ObjectSearch.fetched
   Array.index_usize self.entries i1
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::overlay_object_row]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 479:4-505:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 480:4-506:5 -/
 def ppu.display.mode3.PpuCore.overlay_object_row
   (self : ppu.PpuCore) (pace : ppu.display.Pace) : Result ppu.PpuCore := do
   let b ← ppu.display.PpuCore.cgb_mode_on self
@@ -32604,7 +32668,7 @@ def ppu.display.objects.PpuCore.object_line_address
   else ok address
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::current_object_line_address]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 470:4-476:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 471:4-477:5 -/
 def ppu.display.mode3.PpuCore.current_object_line_address
   (self : ppu.PpuCore) (pace : ppu.display.Pace) : Result Std.U16 := do
   let e ← ppu.display.objects.ObjectSearch.fetched pace.objs
@@ -33281,7 +33345,7 @@ def ppu.display.wy.Ppu.step_wy_match (self : ppu.Ppu) : Result ppu.Ppu := do
   else ok self1
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_end]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 409:4-412:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 413:4-416:5 -/
 def ppu.display.Ppu.unit_end (self : ppu.Ppu) : Result ppu.Ppu := do
   let (pc, deref_mut_back) ←
     ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
@@ -33704,7 +33768,7 @@ impl_def ppu.display.state.State.Insts.CoreCmpPartialEqState :
 }
 
 /-- [ceres_core::ppu::display::count_down]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 282:0-288:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 286:0-292:1 -/
 def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
   if counter = 0#u8
   then ok (false, counter)
@@ -33712,7 +33776,7 @@ def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
        ok (counter1 = 0#u8, counter1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_start]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 361:4-406:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 365:4-410:5 -/
 def ppu.display.Ppu.unit_start
   (self : ppu.Ppu) (ints : interrupts.Interrupts) :
   Result (Bool × ppu.Ppu × interrupts.Interrupts)
@@ -34030,7 +34094,7 @@ def ppu.display.Ppu.unit_start
       else ok (false, self4, ints1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::run_display]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 351:4-356:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 355:4-360:5 -/
 def ppu.display.Ppu.run_display
   (self : ppu.Ppu) (ints : interrupts.Interrupts) :
   Result (ppu.Ppu × interrupts.Interrupts)
@@ -34603,7 +34667,7 @@ def ppu.display.glue.lcd.lcd_off_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.scan.frame_ok dmg
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::fetching_object]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 205:4-207:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 209:4-211:5 -/
 def ppu.display.Pace.impl.fetching_object
   (self : ppu.display.Pace) : Result Bool := do
   ok self.fetching_object
@@ -34963,7 +35027,7 @@ def ppu.display.timing.PpuCore.timing_lcd_on
   else ok ({ self1 with d := { self1.d with timing := lt } }, ints)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::abort_object_fetch]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 211:4-215:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 215:4-219:5 -/
 def ppu.display.Pace.abort_object_fetch
   (self : ppu.display.Pace) : Result ppu.display.Pace := do
   let i ← self.wait - 1#i32
@@ -35005,7 +35069,7 @@ def ppu.display.objects.PpuCore.set_obj_size_fetch
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::lcd_off]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 325:4-342:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 329:4-346:5 -/
 def ppu.display.Ppu.lcd_off (self : ppu.Ppu) : Result ppu.Ppu := do
   let i ← lift (self.core.stat &&& ppu.STAT_MODE_B)
   let i1 ← lift (~~~ ppu.STAT_MODE_B)
@@ -35051,7 +35115,7 @@ def ppu.display.Ppu.lcd_off (self : ppu.Ppu) : Result ppu.Ppu := do
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::restart]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 235:4-239:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 239:4-243:5 -/
 def ppu.display.Display.restart
   (self : ppu.display.Display) : Result ppu.display.Display := do
   let cc ← ppu.display.cgb_c.CgbC.restart self.cgb_c
@@ -35065,7 +35129,7 @@ def ppu.display.Display.restart
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::restart]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 186:4-190:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 190:4-194:5 -/
 def ppu.display.Pace.restart
   (self : ppu.display.Pace) : Result ppu.display.Pace := do
   ok
@@ -37276,7 +37340,7 @@ def ppu.display.glue.drawn_rest_agrees
   ok ((((((¬ runs) && next) && b) && b1) && b2) && left, dmg5)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::accessed_oam_row]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 201:4-203:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 205:4-207:5 -/
 def ppu.display.Pace.accessed_oam_row
   (self : ppu.display.Pace) : Result Std.U8 := do
   ok self.objs.accessed_oam_row
@@ -37518,7 +37582,7 @@ def ppu.oam.Oam.write
   ok { self with bytes := a }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::cpu]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 258:4-260:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 262:4-264:5 -/
 def ppu.display.Display.impl.cpu
   (self : ppu.display.Display) : Result ppu.display.bus.CpuAccess := do
   ok self.cpu

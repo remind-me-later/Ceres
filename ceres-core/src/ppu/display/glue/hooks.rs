@@ -107,6 +107,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         object_mode3_end,
         cgb_c,
         wy_match,
+        locks_double_speed,
         timing,
         bus,
         cpu,
@@ -128,6 +129,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *object_mode3_end == b.object_mode3_end
         && *cgb_c == b.cgb_c
         && *wy_match == b.wy_match
+        && *locks_double_speed == b.locks_double_speed
         && *timing == b.timing
         && *bus == b.bus
         && *cpu == b.cpu

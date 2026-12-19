@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; step 1 done (2026-12-19) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; step 1 done, step 2 under way (2026-12-19) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -823,10 +823,32 @@ proof the CGB gets: there is no CGB netlist.
    input (`Mode3Loop` holds it). CGB-C's late WY and LCDC stay in `CgbC`,
    whose clock delays them; the match they make is written to `WyMatch`.
 2. **The locks as a function of the state**: the CPU's OAM, VRAM and
-   palette locks as `locks(state, index, model, double_speed)`, not flags
-   set at transitions. The glue computes the DMG's already
-   (`oam_locks_of`, `vram_locks_of`); its `oam_locks_at` becomes a
-   definition.
+   palette locks as `locks(state, index, model, double_speed)`, and the
+   OAM row the search accessed as `oam_row(state, index, cgb)`
+   (`display/locks.rs`), not flags set at transitions. The glue computes
+   the DMG's already (`oam_locks_of`, `vram_locks_of`, `oam_row_of`); its
+   `oam_locks_at` becomes a definition. Two paths did not fit. The speed
+   can change while a lock that depends on it is pending (the PPU runs
+   through a speed switch's STOP): `Display` latches the speed where the
+   state machine sets such a lock (`locks_double_speed`, five places,
+   false on the DMG), and `locks` reads the latch. A line aborted in mode
+   3, or one that ends long, starts the next line straight in mode 3,
+   without the scan that locks, so mode 3 ran with the locks the line
+   before left: the maintainer chose to have it lock as any mode 3 does
+   and VBlank unlock (`aborted_lines_lock_as_mode3`), a change of
+   behaviour on ROMs that hold a line past 456 dots. In three commits: the
+   change of behaviour and the latch; `locks.rs` beside the flags, with a
+   check that they agree; then the readers call the functions, the flags
+   go, and the glue's lock invariant shrinks to the search's index. That
+   they agree is checked at every T-cycle of DMG and CGB runs, with speed
+   switches and lines cut short (`locks::tests::locks_follow_the_state`,
+   which three planted faults fail: the aborted line's lock, a latch, the
+   scan's index). No Kani harness compares them: on the DMG the glue's
+   claims then prove the functions themselves against the netlist, and on
+   the CGB one step of the state machine from any state runs the object
+   search, mode 3's loop and the line's fill, which would all need stubs,
+   for a claim the runs already check at every T-cycle. Kani runs once,
+   after the third commit.
 3. **Per-model timing tables** for the states outside mode 3: line 153's
    delays, line 0's WY countdown, and the offset of the scheduled WY check.
 4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and

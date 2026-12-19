@@ -454,6 +454,7 @@ impl Ppu {
         let wy = self.d.wy_match.triggered;
         self.pace.window.line_done(cgb, self.wx, wy);
 
+        self.d.locks_double_speed = self.double_speed();
         if !self.double_speed() {
             self.stat &= !STAT_MODE_B;
             self.d.cpu.oam_read_blocked = model_ge_cgb_d(self.model);
