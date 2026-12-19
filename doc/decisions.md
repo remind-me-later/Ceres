@@ -6,6 +6,33 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-19: Ceres's code may change to make the proofs cheaper
+
+**By:** the maintainer.
+
+**Context:** Kani spends most of its solver time on the PPU's glue and on mode
+3's relation to the netlist. Much of the glue's is the frame problem: mode 3's
+state is split between `Pace` and `Display`, and code outside the loop writes
+it, so each claim shows field by field what a dot leaves alone. A change of
+ceres's structure would remove it; the code had been taken as given, and the
+proofs built around it.
+
+**Options:**
+
+- Keep ceres's structure, and pay the proofs' cost.
+- Change ceres's code where that makes a proof cheaper, keeping its speed.
+
+**Decision:** Change the code where it makes a proof cheaper, as long as
+ceres's speed is not degraded much: the proofs' cost is paid on every change,
+and speed is to be worked on once the proof is whole.
+
+**Consequences:** Part 10 of doc/proof-plan.md plans the first such change,
+mode 3 owning its state. What ceres does is not part of this decision: a
+change of behaviour still goes to the maintainer. Ceres has no benchmark yet,
+so how much speed is too much is judged when a change is timed.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-18: What a check reads is data; what people read whole is prose
 
 **By:** the maintainer.

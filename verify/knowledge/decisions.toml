@@ -185,3 +185,30 @@ consequences = """
 terms.toml, documents.toml and decisions.toml are sources; doc/glossary.md
 and doc/decisions.md are written from them and checked against them."""
 refs = ["decision:two_principles", "document:doc/glossary.md", "document:doc/decisions.md"]
+
+[[decision]]
+id = "code_shaped_for_proofs"
+date = "2026-12-19"
+title = "Ceres's code may change to make the proofs cheaper"
+by = "the maintainer"
+context = """
+Kani spends most of its solver time on the PPU's glue and on mode 3's
+relation to the netlist. Much of the glue's is the frame problem: mode 3's
+state is split between `Pace` and `Display`, and code outside the loop
+writes it, so each claim shows field by field what a dot leaves alone. A
+change of ceres's structure would remove it; the code had been taken as
+given, and the proofs built around it."""
+options = [
+  "Keep ceres's structure, and pay the proofs' cost.",
+  "Change ceres's code where that makes a proof cheaper, keeping its speed.",
+]
+decision = """
+Change the code where it makes a proof cheaper, as long as ceres's speed is
+not degraded much: the proofs' cost is paid on every change, and speed is
+to be worked on once the proof is whole."""
+consequences = """
+Part 10 of doc/proof-plan.md plans the first such change, mode 3 owning its
+state. What ceres does is not part of this decision: a change of behaviour
+still goes to the maintainer. Ceres has no benchmark yet, so how much speed
+is too much is judged when a change is timed."""
+refs = ["document:doc/proof-plan.md"]

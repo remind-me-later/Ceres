@@ -24,6 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; not started |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -745,6 +746,167 @@ expect fixes in ceres as much as proofs.
   gives its bytes back to the frontend alone, and the glue's harnesses stub
   that read-back to fail, so Kani checks no dot or claim makes it.
 
+## 10. Cheaper proofs: mode 3 owns its state
+
+*Designed 2026-12-19, nothing built. It rests on the decision that ceres's
+code may change to make the proofs cheaper
+(`code_shaped_for_proofs`, [decisions.md](decisions.md)).*
+
+Most of Kani's solver time goes to two families of harnesses
+(`verify/kani/results.tsv`), about evenly: the glue
+(`ppu::display::glue`), which holds the PPU's state machine to the loop
+that mode 3's proofs run, and mode 3's relation to the netlist
+(`ppu::display::background::bisim`). This part is about the glue.
+
+### 10.1 What the glue pays for
+
+The PPU already runs the loop the proofs run: `mode3()` is generic over
+its hooks (`Mode3Ppu`), and the state machine calls it with `PpuCore`. The
+glue's claims are about what is around the loop. The loop does not own
+its state, and code outside it writes that state:
+
+- The state is split between `Pace` and `Display` (the fetcher, the
+  object fetch, the object FIFO, the OAM latches); `loop_of` gathers it.
+- CPU writes reach into `Pace`: `set_wx_just_changed`,
+  `set_window_enable_pending`, `lcdc_landed_early`, `schedule_wy_check`,
+  `abort_object_fetch` (which moves `cfl` and `wait` too),
+  `cancel_window_start` and `note_window_disable`.
+- What runs in each half dot around the state machine writes it:
+  `unit_start` cuts the line into `Mode3Abort` and counts line 0's WY
+  check down; `advance_wy_unit` and `cgb_c_unit` set `wy_triggered` and
+  `wy_just_checked`.
+- The hooks write the rest of the PPU: a VRAM read keeps the HDMA's
+  conflict address, and writes OAM beside a DMA from VRAM; the mixer pops
+  the object FIFO and counts the LCD's column.
+
+So each glue claim starts from any whole `Ppu` and shows, field by field,
+what the dot leaves alone (`keeps`, `same_registers`, `latches_follow`,
+`oam_locks_at`), with the hooks stubbed and each stub checked against its
+hook (`glue-stubs-cover-hooks`), and the dot taken in three parts around
+the state machine. It is the frame problem: proving what a step does not
+change.
+
+### 10.2 The design
+
+Mode 3 owns its state, and meets the PPU at one call a dot:
+
+```text
+Mode3 { bg, the line's objects, fetcher, obj_fetch, oam_fifo, oam_latches,
+        the window in the line, the loop's flags }
+fn dot(&mut self, inputs: DotInputs, mem: &impl Mode3Memory) -> DotOutputs
+  DotInputs:   the registers it reads, wy_triggered, the events since the
+               last dot (the CPU's writes, the abort)
+  Mode3Memory: VRAM and OAM reads, which write nothing
+  DotOutputs:  the pixel to mix, mode 3's end, the addresses read (for the
+               HDMA's and the DMA's conflicts), sel_glitch_data
+```
+
+What `dot` cannot write, Rust's borrow rules already say, so the frame
+claims go. `Mode3Loop` becomes `Mode3`, and `loop_of`, `same` and the hook
+stubs go. What is left of the glue is that the state machine calls `dot`
+on mode 3's dots and on no other. Mode 3's relation to the netlist changes
+only in names.
+
+### 10.3 Steps
+
+Each step keeps what ceres does: the test runner (DMG and CGB) passes,
+the A/V hash is unchanged, and the proofs are run again. Where a step
+computes what was stored, a Kani harness shows the old and the new agree,
+on the DMG and the CGB both. That harness is ceres against ceres, the only
+proof the CGB gets: there is no CGB netlist.
+
+1. **One WY match**: every source of a WY match in one struct whose output
+   is `wy_triggered`: `wy_check`, the check scheduled after a write, line
+   0's countdown, and CGB-C's late WY and LCDC. They are now in `Window`,
+   `unit_start`, `advance_wy_unit` and `cgb_c_unit`.
+2. **The locks as a function of the state**: the CPU's OAM, VRAM and
+   palette locks as `locks(state, index, model, double_speed)`, not flags
+   set at transitions. The glue computes the DMG's already
+   (`oam_locks_of`, `vram_locks_of`); its `oam_locks_at` becomes a
+   definition.
+3. **Per-model timing tables** for the states outside mode 3: line 153's
+   delays, line 0's WY countdown, and the offset of the scheduled WY check.
+4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and
+   `oam_latches` leave `Display`; `Pace` keeps the state machine's `state`,
+   `wait` and `cfl`.
+5. **Events for the CPU's writes**: the seven writes of 10.1 become events
+   that `dot` takes. A write now lands within a half dot, where the CPU
+   makes it, and each event must land exactly as it does. One that cannot
+   is a change of behaviour, and goes to the maintainer.
+6. **Reads that write nothing**: the HDMA's conflict address and the OAM
+   byte written beside a DMA from VRAM become outputs, which the PPU
+   applies.
+7. **Mode 3 in every dot**: its states stop sleeping one or two dots and
+   count for themselves. The long sleeps (HBlank, VBlank) stay.
+8. **The glue again**: rewrite it, run Kani, translate again (Aeneas), and
+   redo `GlueDot.lean` and `GlueNext.lean`: the largest piece of work in
+   this part.
+
+Steps 1 to 3 stand on their own; 4 to 8 go together.
+
+### 10.4 The CGB: what folds into one path
+
+| Now | Folded |
+|---|---|
+| The attribute byte read on CGB hardware only, and bank 1 added to the tile's address | the DMG's attribute read gives 0: one address path |
+| `objects_enabled` is `\|\| is_cgb_hardware()` | a model's flag: objects fetched while disabled |
+| Mode 3's end by an object a half dot late on the DMG, at once on the CGB | a delay of 1 or 0 |
+| Line 153's delays, line 0's WY countdown, the scheduled WY check's offset, the compare delays | the timing tables (step 3) |
+| The locks set by state, with CGB and double-speed variants | the locks' function (step 2); CGB-C's age delays stay as an adjustment on it |
+| CGB-C's late WY and LCDC match in `cgb_c_unit` | a source of the one WY match (step 1) |
+| CGB mode's palettes and priority | data in the mixer already; they stay there |
+
+The window's and the objects' quirks are each model's own mechanisms, and
+do not fold:
+
+- **DMG**: `object_first`, `catch_up`, the window check again after an
+  object's push at WX 0, `Mode3WindowDelay`, WX 0's pixel insertion, the
+  `wx == position + 6` trigger, `started_after_line`, `wx_166_carry`, and
+  the OAM latches while an object's fetch waits.
+- **CGB**: `cgb_wx_glitch`, the FIFO saved for `cancel_window_start`, WX
+  166 taken, and CGB-D's tile-select glitch with its Y kept at the tile's
+  read.
+
+They go behind a trait (`Pipeline`) with a DMG and a CGB implementation,
+which share the fetcher's addresses, the FIFO, the mixer and the object
+search. The DMG's is the one proved against dmg-sim; the CGB's has the
+tests and the harnesses of old against new. The proved code then has no
+branch on the model. Kani pays little for those branches (each harness
+fixes the model), but Aeneas carries every one into Lean.
+
+### 10.5 What is left out
+
+- **The ghost**: holding the netlist's history (`Ghost`) in ceres helps
+  only where ceres's pipeline works as the netlist's does. That changes
+  what ceres does on writes in mode 3 ([mode3-writes.md](mode3-writes.md)),
+  a decision of its own.
+- **Speed**: the decision takes the proofs' cost over some speed, but not
+  much. Ceres has no benchmark; steps 2, 4, 5 and 7 change the PPU's work
+  in every dot or every CPU access, and are the ones to time.
+- **The gain**: not known before step 4 exists and the glue's harnesses
+  run on it.
+
+### 10.6 Cheaper runs of the same harnesses
+
+Measured once each, on 2026-12-18, in a separate worktree (kept as no
+record): CBMC's statistics, a merged harness, a lower unwinding and two
+solvers.
+
+- **Covers**: each cover Kani satisfies is a solver call on the whole
+  formula, and `kissat-unsat` starts each from nothing. In the two glue
+  harnesses measured the covers took a large share of the solver's time,
+  most of it in `glue_hblank_next_line`.
+- **CaDiCaL**: incremental, so the covers after the first call cost
+  little; on `glue_hblank_next_line` it was several times faster than
+  `kissat-unsat`, with about twice the memory. Not yet tried on mode 3's
+  hardest harnesses, where `verify/kani/README.md` records it slower.
+- **One dot, two claims**: a harness that steps a dot once and checks both
+  `netlist_mode3_dot_*`'s and `netlist_mode3_latches_*`'s claims took less
+  time than the two apart, with no more memory.
+- **The unwinding**: `unwind(11)` still proves `glue_hblank_next_line`, a
+  smaller formula than `unwind(12)`'s. Each harness has its own least
+  bound.
+
 ## Order
 
 Done: 1, 2.2 to 2.4, 3, 5, and part 6's illegal opcodes and
@@ -762,10 +924,12 @@ entry. What is left, in order:
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |
+| 10 | mode 3 owns its state (10) | a rerun of the glue | large | the glue's solver time |
 
 Step 5 depends on none of the others and can come before 3, or beside 4.
 The APU's first step (its edge-by-edge functions) can start any time too.
 Part 4 (the timing once) and the small cases of part 9 fill in between.
+Part 10 depends on none of the others.
 
 Sizes are judgements from the work done so far, not measurements.
 
@@ -781,3 +945,6 @@ Sizes are judgements from the work done so far, not measurements.
    proved.
 5. **STOP or the register writes first:** STOP is smaller and apart from mode
    3; the registers free more ROMs.
+6. **Code shaped for the proofs** (taken, `code_shaped_for_proofs` in
+   [decisions.md](decisions.md)): ceres's code may change to make a proof
+   cheaper, as long as its speed is not degraded much (10).
