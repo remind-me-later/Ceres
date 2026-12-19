@@ -5,7 +5,7 @@ use {
     super::{VRAM_BANK1, VRAM_OFFSET_MASK},
     crate::{
         memory::{DmaPhase, VRAM_START},
-        ppu::PpuCore,
+        ppu::{Ppu, PpuCore},
     },
 };
 
@@ -74,7 +74,7 @@ impl Default for PpuBus {
     }
 }
 
-/// CPU-visible access blocking, set at the same points as SameBoy.
+/// CPU-visible access blocking, as the state machine has it (`locks.rs`).
 #[expect(
     clippy::struct_excessive_bools,
     reason = "One lock per memory and direction"
@@ -87,32 +87,6 @@ pub(crate) struct CpuAccess {
     pub vram_read_blocked: bool,
     pub vram_write_blocked: bool,
     pub cgb_palettes_blocked: bool,
-}
-
-impl CpuAccess {
-    /// The CPU can access the OAM and the VRAM.
-    pub(crate) const fn unlock_oam_vram(&mut self) {
-        self.oam_read_blocked = false;
-        self.oam_write_blocked = false;
-        self.vram_read_blocked = false;
-        self.vram_write_blocked = false;
-    }
-
-    /// The CPU can access the OAM, the VRAM and the CGB palettes.
-    pub(crate) const fn unlock_all(&mut self) {
-        self.unlock_oam_vram();
-        self.cgb_palettes_blocked = false;
-    }
-
-    /// The CPU can access none of the OAM, the VRAM and the CGB palettes, as
-    /// in mode 3.
-    pub(crate) const fn lock_all(&mut self) {
-        self.oam_read_blocked = true;
-        self.oam_write_blocked = true;
-        self.vram_read_blocked = true;
-        self.vram_write_blocked = true;
-        self.cgb_palettes_blocked = true;
-    }
 }
 
 impl PpuCore {
@@ -229,31 +203,36 @@ impl PpuCore {
         if addr == 0xFFFF { None } else { Some(addr) }
     }
 
-    /// STOP: the PPU's accesses are blocked (unless the CPU's already were).
-    pub(crate) const fn block_ppu_accesses(&mut self, blocked: bool) {
-        self.d.bus.oam_ppu_blocked = blocked && !self.d.cpu.oam_read_blocked;
-        self.d.bus.vram_ppu_blocked = blocked && !self.d.cpu.vram_read_blocked;
-        self.d.bus.cgb_palettes_ppu_blocked = blocked && !self.d.cpu.cgb_palettes_blocked;
-    }
-
     pub(crate) const fn set_cpu_idle(&mut self, idle: bool) {
         self.d.bus.cpu_idle = idle;
     }
+}
 
-    // CPU-visible memory access, gated by the flags above.
+impl Ppu {
+    /// STOP: the PPU's accesses are blocked (unless the CPU's already were).
+    pub(crate) const fn block_ppu_accesses(&mut self, blocked: bool) {
+        let locks = self.cpu_locks();
+        self.core.d.bus.oam_ppu_blocked = blocked && !locks.oam_read_blocked;
+        self.core.d.bus.vram_ppu_blocked = blocked && !locks.vram_read_blocked;
+        self.core.d.bus.cgb_palettes_ppu_blocked = blocked && !locks.cgb_palettes_blocked;
+    }
+
+    // CPU-visible memory access, gated by the locks.
 
     #[must_use]
     pub(crate) const fn vram_read_blocked(&self) -> bool {
-        self.cgb_c_vram_blocked(self.d.cpu.vram_read_blocked)
+        self.core
+            .cgb_c_vram_blocked(self.cpu_locks().vram_read_blocked)
     }
 
     #[must_use]
     pub(crate) const fn vram_write_blocked(&self) -> bool {
-        self.cgb_c_vram_blocked(self.d.cpu.vram_write_blocked)
+        self.core
+            .cgb_c_vram_blocked(self.cpu_locks().vram_write_blocked)
     }
 
     #[must_use]
     pub(crate) const fn oam_read_blocked(&self) -> bool {
-        self.d.cpu.oam_read_blocked
+        self.cpu_locks().oam_read_blocked
     }
 }

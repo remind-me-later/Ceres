@@ -145,23 +145,6 @@ impl PpuCore {
         self.is_cgb_hardware() && !model_ge_cgb_d(self.model)
     }
 
-    /// A half dot ran (after the pipeline's state machine): counts the time
-    /// since the pipeline's lock events.
-    pub(super) const fn cgb_c_after_unit(&mut self) {
-        if !self.cgb_c_timing() {
-            return;
-        }
-        let locked = self.d.cpu.vram_read_blocked && self.d.cpu.vram_write_blocked;
-        let c = &mut self.d.cgb_c;
-        c.vram_lock_age = if locked {
-            c.vram_lock_age.saturating_add(1)
-        } else {
-            0
-        };
-        c.hblank_age = older(c.hblank_age);
-        c.scan_age = older(c.scan_age);
-    }
-
     /// 2 CPU cycles in half dots: how late the CGB-C's CPU sees mode 3's
     /// VRAM lock.
     const fn lock_delay(&self) -> u16 {
@@ -264,6 +247,24 @@ impl PpuCore {
 }
 
 impl Ppu {
+    /// A half dot ran (after the pipeline's state machine): counts the time
+    /// since the pipeline's lock events.
+    pub(super) const fn cgb_c_after_unit(&mut self) {
+        if !self.core.cgb_c_timing() {
+            return;
+        }
+        let locks = self.cpu_locks();
+        let locked = locks.vram_read_blocked && locks.vram_write_blocked;
+        let c = &mut self.core.d.cgb_c;
+        c.vram_lock_age = if locked {
+            c.vram_lock_age.saturating_add(1)
+        } else {
+            0
+        };
+        c.hblank_age = older(c.hblank_age);
+        c.scan_age = older(c.scan_age);
+    }
+
     /// Advances a half dot (after the timing unit): runs the WY checks.
     pub(super) fn cgb_c_unit(&mut self) {
         if !self.cgb_c_timing() {

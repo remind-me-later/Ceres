@@ -1,4 +1,5 @@
 import Sketch.DmgVramStart
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -73,7 +74,7 @@ theorem mode3_held_both (kani : ceres_core.mode3.KaniMode3Dot)
 VRAM locks are on. -/
 theorem mode3_vram_locks {n : NetLine} {c : CerFull} (hf : M3F n c)
     (hs : c.ppu.pace.state ≠ .HBlankStart) :
-    c.ppu.core.d.cpu.vram_read_blocked = true ∧ c.ppu.core.d.cpu.vram_write_blocked = true := by
+    (locksOf c.ppu).vram_read_blocked = true ∧ (locksOf c.ppu).vram_write_blocked = true := by
   obtain ⟨-, hm, -, -, -, hst, hinv, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true := by
     by_cases ha : AtStart c.loop.pace.state
@@ -84,7 +85,7 @@ theorem mode3_vram_locks {n : NetLine} {c : CerFull} (hf : M3F n c)
   cases c.ppu.pace.state <;> simp [m3State, vramHeld]
 
 theorem mode3_vram_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
-    (hs : c.ppu.pace.state ≠ .HBlankStart) : c.ppu.core.d.cpu.vram_read_blocked = true :=
+    (hs : c.ppu.pace.state ≠ .HBlankStart) : (locksOf c.ppu).vram_read_blocked = true :=
   (mode3_vram_locks hf hs).1
 
 /-- An access of VRAM the line leaves out wherever it is: by what ceres is doing
@@ -197,8 +198,8 @@ theorem heldV_dots (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y 
 /-- From mode 3 (not its last dot) or the scan's last E, ceres is a DMG with its
 VRAM locks on. -/
 theorem heldV_locks {l : NetLcdLine} {c : CerFull} (hrk : HeldV l c) (hwm : ¬ CerKV c) :
-    c.ppu.core.model = .DmgB ∧ c.ppu.core.d.cpu.vram_read_blocked = true ∧
-      c.ppu.core.d.cpu.vram_write_blocked = true := by
+    c.ppu.core.model = .DmgB ∧ (locksOf c.ppu).vram_read_blocked = true ∧
+      (locksOf c.ppu).vram_write_blocked = true := by
   rcases hrk with hrk | ⟨hrk, h161⟩
   · have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inl e)
     exact ⟨in_frame_model (m3_in_frame hrk.2.2.2), mode3_vram_locks hrk.2.2.2 hb1⟩

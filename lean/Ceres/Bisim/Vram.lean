@@ -1,4 +1,5 @@
 import Ceres.Bisim.LineDot
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -91,13 +92,13 @@ access falls where the line compares it with these is `mapping-vram-access`. -/
 its first bank: the byte at `addr - 8000`. -/
 -- @assumes mapping-vram-access
 theorem read_vram_open {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_read_blocked = false) (hv : p.core.vram.vbk = false)
+    (hl : (locksOf p).vram_read_blocked = false) (hv : p.core.vram.vbk = false)
     (hlo : 32768 ≤ addr.val) (hhi : addr.val < 40960) :
-    ppu.vram.PpuCore.read_vram p.core addr = ok (p.core.vram.bytes.val[addr.val - 32768]!) := by
+    ppu.vram.Ppu.read_vram p addr = ok (p.core.vram.bytes.val[addr.val - 32768]!) := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_read_blocked p.core = ok false := by
-    simp [ppu.display.bus.PpuCore.vram_read_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
+  have hb : ppu.display.bus.Ppu.vram_read_blocked p = ok false := by
+    simp [ppu.display.bus.Ppu.vram_read_blocked, cpu_locks_eq, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
       ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
   have hmask : (addr &&& 8191#u16).val = addr.val - 32768 := by
     have : (addr &&& 8191#u16).val = addr.val &&& 8191 := by simp
@@ -105,7 +106,7 @@ theorem read_vram_open {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
     have h8 : (8191 : Nat) = 2 ^ 13 - 1 := by norm_num
     rw [h8, Nat.and_two_pow_sub_one_eq_mod]
     omega
-  unfold ppu.vram.PpuCore.read_vram
+  unfold ppu.vram.Ppu.read_vram
   rw [hb]
   simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
   unfold ppu.vram.Vram.read ppu.vram.Vram.vram_at_bank ppu.vram.Vram.index
@@ -140,16 +141,16 @@ theorem read_vram_open {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
 its first bank: the core with that byte set and nothing else changed. -/
 -- @assumes mapping-vram-access
 theorem write_vram_open {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_write_blocked = false) (hv : p.core.vram.vbk = false)
+    (hl : (locksOf p).vram_write_blocked = false) (hv : p.core.vram.vbk = false)
     (hlo : 32768 ≤ addr.val) (hhi : addr.val < 40960) :
-    ∃ q, ppu.vram.PpuCore.write_vram p.core addr v = ok q ∧
+    ∃ q, ppu.vram.Ppu.write_vram p addr v = ok { p with core := q } ∧
       q.vram.vbk = false ∧ (∀ a, q.vram.bytes.val[a]! =
         if a = addr.val - 32768 then v else p.core.vram.bytes.val[a]!) ∧
       {q with vram := p.core.vram} = p.core := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_write_blocked p.core = ok false := by
-    simp [ppu.display.bus.PpuCore.vram_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
+  have hb : ppu.display.bus.Ppu.vram_write_blocked p = ok false := by
+    simp [ppu.display.bus.Ppu.vram_write_blocked, cpu_locks_eq, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
       ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
   have hmask : (addr &&& 8191#u16).val = addr.val - 32768 := by
     have : (addr &&& 8191#u16).val = addr.val &&& 8191 := by simp
@@ -157,7 +158,7 @@ theorem write_vram_open {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model =
     have h8 : (8191 : Nat) = 2 ^ 13 - 1 := by norm_num
     rw [h8, Nat.and_two_pow_sub_one_eq_mod]
     omega
-  unfold ppu.vram.PpuCore.write_vram
+  unfold ppu.vram.Ppu.write_vram
   rw [hb]
   simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
   unfold ppu.vram.Vram.write ppu.vram.Vram.index
@@ -195,28 +196,28 @@ theorem write_vram_open {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model =
 /-- Ceres's read of VRAM with its lock on, a DMG's: FF. -/
 -- @assumes mapping-vram-access
 theorem read_vram_locked {p : ppu.Ppu} {addr : U16} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_read_blocked = true) :
-    ppu.vram.PpuCore.read_vram p.core addr = ok 255#u8 := by
+    (hl : (locksOf p).vram_read_blocked = true) :
+    ppu.vram.Ppu.read_vram p addr = ok 255#u8 := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_read_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_read_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
+  have hb : ppu.display.bus.Ppu.vram_read_blocked p = ok true := by
+    simp [ppu.display.bus.Ppu.vram_read_blocked, cpu_locks_eq, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
       ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.read_vram
+  unfold ppu.vram.Ppu.read_vram
   rw [hb]
   simp
 
 /-- Ceres's write of VRAM with its lock on, a DMG's: nothing. -/
 -- @assumes mapping-vram-access
 theorem write_vram_locked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hl : p.core.d.cpu.vram_write_blocked = true) :
-    ppu.vram.PpuCore.write_vram p.core addr v = ok p.core := by
+    (hl : (locksOf p).vram_write_blocked = true) :
+    ppu.vram.Ppu.write_vram p addr v = ok p := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
-  have hb : ppu.display.bus.PpuCore.vram_write_blocked p.core = ok true := by
-    simp [ppu.display.bus.PpuCore.vram_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
+  have hb : ppu.display.bus.Ppu.vram_write_blocked p = ok true := by
+    simp [ppu.display.bus.Ppu.vram_write_blocked, cpu_locks_eq, ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked,
       ppu.display.cgb_c.PpuCore.cgb_c_timing, hcgb, hl]
-  unfold ppu.vram.PpuCore.write_vram
+  unfold ppu.vram.Ppu.write_vram
   rw [hb]
   simp
 

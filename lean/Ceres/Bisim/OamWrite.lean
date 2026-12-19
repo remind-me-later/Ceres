@@ -1,6 +1,7 @@
 import Ceres.Bisim.Scan
 import Ceres.Bisim.Compose
 import Ceres.Bisim.VramFrame
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -12,8 +13,8 @@ byte alone but where the search's row is one the write's glitches take
 (row 0, from the line's start to the scan's first read, and row 0xA0, the
 scan's last pair): `write_plain`. Where its lock is on it triggers the OAM
 bug, which corrupts the search's row (a row of 8 or more) and does nothing
-otherwise: `write_blocked`. The glue's frames hold the locks and the row
-as the state has them (`glue::oam_locks_at`).
+otherwise: `write_blocked`. The locks and the row are functions of the
+state (`locksOf`, `rowOf`: `Locks.lean`).
 -/
 
 namespace ceres_core.oam_write
@@ -32,8 +33,8 @@ row not one of the write's glitches': OAM's byte is set, the rest kept. -/
 -- @assumes mapping-oam-write
 theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
     (hlo : 65024 ≤ addr.val) (hhi : addr.val < 65184) (hm : p.core.model = .DmgB)
-    (hw : p.core.d.cpu.oam_write_blocked = false)
-    (hr0 : p.pace.objs.accessed_oam_row ≠ 0#u8) (hrA : p.pace.objs.accessed_oam_row ≠ 160#u8) :
+    (hw : (locksOf p).oam_write_blocked = false)
+    (hr0 : (rowOf p) ≠ 0#u8) (hrA : (rowOf p) ≠ 160#u8) :
     ppu.oam_bug.Ppu.cpu_write_oam_area p addr v false = ok (setOam p (addr.val - 65024) v) := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
@@ -46,7 +47,7 @@ theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
     rw [Nat.and_two_pow_sub_one_eq_mod _ 8]
     omega
   unfold ppu.oam_bug.Ppu.cpu_write_oam_area
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.display.Display.impl.cpu, hw,
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw,
     hblk, bind_ok, Bool.false_eq_true, ↓reduceIte, hcgb, lift]
   have hun : addr < memory.UNUSABLE_START := by
     have : memory.UNUSABLE_START = 65184#u16 := by unfold memory.UNUSABLE_START; rfl
@@ -66,16 +67,16 @@ theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
       simp only [List.getElem?_eq_none_iff, hidx, hlen] at h
       omega
     · simp only [hidx]
-  simp only [hun, ↓reduceIte, ppu.display.Pace.accessed_oam_row, bind_ok, hrA,
+  simp only [hun, ↓reduceIte, accessed_oam_row_eq, bind_ok, hrA,
     ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut, ppu.oam.Oam.bytes_mut,
     Array.to_slice_mut]
-  simp [lift, hup, hr0, setOam, setBytes, Array.from_slice]
+  simp [lift, hup, hr0, setOam, setBytes, Array.from_slice, rowOf_core]
 
 /-- The DMG's CPU write to OAM, its lock on, the search on no row of 8 or
 more (none, or row 0 before its first read): nothing changes. -/
 theorem write_blocked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .DmgB)
-    (hw : p.core.d.cpu.oam_write_blocked = true)
-    (hr : p.pace.objs.accessed_oam_row = 255#u8 ∨ p.pace.objs.accessed_oam_row.val < 8) :
+    (hw : (locksOf p).oam_write_blocked = true)
+    (hr : (rowOf p) = 255#u8 ∨ (rowOf p).val < 8) :
     ppu.oam_bug.Ppu.cpu_write_oam_area p addr v false = ok p := by
   have hcgb : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
     simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
@@ -84,15 +85,15 @@ theorem write_blocked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .
       hcgb]
   have hrow : ppu.oam_bug.Ppu.bug_row p = ok none := by
     unfold ppu.oam_bug.Ppu.bug_row
-    simp only [ppu.display.Pace.accessed_oam_row, bind_ok]
+    simp only [accessed_oam_row_eq, bind_ok]
     have hno : ppu.oam_bug.NO_ROW = 255#u8 := by unfold ppu.oam_bug.NO_ROW; rfl
     rw [hno]
     rcases hr with h | h
     · simp [h]
-    · have : ¬ (p.pace.objs.accessed_oam_row ≥ 8#u8) := by scalar_tac
+    · have : ¬ ((rowOf p) ≥ 8#u8) := by scalar_tac
       split <;> simp
   unfold ppu.oam_bug.Ppu.cpu_write_oam_area ppu.oam_bug.Ppu.trigger_oam_bug
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.display.Display.impl.cpu, hw,
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw,
     hblk, bind_ok, ↓reduceIte, hcgb, Bool.false_eq_true, hrow, ite_self]
   unfold ppu.oam_bug.in_oam_range
   split <;> simp

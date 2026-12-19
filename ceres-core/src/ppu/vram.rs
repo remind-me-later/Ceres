@@ -1,4 +1,4 @@
-use crate::ppu::PpuCore;
+use crate::ppu::{Ppu, PpuCore};
 
 #[cfg_attr(kani, derive(Clone))]
 pub(crate) struct Vram {
@@ -74,15 +74,6 @@ impl Vram {
 }
 
 impl PpuCore {
-    #[must_use]
-    pub(crate) const fn read_vram(&self, addr: u16) -> u8 {
-        if self.vram_read_blocked() {
-            0xFF
-        } else {
-            self.vram.read(addr)
-        }
-    }
-
     pub(crate) const fn vram(&self) -> &Vram {
         &self.vram
     }
@@ -90,10 +81,21 @@ impl PpuCore {
     pub(crate) const fn vram_mut(&mut self) -> &mut Vram {
         &mut self.vram
     }
+}
+
+impl Ppu {
+    #[must_use]
+    pub(crate) const fn read_vram(&self, addr: u16) -> u8 {
+        if self.vram_read_blocked() {
+            0xFF
+        } else {
+            self.core.vram.read(addr)
+        }
+    }
 
     pub(crate) const fn write_vram(&mut self, addr: u16, val: u8) {
         if !self.vram_write_blocked() {
-            self.vram.write(addr, val);
+            self.core.vram.write(addr, val);
         }
     }
 }

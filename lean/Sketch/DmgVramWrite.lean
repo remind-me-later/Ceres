@@ -1,6 +1,7 @@
 import Sketch.DmgVram
 import Sketch.DmgVramSet
 
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 open ceres_core.ppu.display.glue.scan (line_of)
@@ -36,8 +37,8 @@ def netVramWriteS (l : NetLcdLine) (x : McIn) (a : U16) (v : U8) : Result NetLcd
 
 /-- Ceres's: `write_vram` at the M-cycle's start. -/
 noncomputable def cerVramWriteS (c : CerFull) (a : U16) (v : U8) : Result CerFull := do
-  let q ← ppu.vram.PpuCore.write_vram c.ppu.core a v
-  ok { c with ppu := { c.ppu with core := q } }
+  let p ← ppu.vram.Ppu.write_vram c.ppu a v
+  ok { c with ppu := p }
 
 /-- Where the first edge leaves mode 3's latch low, the write lands. -/
 theorem netLands_of_first {l : NetLcdLine} {x : McIn} {m2 : Bool}
@@ -50,7 +51,7 @@ theorem netLands_of_first {l : NetLcdLine} {x : McIn} {m2 : Bool}
 and the relations hold after. -/
 theorem vram_write_through {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {v : U8}
     (hr : RM l c) (hland : netLands l x = ok true)
-    (hm : c.ppu.core.model = .DmgB) (hlock : c.ppu.core.d.cpu.vram_write_blocked = false)
+    (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_write_blocked = false)
     (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ l0 c0, netVramWriteS l x a v = ok l0 ∧ cerVramWriteS c a v = ok c0 ∧ RM l0 c0 ∧
       VramCopy c0.ppu l0.blocks := by

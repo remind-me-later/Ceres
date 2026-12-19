@@ -1,5 +1,6 @@
 import Sketch.DmgOamRead
 import Ceres.Bisim.Vram
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -7,7 +8,7 @@ open Aeneas Aeneas.Std Result
 
 VRAM joins the line as OAM did (`doc/memory-block.md`, step 3). Ceres's locks
 for the CPU's VRAM come first: where its state machine has them
-(`glue::vram_locks_of`, which the glue's frame holds).
+(`locks.rs`, which the glue's frame holds).
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -16,43 +17,33 @@ open ceres_core.bisim ceres_core.glue ceres_core.linedot
 /-! ### Ceres's VRAM locks -/
 
 /-- The states where both of ceres's VRAM locks are off, whatever the
-search's index (`glue::vram_locks_of`). -/
+search's index (`locks.rs`). -/
 def vramFree : ppu.display.state.State → Bool
   | .OamScanNext | .OamScanObject | .FirstLinePalettesLock | .FirstLineVramLock
   | .Mode3PalettesLock | .Mode3Start | .Mode3 | .Mode3WindowDelay | .Mode3ObjectWait
   | .Mode3ObjectFetch | .Mode3ObjectAttributes | .Mode3ObjectLow | .Mode3ObjectHigh
-  | .Mode3Pixel => false
+  | .Mode3Pixel | .Mode3Abort | .AbortedLineStart => false
   | _ => true
 
-/-- The states where both are on: mode 3's, and line 0's from `FirstLineMode3`'s
-step (its palettes' lock). -/
+/-- The states where both are on: mode 3's, an aborted line's, and line 0's
+from `FirstLineMode3`'s step (its palettes' lock). -/
 def vramHeld : ppu.display.state.State → Bool
   | .FirstLinePalettesLock | .FirstLineVramLock
   | .Mode3PalettesLock | .Mode3Start | .Mode3 | .Mode3WindowDelay | .Mode3ObjectWait
   | .Mode3ObjectFetch | .Mode3ObjectAttributes | .Mode3ObjectLow | .Mode3ObjectHigh
-  | .Mode3Pixel => true
+  | .Mode3Pixel | .Mode3Abort | .AbortedLineStart => true
   | _ => false
 
-/-- Ceres's VRAM locks, where its locks are as its state has them. -/
+/-- Ceres's VRAM locks, where its locks are as its state has them (`locks.rs`). -/
 theorem vram_lock {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true) :
     (vramFree p.pace.state = true →
-      p.core.d.cpu.vram_read_blocked = false ∧ p.core.d.cpu.vram_write_blocked = false) ∧
+      (locksOf p).vram_read_blocked = false ∧ (locksOf p).vram_write_blocked = false) ∧
     (vramHeld p.pace.state = true →
-      p.core.d.cpu.vram_read_blocked = true ∧ p.core.d.cpu.vram_write_blocked = true) := by
-  unfold ppu.display.glue.oam_locks_at at hl
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
-  obtain ⟨⟨r, w⟩, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨⟨vr, vw⟩, hv, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have hr : p.core.d.cpu.vram_read_blocked = vr := hl.1.1.1.2
-  have hw : p.core.d.cpu.vram_write_blocked = vw := hl.1.1.2
-  unfold ppu.display.glue.vram_locks_of at hv
-  rw [hr, hw]
-  clear hl hr hw
-  cases hs : p.pace.state <;> rw [hs] at hv <;> simp only [Result.ok.injEq, Prod.mk.injEq] at hv <;>
-    simp [vramFree, vramHeld, ← hv.1, ← hv.2]
+      (locksOf p).vram_read_blocked = true ∧ (locksOf p).vram_write_blocked = true) := by
+  have h := locksOf_frame hl
+  cases hs : p.pace.state <;> rw [hs] at h <;>
+    simp only [ppu.display.locks.locks, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at h <;>
+    simp [vramFree, vramHeld, ← h]
 
 
 /-! ### Render's mode 3 latch as the netlist's dot's edges end -/
@@ -187,7 +178,7 @@ theorem vramCopy_cycle (K : KeepsVram) {l l' : NetLcdLine} {c c' : CerFull} {x :
 /-- In HBlank's relation, at the M-cycle's E, ceres's VRAM locks are off. -/
 theorem hblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c)
     (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
+    (locksOf c.ppu).vram_read_blocked = false ∧ (locksOf c.ppu).vram_write_blocked = false := by
   obtain ⟨-, ⟨-, -, -, hhi⟩, ⟨-, hat, hclk, -⟩⟩ := hr
   simp only [idleOf] at hhi
   have hf := hblank_facts hat
@@ -201,7 +192,7 @@ theorem hblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c)
 /-- In VBlank's relation, at the M-cycle's E, ceres's VRAM locks are off. -/
 theorem vblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .vblank n c)
     (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
+    (locksOf c.ppu).vram_read_blocked = false ∧ (locksOf c.ppu).vram_write_blocked = false := by
   obtain ⟨-, ⟨-, -, hhi, -⟩, ⟨-, hat, -⟩⟩ := hr
   simp only [idleOf] at hhi
   rcases hat with hat | ⟨-, h899, -⟩
@@ -213,7 +204,7 @@ theorem vblank_vram_open {n : NetLine} {c : CerFull} (hr : RL .vblank n c)
 
 /-- With the LCD off, ceres's VRAM locks are off. -/
 theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
-    p.core.d.cpu.vram_read_blocked = false ∧ p.core.d.cpu.vram_write_blocked = false := by
+    (locksOf p).vram_read_blocked = false ∧ (locksOf p).vram_write_blocked = false := by
   unfold ppu.display.glue.lcd.off_at at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -227,16 +218,19 @@ theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true
   have hb1 : b1 = true := by tauto
   have hb6t : b6 = true := h.2
   subst hb1 hb6t
-  refine (vram_lock hb6).1 ?_
-  cases hs : p.pace.state <;> simp [hs] at hsb
-  subst hsb
-  simp [vramFree]
+  have hst : p.pace.state = .LcdOn ∧ s = .LcdOn := by
+    cases hs : p.pace.state <;> simp [hs] at hsb <;> simp_all
+  obtain ⟨hp, rfl⟩ := hst
+  have hr := (vram_lock hb6).1 (by simp [vramFree])
+  have e : locksOf { pace := { p.pace with state := .LcdOn }, core := p.core } = locksOf p :=
+    locksOf_congr (by simp [hp]) rfl rfl rfl
+  rwa [e] at hr
 
 /-- On line 0 after the LCD is turned on, before its OAM lock, ceres's VRAM
 locks are off. -/
 theorem first_vram_open {n : NetLine} {c : CerFull} (hc : FirstC n c)
     (hs : c.ppu.pace.state = .FirstLine ∨ c.ppu.pace.state = .FirstLineOamLock) :
-    c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false := by
+    (locksOf c.ppu).vram_read_blocked = false ∧ (locksOf c.ppu).vram_write_blocked = false := by
   obtain ⟨-, hat, -⟩ := hc
   refine (vram_lock (frame_locks (first_at_frame hat))).1 ?_
   rcases hs with e | e <;> simp [e, vramFree]
@@ -267,14 +261,14 @@ def netVramRead (l : NetLcdLine) (x : McIn) (a : U16) : Result U8 := do
 
 /-- Ceres's: `read_vram` at the first dot's start. -/
 noncomputable def cerVramRead (c : CerFull) (a : U16) : Result U8 :=
-  ppu.vram.PpuCore.read_vram c.ppu.core a
+  ppu.vram.Ppu.read_vram c.ppu a
 
 /-- Where mode 3 is low as the second dot ends and ceres's read lock is off,
 the two sides read the same byte. -/
 theorem vram_read_through {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0 : Bool}
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))
     (hf : netFrees l1 (l.on, x.dots 1) = ok (true, true))
-    (hm : c.ppu.core.model = .DmgB) (hlock : c.ppu.core.d.cpu.vram_read_blocked = false)
+    (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_read_blocked = false)
     (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   refine ⟨l.blocks.vram (a.val - 32768), ?_, ?_⟩

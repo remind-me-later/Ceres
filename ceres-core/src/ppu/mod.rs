@@ -410,12 +410,14 @@ impl PpuCore {
         self.trace_write(0xFF4B, val);
         self.wx = val;
     }
+}
 
+impl Ppu {
     /// CGB palette RAM is blocked from the CPU while the PPU reads it.
     #[inline]
     #[must_use]
     pub(crate) fn is_cgb_palettes_accessible(&self) -> bool {
-        !self.cgb_c_palettes_blocked(self.d.cpu().cgb_palettes_blocked)
+        !self.cgb_c_palettes_blocked(self.cpu_locks().cgb_palettes_blocked)
     }
 
     /// STOP-mode hooks (the PPU engine does not distinguish STOP yet).
@@ -428,9 +430,7 @@ impl PpuCore {
     pub(crate) const fn leave_stop_mode(&mut self) {
         self.block_ppu_accesses(false);
     }
-}
 
-impl Ppu {
     /// `position_in_line` as a signed value (-16..=160).
     #[must_use]
     pub(crate) const fn fifo_position(&self) -> i16 {

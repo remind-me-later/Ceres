@@ -14,7 +14,7 @@ use {
         memory::{DmaPhase, OAM_START},
         ppu::{
             ATTR_BANK_B, ATTR_Y_FLIP_B, LCDC_OBJ_EN_B, LCDC_OBJ_SIZE_B, LCDC_ON_B, Oam, Ppu,
-            PpuCore, oam_bug::NO_ROW,
+            PpuCore,
         },
     },
 };
@@ -45,8 +45,6 @@ pub(super) struct ObjectSearch {
     /// next one to draw is the last.
     pub entries: [Entry; MAX_OBJECTS_PER_LINE],
     pub index: u8,
-    /// OAM row the PPU is reading (DMG OAM bug); `NO_ROW` when none.
-    pub accessed_oam_row: u8,
     /// A CGB-C `OBJ_SIZE` write during this line's search (see
     /// `cgb_obj_size_write`).
     pub size_change: Option<SizeChange>,
@@ -162,7 +160,6 @@ impl Default for ObjectSearch {
             found: 0,
             entries: [Entry::default(); MAX_OBJECTS_PER_LINE],
             index: 0,
-            accessed_oam_row: NO_ROW,
             size_change: None,
         }
     }

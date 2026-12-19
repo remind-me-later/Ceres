@@ -1349,7 +1349,7 @@ structure ppu.display.background.relation.ghost.Ghost where
   blank : Bool
 
 /-- [ceres_core::ppu::display::state::State]
-    Source: 'ceres-core/src/ppu/display/state.rs', lines 33:0-90:1 -/
+    Source: 'ceres-core/src/ppu/display/state.rs', lines 29:0-86:1 -/
 @[discriminant u8 [0,23,2,34,37,38,35,6,7,201,8,10,32,200,42,27,41,20,39,40,21,22,33,36,11,31,9,43,28,210,26,12,24,13,220,19,14,15,16,29,17]]
 inductive ppu.display.state.State where
 | LcdOn : ppu.display.state.State
@@ -1438,7 +1438,7 @@ structure ppu.display.window.Window where
     ppu.display.fetcher.Fetcher)
 
 /-- [ceres_core::ppu::display::objects::SizeChange]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 87:0-91:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 85:0-89:1 -/
 structure ppu.display.objects.SizeChange where
   line : Std.U8
   lc : Std.I64
@@ -1452,13 +1452,12 @@ structure ppu.display.objects.Entry where
   y : Std.U8
 
 /-- [ceres_core::ppu::display::objects::ObjectSearch]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 39:0-53:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 39:0-51:1 -/
 structure ppu.display.objects.ObjectSearch where
   count : Std.Usize
   found : Std.Usize
   entries : Array ppu.display.objects.Entry 10#usize
   index : Std.U8
-  accessed_oam_row : Std.U8
   size_change : Option ppu.display.objects.SizeChange
 
 /-- [ceres_core::ppu::display::Pace]
@@ -1486,7 +1485,7 @@ structure ppu.display.background.relation.Mode3Loop where
   wy_triggered : Bool
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::display::objects::ObjectSearch}::next::{closure}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 147:38-147:57 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 145:38-145:57 -/
 @[reducible]
 def ppu.display.objects.ObjectSearch.next.closure :=
   ppu.display.objects.ObjectSearch
@@ -1513,7 +1512,7 @@ structure ppu.display.background.relation.latches.Latching where
   named : Bool
 
 /-- [ceres_core::ppu::display::mode3::Mode3Flow]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 23:0-26:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 22:0-25:1 -/
 @[discriminant isize]
 inductive ppu.display.mode3.Mode3Flow where
 | Slept : ppu.display.mode3.Mode3Flow
@@ -1532,7 +1531,7 @@ def ppu.display.window.Pace.mode3_window.closure :=
   ppu.display.fetcher.Fetcher
 
 /-- Trait declaration: [ceres_core::ppu::display::mode3::Mode3Ppu]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-82:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 51:0-81:1 -/
 structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   objects_enabled : Self → Result Bool
   mixer_scx : Self → Result Std.U8
@@ -1552,32 +1551,32 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   signal_mode3_end : Self → Bool → Result Self
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#4}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 278:67-278:79 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 277:67-277:79 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_4 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 184:37-184:71 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 183:37-183:71 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_3 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 180:51-180:68 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 179:51-179:68 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_2 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 165:52-165:64 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 164:52-164:64 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 113:25-115:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 112:25-114:5 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::Step]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 30:0-44:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 29:0-43:1 -/
 @[discriminant isize]
 inductive ppu.display.mode3.Step where
 | WindowCheck : ppu.display.mode3.Step
@@ -1726,7 +1725,7 @@ structure ppu.display.timing.LcdTiming where
   dirty : Bool
 
 /-- [ceres_core::ppu::display::objects::ObjectFetch]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 175:0-184:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 172:0-181:1 -/
 structure ppu.display.objects.ObjectFetch where
   tile : Std.U8
   flags : Std.U8
@@ -1735,7 +1734,7 @@ structure ppu.display.objects.ObjectFetch where
   size_16 : Bool
 
 /-- [ceres_core::ppu::display::objects::OamLatches]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 62:0-65:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 60:0-63:1 -/
 structure ppu.display.objects.OamLatches where
   y : Std.U8
   x : Std.U8
@@ -1764,7 +1763,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 111:0-155:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 111:0-154:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1786,7 +1785,6 @@ structure ppu.display.Display where
   locks_double_speed : Bool
   timing : ppu.display.timing.LcdTiming
   bus : ppu.display.bus.PpuBus
-  cpu : ppu.display.bus.CpuAccess
 
 /-- [ceres_core::ppu::PpuCore]
     Source: 'ceres-core/src/ppu/mod.rs', lines 117:0-151:1 -/
@@ -1878,15 +1876,15 @@ structure ppu.display.objects.relation.Line where
   tall : Bool
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::Ppu}::add_object_from_index::{closure}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 311:58-316:9 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 308:58-313:9 -/
 def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::display::objects::SizeChange}::large::{closure}]
-    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 96:21-96:76 -/
+    Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 94:21-94:76 -/
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 141:0-150:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 142:0-151:1 -/
 structure ppu.display.glue.CpuRegisters where
   lcdc : Std.U8
   scy : Std.U8
@@ -1898,14 +1896,14 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 182:0-186:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 183:0-187:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 445:0-450:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 364:0-369:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

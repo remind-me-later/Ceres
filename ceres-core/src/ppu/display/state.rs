@@ -16,16 +16,12 @@ use {
     },
     crate::{
         interrupts::Interrupts,
-        ppu::{Oam, Ppu, STAT_MODE_B, oam_bug::NO_ROW},
+        ppu::{Oam, Ppu, STAT_MODE_B},
     },
 };
 
 /// Dots from `HBlankStart` to the HBlank HDMA request.
 const HBLANK_HDMA_DELAY: u8 = 1;
-
-/// The OAM scan index at which the CPU's VRAM and palette access changes
-/// (SameBoy's 37).
-const OAM_SCAN_UNLOCK_INDEX: u8 = 37;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
@@ -167,8 +163,6 @@ impl Ppu {
             self.wy_check();
         }
         self.d.locks_double_speed = self.double_speed();
-        self.d.cpu.oam_write_blocked = self.is_cgb_hardware() && !self.double_speed();
-        self.pace.objs.accessed_oam_row = 0;
         self.pace.objs.size_change = None;
         self.sleep(State::LineOamWriteLock, 2);
     }
@@ -191,14 +185,12 @@ impl Ppu {
                 self.pace.bg.restart_line();
                 self.d.ly_for_comparison = 0;
                 self.stat &= !STAT_MODE_B;
-                self.d.cpu.unlock_all();
                 self.pace.cfl = MODE2_LENGTH - 4;
                 self.d.line_clock = 0;
                 self.sleep(State::FirstLineOamLock, MODE2_LENGTH - 4);
                 None
             }
             State::FirstLineOamLock => {
-                self.d.cpu.oam_write_blocked = true;
                 self.pace.cfl += 2;
                 self.sleep(State::FirstLineMode3, 2);
                 None
@@ -209,25 +201,15 @@ impl Ppu {
                 // Mode 0 is shorter on the first line 0.
                 self.pace.cfl += 8;
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
-                self.d.cpu.oam_write_blocked = true;
-                self.d.cpu.oam_read_blocked = true;
                 self.d.locks_double_speed = self.double_speed();
-                // `|`, not `||`: Aeneas's Lean output (lean/) takes a lazy `||` as a
-                // branch, whose arms it types apart.
-                let vram_blocked = self.double_speed() | !self.is_cgb_hardware();
-                self.d.cpu.vram_read_blocked = vram_blocked;
-                self.d.cpu.vram_write_blocked = vram_blocked;
                 self.sleep_in_line(State::FirstLinePalettesLock, 2);
                 None
             }
             State::FirstLinePalettesLock => {
-                self.d.cpu.cgb_palettes_blocked = true;
                 self.sleep_in_line(State::FirstLineVramLock, 3);
                 None
             }
             State::FirstLineVramLock => {
-                self.d.cpu.vram_read_blocked = true;
-                self.d.cpu.vram_write_blocked = true;
                 self.pace.window.wx_triggered = false;
                 self.pace.window.wx_166_carry = false;
                 self.mode3_start();
@@ -241,14 +223,12 @@ impl Ppu {
     fn oam_scan(&mut self, state: State) -> Option<State> {
         match state {
             State::LineOamWriteLock => {
-                self.d.cpu.oam_write_blocked = self.is_cgb_hardware();
                 self.sleep(State::LineLy, 1);
                 None
             }
             State::LineLy => {
                 self.ly = self.d.current_line;
                 self.d.locks_double_speed = self.double_speed();
-                self.d.cpu.oam_read_blocked = !self.double_speed() || model_ge_cgb_d(self.model);
                 self.d.ly_for_comparison = if self.d.current_line != 0 { -1 } else { 0 };
                 // The mode bits clear a dot before mode 2 (the CGB's line 0
                 // keeps them).
@@ -260,8 +240,6 @@ impl Ppu {
             }
             State::OamScanStart => {
                 self.cgb_c_scan_start();
-                self.d.cpu.oam_read_blocked = true;
-                self.d.cpu.oam_write_blocked = true;
                 self.stat = (self.stat & !STAT_MODE_B) | 2;
                 self.d.ly_for_comparison = i32_of(self.d.current_line);
                 if !self.cgb_c_timing() {
@@ -283,32 +261,18 @@ impl Ppu {
             State::OamScanObject => {
                 if !self.is_cgb_hardware() {
                     self.add_object_from_index(self.pace.objs.index);
-                    self.pace.objs.accessed_oam_row = (self.pace.objs.index & !1) * 4 + 8;
-                }
-                if self.pace.objs.index == OAM_SCAN_UNLOCK_INDEX {
-                    self.d.cpu.vram_read_blocked = !self.is_cgb_hardware();
-                    self.d.cpu.vram_write_blocked = false;
-                    self.d.cpu.cgb_palettes_blocked = false;
-                    self.d.cpu.oam_write_blocked = self.is_cgb_hardware();
                 }
                 self.pace.objs.index += 1;
                 if self.pace.objs.index < Oam::OBJECTS {
                     return Some(State::OamScanNext);
                 }
                 self.pace.cfl = MODE2_LENGTH + 4;
-                self.pace.objs.accessed_oam_row = NO_ROW;
                 self.pace.objs.found = self.pace.objs.count;
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
-                self.d.cpu.vram_read_blocked = true;
-                self.d.cpu.vram_write_blocked = true;
-                self.d.cpu.cgb_palettes_blocked = false;
-                self.d.cpu.oam_write_blocked = true;
-                self.d.cpu.oam_read_blocked = true;
                 self.sleep_in_line(State::Mode3PalettesLock, 3);
                 None
             }
             State::Mode3PalettesLock => {
-                self.d.cpu.cgb_palettes_blocked = true;
                 self.sleep_in_line(State::Mode3Start, 2);
                 None
             }
@@ -328,19 +292,16 @@ impl Ppu {
                 self.timing_mode3_end();
                 self.cgb_c_hblank();
                 self.stat &= !STAT_MODE_B;
-                self.d.cpu.unlock_oam_vram();
                 self.d.hblank_hdma_delay = HBLANK_HDMA_DELAY;
                 self.sleep_in_line(State::HBlankHdma, 2);
                 None
             }
             State::HBlankHdma => {
                 self.d.locks_double_speed = self.double_speed();
-                self.d.cpu.cgb_palettes_blocked = !self.double_speed();
                 self.sleep_in_line(State::HBlankPalettesUnlock, 2);
                 None
             }
             State::HBlankPalettesUnlock => {
-                self.d.cpu.cgb_palettes_blocked = false;
                 if self.pace.cfl > LINE_LENGTH - 2 {
                     self.pace.cfl = 0;
                     self.sleep(State::LongLineEnd, LINE_LENGTH);
@@ -360,10 +321,6 @@ impl Ppu {
                 self.pace.cfl = 0;
                 if self.d.current_line != LINES {
                     self.pace.cfl = 2;
-                    // The aborted line's mode 3 locks as any mode 3 does: its
-                    // scan, which would lock, is skipped
-                    // (`aborted_lines_lock_as_mode3`).
-                    self.d.cpu.lock_all();
                     self.sleep(State::AbortedLineStart, 2);
                     return None;
                 }
@@ -401,8 +358,6 @@ impl Ppu {
     fn vblank(&mut self, ints: &mut Interrupts, state: State) -> Option<State> {
         match state {
             State::VBlankLine => {
-                // Unlocked as after any HBlank, also after a line aborted in mode 3.
-                self.d.cpu.unlock_all();
                 self.d.ly_for_comparison = -1;
                 self.sleep(State::VBlankLy, 2);
                 None

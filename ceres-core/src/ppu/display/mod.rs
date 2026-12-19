@@ -41,7 +41,7 @@ use crate::widen::i32_of;
 use {
     crate::{CgbMode, Model, interrupts::Interrupts},
     background::Background,
-    bus::{CpuAccess, PpuBus},
+    bus::PpuBus,
     cgb_c::CgbC,
     core::mem,
     fetcher::Fetcher,
@@ -151,7 +151,6 @@ pub(super) struct Display {
     /// The LCD timing and STAT interrupt (`timing.rs`).
     timing: timing::LcdTiming,
     bus: PpuBus,
-    cpu: CpuAccess,
 }
 
 /// The `position_in_line` of a signed position: like SameBoy's `uint8_t`,
@@ -199,11 +198,6 @@ impl Pace {
 
     pub(super) const fn position_in_line(&self) -> u8 {
         self.bg.position
-    }
-
-    /// The OAM row the PPU is reading (for the OAM bug).
-    pub(super) const fn accessed_oam_row(&self) -> u8 {
-        self.objs.accessed_oam_row
     }
 
     pub(super) const fn fetching_object(&self) -> bool {
@@ -256,11 +250,6 @@ impl Display {
 
     pub(super) const fn current_line(&self) -> u8 {
         self.current_line
-    }
-
-    /// The CPU's access to the memories the PPU uses.
-    pub(super) const fn cpu(&self) -> &CpuAccess {
-        &self.cpu
     }
 
     pub(super) const fn set_tile_sel_glitch(&mut self, active: bool) {
@@ -329,7 +318,6 @@ impl Ppu {
     pub(in crate::ppu) const fn lcd_off(&mut self) {
         let core = &mut self.core;
         core.d.lcd_off_hdma_edge = core.stat & STAT_MODE_B != 0;
-        self.pace.objs.accessed_oam_row = NO_ROW;
         self.pace.fetching_object = false;
         self.pace.cfl = 0;
         self.pace.state = State::LcdOn;
@@ -342,7 +330,6 @@ impl Ppu {
         core.d.wy_match.line0_countdown = 0;
         core.d.line_clock_valid = false;
         core.d.object_mode3_end = false;
-        core.d.cpu.unlock_all();
     }
 
     /// Advance the display by one unit (half a dot, SameBoy's 8 MHz tick).

@@ -6,7 +6,6 @@ use {
         background::Popped,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
-        model_ge_cgb_d,
         state::State,
         window::Window,
     },
@@ -457,10 +456,6 @@ impl Ppu {
         self.d.locks_double_speed = self.double_speed();
         if !self.double_speed() {
             self.stat &= !STAT_MODE_B;
-            self.d.cpu.oam_read_blocked = model_ge_cgb_d(self.model);
-            self.d.cpu.vram_read_blocked = false;
-            self.d.cpu.oam_write_blocked = false;
-            self.d.cpu.vram_write_blocked = false;
         }
 
         self.sleep_in_line(State::HBlankStart, 1);

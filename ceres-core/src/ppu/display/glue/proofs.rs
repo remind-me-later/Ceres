@@ -566,7 +566,7 @@ fn glue_oam_write_keeps_timed() {
     kani::assume(hblank_at(&ppu) | vblank_at(&ppu));
     let addr: u16 = kani::any();
     kani::cover!(
-        hblank_at(&ppu) & !ppu.d.cpu.oam_write_blocked & (addr >= 0xFE00) & (addr < 0xFEA0),
+        hblank_at(&ppu) & !ppu.cpu_locks().oam_write_blocked & (addr >= 0xFE00) & (addr < 0xFEA0),
         "a write in HBlank"
     );
     kani::cover!(vblank_at(&ppu), "a write in VBlank");

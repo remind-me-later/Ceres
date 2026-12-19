@@ -1,6 +1,7 @@
 import Sketch.DmgOam
 import Ceres.Bisim.LineDotDma
 import Ceres.Bisim.LineLatches
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -359,7 +360,7 @@ theorem setOam_dot_done (p : ppu.Ppu) (k : Nat) (v : U8) :
     ppu.display.glue.dot_done (setOam p k v) = ppu.display.glue.dot_done p := by
   simp only [ppu.display.glue.dot_done, ppu.display.glue.in_frame, ppu.display.glue.clock_at,
     ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
-    ppu.display.glue.oam_locks_of, ppu.display.glue.oam_row_of, ppu.display.glue.clock_lead,
+    ppu.display.glue.clock_lead,
     ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_of,
     ppu.display.glue.copy_pace,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
@@ -472,30 +473,12 @@ def noRow : ppu.display.state.State → Bool
 
 /-- There, the row ceres's search accessed is none. -/
 theorem row_none {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
-    (hs : noRow p.pace.state = true) : p.pace.objs.accessed_oam_row = 255#u8 := by
-  unfold ppu.display.glue.oam_locks_at at hl
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨a, ha, hl⟩ := bind_eq_ok hl
-  obtain ⟨row, hrow, hl⟩ := bind_eq_ok hl
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have hr : a = row := hl.2
-  unfold ppu.display.glue.oam_row_of at hrow
-  have hrow' : row = core.convert.num.FromU16U8.from ppu.oam_bug.NO_ROW := by
-    clear hl hr ha
-    revert hrow hs
-    generalize p.pace.state = s
-    intro h1 h2
-    cases s <;> first
-      | exact (Result.ok_injective h2).symm
-      | exact absurd h1 Bool.false_ne_true
-  subst hr
-  have ha' := Result.ok_injective ha
-  rw [← ha'] at hrow'
-  apply UScalar.eq_of_val_eq
-  have := congrArg UScalar.val hrow'
-  simpa [ppu.oam_bug.NO_ROW] using this
+    (hs : noRow p.pace.state = true) : (rowOf p) = 255#u8 := by
+  obtain ⟨hm, -, -⟩ := oam_locks_at_iff.mp hl
+  have h := rowOf_dmg hm
+  have hno : ppu.oam_bug.NO_ROW = 255#u8 := by unfold ppu.oam_bug.NO_ROW; rfl
+  cases hst : p.pace.state <;> rw [hst] at h hs <;> simp only [noRow] at hs <;>
+    simp_all [ppu.display.locks.oam_row, Result.ok.injEq]
 
 /-- With the LCD off, ceres's state machine is at `LcdOn`, OAM's locks as
 the state has them. -/
@@ -532,8 +515,8 @@ theorem dma_write_rel (kW : ceres_core.oam_write.KaniWriteKeeps) {k : Phase} {l 
     (hlo : 65024 ≤ w.1.val) (hhi : w.1.val < 65184) :
     RLcd k (netWrite l w)
       { c with ppu := ceres_core.oam_write.setOam c.ppu (w.1.val - 65024) w.2 } := by
-  have hw : c.ppu.core.model = .DmgB ∧ c.ppu.core.d.cpu.oam_write_blocked = false ∧
-      c.ppu.pace.objs.accessed_oam_row = 255#u8 := by
+  have hw : c.ppu.core.model = .DmgB ∧ (locksOf c.ppu).oam_write_blocked = false ∧
+      (rowOf c.ppu) = 255#u8 := by
     rcases hk with ⟨rfl, hv⟩ | rfl
     · have hf := vblank_at_frame hv
       have hst := (vblank_facts hv).2.2.2.2.1

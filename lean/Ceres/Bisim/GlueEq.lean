@@ -143,7 +143,7 @@ theorem same_search_eq {a b : ppu.display.objects.ObjectSearch}
   obtain ⟨sc, hsc, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨hc, hf⟩, rfl⟩, hi⟩, ho⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨hc, hf⟩, rfl⟩, hi⟩, rfl⟩ := h
   have he := array_eq (fun x y hx => entry_eq
     (ne_default_false (eq := ppu.display.objects.Entry.Insts.CoreCmpPartialEqEntry.eq) hx)) hb1
   have hz : a.size_change = b.size_change := by

@@ -270,9 +270,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   memories at power-on and mode 3's hooks stubbed
   (`glue-memories-through-hooks`, `glue-stubs-cover-hooks`); it is what
   `Sketch/DmgMode3.lean`'s `Mode3InLine` takes of ceres's dot. The
-  glue's frames (`frame_ok`, `in_frame`, `off_at`) also hold ceres's OAM
-  locks and the row its search accessed as its state and the search's index
-  have them (`oam_locks_at`), so every glue claim proves them kept.
+  glue's frames (`frame_ok`, `in_frame`, `off_at`) also hold what ceres's
+  CPU locks and its search's OAM row take, which are functions of the state
+  (`display/locks.rs`): a DMG, the search's index in range and the locks'
+  speed latch single (`oam_locks_at`), so every glue claim proves them kept.
+- `Ceres/Bisim/Locks.lean`: those locks and that row, `locksOf` and
+  `rowOf`, read off ceres's `locks` and `oam_row` at the state.
 - `Ceres/Bisim/GlueEq.lean`: the glue's comparisons (`same`, `same_registers`,
   and the derived `PartialEq`s under them, arrays and enums included) hold
   only of equal values, so what Kani's claims compare is equality.

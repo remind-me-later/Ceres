@@ -131,8 +131,8 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::Ppu::run_display \
 	--start-from crate::ppu::Ppu::cpu_write_oam_area \
 	--start-from crate::ppu::Ppu::cpu_read_oam_area \
-	--start-from crate::ppu::PpuCore::read_vram \
-	--start-from crate::ppu::PpuCore::write_vram \
+	--start-from crate::ppu::Ppu::read_vram \
+	--start-from crate::ppu::Ppu::write_vram \
 	--start-from crate::ppu::PpuCore::write_scy \
 	--start-from crate::ppu::PpuCore::write_bgp \
 	--start-from crate::ppu::PpuCore::write_obp0 \

@@ -110,7 +110,6 @@ fn same_display(a: &Display, b: &Display) -> bool {
         locks_double_speed,
         timing,
         bus,
-        cpu,
     } = a;
     *half_dot == b.half_dot
         && *line_clock == b.line_clock
@@ -132,7 +131,6 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *locks_double_speed == b.locks_double_speed
         && *timing == b.timing
         && *bus == b.bus
-        && *cpu == b.cpu
 }
 
 /// Two cores alike but in their frame buffers: VRAM, OAM and the unusable

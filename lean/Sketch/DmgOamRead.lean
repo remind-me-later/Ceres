@@ -1,5 +1,6 @@
 import Sketch.DmgMixer
 import Ceres.Bisim.OamRead
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -32,36 +33,28 @@ open ceres_core.ppu.display.glue.dma (DmaSeen)
 /-! ### Ceres's read lock -/
 
 /-- The states where both of ceres's OAM locks are off, whatever the
-search's index (`glue::oam_locks_of`). -/
+search's index (`locks.rs`). -/
 def readOpen : ppu.display.state.State → Bool
   | .LcdOn | .FirstLine | .FirstLineOamLock | .LineOamWriteLock | .LineLy
-  | .HBlankStart | .HBlankHdma | .HBlankPalettesUnlock | .LineEnd | .NextLine | .Mode3Abort
-  | .LongLineEnd | .AbortedLineStart | .VBlankLine | .VBlankLy | .VBlankLyCompare
+  | .HBlankStart | .HBlankHdma | .HBlankPalettesUnlock | .LineEnd | .NextLine
+  | .LongLineEnd | .VBlankLine | .VBlankLy | .VBlankLyCompare
   | .VBlankLineRest | .VBlankLineEnd | .Line153 | .Line153Ly | .Line153LyZero | .Line153Compare
   | .Line153CompareZero | .Line153LycGlitch | .FrameEnd => true
   | _ => false
 
-/-- Ceres's OAM locks, where its locks are as its state has them. -/
+/-- Ceres's OAM locks, where its locks are as its state has them (`locks.rs`). -/
 theorem read_lock {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
     (hs : readOpen p.pace.state = true) :
-    p.core.d.cpu.oam_read_blocked = false ∧ p.core.d.cpu.oam_write_blocked = false := by
-  unfold ppu.display.glue.oam_locks_at at hl
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
-  obtain ⟨⟨r, w⟩, hrw, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  rw [hl.1.1.1.1.1, hl.1.1.1.1.2]
-  unfold ppu.display.glue.oam_locks_of at hrw
-  clear hl
+    (locksOf p).oam_read_blocked = false ∧ (locksOf p).oam_write_blocked = false := by
+  have h := locksOf_frame hl
   revert hs
-  cases hst : p.pace.state <;> rw [hst] at hrw <;> simp only [Result.ok.injEq, Prod.mk.injEq] at hrw <;>
-    simp [readOpen, ← hrw.1, ← hrw.2]
+  cases hst : p.pace.state <;> rw [hst] at h <;>
+    simp only [ppu.display.locks.locks, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at h <;>
+    simp [readOpen, ← h]
 
 /-- In HBlank's relation, at the M-cycle's E, ceres's OAM locks are off. -/
 theorem hblank_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c) (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.oam_read_blocked = false ∧ c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (locksOf c.ppu).oam_read_blocked = false ∧ (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨-, ⟨-, -, -, hhi⟩, ⟨-, hat, hclk, -⟩⟩ := hr
   simp only [idleOf] at hhi
   have hf := hblank_facts hat
@@ -74,7 +67,7 @@ theorem hblank_open {n : NetLine} {c : CerFull} (hr : RL .hblank n c) (hE : n.h.
 
 /-- In VBlank's relation, at the M-cycle's E, ceres's OAM locks are off. -/
 theorem vblank_open {n : NetLine} {c : CerFull} (hr : RL .vblank n c) (hE : n.h.val % 8 = 1) :
-    c.ppu.core.d.cpu.oam_read_blocked = false ∧ c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (locksOf c.ppu).oam_read_blocked = false ∧ (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨-, ⟨-, -, hhi, -⟩, ⟨-, hat, -⟩⟩ := hr
   simp only [idleOf] at hhi
   rcases hat with hat | ⟨-, h899, -⟩
@@ -86,7 +79,7 @@ theorem vblank_open {n : NetLine} {c : CerFull} (hr : RL .vblank n c) (hE : n.h.
 
 /-- With the LCD off, ceres's OAM locks are off. -/
 theorem off_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
-    p.core.d.cpu.oam_read_blocked = false ∧ p.core.d.cpu.oam_write_blocked = false := by
+    (locksOf p).oam_read_blocked = false ∧ (locksOf p).oam_write_blocked = false := by
   unfold ppu.display.glue.lcd.off_at at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -100,16 +93,19 @@ theorem off_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
   have hb1 : b1 = true := by tauto
   have hb6t : b6 = true := h.2
   subst hb1 hb6t
-  apply read_lock hb6
-  cases hs : p.pace.state <;> simp [hs] at hsb
-  subst hsb
-  simp [readOpen]
+  have hst : p.pace.state = .LcdOn ∧ s = .LcdOn := by
+    cases hs : p.pace.state <;> simp [hs] at hsb <;> simp_all
+  obtain ⟨hp, rfl⟩ := hst
+  have hr := read_lock hb6 (by simp [readOpen])
+  have e : locksOf { pace := { p.pace with state := .LcdOn }, core := p.core } = locksOf p :=
+    locksOf_congr (by simp [hp]) rfl rfl rfl
+  rwa [e] at hr
 
 /-- On line 0 after the LCD is turned on, before its OAM lock, ceres's OAM
 locks are off. -/
 theorem first_open {n : NetLine} {c : CerFull} (hc : FirstC n c)
     (hs : c.ppu.pace.state = .FirstLine ∨ c.ppu.pace.state = .FirstLineOamLock) :
-    c.ppu.core.d.cpu.oam_read_blocked = false ∧ c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (locksOf c.ppu).oam_read_blocked = false ∧ (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨-, hat, -⟩ := hc
   apply read_lock (frame_locks (first_at_frame hat))
   rcases hs with e | e <;> simp [e, readOpen]
@@ -387,8 +383,8 @@ on: ceres's DMG reads 00 there, the netlist FF (`unusable-area-reads`). -/
 -- @difference-unshown
 def ReadK (c : CerFull) (x : McIn) (a : U16) : Prop :=
   WriteM c ∨ (x.dma 0).isSome ≠ (x.dma 1).isSome ∨
-    (65184 ≤ a.val ∧ c.ppu.core.d.cpu.oam_read_blocked = false ∧
-      c.ppu.core.d.cpu.oam_write_blocked = false ∧ x.dma 0 = none)
+    (65184 ≤ a.val ∧ (locksOf c.ppu).oam_read_blocked = false ∧
+      (locksOf c.ppu).oam_write_blocked = false ∧ x.dma 0 = none)
 
 theorem iterate_two {S I O : Type} {f : S → I → Result (O × S)} {s : S} {i0 i1 : I}
     {is : List I} {r} (h : iterate f s (i0 :: i1 :: is) = ok r) :
@@ -477,18 +473,18 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
     case start => exact in_frame_model (m3_in_frame hrk.2.2.2)
     case mode3 => exact in_frame_model (m3_in_frame hrk.2.2.2)
     all_goals exact frame_model (rl_frame hrk.2 (by simp))
-  have hff : c.ppu.core.d.cpu.oam_write_blocked = true ∨ (y.dma 0).isSome = true →
+  have hff : (locksOf c.ppu).oam_write_blocked = true ∨ (y.dma 0).isSome = true →
       cerRead c y a = ok (255#u8, c) := by
     intro h
     unfold cerRead
-    cases hwb : c.ppu.core.d.cpu.oam_write_blocked
+    cases hwb : (locksOf c.ppu).oam_write_blocked
     · have hds : (y.dma 0).isSome = true := by simpa [hwb] using h
       rw [hds, ceres_core.oam_read.read_dma hwb]
       simp only [bind_ok]
       rfl
-    · have hrow : c.ppu.pace.objs.accessed_oam_row = 255#u8 ∨
-          c.ppu.pace.objs.accessed_oam_row.val < 8 := by
-        by_cases e : c.ppu.pace.objs.accessed_oam_row = 255#u8
+    · have hrow : (rowOf c.ppu) = 255#u8 ∨
+          (rowOf c.ppu).val < 8 := by
+        by_cases e : (rowOf c.ppu) = 255#u8
         · exact Or.inl e
         · right
           by_contra hc8
@@ -504,8 +500,8 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
     rw [hy0] at h
     simpa using h
   -- Where ceres's locks are off: the word latched.
-  have hopen : c.ppu.core.d.cpu.oam_read_blocked = false →
-      c.ppu.core.d.cpu.oam_write_blocked = false →
+  have hopen : (locksOf c.ppu).oam_read_blocked = false →
+      (locksOf c.ppu).oam_write_blocked = false →
       (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
       ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 := by
     intro hrb hwb hk
@@ -594,18 +590,18 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     case start => exact in_frame_model (m3_in_frame hrk.2.2.2)
     case mode3 => exact in_frame_model (m3_in_frame hrk.2.2.2)
     all_goals exact frame_model (rl_frame hrk.2 (by simp))
-  have hff : c.ppu.core.d.cpu.oam_write_blocked = true ∨ (y.dma 0).isSome = true →
+  have hff : (locksOf c.ppu).oam_write_blocked = true ∨ (y.dma 0).isSome = true →
       cerRead c y a = ok (255#u8, c) := by
     intro h
     unfold cerRead
-    cases hwb : c.ppu.core.d.cpu.oam_write_blocked
+    cases hwb : (locksOf c.ppu).oam_write_blocked
     · have hds : (y.dma 0).isSome = true := by simpa [hwb] using h
       rw [hds, ceres_core.oam_read.read_dma hwb]
       simp only [bind_ok]
       rfl
-    · have hrow : c.ppu.pace.objs.accessed_oam_row = 255#u8 ∨
-          c.ppu.pace.objs.accessed_oam_row.val < 8 := by
-        by_cases e : c.ppu.pace.objs.accessed_oam_row = 255#u8
+    · have hrow : (rowOf c.ppu) = 255#u8 ∨
+          (rowOf c.ppu).val < 8 := by
+        by_cases e : (rowOf c.ppu) = 255#u8
         · exact Or.inl e
         · right
           by_contra hc8
@@ -627,14 +623,14 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     exact Option.map_eq_none_iff.1 h.symm
   -- With ceres's locks off, a read below FEA0 (the unusable area's is a
   -- known difference there).
-  have hun : c.ppu.core.d.cpu.oam_read_blocked = false →
-      c.ppu.core.d.cpu.oam_write_blocked = false → a.val < 65184 := fun hrb hwb => by
+  have hun : (locksOf c.ppu).oam_read_blocked = false →
+      (locksOf c.ppu).oam_write_blocked = false → a.val < 65184 := fun hrb hwb => by
     by_contra h
     exact hR (Or.inr (Or.inr ⟨by omega, hrb, hwb, hd0'⟩))
   -- Ceres's read where its locks are off: OAM's byte, the netlist's, the
   -- word latched.
-  have hopen : c.ppu.core.d.cpu.oam_read_blocked = false →
-      c.ppu.core.d.cpu.oam_write_blocked = false →
+  have hopen : (locksOf c.ppu).oam_read_blocked = false →
+      (locksOf c.ppu).oam_write_blocked = false →
       (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
       ∃ c0, cerRead c y a = ok (netOamByte l.blocks (a.val - 65024), c0) ∧ RMk l c0 := by
     intro hrb hwb hk

@@ -245,25 +245,24 @@ impl PpuCore {
             self.oam.extra_mut()[i] = val;
         }
     }
-
-    /// Side-effect free view of the unusable area (for non-CPU readers).
-    #[must_use]
-    pub(crate) const fn peek_unusable(&self, addr: u16) -> u8 {
-        if self.d.cpu().oam_read_blocked
-            || self.d.cpu().oam_write_blocked && !self.is_cgb_hardware()
-        {
-            0xFF
-        } else {
-            self.read_unusable(addr)
-        }
-    }
 }
 
 impl Ppu {
+    /// Side-effect free view of the unusable area (for non-CPU readers).
+    #[must_use]
+    pub(crate) const fn peek_unusable(&self, addr: u16) -> u8 {
+        let locks = self.cpu_locks();
+        if locks.oam_read_blocked || locks.oam_write_blocked && !self.core.is_cgb_hardware() {
+            0xFF
+        } else {
+            self.core.read_unusable(addr)
+        }
+    }
+
     /// The row the PPU is accessing, if the bug applies to it.
     #[expect(clippy::if_then_some_else_none, reason = "Aeneas takes no closures")]
     fn bug_row(&self) -> Option<usize> {
-        let row = self.pace.accessed_oam_row();
+        let row = self.accessed_oam_row();
         if row != NO_ROW && row >= 8 {
             Some(usize::from(row))
         } else {
@@ -346,7 +345,7 @@ impl Ppu {
             return;
         }
         let low = usize::from(addr & 0xFF);
-        match self.pace.accessed_oam_row() {
+        match self.accessed_oam_row() {
             0 => {
                 let value = glitch_read(
                     self.oam_word(0),
@@ -388,14 +387,15 @@ impl Ppu {
 
     /// CPU read of `0xFE00..=0xFEFF`. `dma_blocked`: an OAM DMA owns the bus.
     pub(crate) fn cpu_read_oam_area(&mut self, addr: u16, dma_blocked: bool) -> u8 {
-        if self.d.cpu().oam_write_blocked && !self.is_cgb_hardware() {
+        let locks = self.cpu_locks();
+        if locks.oam_write_blocked && !self.is_cgb_hardware() {
             self.trigger_oam_bug_read(addr);
             return 0xFF;
         }
         if dma_blocked {
             return 0xFF;
         }
-        if self.d.cpu().oam_read_blocked {
+        if locks.oam_read_blocked {
             if !self.is_cgb_hardware() {
                 self.oam_read_row_corruption(addr);
             }
@@ -416,7 +416,7 @@ impl Ppu {
 
     /// CPU write to `0xFE00..=0xFEFF`.
     pub(crate) fn cpu_write_oam_area(&mut self, addr: u16, val: u8, dma_blocked: bool) {
-        if self.cgb_c_oam_write_blocked(self.d.cpu().oam_write_blocked) {
+        if self.cgb_c_oam_write_blocked(self.cpu_locks().oam_write_blocked) {
             self.trigger_oam_bug(addr);
             return;
         }
@@ -434,7 +434,7 @@ impl Ppu {
 
         let low = usize::from(addr & 0xFF);
         if addr < UNUSABLE_START {
-            if self.pace.accessed_oam_row() == 0xA0 {
+            if self.accessed_oam_row() == 0xA0 {
                 for i in 0..8 {
                     let dst = (low & 0xF8) + i;
                     let value = if (i & 6) == (low & 6) {
@@ -451,7 +451,7 @@ impl Ppu {
 
             self.oam.bytes_mut()[low] = val;
 
-            if self.pace.accessed_oam_row() == 0 {
+            if self.accessed_oam_row() == 0 {
                 for i in 0..2 {
                     let a = u16::from(self.oam.bytes()[i]);
                     let b = u16::from(self.oam.bytes()[(low & 0xF8) + i]);
@@ -461,7 +461,7 @@ impl Ppu {
                 let base = low & 0xF8;
                 self.copy_oam_bytes(2, base + 2, 6);
             }
-        } else if self.pace.accessed_oam_row() == 0 {
+        } else if self.accessed_oam_row() == 0 {
             self.oam.bytes_mut()[low & 7] = val; // @fact unusable-area-writes
         } else {
             // The unusable area: the write is dropped.

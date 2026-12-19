@@ -1,4 +1,5 @@
 import Sketch.DmgVramWrite
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -213,26 +214,19 @@ theorem scan_first_mode3 (kF : ceres_core.rest.KaniScanFlags) (kR : ceres_core.r
 38 and its write lock off. -/
 theorem vram_lock_scan {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
     (hs : p.pace.state = .OamScanObject) :
-    p.core.d.cpu.vram_read_blocked = decide (38 ≤ p.pace.objs.index.val) ∧
-      p.core.d.cpu.vram_write_blocked = false := by
-  unfold ppu.display.glue.oam_locks_at at hl
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
-  obtain ⟨⟨r, w⟩, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨⟨vr, vw⟩, hv, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have hr : p.core.d.cpu.vram_read_blocked = vr := hl.1.1.1.2
-  have hw : p.core.d.cpu.vram_write_blocked = vw := hl.1.1.2
-  unfold ppu.display.glue.vram_locks_of at hv
-  rw [hr, hw]
-  clear hl hr hw
-  rw [hs] at hv
-  simp only [Result.ok.injEq, Prod.mk.injEq] at hv
-  obtain ⟨rfl, rfl⟩ := hv
-  refine ⟨?_, rfl⟩
-  simp only [decide_eq_decide]
-  constructor <;> intro h <;> scalar_tac
+    (locksOf p).vram_read_blocked = decide (38 ≤ p.pace.objs.index.val) ∧
+      (locksOf p).vram_write_blocked = false := by
+  have h := locksOf_frame hl
+  rw [hs] at h
+  by_cases hi : p.pace.objs.index ≤ 37#u8
+  · have hn : ¬ 38 ≤ p.pace.objs.index.val := by scalar_tac
+    simp only [ppu.display.locks.locks, ppu.display.locks.OAM_SCAN_UNLOCK_INDEX, hi, ↓reduceIte,
+      Result.ok.injEq] at h
+    simp [← h, hn]
+  · have hy : 38 ≤ p.pace.objs.index.val := by scalar_tac
+    simp only [ppu.display.locks.locks, ppu.display.locks.OAM_SCAN_UNLOCK_INDEX, hi, ↓reduceIte,
+      Result.ok.injEq] at h
+    simp [← h, hy]
 
 /-- At a dot of the scan from `h` (odd) the search's index is the sprite
 `(h + 3) / 4` or `(h + 5) / 4`, as the dot reads or waits. -/
@@ -302,11 +296,11 @@ are off; at `153` (sprite 39's step) its read lock is on and its write lock
 off; at `161` (mode 3's start) both are on. -/
 theorem scan_vram_locks {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hE : n.h.val % 8 = 1) :
     (n.h.val ≤ 145 →
-      c.ppu.core.d.cpu.vram_read_blocked = false ∧ c.ppu.core.d.cpu.vram_write_blocked = false) ∧
+      (locksOf c.ppu).vram_read_blocked = false ∧ (locksOf c.ppu).vram_write_blocked = false) ∧
     (n.h.val = 153 →
-      c.ppu.core.d.cpu.vram_read_blocked = true ∧ c.ppu.core.d.cpu.vram_write_blocked = false) ∧
+      (locksOf c.ppu).vram_read_blocked = true ∧ (locksOf c.ppu).vram_write_blocked = false) ∧
     (n.h.val = 161 →
-      c.ppu.core.d.cpu.vram_read_blocked = true ∧ c.ppu.core.d.cpu.vram_write_blocked = true) := by
+      (locksOf c.ppu).vram_read_blocked = true ∧ (locksOf c.ppu).vram_write_blocked = true) := by
   obtain ⟨hs, -, -, -, -, -, ⟨hp, -⟩, -⟩ := hr
   have hmh : n.h = c.mh := hs.1
   rw [hmh] at hE ⊢
@@ -380,7 +374,7 @@ off, the two sides read the same byte. -/
 theorem vram_read_low {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0 m1 : Bool}
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))
     (hf : netMode3 l1 (l.on, x.dots 1) = ok (m1, false))
-    (hm : c.ppu.core.model = .DmgB) (hlock : c.ppu.core.d.cpu.vram_read_blocked = false)
+    (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_read_blocked = false)
     (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   refine ⟨l.blocks.vram (a.val - 32768), ?_, ?_⟩
@@ -399,7 +393,7 @@ theorem vram_read_low {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0
 theorem vram_read_high {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0 m1 : Bool}
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))
     (hf : netMode3 l1 (l.on, x.dots 1) = ok (m1, true))
-    (hm : c.ppu.core.model = .DmgB) (hlock : c.ppu.core.d.cpu.vram_read_blocked = true) :
+    (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_read_blocked = true) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   refine ⟨255#u8, ?_, read_vram_locked hm hlock⟩
   unfold netVramRead
@@ -605,7 +599,7 @@ theorem vram_write_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : Mc
     obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
     have h153 := scan_E_le hrl hE fun e => hR (Or.inr (Or.inr (Or.inr (Or.inr ⟨⟨hon', hrl⟩, e⟩))))
     have hlk := scan_vram_locks hrl hE
-    have hwb : c.ppu.core.d.cpu.vram_write_blocked = false := by
+    have hwb : (locksOf c.ppu).vram_write_blocked = false := by
       by_cases h145 : l.blocks.h.val ≤ 145
       · exact (hlk.1 h145).2
       · exact (hlk.2.1 (by omega)).2

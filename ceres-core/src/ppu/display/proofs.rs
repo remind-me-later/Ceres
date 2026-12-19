@@ -1,4 +1,4 @@
-//! Where ceres's DMG sets the CPU's VRAM and OAM locks on the visible lines,
+//! Where ceres's DMG has the CPU's VRAM and OAM locks on the visible lines,
 //! proved from its own code (`cargo kani -p ceres-core --harness
 //! cpu_locks`).
 //!
@@ -85,7 +85,7 @@ struct Locks {
 
 impl Locks {
     const fn of(ppu: &Ppu) -> Self {
-        let cpu = &ppu.core.d.cpu;
+        let cpu = ppu.cpu_locks();
         Self {
             vram_read: cpu.vram_read_blocked,
             vram_write: cpu.vram_write_blocked,
@@ -153,15 +153,6 @@ fn dmg_on_line(line: u8, lcdc: u8) -> Ppu {
     ppu
 }
 
-#[cfg(kani)]
-const fn set(ppu: &mut Ppu, locks: Locks) {
-    let cpu = &mut ppu.core.d.cpu;
-    cpu.vram_read_blocked = locks.vram_read;
-    cpu.vram_write_blocked = locks.vram_write;
-    cpu.oam_read_blocked = locks.oam_read;
-    cpu.oam_write_blocked = locks.oam_write;
-}
-
 /// Mode 3's loop runs its first dot in the coming unit.
 const fn loop_starts(ppu: &Ppu) -> bool {
     matches!(ppu.pace.state(), State::Mode3Start) & (ppu.pace.wait == 1) & !ppu.core.d.half_dot
@@ -186,7 +177,6 @@ fn cpu_locks_at_scan_end() {
     let found: usize = kani::any();
     kani::assume(found <= 10);
     ppu.pace.objs.count = found;
-    set(&mut ppu, SCANNING);
     // Sprite 36's step ran in the unit before, the first of its dot, and
     // went on to sprite 37's: OamScanNext sleeps two dots.
     ppu.pace.objs.index = 37;
@@ -282,7 +272,6 @@ fn cpu_locks_at_mode3_end() {
     // Line 0 after the LCD is turned on does not count its clock from the
     // line's start.
     ppu.d.line_clock_valid = kani::any();
-    set(&mut ppu, ALL);
     // The loop drew the line. The line's length so far (`cycles_for_line`)
     // is read in these units only by the abort's comparison: here the
     // longest a DMG line gets (dmg-lines-not-cut), which a shorter one
@@ -574,7 +563,7 @@ mod tests {
                     "LCDC {lcdc:02X}, unit {unit}: {:?} index {} row {}, {:?}",
                     ppu.pace.state(),
                     ppu.pace.objs.index,
-                    ppu.pace.objs.accessed_oam_row,
+                    ppu.accessed_oam_row(),
                     Locks::of(&ppu),
                 );
                 ppu.run_display(&mut ints);

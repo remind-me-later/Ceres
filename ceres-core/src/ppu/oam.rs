@@ -1,4 +1,4 @@
-use crate::ppu::{LCDC_ON_B, PpuCore};
+use crate::ppu::{LCDC_ON_B, Ppu, PpuCore};
 
 #[cfg_attr(kani, derive(Clone))]
 pub(crate) struct Oam {
@@ -77,19 +77,21 @@ impl PpuCore {
         &mut self.oam
     }
 
+    pub(crate) const fn write_oam_by_dma(&mut self, addr: u16, val: u8) {
+        self.oam.write(addr, val);
+        self.set_dma_byte(val);
+    }
+}
+
+impl Ppu {
     /// CPU read of OAM; blocked while the PPU owns it (see the flags set by
     /// the display engine).
     #[must_use]
     pub(crate) const fn read_oam(&self, addr: u16) -> u8 {
-        if self.lcdc & LCDC_ON_B != 0 && self.oam_read_blocked() {
+        if self.core.lcdc & LCDC_ON_B != 0 && self.oam_read_blocked() {
             0xFF
         } else {
-            self.oam.read(addr)
+            self.core.oam.read(addr)
         }
-    }
-
-    pub(crate) const fn write_oam_by_dma(&mut self, addr: u16, val: u8) {
-        self.oam.write(addr, val);
-        self.set_dma_byte(val);
     }
 }

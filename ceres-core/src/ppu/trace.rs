@@ -136,34 +136,6 @@ impl PpuCore {
         });
     }
 
-    /// A display unit ran.
-    pub(super) fn trace_unit(&mut self, ints: &Interrupts) {
-        self.trace.unit += 1;
-        self.trace_requests(ints);
-        if self.timing_mode3_ending() {
-            self.record(PpuEventKind::Mode3End);
-        }
-        let vram = (self.vram_read_blocked(), self.vram_write_blocked());
-        if vram != self.trace.vram_locks {
-            self.trace.vram_locks = vram;
-            self.record(PpuEventKind::VramLocks {
-                read: vram.0,
-                write: vram.1,
-            });
-        }
-        let oam = (
-            self.d.cpu().oam_read_blocked,
-            self.d.cpu().oam_write_blocked,
-        );
-        if oam != self.trace.oam_locks {
-            self.trace.oam_locks = oam;
-            self.record(PpuEventKind::OamLocks {
-                read: oam.0,
-                write: oam.1,
-            });
-        }
-    }
-
     /// Records the LCD interrupt requests made since the last look.
     pub(super) fn trace_requests(&mut self, ints: &Interrupts) {
         let requests = ints.lcd_requests();
@@ -187,15 +159,46 @@ impl PpuCore {
     pub(super) fn trace_write(&mut self, addr: u16, value: u8) {
         self.record(PpuEventKind::Write { addr, value });
     }
+}
+
+impl Ppu {
+    /// A display unit ran.
+    pub(super) fn trace_unit(&mut self, ints: &Interrupts) {
+        self.trace.unit += 1;
+        self.trace_requests(ints);
+        if self.timing_mode3_ending() {
+            self.record(PpuEventKind::Mode3End);
+        }
+        let vram = (self.vram_read_blocked(), self.vram_write_blocked());
+        if vram != self.trace.vram_locks {
+            self.trace.vram_locks = vram;
+            self.record(PpuEventKind::VramLocks {
+                read: vram.0,
+                write: vram.1,
+            });
+        }
+        let locks = self.cpu_locks();
+        let oam = (locks.oam_read_blocked, locks.oam_write_blocked);
+        if oam != self.trace.oam_locks {
+            self.trace.oam_locks = oam;
+            self.record(PpuEventKind::OamLocks {
+                read: oam.0,
+                write: oam.1,
+            });
+        }
+    }
 
     /// The CPU read `value` from STAT, LY or VRAM.
     pub(crate) fn trace_read(&mut self, addr: u16, value: u8) {
         match addr {
-            0x8000..=0x9FFF => self.record(PpuEventKind::VramRead {
-                addr,
-                value,
-                locked: self.vram_read_blocked(),
-            }),
+            0x8000..=0x9FFF => {
+                let locked = self.vram_read_blocked();
+                self.record(PpuEventKind::VramRead {
+                    addr,
+                    value,
+                    locked,
+                });
+            }
             0xFF41 => self.record(PpuEventKind::StatRead(value)),
             0xFF44 => self.record(PpuEventKind::LyRead(value)),
             _ => {}
@@ -204,20 +207,19 @@ impl PpuCore {
 
     /// The CPU is writing `value` to VRAM at `addr`.
     pub(crate) fn trace_vram_write(&mut self, addr: u16, value: u8) {
+        let locked = self.vram_write_blocked();
         self.record(PpuEventKind::VramWrite {
             addr,
             value,
-            locked: self.vram_write_blocked(),
+            locked,
         });
     }
-}
 
-impl Ppu {
     /// The CPU read `value` from OAM at `addr`, below FEA0; an OAM DMA held
     /// OAM (`dma`). Ceres's locks did as `cpu_read_oam_area` has them.
     pub(crate) fn trace_oam_read(&mut self, addr: u16, value: u8, dma: bool) {
-        let cpu = self.d.cpu();
-        let locked = cpu.oam_read_blocked || cpu.oam_write_blocked && !self.is_cgb_hardware();
+        let locks = self.cpu_locks();
+        let locked = locks.oam_read_blocked || locks.oam_write_blocked && !self.is_cgb_hardware();
         self.record(PpuEventKind::OamRead {
             addr,
             value,
@@ -229,7 +231,7 @@ impl Ppu {
     /// The CPU is writing `value` to OAM at `addr`, below FEA0; an OAM DMA
     /// holds OAM (`dma`). Ceres's lock is as `cpu_write_oam_area` has it.
     pub(crate) fn trace_oam_write(&mut self, addr: u16, value: u8, dma: bool) {
-        let locked = self.cgb_c_oam_write_blocked(self.d.cpu().oam_write_blocked);
+        let locked = self.cgb_c_oam_write_blocked(self.cpu_locks().oam_write_blocked);
         self.record(PpuEventKind::OamWrite {
             addr,
             value,

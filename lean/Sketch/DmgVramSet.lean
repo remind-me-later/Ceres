@@ -54,7 +54,7 @@ theorem sv_dot_done (p : ppu.Ppu) (v) :
     ppu.display.glue.dot_done (sv p v) = ppu.display.glue.dot_done p := by
   simp only [ppu.display.glue.dot_done, ppu.display.glue.in_frame, ppu.display.glue.clock_at,
     ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
-    ppu.display.glue.oam_locks_of, ppu.display.glue.oam_row_of, ppu.display.glue.clock_lead,
+    ppu.display.glue.clock_lead,
     ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_of,
     ppu.display.glue.copy_pace,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,

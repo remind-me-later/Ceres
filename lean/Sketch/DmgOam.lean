@@ -1,5 +1,6 @@
 import Sketch.DmgLatched
 import Ceres.Bisim.OamWrite
+import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -125,10 +126,10 @@ search on row 0 (from the line's start to its first read) or 0xA0 (the
 scan's last pair), whose glitches copy rows; its lock on, the search on a
 row of 8 or more, the OAM bug. -/
 def CerOdd (p : ppu.Ppu) : Prop :=
-  (p.core.d.cpu.oam_write_blocked = false ∧
-    (p.pace.objs.accessed_oam_row = 0#u8 ∨ p.pace.objs.accessed_oam_row = 160#u8)) ∨
-  (p.core.d.cpu.oam_write_blocked = true ∧ p.pace.objs.accessed_oam_row ≠ 255#u8 ∧
-    8 ≤ p.pace.objs.accessed_oam_row.val)
+  ((locksOf p).oam_write_blocked = false ∧
+    ((rowOf p) = 0#u8 ∨ (rowOf p) = 160#u8)) ∨
+  ((locksOf p).oam_write_blocked = true ∧ (rowOf p) ≠ 255#u8 ∧
+    8 ≤ (rowOf p).val)
 
 /-- Ceres's states of a visible line's scan, its start and its tail. -/
 def scanState : ppu.display.state.State → Bool
@@ -624,40 +625,33 @@ theorem first_first_free (kE : ceres_core.rest.KaniFirstEdge) {n : NetLine} {i :
 
 
 /-- The states where ceres's OAM write lock is off, whatever the search's
-index (`glue::oam_locks_of`). -/
+index (`locks.rs`). -/
 def writeFree : ppu.display.state.State → Bool
   | .LcdOn | .FirstLine | .FirstLineOamLock | .LineOamWriteLock | .LineLy | .OamScanStart
-  | .HBlankStart | .HBlankHdma | .HBlankPalettesUnlock | .LineEnd | .NextLine | .Mode3Abort
-  | .LongLineEnd | .AbortedLineStart | .VBlankLine | .VBlankLy | .VBlankLyCompare
+  | .HBlankStart | .HBlankHdma | .HBlankPalettesUnlock | .LineEnd | .NextLine
+  | .LongLineEnd | .VBlankLine | .VBlankLy | .VBlankLyCompare
   | .VBlankLineRest | .VBlankLineEnd | .Line153 | .Line153Ly | .Line153LyZero | .Line153Compare
   | .Line153CompareZero | .Line153LycGlitch | .FrameEnd => true
   | _ => false
 
-/-- The states where it is on: mode 3's, and line 0's from its OAM lock. -/
+/-- The states where it is on: mode 3's, line 0's from its OAM lock, and an
+aborted line's (`aborted_lines_lock_as_mode3`). -/
 def writeHeld : ppu.display.state.State → Bool
   | .FirstLineMode3 | .FirstLinePalettesLock | .FirstLineVramLock | .Mode3PalettesLock
   | .Mode3Start | .Mode3 | .Mode3WindowDelay | .Mode3ObjectWait | .Mode3ObjectFetch
-  | .Mode3ObjectAttributes | .Mode3ObjectLow | .Mode3ObjectHigh | .Mode3Pixel => true
+  | .Mode3ObjectAttributes | .Mode3ObjectLow | .Mode3ObjectHigh | .Mode3Pixel
+  | .Mode3Abort | .AbortedLineStart => true
   | _ => false
 
-/-- Ceres's OAM write lock, where its locks are as its state has them. -/
+/-- Ceres's OAM write lock, a DMG's in the glue's frames: as its state has it
+(`locks.rs`). -/
 theorem write_lock {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true) :
-    (writeFree p.pace.state = true → p.core.d.cpu.oam_write_blocked = false) ∧
-      (writeHeld p.pace.state = true → p.core.d.cpu.oam_write_blocked = true) := by
-  unfold ppu.display.glue.oam_locks_at at hl
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at hl
-  obtain ⟨⟨r, w⟩, hrw, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  obtain ⟨_, -, hl⟩ := bind_eq_ok hl
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hl
-  have hw : p.core.d.cpu.oam_write_blocked = w := hl.1.1.1.1.2
-  unfold ppu.display.glue.oam_locks_of at hrw
-  rw [hw]
-  clear hl hw
-  cases hs : p.pace.state <;> rw [hs] at hrw <;> simp only [Result.ok.injEq, Prod.mk.injEq] at hrw <;>
-    simp [writeFree, writeHeld, ← hrw.2]
-
+    (writeFree p.pace.state = true → (locksOf p).oam_write_blocked = false) ∧
+      (writeHeld p.pace.state = true → (locksOf p).oam_write_blocked = true) := by
+  have h := locksOf_frame hl
+  cases hs : p.pace.state <;> rw [hs] at h <;>
+    simp only [ppu.display.locks.locks, Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at h <;>
+    simp [writeFree, writeHeld, ← h]
 
 /-- In mode 3's frame, OAM's locks are as the state has them. -/
 theorem in_frame_locks {p : ppu.Ppu} (h : ppu.display.glue.in_frame p = ok true) :
@@ -677,7 +671,7 @@ theorem in_frame_locks {p : ppu.Ppu} (h : ppu.display.glue.in_frame p = ok true)
 
 /-- In HBlank's relation, ceres's OAM write lock is off. -/
 theorem hblank_unlocked {n : NetLine} {c : CerFull} (hr : RL .hblank n c) :
-    c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨-, ⟨-, -, -, hhi⟩, ⟨-, hat, hclk, -⟩⟩ := hr
   simp only [idleOf] at hhi
   have hf := hblank_facts hat
@@ -691,7 +685,7 @@ theorem hblank_unlocked {n : NetLine} {c : CerFull} (hr : RL .hblank n c) :
 /-- In VBlank's relation, at the M-cycle's E, ceres's OAM write lock is
 off. -/
 theorem vblank_unlocked {n : NetLine} {c : CerFull} (hr : RL .vblank n c)
-    (hE : n.h.val % 8 = 1) : c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (hE : n.h.val % 8 = 1) : (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨-, ⟨-, -, hhi, -⟩, ⟨-, hat, -⟩⟩ := hr
   simp only [idleOf] at hhi
   rcases hat with hat | ⟨-, h899, -⟩
@@ -704,7 +698,7 @@ theorem vblank_unlocked {n : NetLine} {c : CerFull} (hr : RL .vblank n c)
 
 /-- With the LCD off, ceres's OAM write lock is off. -/
 theorem off_unlocked {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
-    p.core.d.cpu.oam_write_blocked = false := by
+    (locksOf p).oam_write_blocked = false := by
   unfold ppu.display.glue.lcd.off_at at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -718,10 +712,13 @@ theorem off_unlocked {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
   have hb1 : b1 = true := by tauto
   have hb6t : b6 = true := h.2
   subst hb1 hb6t
-  apply (write_lock hb6).1
-  cases hs : p.pace.state <;> simp [hs] at hsb
-  subst hsb
-  rfl
+  have hst : p.pace.state = .LcdOn ∧ s = .LcdOn := by
+    cases hs : p.pace.state <;> simp [hs] at hsb <;> simp_all
+  obtain ⟨hp, rfl⟩ := hst
+  have hw := (write_lock hb6).1 rfl
+  have e : locksOf { pace := { p.pace with state := .LcdOn }, core := p.core } = locksOf p :=
+    locksOf_congr (by simp [hp]) rfl rfl rfl
+  rwa [e] at hw
 
 
 /-- A dot of line 0 after the LCD is turned on is one of its states'. -/
@@ -750,7 +747,7 @@ theorem first_dot_state {p : ppu.Ppu} {d : I32}
 write lock is off. -/
 theorem first_unlocked {n : NetLine} {c : CerFull} (hn : FirstN n) (hc : FirstC n c)
     (h3 : c.ppu.pace.state ≠ .FirstLineMode3) (h4 : c.ppu.pace.state ≠ .FirstLinePalettesLock)
-    (h5 : c.ppu.pace.state ≠ .FirstLineVramLock) : c.ppu.core.d.cpu.oam_write_blocked = false := by
+    (h5 : c.ppu.pace.state ≠ .FirstLineVramLock) : (locksOf c.ppu).oam_write_blocked = false := by
   obtain ⟨hlo, -, -, -, -⟩ := hn
   obtain ⟨-, hat, ⟨d, hd, hdv, -⟩, -, -⟩ := hc
   apply (write_lock (frame_locks (first_at_frame hat))).1
@@ -760,7 +757,7 @@ theorem first_unlocked {n : NetLine} {c : CerFull} (hn : FirstN n) (hc : FirstC 
 /-- In mode 3's relation, short of mode 3's last dot (`HBlankStart`),
 ceres's OAM write lock is on. -/
 theorem mode3_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
-    (hs : c.ppu.pace.state ≠ .HBlankStart) : c.ppu.core.d.cpu.oam_write_blocked = true := by
+    (hs : c.ppu.pace.state ≠ .HBlankStart) : (locksOf c.ppu).oam_write_blocked = true := by
   obtain ⟨-, hm, -, -, -, hst, hinv, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true := by
     by_cases ha : AtStart c.loop.pace.state
@@ -944,13 +941,13 @@ theorem plain_step (kW : KaniWriteKeeps)
     {k : Phase} {l : NetLcdLine} {c : CerFull} {x : OamWr} {i : LcdIn} {j : CerLcdIn} {o l'}
     (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c)
     (hij : RDILcd i j) (hm : c.ppu.core.model = .DmgB)
-    (hunl : c.ppu.core.d.cpu.oam_write_blocked = false) (hodd : ¬ CerOdd c.ppu)
+    (hunl : (locksOf c.ppu).oam_write_blocked = false) (hodd : ¬ CerOdd c.ppu)
     (hlo : 65024 ≤ x.1.val) (hhi : x.1.val < 65184) (hfree : ∃ f2, netFrees l i = ok (true, f2))
     (hn : netLcdDot l i = ok (o, l'))
     (hK2 : ¬ KLcd (netWrite l x) { c with ppu := setOam c.ppu (x.1.val - 65024) x.2 } i j) :
     ∃ o' n' p' c', netWDot l (some x, i) = ok (o', n') ∧ cerWDot c (some x, j) = ok (p', c') ∧
       o' = p' ∧ ∃ k', RLcd k' n' c' := by
-  have hr0 : c.ppu.pace.objs.accessed_oam_row ≠ 0#u8 ∧ c.ppu.pace.objs.accessed_oam_row ≠ 160#u8 :=
+  have hr0 : (rowOf c.ppu) ≠ 0#u8 ∧ (rowOf c.ppu) ≠ 160#u8 :=
     ⟨fun e => hodd (Or.inl ⟨hunl, Or.inl e⟩), fun e => hodd (Or.inl ⟨hunl, Or.inr e⟩)⟩
   have hwr := write_plain (v := x.2) hlo hhi hm hunl hr0.1 hr0.2
   have hr1 := rlcd_write kW hk hr hlo hhi hwr
@@ -993,9 +990,9 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
   have hb2 : c.loop.pace.state ≠ .HBlankStart := by rw [m3_loop_state hm3]; exact hb1
   have hlock := mode3_locked hm3 hb1
   have hm := in_frame_model (m3_in_frame hm3)
-  have hrow : c.ppu.pace.objs.accessed_oam_row = 255#u8 ∨
-      c.ppu.pace.objs.accessed_oam_row.val < 8 := by
-    by_cases e : c.ppu.pace.objs.accessed_oam_row = 255#u8
+  have hrow : (rowOf c.ppu) = 255#u8 ∨
+      (rowOf c.ppu).val < 8 := by
+    by_cases e : (rowOf c.ppu) = 255#u8
     · exact Or.inl e
     · right
       by_contra hc8
