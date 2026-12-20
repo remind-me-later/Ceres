@@ -106,3 +106,12 @@ into the patch (its two header lines kept), and restoring the code; check
 that its harness still reaches the patched function. The second header
 line, `# harness: NAME`, names the harness by its function's bare name, as
 `cargo kani --harness NAME --exact` takes it, not by its module path.
+
+A fault runs one at a time, and nearly all its time is the solver's:
+Kani checks every property and every cover of the harness, though one
+failed assertion settles the fault. The faults take CaDiCaL, which is
+incremental, where the proofs take Kissat, which solves each call anew:
+on `ff50-reads-ff`, 235 s against 627 s, with 1.4 times the memory. A
+fault whose harness would pass the cap at 1.5 times its estimate keeps
+Kissat, as does every fault under `KANI_SOLVER`. CBMC's `--stop-on-fail`
+would stop at the first failure, but Kani 0.68 cannot read its output.

@@ -21,7 +21,8 @@ use {
 };
 
 /// Runs the harnesses `names` in the worktree, each with what it is likely
-/// to take in MiB (`budget::estimate`), at most `jobs` at a time, logging to
+/// to take in MiB (`budget::estimate`), with `solver` (as Kani's `--solver`
+/// takes it), at most `jobs` at a time, logging to
 /// `run{suffix}.log`; the harnesses that finished, with their verdicts and
 /// what each took (`Measure`). Each harness's results are left in
 /// `result_output_dir/NAME`. One `cargo kani` per harness, all under the
@@ -34,6 +35,7 @@ pub fn run_batch(
     names: &[(String, u64)],
     jobs: usize,
     suffix: &str,
+    solver: &str,
 ) -> Result<Vec<harnesses::Ran>> {
     let log = config.logs.join(format!("run{suffix}.log"));
     let one = config.logs.join(format!("one{suffix}"));
@@ -67,7 +69,13 @@ pub fn run_batch(
     ]);
     // A harness killed for its memory leaves no verdict, which the caller
     // reports.
-    let _ = logged(config.capped(&args).current_dir(&config.wt), &log)?;
+    let _ = logged(
+        config
+            .capped(&args)
+            .current_dir(&config.wt)
+            .env("KANI_SOLVER", solver),
+        &log,
+    )?;
     let mut all = fs::OpenOptions::new().append(true).open(&log)?;
     let mut ran = Vec::new();
     for (name, _) in names {

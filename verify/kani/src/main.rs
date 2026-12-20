@@ -600,12 +600,14 @@ fn run_and_record(
         &estimated(results, longest_first(results, others)),
         config.jobs,
         "",
+        &config.solver,
     )?;
     ran.extend(batch::run_batch(
         config,
         &estimated(results, longest_first(results, solo)),
         config.solo_jobs,
         "-solo",
+        &config.solver,
     )?);
 
     let mut failed = false;
@@ -784,6 +786,23 @@ fn rekey(config: &Config) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// The solver a fault's run takes: CaDiCaL, whose incremental solving
+/// finds the failure and satisfies the covers after it cheaply (one fault,
+/// 627 s with Kissat, 235 s with it), unless `KANI_SOLVER` names one or a
+/// harness would pass the cap at the half again more memory it takes (1.4
+/// times Kissat's on that fault). A fault's verdict does not depend on it.
+fn fault_solver<'a>(config: &'a Config, names: &[(String, u64)]) -> &'a str {
+    let cap = budget::mib_of(&config.memory);
+    let fits = names
+        .iter()
+        .all(|(_, mib)| cap.is_none_or(|cap| mib + mib / 2 <= cap));
+    if std::env::var_os("KANI_SOLVER").is_none() && fits {
+        "cadical"
+    } else {
+        &config.solver
+    }
+}
+
 /// The planted faults whose names contain `wanted`: each names a harness
 /// that must fail with it applied, recorded as caught or missed.
 fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
@@ -833,7 +852,9 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
             .filter(|n| n.rsplit("::").next() == Some(harness.as_str()))
             .cloned()
             .collect();
-        let ran = batch::run_batch(config, &estimated(&results, names), config.jobs, "")?;
+        let names = estimated(&results, names);
+        let solver = fault_solver(config, &names);
+        let ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
         let mut verdicts: Vec<&str> = ran.iter().map(|r| r.verdict.as_str()).collect();
         verdicts.sort_unstable();
         verdicts.dedup();
@@ -850,7 +871,7 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
                 sources: &hash,
                 verdict: outcome,
                 seconds: "0",
-                solver: &config.solver,
+                solver,
                 program: "-",
                 peak: "-",
             },
