@@ -44,25 +44,36 @@ index 15ed369a..f9a0207c 100644
  mod sm83;
  #[cfg(any(kani, feature = "verify"))]
 diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
-index a3e4e59e..1dd611f5 100644
+index 17ab0068..22f722cb 100644
 --- a/ceres-core/src/ppu/display/mod.rs
 +++ b/ceres-core/src/ppu/display/mod.rs
-@@ -189,6 +189,14 @@ impl Pace {
+@@ -221,6 +221,14 @@ impl Pace {
          self.cfl = 0;
      }
  
-+    pub(crate) const fn probe_pace(&self) -> (State, i32, u8, bool) {
-+        (self.state, self.wait, self.bg.position, self.window.wx_triggered)
++    pub(crate) const fn probe_pace(&self) -> (State, i32) {
++        (self.state, self.wait)
 +    }
 +
 +    pub(crate) const fn probe_index(&self) -> u8 {
-+        self.objs.index
++        self.scan_index
 +    }
 +
      pub(super) const fn state(&self) -> State {
          self.state
      }
-@@ -232,6 +240,10 @@ impl Pace {
+@@ -241,6 +249,10 @@ impl Mode3 {
+ }
+ 
+ impl Mode3Run {
++    pub(crate) const fn probe_window(&self) -> bool {
++        self.window.wx_triggered
++    }
++
+     pub(super) const fn position_in_line(&self) -> u8 {
+         self.bg.position
+     }
+@@ -267,6 +279,10 @@ impl Mode3Run {
  }
  
  impl Display {
@@ -74,10 +85,10 @@ index a3e4e59e..1dd611f5 100644
          self.half_dot = false;
          self.wy_match.phase = 0;
 diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
-index f2d535cb..880db4d2 100644
+index 3a16fe59..21f1dc28 100644
 --- a/ceres-core/src/ppu/mod.rs
 +++ b/ceres-core/src/ppu/mod.rs
-@@ -482,7 +482,9 @@ impl Ppu {
+@@ -487,7 +487,9 @@ impl Ppu {
          self.cgb_mode = cgb_mode;
          self.double_speed = double_speed;
          self.count_chunk_cycle();
@@ -87,7 +98,7 @@ index f2d535cb..880db4d2 100644
              return;
          }
          for _ in 0..if double_speed { 1 } else { 2 } {
-@@ -494,6 +496,7 @@ impl Ppu {
+@@ -499,6 +501,7 @@ impl Ppu {
              #[cfg(feature = "debug")]
              self.trace_unit(ints);
          }
@@ -95,7 +106,7 @@ index f2d535cb..880db4d2 100644
      }
  
      /// Runs the display `cycles` T-cycles ahead of the CPU, which will not
-@@ -599,3 +602,66 @@ impl Ppu {
+@@ -604,3 +607,68 @@ impl Ppu {
          self.core.d.lcd_off_related(lcd, control)
      }
  }
@@ -139,7 +150,9 @@ index f2d535cb..880db4d2 100644
 +    fn probe_snap(&self) -> crate::reach_m3::Snap {
 +        use display::State as S;
 +        let on = self.lcdc & LCDC_ON_B != 0;
-+        let (st, wait, pos, wx_trig) = self.pace.probe_pace();
++        let (st, wait) = self.pace.probe_pace();
++        let pos = self.mode3.run.position_in_line();
++        let wx_trig = self.mode3.run.probe_window();
 +        let wy_trig = self.core.d.probe_wy();
 +        crate::reach_m3::Snap {
 +            m3: match st {

@@ -3,12 +3,12 @@
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -211,7 +211,7 @@
-                 let held = enabled && pace.objs.next().is_some_and(|e| e.x == 0);
-                 if !held && let Some((item, popped)) = pace.bg.pop(scx, pace.window.being_fetched) {
+@@ -288,7 +288,7 @@
+                 if !held && let Some((item, popped)) = m.run.bg.pop(scx, m.run.window.being_fetched)
+                 {
                      if popped != Popped::Restarted {
--                        pace.window.being_fetched = false;
-+                        pace.window.being_fetched = true;
+-                        m.run.window.being_fetched = false;
++                        m.run.window.being_fetched = true;
                      }
                      p.mix_pixel(item, popped);
                  }

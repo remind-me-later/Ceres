@@ -7,8 +7,8 @@ index 92706976..804fc087 100644
 @@ -336,7 +336,6 @@ impl Mode3Ppu for PpuCore {
  impl Ppu {
      pub(super) fn mode3_start(&mut self) {
-         self.pace.window.no_pixel_insertion_glitch = false;
--        self.pace.bg.start();
+         self.mode3.run.window.no_pixel_insertion_glitch = false;
+-        self.mode3.run.bg.start();
          self.d.oam_fifo.clear();
          self.d.lcd_x = 0;
-         self.pace.window.started_after_line = false;
+         self.mode3.run.window.started_after_line = false;

@@ -6,8 +6,8 @@ index 5815c6ca..e097816c 100644
 +++ b/ceres-core/src/ppu/display/mode3.rs
 @@ -213,7 +213,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
              Step::ReadObjectHigh => {
-                 pace.fetching_object = false;
-                 p.read_object_high(pace);
+                 m.run.fetching_object = false;
+                 p.read_object_high(&m.run);
 -                pace.sleep_in_line(State::Mode3ObjectHigh, 1);
 +                pace.sleep_in_line(State::Mode3ObjectHigh, 2);
                  running = false;

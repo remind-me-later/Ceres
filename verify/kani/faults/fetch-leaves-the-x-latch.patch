@@ -11,4 +11,4 @@ index 56c425bb..e9db5746 100644
 -        self.d.oam_latches.x = self.d.obj_fetch.flags;
      }
  
-     fn read_object_low(&mut self, pace: &Pace) {
+     fn read_object_low(&mut self, run: &Mode3Run) {

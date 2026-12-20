@@ -4,10 +4,10 @@ diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/
 --- a/ceres-core/src/ppu/display/fetcher.rs
 +++ b/ceres-core/src/ppu/display/fetcher.rs
 @@ -178,6 +178,7 @@
-                 self.trace_tile_fetch(pace.window.wx_triggered);
+                 self.trace_tile_fetch(run.window.wx_triggered);
  
-                 let y = self.fetcher_y_value(pace);
+                 let y = self.fetcher_y_value(run);
 +                self.vram.write(0x9800, y);
                  if model_ge_cgb_d(self.model) {
                      // Cached on CGB-D and newer, so it cannot mix tiles.
-                     self.d.fetcher.y = y;
+                     fetcher.y = y;

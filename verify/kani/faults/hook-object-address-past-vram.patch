@@ -4,7 +4,7 @@ diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mo
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
 @@ -405,7 +405,7 @@
-             pace.objs.fetched().y,
+             run.objs.fetched().y,
              self.d.obj_fetch.tile,
              self.d.obj_fetch.flags,
 -        )
