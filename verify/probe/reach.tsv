@@ -1,6 +1,6 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	d0339db6f784fc8d
+# sources	6fe8eb263faf953f
 # patch	cc324ac963ece6b6
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652

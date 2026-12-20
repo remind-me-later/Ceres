@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19), step 3 under way (2026-12-20) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19), step 3 done (2026-12-20) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -866,7 +866,8 @@ proof the CGB gets: there is no CGB netlist.
    kept out of the tree (a planted wrong value failed it). What stays a
    branch is what the models do differently, not when: `LcdOn`'s extra
    dot, the CGB's line 0 keeping its mode bits, and the scan adding an
-   object before or after its sleep.
+   object before or after its sleep. Kani ran after it: every harness it touched
+   passes, the glue's alone (mode 3's did not change).
 4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and
    `oam_latches` leave `Display`; `Pace` keeps the state machine's `state`,
    `wait` and `cfl`.
