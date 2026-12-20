@@ -153,8 +153,27 @@ pub fn sync(config: &Config) -> Result<()> {
         }
         fs::copy(root.join(rel), &to).with_context(|| format!("copying {}", rel.display()))?;
     }
+    let cargo = wt.join(".cargo");
+    fs::create_dir_all(&cargo)?;
+    fs::write(cargo.join("config.toml"), DEV_PROFILE)
+        .context("writing the worktree's cargo config")?;
     Ok(())
 }
+
+/// The worktree's cargo config: ceres-core and ceres-netlist built as the
+/// dev profile builds the other crates, not as the workspace's overrides
+/// for the tests' speed (`Cargo.toml`), since the optimization level shapes
+/// the MIR Kani reads, and with it every harness's program. A config file's
+/// profile takes precedence over the manifest's.
+const DEV_PROFILE: &str = "\
+[profile.dev.package.ceres-core]
+opt-level = 1
+incremental = true
+
+[profile.dev.package.ceres-netlist]
+opt-level = 1
+incremental = true
+";
 
 /// What `cargo kani --only-codegen` leaves of each harness: its goto
 /// program's file and its attributes (unwinding, solver, stubs) as Kani

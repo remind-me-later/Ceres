@@ -93,6 +93,21 @@ debug-assertions = true
 incremental = true
 rpath = false
 
+# The emulator and the netlist optimized as in a release build and not
+# incremental (incremental splits the code into many codegen units, which
+# costs inlining), with their checks kept: the test ROMs run about a
+# quarter faster, for a second more per rebuild. Kani's worktree undoes
+# this (`kani.sh sync`): its programs depend on it. Setting the codegen
+# units here would change Kani's programs even where the pin sets them
+# back to their default.
+[profile.dev.package.ceres-core]
+opt-level = 3
+incremental = false
+
+[profile.dev.package.ceres-netlist]
+opt-level = 3
+incremental = false
+
 [profile.release]
 opt-level = 3
 debug = "none"

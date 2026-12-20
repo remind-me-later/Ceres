@@ -89,6 +89,17 @@ The worktree takes the tracked files and their changes: stage a new file
 (`git add`) before a run. The workspace's `Cargo.toml` is hashed whole, so
 adding a crate to the workspace makes every verdict stale.
 
+`sync` also writes the worktree's `.cargo/config.toml`, which builds
+ceres-core and ceres-netlist at the dev profile's opt-level, incremental,
+undoing the workspace's overrides for the tests' speed: the opt-level
+shapes the MIR Kani reads, and opt-level 3 changes 276 of the 277
+programs. A config file's profile overrides the manifest's; one the
+overrides do not set, such as the codegen units, the pin cannot set back
+to its default without changing the programs, so it stays out of both.
+`programs` reads the newest metadata Kani wrote: after a change of
+profile back to one already built, touch a ceres-core source in the
+worktree first, or it reads the other profile's.
+
 A fault patch drifts when the code it patches changes: `faults` reports it
 `stale` and goes on. Regenerate it by making the fault by hand, `git diff`
 into the patch (its two header lines kept), and restoring the code; check
