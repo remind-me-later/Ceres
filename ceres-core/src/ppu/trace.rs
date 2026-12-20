@@ -107,13 +107,6 @@ impl PpuCore {
         }
     }
 
-    /// Starts recording events, or stops and forgets them.
-    pub(crate) fn set_trace(&mut self, enabled: bool, ints: &Interrupts) {
-        self.trace.enabled = enabled;
-        self.trace.events.clear();
-        self.trace.lcd_requests = ints.lcd_requests();
-    }
-
     /// The events recorded since the last call.
     pub(crate) fn take_trace(&mut self) -> Vec<PpuEvent> {
         mem::take(&mut self.trace.events)
@@ -162,9 +155,24 @@ impl PpuCore {
 }
 
 impl Ppu {
-    /// A display unit ran.
+    /// Starts recording events, or stops and forgets them. The requests and
+    /// locks seen until now are those an event is a change from.
+    pub(crate) fn set_trace(&mut self, enabled: bool, ints: &Interrupts) {
+        self.trace.enabled = enabled;
+        self.trace.events.clear();
+        self.trace.lcd_requests = ints.lcd_requests();
+        self.trace.vram_locks = (self.vram_read_blocked(), self.vram_write_blocked());
+        let locks = self.cpu_locks();
+        self.trace.oam_locks = (locks.oam_read_blocked, locks.oam_write_blocked);
+    }
+
+    /// A display unit ran. While the trace is off it only counts: what it
+    /// would look at costs a lock lookup a unit (`cpu_locks`).
     pub(super) fn trace_unit(&mut self, ints: &Interrupts) {
         self.trace.unit += 1;
+        if !self.trace.enabled {
+            return;
+        }
         self.trace_requests(ints);
         if self.timing_mode3_ending() {
             self.record(PpuEventKind::Mode3End);
