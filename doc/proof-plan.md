@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 3 done (2026-12-19, 2026-12-20), step 4 planned (10.7) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; 10.7) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -874,7 +874,8 @@ proof the CGB gets: there is no CGB netlist.
    passes, the glue's alone (mode 3's did not change).
 4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and
    `oam_latches` leave `Display`; `Pace` keeps the state machine's `state`,
-   `wait` and `cfl`.
+   `wait` and `cfl`. Done (2026-12-20) in two commits, the fetcher alone
+   leaving `Display`; 10.7 says what was done and why.
 5. **Events for the CPU's writes**: the seven writes of 10.1 become events
    that `dot` takes. A write now lands within a half dot, where the CPU
    makes it, and each event must land exactly as it does. One that cannot
@@ -927,11 +928,14 @@ fixes the model), but Aeneas carries every one into Lean.
   what ceres does on writes in mode 3 ([mode3-writes.md](mode3-writes.md)),
   a decision of its own.
 - **Speed**: the decision takes the proofs' cost over some speed, but not
-  much. Ceres has no benchmark; steps 2, 4, 5 and 7 change the PPU's work
-  in every dot or every CPU access, and are the ones to time. Step 2 went
-  untimed: step 4's timing (10.7) takes it too.
-- **The gain**: not known before step 4 exists and the glue's harnesses
-  run on it.
+  much. Ceres's benchmark is the A/V hash's run time
+  (`ceres-test-runner/bench.sh`, since step 4); steps 2, 4, 5 and 7
+  change the PPU's work in every dot or every CPU access, and are the ones
+  to time. Step 2 went untimed: step 4's timing (10.7) takes it too, and
+  found its cost in the `debug` build alone.
+- **The gain**: none yet (10.7): after step 4 the glue's harnesses take
+  2 % less of Kani's time and mode 3's bisimulation 1 % less. The steps
+  that change the harnesses, from 5 on, are the ones to weigh it by.
 
 ### 10.6 Cheaper runs of the same harnesses
 
@@ -1031,6 +1035,61 @@ since their programs change. The fault patches and the reach probe follow.
 loop state into `Mode3::run` (`Pace` shrinks); then `Display`'s fetcher
 and object pipe into `Mode3`, and Kani.
 
+**As done (2026-12-20).** Done in 91d101d2 and 9369bb92, with four
+choices that differ from the above:
+
+- **The fetcher sits beside the run**, `Mode3 { run, fetcher }`, not in
+  it. The tile's read and the object's push write it, and get it as
+  `&mut Fetcher` beside `&Mode3Run`: the borrow checker then shows the
+  hooks leave the rest of mode 3's state alone, as `mode3-hooks-keep-pace`
+  says, and `Mode3Ppu::fetcher` goes. The relation's hooks write the
+  fetcher they are given and keep no copy.
+- **The object pipe stays in `Display`.** Only the hooks touch
+  `obj_fetch` and `oam_fifo`; in `Mode3` they would be state the relation
+  carries and stubs, for nothing the loop reads. They move when a later
+  step needs them there.
+- **The scan's index and CGB-C's size change are fields of `Pace`**
+  (`scan_index`, `size_change`), and `ObjectSearch` keeps `count`, `found`
+  and `entries`. The functions that read both the pace and the loop's
+  state (`Ghost::after`, `object_ready`, `length::pending`) take
+  `(pace, run)`.
+- **The relation's field is `Mode3Loop::mode3`**, not `run`: Aeneas
+  names a field and a method alike, and `Mode3Loop::run` is the method.
+
+**The speed.** The A/V hash's runs (`avhash`, release, 8 jobs, every
+test ROM) on an idle machine, interleaved, in seconds:
+
+| Commit | What | Runs | Median |
+|---|---|---|---|
+| e3c9a86a | before step 2 | 5 | 153.4 |
+| 0814bc6a, 64e47764 | step 2's first two commits | 3 each | 148.9, 148.5 |
+| 8ca1fa36 | step 2's third: the locks read from the state | 3 | 203.8 |
+| 9a7bb7b2 | after step 3 | 5 | 201.8 |
+| 9369bb92 | after step 4 | 5 | 195.4 |
+| ff1f4442 | `trace_unit` returning while the trace is off | 2 | 139.0 |
+
+Step 4 costs nothing (3 % less), nor does step 3. Step 2's third commit
+cost a third more, all of it in the `debug` feature, which the test
+runner builds with and the frontends take only with `debugger`: there
+`trace_unit` runs every half dot and reads the locks three times, which
+the state now gives through `locks`, where it read three flags, before
+`record` looks whether the trace is on. With that check first, ceres is
+7 % faster than before step 2; the maintainer took it (2026-12-20), and
+`set_trace` takes the locks the trace starts from (ff1f4442).
+
+**Kani.** All 277 harnesses after step 4: 150 ran again and 127 were
+kept, the most memory 7.1 GiB. The glue's harnesses took 22,268 s of
+Kani's time where they took 22,680 (2 % less), mode 3's bisimulation
+22,741 s where it took 22,859 (1 % less): moving the state alone makes
+the proofs barely cheaper. The 74 faults are all
+caught (twelve rebased onto the moved fields), and the reach probe, its
+patch moved likewise, gives every ROM's row as before.
+
+In Lean, `loop_of`'s proofs that peeled its binds one by one go through
+two lemmas instead (`loop_of_parts`, `copy_mode3_parts` in
+`GlueDot.lean`), so the next change to the loop's state changes those
+two.
+
 ## Order
 
 Done: 1, 2.2 to 2.4, 3, 5, and part 6's illegal opcodes and
@@ -1048,7 +1107,7 @@ entry. What is left, in order:
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |
-| 10 | mode 3 owns its state (10); under way: its steps 1 to 3 done, 4 planned | a rerun of the glue | large | the glue's solver time |
+| 10 | mode 3 owns its state (10); under way: its steps 1 to 4 done, 5 next | a rerun of the glue | large | the glue's solver time |
 
 Step 5 depends on none of the others and can come before 3, or beside 4.
 The APU's first step (its edge-by-edge functions) can start any time too.
