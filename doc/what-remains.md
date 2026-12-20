@@ -311,3 +311,10 @@ test ROMs (`proof-plan.md`, 1b, 2026-12-16):
 
 After steps 1 to 4, what is left for the whole DMG is the pixels, the APU,
 the line's known differences and the composition's assumptions.
+
+Beside the order, under way since 2026-12-19: the proofs made cheaper
+(`proof-plan.md`, part 10), mode 3 owning its state so the glue's frame
+claims can go. Its steps 1 to 3 are done (WY's match in one struct, the
+CPU's locks as a function of the state, the timing outside mode 3 as a
+table) and step 4 is planned. It changes what ceres does in one place, an
+aborted line's locks (`aborted_lines_lock_as_mode3`), and no claim.

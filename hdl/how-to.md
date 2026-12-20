@@ -94,6 +94,13 @@ runner (`BUS_TRACE`), `ceres.txt` from ceres's example `bus_trace`
 (`ceres-test-runner/examples/bus_trace.rs`), which runs the same boot ROM
 (`GbBuilder::with_bootrom`).
 
+A ROM that reads or writes OAM in mode 2 parts the two by design: ceres
+applies the OAM corruption bug's row glitches (SameBoy's), which the
+netlist cannot show and the model makes none of (`oam-corruption-bug`),
+and a CPU read of OAM as the scan stops gives the netlist's comparator
+object 39's tile for its Y (`cpu-read-as-scan-stops`). Keep a ROM's OAM
+accesses out of mode 2 to compare anything else.
+
 The lockstep oracle compares the same accesses without the model or the
 files: `ceres-test-runner/examples/lockstep.rs` runs ceres and `NetChip`
 (ceres-netlist's transcription of the model, from its power-on, below) in

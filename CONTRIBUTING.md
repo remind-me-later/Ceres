@@ -223,7 +223,14 @@ about ceres. The lockstep run of both machines (`ceres-core/src/lockstep.rs`)
 has its own check, `verify/lockstep/calibrate.sh`: ROMs on which the two
 are known to agree, or to part in a known way, beside what a comparer can
 trip on (HALT's dropped read, a sprite at X 167, line 0 after the LCD comes
-on), each held to its expected row.
+on), each held to its expected row. Before writing a comparer, read what
+`verify/knowledge` says of the events it pairs (what can come twice, be
+dropped, or pulse within an edge). When one reports a difference, print
+the raw events of both sides with their times before forming a theory,
+one ROM at a time or each to its own file (`LOCKSTEP_TRACE`), never
+interleaved: offsets that are whole lines, every pair apart after one
+point, or two events at one time on one side are the comparer's own
+pairing.
 
 ### CI/CD Pipeline
 

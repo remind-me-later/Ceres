@@ -58,7 +58,11 @@ time and the wall time; and the most harnesses running at once while it
 ran. The worktree's `target/kani-logs/history.tsv` keeps every run's, so
 that a harness's time alone and beside others can be compared: harnesses
 run side by side share the memory's bandwidth, which a SAT solver leans
-on, and each may take longer, its CPU time with its wall time.
+on, and each may take longer, its CPU time with its wall time. A harness's
+time also moves with its formula's layout: a change that leaves its logic
+alone (a struct's fields) can make it much slower or faster
+([proof-plan.md](../../doc/proof-plan.md), 10.6), so compare a change's
+cost over many harnesses, or on one run alone before and after.
 
 Each harness is pinned to a CPU as it starts (`taskset`), the first free
 of the batch's (`KANI_CORES`'s, or all) in this order: each core's first

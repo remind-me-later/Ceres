@@ -456,7 +456,9 @@ As `memory-block.md` steps 3 and 4:
    VRAM's two locks too (`vram_locks_of`, checked at every unit by
    `oam_locks_follow_the_state`, which fails if the table is a unit off), and
    `off_at` says the LCD timing is off and no object fetch runs
-   (`lcd_off` clears it): 2.3's Rust change. `Kept` does **not** gain a VRAM
+   (`lcd_off` clears it): 2.3's Rust change. (The locks are now functions
+   of the state, `locks.rs`, and `oam_locks_at` keeps only what they take:
+   part 10's step 2.) `Kept` does **not** gain a VRAM
    byte: a harness's memories were at power-on then, so a Kani claim of a
    VRAM byte would have said nothing (they are any since 2026-12-14,
    `glue-memories-through-hooks`); "a dot writes no VRAM"
@@ -773,7 +775,8 @@ its state, and code outside it writes that state:
   `cancel_window_start` and `note_window_disable`.
 - What runs in each half dot around the state machine writes it:
   `unit_start` cuts the line into `Mode3Abort` and counts line 0's WY
-  check down; `advance_wy_unit` and `cgb_c_unit` set `wy_triggered` and
+  check down; WY's scheduled check (`step_wy_match`) and `cgb_c_unit` set
+  WY's match (`WyMatch` since step 1, `wy_triggered` in the window before) and
   `wy_just_checked`.
 - The hooks write the rest of the PPU: a VRAM read keeps the HDMA's
   conflict address, and writes OAM beside a DMA from VRAM; the mixer pops
@@ -825,9 +828,9 @@ proof the CGB gets: there is no CGB netlist.
 2. **The locks as a function of the state**: the CPU's OAM, VRAM and
    palette locks as `locks(state, index, model, double_speed)`, and the
    OAM row the search accessed as `oam_row(state, index, cgb)`
-   (`display/locks.rs`), not flags set at transitions. The glue computes
-   the DMG's already (`oam_locks_of`, `vram_locks_of`, `oam_row_of`); its
-   `oam_locks_at` becomes a definition. Two paths did not fit. The speed
+   (`display/locks.rs`), not flags set at transitions. Done. The glue
+   computed the DMG's (`oam_locks_of`, `vram_locks_of`, `oam_row_of`),
+   which went with the flags. Two paths did not fit. The speed
    can change while a lock that depends on it is pending (the PPU runs
    through a speed switch's STOP): `Display` latches the speed where the
    state machine sets such a lock (`locks_double_speed`, five places,
@@ -841,11 +844,12 @@ proof the CGB gets: there is no CGB netlist.
    check that they agree; then the readers call the functions, the flags
    go, and the glue's lock invariant shrinks to a DMG, the search's index
    and the latch (`oam_locks_at`; `Ceres/Bisim/Locks.lean` reads the
-   locks off `locks` at the state). That
-   they agree is checked at every T-cycle of DMG and CGB runs, with speed
-   switches and lines cut short (`locks::tests::locks_follow_the_state`,
-   which three planted faults fail: the aborted line's lock, a latch, the
-   scan's index). No Kani harness compares them: on the DMG the glue's
+   locks off `locks` at the state). That they agreed was checked, while
+   both stood (the second commit, 64e47764), at every T-cycle of DMG and
+   CGB runs, with speed switches and lines cut short
+   (`locks_follow_the_state`, which three planted faults failed: the
+   aborted line's lock, a latch, the scan's index); the test went with the
+   flags. No Kani harness compares them: on the DMG the glue's
    claims then prove the functions themselves against the netlist, and on
    the CGB one step of the state machine from any state runs the object
    search, mode 3's loop and the line's fill, which would all need stubs,
@@ -924,7 +928,8 @@ fixes the model), but Aeneas carries every one into Lean.
   a decision of its own.
 - **Speed**: the decision takes the proofs' cost over some speed, but not
   much. Ceres has no benchmark; steps 2, 4, 5 and 7 change the PPU's work
-  in every dot or every CPU access, and are the ones to time.
+  in every dot or every CPU access, and are the ones to time. Step 2 went
+  untimed: step 4's timing (10.7) takes it too.
 - **The gain**: not known before step 4 exists and the glue's harnesses
   run on it.
 
@@ -948,6 +953,12 @@ solvers.
 - **The unwinding**: `unwind(11)` still proves `glue_hblank_next_line`, a
   smaller formula than `unwind(12)`'s. Each harness has its own least
   bound.
+- **The noise**: a harness's solver time moves with its formula's layout,
+  not only its size. After step 2, mode 3's harnesses against the
+  netlist, whose code had not changed (only the struct they carry, with
+  fewer fields), took much longer, and others shorter. A change's cost is
+  read off the sum over many harnesses, or off one harness run alone
+  before and after, not off one harness in a batch.
 
 ### 10.7 Step 4 in detail: mode 3's state in one struct
 
@@ -1011,9 +1022,10 @@ by Haiku agents.
 **Checks.** The tests, the A/V hash, and the speed: step 4 changes the
 path of every field mode 3 touches in every dot, so the test runner's
 release build is timed before and after (five runs each); the expected
-change is none. Kani runs once, after the last commit: every mode 3
-harness against the netlist and every glue harness runs again, since
-their programs change. The fault patches and the reach probe follow.
+change is none. The same runs at the commit before step 2 (e3c9a86a) time
+step 2, which went untimed. Kani runs once, after the last commit: every
+mode 3 harness against the netlist and every glue harness runs again,
+since their programs change. The fault patches and the reach probe follow.
 
 **Commits.** Two, each translated and with Lean building: first `Pace`'s
 loop state into `Mode3::run` (`Pace` shrinks); then `Display`'s fetcher
@@ -1036,7 +1048,7 @@ entry. What is left, in order:
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |
-| 10 | mode 3 owns its state (10) | a rerun of the glue | large | the glue's solver time |
+| 10 | mode 3 owns its state (10); under way: its steps 1 to 3 done, 4 planned | a rerun of the glue | large | the glue's solver time |
 
 Step 5 depends on none of the others and can come before 3, or beside 4.
 The APU's first step (its edge-by-edge functions) can start any time too.
