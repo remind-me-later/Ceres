@@ -183,16 +183,18 @@ theorem same_pace_eq {a b : ppu.display.Pace}
 theorem same_mode3_eq {a b : ppu.display.Mode3}
     (h : ppu.display.glue.same_mode3 a b = ok true) : a = b := by
   unfold ppu.display.glue.same_mode3 at h
+  obtain ⟨b0, h0, h⟩ := bind_eq_ok h
   obtain ⟨b1, h1, h⟩ := bind_eq_ok h
   obtain ⟨b2, h2, h⟩ := bind_eq_ok h
   obtain ⟨b3, h3, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, hf⟩, ho⟩, hj⟩, rfl⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hf⟩, ho⟩, hj⟩, rfl⟩, rfl⟩ := h
+  have := fetcher_eq h0
   have := background_eq h1
   have := same_search_eq h2
   have := same_window_eq h3
-  obtain ⟨ra⟩ := a
-  obtain ⟨rb⟩ := b
+  obtain ⟨ra, fa⟩ := a
+  obtain ⟨rb, fb⟩ := b
   cases ra; cases rb; simp_all
 
 /-- What `same` compares is the whole loop: `same a b` holds only of `a = b`. -/
@@ -201,12 +203,10 @@ theorem same_eq {a b : ppu.display.background.relation.Mode3Loop}
   unfold ppu.display.glue.same at h
   obtain ⟨b1, h1, h⟩ := bind_eq_ok h
   obtain ⟨b2, h2, h⟩ := bind_eq_ok h
-  obtain ⟨b3, h3, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩, hy⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩, hy⟩ := h
   have := same_pace_eq h1
   have := same_mode3_eq h2
-  have := fetcher_eq h3
   cases a; cases b; simp_all
 
 theorem same_registers_eq {a b : ppu.display.glue.Registers}

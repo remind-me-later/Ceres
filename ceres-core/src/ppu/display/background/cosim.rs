@@ -7,11 +7,7 @@
 //! dot by dot as `relation::step_agrees` does. A failure prints both sides dot
 //! by dot.
 
-use crate::ppu::display::{
-    Mode3, Pace,
-    fetcher::{Fetcher, FetcherStep},
-    state::State,
-};
+use crate::ppu::display::{Mode3, Pace, fetcher::FetcherStep, state::State};
 use core::fmt::Write as _;
 use {
     super::relation::{
@@ -52,7 +48,7 @@ struct Walk {
 /// The PPU's reads in a dot, as the cosim takes them: the fetcher keeps
 /// its tile (its pixels are not compared).
 fn keeping(l: &Mode3Loop) -> Reads {
-    Reads::keeping(&l.fetcher)
+    Reads::keeping(&l.mode3.fetcher)
 }
 
 /// The netlist's inputs in mode 3 with nothing written (`relation::quiet`).
@@ -137,7 +133,6 @@ impl Walk {
         let l = Mode3Loop {
             pace,
             mode3,
-            fetcher: Fetcher::default(),
             mixer_scx: line.scx,
             objects_enabled: !line.objects.is_empty(),
             window_enabled: armed,

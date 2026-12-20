@@ -61,10 +61,8 @@ pub(super) trait Mode3Ppu {
     fn wy_triggered(&self) -> bool;
     /// CGB hardware (its window differs from the DMG's).
     fn cgb_hardware(&self) -> bool;
-    /// What the tile fetcher read.
-    fn fetcher(&self) -> &Fetcher;
-    /// The tile fetcher's read of this dot.
-    fn fetcher_read(&mut self, run: &Mode3Run);
+    /// The tile fetcher's read of this dot, into what it read.
+    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher);
     /// The object fetch's reads: its attributes, its row's two bytes.
     /// An object waits for the background fetcher to be done with its tile,
     /// far enough on that the DMG's netlist has started the object's fetch.
@@ -72,8 +70,9 @@ pub(super) trait Mode3Ppu {
     fn read_object_attributes(&mut self, run: &Mode3Run);
     fn read_object_low(&mut self, run: &Mode3Run);
     fn read_object_high(&mut self, run: &Mode3Run);
-    /// The fetched object's row onto the object FIFO.
-    fn push_object(&mut self, run: &Mode3Run);
+    /// The fetched object's row onto the object FIFO (and the byte the
+    /// fetcher's tile select glitch takes).
+    fn push_object(&mut self, run: &Mode3Run, fetcher: &mut Fetcher);
     /// The background FIFO's pixel, mixed and drawn.
     fn mix_pixel(&mut self, item: Item, popped: Popped);
     /// The HBlank interrupt's source, before the STAT mode (`timing.rs`):
@@ -92,14 +91,14 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
         p.wy_triggered(),
     );
     m.run.window_before_fetch(enabled, wx, hw, wy);
-    p.fetcher_read(&m.run);
+    p.fetcher_read(&m.run, &mut m.fetcher);
     let (cgb_wx_glitch, insertion_wx) = m.run.fetcher_glitches(enabled, wx, hw, wy);
     if matches!(m.run.bg.step, FetcherStep::DataHighT2) && m.run.window.wx_triggered {
         m.run.window.tile_x = (m.run.window.tile_x + 1) & 0x1F;
     }
     m.run
         .bg
-        .advance(cgb_wx_glitch, insertion_wx, p.fetcher().row());
+        .advance(cgb_wx_glitch, insertion_wx, m.fetcher.row());
 }
 
 /// Runs the mode 3 loop from `resume` (the sleep that ended) until it sleeps
@@ -171,7 +170,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
                     && m.run.objs.next().is_some_and(|e| e.x == 0);
                 if !object_first
                     && m.run
-                        .mode3_window(pace, enabled, wx, scx, hw, p.fetcher(), wy)
+                        .mode3_window(pace, enabled, wx, scx, hw, &m.fetcher, wy)
                 {
                     running = false;
                     step
@@ -268,7 +267,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
                 step
             }
             Step::PushObject => {
-                p.push_object(&m.run);
+                p.push_object(&m.run, &mut m.fetcher);
                 m.run.objs.count -= 1;
                 if !p.cgb_hardware() && p.wx() == 0 && !m.run.window.wx_triggered {
                     // The DMG's window at WX 0 waited for the object at X 0:
@@ -358,13 +357,8 @@ impl Mode3Ppu for PpuCore {
         self.is_cgb_hardware()
     }
 
-    #[inline]
-    fn fetcher(&self) -> &Fetcher {
-        &self.d.fetcher
-    }
-
-    fn fetcher_read(&mut self, run: &Mode3Run) {
-        self.read_tile(run);
+    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
+        self.read_tile(run, fetcher);
     }
 
     // The netlist opens OAM's latches on the sprite's tile and attributes as
@@ -401,8 +395,8 @@ impl Mode3Ppu for PpuCore {
         self.d.obj_fetch.data[1] = self.vram_read(self.d.obj_fetch.line_address + 1);
     }
 
-    fn push_object(&mut self, run: &Mode3Run) {
-        self.overlay_object_row(run);
+    fn push_object(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
+        self.overlay_object_row(run, fetcher);
     }
 
     fn mix_pixel(&mut self, item: Item, popped: Popped) {
@@ -452,7 +446,7 @@ impl Ppu {
     /// Code after the mode-3 loop breaks (`skip_slow_mode_3`).
     pub(super) fn mode3_done(&mut self) {
         if self.mode3.run.bg.end_line() {
-            self.d.fetcher.data[1] = self.d.fetcher.data[0];
+            self.mode3.fetcher.data[1] = self.mode3.fetcher.data[0];
         }
 
         // The PPU and LCD desynced: fill the rest of the line with the last colour.
@@ -484,7 +478,7 @@ impl PpuCore {
     }
 
     /// Overlays the fetched object row on the object FIFO.
-    pub(super) fn overlay_object_row(&mut self, run: &Mode3Run) {
+    pub(super) fn overlay_object_row(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
         let flags = self.d.obj_fetch.flags;
         let palette = if self.cgb_mode_on() {
             flags & ATTR_CGB_PALETTE
@@ -505,7 +499,7 @@ impl PpuCore {
             priority,
             flags & ATTR_X_FLIP_B != 0,
         );
-        self.d.fetcher.sel_glitch_data = if self.d.bus.vram_ppu_blocked {
+        fetcher.sel_glitch_data = if self.d.bus.vram_ppu_blocked {
             0xFF
         } else {
             self.vram_raw(self.d.obj_fetch.line_address.wrapping_add(1))

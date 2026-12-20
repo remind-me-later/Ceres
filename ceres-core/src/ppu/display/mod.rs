@@ -94,8 +94,10 @@ pub(super) struct Pace {
     size_change: Option<SizeChange>,
 }
 
-/// Mode 3's state: what its loop runs on (`Mode3Run`), which the state
-/// machine sets up at the line's edges and the CPU's writes reach.
+/// Mode 3's state: what its loop runs on (`Mode3Run`) and what the
+/// background's fetcher read, which the state machine sets up at the line's
+/// edges and the CPU's writes reach. The fetcher is apart from the run: the
+/// loop's hooks write it, and only read the run.
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 #[expect(
@@ -104,6 +106,8 @@ pub(super) struct Pace {
 )]
 pub(super) struct Mode3 {
     pub(super) run: Mode3Run,
+    /// What the background's fetcher reads.
+    fetcher: Fetcher,
 }
 
 /// What mode 3's loop runs on and its relation to the netlist models
@@ -154,8 +158,6 @@ pub(super) struct Display {
     /// The LCD was switched off with a non-zero STAT mode; consumed by the HDMA.
     lcd_off_hdma_edge: bool,
 
-    /// What the background's fetcher reads.
-    fetcher: Fetcher,
     oam_fifo: Fifo,
     oam_latches: OamLatches,
     obj_fetch: ObjectFetch,
@@ -232,6 +234,12 @@ impl Pace {
     }
 }
 
+impl Mode3 {
+    pub(super) const fn set_tile_sel_glitch(&mut self, active: bool) {
+        self.fetcher.tile_sel_glitch = active;
+    }
+}
+
 impl Mode3Run {
     pub(super) const fn position_in_line(&self) -> u8 {
         self.bg.position
@@ -279,10 +287,6 @@ impl Display {
 
     pub(super) const fn current_line(&self) -> u8 {
         self.current_line
-    }
-
-    pub(super) const fn set_tile_sel_glitch(&mut self, active: bool) {
-        self.fetcher.tile_sel_glitch = active;
     }
 
     /// Whether `HBlank` was entered since the last call.

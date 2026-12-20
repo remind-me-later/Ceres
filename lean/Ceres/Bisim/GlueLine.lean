@@ -64,21 +64,17 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   rw [e1, e2, e3, e4]
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
   obtain ⟨m3, hm3, h⟩ := bind_eq_ok h
-  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
-  obtain ⟨f, hf, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   obtain ⟨i1, hi1, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
-  subst hpc
   simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
     Result.ok.injEq] at hi
   subst hi
   simp only [Result.ok.injEq] at h
   subst h
-  simp [withMixer, hp, hm3, hf, hb, hb1, hi1, hb2, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+  simp [withMixer, hp, hm3, hb, hb1, hi1, hb2,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx]
 
 /-- The mixer's SCX is no part of the PPU in the line. -/
@@ -175,9 +171,9 @@ theorem finish_sleep {l l' : Mode3Loop} {line} (h : finish l line = ok l') :
 /-- The reads the PPU's state machine makes in its dot from `p`. -/
 def dotReads (p : ppu.Ppu) (ints : interrupts.Interrupts) : Result Reads := do
   let (_, p1, i1) ← ppu.display.Ppu.unit_start p ints
-  let before ← ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone p1.core.d.fetcher
+  let before ← ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone p1.mode3.fetcher
   let (p2, _) ← ppu.display.state.Ppu.step_state_machine p1 i1
-  reads_of before p2.core.d.fetcher
+  reads_of before p2.mode3.fetcher
 
 /-- The same beside the DMA `d`: the reads of the dot from `putDma p d`. -/
 theorem dotReadsD_of {p d ints reads} (h : DotReadsD p d ints reads) :
@@ -296,7 +292,7 @@ def noInts : interrupts.Interrupts := ⟨0#u8, 0#u8⟩
 /-- The reads the PPU makes in its dot from `p` (or, should it fail, any). -/
 noncomputable def readsOr (p : ppu.Ppu) : Reads :=
   haveI := Classical.propDecidable
-  if h : ∃ r, dotReads p noInts = ok r then h.choose else ⟨p.core.d.fetcher, p.core.d.fetcher⟩
+  if h : ∃ r, dotReads p noInts = ok r then h.choose else ⟨p.mode3.fetcher, p.mode3.fetcher⟩
 
 theorem readsOr_eq {p : ppu.Ppu} {r} (h : dotReads p noInts = ok r) : readsOr p = r := by
   have he : ∃ r, dotReads p noInts = ok r := ⟨r, h⟩

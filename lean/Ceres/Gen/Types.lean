@@ -1452,7 +1452,7 @@ structure ppu.display.objects.ObjectSearch where
   entries : Array ppu.display.objects.Entry 10#usize
 
 /-- [ceres_core::ppu::display::Mode3Run]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 115:0-127:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 119:0-131:1 -/
 structure ppu.display.Mode3Run where
   bg : ppu.display.background.Background
   objs : ppu.display.objects.ObjectSearch
@@ -1462,9 +1462,10 @@ structure ppu.display.Mode3Run where
   window : ppu.display.window.Window
 
 /-- [ceres_core::ppu::display::Mode3]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 105:0-107:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 107:0-111:1 -/
 structure ppu.display.Mode3 where
   run : ppu.display.Mode3Run
+  fetcher : ppu.display.fetcher.Fetcher
 
 /-- [ceres_core::ppu::display::objects::SizeChange]
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 83:0-87:1 -/
@@ -1483,11 +1484,10 @@ structure ppu.display.Pace where
   size_change : Option ppu.display.objects.SizeChange
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 124:0-137:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 124:0-135:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   mode3 : ppu.display.Mode3
-  fetcher : ppu.display.fetcher.Fetcher
   mixer_scx : Std.U8
   objects_enabled : Bool
   window_enabled : Bool
@@ -1529,7 +1529,7 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 164:0-167:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 159:0-162:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
@@ -1541,7 +1541,7 @@ def ppu.display.window.Mode3Run.mode3_window.closure :=
   ppu.display.fetcher.Fetcher
 
 /-- Trait declaration: [ceres_core::ppu::display::mode3::Mode3Ppu]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-82:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 52:0-81:1 -/
 structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   objects_enabled : Self → Result Bool
   mixer_scx : Self → Result Std.U8
@@ -1549,39 +1549,40 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) where
   wx : Self → Result Std.U8
   wy_triggered : Self → Result Bool
   cgb_hardware : Self → Result Bool
-  fetcher : Self → Result ppu.display.fetcher.Fetcher
-  fetcher_read : Self → ppu.display.Mode3Run → Result Self
+  fetcher_read : Self → ppu.display.Mode3Run → ppu.display.fetcher.Fetcher
+    → Result (Self × ppu.display.fetcher.Fetcher)
   latch_object : Self → ppu.display.Mode3Run → Result Self
   read_object_attributes : Self → ppu.display.Mode3Run → Result Self
   read_object_low : Self → ppu.display.Mode3Run → Result Self
   read_object_high : Self → ppu.display.Mode3Run → Result Self
-  push_object : Self → ppu.display.Mode3Run → Result Self
+  push_object : Self → ppu.display.Mode3Run → ppu.display.fetcher.Fetcher
+    → Result (Self × ppu.display.fetcher.Fetcher)
   mix_pixel : Self → ppu.display.fifo.Item → ppu.display.background.Popped
     → Result Self
   signal_mode3_end : Self → Bool → Result Self
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#4}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 288:68-288:80 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 287:68-287:80 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_4 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#3}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 194:37-194:71 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 193:37-193:71 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_3 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 189:52-189:69 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 188:52-188:69 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_2 (P : Type _) := Std.U8
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 171:53-171:65 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 170:53-170:65 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 119:25-121:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 118:25-120:5 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure (P : Type _) := Unit
 
@@ -1601,9 +1602,8 @@ inductive ppu.display.mode3.Step where
 | AfterPixel : ppu.display.mode3.Step
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 183:0-191:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 177:0-184:1 -/
 structure ppu.display.background.relation.Hooks where
-  fetcher : ppu.display.fetcher.Fetcher
   reads : ppu.display.background.relation.Reads
   mixer_scx : Std.U8
   objects_enabled : Bool
@@ -1773,7 +1773,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 138:0-181:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 142:0-183:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1783,7 +1783,6 @@ structure ppu.display.Display where
   hblank_hdma_delay : Std.U8
   line_clock_valid : Bool
   lcd_off_hdma_edge : Bool
-  fetcher : ppu.display.fetcher.Fetcher
   oam_fifo : ppu.display.fifo.Fifo
   oam_latches : ppu.display.objects.OamLatches
   obj_fetch : ppu.display.objects.ObjectFetch
@@ -1928,7 +1927,7 @@ structure ppu.display.glue.Kept where
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 376:0-381:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 377:0-382:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

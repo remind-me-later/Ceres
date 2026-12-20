@@ -311,7 +311,6 @@ fn any_loop() -> Mode3Loop {
     Mode3Loop {
         pace: kani::any(),
         mode3,
-        fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
         window_enabled: kani::any(),
@@ -883,7 +882,6 @@ fn netlist_mode3_latches_scanned() {
     let l = Mode3Loop {
         pace: kani::any(),
         mode3: kani::any(),
-        fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
         window_enabled: kani::any(),
@@ -1431,7 +1429,6 @@ fn netlist_mode3_dot_split() {
     let l = Mode3Loop {
         pace: kani::any(),
         mode3: kani::any(),
-        fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
         window_enabled: kani::any(),

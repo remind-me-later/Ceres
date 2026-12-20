@@ -91,6 +91,22 @@ pub(super) struct Row {
 }
 
 impl Fetcher {
+    /// The address of the tile's data: its number in the area LCDC picked,
+    /// in the bank its attributes name.
+    pub(super) fn tile_address(&self) -> u16 {
+        let mut address = if self.last_tileset {
+            u16::from(self.tile) * TILE_BYTES
+        } else {
+            TILE_DATA_SIGNED.wrapping_add(
+                (i16::from(self.tile.cast_signed()) * TILE_BYTES.cast_signed()).cast_unsigned(),
+            )
+        };
+        if self.attributes & ATTR_BANK_B != 0 {
+            address += VRAM_BANK1;
+        }
+        address
+    }
+
     pub(super) const fn row(&self) -> Row {
         Row {
             attributes: self.attributes,
@@ -114,19 +130,19 @@ impl PpuCore {
 
     /// How this tile data read goes (SameBoy's `data_for_tile_sel_glitch`).
     /// On the CGB-D it moves `data_address` into the unsigned tile area.
-    pub(super) fn tile_sel_glitch(&mut self) -> TileSelGlitch {
-        if !self.d.fetcher.tile_sel_glitch {
+    pub(super) fn tile_sel_glitch(&self, fetcher: &mut Fetcher) -> TileSelGlitch {
+        if !fetcher.tile_sel_glitch {
             return TileSelGlitch::ReadVram;
         }
-        if !self.d.fetcher.last_tileset {
-            return TileSelGlitch::Use(self.d.fetcher.sel_glitch_data);
+        if !fetcher.last_tileset {
+            return TileSelGlitch::Use(fetcher.sel_glitch_data);
         }
         if self.model == Model::CgbD {
-            self.d.fetcher.data_address &= !TILE_DATA_SIGNED;
+            fetcher.data_address &= !TILE_DATA_SIGNED;
             return TileSelGlitch::CgbD;
         }
-        if self.d.fetcher.tile & 0x80 == 0 {
-            TileSelGlitch::Use(self.d.fetcher.tile)
+        if fetcher.tile & 0x80 == 0 {
+            TileSelGlitch::Use(fetcher.tile)
         } else {
             TileSelGlitch::ReadVram
         }
@@ -154,24 +170,9 @@ impl PpuCore {
         map + x + u16::from(y / 8) * TILE_MAP_WIDTH
     }
 
-    pub(super) fn tile_address(&self) -> u16 {
-        let mut address = if self.d.fetcher.last_tileset {
-            u16::from(self.d.fetcher.tile) * TILE_BYTES
-        } else {
-            TILE_DATA_SIGNED.wrapping_add(
-                (i16::from(self.d.fetcher.tile.cast_signed()) * TILE_BYTES.cast_signed())
-                    .cast_unsigned(),
-            )
-        };
-        if self.d.fetcher.attributes & ATTR_BANK_B != 0 {
-            address += VRAM_BANK1;
-        }
-        address
-    }
-
     /// The fetcher's read of this dot (mode 3's loop steps it after,
     /// `Background::advance`).
-    pub(super) fn read_tile(&mut self, run: &Mode3Run) {
+    pub(super) fn read_tile(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
         match run.bg.step {
             FetcherStep::GetTileT1 => {
                 #[cfg(feature = "debug")]
@@ -180,14 +181,14 @@ impl PpuCore {
                 let y = self.fetcher_y_value(run);
                 if model_ge_cgb_d(self.model) {
                     // Cached on CGB-D and newer, so it cannot mix tiles.
-                    self.d.fetcher.y = y;
+                    fetcher.y = y;
                 }
                 let window = run.window.wx_triggered;
-                self.d.fetcher.window_tile = window;
-                self.d.fetcher.tile_index_address = self.tile_index_address(run, window, y);
+                fetcher.window_tile = window;
+                fetcher.tile_index_address = self.tile_index_address(run, window, y);
                 // Where the tile would be if the window were off by the time
                 // it is read (see `GetTileT2`).
-                self.d.fetcher.bg_index_address =
+                fetcher.bg_index_address =
                     self.tile_index_address(run, false, self.d.current_line.wrapping_add(self.scy));
             }
             FetcherStep::GetTileT2 => {
@@ -195,71 +196,69 @@ impl PpuCore {
                     // The DMG picks the map at the moment of the read, and "in
                     // window" fell with LCDC bit 5: the tile comes from the
                     // background's map.
-                    let address = if self.d.fetcher.window_tile
+                    let address = if fetcher.window_tile
                         && self.lcdc & LCDC_WIN_EN_B == 0
                         && !self.is_cgb_hardware()
                     {
-                        self.d.fetcher.bg_index_address
+                        fetcher.bg_index_address
                     } else {
-                        self.d.fetcher.tile_index_address
+                        fetcher.tile_index_address
                     };
-                    self.d.fetcher.tile = self.vram_read(address);
+                    fetcher.tile = self.vram_read(address);
                     if self.is_cgb_hardware() {
-                        self.d.fetcher.attributes = self.vram_read(address + VRAM_BANK1);
+                        fetcher.attributes = self.vram_read(address + VRAM_BANK1);
                     }
                 }
             }
             FetcherStep::DataLowT1 | FetcherStep::DataHighT1 => {
                 let y = if model_ge_cgb_d(self.model) {
-                    self.d.fetcher.y
+                    fetcher.y
                 } else {
                     self.fetcher_y_value(run)
                 };
-                self.d.fetcher.last_tileset = self.lcdc & LCDC_TILE_SEL_B != 0;
-                let tile_address = self.tile_address();
-                let y_flip = if self.d.fetcher.attributes & ATTR_Y_FLIP_B != 0 {
+                fetcher.last_tileset = self.lcdc & LCDC_TILE_SEL_B != 0;
+                let tile_address = fetcher.tile_address();
+                let y_flip = if fetcher.attributes & ATTR_Y_FLIP_B != 0 {
                     7
                 } else {
                     0
                 };
                 let low = run.bg.step == FetcherStep::DataLowT1;
-                self.d.fetcher.data_address =
+                fetcher.data_address =
                     tile_address + u16::from((y & 7) ^ y_flip) * 2 + u16::from(!low);
             }
             FetcherStep::DataLowT2 => {
                 if run.window.cgb_wx_glitch {
-                    self.d.fetcher.data[0] = self.d.fetcher.data[1];
+                    fetcher.data[0] = fetcher.data[1];
                 } else {
-                    self.d.fetcher.data[0] = match self.tile_sel_glitch() {
+                    fetcher.data[0] = match self.tile_sel_glitch(fetcher) {
                         TileSelGlitch::Use(data) => data,
                         TileSelGlitch::ReadVram | TileSelGlitch::CgbD => {
-                            self.vram_read(self.d.fetcher.data_address)
+                            self.vram_read(fetcher.data_address)
                         }
                     };
-                    if self.d.fetcher.last_tileset && self.d.fetcher.tile_sel_glitch {
-                        self.d.fetcher.sel_glitch_data =
-                            self.vram_read(self.d.fetcher.data_address);
+                    if fetcher.last_tileset && fetcher.tile_sel_glitch {
+                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
                     }
                 }
             }
             FetcherStep::DataHighT2 => {
                 if run.window.cgb_wx_glitch {
-                    self.d.fetcher.data[1] = self.d.fetcher.data[0];
+                    fetcher.data[1] = fetcher.data[0];
                 } else {
-                    let glitch = self.tile_sel_glitch();
+                    let glitch = self.tile_sel_glitch(fetcher);
                     if glitch == TileSelGlitch::CgbD {
-                        self.d.fetcher.data_address -= 1;
+                        fetcher.data_address -= 1;
                     }
                     if let TileSelGlitch::Use(data) = glitch {
-                        self.d.fetcher.data[1] = data;
+                        fetcher.data[1] = data;
                     } else {
-                        let value = self.vram_read(self.d.fetcher.data_address);
-                        self.d.fetcher.data[1] = value;
-                        self.d.fetcher.sel_glitch_data = value;
+                        let value = self.vram_read(fetcher.data_address);
+                        fetcher.data[1] = value;
+                        fetcher.sel_glitch_data = value;
                     }
-                    if self.d.fetcher.last_tileset && self.d.fetcher.tile_sel_glitch {
-                        self.d.fetcher.sel_glitch_data =
-                            self.vram_read(self.d.fetcher.data_address);
+                    if fetcher.last_tileset && fetcher.tile_sel_glitch {
+                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
                     }
                 }
             }

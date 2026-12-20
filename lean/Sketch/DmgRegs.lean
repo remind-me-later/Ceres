@@ -70,7 +70,6 @@ mask of the bits alike. -/
 macro "blind" : tactic => `(tactic| (simp (config := { failIfUnchanged := false }) only [ppuWith, bind_ok,
   ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
   ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.Ppu.impl.core,
-  ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.fetcher,
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled,

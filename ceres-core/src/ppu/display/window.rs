@@ -97,7 +97,7 @@ impl Ppu {
 
             run.bg.fifo = fifo;
             run.bg.step = step;
-            self.core.d.fetcher = fetcher;
+            self.mode3.fetcher = fetcher;
         }
     }
 

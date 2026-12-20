@@ -90,7 +90,8 @@ take a `return` inside a loop (mode 3's loop runs while `running`),
 `fill`, floats (the CGB's colour correction mixes green from a table,
 `color_palette`), a let chain, a match on an array's element in place
 (copy it out first), or a struct holding a `&mut` whose trait methods
-change it (mode 3's hooks own a copy of the fetcher). Nor closures or function
+change it (mode 3's hooks get the fetcher as a `&mut` parameter
+instead). Nor closures or function
 pointers (the OAM bug's read glitches pick theirs by an enum,
 `ppu::oam_bug`), `Option::and_then`, `unwrap_or_else`, `filter`, `as_ref`
 or `default` (`unwrap_or` goes through), or `NonZero`. A parameter named

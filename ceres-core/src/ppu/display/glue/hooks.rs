@@ -16,6 +16,7 @@ use {
             display::{
                 Display, Mode3Run,
                 background::Popped,
+                fetcher::Fetcher,
                 fifo::{Item, PixelOut},
                 mode3::Mode3Ppu,
             },
@@ -51,17 +52,17 @@ pub(super) fn any_byte(core: &mut PpuCore, _: u16) -> u8 {
 
 /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and what
 /// its VRAM reads write beside it.
-pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run) {
-    core.d.fetcher = kani::any();
+pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher) {
+    *fetcher = kani::any();
     vram_reads_leave(core);
 }
 
 /// The object's push (`PpuCore::overlay_object_row`): any object FIFO and
 /// any `sel_glitch_data` (a byte of VRAM, or 0xFF while the PPU's VRAM is
 /// blocked).
-pub(super) fn any_overlay(core: &mut PpuCore, _: &Mode3Run) {
+pub(super) fn any_overlay(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher) {
     core.d.oam_fifo = kani::any();
-    core.d.fetcher.sel_glitch_data = kani::any();
+    fetcher.sel_glitch_data = kani::any();
 }
 
 /// A pixel's mixing (`PpuCore::mixed_pixel`): any object FIFO (it pops one)
@@ -98,7 +99,6 @@ fn same_display(a: &Display, b: &Display) -> bool {
         hblank_hdma_delay,
         line_clock_valid,
         lcd_off_hdma_edge,
-        fetcher,
         oam_fifo,
         oam_latches,
         obj_fetch,
@@ -119,7 +119,6 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *hblank_hdma_delay == b.hblank_hdma_delay
         && *line_clock_valid == b.line_clock_valid
         && *lcd_off_hdma_edge == b.lcd_off_hdma_edge
-        && *fetcher == b.fetcher
         && *oam_fifo == b.oam_fifo
         && *oam_latches == b.oam_latches
         && *obj_fetch == b.obj_fetch
@@ -231,9 +230,9 @@ fn hook_vram_read() {
 #[kani::unwind(161)]
 fn hook_read_tile() {
     let (mut core, run) = any_core();
+    let mut fetcher: Fetcher = kani::any();
     let mut stub = core.clone();
-    core.read_tile(&run);
-    stub.d.fetcher = core.d.fetcher.clone();
+    core.read_tile(&run, &mut fetcher);
     as_vram_reads_left(&mut stub, &core);
     assert!(
         alike(&stub, &core, kani::any()),
@@ -241,18 +240,21 @@ fn hook_read_tile() {
     );
 }
 
-/// The object's push changes the object FIFO and `sel_glitch_data` alone.
+/// The object's push changes the object FIFO and the fetcher's
+/// `sel_glitch_data` alone.
 // @discharges glue-stubs-cover-hooks
 #[kani::proof]
 #[kani::unwind(161)]
 fn hook_overlay_object_row() {
     let (mut core, run) = any_core();
+    let mut fetcher: Fetcher = kani::any();
     let mut stub = core.clone();
-    core.overlay_object_row(&run);
+    let mut stub_fetcher = fetcher.clone();
+    core.overlay_object_row(&run, &mut fetcher);
     stub.d.oam_fifo = core.d.oam_fifo;
-    stub.d.fetcher.sel_glitch_data = core.d.fetcher.sel_glitch_data;
+    stub_fetcher.sel_glitch_data = fetcher.sel_glitch_data;
     assert!(
-        alike(&stub, &core, kani::any()),
+        alike(&stub, &core, kani::any()) && stub_fetcher == fetcher,
         "the push leaves its stub's"
     );
 }

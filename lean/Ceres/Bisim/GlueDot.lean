@@ -191,8 +191,8 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
 /-- The reads the state machine's step made, from `c1` to `c2`: the
 fetcher before, and after (`reads_of`). -/
 def MachineReads (c1 c2 : ppu.Ppu) (reads : ppu.display.background.relation.Reads) : Prop :=
-  ∃ before, ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone c1.core.d.fetcher = ok before ∧
-    reads_of before c2.core.d.fetcher = ok reads
+  ∃ before, ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone c1.mode3.fetcher = ok before ∧
+    reads_of before c2.mode3.fetcher = ok reads
 
 /-- What the state machine's step gives where it holds, the PPU seeing the
 DMA `d`, not one from VRAM: what the PPU saw before put back, the PPU's step
@@ -217,7 +217,6 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
   obtain ⟨lt, hlt, h⟩ := bind_eq_ok h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
-  obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
   obtain ⟨first, hm, h⟩ := bind_eq_ok h
@@ -236,7 +235,6 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
   obtain ⟨d3, hd3, h⟩ := bind_eq_ok h
   rw [put_dma_eq] at hd3
   obtain rfl := Result.ok_injective hd3
-  obtain ⟨pc1, hpc1, h⟩ := bind_eq_ok h
   obtain ⟨reads, hrd, h⟩ := bind_eq_ok h
   obtain ⟨l1, hld, h⟩ := bind_eq_ok h
   obtain ⟨ml, hml, h⟩ := bind_eq_ok h
@@ -261,8 +259,6 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
       unfold starts_loop
       generalize c1.pace.state = st
       cases st <;> simp [Result.ok.injEq]
-    simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc hpc1
-    subst hpc hpc1
     refine ⟨q2, i2, l, regs, first, reads, l1, by simpa using hst, same_dma_eq hleft, rfl, hl, hr,
       ⟨before, hbf, hrd⟩, hf, hld, ?_, ?_, hrf, (keeps_of hwas hb3).1,
       (keeps_of hwas hb3).2, lt, hlt, hfo, latches_of_putDma _ _⟩
@@ -335,7 +331,7 @@ theorem loop_of_parts {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   unfold loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
   obtain ⟨m3, hm, h⟩ := bind_eq_ok h
-  iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  iterate 4 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
@@ -354,6 +350,7 @@ theorem copy_mode3_parts {m m' : ppu.display.Mode3} (h : copy_mode3 m = ok m') :
   unfold copy_mode3 at h
   obtain ⟨saved, -, h⟩ := bind_eq_ok h
   obtain ⟨bg, hbg, h⟩ := bind_eq_ok h
+  obtain ⟨f, -, h⟩ := bind_eq_ok h
   cases Result.ok_injective h
   exact ⟨rfl, rfl, bg, hbg, rfl⟩
 

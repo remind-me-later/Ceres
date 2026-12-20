@@ -124,8 +124,6 @@ use {objects::*, writes::*};
 pub(crate) struct Mode3Loop {
     pub pace: Pace,
     pub mode3: Mode3,
-    /// What the fetcher read.
-    pub fetcher: Fetcher,
     /// SCX as the pixel mixer sees it, LCDC's object and window enables, and
     /// WX.
     pub mixer_scx: u8,
@@ -141,7 +139,6 @@ impl Mode3Loop {
     /// reads in the dot `reads`.
     pub(crate) fn run(&mut self, resume: State, reads: Reads) -> Mode3Flow {
         let mut hooks = Hooks {
-            fetcher: self.fetcher.clone(),
             reads,
             mixer_scx: self.mixer_scx,
             objects_enabled: self.objects_enabled,
@@ -149,9 +146,7 @@ impl Mode3Loop {
             wx: self.wx,
             wy_triggered: self.wy_triggered,
         };
-        let flow = mode3(&mut hooks, &mut self.pace, &mut self.mode3, resume);
-        self.fetcher = hooks.fetcher;
-        flow
+        mode3(&mut hooks, &mut self.pace, &mut self.mode3, resume)
     }
 }
 
@@ -177,11 +172,9 @@ impl Reads {
     }
 }
 
-/// The loop's hooks: its registers, and the fetcher, which they change (a
-/// copy, which `Mode3Loop::run` takes back: Aeneas, lean/, does not take a
-/// borrow inside a struct a trait's methods change).
+/// The loop's hooks: its registers, and the reads they leave in the
+/// fetcher they are given.
 struct Hooks {
-    fetcher: Fetcher,
     reads: Reads,
     mixer_scx: u8,
     objects_enabled: bool,
@@ -215,12 +208,8 @@ impl Mode3Ppu for Hooks {
         false
     }
 
-    fn fetcher(&self) -> &Fetcher {
-        &self.fetcher
-    }
-
-    fn fetcher_read(&mut self, _: &Mode3Run) {
-        self.fetcher = self.reads.read.clone();
+    fn fetcher_read(&mut self, _: &Mode3Run, fetcher: &mut Fetcher) {
+        *fetcher = self.reads.read.clone();
     }
 
     fn latch_object(&mut self, _: &Mode3Run) {}
@@ -230,8 +219,8 @@ impl Mode3Ppu for Hooks {
 
     fn read_object_high(&mut self, _: &Mode3Run) {}
 
-    fn push_object(&mut self, _: &Mode3Run) {
-        self.fetcher = self.reads.pushed.clone();
+    fn push_object(&mut self, _: &Mode3Run, fetcher: &mut Fetcher) {
+        *fetcher = self.reads.pushed.clone();
     }
 
     fn mix_pixel(&mut self, _: Item, _: Popped) {}

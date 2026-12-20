@@ -289,6 +289,7 @@ fn copy_mode3(m: &Mode3) -> Mode3 {
             window: Window { saved, ..*w },
             ..*r
         },
+        fetcher: m.fetcher.clone(),
     }
 }
 
@@ -337,6 +338,7 @@ fn same_pace(a: &Pace, b: &Pace) -> bool {
 }
 
 fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
+    let fetcher = a.fetcher == b.fetcher;
     let (a, b) = (&a.run, &b.run);
     (a.bg == b.bg)
         & same_search(&a.objs, &b.objs)
@@ -344,15 +346,15 @@ fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
         & (a.object_fetch_aborted == b.object_fetch_aborted)
         & (a.object_just_decided == b.object_just_decided)
         & same_window(&a.window, &b.window)
+        & fetcher
 }
 
-/// The loop the PPU holds: its pace, mode 3's state, the fetcher, and the
-/// registers and WY's match the loop's hooks give.
+/// The loop the PPU holds: its pace, mode 3's state, and the registers and
+/// WY's match the loop's hooks give.
 pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
     Mode3Loop {
         pace: copy_pace(&dmg.pace),
         mode3: copy_mode3(&dmg.mode3),
-        fetcher: dmg.d.fetcher.clone(),
         mixer_scx: dmg.core.mixer_scx(),
         objects_enabled: dmg.core.objects_enabled(),
         window_enabled: dmg.core.window_enabled(),
@@ -364,7 +366,6 @@ pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
 fn same(a: &Mode3Loop, b: &Mode3Loop) -> bool {
     same_pace(&a.pace, &b.pace)
         & same_mode3(&a.mode3, &b.mode3)
-        & (a.fetcher == b.fetcher)
         & (a.mixer_scx == b.mixer_scx)
         & (a.objects_enabled == b.objects_enabled)
         & (a.window_enabled == b.window_enabled)
@@ -581,7 +582,7 @@ pub(crate) fn machine_from(dmg: &Ppu) -> bool {
 /// What `Ppu::mode3_done` does to the loop as it ends the line on `line`.
 const fn line_done(l: &mut Mode3Loop, line: u8) {
     if l.mode3.run.bg.end_line() {
-        l.fetcher.data[1] = l.fetcher.data[0];
+        l.mode3.fetcher.data[1] = l.mode3.fetcher.data[0];
     }
     if line == LINES - 1 {
         l.mode3.run.window.line = Window::NO_LINE;
@@ -638,7 +639,7 @@ pub(crate) fn machine_agrees(
     let was = kept_of(&dmg, k);
     let latched = latches_of(&dmg);
     let l = loop_of(&dmg);
-    let before = dmg.d.fetcher.clone();
+    let before = dmg.mode3.fetcher.clone();
     let regs = registers(&dmg);
     let cfl = dmg.pace.cfl;
     let first = starts_loop(dmg.pace.state);
@@ -648,7 +649,7 @@ pub(crate) fn machine_agrees(
     let left = same_dma(seen_dma(&dmg), dma);
     let follow = latches_follow(&dmg, latched);
     put_dma(&mut dmg, held);
-    let l = loop_dot(l, first, reads_of(&before, &dmg.d.fetcher), regs.line);
+    let l = loop_dot(l, first, reads_of(&before, &dmg.mode3.fetcher), regs.line);
     let agrees = same(&l, &loop_of(&dmg)) & same_registers(&registers(&dmg), &regs);
     let ok = agrees & unit_rest_from(&dmg) & keeps(&dmg, was, k) & follow & left
         && (dmg.pace.cfl - dmg.pace.wait <= cfl);

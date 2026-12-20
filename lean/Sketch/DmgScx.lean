@@ -864,8 +864,7 @@ theorem loopStep_mixer {l l' : Mode3Loop} {j : ceres_core.mode3.CerIn} {d}
       m'.mixer_scx = m.mixer_scx := by
     intro m m' st r f hr
     unfold Mode3Loop.run at hr
-    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
-    obtain ⟨⟨_, _, _⟩, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨⟨_, _, _, _⟩, -, hr⟩ := bind_eq_ok hr
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hr)
     rfl
   unfold loopStep at h

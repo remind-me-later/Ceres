@@ -268,11 +268,6 @@ impl PpuCore {
         }
     }
 
-    #[inline]
-    pub(crate) const fn set_tile_sel_glitch(&mut self, active: bool) {
-        self.d.set_tile_sel_glitch(active);
-    }
-
     /// Whether `HBlank` was entered since the last call.
     pub(crate) const fn take_hblank_hdma_edge(&mut self) -> bool {
         self.d.take_hblank_hdma_edge()
@@ -449,6 +444,13 @@ impl Ppu {
     #[inline]
     pub(crate) const fn set_wx_just_changed(&mut self, active: bool) {
         self.mode3.run.set_wx_just_changed(active);
+    }
+
+    /// Set while a CPU write to LCDC's tile select is landing: a bitplane
+    /// read in flight can take the other area's data.
+    #[inline]
+    pub(crate) const fn set_tile_sel_glitch(&mut self, active: bool) {
+        self.mode3.set_tile_sel_glitch(active);
     }
 
     /// Set while a CPU write that turns the window on is landing.
