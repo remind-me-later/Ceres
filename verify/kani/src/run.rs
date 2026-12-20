@@ -18,6 +18,7 @@ use {
             Mutex,
             atomic::{AtomicUsize, Ordering},
         },
+        time::SystemTime,
     },
 };
 
@@ -94,16 +95,28 @@ pub fn sync(config: &Config) -> Result<()> {
     if !on_path(config, "pgrep") {
         bail!("no pgrep to tell whether a Kani run is going: not syncing");
     }
-    for program in ["cbmc", "kani-driver"] {
-        let going = config
-            .command("pgrep")
-            .args(["-x", program])
-            .stdout(Stdio::null())
-            .status()
-            .context("running pgrep")?;
-        if going.success() {
+    // A run's processes outlive it for a moment where the cap killed them:
+    // a run still going after half a minute is another's.
+    let mut waited = 0;
+    loop {
+        let mut going = false;
+        for program in ["cbmc", "kani-driver"] {
+            going |= config
+                .command("pgrep")
+                .args(["-x", program])
+                .stdout(Stdio::null())
+                .status()
+                .context("running pgrep")?
+                .success();
+        }
+        if !going {
+            break;
+        }
+        if waited == 30 {
             bail!("a Kani run is going: not syncing the worktree");
         }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+        waited += 1;
     }
     let (root, wt) = (&config.root, &config.wt);
     if !wt.is_dir() {
@@ -248,14 +261,8 @@ pub fn program_hashes(config: &Config) -> Result<Programs> {
     ];
     codegen.extend(["ceres-core".into(), "--only-codegen".into()]);
     codegen.extend(config.flags().into_iter().map(OsString::from));
-    let log = config.logs.join("codegen.log");
-    if !logged(config.capped(&codegen).current_dir(&config.wt), &log)?.success() {
-        bail!("the harnesses do not compile (see {})", log.display());
-    }
-
     let count = config.harnesses()?.len();
-    let metadata = newest_metadata(&config.wt, count)?
-        .with_context(|| format!("no metadata of every harness (see {})", log.display()))?;
+    let metadata = current_metadata(config, &codegen, count)?;
     let harnesses: Vec<(String, PathBuf, String)> = metadata
         .proof_harnesses
         .into_iter()
@@ -309,7 +316,10 @@ pub fn program_hashes(config: &Config) -> Result<Programs> {
     fs::write(config.logs.join("programs"), list)?;
     fs::write(config.logs.join("covers"), covers_log)?;
     if programs.hash.is_empty() {
-        bail!("no harness's program (see {})", log.display());
+        bail!(
+            "no harness's program (see {})",
+            config.logs.join("codegen.log").display()
+        );
     }
     Ok(programs)
 }
@@ -359,8 +369,78 @@ fn tool_output(config: &Config, gi: &Path, what: &str, goto: &Path) -> Result<Ve
 /// The newest metadata of every harness (`count` of them): a run of some
 /// harnesses (a counterexample's, by hand) leaves metadata of only those,
 /// newer than a codegen that had nothing to rebuild.
-fn newest_metadata(wt: &Path, count: usize) -> Result<Option<Metadata>> {
-    let mut files: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
+/// The metadata of the build `codegen` makes. The newest metadata alone
+/// can be another build's: cargo keeps a build per set of settings, and
+/// one it finds fresh (the settings changed and back) it does not compile
+/// again, so it writes no metadata. Metadata the compile wrote is its own;
+/// with none, the metadata the last compile here named for the same
+/// sources, settings and flags (`codegen.metadata`) is, and without that
+/// ceres-core is touched and compiled again.
+fn current_metadata(config: &Config, codegen: &[OsString], count: usize) -> Result<Metadata> {
+    let log = config.logs.join("codegen.log");
+    let marker = config.logs.join("codegen.metadata");
+    let settings = fs::read(config.wt.join(".cargo/config.toml")).unwrap_or_default();
+    let key = format!(
+        "{} {} {}",
+        config.sources_hash(&config.wt)?,
+        hash16(&settings),
+        hash16(config.flags().join(" ").as_bytes())
+    );
+    for attempt in 0..2 {
+        let start = SystemTime::now();
+        if !logged(config.capped(codegen).current_dir(&config.wt), &log)?.success() {
+            bail!("the harnesses do not compile (see {})", log.display());
+        }
+        if let Some((file, metadata)) = newest_metadata(&config.wt, count, Some(start))? {
+            fs::write(&marker, format!("{key}\t{}\n", file.display()))?;
+            return Ok(metadata);
+        }
+        if attempt == 0 {
+            if let Some(metadata) = marked_metadata(&marker, &key, count)? {
+                return Ok(metadata);
+            }
+            let lib = config.wt.join("ceres-core/src/lib.rs");
+            File::options()
+                .append(true)
+                .open(&lib)
+                .and_then(|f| f.set_modified(SystemTime::now()))
+                .with_context(|| format!("touching {}", lib.display()))?;
+        }
+    }
+    bail!(
+        "the compile wrote no metadata of every harness (see {})",
+        log.display()
+    )
+}
+
+/// The metadata `marker` names for the build `key`, if it still has every
+/// harness.
+fn marked_metadata(marker: &Path, key: &str, count: usize) -> Result<Option<Metadata>> {
+    let Ok(text) = fs::read_to_string(marker) else {
+        return Ok(None);
+    };
+    let Some((built, file)) = text.trim_end().split_once('\t') else {
+        return Ok(None);
+    };
+    if built != key {
+        return Ok(None);
+    }
+    let Ok(text) = fs::read_to_string(file) else {
+        return Ok(None);
+    };
+    let metadata: Metadata =
+        serde_json::from_str(&text).with_context(|| format!("reading {file}"))?;
+    Ok((metadata.proof_harnesses.len() >= count).then_some(metadata))
+}
+
+/// The newest metadata of every harness Kani wrote (since `since`, if
+/// given), and its file.
+fn newest_metadata(
+    wt: &Path,
+    count: usize,
+    since: Option<SystemTime>,
+) -> Result<Option<(PathBuf, Metadata)>> {
+    let mut files: Vec<(SystemTime, PathBuf)> = Vec::new();
     // target/kani/TARGET/debug/build/ceres-core/HASH/out/*.kani-metadata.json
     for target in read_dir_or_none(&wt.join("target/kani"))? {
         for build in read_dir_or_none(&target.join("debug/build/ceres-core"))? {
@@ -372,12 +452,15 @@ fn newest_metadata(wt: &Path, count: usize) -> Result<Option<Metadata>> {
         }
     }
     files.sort_by_key(|f| std::cmp::Reverse(f.0));
-    for (_, file) in files {
+    for (modified, file) in files {
+        if since.is_some_and(|since| modified < since) {
+            break;
+        }
         let text = fs::read_to_string(&file)?;
         let metadata: Metadata =
             serde_json::from_str(&text).with_context(|| format!("reading {}", file.display()))?;
         if metadata.proof_harnesses.len() >= count {
-            return Ok(Some(metadata));
+            return Ok(Some((file, metadata)));
         }
     }
     Ok(None)

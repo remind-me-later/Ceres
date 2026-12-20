@@ -788,15 +788,17 @@ fn rekey(config: &Config) -> Result<ExitCode> {
 
 /// The solver a fault's run takes: CaDiCaL, whose incremental solving
 /// finds the failure and satisfies the covers after it cheaply (one fault,
-/// 627 s with Kissat, 235 s with it), unless `KANI_SOLVER` names one or a
-/// harness would pass the cap at the half again more memory it takes (1.4
-/// times Kissat's on that fault). A fault's verdict does not depend on it.
-fn fault_solver<'a>(config: &'a Config, names: &[(String, u64)]) -> &'a str {
+/// 627 s with Kissat, 235 s with it), unless `KANI_SOLVER` names one, a
+/// harness has no measured peak (`measured`: one CaDiCaL took past the cap
+/// in 49 s), or one would pass the cap at the half again more memory it
+/// takes (1.4 times Kissat's on that fault). A fault's verdict does not
+/// depend on it.
+fn fault_solver<'a>(config: &'a Config, names: &[(String, u64)], measured: bool) -> &'a str {
     let cap = budget::mib_of(&config.memory);
     let fits = names
         .iter()
         .all(|(_, mib)| cap.is_none_or(|cap| mib + mib / 2 <= cap));
-    if std::env::var_os("KANI_SOLVER").is_none() && fits {
+    if std::env::var_os("KANI_SOLVER").is_none() && measured && fits {
         "cadical"
     } else {
         &config.solver
@@ -852,9 +854,21 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
             .filter(|n| n.rsplit("::").next() == Some(harness.as_str()))
             .cloned()
             .collect();
+        let measured = names
+            .iter()
+            .all(|n| results.row_of(n).and_then(peak_of).is_some());
         let names = estimated(&results, names);
-        let solver = fault_solver(config, &names);
-        let ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
+        let mut solver = fault_solver(config, &names, measured);
+        let mut ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
+        // CaDiCaL past the cap: again with the proofs' solver.
+        if ran.is_empty() && solver != config.solver {
+            println!(
+                "{fault}: no verdict with {solver} (its memory?), again with {}",
+                config.solver
+            );
+            solver = &config.solver;
+            ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
+        }
         let mut verdicts: Vec<&str> = ran.iter().map(|r| r.verdict.as_str()).collect();
         verdicts.sort_unstable();
         verdicts.dedup();
@@ -864,16 +878,22 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
             "missed"
         };
         missed |= outcome == "missed";
+        // Kani's verification time, the solver's nearly all, and the most
+        // memory, as a harness's verdict has them; the wall time, the
+        // compile's included, goes to the output.
+        let seconds = ran.first().map_or("0", |r| r.seconds.as_str());
+        let measure = ran.first().and_then(|r| r.measure);
+        let peak = measure.map_or_else(|| "-".to_owned(), |m| m.peak_mib.to_string());
         record(
             &mut results,
             &fault,
             &Recorded {
                 sources: &hash,
                 verdict: outcome,
-                seconds: "0",
+                seconds,
                 solver,
                 program: "-",
-                peak: "-",
+                peak: &peak,
             },
         );
         results.save()?;
@@ -882,7 +902,11 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
         } else {
             verdicts.join(" ")
         };
-        println!("{outcome} {fault} ({harness}: {said})");
+        let took = measure.map_or_else(
+            || format!("{seconds}s"),
+            |m| format!("{seconds}s verifying of {}s, {} MiB", m.wall, m.peak_mib),
+        );
+        println!("{outcome} {fault} ({harness}: {said}; {solver}, {took})");
     }
     run::sync(config)?;
     Ok(code(missed))

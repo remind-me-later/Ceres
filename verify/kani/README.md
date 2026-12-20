@@ -96,9 +96,12 @@ shapes the MIR Kani reads, and opt-level 3 changes 276 of the 277
 programs. A config file's profile overrides the manifest's; one the
 overrides do not set, such as the codegen units, the pin cannot set back
 to its default without changing the programs, so it stays out of both.
-`programs` reads the newest metadata Kani wrote: after a change of
-profile back to one already built, touch a ceres-core source in the
-worktree first, or it reads the other profile's.
+Cargo keeps a build per set of settings, and one it finds fresh (the
+settings changed and back) it does not compile again, so Kani writes no
+metadata of it and the newest is another build's. `programs` takes the
+metadata its compile wrote; with none, the one it named last for the same
+sources, settings and flags (`target/kani-logs/codegen.metadata`), and
+without that it touches ceres-core and compiles again.
 
 A fault patch drifts when the code it patches changes: `faults` reports it
 `stale` and goes on. Regenerate it by making the fault by hand, `git diff`
@@ -113,5 +116,10 @@ failed assertion settles the fault. The faults take CaDiCaL, which is
 incremental, where the proofs take Kissat, which solves each call anew:
 on `ff50-reads-ff`, 235 s against 627 s, with 1.4 times the memory. A
 fault whose harness would pass the cap at 1.5 times its estimate keeps
-Kissat, as does every fault under `KANI_SOLVER`. CBMC's `--stop-on-fail`
-would stop at the first failure, but Kani 0.68 cannot read its output.
+Kissat, as do every fault under `KANI_SOLVER` and one whose harness has
+no measured peak (CaDiCaL took one such past the cap in 49 s); a fault
+left without a verdict with CaDiCaL runs again with Kissat. A fault's
+record has Kani's seconds and the most memory, as a harness's has; the
+output adds the wall time, the compile's included. CBMC's
+`--stop-on-fail` would stop at the first failure, but Kani 0.68 cannot
+read its output.
