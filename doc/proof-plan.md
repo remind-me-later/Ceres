@@ -891,6 +891,32 @@ proof the CGB gets: there is no CGB netlist.
 
 Steps 1 to 3 stand on their own; 4 to 8 go together.
 
+**Steps 5 to 8 as one change (2026-12-21).** Steps 5, 6 and 7 are done
+as one change, in commits of their own, and the proofs run again once,
+at step 8:
+
+- **5 with 7**: the DMG's abort of an object's fetch
+  (`abort_object_fetch`) cuts the fetch's sleep short, moving `Pace`'s
+  `cfl` and `wait`; with mode 3 counting its own dots there is no sleep
+  to cut, and the abort is an event the next dot reads. Apart, step 5
+  would build into the sleeps what step 7 takes out; 7's counting comes
+  first or with 5.
+- **6 with 5**: the events are what `dot` takes and step 6's outputs
+  what it gives; the hooks change shape once.
+- **The glue's proofs wait for step 8**, by the maintainer's decision
+  (2026-12-21): its harnesses and `GlueDot.lean`, `GlueNext.lean` would
+  be mended after each step, for a glue step 8 rewrites. Until then each
+  commit keeps the test runner (DMG and CGB), the A/V hash, the tests of
+  ceres against ceres and the faults that still apply, and a sample of
+  mode 3's harnesses against the netlist; how the glue is set aside is
+  recorded here at the first commit. `hdl` is not merged while it is.
+- **10.6's cheaper runs go into step 8**, whose harnesses are rewritten
+  anyway: one run of Kani instead of one more.
+
+Before the change, the glue's harnesses run once without their frame
+claims (`keeps`, `same_registers`, `latches_follow`, `oam_locks_at`),
+outside the tree: what that saves bounds what step 8 can gain.
+
 ### 10.4 The CGB: what folds into one path
 
 | Now | Folded |
@@ -1107,7 +1133,7 @@ entry. What is left, in order:
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |
-| 10 | mode 3 owns its state (10); under way: its steps 1 to 4 done, 5 next | a rerun of the glue | large | the glue's solver time |
+| 10 | mode 3 owns its state (10); under way: its steps 1 to 4 done, 5 to 7 next as one change, the glue's proofs waiting for 8 | a rerun of the glue | large | the glue's solver time |
 
 Step 5 depends on none of the others and can come before 3, or beside 4.
 The APU's first step (its edge-by-edge functions) can start any time too.

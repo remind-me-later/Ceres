@@ -316,6 +316,7 @@ Beside the order, under way since 2026-12-19: the proofs made cheaper
 (`proof-plan.md`, part 10), mode 3 owning its state so the glue's frame
 claims can go. Its steps 1 to 4 are done (WY's match in one struct, the
 CPU's locks as a function of the state, the timing outside mode 3 as a
-table, mode 3's loop state and fetcher in a `Mode3` of their own) and
-step 5 is next. It changes what ceres does in one place, an
+table, mode 3's loop state and fetcher in a `Mode3` of their own);
+steps 5 to 7 are next, as one change, with the glue's proofs set aside
+until step 8 rewrites the glue. It changes what ceres does in one place, an
 aborted line's locks (`aborted_lines_lock_as_mode3`), and no claim.
