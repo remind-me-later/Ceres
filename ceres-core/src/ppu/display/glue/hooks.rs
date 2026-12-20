@@ -14,7 +14,7 @@ use {
         ppu::{
             Ppu, PpuCore,
             display::{
-                Display, Pace,
+                Display, Mode3Run,
                 background::Popped,
                 fifo::{Item, PixelOut},
                 mode3::Mode3Ppu,
@@ -51,7 +51,7 @@ pub(super) fn any_byte(core: &mut PpuCore, _: u16) -> u8 {
 
 /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and what
 /// its VRAM reads write beside it.
-pub(super) fn any_read(core: &mut PpuCore, _: &Pace) {
+pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run) {
     core.d.fetcher = kani::any();
     vram_reads_leave(core);
 }
@@ -59,7 +59,7 @@ pub(super) fn any_read(core: &mut PpuCore, _: &Pace) {
 /// The object's push (`PpuCore::overlay_object_row`): any object FIFO and
 /// any `sel_glitch_data` (a byte of VRAM, or 0xFF while the PPU's VRAM is
 /// blocked).
-pub(super) fn any_overlay(core: &mut PpuCore, _: &Pace) {
+pub(super) fn any_overlay(core: &mut PpuCore, _: &Mode3Run) {
     core.d.oam_fifo = kani::any();
     core.d.fetcher.sel_glitch_data = kani::any();
 }
@@ -80,7 +80,7 @@ pub(super) fn no_fill(core: &mut PpuCore) {
 
 /// An object row's address (`PpuCore::current_object_line_address`): any
 /// in VRAM, either bank.
-pub(super) fn any_address(_: &PpuCore, _: &Pace) -> u16 {
+pub(super) fn any_address(_: &PpuCore, _: &Mode3Run) -> u16 {
     let address: u16 = kani::any();
     kani::assume(address < 0x4000);
     address
@@ -191,10 +191,10 @@ fn alike(a: &PpuCore, b: &PpuCore, i: usize) -> bool {
         && *skip_units == b.skip_units
 }
 
-/// Any DMG's PPU, its core and its pace apart.
-fn any_core() -> (PpuCore, Pace) {
-    let Ppu { pace, core } = any_dmg();
-    (core, pace)
+/// Any DMG's PPU, its core and mode 3's state apart.
+fn any_core() -> (PpuCore, Mode3Run) {
+    let Ppu { mode3, core, .. } = any_dmg();
+    (core, mode3.run)
 }
 
 /// The core `before` as a VRAM read's stub could leave it, where the read
@@ -230,9 +230,9 @@ fn hook_vram_read() {
 #[kani::proof]
 #[kani::unwind(161)]
 fn hook_read_tile() {
-    let (mut core, pace) = any_core();
+    let (mut core, run) = any_core();
     let mut stub = core.clone();
-    core.read_tile(&pace);
+    core.read_tile(&run);
     stub.d.fetcher = core.d.fetcher.clone();
     as_vram_reads_left(&mut stub, &core);
     assert!(
@@ -246,9 +246,9 @@ fn hook_read_tile() {
 #[kani::proof]
 #[kani::unwind(161)]
 fn hook_overlay_object_row() {
-    let (mut core, pace) = any_core();
+    let (mut core, run) = any_core();
     let mut stub = core.clone();
-    core.overlay_object_row(&pace);
+    core.overlay_object_row(&run);
     stub.d.oam_fifo = core.d.oam_fifo;
     stub.d.fetcher.sel_glitch_data = core.d.fetcher.sel_glitch_data;
     assert!(
@@ -301,9 +301,9 @@ fn hook_fill_desynced_line() {
 #[kani::proof]
 #[kani::unwind(161)]
 fn hook_object_line_address() {
-    let (core, pace) = any_core();
+    let (core, run) = any_core();
     assert!(
-        core.current_object_line_address(&pace) < 0x4000,
+        core.current_object_line_address(&run) < 0x4000,
         "an object row's address is in VRAM"
     );
 }

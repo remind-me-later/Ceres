@@ -360,13 +360,13 @@ pub(crate) fn drawn_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     if !(related(l, net, g) & drawn(&l.pace)) {
         return true;
     }
-    let mut bg = l.pace.bg.clone();
+    let mut bg = l.mode3.run.bg.clone();
     _ = bg.end_line();
     (bg.position == pos(-16))
         & !bg.insert_blank
         & bg.fifo.sound()
-        & !l.pace.object_fetch_aborted
-        & !l.pace.window.being_fetched
+        & !l.mode3.run.object_fetch_aborted
+        & !l.mode3.run.window.being_fetched
 }
 
 /// The store's X through the scan: from the pipeline at `h` (`-8` to
@@ -403,7 +403,7 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
     if !(related(l, net, g) & drawn(&l.pace)) {
         return true;
     }
-    let mut w = l.pace.window.clone();
+    let mut w = l.mode3.run.window.clone();
     w.line_done(false, l.wx, l.wy_triggered);
     !w.wx_triggered
         & !w.being_fetched

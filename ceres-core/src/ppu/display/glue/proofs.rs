@@ -12,9 +12,9 @@
 //! VRAM's bytes are any, read by read, the object's push writes any object
 //! FIFO and any `sel_glitch_data`, and a pixel's mixing any object FIFO and
 //! LCD column, so the loop's dot must hold whatever they leave there; the
-//! object fetch reads OAM as it is. The hooks get the pace as `&Pace`
-//! (`mode3-hooks-keep-pace`). The interrupts each part takes are any: the
-//! PPU only requests, and so never reads them.
+//! object fetch reads OAM as it is. The hooks get mode 3's state as
+//! `&Mode3Run`, and not the pace (`mode3-hooks-keep-pace`). The interrupts
+//! each part takes are any: the PPU only requests, and so never reads them.
 //!
 //! Each part keeps the line drawn and OAM, its byte `k` any (`keeps`), of
 //! any OAM.
@@ -97,6 +97,7 @@ pub(super) fn any_dmg_but_vram() -> Ppu {
     ppu.bcp = kani::any();
     ppu.ocp = kani::any();
     ppu.pace = kani::any();
+    ppu.mode3 = kani::any();
     ppu.d = kani::any();
     ppu.bgp = kani::any();
     ppu.color_correction_mode = kani::any();
@@ -274,13 +275,13 @@ fn machine_start(state: State, wy_triggered: bool) {
     // and mode 3's loop from every step.
     ppu.pace.state = state;
     ppu.pace.wait = 1;
-    ppu.pace.window.wx_166_carry = false;
-    ppu.pace.window.no_pixel_insertion_glitch = false;
-    ppu.pace.window.started_after_line = false;
-    ppu.pace.bg.position = pos(-16);
-    ppu.pace.bg.insert_blank = false;
-    ppu.pace.window.wx_triggered = false;
-    ppu.pace.window.being_fetched = false;
+    ppu.mode3.run.window.wx_166_carry = false;
+    ppu.mode3.run.window.no_pixel_insertion_glitch = false;
+    ppu.mode3.run.window.started_after_line = false;
+    ppu.mode3.run.bg.position = pos(-16);
+    ppu.mode3.run.bg.insert_blank = false;
+    ppu.mode3.run.window.wx_triggered = false;
+    ppu.mode3.run.window.being_fetched = false;
     ppu.d.wy_match.triggered = wy_triggered;
     ppu.d.half_dot = true;
     kani::assume(machine_from(&ppu) & first_dot(&ppu));
@@ -446,7 +447,7 @@ fn scan_start_with(n: usize) {
     let mut ppu = any_dmg();
     let mut model = any_model();
     // Set: the search's loops run to it.
-    ppu.pace.objs.count = n;
+    ppu.mode3.run.objs.count = n;
     model.found = n;
     let h: i32 = kani::any();
     kani::assume(scan_start_from(&ppu, &model, h));
@@ -466,13 +467,13 @@ fn scan_machine_with(n: usize) {
     // Set: CBMC would otherwise run the state machine's other arms, and
     // the search's loops run to the count.
     ppu.pace.state = State::OamScanObject;
-    ppu.pace.objs.count = n;
+    ppu.mode3.run.objs.count = n;
     let mut model = any_model();
     model.found = n;
     let h: i32 = kani::any();
     kani::assume(scan_machine_from(&ppu, &model, h));
     kani::cover!(
-        (h & 3 == 1) & (ppu.pace.objs.count == 9),
+        (h & 3 == 1) & (ppu.mode3.run.objs.count == 9),
         "a read with room for one more"
     );
     let dma = any_seen();
@@ -490,7 +491,7 @@ fn scan_machine_with(n: usize) {
 fn scan_rest_with(n: usize) {
     let mut ppu = any_dmg();
     let mut model = any_model();
-    ppu.pace.objs.count = n;
+    ppu.mode3.run.objs.count = n;
     model.found = n;
     let h: i32 = kani::any();
     kani::assume(scan_rest_from(&ppu, &model, h));
@@ -523,7 +524,7 @@ fn glue_scan_model_reads() {
     let mut ppu = any_dmg();
     let mut model = any_model();
     let n = any_count();
-    ppu.pace.objs.count = n;
+    ppu.mode3.run.objs.count = n;
     model.found = n;
     let h: i32 = kani::any();
     kani::cover!(scan_at(&ppu, &model, h) & (h % 4 == 1), "a dot that reads");
@@ -545,7 +546,7 @@ fn glue_scan_model_reads() {
 fn glue_scan_ghost_starts() {
     let mut ppu = any_dmg();
     // Set: the search's loops run to it.
-    ppu.pace.objs.count = any_count();
+    ppu.mode3.run.objs.count = any_count();
     kani::cover!(
         scan_at(&ppu, &model_start(&ppu), -3),
         "the scan's first dot"
@@ -651,7 +652,7 @@ fn tail_with(h: i32, state: State) {
     ppu.pace.state = state;
     let mut model = any_model();
     let n = any_count();
-    ppu.pace.objs.count = n;
+    ppu.mode3.run.objs.count = n;
     model.found = n;
     kani::assume(tail_from(&ppu, &model, h));
     kani::cover!(true, "a dot of the scan's end");

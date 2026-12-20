@@ -77,7 +77,7 @@ use {
     crate::ppu::{
         PX_WIDTH,
         display::{
-            Pace,
+            Mode3, Mode3Run, Pace,
             fetcher::{Fetcher, FetcherStep},
             fifo::Item,
             mode3::{Mode3Flow, Mode3Ppu, mode3},
@@ -113,16 +113,17 @@ pub(crate) use {
 )]
 use {objects::*, writes::*};
 
-/// Ceres's mode 3 loop on the display's pace alone: the loop runs all of
-/// the window's logic itself (its check, its start, its pixel insertion,
-/// the glitches its fetcher's step takes); the hooks read the pace and
-/// cannot change it (`Mode3Ppu`). Here the fetcher's read and the object's
+/// Ceres's mode 3 loop on the display's pace and mode 3's state alone: the
+/// loop runs all of the window's logic itself (its check, its start, its
+/// pixel insertion, the glitches its fetcher's step takes); the hooks read
+/// mode 3's state and cannot change it (`Mode3Ppu`). Here the fetcher's read and the object's
 /// push (the hooks that change what the fetcher holds) leave the tile the
 /// dot's input has for each (`Reads`), which the loop pushes onto the FIFO:
 /// the proofs take any, so they hold for whatever the PPU's reads find. The
 /// other hooks do nothing, and no pixel is drawn.
 pub(crate) struct Mode3Loop {
     pub pace: Pace,
+    pub mode3: Mode3,
     /// What the fetcher read.
     pub fetcher: Fetcher,
     /// SCX as the pixel mixer sees it, LCDC's object and window enables, and
@@ -148,7 +149,7 @@ impl Mode3Loop {
             wx: self.wx,
             wy_triggered: self.wy_triggered,
         };
-        let flow = mode3(&mut hooks, &mut self.pace, resume);
+        let flow = mode3(&mut hooks, &mut self.pace, &mut self.mode3, resume);
         self.fetcher = hooks.fetcher;
         flow
     }
@@ -218,18 +219,18 @@ impl Mode3Ppu for Hooks {
         &self.fetcher
     }
 
-    fn fetcher_read(&mut self, _: &Pace) {
+    fn fetcher_read(&mut self, _: &Mode3Run) {
         self.fetcher = self.reads.read.clone();
     }
 
-    fn latch_object(&mut self, _: &Pace) {}
-    fn read_object_attributes(&mut self, _: &Pace) {}
+    fn latch_object(&mut self, _: &Mode3Run) {}
+    fn read_object_attributes(&mut self, _: &Mode3Run) {}
 
-    fn read_object_low(&mut self, _: &Pace) {}
+    fn read_object_low(&mut self, _: &Mode3Run) {}
 
-    fn read_object_high(&mut self, _: &Pace) {}
+    fn read_object_high(&mut self, _: &Mode3Run) {}
 
-    fn push_object(&mut self, _: &Pace) {
+    fn push_object(&mut self, _: &Mode3Run) {
         self.fetcher = self.reads.pushed.clone();
     }
 
@@ -323,7 +324,7 @@ const FETCH_DONE: u8 = 5;
 /// (`mode3_start`, the background's part), then the loop, the PPU's reads
 /// in it `reads`.
 pub(crate) fn ceres_first_dot(l: &mut Mode3Loop, reads: Reads) {
-    l.pace.bg.start();
+    l.mode3.run.bg.start();
     _ = l.run(State::Mode3, reads);
 }
 
@@ -360,9 +361,11 @@ pub(crate) fn start_agrees(
     net.edge(falling);
     let rest = Ghost {
         age: 0,
-        ..Ghost::at_rest(&l.pace.bg)
+        ..Ghost::at_rest(&l.mode3.run.bg)
     };
-    held & !stopped_early & !net.stop_mode3() & related(l, net, rest.after(snapshot, &l.pace))
+    held & !stopped_early
+        & !net.stop_mode3()
+        & related(l, net, rest.after(snapshot, &l.pace, &l.mode3.run))
 }
 
 /// The two sides before the loop's first dot, as `start_agrees` takes
@@ -371,7 +374,7 @@ pub(crate) fn start_agrees(
 /// objects, and the window off or armed on both sides (`window_agrees`: the
 /// line starts armed when WY matched in the frame on both, task 1.3).
 pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
-    objects_fit(l) & l.pace.bg.fifo.sound()
+    objects_fit(l) & l.mode3.run.bg.fifo.sound()
         && (!net.inputs.clk
             // The scan's end sleeps two dots into the loop's first (or, on
             // line 0 after the LCD is turned on, its last lock does).
@@ -380,10 +383,10 @@ pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
             & quiet(&net.inputs, l)
             & latch_holds(net)
             & (*net == before_start(net))
-            & (l.pace.bg.position == pos(-16))
-            & !l.pace.bg.insert_blank
+            & (l.mode3.run.bg.position == pos(-16))
+            & !l.mode3.run.bg.insert_blank
             & store_holds(net)
-            & window_agrees(l, net, Ghost::at_rest(&l.pace.bg))
+            & window_agrees(l, net, Ghost::at_rest(&l.mode3.run.bg))
             & starting_objects(l, net))
 }
 
@@ -418,8 +421,8 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
             & store_holds(net)
             & window_agrees(l, net, g)
             & between_dots(&l.pace)
-            & (drawn(&l.pace) == (l.pace.bg.position == PX_WIDTH))
-            & !l.pace.object_fetch_aborted
+            & (drawn(&l.pace) == (l.mode3.run.bg.position == PX_WIDTH))
+            & !l.mode3.run.object_fetch_aborted
             & reachable(l, net.scx, g)
             & objects_agree(l, net, g))
 }
@@ -468,7 +471,7 @@ pub(crate) fn step_agrees(
         held & !stopped_early
             & !net.stop_mode3()
             & net.mode3
-            & related(l, net, g.after(before, &l.pace))
+            & related(l, net, g.after(before, &l.pace, &l.mode3.run))
     }
 }
 
@@ -492,12 +495,12 @@ pub(crate) const fn shaped(l: &Mode3Loop, g: Ghost) -> bool {
         & (g.window <= INSIDE)
         & (g.window_fine <= 7)
         & objects_fit(l)
-        & l.pace.bg.fifo.sound()
+        & l.mode3.run.bg.fifo.sound()
 }
 
 /// The objects left within those the search found, within a line's ten.
 pub(crate) const fn objects_fit(l: &Mode3Loop) -> bool {
-    (l.pace.objs.count <= l.pace.objs.found) & (l.pace.objs.found <= MAX_OBJECTS)
+    (l.mode3.run.objs.count <= l.mode3.run.objs.found) & (l.mode3.run.objs.found <= MAX_OBJECTS)
 }
 
 /// The pipeline outside mode 3, from its end to the next line's start.

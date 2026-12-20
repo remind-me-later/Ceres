@@ -9,9 +9,9 @@ use super::*;
 /// As the line's loop starts, ceres's objects and the netlist's store hold
 /// the same sprites (the OAM scan's proofs), none fetched.
 pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
-    let rest = Ghost::at_rest(&l.pace.bg);
+    let rest = Ghost::at_rest(&l.mode3.run.bg);
     (net.fetched == 0)
-        & !l.pace.object_fetch_aborted
+        & !l.mode3.run.object_fetch_aborted
         & objects_ok(l, rest)
         & (!l.objects_enabled | objects_agree(l, net, rest))
 }
@@ -24,8 +24,8 @@ pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
 /// the nearest, at the position's X (X 0 from the lead-in's start to its
 /// discard's end).
 pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
-    let objs = &l.pace.objs;
-    let at = l.pace.bg.object_match_x();
+    let objs = &l.mode3.run.objs;
+    let at = l.mode3.run.bg.object_match_x();
     let mut ok = (objs.count <= objs.found) & (objs.found <= MAX_OBJECTS);
     let mut i = 0;
     while i < MAX_OBJECTS {
@@ -45,7 +45,8 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
         Some(e) => {
             !l.objects_enabled
                 | (e.x > at)
-                | (e.x == at) & ((at != 0) | (signed(l.pace.bg.position) == LEAD_IN) & !g.rerun)
+                | (e.x == at)
+                    & ((at != 0) | (signed(l.mode3.run.bg.position) == LEAD_IN) & !g.rerun)
         }
         None => true,
     };
@@ -53,7 +54,7 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
         Some(e) => l.objects_enabled & (e.x == at),
         None => false,
     };
-    let (_, net_len) = shifted(&l.pace.bg, g.extra);
+    let (_, net_len) = shifted(&l.mode3.run.bg, g.extra);
     // The fetcher at its fine scroll's count: in the window's first two
     // dots ceres's FIFO is cleared, and the count is the ghost's.
     let rest_age = match g.window {
@@ -72,10 +73,11 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
     // The fetch waits for the tile while the fetcher has not reached its
     // high byte's second dot, a step a dot (or the FIFO ran out and got its
     // row).
-    let step = l.pace.bg.step as u8;
+    let step = l.mode3.run.bg.step as u8;
     let waits = !matches!(l.pace.state, State::Mode3ObjectWait)
         | (step <= FetcherStep::DataHighT2 as u8)
-        | ((l.pace.bg.fifo.len() == FULL) & matches_step(l.pace.bg.step, FetcherStep::GetTileT1));
+        | ((l.mode3.run.bg.fifo.len() == FULL)
+            & matches_step(l.mode3.run.bg.step, FetcherStep::GetTileT1));
     ok & ahead & (!fetching(&l.pace) | fetched) & quiet_line & waits
 }
 
@@ -97,7 +99,7 @@ pub(super) fn objects_agree(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool 
         }
         slot += 1;
     }
-    let objs = &l.pace.objs;
+    let objs = &l.mode3.run.objs;
     let mut i = 0;
     while i < MAX_OBJECTS {
         if (i < objs.count) && (objs.entries[i].x <= LAST_OBJECT_X) {
@@ -130,7 +132,7 @@ pub(super) const fn net_objects_at(net: &NetPipeline, x: u8) -> u8 {
 }
 
 pub(super) fn objects_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, at: u8) -> u8 {
-    let objs = &l.pace.objs;
+    let objs = &l.mode3.run.objs;
     let mut found = u8::from((g.since_push == 0) & (at == net.px));
     let mut i = 0;
     while i < MAX_OBJECTS {
@@ -156,7 +158,7 @@ pub(super) const fn store_holds(net: &NetPipeline) -> bool {
 /// The line has an object at X 0 to 7 (left or dropped): fetched in the
 /// lead-in, where the netlist's history is not the resting one.
 pub(super) const fn lead_in_objects(l: &Mode3Loop) -> bool {
-    let objs = &l.pace.objs;
+    let objs = &l.mode3.run.objs;
     let mut any = false;
     let mut i = 0;
     while i < MAX_OBJECTS {

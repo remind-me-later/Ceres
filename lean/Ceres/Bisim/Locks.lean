@@ -39,14 +39,14 @@ theorem oam_row_ok (s : ppu.display.state.State) (i : U8) (cgb : Bool) :
 theorem cpu_locks_ok (p : ppu.Ppu) : ∃ l, ppu.display.locks.Ppu.cpu_locks p = ok l := by
   obtain ⟨b, hb⟩ := model_ge_cgb_d_ok p.core.model
   obtain ⟨c, hc⟩ := is_cgb_hardware_ok p.core.model
-  obtain ⟨l, hl⟩ := locks_ok p.pace.state p.pace.objs.index c b p.core.d.locks_double_speed
+  obtain ⟨l, hl⟩ := locks_ok p.pace.state p.pace.scan_index c b p.core.d.locks_double_speed
   exact ⟨l, by simp [ppu.display.locks.Ppu.cpu_locks, ppu.display.Pace.impl.state,
     ppu.display.PpuCore.is_cgb_hardware, hb, hc, hl]⟩
 
 theorem accessed_oam_row_ok (p : ppu.Ppu) :
     ∃ r, ppu.display.locks.Ppu.accessed_oam_row p = ok r := by
   obtain ⟨c, hc⟩ := is_cgb_hardware_ok p.core.model
-  obtain ⟨r, hr⟩ := oam_row_ok p.pace.state p.pace.objs.index c
+  obtain ⟨r, hr⟩ := oam_row_ok p.pace.state p.pace.scan_index c
   exact ⟨r, by simp [ppu.display.locks.Ppu.accessed_oam_row, ppu.display.Pace.impl.state,
     ppu.display.PpuCore.is_cgb_hardware, hc, hr]⟩
 
@@ -68,7 +68,7 @@ theorem accessed_oam_row_eq (p : ppu.Ppu) :
 /-- What `locks` gives a DMG, read off at its state: `cpu_locks` with the model
 and the speed latch unfolded. -/
 theorem locksOf_dmg {p : ppu.Ppu} (hm : p.core.model = .DmgB) :
-    ppu.display.locks.locks p.pace.state p.pace.objs.index false false
+    ppu.display.locks.locks p.pace.state p.pace.scan_index false false
       p.core.d.locks_double_speed = ok (locksOf p) := by
   have h := cpu_locks_eq p
   simpa [ppu.display.locks.Ppu.cpu_locks, ppu.display.Pace.impl.state,
@@ -77,7 +77,7 @@ theorem locksOf_dmg {p : ppu.Ppu} (hm : p.core.model = .DmgB) :
 
 /-- What `oam_row` gives a DMG, at its state. -/
 theorem rowOf_dmg {p : ppu.Ppu} (hm : p.core.model = .DmgB) :
-    ppu.display.locks.oam_row p.pace.state p.pace.objs.index false = ok (rowOf p) := by
+    ppu.display.locks.oam_row p.pace.state p.pace.scan_index false = ok (rowOf p) := by
   have h := accessed_oam_row_eq p
   simpa [ppu.display.locks.Ppu.accessed_oam_row, ppu.display.Pace.impl.state,
     ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware] using h
@@ -85,10 +85,10 @@ theorem rowOf_dmg {p : ppu.Ppu} (hm : p.core.model = .DmgB) :
 /-- The row reads the state and the model alone: a core with the same model
 gives the same. -/
 @[simp] theorem rowOf_core (p : ppu.Ppu) (c : ppu.PpuCore) (hm : c.model = p.core.model) :
-    rowOf { pace := p.pace, core := c } = rowOf p := by
-  have h1 := accessed_oam_row_eq { pace := p.pace, core := c }
+    rowOf { pace := p.pace, mode3 := p.mode3, core := c } = rowOf p := by
+  have h1 := accessed_oam_row_eq { pace := p.pace, mode3 := p.mode3, core := c }
   have h2 := accessed_oam_row_eq p
-  have he : ppu.display.locks.Ppu.accessed_oam_row { pace := p.pace, core := c } =
+  have he : ppu.display.locks.Ppu.accessed_oam_row { pace := p.pace, mode3 := p.mode3, core := c } =
       ppu.display.locks.Ppu.accessed_oam_row p := by
     simp [ppu.display.locks.Ppu.accessed_oam_row, ppu.display.PpuCore.is_cgb_hardware, hm]
   rw [he, h2] at h1
@@ -97,10 +97,10 @@ gives the same. -/
 /-- The locks read the state, the model and the speed latch alone. -/
 @[simp] theorem locksOf_core (p : ppu.Ppu) (c : ppu.PpuCore) (hm : c.model = p.core.model)
     (hd : c.d.locks_double_speed = p.core.d.locks_double_speed) :
-    locksOf { pace := p.pace, core := c } = locksOf p := by
-  have h1 := cpu_locks_eq { pace := p.pace, core := c }
+    locksOf { pace := p.pace, mode3 := p.mode3, core := c } = locksOf p := by
+  have h1 := cpu_locks_eq { pace := p.pace, mode3 := p.mode3, core := c }
   have h2 := cpu_locks_eq p
-  have he : ppu.display.locks.Ppu.cpu_locks { pace := p.pace, core := c } =
+  have he : ppu.display.locks.Ppu.cpu_locks { pace := p.pace, mode3 := p.mode3, core := c } =
       ppu.display.locks.Ppu.cpu_locks p := by
     simp [ppu.display.locks.Ppu.cpu_locks, ppu.display.PpuCore.is_cgb_hardware, hm, hd]
   rw [he, h2] at h1
@@ -110,7 +110,7 @@ gives the same. -/
 the search's index in range, and the speed latch single. -/
 theorem oam_locks_at_iff {p : ppu.Ppu} :
     ppu.display.glue.oam_locks_at p = ok true ↔
-      p.core.model = .DmgB ∧ p.pace.objs.index ≤ 40#u8 ∧
+      p.core.model = .DmgB ∧ p.pace.scan_index ≤ 40#u8 ∧
         p.core.d.locks_double_speed = false := by
   unfold ppu.display.glue.oam_locks_at
   cases hm : p.core.model <;>
@@ -119,7 +119,7 @@ theorem oam_locks_at_iff {p : ppu.Ppu} :
 
 /-- A DMG's locks in the glue's frames: `locks` at its state, single speed. -/
 theorem locksOf_frame {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true) :
-    ppu.display.locks.locks p.pace.state p.pace.objs.index false false false =
+    ppu.display.locks.locks p.pace.state p.pace.scan_index false false false =
       ok (locksOf p) := by
   obtain ⟨hm, -, hd⟩ := oam_locks_at_iff.mp hl
   have h := locksOf_dmg hm
@@ -127,7 +127,7 @@ theorem locksOf_frame {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok t
 
 /-- The locks of two PPUs alike in state, search index, model and speed latch. -/
 theorem locksOf_congr {p q : ppu.Ppu} (hs : q.pace.state = p.pace.state)
-    (hi : q.pace.objs.index = p.pace.objs.index) (hm : q.core.model = p.core.model)
+    (hi : q.pace.scan_index = p.pace.scan_index) (hm : q.core.model = p.core.model)
     (hd : q.core.d.locks_double_speed = p.core.d.locks_double_speed) : locksOf q = locksOf p := by
   have h1 := cpu_locks_eq q
   have h2 := cpu_locks_eq p
@@ -139,7 +139,7 @@ theorem locksOf_congr {p q : ppu.Ppu} (hs : q.pace.state = p.pace.state)
 
 /-- The rows of two PPUs alike in state, search index and model. -/
 theorem rowOf_congr {p q : ppu.Ppu} (hs : q.pace.state = p.pace.state)
-    (hi : q.pace.objs.index = p.pace.objs.index) (hm : q.core.model = p.core.model) :
+    (hi : q.pace.scan_index = p.pace.scan_index) (hm : q.core.model = p.core.model) :
     rowOf q = rowOf p := by
   have h1 := accessed_oam_row_eq q
   have h2 := accessed_oam_row_eq p

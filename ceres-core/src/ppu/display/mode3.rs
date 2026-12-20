@@ -2,7 +2,7 @@
 
 use {
     super::{
-        LINES, Pace,
+        LINES, Mode3, Mode3Run, Pace,
         background::Popped,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
@@ -42,10 +42,11 @@ enum Step {
     AfterPixel,
 }
 
-/// What mode 3's loop asks of the PPU besides the display's pace, which
-/// the loop changes: the registers it reads, the fetchers' reads, the
-/// object's row and the pixels. The hooks read the pace and cannot change
-/// it: `PpuCore` does them, and the pace is not the core's (`Ppu::pace`).
+/// What mode 3's loop asks of the PPU besides the display's pace and mode
+/// 3's state, which the loop changes: the registers it reads, the
+/// fetchers' reads, the object's row and the pixels. The hooks read mode
+/// 3's state and cannot change it or the pace: `PpuCore` does them, and
+/// neither is the core's (`Ppu::pace`, `Ppu::mode3`).
 /// The proofs against the netlist (`background::relation`) run the loop with
 /// hooks that only change what the fetcher read, to anything.
 pub(super) trait Mode3Ppu {
@@ -63,16 +64,16 @@ pub(super) trait Mode3Ppu {
     /// What the tile fetcher read.
     fn fetcher(&self) -> &Fetcher;
     /// The tile fetcher's read of this dot.
-    fn fetcher_read(&mut self, pace: &Pace);
+    fn fetcher_read(&mut self, run: &Mode3Run);
     /// The object fetch's reads: its attributes, its row's two bytes.
     /// An object waits for the background fetcher to be done with its tile,
     /// far enough on that the DMG's netlist has started the object's fetch.
-    fn latch_object(&mut self, pace: &Pace);
-    fn read_object_attributes(&mut self, pace: &Pace);
-    fn read_object_low(&mut self, pace: &Pace);
-    fn read_object_high(&mut self, pace: &Pace);
+    fn latch_object(&mut self, run: &Mode3Run);
+    fn read_object_attributes(&mut self, run: &Mode3Run);
+    fn read_object_low(&mut self, run: &Mode3Run);
+    fn read_object_high(&mut self, run: &Mode3Run);
     /// The fetched object's row onto the object FIFO.
-    fn push_object(&mut self, pace: &Pace);
+    fn push_object(&mut self, run: &Mode3Run);
     /// The background FIFO's pixel, mixed and drawn.
     fn mix_pixel(&mut self, item: Item, popped: Popped);
     /// The HBlank interrupt's source, before the STAT mode (`timing.rs`):
@@ -80,23 +81,24 @@ pub(super) trait Mode3Ppu {
     fn signal_mode3_end(&mut self, by_object: bool);
 }
 
-/// The window's part of the fetch first (`Pace::window_before_fetch`), then
+/// The window's part of the fetch first (`Mode3Run::window_before_fetch`), then
 /// the tile fetcher's read and its step, which pushes what it read; the
 /// window's column steps with its tile's last read.
-fn advance_fetcher<P: Mode3Ppu>(p: &mut P, pace: &mut Pace) {
+fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
     let (enabled, wx, hw, wy) = (
         p.window_enabled(),
         p.wx(),
         p.cgb_hardware(),
         p.wy_triggered(),
     );
-    pace.window_before_fetch(enabled, wx, hw, wy);
-    p.fetcher_read(pace);
-    let (cgb_wx_glitch, insertion_wx) = pace.fetcher_glitches(enabled, wx, hw, wy);
-    if matches!(pace.bg.step, FetcherStep::DataHighT2) && pace.window.wx_triggered {
-        pace.window.tile_x = (pace.window.tile_x + 1) & 0x1F;
+    m.run.window_before_fetch(enabled, wx, hw, wy);
+    p.fetcher_read(&m.run);
+    let (cgb_wx_glitch, insertion_wx) = m.run.fetcher_glitches(enabled, wx, hw, wy);
+    if matches!(m.run.bg.step, FetcherStep::DataHighT2) && m.run.window.wx_triggered {
+        m.run.window.tile_x = (m.run.window.tile_x + 1) & 0x1F;
     }
-    pace.bg
+    m.run
+        .bg
         .advance(cgb_wx_glitch, insertion_wx, p.fetcher().row());
 }
 
@@ -106,7 +108,12 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, pace: &mut Pace) {
     clippy::too_many_lines,
     reason = "SameBoy's mode 3 loop: one arm per step"
 )]
-pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> Mode3Flow {
+pub(super) fn mode3<P: Mode3Ppu>(
+    p: &mut P,
+    pace: &mut Pace,
+    m: &mut Mode3,
+    resume: State,
+) -> Mode3Flow {
     // On the DMG, disabling objects aborts an object fetch (see
     // `abort_object_fetch_on_obj_disable`).
     let unless_aborted = |aborted: bool, step| {
@@ -118,25 +125,25 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
     // again before its fetcher steps). An abort of a fetch the last dot
     // decided: the netlist's counter never stopped for it.
     // @fact objects-enable-written-in-a-dot
-    let mut catch_up = pace.object_fetch_aborted && pace.object_just_decided;
-    pace.object_just_decided = false;
+    let mut catch_up = m.run.object_fetch_aborted && m.run.object_just_decided;
+    m.run.object_just_decided = false;
     // An object passed with the objects off in the dot before.
     let mut passed = false;
     // The fetcher has stepped in this dot (before a catch-up's second count).
     let mut stepped = false;
     let mut step = match resume {
         State::Mode3WindowDelay => {
-            pace.mode3_window_activated();
+            m.run.mode3_window_activated();
             Step::Objects
         }
-        State::Mode3ObjectWait => unless_aborted(pace.object_fetch_aborted, Step::WaitForTile),
+        State::Mode3ObjectWait => unless_aborted(m.run.object_fetch_aborted, Step::WaitForTile),
         State::Mode3ObjectFetch => {
-            unless_aborted(pace.object_fetch_aborted, Step::ReadObjectAttributes)
+            unless_aborted(m.run.object_fetch_aborted, Step::ReadObjectAttributes)
         }
         State::Mode3ObjectAttributes => {
-            unless_aborted(pace.object_fetch_aborted, Step::ReadObjectLow)
+            unless_aborted(m.run.object_fetch_aborted, Step::ReadObjectLow)
         }
-        State::Mode3ObjectLow => unless_aborted(pace.object_fetch_aborted, Step::ReadObjectHigh),
+        State::Mode3ObjectLow => unless_aborted(m.run.object_fetch_aborted, Step::ReadObjectHigh),
         State::Mode3ObjectHigh => Step::PushObject,
         State::Mode3Pixel => Step::AfterPixel,
         _ => Step::WindowCheck,
@@ -161,8 +168,11 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                 let object_first = !hw
                     && wx == 0
                     && p.objects_enabled()
-                    && pace.objs.next().is_some_and(|e| e.x == 0);
-                if !object_first && pace.mode3_window(enabled, wx, scx, hw, p.fetcher(), wy) {
+                    && m.run.objs.next().is_some_and(|e| e.x == 0);
+                if !object_first
+                    && m.run
+                        .mode3_window(pace, enabled, wx, scx, hw, p.fetcher(), wy)
+                {
                     running = false;
                     step
                 } else {
@@ -171,33 +181,34 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
             }
             Step::Objects => {
                 let (wx, scx, hw) = (p.wx(), p.mixer_scx(), p.cgb_hardware());
-                pace.window_pixel_insertion(wx, scx, hw);
+                m.run.window_pixel_insertion(wx, scx, hw);
                 // Drop the objects left of the current position, noting one
                 // the dot before passed (it was not fetched).
-                let match_x = pace.bg.object_match_x();
+                let match_x = m.run.bg.object_match_x();
                 passed = false;
-                while pace.objs.next().is_some_and(|e| e.x < match_x) {
-                    passed |= pace
+                while m.run.objs.next().is_some_and(|e| e.x < match_x) {
+                    passed |= m
+                        .run
                         .objs
                         .next()
                         .is_some_and(|e| e.x.wrapping_add(1) == match_x);
-                    pace.objs.count -= 1;
+                    m.run.objs.count -= 1;
                 }
-                pace.fetching_object = true;
+                m.run.fetching_object = true;
                 Step::NextObject
             }
             Step::NextObject => {
                 let enabled = p.objects_enabled();
-                if let Some(obj) = pace.objs.next()
+                if let Some(obj) = m.run.objs.next()
                     && enabled
-                    && obj.x == pace.bg.object_match_x()
+                    && obj.x == m.run.bg.object_match_x()
                 {
                     if obj.x == 167 {
                         // The HBlank interrupt does not wait for the fetch of an
                         // object at the right edge, unlike the STAT mode.
                         p.signal_mode3_end(true);
                     }
-                    pace.object_just_decided = true;
+                    m.run.object_just_decided = true;
                     Step::WaitForTile
                 } else {
                     // The objects turned on in the dot after one was passed:
@@ -209,10 +220,10 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                 }
             }
             Step::WaitForTile => {
-                let started_after_line = pace.window.started_after_line;
-                pace.window.started_after_line = false;
-                if pace.bg.step >= FetcherStep::DataLowT2 {
-                    p.latch_object(pace);
+                let started_after_line = m.run.window.started_after_line;
+                m.run.window.started_after_line = false;
+                if m.run.bg.step >= FetcherStep::DataLowT2 {
+                    p.latch_object(&m.run);
                 }
                 if started_after_line {
                     // The window's start restarted the fetcher: the
@@ -222,14 +233,14 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                     pace.sleep_in_line(State::Mode3ObjectFetch, 1 + WINDOW_TILES_BEFORE_OBJECT);
                 } else {
                     // The background fetcher finishes its tile first.
-                    let next = if pace.bg.step < FetcherStep::DataHighT2 || pace.bg.fifo.is_empty()
-                    {
-                        State::Mode3ObjectWait
-                    } else {
-                        State::Mode3ObjectFetch
-                    };
+                    let next =
+                        if m.run.bg.step < FetcherStep::DataHighT2 || m.run.bg.fifo.is_empty() {
+                            State::Mode3ObjectWait
+                        } else {
+                            State::Mode3ObjectFetch
+                        };
                     if !stepped {
-                        advance_fetcher(p, pace);
+                        advance_fetcher(p, m);
                     }
                     pace.sleep_in_line(next, 1);
                 }
@@ -237,29 +248,29 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                 step
             }
             Step::ReadObjectAttributes => {
-                advance_fetcher(p, pace);
-                p.read_object_attributes(pace);
+                advance_fetcher(p, m);
+                p.read_object_attributes(&m.run);
                 pace.sleep_in_line(State::Mode3ObjectAttributes, 2);
                 running = false;
                 step
             }
             Step::ReadObjectLow => {
-                p.read_object_low(pace);
+                p.read_object_low(&m.run);
                 pace.sleep_in_line(State::Mode3ObjectLow, 2);
                 running = false;
                 step
             }
             Step::ReadObjectHigh => {
-                pace.fetching_object = false;
-                p.read_object_high(pace);
+                m.run.fetching_object = false;
+                p.read_object_high(&m.run);
                 pace.sleep_in_line(State::Mode3ObjectHigh, 1);
                 running = false;
                 step
             }
             Step::PushObject => {
-                p.push_object(pace);
-                pace.objs.count -= 1;
-                if !p.cgb_hardware() && p.wx() == 0 && !pace.window.wx_triggered {
+                p.push_object(&m.run);
+                m.run.objs.count -= 1;
+                if !p.cgb_hardware() && p.wx() == 0 && !m.run.window.wx_triggered {
                     // The DMG's window at WX 0 waited for the object at X 0:
                     // it starts now, before a pixel comes out.
                     // @fact window-wx-0-object-first
@@ -271,31 +282,32 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
             Step::OutputPixel => {
                 let enabled = p.objects_enabled();
                 let scx = p.mixer_scx();
-                pace.object_fetch_aborted = false;
-                pace.fetching_object = false;
+                m.run.object_fetch_aborted = false;
+                m.run.fetching_object = false;
                 // An object at X 0, not fetched yet, holds the pixels back.
-                let held = enabled && pace.objs.next().is_some_and(|e| e.x == 0);
-                if !held && let Some((item, popped)) = pace.bg.pop(scx, pace.window.being_fetched) {
+                let held = enabled && m.run.objs.next().is_some_and(|e| e.x == 0);
+                if !held && let Some((item, popped)) = m.run.bg.pop(scx, m.run.window.being_fetched)
+                {
                     if popped != Popped::Restarted {
-                        pace.window.being_fetched = false;
+                        m.run.window.being_fetched = false;
                     }
                     p.mix_pixel(item, popped);
                 }
-                if catch_up && pace.bg.position != PX_WIDTH {
+                if catch_up && m.run.bg.position != PX_WIDTH {
                     // The netlist's second count in the dot. Its FIFO
                     // loads the waiting tile as it empties: the fetcher
                     // steps first if this count emptied it.
                     catch_up = false;
-                    if pace.bg.fifo.is_empty() {
-                        advance_fetcher(p, pace);
+                    if m.run.bg.fifo.is_empty() {
+                        advance_fetcher(p, m);
                         stepped = true;
                     }
                     Step::Objects
                 } else {
                     if !stepped {
-                        advance_fetcher(p, pace);
+                        advance_fetcher(p, m);
                     }
-                    if pace.bg.position == PX_WIDTH {
+                    if m.run.bg.position == PX_WIDTH {
                         flow = Mode3Flow::Done;
                     } else {
                         pace.sleep_in_line(State::Mode3Pixel, 1);
@@ -305,7 +317,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
                 }
             }
             Step::AfterPixel => {
-                if pace.window.wx_166_interrupt_glitch {
+                if m.run.window.wx_166_interrupt_glitch {
                     p.signal_mode3_end(false);
                 }
                 Step::WindowCheck
@@ -351,8 +363,8 @@ impl Mode3Ppu for PpuCore {
         &self.d.fetcher
     }
 
-    fn fetcher_read(&mut self, pace: &Pace) {
-        self.read_tile(pace);
+    fn fetcher_read(&mut self, run: &Mode3Run) {
+        self.read_tile(run);
     }
 
     // The netlist opens OAM's latches on the sprite's tile and attributes as
@@ -360,17 +372,17 @@ impl Mode3Ppu for PpuCore {
     // (LCDC's object bit) still leaves them there for a scan that a DMA hides
     // from OAM.
     // @fact oam-scan-during-dma
-    fn latch_object(&mut self, pace: &Pace) {
+    fn latch_object(&mut self, run: &Mode3Run) {
         if self.is_cgb_hardware() {
             return;
         }
-        let base = u16::from(pace.objs.fetched().index) * Oam::ENTRY_SIZE;
+        let base = u16::from(run.objs.fetched().index) * Oam::ENTRY_SIZE;
         self.d.oam_latches.y = self.oam_read_fetch(base + Oam::ENTRY_TILE);
         self.d.oam_latches.x = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES);
     }
 
-    fn read_object_attributes(&mut self, pace: &Pace) {
-        let base = u16::from(pace.objs.fetched().index) * Oam::ENTRY_SIZE;
+    fn read_object_attributes(&mut self, run: &Mode3Run) {
+        let base = u16::from(run.objs.fetched().index) * Oam::ENTRY_SIZE;
         // The tile and the attributes go through the latches the search
         // reads Y and X into, and stay there.
         self.d.obj_fetch.tile = self.oam_read_fetch(base + Oam::ENTRY_TILE);
@@ -379,18 +391,18 @@ impl Mode3Ppu for PpuCore {
         self.d.oam_latches.x = self.d.obj_fetch.flags;
     }
 
-    fn read_object_low(&mut self, pace: &Pace) {
-        self.d.obj_fetch.line_address = self.current_object_line_address(pace);
+    fn read_object_low(&mut self, run: &Mode3Run) {
+        self.d.obj_fetch.line_address = self.current_object_line_address(run);
         self.d.obj_fetch.data[0] = self.vram_read(self.d.obj_fetch.line_address);
     }
 
-    fn read_object_high(&mut self, pace: &Pace) {
-        self.d.obj_fetch.line_address = self.current_object_line_address(pace);
+    fn read_object_high(&mut self, run: &Mode3Run) {
+        self.d.obj_fetch.line_address = self.current_object_line_address(run);
         self.d.obj_fetch.data[1] = self.vram_read(self.d.obj_fetch.line_address + 1);
     }
 
-    fn push_object(&mut self, pace: &Pace) {
-        self.overlay_object_row(pace);
+    fn push_object(&mut self, run: &Mode3Run) {
+        self.overlay_object_row(run);
     }
 
     fn mix_pixel(&mut self, item: Item, popped: Popped) {
@@ -420,26 +432,26 @@ impl Mode3Ppu for PpuCore {
 
 impl Ppu {
     pub(super) fn mode3_start(&mut self) {
-        self.pace.window.no_pixel_insertion_glitch = false;
-        self.pace.bg.start();
+        self.mode3.run.window.no_pixel_insertion_glitch = false;
+        self.mode3.run.bg.start();
         self.d.oam_fifo.clear();
         self.d.lcd_x = 0;
-        self.pace.window.started_after_line = false;
+        self.mode3.run.window.started_after_line = false;
         // The DMG's WX match at the last line's end is held (PYCO, NUNU)
         // until this line's first pixel; LCDC bit 5 holds the window off
         // until then.
-        let carry = self.pace.window.wx_166_carry;
-        self.pace.window.wx_166_carry = false;
+        let carry = self.mode3.run.window.wx_166_carry;
+        self.mode3.run.window.wx_166_carry = false;
         if carry && self.lcdc & LCDC_WIN_EN_B != 0 {
-            self.pace.window.wx_triggered = true;
-            self.pace.window.tile_x = 1;
-            self.pace.window.line = self.pace.window.line.wrapping_add(1);
+            self.mode3.run.window.wx_triggered = true;
+            self.mode3.run.window.tile_x = 1;
+            self.mode3.run.window.line = self.mode3.run.window.line.wrapping_add(1);
         }
     }
 
     /// Code after the mode-3 loop breaks (`skip_slow_mode_3`).
     pub(super) fn mode3_done(&mut self) {
-        if self.pace.bg.end_line() {
+        if self.mode3.run.bg.end_line() {
             self.d.fetcher.data[1] = self.d.fetcher.data[0];
         }
 
@@ -447,11 +459,11 @@ impl Ppu {
         self.fill_desynced_line();
 
         if self.d.current_line == LINES - 1 {
-            self.pace.window.line = Window::NO_LINE;
+            self.mode3.run.window.line = Window::NO_LINE;
         }
         let cgb = self.is_cgb_hardware();
         let wy = self.d.wy_match.triggered;
-        self.pace.window.line_done(cgb, self.wx, wy);
+        self.mode3.run.window.line_done(cgb, self.wx, wy);
 
         self.d.locks_double_speed = self.double_speed();
         if !self.double_speed() {
@@ -463,16 +475,16 @@ impl Ppu {
 }
 
 impl PpuCore {
-    pub(super) fn current_object_line_address(&self, pace: &Pace) -> u16 {
+    pub(super) fn current_object_line_address(&self, run: &Mode3Run) -> u16 {
         self.object_line_address(
-            pace.objs.fetched().y,
+            run.objs.fetched().y,
             self.d.obj_fetch.tile,
             self.d.obj_fetch.flags,
         )
     }
 
     /// Overlays the fetched object row on the object FIFO.
-    pub(super) fn overlay_object_row(&mut self, pace: &Pace) {
+    pub(super) fn overlay_object_row(&mut self, run: &Mode3Run) {
         let flags = self.d.obj_fetch.flags;
         let palette = if self.cgb_mode_on() {
             flags & ATTR_CGB_PALETTE
@@ -480,7 +492,7 @@ impl PpuCore {
             u8::from(flags & ATTR_DMG_PALETTE_B != 0)
         };
         let priority = if self.opri_index_priority() {
-            pace.objs.fetched().index
+            run.objs.fetched().index
         } else {
             0
         };

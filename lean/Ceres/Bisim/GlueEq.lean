@@ -140,16 +140,11 @@ theorem background_eq {a b : ppu.display.background.Background}
 theorem same_search_eq {a b : ppu.display.objects.ObjectSearch}
     (h : ppu.display.glue.same_search a b = ok true) : a = b := by
   unfold ppu.display.glue.same_search at h
-  obtain ⟨sc, hsc, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨hc, hf⟩, rfl⟩, hi⟩, rfl⟩ := h
+  obtain ⟨⟨hc, hf⟩, rfl⟩ := h
   have he := array_eq (fun x y hx => entry_eq
     (ne_default_false (eq := ppu.display.objects.Entry.Insts.CoreCmpPartialEqEntry.eq) hx)) hb1
-  have hz : a.size_change = b.size_change := by
-    revert hsc
-    cases a.size_change <;> cases b.size_change <;> simp [Result.ok.injEq]
-    exact size_change_eq
   cases a; cases b; simp_all
 
 theorem same_window_eq {a b : ppu.display.window.Window}
@@ -174,17 +169,31 @@ theorem same_window_eq {a b : ppu.display.window.Window}
 theorem same_pace_eq {a b : ppu.display.Pace}
     (h : ppu.display.glue.same_pace a b = ok true) : a = b := by
   unfold ppu.display.glue.same_pace at h
+  obtain ⟨sc, hsc, h⟩ := bind_eq_ok h
+  obtain ⟨b1, h1, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨rfl, hw⟩, hc⟩, hi⟩, rfl⟩ := h
+  have := state_eq h1
+  have hz : a.size_change = b.size_change := by
+    revert hsc
+    cases a.size_change <;> cases b.size_change <;> simp [Result.ok.injEq]
+    exact size_change_eq
+  cases a; cases b; simp_all
+
+theorem same_mode3_eq {a b : ppu.display.Mode3}
+    (h : ppu.display.glue.same_mode3 a b = ok true) : a = b := by
+  unfold ppu.display.glue.same_mode3 at h
   obtain ⟨b1, h1, h⟩ := bind_eq_ok h
   obtain ⟨b2, h2, h⟩ := bind_eq_ok h
   obtain ⟨b3, h3, h⟩ := bind_eq_ok h
-  obtain ⟨b4, h4, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨rfl, hw⟩, hc⟩, rfl⟩, rfl⟩, hf⟩, ho⟩, hj⟩, rfl⟩ := h
-  have := state_eq h1
-  have := background_eq h2
-  have := same_search_eq h3
-  have := same_window_eq h4
-  cases a; cases b; simp_all
+  obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, hf⟩, ho⟩, hj⟩, rfl⟩ := h
+  have := background_eq h1
+  have := same_search_eq h2
+  have := same_window_eq h3
+  obtain ⟨ra⟩ := a
+  obtain ⟨rb⟩ := b
+  cases ra; cases rb; simp_all
 
 /-- What `same` compares is the whole loop: `same a b` holds only of `a = b`. -/
 theorem same_eq {a b : ppu.display.background.relation.Mode3Loop}
@@ -192,10 +201,12 @@ theorem same_eq {a b : ppu.display.background.relation.Mode3Loop}
   unfold ppu.display.glue.same at h
   obtain ⟨b1, h1, h⟩ := bind_eq_ok h
   obtain ⟨b2, h2, h⟩ := bind_eq_ok h
+  obtain ⟨b3, h3, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩, hy⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, hm⟩, ho⟩, hw⟩, hx⟩, hy⟩ := h
   have := same_pace_eq h1
-  have := fetcher_eq h2
+  have := same_mode3_eq h2
+  have := fetcher_eq h3
   cases a; cases b; simp_all
 
 theorem same_registers_eq {a b : ppu.display.glue.Registers}

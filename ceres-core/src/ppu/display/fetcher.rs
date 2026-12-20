@@ -1,7 +1,7 @@
 //! The background and window tile fetcher.
 
 use {
-    super::{Pace, TILE_BYTES, VRAM_BANK1, model_ge_cgb_d},
+    super::{Mode3Run, TILE_BYTES, VRAM_BANK1, model_ge_cgb_d},
     crate::{
         Model,
         ppu::{
@@ -58,7 +58,7 @@ impl FetcherStep {
     }
 }
 
-/// What the fetcher reads (its step is the display's pace,
+/// What the fetcher reads (its step is mode 3's state,
 /// `Background::step`).
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary))]
@@ -100,13 +100,13 @@ impl Fetcher {
 }
 
 impl PpuCore {
-    pub(super) const fn fetcher_y_value(&self, pace: &Pace) -> u8 {
+    pub(super) const fn fetcher_y_value(&self, run: &Mode3Run) -> u8 {
         // The DMG's "in window" falls with LCDC bit 5, at once: the data of a
         // tile that began in the window is read with the background's row
         // if the window is turned off meanwhile (the flag stays up until the
         // next tile).
-        if pace.window.wx_triggered && (self.lcdc & LCDC_WIN_EN_B != 0 || self.is_cgb_hardware()) {
-            pace.window.line
+        if run.window.wx_triggered && (self.lcdc & LCDC_WIN_EN_B != 0 || self.is_cgb_hardware()) {
+            run.window.line
         } else {
             self.d.current_line.wrapping_add(self.scy)
         }
@@ -134,7 +134,7 @@ impl PpuCore {
 
     /// The address of the tile's number in the window's map or the
     /// background's, for the row `y` of it.
-    fn tile_index_address(&self, pace: &Pace, window: bool, y: u8) -> u16 {
+    fn tile_index_address(&self, run: &Mode3Run, window: bool, y: u8) -> u16 {
         let map = if self.lcdc & LCDC_BG_MAP_B != 0 && !window
             || self.lcdc & LCDC_WIN_MAP_B != 0 && window
         {
@@ -142,13 +142,13 @@ impl PpuCore {
         } else {
             TILE_MAP_0
         };
-        let position = pace.bg.position;
+        let position = run.bg.position;
         let x: u16 = if window {
-            u16::from(pace.window.tile_x)
+            u16::from(run.window.tile_x)
         } else if position.wrapping_add(16) < 8 {
             u16::from(self.scx >> 3)
         } else {
-            let sub = u16::from(self.is_cgb_hardware() && !pace.fetching_object);
+            let sub = u16::from(self.is_cgb_hardware() && !run.fetching_object);
             ((u16::from(self.scx) + u16::from(position) + 8 - sub) / 8) & (TILE_MAP_WIDTH - 1)
         };
         map + x + u16::from(y / 8) * TILE_MAP_WIDTH
@@ -171,30 +171,27 @@ impl PpuCore {
 
     /// The fetcher's read of this dot (mode 3's loop steps it after,
     /// `Background::advance`).
-    pub(super) fn read_tile(&mut self, pace: &Pace) {
-        match pace.bg.step {
+    pub(super) fn read_tile(&mut self, run: &Mode3Run) {
+        match run.bg.step {
             FetcherStep::GetTileT1 => {
                 #[cfg(feature = "debug")]
-                self.trace_tile_fetch(pace.window.wx_triggered);
+                self.trace_tile_fetch(run.window.wx_triggered);
 
-                let y = self.fetcher_y_value(pace);
+                let y = self.fetcher_y_value(run);
                 if model_ge_cgb_d(self.model) {
                     // Cached on CGB-D and newer, so it cannot mix tiles.
                     self.d.fetcher.y = y;
                 }
-                let window = pace.window.wx_triggered;
+                let window = run.window.wx_triggered;
                 self.d.fetcher.window_tile = window;
-                self.d.fetcher.tile_index_address = self.tile_index_address(pace, window, y);
+                self.d.fetcher.tile_index_address = self.tile_index_address(run, window, y);
                 // Where the tile would be if the window were off by the time
                 // it is read (see `GetTileT2`).
-                self.d.fetcher.bg_index_address = self.tile_index_address(
-                    pace,
-                    false,
-                    self.d.current_line.wrapping_add(self.scy),
-                );
+                self.d.fetcher.bg_index_address =
+                    self.tile_index_address(run, false, self.d.current_line.wrapping_add(self.scy));
             }
             FetcherStep::GetTileT2 => {
-                if !pace.window.cgb_wx_glitch {
+                if !run.window.cgb_wx_glitch {
                     // The DMG picks the map at the moment of the read, and "in
                     // window" fell with LCDC bit 5: the tile comes from the
                     // background's map.
@@ -216,7 +213,7 @@ impl PpuCore {
                 let y = if model_ge_cgb_d(self.model) {
                     self.d.fetcher.y
                 } else {
-                    self.fetcher_y_value(pace)
+                    self.fetcher_y_value(run)
                 };
                 self.d.fetcher.last_tileset = self.lcdc & LCDC_TILE_SEL_B != 0;
                 let tile_address = self.tile_address();
@@ -225,12 +222,12 @@ impl PpuCore {
                 } else {
                     0
                 };
-                let low = pace.bg.step == FetcherStep::DataLowT1;
+                let low = run.bg.step == FetcherStep::DataLowT1;
                 self.d.fetcher.data_address =
                     tile_address + u16::from((y & 7) ^ y_flip) * 2 + u16::from(!low);
             }
             FetcherStep::DataLowT2 => {
-                if pace.window.cgb_wx_glitch {
+                if run.window.cgb_wx_glitch {
                     self.d.fetcher.data[0] = self.d.fetcher.data[1];
                 } else {
                     self.d.fetcher.data[0] = match self.tile_sel_glitch() {
@@ -246,7 +243,7 @@ impl PpuCore {
                 }
             }
             FetcherStep::DataHighT2 => {
-                if pace.window.cgb_wx_glitch {
+                if run.window.cgb_wx_glitch {
                     self.d.fetcher.data[1] = self.d.fetcher.data[0];
                 } else {
                     let glitch = self.tile_sel_glitch();

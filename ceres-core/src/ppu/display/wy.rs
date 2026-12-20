@@ -69,7 +69,7 @@ impl Ppu {
                     && self.is_cgb_hardware()
                     && !self.double_speed()
                 {
-                    self.pace.window.wy_just_checked = true;
+                    self.mode3.run.window.wy_just_checked = true;
                 }
             }
         }

@@ -67,22 +67,7 @@ theorem between_in_loop {p : ppu.display.Pace}
 /-- The loop the PPU holds sleeps as the PPU does, in a line as long. -/
 theorem loop_of_sleep {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
     l.pace.state = c.pace.state ∧ l.pace.wait = c.pace.wait ∧ l.pace.cfl = c.pace.cfl := by
-  unfold loop_of at h
-  obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  obtain ⟨pc, -, h⟩ := bind_eq_ok h
-  obtain ⟨f, -, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, h⟩ := bind_eq_ok h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  obtain ⟨b1, -, h⟩ := bind_eq_ok h
-  obtain ⟨i1, -, h⟩ := bind_eq_ok h
-  obtain ⟨b2, -, h⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq] at h
-  subst h
-  unfold copy_pace at hp
-  obtain ⟨saved, -, hp'⟩ := bind_eq_ok hp
-  obtain ⟨bg, -, hp''⟩ := bind_eq_ok hp'
-  simp only [Result.ok.injEq] at hp''
-  subst hp''
+  rw [(loop_of_parts h).1]
   exact ⟨rfl, rfl, rfl⟩
 
 /-- Whether the PPU is at the loop's first dot is decided. -/
@@ -99,7 +84,7 @@ theorem rebuild_eq (c : ppu.Ppu) {s} (h : c.pace.state = s) :
 
 /-- What a dot leaves (`dot_done`), part by part. -/
 theorem dot_done_parts {c : ppu.Ppu} (h : dot_done c = ok true) :
-    in_frame c = ok true ∧ object_ready c.pace = ok true ∧ c.core.d.half_dot = false ∧
+    in_frame c = ok true ∧ object_ready c.pace c.mode3.run = ok true ∧ c.core.d.half_dot = false ∧
       clock_at c false = ok true ∧
       (c.pace.state = .HBlankStart → ppu.display.glue.scan.ended_ready c = ok true) := by
   unfold dot_done at h
@@ -436,7 +421,7 @@ blank pixel inserted and the window's tile not being fetched (which mode 3's
 relation holds of a drawn line). -/
 theorem drawn_from_of {c : ppu.Ppu} (hd : dot_done c = ok true)
     (hs : c.pace.state = .HBlankStart) (hw : c.pace.wait = 1#i32) (hcut : c.pace.cfl ≤ 443#i32)
-    (hib : c.pace.bg.insert_blank = false) (hbf : c.pace.window.being_fetched = false) :
+    (hib : c.mode3.run.bg.insert_blank = false) (hbf : c.mode3.run.window.being_fetched = false) :
     drawn_from c = ok true := by
   obtain ⟨hf, -, hh, hck, her⟩ := dot_done_parts hd
   have her := her hs
@@ -447,7 +432,7 @@ theorem drawn_from_of {c : ppu.Ppu} (hd : dot_done c = ok true)
   have hlr : ppu.display.glue.scan.line_ready c = ok true := by
     unfold ppu.display.glue.scan.line_ready
     simp [her, hib, hbf]
-  obtain ⟨⟨st, wait, cfl, bg, objs, fo, fa, w⟩, core⟩ := c
+  obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, core⟩ := c
   simp only at hs hw hh
   subst hs hw
   unfold drawn_from

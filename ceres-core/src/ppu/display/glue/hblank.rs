@@ -95,6 +95,7 @@ pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
         return false;
     }
     let pace = &dmg.pace;
+    let m3 = &dmg.mode3.run;
     if (pace.wait < 1) | (pace.wait > LINE_LENGTH) {
         return false;
     }
@@ -118,7 +119,7 @@ pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
     let line_ok = (line < LINES) & (!ending | (line < LINES - 1));
     // The search's first wait: its index and list at their start.
     let lead = matches!(pace.state, State::OamScanObject);
-    let lead_ok = !lead | ((pace.wait == 2) & (pace.objs.index == 0) & (pace.objs.count == 0));
+    let lead_ok = !lead | ((pace.wait == 2) & (pace.scan_index == 0) & (m3.objs.count == 0));
     // On line 0 after the LCD is turned on, the clock runs ahead up to
     // `LineEnd`'s resync (`clock_lead`); from there it is the line's.
     let resynced = !matches!(
@@ -128,7 +129,7 @@ pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
     let ahead_ok = dmg.d.line_clock_valid | (!resynced & (dmg.d.current_line == 0));
     let at = run - 2 * (pace.wait - 1);
     // `line_start` (`NextLine`'s) leaves no size change for the scan.
-    let no_size_change = match pace.objs.size_change {
+    let no_size_change = match pace.size_change {
         Some(_) => false,
         None => true,
     };

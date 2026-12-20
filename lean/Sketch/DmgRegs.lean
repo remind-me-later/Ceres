@@ -116,7 +116,7 @@ theorem loop_of_with : ppu.display.glue.loop_of (ppuWith p w) =
     ppu.display.glue.loop_of p := by
   unfold ppu.display.glue.loop_of ppu.display.glue.copy_pace
   blind
-  rcases p.pace.window.saved with _ | ⟨fifo, step, f⟩ <;>
+  rcases p.mode3.run.window.saved with _ | ⟨fifo, step, f⟩ <;>
     simp only [Bind.bind, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok] <;> alike hw
 
 theorem line_of_with : ppu.display.glue.scan.line_of (ppuWith p w) =

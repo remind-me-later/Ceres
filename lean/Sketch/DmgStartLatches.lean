@@ -43,22 +43,15 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
   exact hb8.1.1.1
 
 /-- The loop the PPU holds has its sprite search. -/
-theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.pace.objs = q.pace.objs := by
-  unfold ppu.display.glue.loop_of at h
-  obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  iterate 7 obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain rfl := Result.ok_injective h
-  unfold ppu.display.glue.copy_pace at hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  obtain rfl := Result.ok_injective hp
-  rfl
+theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.mode3.run.objs = q.mode3.run.objs := by
+  obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
+  exact (ceres_core.glue.copy_mode3_parts hm).1
 
 /-- At mode 3's start ceres has read all forty sprites, its Y latch the
 PPU's, its list the search's. -/
 theorem mode3_start_read {q : ppu.Ppu} {c : CeresSide} (h : mode3_start_at q c = ok true) :
     c.read = 40#u8 ∧ q.core.d.oam_latches.y = c.latches.y ∧
-      ppu.display.glue.scan.entries_match q.pace.objs c = ok true := by
+      ppu.display.glue.scan.entries_match q.mode3.run.objs c = ok true := by
   unfold ppu.display.glue.scan.mode3_start_at at h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   cases b
@@ -185,7 +178,7 @@ theorem start_latches (kS : KaniStartHoldsIds) (kTail : ceres_core.scan.KaniScan
     subst hi1
     rw [index_39] at hxi
     exact (Result.ok_injective hxi).symm
-  have hsc : ppu.display.glue.scan.start_scanned l.pace.objs p s.1 o t.1 oamX hh = ok true := by
+  have hsc : ppu.display.glue.scan.start_scanned l.mode3.run.objs p s.1 o t.1 oamX hh = ok true := by
     unfold ppu.display.glue.scan.start_scanned
     rw [(ceres_core.scan.scan_end_saves kTail he).1, loop_of_objs hl]
     simp only [bind_ok, ↓reduceIte]

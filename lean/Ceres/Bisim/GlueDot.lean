@@ -327,31 +327,43 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
     rw [same_registers_eq hsr] at hr1
     exact ⟨hml.trans hb.symm, hr1.trans hr.symm, hdd⟩
 
-/-- The loop the PPU holds is in the PPU's state, WY matched in the frame or
-not as the PPU has it. -/
-theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
-    l.pace.state = c.pace.state ∧
+/-- What `loop_of` copies of the PPU: its pace whole, mode 3's state
+(`copy_mode3`), and WY's match. -/
+theorem loop_of_parts {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
+    l.pace = c.pace ∧ copy_mode3 c.mode3 = ok l.mode3 ∧
       l.wy_triggered = c.core.d.wy_match.triggered := by
   unfold loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  obtain ⟨pc, -, h⟩ := bind_eq_ok h
-  obtain ⟨f, -, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, h⟩ := bind_eq_ok h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  obtain ⟨b1, -, h⟩ := bind_eq_ok h
-  obtain ⟨i1, -, h⟩ := bind_eq_ok h
+  obtain ⟨m3, hm, h⟩ := bind_eq_ok h
+  iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
   simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered,
     Result.ok.injEq] at hb2
-  subst hb2
-  unfold copy_pace at hp
-  obtain ⟨saved, -, hp'⟩ := bind_eq_ok hp
-  obtain ⟨bg, -, hp''⟩ := bind_eq_ok hp'
-  simp only [Result.ok.injEq] at hp''
-  subst hp''
-  exact ⟨rfl, rfl⟩
+  simp only [copy_pace, Result.ok.injEq] at hp
+  subst hp hb2
+  exact ⟨rfl, hm, rfl⟩
+
+/-- What `copy_mode3` keeps: the line's objects and the window's fetch as
+they are, and the pipeline a clone. -/
+theorem copy_mode3_parts {m m' : ppu.display.Mode3} (h : copy_mode3 m = ok m') :
+    m'.run.objs = m.run.objs ∧ m'.run.window.being_fetched = m.run.window.being_fetched ∧
+      ∃ bg, ppu.display.background.Background.Insts.CoreCloneClone.clone m.run.bg = ok bg ∧
+        m'.run.bg = bg := by
+  unfold copy_mode3 at h
+  obtain ⟨saved, -, h⟩ := bind_eq_ok h
+  obtain ⟨bg, hbg, h⟩ := bind_eq_ok h
+  cases Result.ok_injective h
+  exact ⟨rfl, rfl, bg, hbg, rfl⟩
+
+/-- The loop the PPU holds is in the PPU's state, WY matched in the frame or
+not as the PPU has it. -/
+theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
+    l.pace.state = c.pace.state ∧
+      l.wy_triggered = c.core.d.wy_match.triggered := by
+  obtain ⟨hp, -, hw⟩ := loop_of_parts h
+  exact ⟨by rw [hp], hw⟩
 
 /-- WY matched in the PPU's dot from `c` beside the DMA `d`: in its first
 unit, or in its rest (the window armed in mode 3, `window-armed-in-mode3`). -/

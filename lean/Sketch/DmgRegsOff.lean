@@ -61,7 +61,7 @@ theorem line_ready_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
 ready, fetches no object and has its LCD timing off. -/
 theorem off_at_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
     p.pace.state = .LcdOn ∧ ppu.display.glue.scan.line_ready p = ok true ∧
-      p.pace.fetching_object = false ∧ p.core.d.timing.is_on = ok false ∧
+      p.mode3.run.fetching_object = false ∧ p.core.d.timing.is_on = ok false ∧
       p.core.model = .DmgB := by
   unfold ppu.display.glue.lcd.off_at at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
@@ -97,7 +97,7 @@ theorem off_at_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
     cases m <;> simp [Model.Insts.CoreCmpPartialEqModel.eq, Model.read_discriminant]
   refine ⟨hs, ?_, ?_, h4, hmod⟩
   · rw [← h5, ← hs]
-  · simpa [ppu.display.Pace.impl.fetching_object] using h3
+  · simpa [ppu.display.Mode3Run.impl.fetching_object] using h3
 
 theorem off_at_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
     (hs : p.pace.state = .LcdOn)
@@ -121,11 +121,11 @@ theorem off_at_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
   rw [hl']
   simp only [ppuOff]
   blind
-  simp only [ppu.LCDC_ON_B, h7, ppu.display.Pace.impl.fetching_object]
+  simp only [ppu.LCDC_ON_B, h7, ppu.display.Mode3Run.impl.fetching_object]
   rfl
 
 /-- With no object fetched, a write of LCDC aborts none. -/
-theorem abort_idle (q : ppu.Ppu) (val : U8) (hf : q.pace.fetching_object = false) :
+theorem abort_idle (q : ppu.Ppu) (val : U8) (hf : q.mode3.run.fetching_object = false) :
     ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable q val = ok q := by
   obtain ⟨hw, ehw⟩ : ∃ b, ppu.display.PpuCore.is_cgb_hardware q.core = ok b := by
     unfold ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
@@ -138,7 +138,7 @@ theorem abort_idle (q : ppu.Ppu) (val : U8) (hf : q.pace.fetching_object = false
 changes only what `Held` holds. -/
 theorem write_lcdc_off (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     (hoff : p.core.lcdc &&& 128#u8 = 0#u8) (h7 : val &&& 128#u8 = 0#u8)
-    (hf : p.pace.fetching_object = false) (hm : p.core.model = .DmgB) :
+    (hf : p.mode3.run.fetching_object = false) (hm : p.core.model = .DmgB) :
     ∃ w : Held, w.lcdc = val ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
       w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
       ppu.Ppu.write_lcdc p val ints = ok (ppuWith p w, ints) := by

@@ -176,10 +176,10 @@ fn cpu_locks_at_scan_end() {
     let mut ppu = dmg_on_line(3, 0x06);
     let found: usize = kani::any();
     kani::assume(found <= 10);
-    ppu.pace.objs.count = found;
+    ppu.mode3.run.objs.count = found;
     // Sprite 36's step ran in the unit before, the first of its dot, and
     // went on to sprite 37's: OamScanNext sleeps two dots.
-    ppu.pace.objs.index = 37;
+    ppu.pace.scan_index = 37;
     ppu.pace.sleep(State::OamScanObject, 2);
     ppu.d.half_dot = true;
     let mut ints = Interrupts::default();
@@ -328,17 +328,18 @@ const fn between_lines(state: State, wait: i32, cfl: i32, line: u8, index: u8) -
 #[cfg(any(test, kani))]
 fn rests(ppu: &Ppu) -> bool {
     let pace = &ppu.pace;
-    let bg = &pace.bg;
+    let run = &ppu.mode3.run;
+    let bg = &run.bg;
     (bg.position == super::pos(-16))
         & !bg.insert_blank
         & bg.fifo.sound()
-        & !pace.object_fetch_aborted
+        & !run.object_fetch_aborted
         & between_lines(
             pace.state,
             pace.wait,
             pace.cfl,
             ppu.d.current_line,
-            pace.objs.index,
+            pace.scan_index,
         )
 }
 
@@ -353,7 +354,7 @@ fn rests(ppu: &Ppu) -> bool {
 /// line's match. Line 0 starts from line 153, not from a line before.
 #[cfg(any(test, kani))]
 fn window_rests(ppu: &Ppu, f: bool) -> bool {
-    let w = &ppu.pace.window;
+    let w = &ppu.mode3.run.window;
     let m = &ppu.d.wy_match;
     let en = ppu.lcdc & LCDC_WIN_EN_B != 0;
     let line = ppu.d.current_line;
@@ -405,6 +406,7 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
 pub(super) fn no_loop<P: super::mode3::Mode3Ppu>(
     _p: &mut P,
     _pace: &mut super::Pace,
+    _mode3: &mut super::Mode3,
     _resume: State,
 ) -> super::mode3::Mode3Flow {
     panic!("mode 3's loop runs between lines")
@@ -452,12 +454,12 @@ const fn store_only(_p: &mut Ppu, _index: u8) {}
 fn background_rests_between_lines() {
     let line: u8 = kani::any();
     let mut ppu = dmg_on_line(line, kani::any());
-    ppu.pace.bg = kani::any();
+    ppu.mode3.run.bg = kani::any();
     ppu.pace.state = kani::any();
     ppu.pace.wait = kani::any();
     ppu.pace.cfl = kani::any();
-    ppu.pace.objs.index = kani::any();
-    ppu.pace.object_fetch_aborted = kani::any();
+    ppu.pace.scan_index = kani::any();
+    ppu.mode3.run.object_fetch_aborted = kani::any();
     ppu.d.half_dot = kani::any();
     kani::assume(rests(&ppu) & !loop_starts(&ppu));
     kani::cover!(matches!(ppu.pace.state, State::HBlankStart), "mode 3 ended");
@@ -492,13 +494,13 @@ fn background_rests_between_lines() {
 fn window_rests_between_lines() {
     let line: u8 = kani::any();
     let mut ppu = dmg_on_line(line, kani::any());
-    ppu.pace.bg = kani::any();
+    ppu.mode3.run.bg = kani::any();
     ppu.pace.state = kani::any();
     ppu.pace.wait = kani::any();
     ppu.pace.cfl = kani::any();
-    ppu.pace.objs.index = kani::any();
-    ppu.pace.object_fetch_aborted = kani::any();
-    ppu.pace.window = kani::any();
+    ppu.pace.scan_index = kani::any();
+    ppu.mode3.run.object_fetch_aborted = kani::any();
+    ppu.mode3.run.window = kani::any();
     ppu.wy = kani::any();
     ppu.d.ly_for_comparison = kani::any();
     ppu.d.half_dot = kani::any();
@@ -562,7 +564,7 @@ mod tests {
                     super::super::glue::oam_locks_at(&ppu),
                     "LCDC {lcdc:02X}, unit {unit}: {:?} index {} row {}, {:?}",
                     ppu.pace.state(),
-                    ppu.pace.objs.index,
+                    ppu.pace.scan_index,
                     ppu.accessed_oam_row(),
                     Locks::of(&ppu),
                 );

@@ -225,7 +225,7 @@ open ceres_core.scan (cerScan reads spec_ok_exists)
 
 /-- The Y the PPU's search reads, its index's sprite's. -/
 def scanY (p : ppu.Ppu) : Result U8 := do
-  let i1 ← lift (core.convert.num.FromU16U8.from p.pace.objs.index)
+  let i1 ← lift (core.convert.num.FromU16U8.from p.pace.scan_index)
   let i2 ← i1 * ppu.oam.Oam.ENTRY_SIZE
   let i3 ← i2 + ppu.oam.Oam.ENTRY_Y
   ppu.display.objects.PpuCore.oam_read p.core i3

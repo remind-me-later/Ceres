@@ -53,13 +53,14 @@ pub(crate) struct Before {
 impl Before {
     pub(crate) const fn of(l: &Mode3Loop) -> Self {
         let pace = &l.pace;
+        let run = &l.mode3.run;
         Self {
             early_objects: window::early_objects(l),
             state: pace.state,
             wait: pace.wait,
-            position: pace.bg.position,
-            len: pace.bg.fifo.len(),
-            window_started: pace.window.wx_triggered,
+            position: run.bg.position,
+            len: run.bg.fifo.len(),
+            window_started: run.window.wx_triggered,
         }
     }
 }
@@ -87,9 +88,9 @@ impl Ghost {
     /// its fine scroll begins a tile. Once ceres's window check has fired,
     /// the dots since, the last push's history through the start's first two
     /// dots, and the objects' history again from its seventh, ceres drawing.
-    pub(crate) fn after(self, before: Before, pace: &Pace) -> Self {
+    pub(crate) fn after(self, before: Before, pace: &Pace, run: &Mode3Run) -> Self {
         let (state, wait, position) = (before.state, before.wait, before.position);
-        let fired = !before.window_started & pace.window.wx_triggered;
+        let fired = !before.window_started & run.window.wx_triggered;
         let window = if fired {
             1
         } else if (self.window >= 1) & (self.window < INSIDE) {
@@ -100,19 +101,19 @@ impl Ghost {
         // From the start's seventh dot ceres draws again, and an object at its
         // position (0 or more) stops it: the objects' history as outside it.
         // With an object at X 0 to 7 (WX 1 to 6), from the start's position.
-        let now = signed(pace.bg.position);
+        let now = signed(run.bg.position);
         let drawing =
             (window >= DRAWS_AGAIN) & ((now >= 0) | (now >= START_FROM) & before.early_objects);
         // Ceres's blank pixel moves its position and leaves its FIFO as it
         // was, which no pixel of the FIFO does; it counts until a pixel of
         // the tile pushed after it is popped.
-        let (now_len, popped) = (pace.bg.fifo.len(), pace.bg.position != position);
+        let (now_len, popped) = (run.bg.fifo.len(), run.bg.position != position);
         let blank = popped & ((now_len == before.len) | self.blank & (now_len > before.len));
-        if (window != 0) & ((window < INSIDE) | (signed(pace.bg.position) < 0)) & !drawing {
+        if (window != 0) & ((window < INSIDE) | (signed(run.bg.position) < 0)) & !drawing {
             // At WX 0 the window can start before SCX's discard, and the
             // lead-in run on in it, back to its start too; no object is
             // fetched before the first pixel.
-            let rerun = self.rerun | ((position == pos(-9)) & (pace.bg.position == pos(-16)));
+            let rerun = self.rerun | ((position == pos(-9)) & (run.bg.position == pos(-16)));
             let window_fine = if fired {
                 (fine_of(before.len) + 1) & 7
             } else {
@@ -151,7 +152,7 @@ impl Ghost {
                     window,
                     window_fine,
                     blank,
-                    ..Self::at_rest(&pace.bg)
+                    ..Self::at_rest(&run.bg)
                 };
             }
             return Self {
@@ -175,8 +176,8 @@ impl Ghost {
         };
         let frozen = (since_push <= 1) | ((self.extra == 2) & fetching(pace));
         let extra = (self.extra + u8::from(!frozen)).wrapping_sub(u8::from(popped));
-        let rerun = self.rerun | ((position == pos(-9)) & (pace.bg.position == pos(-16)));
-        let (p, len) = shifted(&pace.bg, extra);
+        let rerun = self.rerun | ((position == pos(-9)) & (run.bg.position == pos(-16)));
+        let (p, len) = shifted(&run.bg, extra);
         let fine = fine_of(len);
         // In the line's first round the netlist's first fetch is done (7) or
         // restarts (6) as its fine scroll goes; from there its fetcher
@@ -250,7 +251,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         }
         WindowPhase::Off | WindowPhase::Armed => {}
     }
-    let bg = &l.pace.bg;
+    let bg = &l.mode3.run.bg;
     let p = signed(bg.position);
     let len = bg.fifo.len();
     let shapes =
@@ -276,9 +277,9 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     let at_zero =
         early_objects & !g.rerun & (p == LEAD_IN) & (len == FULL) & fetching(&l.pace) & pinned;
     shapes
-        & (lead_in_compares(&l.pace, g, latched, l.mixer_scx) | at_zero)
+        & (lead_in_compares(&l.pace, &l.mode3.run, g, latched, l.mixer_scx) | at_zero)
         & lead_in
-        & history_ok(&l.pace, g)
+        & history_ok(&l.pace, &l.mode3.run, g)
         & objects_ok(l, g)
         // Armed at WX 0, ceres's check fires in the line's first dot
         // (`window_delay_ok`), or matched SCX and reaches WX in its second,
@@ -289,8 +290,8 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
 /// The objects' history in the ghost against ceres's background: the
 /// fetcher's step, the netlist's pixels ahead and its fetcher's age, as
 /// ceres's object fetches and pushes leave them.
-pub(super) const fn history_ok(pace: &Pace, g: Ghost) -> bool {
-    let bg = &pace.bg;
+pub(super) const fn history_ok(pace: &Pace, run: &Mode3Run, g: Ghost) -> bool {
+    let bg = &run.bg;
     // The netlist's fetcher only runs ahead of its fine scroll's count.
     let (net_p, net_len) = shifted(bg, g.extra);
     let at_rest = (g.since_push == 2) & (g.extra == 0) & !g.frozen;
@@ -315,7 +316,7 @@ pub(super) const fn history_ok(pace: &Pace, g: Ghost) -> bool {
     let first_quiet = first_round(bg) & !g.rerun & (g.window == 0) & !fetching(pace);
     let first_rests =
         (g.since_push == 2) & (g.extra == 0) & !g.frozen & (g.age == fine_of(bg.fifo.len()));
-    fetcher_ok(pace, g)
+    fetcher_ok(pace, run, g)
         & pushed_late
         & (!first_quiet | first_rests | (g.age == 7))
         & (g.since_push <= 2)
@@ -323,7 +324,7 @@ pub(super) const fn history_ok(pace: &Pace, g: Ghost) -> bool {
         & (g.age <= 7)
         & fetcher_ahead
         & ghost_ok(pace, g)
-        & fetch_age_ok(pace, g)
+        & fetch_age_ok(pace, run, g)
 }
 
 /// `lead_in_ok` at ceres's position but where an object stopped ceres
@@ -332,8 +333,14 @@ pub(super) const fn history_ok(pace: &Pace, g: Ghost) -> bool {
 /// stood, and the compares it still has to make are those at its own
 /// pixels. A match in ceres's last pop (at -7, not fetching) came after the
 /// netlist stopped, and is pending for it as for ceres.
-const fn lead_in_compares(pace: &Pace, g: Ghost, latched: u8, mixer_scx: u8) -> bool {
-    let bg = &pace.bg;
+const fn lead_in_compares(
+    pace: &Pace,
+    run: &Mode3Run,
+    g: Ghost,
+    latched: u8,
+    mixer_scx: u8,
+) -> bool {
+    let bg = &run.bg;
     let (p, len) = (signed(bg.position), bg.fifo.len());
     let matched_now = (p == LAST_DISCARDED - 1) & !fetching(pace);
     if (g.extra != 0) & (p >= LAST_DISCARDED - 1) & !matched_now {
@@ -364,16 +371,16 @@ pub(super) const fn lead_in_ok(p: i16, len: u8, latched: u8, mixer_scx: u8, reru
 /// start the window (`Mode3WindowDelay`). The netlist drew a pixel of its
 /// first round (the ghost's `extra`), and its fetcher is the first fetch's.
 pub(super) fn window_delay_ok(l: &Mode3Loop, g: Ghost) -> bool {
-    let bg = &l.pace.bg;
+    let bg = &l.mode3.run.bg;
     (l.wx == 0)
         & (l.pace.wait == 1)
         & (signed(bg.position) == LEAD_IN)
         & bg.fifo.is_empty()
         & matches_step(bg.step, FetcherStep::GetTileT1)
         & !bg.insert_blank
-        & !l.pace.window.being_fetched
+        & !l.mode3.run.window.being_fetched
         // The check reset the window's column before the loop slept.
-        & (l.pace.window.tile_x == 0)
+        & (l.mode3.run.window.tile_x == 0)
         & (l.mixer_scx & 7 != 0)
         & (g == Ghost {
             since_push: 2,
@@ -393,7 +400,7 @@ pub(super) fn ghost_rests(l: &Mode3Loop, g: Ghost) -> bool {
         window: g.window,
         window_fine: g.window_fine,
         blank: g.blank,
-        ..Ghost::at_rest(&l.pace.bg)
+        ..Ghost::at_rest(&l.mode3.run.bg)
     }
 }
 
@@ -451,8 +458,8 @@ pub(super) const fn ghost_ok(pace: &Pace, g: Ghost) -> bool {
 /// a dot: two steps behind ceres's while ceres waits for the tile, then on
 /// to done as ceres reads (4 as it starts, 7 by the low byte), or further
 /// (its fine scroll's count, or an earlier object of the tile).
-pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
-    let (_, net_len) = shifted(&pace.bg, g.extra);
+pub(super) const fn fetch_age_ok(pace: &Pace, run: &Mode3Run, g: Ghost) -> bool {
+    let (_, net_len) = shifted(&run.bg, g.extra);
     let fine = fine_of(net_len);
     if matches!(
         pace.state,
@@ -460,7 +467,7 @@ pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
             | State::Mode3ObjectAttributes
             | State::Mode3ObjectLow
             | State::Mode3ObjectHigh
-    ) & !matches_step(pace.bg.step, FetcherStep::Push)
+    ) & !matches_step(run.bg.step, FetcherStep::Push)
     {
         // The fetch began with the fetcher at its high byte's second dot or
         // further, a tile in the FIFO, and stepped it to its push.
@@ -469,7 +476,7 @@ pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
     if matches!(pace.state, State::Mode3ObjectFetch)
         & (g.since_push == 2)
         & (g.extra == 2)
-        & (net_len > pace.bg.fifo.len())
+        & (net_len > run.bg.fifo.len())
     {
         // Two pixels or fewer left: ceres's fetcher waited at its push, and
         // the fetch began in the dot of the stop.
@@ -485,20 +492,20 @@ pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
         let step = if matches!(pace.state, State::Mode3ObjectFetch) {
             FetcherStep::DataHighT2 as u8 + 1
         } else {
-            pace.bg.step as u8
+            run.bg.step as u8
         };
         return g.age == step.wrapping_sub(2);
     }
     if fetching(pace) & (g.since_push <= 1) & (g.extra == 2) {
         // The next object at the same X: the netlist's fetcher was done
         // long before.
-        return (g.age == 7) | ((net_len > pace.bg.fifo.len()) & (g.age == fine));
+        return (g.age == 7) | ((net_len > run.bg.fifo.len()) & (g.age == fine));
     }
     if matches!(pace.state, State::Mode3ObjectAttributes)
         & (pace.wait == 2)
         & (g.since_push == 2)
         & !g.frozen
-        & (net_len <= pace.bg.fifo.len())
+        & (net_len <= run.bg.fifo.len())
     {
         // The fetch began in the dot of the stop, ceres's fetcher at its high
         // byte's second dot or further (the netlist's at 3 or more), and the
@@ -508,11 +515,11 @@ pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
     if !(fetching(pace) & g.frozen & (g.since_push == 2)) {
         return true;
     }
-    if net_len > pace.bg.fifo.len() {
+    if net_len > run.bg.fifo.len() {
         return (g.age == fine) | (g.age == 7);
     }
     let phase = match pace.state {
-        State::Mode3ObjectWait => (pace.bg.step as u8).wrapping_sub(2),
+        State::Mode3ObjectWait => (run.bg.step as u8).wrapping_sub(2),
         State::Mode3ObjectFetch => 4,
         State::Mode3ObjectAttributes => {
             if pace.wait == 2 {
@@ -532,8 +539,8 @@ pub(super) const fn fetch_age_ok(pace: &Pace, g: Ghost) -> bool {
 /// count behind; once the netlist's fetcher ran on while the pixels stood
 /// still (its age past the fine scroll's count), ceres's ran on too, two
 /// steps ahead of the netlist's count, to its push.
-pub(super) const fn fetcher_ok(pace: &Pace, g: Ghost) -> bool {
-    let bg = &pace.bg;
+pub(super) const fn fetcher_ok(pace: &Pace, run: &Mode3Run, g: Ghost) -> bool {
+    let bg = &run.bg;
     let len = bg.fifo.len();
     let step = bg.step;
     let (_, net_len) = shifted(bg, g.extra);

@@ -72,14 +72,14 @@ const fn to_push(bg: &Background) -> i32 {
 /// it is in (which the length counts already): the FIFO's refill, and an
 /// object's fetch, which waits for the refill and for the fetcher's next
 /// tile up to its high byte, then sleeps 1, 2, 2 and 1 dots.
-const fn pending(pace: &Pace) -> i32 {
-    let bg = &pace.bg;
+const fn pending(pace: &Pace, run: &Mode3Run) -> i32 {
+    let bg = &run.bg;
     let tile = if (bg.step as u8) < (FetcherStep::DataHighT2 as u8) {
         FetcherStep::DataHighT2 as i32 - bg.step as i32
     } else {
         0
     };
-    if pace.bg.position == PX_WIDTH {
+    if run.bg.position == PX_WIDTH {
         // Drawn: the loop sleeps no more.
         return 0;
     }
@@ -101,15 +101,16 @@ const fn pending(pace: &Pace) -> i32 {
 )]
 pub(crate) const fn within_budget(l: &Mode3Loop, restarts: u8) -> bool {
     let pace = &l.pace;
+    let run = &l.mode3.run;
     // Checked first: the length minus its start must not overflow.
     if pace.cfl < START {
         return false;
     }
-    let window = pace.window.wx_triggered | matches!(pace.state, State::Mode3WindowDelay);
-    let objects = (pace.objs.found - pace.objs.count) as i32 + fetching(pace.state) as i32;
-    let pixels = signed(pace.bg.position) as i32 - LEAD_IN as i32;
+    let window = run.window.wx_triggered | matches!(pace.state, State::Mode3WindowDelay);
+    let objects = (run.objs.found - run.objs.count) as i32 + fetching(pace.state) as i32;
+    let pixels = signed(run.bg.position) as i32 - LEAD_IN as i32;
     objects_fit(l)
-        & (pace.cfl - START + pending(pace)
+        & (pace.cfl - START + pending(pace, run)
             <= pixels
                 + FIRST_TILE
                 + WINDOW_START * window as i32
@@ -146,12 +147,12 @@ pub(crate) fn dot_keeps_budget(
     if drawn(&l.pace) {
         return l.pace.cfl <= LONGEST + RESTART * restarts as i32;
     }
-    let before = l.pace.bg.position;
+    let before = l.mode3.run.bg.position;
     let clock = l.pace.cfl - l.pace.wait;
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_dot(&mut l, reads);
-    let restarted = (before == pos(-9)) & (l.pace.bg.position == pos(-16));
+    let restarted = (before == pos(-9)) & (l.mode3.run.bg.position == pos(-16));
     within_budget(&l, restarts + u8::from(restarted)) & (l.pace.cfl - l.pace.wait == clock + 1)
 }
 

@@ -119,7 +119,7 @@ impl Ppu {
                 | State::Mode3ObjectHigh
                 | State::Mode3Pixel => {
                     if matches!(
-                        mode3(&mut self.core, &mut self.pace, state),
+                        mode3(&mut self.core, &mut self.pace, &mut self.mode3, state),
                         Mode3Flow::Done
                     ) {
                         self.mode3_done();
@@ -163,7 +163,7 @@ impl Ppu {
             self.wy_check();
         }
         self.d.locks_double_speed = self.double_speed();
-        self.pace.objs.size_change = None;
+        self.pace.size_change = None;
         self.sleep(State::LineOamWriteLock, 2);
     }
 
@@ -180,9 +180,9 @@ impl Ppu {
             }
             State::FirstLine => {
                 self.d.current_line = 0;
-                self.pace.window.line = Window::NO_LINE;
+                self.mode3.run.window.line = Window::NO_LINE;
                 self.d.wy_match.triggered = false;
-                self.pace.bg.restart_line();
+                self.mode3.run.bg.restart_line();
                 self.d.ly_for_comparison = 0;
                 self.stat &= !STAT_MODE_B;
                 self.pace.cfl = MODE2_LENGTH - 4;
@@ -196,8 +196,8 @@ impl Ppu {
                 None
             }
             State::FirstLineMode3 => {
-                self.pace.objs.count = 0;
-                self.pace.objs.found = 0;
+                self.mode3.run.objs.count = 0;
+                self.mode3.run.objs.found = 0;
                 // Mode 0 is shorter on the first line 0.
                 self.pace.cfl += 8;
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
@@ -210,8 +210,8 @@ impl Ppu {
                 None
             }
             State::FirstLineVramLock => {
-                self.pace.window.wx_triggered = false;
-                self.pace.window.wx_166_carry = false;
+                self.mode3.run.window.wx_triggered = false;
+                self.mode3.run.window.wx_166_carry = false;
                 self.mode3_start();
                 Some(State::Mode3)
             }
@@ -245,29 +245,29 @@ impl Ppu {
                 if !self.cgb_c_timing() {
                     self.wy_check();
                 }
-                self.pace.objs.count = 0;
-                self.pace.objs.found = 0;
-                self.pace.objs.index = 0;
+                self.mode3.run.objs.count = 0;
+                self.mode3.run.objs.found = 0;
+                self.pace.scan_index = 0;
                 Some(State::OamScanNext)
             }
             State::OamScanNext => {
                 // The CGB adds the object before the sleep.
                 if self.is_cgb_hardware() {
-                    self.add_object_from_index(self.pace.objs.index);
+                    self.add_object_from_index(self.pace.scan_index);
                 }
                 self.sleep(State::OamScanObject, 2);
                 None
             }
             State::OamScanObject => {
                 if !self.is_cgb_hardware() {
-                    self.add_object_from_index(self.pace.objs.index);
+                    self.add_object_from_index(self.pace.scan_index);
                 }
-                self.pace.objs.index += 1;
-                if self.pace.objs.index < Oam::OBJECTS {
+                self.pace.scan_index += 1;
+                if self.pace.scan_index < Oam::OBJECTS {
                     return Some(State::OamScanNext);
                 }
                 self.pace.cfl = MODE2_LENGTH + 4;
-                self.pace.objs.found = self.pace.objs.count;
+                self.mode3.run.objs.found = self.mode3.run.objs.count;
                 self.stat = (self.stat & !STAT_MODE_B) | 3;
                 self.sleep_in_line(State::Mode3PalettesLock, 3);
                 None
@@ -315,7 +315,7 @@ impl Ppu {
             State::LongLineEnd | State::Mode3Abort => {
                 self.d.line_clock_valid = false;
                 self.fill_desynced_line();
-                self.pace.objs.count = self.pace.objs.found;
+                self.mode3.run.objs.count = self.mode3.run.objs.found;
                 self.d.current_line += 1;
                 self.wy_check();
                 self.pace.cfl = 0;
@@ -324,12 +324,12 @@ impl Ppu {
                     self.sleep(State::AbortedLineStart, 2);
                     return None;
                 }
-                self.pace.bg.restart_line();
+                self.mode3.run.bg.restart_line();
                 Some(State::VBlankLine)
             }
             State::AbortedLineStart => {
                 self.ly = self.d.current_line;
-                self.pace.bg.position = pos(-15);
+                self.mode3.run.bg.position = pos(-15);
                 self.mode3_start();
                 Some(State::Mode3)
             }

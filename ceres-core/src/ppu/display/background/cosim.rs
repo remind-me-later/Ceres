@@ -8,7 +8,7 @@
 //! by dot.
 
 use crate::ppu::display::{
-    Pace,
+    Mode3, Pace,
     fetcher::{Fetcher, FetcherStep},
     state::State,
 };
@@ -118,23 +118,25 @@ impl Walk {
     /// lead-in's start, the window armed if it is on.
     fn start(line: &Line<'_>) -> Self {
         // The scan's end sleeps two dots into the loop's first.
-        let mut pace = Pace {
+        let pace = Pace {
             state: State::Mode3Start,
             wait: 1,
             ..Pace::default()
         };
         let armed = line.wx.is_some();
         let mut xs = [NO_X; SLOTS];
-        pace.objs.count = line.objects.len();
-        pace.objs.found = line.objects.len();
+        let mut mode3 = Mode3::default();
+        mode3.run.objs.count = line.objects.len();
+        mode3.run.objs.found = line.objects.len();
         for (i, &x) in line.objects.iter().enumerate() {
             // Ceres's are sorted descending, the next one last.
-            pace.objs.entries[line.objects.len() - 1 - i].x = x;
-            pace.objs.entries[line.objects.len() - 1 - i].index = i as u8;
+            mode3.run.objs.entries[line.objects.len() - 1 - i].x = x;
+            mode3.run.objs.entries[line.objects.len() - 1 - i].index = i as u8;
             xs[i] = x;
         }
         let l = Mode3Loop {
             pace,
+            mode3,
             fetcher: Fetcher::default(),
             mixer_scx: line.scx,
             objects_enabled: !line.objects.is_empty(),
@@ -187,7 +189,7 @@ impl Walk {
             },
             inputs: inputs(&l, false),
         };
-        let g = Ghost::at_rest(&l.pace.bg);
+        let g = Ghost::at_rest(&l.mode3.run.bg);
         Self {
             net: before_start(&carried),
             l,
@@ -209,9 +211,9 @@ impl Walk {
         self.net.edge(inputs(&self.l, false));
         let rest = Ghost {
             age: 0,
-            ..Ghost::at_rest(&self.l.pace.bg)
+            ..Ghost::at_rest(&self.l.mode3.run.bg)
         };
-        self.g = rest.after(snapshot, &self.l.pace);
+        self.g = rest.after(snapshot, &self.l.pace, &self.l.mode3.run);
         self.row();
     }
 
@@ -232,7 +234,7 @@ impl Walk {
         if drawn {
             return Some(!stopped_early && self.net.stop_mode3());
         }
-        self.g = self.g.after(before, &self.l.pace);
+        self.g = self.g.after(before, &self.l.pace, &self.l.mode3.run);
         self.row();
         assert!(
             !stopped_early && !self.net.stop_mode3(),
@@ -250,7 +252,7 @@ impl Walk {
     /// is not what `relation::expected` gives.
     fn row(&mut self) {
         self.dot += 1;
-        let (pace, net, g) = (&self.l.pace, &self.net, self.g);
+        let (pace, run, net, g) = (&self.l.pace, &self.l.mode3.run, &self.net, self.g);
         let e = expected(&self.l, net, g);
         let differs = differing!(net, e;
             mode3 voga px fetcher.count fetcher.lyzu fetcher.nyka fetcher.pory fetcher.pygo
@@ -264,12 +266,12 @@ impl Walk {
             self.dot,
             format!("{:?}", pace.state),
             pace.wait,
-            signed(pace.bg.position),
-            pace.bg.fifo.len(),
-            step_name(pace.bg.step),
-            u8::from(pace.window.wx_triggered),
-            u8::from(pace.window.being_fetched),
-            pace.window.tile_x,
+            signed(run.bg.position),
+            run.bg.fifo.len(),
+            step_name(run.bg.step),
+            u8::from(run.window.wx_triggered),
+            u8::from(run.window.being_fetched),
+            run.window.tile_x,
             net.px,
             net.fetcher.count,
             net.fine,
@@ -539,7 +541,8 @@ fn lead_in_objects_with_scx_written() {
             if matches!(w.l.pace.state, State::HBlankStart) {
                 break;
             }
-            rerun |= w.g.rerun && w.l.pace.objs.count > 0 && signed(w.l.pace.bg.position) < 0;
+            rerun |=
+                w.g.rerun && w.l.mode3.run.objs.count > 0 && signed(w.l.mode3.run.bg.position) < 0;
             let mixer = free.byte().is_multiple_of(4).then(|| free.byte());
             w.dot_writing(mixer, strobe);
             strobe = mixer;
@@ -632,7 +635,7 @@ impl Walk {
         self.net.wy = free.byte();
         self.net.sary = free.flag();
         self.net.win_y = free.byte();
-        self.l.pace.bg.fractional = free.flag();
+        self.l.mode3.run.bg.fractional = free.flag();
         // The window's first dot takes the rerun (its pixel in the first
         // round or not); from the second on, nothing does but WX 0's
         // lead-in.
@@ -655,11 +658,11 @@ impl Walk {
         for x in &mut self.net.xs {
             *x = free.byte();
         }
-        self.l.pace.objs.count = usize::from(free.byte() % 11);
-        self.l.pace.objs.found = self.l.pace.objs.count;
+        self.l.mode3.run.objs.count = usize::from(free.byte() % 11);
+        self.l.mode3.run.objs.found = self.l.mode3.run.objs.count;
         let mut x = 8 + free.byte() % 160;
-        for i in (0..self.l.pace.objs.count).rev() {
-            self.l.pace.objs.entries[i].x = x;
+        for i in (0..self.l.mode3.run.objs.count).rev() {
+            self.l.mode3.run.objs.entries[i].x = x;
             x = x.saturating_add(free.byte() % 4);
         }
     }
@@ -860,7 +863,7 @@ fn wx0_lines_with_scx_written() {
             }
             // The lead-in in the window matches at -9 at the latest
             // (`relation::lead_in_matches`).
-            if w.l.pace.window.wx_triggered && signed(w.l.pace.bg.position) == -9 {
+            if w.l.mode3.run.window.wx_triggered && signed(w.l.mode3.run.bg.position) == -9 {
                 mixer = Some(mixer.unwrap_or(w.l.mixer_scx) | 7);
             }
             w.dot_writing(mixer, strobe);
@@ -890,7 +893,7 @@ impl Walk {
         }
         self.net.edge(rising);
         self.net.edge(falling);
-        self.g = self.g.after(before, &self.l.pace);
+        self.g = self.g.after(before, &self.l.pace, &self.l.mode3.run);
         self.row();
     }
 }
@@ -1055,22 +1058,22 @@ fn latches_stay_related() {
                 latch_first_dot(&mut w.l, &mut w.net, &mut s, scx, reads, rising, falling);
                 w.g = Ghost {
                     age: 0,
-                    ..Ghost::at_rest(&w.l.pace.bg)
+                    ..Ghost::at_rest(&w.l.mode3.run.bg)
                 }
-                .after(before, &w.l.pace);
+                .after(before, &w.l.pace, &w.l.mode3.run);
                 loop {
                     assert!(
                         latch_related(&w.l, &w.net, &s, w.g),
                         "SCX {scx}, WX {wx:?}, objects {xs:?}: {:?} at {}",
-                        w.l.pace.objs.count,
-                        w.l.pace.bg.position
+                        w.l.mode3.run.objs.count,
+                        w.l.mode3.run.bg.position
                     );
                     let drawn = matches!(w.l.pace.state, State::HBlankStart);
                     let reads = keeping(&w.l);
                     let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));
                     let before = Before::of(&w.l);
                     latch_dot(&mut w.l, &mut w.net, &mut s, scx, reads, rising, falling);
-                    w.g = w.g.after(before, &w.l.pace);
+                    w.g = w.g.after(before, &w.l.pace, &w.l.mode3.run);
                     if drawn {
                         break;
                     }
@@ -1106,12 +1109,12 @@ impl Walk {
     /// (`abort_object_fetch_on_obj_disable`'s test); the early landing, a
     /// dot before the full one, as `lcdc_landed_early` marks it.
     fn write_objects(&mut self, on: bool, early: bool) {
-        let pace = &mut self.l.pace;
-        if self.l.objects_enabled && !on && pace.fetching_object {
-            pace.abort_object_fetch();
+        let (pace, run) = (&mut self.l.pace, &mut self.l.mode3.run);
+        if self.l.objects_enabled && !on && run.fetching_object {
+            pace.abort_object_fetch(run);
         }
         if early {
-            pace.lcdc_landed_early();
+            run.lcdc_landed_early();
         }
         self.l.objects_enabled = on;
     }
@@ -1139,7 +1142,7 @@ impl Walk {
         let rising = self.net.stop_mode3();
         self.net.edge(with(inputs(&self.l, false)));
         let falling = self.net.stop_mode3();
-        self.g = self.g.after(before, &self.l.pace);
+        self.g = self.g.after(before, &self.l.pace, &self.l.mode3.run);
         self.row();
         if rising {
             Some(2 * dot)
@@ -1173,16 +1176,16 @@ fn objects_written(line: &Line<'_>, from: bool, at: u32) -> (LineEnd, Vec<u32>, 
         assert!(w.dot < 1000, "the line does not end\n{}", w.table);
         let next = w.dot + 1;
         if next + 1 == at {
-            let clears = w.l.pace.fetching_object || signed(w.l.pace.bg.position) == 0;
+            let clears = w.l.mode3.run.fetching_object || signed(w.l.mode3.run.bg.position) == 0;
             w.write_objects(from && !clears, true);
         }
         if next == at {
             w.write_objects(!from, false);
         }
         let net_on = if next > at { !from } else { from };
-        let fetching = w.l.pace.fetching_object;
+        let fetching = w.l.mode3.run.fetching_object;
         let stop = w.dot_objects(net_on);
-        if !fetching && w.l.pace.fetching_object {
+        if !fetching && w.l.mode3.run.fetching_object {
             decided.push(w.dot);
         }
         if stopped.is_none() {

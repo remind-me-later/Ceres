@@ -214,16 +214,16 @@ theorem scan_first_mode3 (kF : ceres_core.rest.KaniScanFlags) (kR : ceres_core.r
 38 and its write lock off. -/
 theorem vram_lock_scan {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok true)
     (hs : p.pace.state = .OamScanObject) :
-    (locksOf p).vram_read_blocked = decide (38 ≤ p.pace.objs.index.val) ∧
+    (locksOf p).vram_read_blocked = decide (38 ≤ p.pace.scan_index.val) ∧
       (locksOf p).vram_write_blocked = false := by
   have h := locksOf_frame hl
   rw [hs] at h
-  by_cases hi : p.pace.objs.index ≤ 37#u8
-  · have hn : ¬ 38 ≤ p.pace.objs.index.val := by scalar_tac
+  by_cases hi : p.pace.scan_index ≤ 37#u8
+  · have hn : ¬ 38 ≤ p.pace.scan_index.val := by scalar_tac
     simp only [ppu.display.locks.locks, ppu.display.locks.OAM_SCAN_UNLOCK_INDEX, hi, ↓reduceIte,
       Result.ok.injEq] at h
     simp [← h, hn]
-  · have hy : 38 ≤ p.pace.objs.index.val := by scalar_tac
+  · have hy : 38 ≤ p.pace.scan_index.val := by scalar_tac
     simp only [ppu.display.locks.locks, ppu.display.locks.OAM_SCAN_UNLOCK_INDEX, hi, ↓reduceIte,
       Result.ok.injEq] at h
     simp [← h, hy]
@@ -232,7 +232,7 @@ theorem vram_lock_scan {p : ppu.Ppu} (hl : ppu.display.glue.oam_locks_at p = ok 
 `(h + 3) / 4` or `(h + 5) / 4`, as the dot reads or waits. -/
 theorem scan_pace_index {p : ppu.Ppu} {c h}
     (hs : ppu.display.glue.scan.scan_pace p c h = ok true) :
-    p.pace.objs.index.val = (h.val + 3) / 4 ∨ p.pace.objs.index.val = (h.val + 5) / 4 := by
+    p.pace.scan_index.val = (h.val + 3) / 4 ∨ p.pace.scan_index.val = (h.val + 5) / 4 := by
   unfold ppu.display.glue.scan.scan_pace at hs
   split at hs
   · simp at hs
@@ -245,9 +245,9 @@ theorem scan_pace_index {p : ppu.Ppu} {c h}
   obtain ⟨⟨s, b⟩, -, hs⟩ := bind_eq_ok hs
   repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hs
-  have hx : UScalar.hcast .I32 p.pace.objs.index = idx := hs.1.1.1.1.1.2
-  have hxv : (UScalar.hcast .I32 p.pace.objs.index).val = (p.pace.objs.index.val : Int) := by
-    have hlt : p.pace.objs.index.val < 256 := by scalar_tac
+  have hx : UScalar.hcast .I32 p.pace.scan_index = idx := hs.1.1.1.1.1.2
+  have hxv : (UScalar.hcast .I32 p.pace.scan_index).val = (p.pace.scan_index.val : Int) := by
+    have hlt : p.pace.scan_index.val < 256 := by scalar_tac
     simp only [UScalar.hcast_val_eq]
     simp
     rw [Int.bmod_eq_of_le] <;> omega

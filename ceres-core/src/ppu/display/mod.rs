@@ -47,7 +47,7 @@ use {
     core::mem,
     fetcher::Fetcher,
     fifo::Fifo,
-    objects::{OamLatches, ObjectFetch, ObjectSearch},
+    objects::{OamLatches, ObjectFetch, ObjectSearch, SizeChange},
     window::Window,
     wy::WyMatch,
 };
@@ -70,14 +70,14 @@ pub(super) const LINES: u8 = PX_HEIGHT;
 pub(super) const LAST_LINE: u8 = 153;
 pub(super) const LINES_PER_FRAME: u8 = LAST_LINE + 1;
 
-/// The display's pace: what decides when it does what. The sleep the
-/// state machine is in, and mode 3's: the background's pipeline, the
-/// objects left to draw, the object fetch and the window.
+/// The display's pace: the sleep the state machine is in, the line's
+/// length so far, and the scan's place in OAM, which the state machine
+/// counts and the CPU's locks read (`locks.rs`).
 ///
-/// Mode 3's loop (`mode3::mode3`) changes it; what the loop asks of the
-/// PPU (`mode3::Mode3Ppu`: the fetchers' reads, the object's row, the
-/// pixels) only reads it, as the PPU keeps it apart from the rest
-/// (`Ppu::pace`, beside `PpuCore`), and the hooks are the core's.
+/// Mode 3's state is its own (`Mode3`); the loop (`mode3::mode3`) changes
+/// both, and what it asks of the PPU (`mode3::Mode3Ppu`) changes neither:
+/// the PPU keeps them apart from the rest (`Ppu::pace`, `Ppu::mode3`, beside
+/// `PpuCore`), and the hooks are the core's.
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Pace {
@@ -87,6 +87,32 @@ pub(super) struct Pace {
     wait: i32,
     /// `cycles_for_line`: SameBoy's line-length accounting.
     cfl: i32,
+    /// The OAM entry the mode 2 search is at.
+    scan_index: u8,
+    /// A CGB-C `OBJ_SIZE` write during this line's search (see
+    /// `cgb_obj_size_write`).
+    size_change: Option<SizeChange>,
+}
+
+/// Mode 3's state: what its loop runs on (`Mode3Run`), which the state
+/// machine sets up at the line's edges and the CPU's writes reach.
+#[derive(Clone, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[expect(
+    clippy::field_scoped_visibility_modifiers,
+    reason = "the PPU's writes reach the loop's state through its methods"
+)]
+pub(super) struct Mode3 {
+    pub(super) run: Mode3Run,
+}
+
+/// What mode 3's loop runs on and its relation to the netlist models
+/// (`background::relation`): the background's pipeline, the objects left
+/// to draw, the object fetch and the window. The loop's hooks read it and
+/// cannot change it.
+#[derive(Clone, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+pub(super) struct Mode3Run {
     bg: Background,
     objs: ObjectSearch,
     /// An object's tile is being fetched.
@@ -197,20 +223,22 @@ impl Pace {
         self.state
     }
 
+    /// The DMG's objects' enable cleared in an object's fetch: the fetch
+    /// is dropped, the loop resumes the next dot.
+    pub(super) const fn abort_object_fetch(&mut self, run: &mut Mode3Run) {
+        self.cfl -= self.wait - 1;
+        self.wait = 1;
+        run.object_fetch_aborted = true;
+    }
+}
+
+impl Mode3Run {
     pub(super) const fn position_in_line(&self) -> u8 {
         self.bg.position
     }
 
     pub(super) const fn fetching_object(&self) -> bool {
         self.fetching_object
-    }
-
-    /// The DMG's objects' enable cleared in an object's fetch: the fetch
-    /// is dropped, the loop resumes the next dot.
-    pub(super) const fn abort_object_fetch(&mut self) {
-        self.cfl -= self.wait - 1;
-        self.wait = 1;
-        self.object_fetch_aborted = true;
     }
 
     /// The DMG's LCDC write lands its early bits (`cpu_bus::write`'s
@@ -319,7 +347,7 @@ impl Ppu {
     pub(in crate::ppu) const fn lcd_off(&mut self) {
         let core = &mut self.core;
         core.d.lcd_off_hdma_edge = core.stat & STAT_MODE_B != 0;
-        self.pace.fetching_object = false;
+        self.mode3.run.fetching_object = false;
         self.pace.cfl = 0;
         self.pace.state = State::LcdOn;
         self.pace.wait = 0;

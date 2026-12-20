@@ -73,7 +73,7 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & matches!(bus.dma_phase, DmaPhase::Idle)
         & !bus.dma_runs
         & !bus.hdma_in_progress
-        & !dmg.pace.fetching_object()
+        & !dmg.mode3.run.fetching_object()
         & !dmg.d.timing.is_on()
         & line_ready(dmg)
         & oam_locks_at(dmg)
@@ -153,6 +153,7 @@ pub(crate) fn first_at(dmg: &Ppu) -> bool {
         return false;
     }
     let pace = &dmg.pace;
+    let m3 = &dmg.mode3.run;
     let (run, most) = first_run(pace.state);
     if (run < 0) | (pace.wait < 1) | (pace.wait > most) {
         return false;
@@ -164,7 +165,7 @@ pub(crate) fn first_at(dmg: &Ppu) -> bool {
         & (!matches!(
             pace.state,
             State::FirstLinePalettesLock | State::FirstLineVramLock
-        ) | ((pace.objs.count == 0) & (pace.objs.found == 0)))
+        ) | ((m3.objs.count == 0) & (m3.objs.found == 0)))
         & (dmg.d.timing.position().half_dot == 2 * first_dot_of(dmg))
         & !dmg.d.half_dot
 }

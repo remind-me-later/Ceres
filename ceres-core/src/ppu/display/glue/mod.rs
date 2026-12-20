@@ -86,7 +86,7 @@
 
 use {
     super::{
-        LINE_LENGTH, LINES, MODE2_LENGTH, Pace, State,
+        LINE_LENGTH, LINES, MODE2_LENGTH, Mode3, Mode3Run, Pace, State,
         background::relation::{
             LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit,
         },
@@ -220,9 +220,9 @@ pub(crate) fn latches_are(dmg: &Ppu, was: (u8, u8)) -> bool {
 fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
     // The tile and attributes the sprite fetch reads of the sprite the loop
     // fetches, if it has one left.
-    let count = dmg.pace.objs.count;
+    let count = dmg.mode3.run.objs.count;
     let fetched = if (count >= 1) & (count <= 10) {
-        let base = u16::from(dmg.pace.objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
+        let base = u16::from(dmg.mode3.run.objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
         latches_are(
             dmg,
             (
@@ -250,7 +250,7 @@ fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
 /// row, which are functions of the state (`locks.rs`): a DMG's, the
 /// search's index in range, and the speed they were set under single.
 pub(crate) fn oam_locks_at(dmg: &Ppu) -> bool {
-    (dmg.model == Model::DmgB) & (dmg.pace.objs.index <= 40) & !dmg.d.locks_double_speed
+    (dmg.model == Model::DmgB) & (dmg.pace.scan_index <= 40) & !dmg.d.locks_double_speed
 }
 
 /// The longest a DMG line gets by mode 3's end (`dmg-lines-not-cut`): the
@@ -261,26 +261,34 @@ pub(crate) const LONGEST_LINE: i32 = length::LONGEST + 7 * length::RESTART + 2;
 /// The longest sleep of the loop: an object's fetch as the window starts.
 pub(crate) const MOST_SLEPT: i32 = 12;
 
-/// The pace's copy and comparison, field by field: the derived ones go
-/// through `Option`'s (the window's saved fetch, the objects' size
-/// change), which Aeneas does not translate.
-fn copy_pace(p: &Pace) -> Pace {
-    let w = &p.window;
+/// The pace's and mode 3's copy and comparison, field by field: the
+/// derived ones go through `Option`'s (the window's saved fetch, the
+/// objects' size change), which Aeneas does not translate.
+const fn copy_pace(p: &Pace) -> Pace {
+    Pace {
+        size_change: p.size_change,
+        ..*p
+    }
+}
+
+fn copy_mode3(m: &Mode3) -> Mode3 {
+    let r = &m.run;
+    let w = &r.window;
     let saved = match w.saved {
         Some((fifo, step, ref fetcher)) => Some((fifo, step, fetcher.clone())),
         None => None,
     };
-    Pace {
-        bg: p.bg.clone(),
-        objs: ObjectSearch {
-            count: p.objs.count,
-            found: p.objs.found,
-            entries: p.objs.entries,
-            index: p.objs.index,
-            size_change: p.objs.size_change,
+    Mode3 {
+        run: Mode3Run {
+            bg: r.bg.clone(),
+            objs: ObjectSearch {
+                count: r.objs.count,
+                found: r.objs.found,
+                entries: r.objs.entries,
+            },
+            window: Window { saved, ..*w },
+            ..*r
         },
-        window: Window { saved, ..*w },
-        ..*p
     }
 }
 
@@ -310,6 +318,10 @@ fn same_window(a: &Window, b: &Window) -> bool {
 }
 
 fn same_search(a: &ObjectSearch, b: &ObjectSearch) -> bool {
+    (a.count == b.count) & (a.found == b.found) & (a.entries == b.entries)
+}
+
+fn same_pace(a: &Pace, b: &Pace) -> bool {
     let size_change = match a.size_change {
         Some(change) => match b.size_change {
             Some(change_b) => change == change_b,
@@ -317,18 +329,16 @@ fn same_search(a: &ObjectSearch, b: &ObjectSearch) -> bool {
         },
         None => matches!(b.size_change, None),
     };
-    (a.count == b.count)
-        & (a.found == b.found)
-        & (a.entries == b.entries)
-        & (a.index == b.index)
-        & size_change
-}
-
-fn same_pace(a: &Pace, b: &Pace) -> bool {
     (a.state == b.state)
         & (a.wait == b.wait)
         & (a.cfl == b.cfl)
-        & (a.bg == b.bg)
+        & (a.scan_index == b.scan_index)
+        & size_change
+}
+
+fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
+    let (a, b) = (&a.run, &b.run);
+    (a.bg == b.bg)
         & same_search(&a.objs, &b.objs)
         & (a.fetching_object == b.fetching_object)
         & (a.object_fetch_aborted == b.object_fetch_aborted)
@@ -336,11 +346,12 @@ fn same_pace(a: &Pace, b: &Pace) -> bool {
         & same_window(&a.window, &b.window)
 }
 
-/// The loop the PPU holds: its pace, the fetcher, and the registers and
-/// WY's match the loop's hooks give.
+/// The loop the PPU holds: its pace, mode 3's state, the fetcher, and the
+/// registers and WY's match the loop's hooks give.
 pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
     Mode3Loop {
         pace: copy_pace(&dmg.pace),
+        mode3: copy_mode3(&dmg.mode3),
         fetcher: dmg.d.fetcher.clone(),
         mixer_scx: dmg.core.mixer_scx(),
         objects_enabled: dmg.core.objects_enabled(),
@@ -352,6 +363,7 @@ pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
 
 fn same(a: &Mode3Loop, b: &Mode3Loop) -> bool {
     same_pace(&a.pace, &b.pace)
+        & same_mode3(&a.mode3, &b.mode3)
         & (a.fetcher == b.fetcher)
         & (a.mixer_scx == b.mixer_scx)
         & (a.objects_enabled == b.objects_enabled)
@@ -409,11 +421,11 @@ pub(crate) const fn starts_loop(state: State) -> bool {
 /// lock, `starts_loop`), the window flags `mode3_start` resets reset, and
 /// ceres as the start's relation holds it.
 pub(crate) const fn first_dot(dmg: &Ppu) -> bool {
-    let w = &dmg.pace.window;
+    let w = &dmg.mode3.run.window;
     starts_loop(dmg.pace.state)
         & (dmg.pace.wait == 1)
-        & (dmg.pace.bg.position == super::pos(-16))
-        & !dmg.pace.bg.insert_blank
+        & (dmg.mode3.run.bg.position == super::pos(-16))
+        & !dmg.mode3.run.bg.insert_blank
         & !w.wx_triggered
         & !w.being_fetched
         & !w.wx_166_carry
@@ -455,7 +467,8 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
 /// (`oam_locks_at`).
 pub(crate) fn in_frame(dmg: &Ppu) -> bool {
     let pace = &dmg.pace;
-    let w = &pace.window;
+    let run = &dmg.mode3.run;
+    let w = &run.window;
     (dmg.model == Model::DmgB)
         & matches!(dmg.cgb_mode, CgbMode::Dmg)
         & !dmg.double_speed
@@ -464,7 +477,7 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & dmg.d.timing.sound()
         // Set on line 153 alone, and cleared in the unit after.
         & !dmg.d.line153_compare_pending
-        & !pace.object_fetch_aborted
+        & !run.object_fetch_aborted
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
         & !w.enable_pending
@@ -489,14 +502,14 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & matches!(dmg.d.bus.dma_phase, DmaPhase::Idle)
         & !dmg.d.bus.dma_runs
         & !dmg.d.bus.hdma_in_progress
-        & pace.bg.fifo.sound()
+        & run.bg.fifo.sound()
         & objects_fit(&loop_of(dmg))
         & oam_locks_at(dmg)
 }
 
 /// An object's fetch is of an object left (`relation::objects_ok` has it
 /// the nearest).
-pub(crate) const fn object_ready(pace: &Pace) -> bool {
+pub(crate) const fn object_ready(pace: &Pace, run: &Mode3Run) -> bool {
     let fetching = matches!(
         pace.state,
         State::Mode3ObjectWait
@@ -505,13 +518,13 @@ pub(crate) const fn object_ready(pace: &Pace) -> bool {
             | State::Mode3ObjectLow
             | State::Mode3ObjectHigh
     );
-    !fetching | (pace.objs.count >= 1)
+    !fetching | (run.objs.count >= 1)
 }
 
 /// A dot's start: the loop between two of its dots, an object's fetch of
 /// one left, or at its first.
 fn at_dot(dmg: &Ppu) -> bool {
-    let in_loop = in_loop(&dmg.pace) & object_ready(&dmg.pace);
+    let in_loop = in_loop(&dmg.pace) & object_ready(&dmg.pace, &dmg.mode3.run);
     in_line(dmg, LONGEST_LINE) & (in_loop | first_dot(dmg))
 }
 
@@ -567,13 +580,13 @@ pub(crate) fn machine_from(dmg: &Ppu) -> bool {
 
 /// What `Ppu::mode3_done` does to the loop as it ends the line on `line`.
 const fn line_done(l: &mut Mode3Loop, line: u8) {
-    if l.pace.bg.end_line() {
+    if l.mode3.run.bg.end_line() {
         l.fetcher.data[1] = l.fetcher.data[0];
     }
     if line == LINES - 1 {
-        l.pace.window.line = Window::NO_LINE;
+        l.mode3.run.window.line = Window::NO_LINE;
     }
-    l.pace.window.line_done(false, l.wx, l.wy_triggered);
+    l.mode3.run.window.line_done(false, l.wx, l.wy_triggered);
 }
 
 /// The reads the PPU's state machine made in a dot, from the fetcher
@@ -652,7 +665,7 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
         & (!drawn | ended_ready(dmg))
         & dmg.d.half_dot
         & after_step(&dmg.pace)
-        & object_ready(&dmg.pace)
+        & object_ready(&dmg.pace, &dmg.mode3.run)
         & clock_at(dmg, true)
         && (dmg.pace.cfl - dmg.pace.wait <= LONGEST_LINE)
 }
@@ -700,7 +713,7 @@ pub(crate) fn unit_rest_agrees(
 pub(crate) fn dot_done(dmg: &Ppu) -> bool {
     let drawn = matches!(dmg.pace.state, State::HBlankStart);
     in_frame(dmg)
-        & object_ready(&dmg.pace)
+        & object_ready(&dmg.pace, &dmg.mode3.run)
         & !dmg.d.half_dot
         & clock_at(dmg, false)
         & (!drawn | ended_ready(dmg))

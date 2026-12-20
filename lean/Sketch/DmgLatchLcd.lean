@@ -286,8 +286,8 @@ theorem no_slots_from {slots : Std.Array (Option U8) 10#usize} :
 ceres's. -/
 theorem ids_at_rest_empty {l : Mode3Loop} {net : NetPipeline}
     {ids : Std.Array (Option U8) 10#usize} {g}
-    (hg : ppu.display.background.relation.ghost.Ghost.at_rest l.pace.bg = ok g)
-    (hc : l.pace.objs.count = 0#usize)
+    (hg : ppu.display.background.relation.ghost.Ghost.at_rest l.mode3.run.bg = ok g)
+    (hc : l.mode3.run.objs.count = 0#usize)
     (hs : ∀ j, j < 10 → ids.val[j]! = none)
     (hx : ∀ j, j < 10 → net.xs.val[j]! = ceres_netlist.render_edge.NO_X) :
     ids_at_rest l net ids = ok true := by
@@ -303,7 +303,7 @@ theorem ids_at_rest_empty {l : Mode3Loop} {net : NetPipeline}
       (Std.Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
     exact ⟨z, hz, by simpa using hv⟩
   have loop0 : ∀ (m : Nat) (i : Usize), 10 - i.val = m →
-      ppu.display.background.relation.latches.ids_held_loop0 l.pace.objs.entries net ids 0#usize
+      ppu.display.background.relation.latches.ids_held_loop0 l.mode3.run.objs.entries net ids 0#usize
         true i = ok (net, true) := by
     intro m
     induction m with
@@ -382,7 +382,7 @@ theorem ids_at_rest_empty {l : Mode3Loop} {net : NetPipeline}
   simp only [hsp, h20, hc, hm, ↓reduceIte, bind_ok, decide_false, Bool.false_and,
     Bool.false_eq_true, decide_true, Bool.and_self]
   show (do
-    let (net2, ok2) ← ppu.display.background.relation.latches.ids_held_loop0 l.pace.objs.entries
+    let (net2, ok2) ← ppu.display.background.relation.latches.ids_held_loop0 l.mode3.run.objs.entries
       net ids 0#usize true 0#usize
     ppu.display.background.relation.latches.ids_held_loop1 net2 ids ok2 (-1)#i32 0#usize) = ok true
   rw [loop0 _ 0#usize rfl, bind_ok]
@@ -392,7 +392,7 @@ theorem ids_at_rest_empty {l : Mode3Loop} {net : NetPipeline}
 
 /-- At line 0's last state before mode 3's loop, no object is found. -/
 theorem first_at_count {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok true)
-    (hs : p.pace.state = .FirstLineVramLock) : p.pace.objs.count = 0#usize := by
+    (hs : p.pace.state = .FirstLineVramLock) : p.mode3.run.objs.count = 0#usize := by
   unfold ppu.display.glue.lcd.first_at at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   cases b
@@ -428,21 +428,14 @@ theorem first_at_m3 {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok true
 
 /-- The loop of the PPU's dot holds the objects it found. -/
 theorem loopOr_count {p : ppu.Ppu} {l l0 : Mode3Loop} (h : loop_of p = ok l0) :
-    (loopOr p l).pace.objs.count = p.pace.objs.count := by
+    (loopOr p l).mode3.run.objs.count = p.mode3.run.objs.count := by
   rw [loopOr_eq h]
-  unfold loop_of at h
-  obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  iterate 7 obtain ⟨_, -, h⟩ := bind_eq_ok h
-  cases Result.ok_injective h
-  unfold ppu.display.glue.copy_pace at hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  cases Result.ok_injective hp
-  rfl
+  obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
+  rw [(ceres_core.glue.copy_mode3_parts hm).1]
 
 /-- Mode 3's first state: the netlist's loop starts, so its ghost exists. -/
 theorem starting_ghost {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) :
-    ∃ g, ppu.display.background.relation.ghost.Ghost.at_rest l.pace.bg = ok g := by
+    ∃ g, ppu.display.background.relation.ghost.Ghost.at_rest l.mode3.run.bg = ok g := by
   unfold Starting ppu.display.background.relation.start_before at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
@@ -659,7 +652,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         have hvl : p'.pace.state = .FirstLineVramLock := first_at_m3 hfa' hm3
         have hcount := first_at_count hfa' hvl
         obtain ⟨l0, hl0⟩ := dot_done_loop (m3f_dot_done hf)
-        have hct : (loopOr p' c.loop).pace.objs.count = 0#usize :=
+        have hct : (loopOr p' c.loop).mode3.run.objs.count = 0#usize :=
           (loopOr_count hl0).trans hcount
         refine ⟨⟨y, x, hlt', res.1, res.2⟩, ?_⟩
         -- the netlist's store, line 0's
@@ -682,7 +675,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         have hslots := (no_slots_from _ 0#usize true rfl hb1).2
         have hxs0 := (xs_empty_from _ 0#usize true rfl (first_pipe_xs hpipe)).2
         have hgh : ∃ g, ppu.display.background.relation.ghost.Ghost.at_rest
-            (loopOr p' c.loop).pace.bg = ok g := starting_ghost hst
+            (loopOr p' c.loop).mode3.run.bg = ok g := starting_ghost hst
         obtain ⟨g, hg⟩ := hgh
         refine ids_at_rest_empty hg ?_ (fun j hj => hslots j (by simp) hj)
           (fun j hj => hxs0 j (by simp) hj)

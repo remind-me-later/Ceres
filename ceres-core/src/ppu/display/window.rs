@@ -3,7 +3,7 @@
 
 use {
     super::{
-        Pace,
+        Mode3Run, Pace,
         fetcher::{Fetcher, FetcherStep},
         fifo::Fifo,
         pos,
@@ -87,16 +87,16 @@ impl Ppu {
     /// first tile not pushed yet) calls it off: the pixels go on from the
     /// background where they were instead of waiting for the window's tile.
     pub(in crate::ppu) const fn cancel_window_start(&mut self) {
-        let pace = &mut self.pace;
-        if pace.window.being_fetched
-            && pace.window.wx_triggered
-            && pace.bg.fifo.is_empty()
-            && let Some((fifo, step, fetcher)) = pace.window.saved.take()
+        let run = &mut self.mode3.run;
+        if run.window.being_fetched
+            && run.window.wx_triggered
+            && run.bg.fifo.is_empty()
+            && let Some((fifo, step, fetcher)) = run.window.saved.take()
         {
-            pace.window.wx_triggered = false;
+            run.window.wx_triggered = false;
 
-            pace.bg.fifo = fifo;
-            pace.bg.step = step;
+            run.bg.fifo = fifo;
+            run.bg.step = step;
             self.core.d.fetcher = fetcher;
         }
     }
@@ -104,13 +104,16 @@ impl Ppu {
     /// Called by the CPU's LCDC write handler: disabling the window while a
     /// window tile is being fetched suppresses the pixel-insertion glitch.
     pub(crate) const fn note_window_disable(&mut self, old: u8, new: u8) {
-        if old & LCDC_WIN_EN_B != 0 && new & LCDC_WIN_EN_B == 0 && self.pace.window.being_fetched {
-            self.pace.window.no_pixel_insertion_glitch = true;
+        if old & LCDC_WIN_EN_B != 0
+            && new & LCDC_WIN_EN_B == 0
+            && self.mode3.run.window.being_fetched
+        {
+            self.mode3.run.window.no_pixel_insertion_glitch = true;
         }
     }
 }
 
-impl Pace {
+impl Mode3Run {
     fn update_wx_glitch(&mut self, enabled: bool, wx: u8, hw: bool, wy_triggered: bool) {
         if !hw {
             return;
@@ -211,8 +214,13 @@ impl Pace {
     /// window enable, WX and the mixer's SCX as the PPU has them, and what
     /// the fetcher read (the CGB keeps it, `Window::saved`). Returns `true`
     /// if the engine went to sleep (state 42).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the registers the check reads, and the pace it sleeps"
+    )]
     pub(super) fn mode3_window(
         &mut self,
+        pace: &mut Pace,
         enabled: bool,
         wx: u8,
         mixer_scx: u8,
@@ -262,7 +270,7 @@ impl Pace {
                 // starts it as with SCX 0 then, though SCX's low bits
                 // changed (the relation's `in_lead`).
                 if wx == 0 && mixer_scx & 7 != 0 && !hw && position != pos(-7) {
-                    self.sleep_in_line(State::Mode3WindowDelay, 1);
+                    pace.sleep_in_line(State::Mode3WindowDelay, 1);
                     return true;
                 } else if wx == 166 {
                     self.window.wx_166_interrupt_glitch = true;
@@ -302,13 +310,13 @@ impl Pace {
 #[kani::proof]
 #[kani::unwind(12)]
 fn window_waiting_is_off() {
-    let pace: Pace = kani::any();
-    kani::assume(!pace.window.wx_triggered);
+    let run: Mode3Run = kani::any();
+    kani::assume(!run.window.wx_triggered);
     let wx: u8 = kani::any();
     let scx: u8 = kani::any();
     let fetcher: Fetcher = kani::any();
-    let mut on = pace.clone();
-    let mut off = pace;
+    let mut on = run.clone();
+    let mut off = run;
     on.window_before_fetch(true, wx, false, false);
     off.window_before_fetch(false, wx, false, false);
     assert!(on == off);
@@ -316,8 +324,10 @@ fn window_waiting_is_off() {
         on.fetcher_glitches(true, wx, false, false)
             == off.fetcher_glitches(false, wx, false, false)
     );
-    let slept = on.mode3_window(true, wx, scx, false, &fetcher, false);
-    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher, false));
+    let mut pace_on: Pace = kani::any();
+    let mut pace_off = pace_on.clone();
+    let slept = on.mode3_window(&mut pace_on, true, wx, scx, false, &fetcher, false);
+    assert!(slept == off.mode3_window(&mut pace_off, false, wx, scx, false, &fetcher, false));
     assert!(on == off);
     assert!(!on.window.wx_triggered);
 }

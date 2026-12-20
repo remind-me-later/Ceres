@@ -716,7 +716,7 @@ theorem off_unlocked {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
     cases hs : p.pace.state <;> simp [hs] at hsb <;> simp_all
   obtain ⟨hp, rfl⟩ := hst
   have hw := (write_lock hb6).1 rfl
-  have e : locksOf { pace := { p.pace with state := .LcdOn }, core := p.core } = locksOf p :=
+  have e : locksOf { pace := { p.pace with state := .LcdOn }, mode3 := p.mode3, core := p.core } = locksOf p :=
     locksOf_congr (by simp [hp]) rfl rfl rfl
   rwa [e] at hw
 

@@ -237,7 +237,7 @@ pub(crate) const fn expected(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> NetP
 /// The netlist's background pipeline (`expected` with the window not
 /// started, and inside it but for the window's flip-flops).
 pub(super) const fn background(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> NetPipeline {
-    let (p, len) = shifted(&l.pace.bg, g.extra);
+    let (p, len) = shifted(&l.mode3.run.bg, g.extra);
     let first = (p + len as i16 <= 0) & !g.rerun & (g.window == 0);
     let mut e = pipeline_at(p, len, first, net);
     // Past the first fetch's restart, the fetcher's age in its tile: its

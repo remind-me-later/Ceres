@@ -89,7 +89,7 @@ theorem step_related (kani : ceres_core.mode3.KaniMode3Dot) {l net g mixer reads
     (h1 : ceres_netlist.render_edge.NetPipeline.edge net rising = ok net1)
     (h2 : ceres_netlist.render_edge.NetPipeline.edge net1 falling = ok net2)
     (hb : ppu.display.background.relation.ghost.Before.of l = ok before)
-    (hgh : ppu.display.background.relation.ghost.Ghost.after g before l'.pace = ok g') :
+    (hgh : ppu.display.background.relation.ghost.Ghost.after g before l'.pace l'.mode3.run = ok g') :
     ppu.display.background.relation.related l' net2 g' = ok true := by
   obtain ⟨l2, n3, k⟩ := kani l net g mixer reads rising falling hr
   unfold ppu.display.background.relation.step_agrees at k
@@ -131,7 +131,7 @@ theorem latch_ceres_read {s sc : Latching} {l : Mode3Loop} (h : latch_ceres s l 
     simp only [hst, bind_ok] at h
   all_goals try exact ⟨s.read, (Result.ok_injective h).symm, Or.inr ⟨by simp, rfl⟩⟩
   by_cases hw : l.pace.wait = 2#i32
-  · obtain ⟨⟨st, wt, cfl, bg, objs, fo, fa, w⟩, fe, m, oe, we, wx⟩ := l
+  · obtain ⟨⟨st, wt, cfl, si, sc⟩, m3, fe, m, oe, we, wx⟩ := l
     simp only at hst hw ⊢
     subst hst hw
     simp only [decide_true] at h
@@ -196,22 +196,14 @@ theorem lineDotDL_oam {n n' : NetLine} {i : LineIn} {r o}
 
 /-- The loop's place is the PPU's. -/
 theorem loop_of_fetch {c : ppu.Ppu} {l} (h : ppu.display.glue.loop_of c = ok l) :
-    l.pace.state = c.pace.state ∧ l.pace.wait = c.pace.wait ∧ l.pace.objs = c.pace.objs := by
-  unfold ppu.display.glue.loop_of at h
-  obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
-  rw [Result.ok.injEq] at h
-  subst h
-  unfold ppu.display.glue.copy_pace at hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  obtain ⟨_, -, hp⟩ := bind_eq_ok hp
-  rw [Result.ok.injEq] at hp
-  subst hp
-  exact ⟨rfl, rfl, rfl⟩
+    l.pace.state = c.pace.state ∧ l.pace.wait = c.pace.wait ∧ l.mode3.run.objs = c.mode3.run.objs := by
+  obtain ⟨hp, hm, -⟩ := ceres_core.glue.loop_of_parts h
+  rw [hp]
+  exact ⟨rfl, rfl, (ceres_core.glue.copy_mode3_parts hm).1⟩
 
 /-- The line's end leaves the loop's place. -/
 theorem finish_keeps {l l' : Mode3Loop} {line} (h : ceres_core.glue.finish l line = ok l') :
-    l'.pace.state = l.pace.state ∧ l'.pace.wait = l.pace.wait ∧ l'.pace.objs = l.pace.objs := by
+    l'.pace.state = l.pace.state ∧ l'.pace.wait = l.pace.wait ∧ l'.mode3.run.objs = l.mode3.run.objs := by
   unfold ceres_core.glue.finish at h
   obtain ⟨d, -, h⟩ := bind_eq_ok h
   cases d
@@ -265,7 +257,7 @@ theorem follow_cases {q : ppu.Ppu} {lt} (h : ppu.display.glue.latches_follow q l
         ppu.display.glue.latches_of q = ok lt) ∨
       ((Fetching q.pace.state ∨
           (q.pace.state = .Mode3ObjectAttributes ∧ q.pace.wait = 2#i32)) ∧
-        ∀ (l : Mode3Loop), l.pace.objs = q.pace.objs →
+        ∀ (l : Mode3Loop), l.mode3.run.objs = q.mode3.run.objs →
           ∃ f a b y x pc, fetched_index l = ok (some f) ∧ a.val = 4 * f.val + 2 ∧
             b.val = 4 * f.val + 3 ∧ ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref q = ok pc ∧
             ppu.display.objects.PpuCore.oam_read_fetch pc a = ok y ∧
@@ -283,7 +275,7 @@ theorem follow_cases {q : ppu.Ppu} {lt} (h : ppu.display.glue.latches_follow q l
     simp [k.1, k.2]
   unfold ppu.display.glue.latches_follow at h
   obtain ⟨F, hF, h⟩ := bind_eq_ok h
-  have bytes : F = true → ∀ (l : Mode3Loop), l.pace.objs = q.pace.objs →
+  have bytes : F = true → ∀ (l : Mode3Loop), l.mode3.run.objs = q.mode3.run.objs →
       ∃ f a b y x pc, fetched_index l = ok (some f) ∧ a.val = 4 * f.val + 2 ∧
         b.val = 4 * f.val + 3 ∧ ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref q = ok pc ∧
         ppu.display.objects.PpuCore.oam_read_fetch pc a = ok y ∧
@@ -320,8 +312,8 @@ theorem follow_cases {q : ppu.Ppu} {lt} (h : ppu.display.glue.latches_follow q l
       refine ⟨e.index, i2, i4, y, x, pc, ?_, by omega, by omega, hpc, hy, hx, are _ hF⟩
       unfold fetched_index
       rw [hl]
-      have hc' : (decide (q.pace.objs.count >= 1#usize) &&
-          decide (q.pace.objs.count <= ppu.display.background.relation.MAX_OBJECTS)) = true := by
+      have hc' : (decide (q.mode3.run.objs.count >= 1#usize) &&
+          decide (q.mode3.run.objs.count <= ppu.display.background.relation.MAX_OBJECTS)) = true := by
         simpa [ppu.display.background.relation.MAX_OBJECTS] using hc
       rw [ite_eq_left hc', hi, bind_ok, he, bind_ok]
     · simp at hF
@@ -378,7 +370,7 @@ theorem cer_place {p : ppu.Ppu} {c1 : CerLine} {t : Mode3Loop} {q : ppu.Ppu}
     (hdd : dot_done p = ok true) (hinv1 : CerInv c1) (hl1 : c1.loop = t)
     (hloop : ppu.display.glue.loop_of c1.ppu = ppu.display.glue.loop_of (putDma q (seenDma p)))
     (hdm : seenDma q = seenDma p) (hdma : p.core.d.bus.dma_runs_next = false) :
-    (q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.pace.objs = t.pace.objs) ∧
+    (q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.mode3.run.objs = t.mode3.run.objs) ∧
       (q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle) := by
   have hidle : p.core.d.bus.dma_phase = .Idle := in_frame_idle (dot_done_parts hdd).1
   refine ⟨?_, (congrArg ppu.display.glue.dma.DmaSeen.runs_next hdm).trans hdma,
@@ -407,7 +399,7 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
     (hlt : ppu.display.glue.latches_of c.ppu = ok lt)
     (hfo : ppu.display.glue.latches_follow q lt = ok true)
     (hlt' : ppu.display.glue.latches_of c'.ppu = ppu.display.glue.latches_of q)
-    (hq : q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.pace.objs = t.pace.objs)
+    (hq : q.pace.state = t.pace.state ∧ q.pace.wait = t.pace.wait ∧ q.mode3.run.objs = t.mode3.run.objs)
     (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
     (hkept : OamKept c.ppu q) (hcl : c'.loop = t) :
@@ -696,13 +688,13 @@ going on from its first edge. -/
 theorem first_related (kani : ceres_core.mode3.KaniMode3Start) {l net mixer reads rising falling}
     (hg : ceres_core.mode3.startGuard l net rising falling = ok true)
     {l' net1 net2 before g0 g'}
-    (hg0 : ppu.display.background.relation.ghost.Ghost.at_rest l.pace.bg = ok g0)
+    (hg0 : ppu.display.background.relation.ghost.Ghost.at_rest l.mode3.run.bg = ok g0)
     (hc : ceres_core.ppu.display.background.relation.ceres_first_dot { l with mixer_scx := mixer }
       reads = ok l')
     (h1 : NetPipeline.edge net rising = ok net1) (h2 : NetPipeline.edge net1 falling = ok net2)
     (hb : ppu.display.background.relation.ghost.Before.of l = ok before)
     (hgh : ppu.display.background.relation.ghost.Ghost.after { g0 with age := 0#u8 } before
-      l'.pace = ok g') :
+      l'.pace l'.mode3.run = ok g') :
     ppu.display.background.relation.related l' net2 g' = ok true ∧ net1.mode3 = true := by
   obtain ⟨l2, n3, k⟩ := kani l net mixer reads rising falling
   unfold ceres_core.ppu.display.background.relation.start_agrees at k
@@ -788,7 +780,7 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
   simp only [Bool.and_eq_true] at hconj
   obtain ⟨⟨⟨⟨⟨⟨-, hclk1⟩, hclk2⟩, hqa⟩, hqb⟩, hqw⟩, -⟩ := hconj
   subst hqa hqb hqw
-  obtain ⟨g0, hg0⟩ : ∃ g0, ppu.display.background.relation.ghost.Ghost.at_rest c.loop.pace.bg =
+  obtain ⟨g0, hg0⟩ : ∃ g0, ppu.display.background.relation.ghost.Ghost.at_rest c.loop.mode3.run.bg =
       ok g0 := by
     unfold ids_at_rest at hids
     obtain ⟨g0, hg0, -⟩ := bind_eq_ok hids

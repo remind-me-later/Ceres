@@ -269,7 +269,7 @@ Ceres follows (`mode3.rs`, `catch_up`; `objects-enable-written-in-a-dot`):
 its loop counts twice in a dot where the netlist's pixel counter does, in
 the dot after an object it passed with the objects off, with the enable
 now on, and in the dot after a fetch it decided, aborted by the write's
-late landing (`Pace::lcdc_landed_early` tells the early one from the
+late landing (`Mode3Run::lcdc_landed_early` tells the early one from the
 late). The cosim disagrees on 310 lines of 256,218 (2,151 before), the
 lockstep run on 60 of 64,077 last ends and 2 of 1,353 early ones (135
 before), all by half a dot. In both, what is left is the enable written at

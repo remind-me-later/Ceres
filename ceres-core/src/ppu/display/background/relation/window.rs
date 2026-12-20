@@ -68,12 +68,12 @@ pub(super) const fn window_starting(
     fine: u8,
     g: Ghost,
 ) -> NetPipeline {
-    let pace = &l.pace;
+    let run = &l.mode3.run;
     let rerun = g.rerun;
-    let position = signed(pace.bg.position);
+    let position = signed(run.bg.position);
     // The netlist's pixels: from dot 7 an object can stop ceres two dots
     // before the netlist (the ghost's `extra`).
-    let (net_p, net_len) = shifted(&pace.bg, g.extra);
+    let (net_p, net_len) = shifted(&run.bg, g.extra);
     // At WX 0 the netlist's window fires in the lead-in's first dot: its
     // fine scroll restarted for the line (0), and ceres's check fired at
     // the lead-in's start (`lead`, SCX's discard to come) or matched at -7
@@ -259,7 +259,7 @@ const fn lead_position(dot: u8) -> i16 {
 /// At WX 0 ceres's check fired at the lead-in's start (SCX's low bits not
 /// 0): its position is short of WX's, the lead-in to run in the window.
 pub(super) const fn in_lead(l: &Mode3Loop, dot: u8) -> bool {
-    (l.wx == 0) & (signed(l.pace.bg.position) < start_position(0, dot))
+    (l.wx == 0) & (signed(l.mode3.run.bg.position) < start_position(0, dot))
 }
 
 /// The netlist's WX match (PYCO, and NUNU's latch) holds while its pixel
@@ -277,13 +277,13 @@ const fn wx_matched(l: &Mode3Loop, position: i16) -> bool {
 /// holds 7 for its match, a pixel on from ceres's FIFO until ceres pops a
 /// pixel of the tile (the ghost's `blank`).
 const fn counted_len(l: &Mode3Loop, g: Ghost) -> u8 {
-    l.pace.bg.fifo.len().saturating_sub(g.blank as u8)
+    l.mode3.run.bg.fifo.len().saturating_sub(g.blank as u8)
 }
 
 /// Where ceres's blank pixel leaves it: at -7 with the tile's last pixel,
 /// or at -6 with the next tile pushed.
 const fn blank_ok(l: &Mode3Loop, g: Ghost) -> bool {
-    let (p, len) = (signed(l.pace.bg.position), l.pace.bg.fifo.len());
+    let (p, len) = (signed(l.mode3.run.bg.position), l.mode3.run.bg.fifo.len());
     !g.blank
         | (l.wx == 0)
             & ((p == LAST_DISCARDED - 1) & (len == 1) | (p == LAST_DISCARDED) & (len == FULL))
@@ -296,8 +296,8 @@ const fn blank_ok(l: &Mode3Loop, g: Ghost) -> bool {
 /// its column a tile behind ceres's from ceres's read of a tile's last byte
 /// to the netlist's restart for it.
 pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> NetPipeline {
-    let pace = &l.pace;
-    let position = signed(pace.bg.position);
+    let run = &l.mode3.run;
+    let position = signed(run.bg.position);
     let in_lead_in = !past_lead_in(l, position);
     let inside = if in_lead_in {
         pipeline_at(position, counted_len(l, g), false, net)
@@ -305,7 +305,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         background(l, net, g)
     };
     // The netlist's pixel counter, ahead of ceres's while an object stops it.
-    let net_p = shifted(&pace.bg, g.extra).0;
+    let net_p = shifted(&run.bg, g.extra).0;
     let matched = wx_matched(l, net_p);
     let ryfa_held = window_ryfa_held(l, net_p);
     // Ceres steps its column as it reads a tile's last byte, the netlist as
@@ -316,7 +316,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
     let read = if in_lead_in {
         inside.fine >= 4
     } else {
-        matches_step(pace.bg.step, FetcherStep::Push) | (inside.fine >= 6)
+        matches_step(run.bg.step, FetcherStep::Push) | (inside.fine >= 6)
     };
     NetPipeline {
         pyco: matched,
@@ -325,7 +325,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         in_window: true,
         rydy: false,
         sovy: false,
-        win_x: pace.window.tile_x.wrapping_sub(read as u8) & WIN_X_MASK,
+        win_x: run.window.tile_x.wrapping_sub(read as u8) & WIN_X_MASK,
         ryfa: inside.ryfa & !ryfa_held,
         // Its first pixel past the window's eighth dot finds no RYFA, as in
         // the start's ninth: RENE takes the RYFA it brought a dot later, as
@@ -346,7 +346,8 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
 /// (`lead_in_ok`).
 pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, fine: u8) -> bool {
     let pace = &l.pace;
-    let bg = &pace.bg;
+    let run = &l.mode3.run;
+    let bg = &run.bg;
     let p = signed(bg.position);
     let len = bg.fifo.len();
     let lead = in_lead(l, dot);
@@ -364,16 +365,16 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
         (len == 0)
             & (bg.step as u8 == dot)
             & (p == held)
-            & pace.window.being_fetched
-            & (pace.window.tile_x == 0)
+            & run.window.being_fetched
+            & (run.window.tile_x == 0)
     } else if stopped {
         // Stopped at the start's position (the object at WX + 1), ceres has
         // not drawn the window's first pixel.
         (p + wide(len) == start_position(l.wx, 6) + wide(FULL))
             & (p >= start_position(l.wx, 6))
             & (p < held)
-            & (pace.window.being_fetched == (p == start_position(l.wx, 6)))
-            & (pace.window.tile_x == 1)
+            & (run.window.being_fetched == (p == start_position(l.wx, 6)))
+            & (run.window.tile_x == 1)
     } else {
         (len == 14 - dot)
             & matches_step(bg.step, step_for(len))
@@ -383,8 +384,8 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
             } else {
                 bit(p == held)
             }
-            & (pace.window.being_fetched == (dot == 6))
-            & (pace.window.tile_x == 1)
+            & (run.window.being_fetched == (dot == 6))
+            & (run.window.tile_x == 1)
     };
     // At WX 0 the netlist's fine scroll compares in dot 2 the SCX ceres's
     // check fired with (`pending_compares`): it matches with SCX 0, and in
@@ -411,7 +412,7 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
                 & (wide(g.extra) == extra)
                 & (g.frozen == (behind > 2))
                 & (g.age == fine_of(14 - dot))
-                & history_ok(pace, g)
+                & history_ok(pace, run, g)
         } else {
             start_history_ok(l, g, dot)
         }
@@ -432,7 +433,7 @@ fn start_history_ok(l: &Mode3Loop, g: Ghost, dot: u8) -> bool {
     let on = (g.since_push == 2) & !g.frozen;
     // In the line's first round the netlist's fetcher is at its fine
     // scroll's count in the first dot (`window_starting`).
-    let first = (signed(l.pace.bg.position) + 1 + wide(len_at(fine)) <= 0) & !g.rerun;
+    let first = (signed(l.mode3.run.bg.position) + 1 + wide(len_at(fine)) <= 0) & !g.rerun;
     match dot {
         1 => {
             // An object fetched in the lead-in leaves the netlist's fetcher done
@@ -452,13 +453,14 @@ fn start_history_ok(l: &Mode3Loop, g: Ghost, dot: u8) -> bool {
 /// (`lead_in_ok`), and before its last pixel insert a blank one (`blank_ok`).
 pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     let pace = &l.pace;
-    let bg = &pace.bg;
+    let run = &l.mode3.run;
+    let bg = &run.bg;
     let p = signed(bg.position);
     let len = bg.fifo.len();
     // No object before the first pixel: the ghost rests in the lead-in.
     // From the first pixel on, the objects' history as outside the window.
     let history = if past_lead_in(l, p) {
-        history_ok(pace, g)
+        history_ok(pace, run, g)
     } else {
         ghost_rests(l, g) & matches_step(bg.step, step_for(len))
     };
@@ -491,14 +493,14 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         // The window's first pixel not drawn if and only if an object at
         // WX + 1 stopped ceres at the start's position: a pixel drawn moves
         // it on.
-        & (pace.window.being_fetched == first_pixel_held(l))
+        & (run.window.being_fetched == first_pixel_held(l))
         // Its pixels stand two past ceres's, at the start's eighth dot's.
-        & (!pace.window.being_fetched | (g.extra == 2))
+        & (!run.window.being_fetched | (g.extra == 2))
         // But at WX 0 the netlist's pixels reached the start's eighth dot's
         // in it, whatever the objects (from X 8 on, none stops ceres
         // before).
         & ((l.wx == 0) | (p + wide(g.extra) >= reached))
-        & (pace.window.tile_x <= WIN_X_MASK)
+        & (run.window.tile_x <= WIN_X_MASK)
         & !bg.insert_blank
         & (!g.blank | (l.wx == 0))
         & objects_ok(l, g)
@@ -527,7 +529,7 @@ pub(super) const fn net_window_waits(net: &NetPipeline) -> bool {
 /// its start on this line as the phase has them (`being_fetched` only once
 /// it started: `reachable` says when).
 pub(super) const fn ceres_window_waits(l: &Mode3Loop, wy_triggered: bool, started: bool) -> bool {
-    let w = &l.pace.window;
+    let w = &l.mode3.run.window;
     (l.wy_triggered == wy_triggered)
         & (w.wx_triggered == started)
         & (started | !w.being_fetched)
@@ -563,8 +565,9 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
                 & wx_held
                 // At WX the check fires before an object's fetch at the
                 // position: ceres fetches one only short of it.
-                & ((signed(l.pace.bg.position) + WX_AHEAD < l.wx as i16)
-                    | (signed(l.pace.bg.position) + WX_AHEAD == l.wx as i16) & !fetching(&l.pace))
+                & ((signed(l.mode3.run.bg.position) + WX_AHEAD < l.wx as i16)
+                    | (signed(l.mode3.run.bg.position) + WX_AHEAD == l.wx as i16)
+                        & !fetching(&l.pace))
         }
         // The netlist's window is `expected`'s there. In the start's nine
         // dots ceres reads no object: one it stops for waits for the
@@ -587,15 +590,15 @@ pub(super) const fn lead_in_matches(l: &Mode3Loop, mixer_scx: u8) -> bool {
     // @fact window-wx-0-lead-in-unmatched
     let at_end = l.window_enabled
         & (l.wx == 0)
-        & l.pace.window.wx_triggered
-        & (signed(l.pace.bg.position) == LAST_UNMATCHED);
+        & l.mode3.run.window.wx_triggered
+        & (signed(l.mode3.run.bg.position) == LAST_UNMATCHED);
     !at_end | (mixer_scx & 7 == 7)
 }
 
 /// Ceres waits at the window's start position, its first pixel not drawn,
 /// for an object at WX + 1 (its X 8 or more: WX 7 or more).
 const fn first_pixel_held(l: &Mode3Loop) -> bool {
-    let p = signed(l.pace.bg.position);
+    let p = signed(l.mode3.run.bg.position);
     l.objects_enabled
         & ((p >= 0) | (l.wx != 0) & past_lead_in(l, p))
         & (p == start_position(l.wx, 6))

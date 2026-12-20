@@ -53,9 +53,9 @@ const fn latch_edge(s: &mut Latching, net: &NetPipeline) {
 
 /// The sprite ceres fetches next.
 pub(crate) const fn fetched_index(l: &Mode3Loop) -> Option<u8> {
-    let count = l.pace.objs.count;
+    let count = l.mode3.run.objs.count;
     if (count >= 1) & (count <= MAX_OBJECTS) {
-        Some(l.pace.objs.entries[count - 1].index)
+        Some(l.mode3.run.objs.entries[count - 1].index)
     } else {
         None
     }
@@ -106,7 +106,7 @@ pub(crate) const fn ids_held(
     ids: &[Option<u8>; MAX_OBJECTS],
     g: Ghost,
 ) -> bool {
-    let count = l.pace.objs.count;
+    let count = l.mode3.run.objs.count;
     let held_count = if g.since_push == 0 {
         count.wrapping_add(1)
     } else {
@@ -115,12 +115,12 @@ pub(crate) const fn ids_held(
     let mut ok = (count <= MAX_OBJECTS) & (held_count <= MAX_OBJECTS);
     // The pushed one is at the pixel counter, where the netlist fetches it.
     if (g.since_push == 0) & (count < MAX_OBJECTS) {
-        ok &= l.pace.objs.entries[count].x == net.px;
+        ok &= l.mode3.run.objs.entries[count].x == net.px;
     }
     let mut i = 0;
     while i < MAX_OBJECTS {
         if i < held_count {
-            let e = l.pace.objs.entries[i];
+            let e = l.mode3.run.objs.entries[i];
             let mut held = false;
             let mut slot = 0;
             while slot < SLOTS {
@@ -133,7 +133,7 @@ pub(crate) const fn ids_held(
             }
             ok &= held;
             if i >= 1 {
-                let before = l.pace.objs.entries[i - 1];
+                let before = l.mode3.run.objs.entries[i - 1];
                 ok &= (before.x > e.x) | ((before.x == e.x) & (before.index > e.index));
             }
         }
@@ -174,7 +174,7 @@ pub(crate) const fn ids_at_rest(
     net: &NetPipeline,
     ids: &[Option<u8>; MAX_OBJECTS],
 ) -> bool {
-    ids_held(l, net, ids, Ghost::at_rest(&l.pace.bg))
+    ids_held(l, net, ids, Ghost::at_rest(&l.mode3.run.bg))
 }
 
 /// The latches' part of a related pair: `latches_agree`, `ids_held`, and the

@@ -149,7 +149,7 @@ def restartsAfter (l l1 : Mode3Loop) (r : U8) : Result U8 := do
   let i ← ppu.display.pos (-9)#i8
   let i1 ← ppu.display.pos (-16)#i8
   let i2 ← lift (core.convert.num.FromU8Bool.from
-    ((l.pace.bg.position = i) && (l1.pace.bg.position = i1)))
+    ((l.mode3.run.bg.position = i) && (l1.mode3.run.bg.position = i1)))
   r + i2
 
 /-- A dot of ceres's loop from a related pair within the budget, the line

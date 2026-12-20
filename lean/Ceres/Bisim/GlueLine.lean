@@ -63,6 +63,7 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   unfold loop_of at h ⊢
   rw [e1, e2, e3, e4]
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
+  obtain ⟨m3, hm3, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   obtain ⟨f, hf, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
@@ -77,7 +78,7 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   subst hi
   simp only [Result.ok.injEq] at h
   subst h
-  simp [withMixer, hp, hf, hb, hb1, hi1, hb2, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+  simp [withMixer, hp, hm3, hf, hb, hb1, hi1, hb2, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx]
 
 /-- The mixer's SCX is no part of the PPU in the line. -/
@@ -102,12 +103,12 @@ theorem ended_ready_ok (c : ppu.Ppu) : ∃ b, ppu.display.glue.scan.ended_ready 
 
 /-- `dot_done`, put back together from its parts (`dot_done_parts`). -/
 theorem dot_done_of_parts {c : ppu.Ppu} (hf : in_frame c = ok true)
-    (ho : object_ready c.pace = ok true) (hh : c.core.d.half_dot = false)
+    (ho : object_ready c.pace c.mode3.run = ok true) (hh : c.core.d.half_dot = false)
     (hck : clock_at c false = ok true)
     (her : c.pace.state = .HBlankStart → ppu.display.glue.scan.ended_ready c = ok true) :
     dot_done c = ok true := by
   obtain ⟨b3, h3⟩ := ended_ready_ok c
-  obtain ⟨⟨st, wait, cfl, bg, objs, fo, fa, w⟩, core⟩ := c
+  obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, core⟩ := c
   simp only at hh ho her
   unfold dot_done
   cases st <;> simp_all [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
@@ -143,7 +144,7 @@ theorem loop_dot_finish (l : Mode3Loop) (reads : Reads) (line : U8) :
   simp only [Bool.false_eq_true, ↓reduceIte]
   congr 1
   funext l1
-  obtain ⟨⟨st, wait, cfl, bg, objs, fo, fa, w⟩, f, m, oe, we, wx⟩ := l1
+  obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, f, m, oe, we, wx⟩ := l1
   cases st <;> simp [drawn]
 
 /-- The line's end keeps the loop's sleep. -/
@@ -228,30 +229,17 @@ theorem end_line_blank {b b' : ppu.display.background.Background} {x}
 
 /-- The loop the PPU holds has the PPU's blank pixel and window fetch. -/
 theorem loop_of_flags {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
-    l.pace.bg.insert_blank = c.pace.bg.insert_blank ∧
-      l.pace.window.being_fetched = c.pace.window.being_fetched := by
-  unfold loop_of at h
-  obtain ⟨pace, hp, h⟩ := bind_eq_ok h
-  obtain ⟨pc, -, h⟩ := bind_eq_ok h
-  obtain ⟨f, -, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, h⟩ := bind_eq_ok h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  obtain ⟨b1, -, h⟩ := bind_eq_ok h
-  obtain ⟨i1, -, h⟩ := bind_eq_ok h
-  obtain ⟨b2, -, h⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq] at h
-  subst h
-  unfold copy_pace at hp
-  obtain ⟨saved, -, hp'⟩ := bind_eq_ok hp
-  obtain ⟨bg, hbg, hp''⟩ := bind_eq_ok hp'
-  simp only [Result.ok.injEq] at hp''
-  subst hp''
-  exact ⟨bg_clone_blank hbg, rfl⟩
+    l.mode3.run.bg.insert_blank = c.mode3.run.bg.insert_blank ∧
+      l.mode3.run.window.being_fetched = c.mode3.run.window.being_fetched := by
+  obtain ⟨-, hm, -⟩ := loop_of_parts h
+  obtain ⟨-, hw, bg, hbg, hb⟩ := copy_mode3_parts hm
+  rw [hb]
+  exact ⟨bg_clone_blank hbg, hw⟩
 
 /-- The line's end keeps them too. -/
 theorem line_done_flags {l l' : Mode3Loop} {line} (h : line_done l line = ok l') :
-    l'.pace.bg.insert_blank = l.pace.bg.insert_blank ∧
-      l'.pace.window.being_fetched = l.pace.window.being_fetched := by
+    l'.mode3.run.bg.insert_blank = l.mode3.run.bg.insert_blank ∧
+      l'.mode3.run.window.being_fetched = l.mode3.run.window.being_fetched := by
   unfold line_done at h
   obtain ⟨⟨b, bg⟩, hbg, h⟩ := bind_eq_ok h
   obtain ⟨f, -, h⟩ := bind_eq_ok h
@@ -280,7 +268,7 @@ no window tile being fetched. -/
 theorem drawn_flags (k : KaniDrawnRests) {l : Mode3Loop} {net g}
     (hr : ppu.display.background.relation.related l net g = ok true)
     (hd : drawn l.pace = ok true) :
-    l.pace.bg.insert_blank = false ∧ l.pace.window.being_fetched = false := by
+    l.mode3.run.bg.insert_blank = false ∧ l.mode3.run.window.being_fetched = false := by
   have h := k l net g hr
   unfold ppu.display.background.relation.rest.drawn_agrees at h
   simp only [hr, hd, bind_ok, Bool.and_self, ↓reduceIte] at h
@@ -558,14 +546,15 @@ theorem loop_dot_first (l : Mode3Loop) (reads : Reads) (line : U8) :
   simp only [↓reduceIte]
   congr 1
   funext l1
-  obtain ⟨⟨st, wait, cfl, bg, objs, fo, fa, w⟩, f, m, oe, we, wx⟩ := l1
+  obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, f, m, oe, we, wx⟩ := l1
   cases st <;> simp [drawn]
 
 theorem in_loop_ok (p : ppu.display.Pace) : ∃ b, in_loop p = ok b := by
   unfold in_loop
   split <;> simp
 
-theorem object_ready_ok (p : ppu.display.Pace) : ∃ b, object_ready p = ok b := by
+theorem object_ready_ok (p : ppu.display.Pace) (r : ppu.display.Mode3Run) :
+    ∃ b, object_ready p r = ok b := by
   unfold object_ready
   generalize p.state = st
   cases st <;> simp
@@ -599,7 +588,7 @@ theorem next_first {c : ppu.Ppu} (hd : dot_done c = ok true) (hf : first_dot c =
     (hcut : c.pace.cfl ≤ 443#i32) : unit_start_from c = ok true := by
   obtain ⟨hfr, -, hh, hck, -⟩ := dot_done_parts hd
   obtain ⟨bl, hbl⟩ := in_loop_ok c.pace
-  obtain ⟨bo, hbo⟩ := object_ready_ok c.pace
+  obtain ⟨bo, hbo⟩ := object_ready_ok c.pace c.mode3.run
   unfold unit_start_from at_dot in_line
   simp [hbl, hbo, ceres_core.mode3.longest_line, hfr, hf, hh, hck,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]

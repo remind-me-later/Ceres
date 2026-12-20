@@ -33,7 +33,9 @@ pub(super) struct Entry {
     pub y: u8,
 }
 
-/// The mode 2 object search.
+/// The objects the mode 2 search found on the line, which mode 3 draws.
+/// The search's own count of OAM's entries is the state machine's
+/// (`Pace::scan_index`).
 #[derive(Clone)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct ObjectSearch {
@@ -44,10 +46,6 @@ pub(super) struct ObjectSearch {
     /// The objects on the line, sorted by X then OAM index, descending: the
     /// next one to draw is the last.
     pub entries: [Entry; MAX_OBJECTS_PER_LINE],
-    pub index: u8,
-    /// A CGB-C `OBJ_SIZE` write during this line's search (see
-    /// `cgb_obj_size_write`).
-    pub size_change: Option<SizeChange>,
 }
 
 /// The OAM's two output latches: the last pair of bytes the PPU read, an
@@ -159,14 +157,12 @@ impl Default for ObjectSearch {
             count: 0,
             found: 0,
             entries: [Entry::default(); MAX_OBJECTS_PER_LINE],
-            index: 0,
-            size_change: None,
         }
     }
 }
 
 /// What the fetch of an object's tile in mode 3 reads (whether one runs is
-/// the display's pace: `Pace::fetching_object`).
+/// mode 3's state: `Mode3Run::fetching_object`).
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct ObjectFetch {
@@ -313,7 +309,7 @@ impl Ppu {
         });
         let (y, x) = self.d.oam_latches.latch(read);
 
-        if self.pace.objs.count == MAX_OBJECTS_PER_LINE {
+        if self.mode3.run.objs.count == MAX_OBJECTS_PER_LINE {
             return;
         }
 
@@ -334,17 +330,18 @@ impl Ppu {
         }
 
         let line = self.d.current_line;
-        let height_16 = match self.pace.objs.size_change {
+        let height_16 = match self.pace.size_change {
             Some(c) if c.line == line => c.large(index),
             _ => self.lcdc & LCDC_OBJ_SIZE_B != 0,
         };
-        self.pace
+        self.mode3
+            .run
             .objs
             .consider(index, x, y, on_line(y, line, height_16));
     }
 
     fn remove_object(&mut self, index: u8) {
-        let objs = &mut self.pace.objs;
+        let objs = &mut self.mode3.run.objs;
         let n = objs.count;
         let Some(j) = objs.entries[..n].iter().position(|e| e.index == index) else {
             return;
@@ -366,8 +363,8 @@ impl Ppu {
             return;
         }
         let searched = match self.pace.state() {
-            State::OamScanNext => self.pace.objs.index,
-            State::OamScanObject => self.pace.objs.index + 1,
+            State::OamScanNext => self.pace.scan_index,
+            State::OamScanObject => self.pace.scan_index + 1,
             State::Mode3PalettesLock | State::Mode3Start => Oam::OBJECTS,
             State::LineOamWriteLock | State::LineLy | State::OamScanStart => 0,
             _ => return,
@@ -377,7 +374,7 @@ impl Ppu {
             return;
         };
         let change = SizeChange { line, lc, new };
-        self.pace.objs.size_change = Some(change);
+        self.pace.size_change = Some(change);
         let old = !new;
         for index in 0..searched {
             let large = change.large(index);
@@ -388,13 +385,13 @@ impl Ppu {
             let y = self.oam_read(base + Oam::ENTRY_Y);
             let x = self.oam_read(base + Oam::ENTRY_X);
             match (on_line(y, line, old), on_line(y, line, large)) {
-                (false, true) => self.pace.objs.consider(index, x, y, true),
+                (false, true) => self.mode3.run.objs.consider(index, x, y, true),
                 (true, false) => self.remove_object(index),
                 _ => {}
             }
         }
         if searched == Oam::OBJECTS {
-            self.pace.objs.found = self.pace.objs.count;
+            self.mode3.run.objs.found = self.mode3.run.objs.count;
         }
     }
 
@@ -403,9 +400,9 @@ impl Ppu {
         if !self.core.is_cgb_hardware()
             && self.core.lcdc & LCDC_OBJ_EN_B != 0
             && val & LCDC_OBJ_EN_B == 0
-            && self.pace.fetching_object
+            && self.mode3.run.fetching_object
         {
-            self.pace.abort_object_fetch();
+            self.pace.abort_object_fetch(&mut self.mode3.run);
         }
     }
 }

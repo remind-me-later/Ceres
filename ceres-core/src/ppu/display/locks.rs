@@ -145,7 +145,7 @@ impl Ppu {
     pub(in crate::ppu) const fn cpu_locks(&self) -> CpuAccess {
         locks(
             self.pace.state(),
-            self.pace.objs.index,
+            self.pace.scan_index,
             self.core.is_cgb_hardware(),
             super::model_ge_cgb_d(self.core.model),
             self.core.d.locks_double_speed,
@@ -156,7 +156,7 @@ impl Ppu {
     pub(in crate::ppu) const fn accessed_oam_row(&self) -> u8 {
         oam_row(
             self.pace.state(),
-            self.pace.objs.index,
+            self.pace.scan_index,
             self.core.is_cgb_hardware(),
         )
     }

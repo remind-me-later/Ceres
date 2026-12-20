@@ -37,7 +37,7 @@ def KaniMode3Latches : Prop :=
     rising.clk = true → falling.clk = false →
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     ∃ l' net' s' before g', latch_dot l net s mixer reads rising falling = ok (l', net', s') ∧
-      ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace = ok g' ∧
+      ghost.Before.of l = ok before ∧ ghost.Ghost.after g before l'.pace l'.mode3.run = ok g' ∧
       latch_related l' net' s' g' = ok true ∧
       ∃ was, fetched_index l = ok was ∧ fetch_goes_on l.pace.state was l' = ok true
 
@@ -47,14 +47,14 @@ objects (`ids_held`) and both sides' latches name one sprite. -/
 def KaniMode3LatchesStart : Prop :=
   ∀ l net s mixer reads rising falling g0,
     ppu.display.background.relation.start_before l net = ok true →
-    ghost.Ghost.at_rest l.pace.bg = ok g0 →
+    ghost.Ghost.at_rest l.mode3.run.bg = ok g0 →
     ids_held l net s.ids g0 = ok true → s.taken = s.read → s.lines.val < 40 → s.named = true →
     rising.clk = true → falling.clk = false →
     writes.quiet rising l = ok true → writes.quiet falling l = ok true →
     writes.writes net rising falling l.mixer_scx = ok true →
     ∃ l' net' s' before g', latch_first_dot l net s mixer reads rising falling = ok (l', net', s') ∧
       ghost.Before.of l = ok before ∧
-      ghost.Ghost.after { g0 with age := 0#u8 } before l'.pace = ok g' ∧
+      ghost.Ghost.after { g0 with age := 0#u8 } before l'.pace l'.mode3.run = ok g' ∧
       latch_related l' net' s' g' = ok true
 
 /-- What Kani's `netlist_mode3_latches_scanned` proves: from the scan's end,

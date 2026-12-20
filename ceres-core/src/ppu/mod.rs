@@ -84,13 +84,15 @@ pub(crate) enum Mode {
 }
 
 /// The PPU: the display's pace (`display::Pace`: the state machine's
-/// sleep and mode 3's timing) and the rest, its core. Mode 3's hooks
-/// (`display::mode3::Mode3Ppu`) are the core's, so they cannot change the
-/// pace; the code that runs both (the state machine, mode 3's loop, the
-/// writes that reach the pace) is the `Ppu`'s, which shows its core's
-/// fields and methods as its own (`Deref`).
+/// sleep), mode 3's state (`display::Mode3`) and the rest, its core. Mode
+/// 3's hooks (`display::mode3::Mode3Ppu`) are the core's, so they cannot
+/// change the pace or mode 3's state; the code that runs them all (the
+/// state machine, mode 3's loop, the writes that reach the pace or mode 3)
+/// is the `Ppu`'s, which shows its core's fields and methods as its own
+/// (`Deref`).
 pub(crate) struct Ppu {
     pace: display::Pace,
+    mode3: display::Mode3,
     core: PpuCore,
 }
 
@@ -170,6 +172,7 @@ impl Ppu {
         }
         Self {
             pace: display::Pace::default(),
+            mode3: display::Mode3::default(),
             core,
         }
     }
@@ -434,7 +437,7 @@ impl Ppu {
     /// `position_in_line` as a signed value (-16..=160).
     #[must_use]
     pub(crate) const fn fifo_position(&self) -> i16 {
-        let p = self.pace.position_in_line();
+        let p = self.mode3.run.position_in_line();
         if p >= display::pos(-16) {
             p as i16 - 256
         } else {
@@ -445,23 +448,23 @@ impl Ppu {
     /// Set while a CPU write to WX is landing (SameBoy's `wx_just_changed`).
     #[inline]
     pub(crate) const fn set_wx_just_changed(&mut self, active: bool) {
-        self.pace.set_wx_just_changed(active);
+        self.mode3.run.set_wx_just_changed(active);
     }
 
     /// Set while a CPU write that turns the window on is landing.
     #[inline]
     pub(crate) const fn set_window_enable_pending(&mut self, active: bool) {
-        self.pace.set_window_enable_pending(active);
+        self.mode3.run.set_window_enable_pending(active);
     }
 
     #[must_use]
     pub(crate) const fn is_fetching_sprite(&self) -> bool {
-        self.pace.fetching_object()
+        self.mode3.run.fetching_object()
     }
 
-    /// The DMG's LCDC write has landed its early bits (`Pace::lcdc_landed_early`).
+    /// The DMG's LCDC write has landed its early bits (`Mode3Run::lcdc_landed_early`).
     pub(crate) const fn lcdc_landed_early(&mut self) {
-        self.pace.lcdc_landed_early();
+        self.mode3.run.lcdc_landed_early();
     }
 
     /// The PPU is at the edge between HBlank and the OAM scan (SameBoy's

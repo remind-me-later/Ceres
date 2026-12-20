@@ -78,14 +78,15 @@
 //! object past the start's nine dots.
 //!
 //! Ceres's side is its mode 3 loop (`mode3::mode3`), run on the display's
-//! pace (`relation::Mode3Loop`): the window's check runs (`Pace::mode3_window`),
-//! and the loop itself steps the window's column and ends its first tile's
-//! fetch; it runs the window's pixel insertion and the fetcher's window
-//! glitches too, which a held WX and LCDC's bit never set off. The hooks
-//! the loop calls (`mode3::Mode3Ppu`) cannot change the pace: ceres's are
-//! `PpuCore`'s, which does not hold it, and get it to read
-//! (`mode3-hooks-keep-pace`). What they change and the loop reads back is
-//! the tile the fetcher holds, which it pushes onto the FIFO: here the
+//! pace and mode 3's state (`relation::Mode3Loop`): the window's check runs
+//! (`Mode3Run::mode3_window`), and the loop itself steps the window's
+//! column and ends its first tile's fetch; it runs the window's pixel
+//! insertion and the fetcher's window glitches too, which a held WX and
+//! LCDC's bit never set off. The hooks the loop calls (`mode3::Mode3Ppu`)
+//! cannot change the pace or mode 3's state: ceres's are `PpuCore`'s,
+//! which holds neither, and get mode 3's to read (`mode3-hooks-keep-pace`).
+//! What they change and the loop reads back is the tile the fetcher holds,
+//! which it pushes onto the FIFO: here the
 //! fetcher's read and the object's push leave the tiles the dot's input has
 //! (`relation::Reads`), any, so the proofs hold for whatever ceres's reads
 //! find; the object's reads and the pixels'
@@ -97,7 +98,7 @@
 //! (ceres's WY match against the netlist's latch: a line that starts armed
 //! is covered), WX 166, and writes of WX and LCDC's window bit (the loop
 //! stops ceres's window as a tile's fetch starts with the bit clear,
-//! `Pace::window_before_fetch`); objects at X 0 to 7 with the window
+//! `Mode3Run::window_before_fetch`); objects at X 0 to 7 with the window
 //! starting at WX 0, the lead-in run in it (`lead-in-objects`: the cosim
 //! walks them), an object's mode 0 pulse at X 167, and writes of LCDC's
 //! object bit (the aborted fetch); line 0 after the LCD is turned on,
@@ -114,7 +115,7 @@ use {
         related_but_pipeline, signed, start_agrees, start_before, step_agrees, writes,
     },
     crate::ppu::display::{
-        Pace,
+        Mode3,
         glue::scan::{start_holds_ids, start_scanned},
         objects::OamLatches,
         state::State,
@@ -296,12 +297,11 @@ fn any_pipeline() -> NetPipeline {
 /// pins as it pins them (`netlist_mode3_dot_split`: every related pair's
 /// loop is one of these).
 fn any_loop() -> Mode3Loop {
-    let mut pace: Pace = kani::any();
-    kani::assume(
-        (pace.objs.count <= pace.objs.found) & (pace.objs.found <= 10) & pace.bg.fifo.sound(),
-    );
-    pace.object_fetch_aborted = false;
-    let w = &mut pace.window;
+    let mut mode3: Mode3 = kani::any();
+    let run = &mut mode3.run;
+    kani::assume((run.objs.count <= run.objs.found) & (run.objs.found <= 10) & run.bg.fifo.sound());
+    run.object_fetch_aborted = false;
+    let w = &mut run.window;
     w.started_after_line = false;
     w.wx_166_interrupt_glitch = false;
     w.enable_pending = false;
@@ -309,7 +309,8 @@ fn any_loop() -> Mode3Loop {
     w.wx_just_changed = false;
     w.cgb_wx_glitch = false;
     Mode3Loop {
-        pace,
+        pace: kani::any(),
+        mode3,
         fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
@@ -369,13 +370,13 @@ fn dot_pair(
     l.window_enabled = on;
     l.wy_triggered = on;
     if window == Window::Armed {
-        kani::assume(signed(l.pace.bg.position) + 7 < i16::from(l.wx));
+        kani::assume(signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx));
     }
     // Started inside it (its first pixel not drawn for an object at WX + 1,
     // `window_inside_ok`: `being_fetched` any), not before.
-    l.pace.window.wx_triggered = window == Window::Inside;
+    l.mode3.run.window.wx_triggered = window == Window::Inside;
     if window != Window::Inside {
-        l.pace.window.being_fetched = false;
+        l.mode3.run.window.being_fetched = false;
     }
     // The sleep's dots left as `between_dots` has them.
     l.pace.wait = if matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow) {
@@ -441,7 +442,7 @@ fn netlist_mode3_dot_covers() {
     let (state, since_push, window) = DOT_PAIRS[i];
     let (l, net, g) = dot_pair(state, since_push, window);
     let last_scx = l.mixer_scx;
-    let bg = &l.pace.bg;
+    let bg = &l.mode3.run.bg;
     let p = signed(bg.position);
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(
@@ -453,7 +454,7 @@ fn netlist_mode3_dot_covers() {
         related & (g.since_push == 2) & (g.age == 7) & (bg.fifo.len() < 7),
         "netlist's fetcher ahead"
     );
-    kani::cover!(related & (l.pace.objs.count >= 2), "two objects left");
+    kani::cover!(related & (l.mode3.run.objs.count >= 2), "two objects left");
     kani::cover!(related & (p == -15), "unmatched lead-in");
     kani::cover!(related & (p == -16), "lead-in restarted");
     kani::cover!(
@@ -472,7 +473,7 @@ fn netlist_mode3_dot_covers() {
         "object pushed in the window"
     );
     kani::cover!(
-        related & (window == Window::Inside) & l.pace.window.being_fetched,
+        related & (window == Window::Inside) & l.mode3.run.window.being_fetched,
         "the window's first pixel held for an object"
     );
 }
@@ -516,7 +517,12 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
             rising,
             falling,
         );
-        assert!(latch_related(&l, &net, &s, g.after(before, &l.pace)));
+        assert!(latch_related(
+            &l,
+            &net,
+            &s,
+            g.after(before, &l.pace, &l.mode3.run)
+        ));
         assert!(fetch_goes_on(state, was, &l));
     }
 }
@@ -833,7 +839,7 @@ fn netlist_mode3_latches_start() {
     let mixer_scx = kani::any();
     let (rising, falling) = (any_inputs(), any_inputs());
     let starts = start_before(&l, &net)
-        && ids_held(&l, &net, &s.ids, Ghost::at_rest(&l.pace.bg))
+        && ids_held(&l, &net, &s.ids, Ghost::at_rest(&l.mode3.run.bg))
         && (s.taken == s.read)
         && (s.lines < 40)
         && s.named
@@ -856,9 +862,14 @@ fn netlist_mode3_latches_start() {
         );
         let rest = Ghost {
             age: 0,
-            ..Ghost::at_rest(&l.pace.bg)
+            ..Ghost::at_rest(&l.mode3.run.bg)
         };
-        assert!(latch_related(&l, &net, &s, rest.after(before, &l.pace)));
+        assert!(latch_related(
+            &l,
+            &net,
+            &s,
+            rest.after(before, &l.pace, &l.mode3.run)
+        ));
     }
 }
 
@@ -871,6 +882,7 @@ fn netlist_mode3_latches_scanned() {
     // The loop any at all: the scan's facts say what they need of it.
     let l = Mode3Loop {
         pace: kani::any(),
+        mode3: kani::any(),
         fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
@@ -885,8 +897,8 @@ fn netlist_mode3_latches_scanned() {
     let h = kani::any();
     let odd = any_odd_latches();
     kani::cover!(
-        start_scanned(&l.pace.objs, &net, &side, odd, &model, &oam_x, h)
-            & (l.pace.objs.count == 10),
+        start_scanned(&l.mode3.run.objs, &net, &side, odd, &model, &oam_x, h)
+            & (l.mode3.run.objs.count == 10),
         "a full line's scan"
     );
     assert!(start_holds_ids(&l, &net, &side, odd, &model, &oam_x, h));
@@ -1239,7 +1251,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
     } else {
         kani::assume((g.window >= 1) & (g.window < INSIDE));
     }
-    let p = signed(l.pace.bg.position);
+    let p = signed(l.mode3.run.bg.position);
     if g.window == 0 {
         g.window_fine = 0;
         kani::assume((p + 7 == i16::from(l.wx)) | delay);
@@ -1268,7 +1280,7 @@ fn netlist_mode3_window_covers() {
     let (window, object) = WINDOW_PAIRS[i];
     let (l, net, g, delay) = window_pair(window, object);
     let waits = object == Some(State::Mode3ObjectWait);
-    let p = signed(l.pace.bg.position);
+    let p = signed(l.mode3.run.bg.position);
     let related = related_but_pipeline(&l, &net, g);
     let drawn = matches!(l.pace.state, State::HBlankStart);
     kani::cover!(related & (g.window == 0) & !delay, "the check reaches WX");
@@ -1284,7 +1296,7 @@ fn netlist_mode3_window_covers() {
     kani::cover!(related & (g.window == 8) & drawn, "line drawn in the start");
     kani::cover!(related & (g.window == INSIDE) & !drawn, "in the window");
     kani::cover!(
-        related & (g.window == INSIDE) & (l.pace.window.tile_x == 0),
+        related & (g.window == INSIDE) & (l.mode3.run.window.tile_x == 0),
         "the window's column wrapped"
     );
     kani::cover!(
@@ -1296,7 +1308,7 @@ fn netlist_mode3_window_covers() {
         "an object at WX + 1 stops the start"
     );
     kani::cover!(
-        related & waits & (g.window == 9) & !l.pace.window.being_fetched,
+        related & waits & (g.window == 9) & !l.mode3.run.window.being_fetched,
         "an object stops the start's pixels"
     );
     kani::cover!(
@@ -1418,6 +1430,7 @@ fn netlist_mode3_start() {
 fn netlist_mode3_dot_split() {
     let l = Mode3Loop {
         pace: kani::any(),
+        mode3: kani::any(),
         fetcher: kani::any(),
         mixer_scx: kani::any(),
         objects_enabled: kani::any(),
@@ -1452,7 +1465,7 @@ fn netlist_mode3_dot_split() {
     }
     if start_before(&l, &net) {
         assert!(
-            built(&l, Ghost::at_rest(&l.pace.bg)),
+            built(&l, Ghost::at_rest(&l.mode3.run.bg)),
             "the loop is `any_loop`'s"
         );
     }
@@ -1464,8 +1477,8 @@ fn netlist_mode3_dot_split() {
 
 /// The loop as `any_loop` builds it, the ghost as `any_ghost` does.
 fn built(l: &Mode3Loop, g: Ghost) -> bool {
-    let w = &l.pace.window;
-    let objs = &l.pace.objs;
+    let w = &l.mode3.run.window;
+    let objs = &l.mode3.run.objs;
     (g.since_push <= 2)
         & (g.extra <= 2)
         & (g.age <= 7)
@@ -1473,8 +1486,8 @@ fn built(l: &Mode3Loop, g: Ghost) -> bool {
         & (g.window_fine <= 7)
         & (objs.count <= objs.found)
         & (objs.found <= 10)
-        & l.pace.bg.fifo.sound()
-        & !l.pace.object_fetch_aborted
+        & l.mode3.run.bg.fifo.sound()
+        & !l.mode3.run.object_fetch_aborted
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
         & !w.enable_pending
@@ -1523,14 +1536,14 @@ fn in_dot_pair(
     g: Ghost,
     (state, since_push, window): (State, Option<u8>, Window),
 ) -> bool {
-    let w = &l.pace.window;
+    let w = &l.mode3.run.window;
     let on = window != Window::Off;
     let inside = window == Window::Inside;
     let two_dots = matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow);
     (l.pace.state == state)
         & (l.window_enabled == on)
         & (l.wy_triggered == on)
-        & ((window != Window::Armed) | (signed(l.pace.bg.position) + 7 < i16::from(l.wx)))
+        & ((window != Window::Armed) | (signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx)))
         & (w.wx_triggered == inside)
         & (inside | !w.being_fetched)
         & ((l.pace.wait == 1) | two_dots & (l.pace.wait == 2))
@@ -1553,7 +1566,7 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
         object,
         Some(State::Mode3ObjectAttributes | State::Mode3ObjectLow)
     );
-    let p = signed(l.pace.bg.position);
+    let p = signed(l.mode3.run.bg.position);
     (match object {
         Some(sleep) => state == sleep,
         None => delay | (state == State::Mode3Pixel) | (state == State::HBlankStart),
@@ -2034,7 +2047,7 @@ fn length_from(l: Mode3Loop, net: &NetPipeline, g: Ghost) {
         related_but_pipeline(&l, net, g) & super::relation::length::within_budget(&l, restarts);
     kani::cover!(within, "a related pair within the budget");
     kani::cover!(
-        within & (restarts == 0) & (l.pace.objs.count < l.pace.objs.found),
+        within & (restarts == 0) & (l.mode3.run.objs.count < l.mode3.run.objs.found),
         "an object left behind, the lead-in not restarted"
     );
     assert!(
