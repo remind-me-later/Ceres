@@ -96,6 +96,10 @@
           cargo-nextest
           cargo-llvm-cov
           cargo-deny
+          # Where ceres spends its time (ceres-test-runner/bench.sh): the
+          # kernel's perf_event_paranoid of 2 lets it sample one's own
+          # processes in user space.
+          perf
 
           # The frontends' libraries (ceres-std's gamepads, gilrs, take
           # libudev).

@@ -178,6 +178,15 @@ tree and diffs the two (about four minutes on 12 cores):
 CARGO_BUILD_JOBS=4 ceres-test-runner/avhash.sh [REV] -- --jobs 12
 ```
 
+The same runs time a change: `bench.sh` builds the A/V hash at each revision
+(`.` for the working tree) and runs them in turn, five times each by default,
+on an idle machine. With `--perf` it builds them with symbols and prints
+where each spends its time, from `perf` (in the dev shell):
+
+```sh
+ceres-test-runner/bench.sh [-n RUNS] [-j JOBS] [--perf] REV...
+```
+
 #### The proofs
 
 ceres-core is held to the netlist's transcriptions by Kani proofs, and Lean
