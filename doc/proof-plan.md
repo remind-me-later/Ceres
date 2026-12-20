@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 and 2 done (2026-12-19), step 3 done (2026-12-20) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 3 done (2026-12-19, 2026-12-20), step 4 planned (10.7) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -948,6 +948,76 @@ solvers.
 - **The unwinding**: `unwind(11)` still proves `glue_hblank_next_line`, a
   smaller formula than `unwind(12)`'s. Each harness has its own least
   bound.
+
+### 10.7 Step 4 in detail: mode 3's state in one struct
+
+Step 4 moves state and nothing else: each dot does the same work on the
+same values, from a new place. What it buys alone is small (the glue's
+copy and comparison of the loop shrink to one struct's); it is what
+steps 5 to 8 stand on, since a `Mode3` beside the PPU's other fields is
+what the borrow checker can keep apart from them.
+
+**What moves.** A struct `Mode3` becomes a field of `Ppu`, beside `pace`
+and `core`, in two parts:
+
+| Part | Fields | From |
+|---|---|---|
+| `Mode3::run`: what the loop runs and the mode 3 relation models | `bg`, `window`, the line's objects (`count`, `found`, `entries`), `fetching_object`, `object_fetch_aborted`, `object_just_decided` | `Pace` |
+| | `fetcher` | `Display` |
+| `Mode3::objects`: the object pipe, which the relation's hooks stub (`Reads`) | `obj_fetch`, `oam_fifo` | `Display` |
+
+`Pace` keeps `state`, `wait` and `cfl`, and the scan's own of
+`ObjectSearch`: its `index` and CGB-C's size change, which the scan
+alone reads and the locks read (`locks.rs`). Two choices differ from
+10.2's list, and are recorded here: the scan's index stays with the
+state machine, whose loop it counts, and OAM's latches stay with OAM in
+`PpuCore`, since three things share them (the CPU's reads open them, the
+scan compares them, the object fetch reads through them) and none is
+mode 3's alone.
+
+**The loop's signature.** `mode3(m, pace, p, resume)`: the loop takes
+`&mut Mode3` beside the pace and the hooks. The hooks that read or write
+mode 3's state get the part they need (the tile read and the object
+reads store into `m.run.fetcher` and `m.objects.obj_fetch`, the mixer
+pops `m.objects.oam_fifo`), where they reach into `Display` now. The
+state machine calls it with `&mut self.mode3`, `&mut self.pace` and
+`&mut self.core`: `Ppu`'s fields apart, as `mode3(&mut self.core, &mut
+self.pace, state)` already is, which Aeneas translates.
+
+**What still writes it from outside.** Everything that does now, through
+the new path, until step 5: the CPU's writes (`set_wx_just_changed`,
+`set_window_enable_pending`, `lcdc_landed_early`,
+`abort_object_fetch`, which moves the pace's `cfl` and `wait` too,
+`cancel_window_start` and `note_window_disable`), the state machine at
+the line's edges (line 0's states, `mode3_start`, `mode3_done`, the scan
+filling the line's objects), and the WY unit (`wy_just_checked`). So the
+glue's frame claims (`keeps`, `same_registers`, `latches_follow`,
+`oam_locks_at`) stay as they are; they go with steps 5 to 8.
+
+**The relation and the glue.** `Mode3Loop` holds the pace's three, a
+`Mode3::run` and the registers; `loop_of` copies `Mode3::run` whole, and
+`copy_pace`, `same` and `same_search` shrink to it and to the pace's
+three. The relation's hooks write into the `Mode3::run` they are given,
+not a fetcher of their own.
+
+**Lean.** Translate again, then map the paths with a script, as step 2
+did: `pace.bg`, `pace.window`, the line's objects and the loop's flags
+to `mode3.run`, `core.d.fetcher` to `mode3.run.fetcher`, and
+`core.d.obj_fetch` to `mode3.objects.obj_fetch`. That is about a fifth
+of the proof files, nearly all in the mode 3 relation and the glue. What
+the script does not settle is proved again by hand, the separable lemmas
+by Haiku agents.
+
+**Checks.** The tests, the A/V hash, and the speed: step 4 changes the
+path of every field mode 3 touches in every dot, so the test runner's
+release build is timed before and after (five runs each); the expected
+change is none. Kani runs once, after the last commit: every mode 3
+harness against the netlist and every glue harness runs again, since
+their programs change. The fault patches and the reach probe follow.
+
+**Commits.** Two, each translated and with Lean building: first `Pace`'s
+loop state into `Mode3::run` (`Pace` shrinks); then `Display`'s fetcher
+and object pipe into `Mode3`, and Kani.
 
 ## Order
 

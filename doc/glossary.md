@@ -160,7 +160,7 @@ the readable model, which keeps its own names.
   322<!-- @figure kb.retire.half_dot -->;
 - `OAM search` for *scan*: 0<!-- @figure kb.retire.scan -->;
 - `sprite`, `sprites` for *object*: 545<!-- @figure kb.retire.object -->;
-- `CGB-C's unit`, `WY unit` for *block*: 5<!-- @figure kb.retire.block -->;
+- `CGB-C's unit`, `WY unit` for *block*: 6<!-- @figure kb.retire.block -->;
 - `parted`, `parting`, `diverge`, `diverges`, `diverged` for *agree,
   disagree*: 28<!-- @figure kb.retire.agree -->.
 
