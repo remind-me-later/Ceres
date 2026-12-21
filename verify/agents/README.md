@@ -49,7 +49,7 @@ for its task's row:
 | A Kani run | for each harness: its verdict, Kani's seconds, the most memory, the solver; for a failure, the checks that failed with their descriptions and places; the covers not satisfied; the log's path | `results.tsv`, `covers.tsv` and the logs of the checkout's `kani.sh` | `kani.sh status` there, the rows against the logs | what a failure means, and the fix |
 | An experiment (a screen, a timing) | the raw rows' files, each row with its variant and commit; the failures and retries | the experiment's scripts | a check script written with the experiment (the glue's screen of 2026-12-21 had one, kept out of the tree: every row there, on its commit, each log ending in success, the variants not alike) | what the numbers mean, recomputed by the session |
 | A fault patch rebased | for each: whether it applies, the harness that catches it and the verdict; the hunks that moved | `git apply --check`, `kani.sh faults` | the same; that the old and new patch change the same lines but for their paths is not checked yet | a patch whose change is not the old one |
-| Documentation read (the web) | each answer with its quote and the page and version it is from; what the pages do not say, as such | the pages | (none) | the quotes the decision rests on, against the pages |
+| Documentation read (the web, or the repository's documents) | each answer with its quote and the page and version, or the file and line, it is from; what the pages do not say, as such, with the searches that found nothing | the pages | (none yet: the archive audit's script, which found every quote and cited line of 77 rows or flagged it, is to come into the tree) | the quotes the decision rests on, against the pages; each "nowhere", searched again |
 
 ## A Lean lemma
 
@@ -98,7 +98,11 @@ commands that commit, push, stash, reset or clean, remove by a variable or
 a glob, record Kani's verdicts, build Lean, reach the network or run as
 root; edits to the main checkout (`--may-edit PATH` allows a prefix); the
 Lean server's tools beside a Kani run (`--no-lean-server`); and subagents
-of its own. `--allow REGEX` allows the shell commands it matches.
+of its own. `--allow REGEX` allows the shell commands it matches. It
+matches a command's whole text, quoted text included, so a `grep` for the
+words `lake build` is flagged as if it built: it errs that way, since a
+command can hide in quotes (`bash -c "lake build"`), and a flagged call is
+read.
 
 ## What else checks an agent's work
 

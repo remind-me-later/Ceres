@@ -137,7 +137,11 @@ the DMA in the scan (`KDma`).
     `KScanDot`). A dot's known difference (`KScan`) is the DMA's run changing
     where the scan does not take it;
   - the same along an M-cycle: `latch_run_step` is on the line and the LCD's
-    switch, without the CPU's OAM writes and the DMA's.
+    switch, without the CPU's OAM writes and the DMA's;
+  - the X twin (`scan-x-latches-equal-at-start`) measured by a probe kept in
+    the tree, a DMA outside the scan included: it stays open until then (the
+    maintainer, 2026-12-21), since the probe of 2026-12-10 that may have
+    compared it was not kept.
 
 ## 3. Known differences to shrink
 

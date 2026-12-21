@@ -928,6 +928,14 @@ at step 8:
   share of two glue harnesses' time, and no more was measured).
 - **10.6's cheaper runs go into step 8**, whose harnesses are rewritten
   anyway: one run of Kani instead of one more.
+- **What waits for a run of every harness goes into step 8's too**, if it
+  is one. The tools' new versions (`verify/kani/README.md`: Kissat 4.0.5,
+  a Kani with its pull request #5268), each of which runs every harness
+  again. And clippy's one finding, in `ceres-netlist/src/render_edge.rs`
+  (`sacu_at` bound again in a loop, `shadow_unrelated`), kept by the
+  maintainer because its fix changes ceres-netlist's programs: until it is
+  fixed, `verify/changed.sh` fails on any change to ceres-netlist, which
+  then takes the fix with it.
 - **Step 8's glue goes through a contract on `dot`** (Kani's function
   contracts, `-Z function-contracts`), by the maintainer's decision
   (2026-12-21). `dot`'s contract names `Mode3` alone in its `modifies`,
