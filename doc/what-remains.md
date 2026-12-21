@@ -326,10 +326,10 @@ until step 8 rewrites the glue, through a contract on mode 3's `dot`. It
 changes what ceres does in one place, an aborted line's locks
 (`aborted_lines_lock_as_mode3`), and no claim.
 
-Under way on 2026-12-21, before step 5, outside the tree (10.3): the
-glue's 66 harnesses screened for the size of their formulas with and
-without their frame claims and the loop's comparison (a stand-in solver
-that only measures them, in the throwaway checkout `Ceres-exp`), and a
+Before step 5 (10.3): the glue's frame claims are worth about a
+twentieth of its time, measured by the size of its formulas
+(`verify/kani/screen/`, 2026-12-21). Under way, outside the tree: a
 prototype of the contract on mode 3's arm of the state machine, with
-`-Z function-contracts`'s cost to the 277 programs (in `Ceres-contract`).
-The results, the scripts and the prototype go into the tree with them.
+`-Z function-contracts`'s cost to the 277 programs (in the throwaway
+checkout `Ceres-contract`); the prototype and its results go into the
+tree with them.

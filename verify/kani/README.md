@@ -138,3 +138,30 @@ record has Kani's seconds and the most memory, as a harness's has; the
 output adds the wall time, the compile's included. CBMC's
 `--stop-on-fail` would stop at the first failure, but Kani 0.68 cannot
 read its output.
+
+## Weighing a change before it is made
+
+`screen/screen.sh` runs harnesses at a revision, in a throwaway checkout,
+to their formulas and no further: its stand-in solver (`screen/cnf-size`)
+writes each formula's size and answers at once, so a screen of the glue's
+66 harnesses takes about an hour and a half, where solving them takes
+six. Size is a proxy for solving time, not a measure of it, so a screen
+says where a change can gain, not what it gains. `screen/check.py` checks
+a screen's rows before they are read (every harness run, exited 0, with a
+formula; each row on its variant's commit; no two variants alike; the
+main tree's records untouched) and recomputes its totals from them.
+`kani.sh` refuses the stand-in, so a screen cannot record a verdict.
+
+```sh
+git worktree add --detach ../Ceres-exp            # once
+verify/kani/screen/screen.sh ../Ceres-exp target/screen base REV
+verify/kani/screen/check.py target/screen base=REV frame=REV2
+```
+
+`screen/2026-12-21/` keeps the screen of the glue's frame claims
+(`doc/proof-plan.md` 10.3), without its logs and without a commit per
+row, which its rows came before. Base is 0c9e89bf. Frame is base with
+`if true { return true; }` at the top of the glue's `keeps`,
+`latches_are`, `latches_follow`, `same_registers` and `same_dma`; loop is
+frame with the same in `same`, the loop's comparison (the throwaway
+checkout's be265ca4 and 908c4a3d, which no branch keeps).

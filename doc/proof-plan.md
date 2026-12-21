@@ -956,9 +956,20 @@ at step 8:
   see. Contract proofs split by state as the glue's harnesses are must
   together cover `dot_from`: an assumption of its own, or one harness.
 
-Before the change, the glue's harnesses run once without their frame
-claims (`keeps`, `same_registers`, `latches_follow`, `oam_locks_at`),
-outside the tree: what that saves bounds what step 8 can gain.
+What the frame claims cost, measured before the change (2026-12-21): the
+glue's 66 harnesses at 0c9e89bf, again with the frame claims made true
+(`keeps`, `latches_are`, `latches_follow`, `same_registers`, `same_dma`),
+and again with the loop's comparison (`same`) too, each formula measured
+by a stand-in solver that answers at once (its clauses; a proxy for
+time, which no solve was run to give). No formula grew. Over the 66, the
+clauses fell 3.0% and 4.4%, and weighted by each harness's recorded
+seconds 3.8% and 5.6% (22,268 s to 21,417 and 21,017). All of it is in
+the 11 `glue_machine_*` harnesses, a third of the glue's time (7,211 s):
+11.3% and 16.8% there, 0.3% in the rest. So taking the frame claims out
+is worth about a twentieth of the glue's time, if solving follows size;
+what step 8 can gain beyond it is the machine harnesses no longer
+running the loop's dot (`stub_verified`), which the contract's
+prototype measures. (Rows and scripts: `verify/kani/screen/`.)
 
 ### 10.4 The CGB: what folds into one path
 

@@ -1,0 +1,14 @@
+#!/bin/sh
+# A stand-in for CBMC's external SAT solver: records the formula's size
+# (its DIMACS header and bytes) and answers "unsatisfiable" at once, so a
+# harness runs to its formula and no further.
+if [ "${1:-}" = --version ]; then
+	echo "cnf-size 1"
+	exit 0
+fi
+for f; do :; done
+header=$(grep -m1 '^p cnf' "$f")
+bytes=$(stat -c %s "$f")
+printf '%s\t%s\t%s\t%s\n' "${CNF_HARNESS:-?}" "$header" "$bytes" "$(date +%s)" >>"${CNF_LOG:?}"
+echo "s UNSATISFIABLE"
+exit 20
