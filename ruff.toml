@@ -1,0 +1,7 @@
+# ruff's settings for the repository's Python scripts (verify/changed.sh
+# runs `ruff check` and `ruff format --check` on those a change touches).
+line-length = 100
+
+[lint]
+# pycodestyle, Pyflakes, isort, bugbear, pyupgrade, simplify and ruff's own.
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]

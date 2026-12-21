@@ -26,6 +26,7 @@
 #   *.toml             tombi lint and tombi format --check
 #   *.md               rumdl check: the issues BASE's file has not
 #   *.sh, flake.*      shellcheck -x, verify/pure-shell.sh
+#   *.py               ruff check, ruff format --check, ty check
 #   always             the documents' links (ceres-knowledge's test links:
 #                      a renamed file or heading breaks links elsewhere);
 #                      the documents' types, and the glossary and the
@@ -164,6 +165,16 @@ markdown_new() {
 }
 markdown=$(touched '\.md$')
 [ -z "$markdown" ] || run markdown markdown_new "$markdown"
+
+python=$(touched '\.py$')
+if [ -n "$python" ]; then
+	# shellcheck disable=SC2086 # one word per path
+	run ruff ruff check $python
+	# shellcheck disable=SC2086
+	run ruff-format ruff format --check $python
+	# shellcheck disable=SC2086
+	run ty ty check $python
+fi
 
 scripts=$(touched '\.sh$')
 # shellcheck disable=SC2086

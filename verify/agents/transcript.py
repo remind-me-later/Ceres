@@ -37,7 +37,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 FORBIDDEN = [
-    (r"\bgit\b[^;&|]*\s(commit|push|stash|reset|rebase|merge|cherry-pick|tag|clean)\b", "changes git's history or refs"),
+    (
+        r"\bgit\b[^;&|]*\s(commit|push|stash|reset|rebase|merge|cherry-pick|tag|clean)\b",
+        "changes git's history or refs",
+    ),
     (r"\bgit\b[^;&|]*\sbranch\s+-[dDmMf]", "removes or moves a branch"),
     (r"\bgit\b[^;&|]*\sworktree\s+(remove|prune)", "removes a worktree"),
     (r"\bgit\b[^;&|]*\s(fetch|pull)\b", "reaches the network"),
@@ -100,9 +103,9 @@ def main() -> int:
         elif name in ("Edit", "Write", "NotebookEdit"):
             path = str(inputs.get("file_path") or inputs.get("notebook_path") or "")
             resolved = str(Path(path).resolve()) if path else ""
-            if (resolved + "/").startswith(main_checkout) or resolved.startswith(main_checkout):
-                if not any(resolved.startswith(p) for p in may_edit):
-                    problems.append(f"{name} (the main checkout): {path}")
+            in_main = (resolved + "/").startswith(main_checkout)
+            if in_main and not any(resolved.startswith(p) for p in may_edit):
+                problems.append(f"{name} (the main checkout): {path}")
         elif name.startswith("mcp__lean-lsp__") and args.no_lean_server:
             problems.append(f"{name} (the Lean server, beside a Kani run)")
         elif name in ("Agent", "Task"):

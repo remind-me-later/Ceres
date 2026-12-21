@@ -96,6 +96,10 @@
           cargo-nextest
           cargo-llvm-cov
           cargo-deny
+          # The Python scripts' lint, format and types (verify/agents/,
+          # verify/probe/; verify/changed.sh runs them).
+          ruff
+          ty
           # Where ceres spends its time (ceres-test-runner/bench.sh): the
           # kernel's perf_event_paranoid of 2 lets it sample one's own
           # processes in user space.

@@ -83,9 +83,13 @@ chore(deps): update winit to 0.29
 - Format Markdown with `rumdl fmt .`, and check it with `rumdl check .`
 - Check shell scripts with `shellcheck -x` (the reason goes with each
   `# shellcheck disable=`)
+- Format Python scripts with `ruff format`, and check them with `ruff
+  check` and `ty check` (the reason goes with each `# noqa:` or `# ty:
+  ignore`)
 - Ensure tests pass (see below)
 
-The settings of tombi and rumdl are in `tombi.toml` and `.rumdl.toml`. CI
+The settings of tombi, rumdl, ruff and ty are in `tombi.toml`, `.rumdl.toml`,
+`ruff.toml` and `ty.toml`. CI
 runs them with tombi 1.11.3 and rumdl 0.3.7.
 
 ## Practices

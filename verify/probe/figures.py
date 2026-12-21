@@ -11,11 +11,29 @@ line 0 (vram_edge, vram_line0), and the rest one column each.
 import csv
 import sys
 
-GUARD = ["obj_m3", "win_m3", "wx_m3_winon", "g_wx_same", "g_wy_match", "g_lead_in",
-         "g_restarts", "g_strobe_start"]
-ONE_EACH = ["lcd_off_mode3", "oam_in_scan", "oam_line0", "unusable_free_read",
-            "dma_line0_scan", "dma_in_scan", "dma_vram_mode3", "vram_beside_dma",
-            "board_beside_dma", "oam_write_in_dma", "stop"]
+GUARD = [
+    "obj_m3",
+    "win_m3",
+    "wx_m3_winon",
+    "g_wx_same",
+    "g_wy_match",
+    "g_lead_in",
+    "g_restarts",
+    "g_strobe_start",
+]
+ONE_EACH = [
+    "lcd_off_mode3",
+    "oam_in_scan",
+    "oam_line0",
+    "unusable_free_read",
+    "dma_line0_scan",
+    "dma_in_scan",
+    "dma_vram_mode3",
+    "vram_beside_dma",
+    "board_beside_dma",
+    "oam_write_in_dma",
+    "stop",
+]
 COUNTED = ["vram_edge", "vram_line0"]
 
 
@@ -32,7 +50,9 @@ def cases(row):
 
 def main(path):
     with open(path, encoding="utf-8") as f:
-        rows = list(csv.DictReader((l for l in f if not l.startswith("#")), delimiter="\t"))
+        rows = list(
+            csv.DictReader((line for line in f if not line.startswith("#")), delimiter="\t")
+        )
     met = [cases(r) for r in rows]
     print(f"roms\t{len(rows)}")
     print(f"free\t{sum(not m for m in met)}")
