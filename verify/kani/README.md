@@ -106,12 +106,16 @@ metadata its compile wrote; with none, the one it named last for the same
 sources, settings and flags (`target/kani-logs/codegen.metadata`), and
 without that it touches ceres-core and compiles again.
 
-A fault patch drifts when the code it patches changes: `faults` reports it
-`stale` and goes on. Regenerate it by making the fault by hand, `git diff`
-into the patch (its two header lines kept), and restoring the code; check
-that its harness still reaches the patched function. The second header
-line, `# harness: NAME`, names the harness by its function's bare name, as
-`cargo kani --harness NAME --exact` takes it, not by its module path.
+The faults run at milestones of the work, not after each change (the end
+of `doc/proof-plan.md`'s steps 5 to 7, and step 8): between them, a
+refactor checks only that each patch still applies (`git apply
+--check`), in seconds. A fault patch drifts when the code it patches
+changes: `faults` reports it `stale` and goes on. Regenerate it by
+making the fault by hand, `git diff` into the patch (its two header
+lines kept), and restoring the code; check that its harness still
+reaches the patched function. The second header line, `# harness: NAME`,
+names the harness by its function's bare name, as `cargo kani --harness
+NAME --exact` takes it, not by its module path.
 
 A fault runs one at a time, and nearly all its time is the solver's:
 Kani checks every property and every cover of the harness, though one

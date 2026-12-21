@@ -907,9 +907,25 @@ at step 8:
   (2026-12-21): its harnesses and `GlueDot.lean`, `GlueNext.lean` would
   be mended after each step, for a glue step 8 rewrites. Until then each
   commit keeps the test runner (DMG and CGB), the A/V hash, the tests of
-  ceres against ceres and the faults that still apply, and a sample of
-  mode 3's harnesses against the netlist; how the glue is set aside is
-  recorded here at the first commit. `hdl` is not merged while it is.
+  ceres against ceres, the fault patches applying (`git apply --check`),
+  and a sample of mode 3's harnesses against the netlist; how the glue
+  is set aside is recorded here at the first commit. `hdl` is not merged
+  while it is.
+- **The faults and the covers at milestones** (the maintainer,
+  2026-12-21): `kani.sh faults` runs, and the covers are checked, at the
+  end of steps 5 to 7 and at step 8, not after each commit; a harness
+  weakened between two is found at the next. The faults need nothing
+  more. The covers do: Kani 0.68 has no option to leave them out, and
+  `kani.sh` records a verdict only with its covers (a harness none of
+  whose covers holds is vacuous, not passed). So the routine runs would
+  build the harnesses with the covers compiled out (a macro of
+  ceres-core's, under a `cfg` kani.sh sets), and record their verdicts as
+  passed with the covers unchecked, which `kani.sh status` and
+  `knowledge.sh check` take until the milestone; a program without its
+  covers is another program, so the milestone runs all the harnesses
+  again. Built only if it pays: first measured on the heaviest
+  harnesses, with and without their covers (10.6 saw them take a large
+  share of two glue harnesses' time, and no more was measured).
 - **10.6's cheaper runs go into step 8**, whose harnesses are rewritten
   anyway: one run of Kani instead of one more.
 - **Step 8's glue goes through a contract on `dot`** (Kani's function
