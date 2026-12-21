@@ -290,6 +290,8 @@ fn copy_mode3(m: &Mode3) -> Mode3 {
             ..*r
         },
         fetcher: m.fetcher.clone(),
+        resume: m.resume,
+        wait: m.wait,
     }
 }
 
@@ -338,7 +340,7 @@ fn same_pace(a: &Pace, b: &Pace) -> bool {
 }
 
 fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
-    let fetcher = a.fetcher == b.fetcher;
+    let fetcher = (a.fetcher == b.fetcher) & (a.resume == b.resume) & (a.wait == b.wait);
     let (a, b) = (&a.run, &b.run);
     (a.bg == b.bg)
         & same_search(&a.objs, &b.objs)

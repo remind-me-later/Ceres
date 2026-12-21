@@ -4,13 +4,16 @@
 //! something observable happens. [`State`] names the code that runs when a
 //! sleep ends; its values are SameBoy's `display_state` numbers, so a trace
 //! can still be compared against SameBoy. The values above 199 are not
-//! sleeps but loop heads the machine passes through.
+//! sleeps but loop heads the machine passes through. Mode 3's points
+//! (`Mode3WindowDelay` to `Mode3Pixel`) are its loop's own sleep
+//! (`Mode3::resume`): through mode 3 the machine sleeps in `Mode3`, a dot
+//! at a time (`mode3::dot`).
 
 use crate::widen::i32_of;
 use {
     super::{
         LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH,
-        mode3::{Mode3Flow, mode3},
+        mode3::{self, Mode3Flow},
         pos,
         window::Window,
     },
@@ -118,11 +121,12 @@ impl Ppu {
                 | State::Mode3ObjectLow
                 | State::Mode3ObjectHigh
                 | State::Mode3Pixel => {
-                    if matches!(
-                        mode3(&mut self.core, &mut self.pace, &mut self.mode3, state),
-                        Mode3Flow::Done
-                    ) {
-                        self.mode3_done();
+                    // The state machine sleeps in `Mode3` alone, a dot at a
+                    // time; the loop's points are its own sleep's
+                    // (`Mode3::resume`).
+                    match mode3::dot(&mut self.core, &mut self.mode3) {
+                        Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
+                        Mode3Flow::Done => self.mode3_done(),
                     }
                     None
                 }

@@ -52,7 +52,7 @@ pub(crate) struct Before {
 
 impl Before {
     pub(crate) const fn of(l: &Mode3Loop) -> Self {
-        let pace = &l.pace;
+        let pace = &l.sleep();
         let run = &l.mode3.run;
         Self {
             early_objects: window::early_objects(l),
@@ -220,6 +220,27 @@ pub(super) const fn fetching(pace: &Pace) -> bool {
     )
 }
 
+/// The loop's sleep as `reachable` reads it (`Mode3Loop::sleep`).
+const fn waits_for_discard(l: &Mode3Loop) -> bool {
+    matches!(l.sleep().state, State::Mode3WindowDelay)
+}
+
+const fn object_waits(l: &Mode3Loop) -> bool {
+    matches!(l.sleep().state, State::Mode3ObjectWait)
+}
+
+const fn fetching_now(l: &Mode3Loop) -> bool {
+    fetching(&l.sleep())
+}
+
+const fn compares_now(l: &Mode3Loop, g: Ghost, latched: u8) -> bool {
+    lead_in_compares(&l.sleep(), &l.mode3.run, g, latched, l.mixer_scx)
+}
+
+const fn history_now(l: &Mode3Loop, g: Ghost) -> bool {
+    history_ok(&l.sleep(), &l.mode3.run, g)
+}
+
 /// The shapes a line with the window idle passes through, with the mixer's
 /// SCX in the last dot (`mixer_scx`) and the dot before (`latched`, which
 /// the netlist's latch holds), and the ghost.
@@ -236,9 +257,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     }
     // Ceres waits for SCX's discard as its check fires at WX 0, the window
     // armed until it starts.
-    if matches!(l.pace.state, State::Mode3WindowDelay)
-        & !matches!(window_phase(l, g), WindowPhase::Armed)
-    {
+    if waits_for_discard(l) & !matches!(window_phase(l, g), WindowPhase::Armed) {
         return false;
     }
     match window_phase(l, g) {
@@ -246,10 +265,12 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
             return window_starting_ok(l, latched, g, dot, fine);
         }
         WindowPhase::Inside => return window_inside_ok(l, latched, g),
-        WindowPhase::Armed if matches!(l.pace.state, State::Mode3WindowDelay) => {
-            return window_delay_ok(l, g);
+        WindowPhase::Armed => {
+            if waits_for_discard(l) {
+                return window_delay_ok(l, g);
+            }
         }
-        WindowPhase::Off | WindowPhase::Armed => {}
+        WindowPhase::Off => {}
     }
     let bg = &l.mode3.run.bg;
     let p = signed(bg.position);
@@ -270,16 +291,19 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     // first dot (ceres's fetcher at its tile's second step), and stands two
     // on, frozen but as its fetcher restarts for the tile (the low byte's
     // first step).
-    let wait = matches!(l.pace.state, State::Mode3ObjectWait);
+    // No branch after the call (`if first`): Aeneas does not join one
+    // there.
+    let wait = object_waits(l);
     let first = wait & matches_step(bg.step, FetcherStep::GetTileT2);
     let restart = wait & matches_step(bg.step, FetcherStep::DataLowT1);
-    let pinned = (g.extra == if first { 1 } else { 2 }) & (g.frozen != (first | restart));
+    let pinned =
+        (first & (g.extra == 1) | !first & (g.extra == 2)) & (g.frozen != (first | restart));
     let at_zero =
-        early_objects & !g.rerun & (p == LEAD_IN) & (len == FULL) & fetching(&l.pace) & pinned;
+        early_objects & !g.rerun & (p == LEAD_IN) & (len == FULL) & fetching_now(l) & pinned;
     shapes
-        & (lead_in_compares(&l.pace, &l.mode3.run, g, latched, l.mixer_scx) | at_zero)
+        & (compares_now(l, g, latched) | at_zero)
         & lead_in
-        & history_ok(&l.pace, &l.mode3.run, g)
+        & history_now(l, g)
         & objects_ok(l, g)
         // Armed at WX 0, ceres's check fires in the line's first dot
         // (`window_delay_ok`), or matched SCX and reaches WX in its second,
@@ -373,7 +397,7 @@ pub(super) const fn lead_in_ok(p: i16, len: u8, latched: u8, mixer_scx: u8, reru
 pub(super) fn window_delay_ok(l: &Mode3Loop, g: Ghost) -> bool {
     let bg = &l.mode3.run.bg;
     (l.wx == 0)
-        & (l.pace.wait == 1)
+        & (l.sleep().wait == 1)
         & (signed(bg.position) == LEAD_IN)
         & bg.fifo.is_empty()
         & matches_step(bg.step, FetcherStep::GetTileT1)

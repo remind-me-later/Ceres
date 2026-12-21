@@ -28,6 +28,27 @@ pub struct Plan {
     pub part: Vec<Part>,
     /// Part 10's steps (10.3), in order.
     pub step: Vec<Item>,
+    /// The Kani harnesses whose verdicts wait for a step.
+    #[serde(default)]
+    pub wait: Vec<Wait>,
+}
+
+/// Kani harnesses whose verdicts wait for a step of part 10.
+///
+/// The step runs them again: until it is done, a verdict of theirs
+/// `kani.sh status` has as stale is not one the top theorem lacks
+/// (`kani-claims-unverified`). Stale is also a verdict failed on other
+/// sources: the harnesses are not run until the step, and what is run of
+/// them meanwhile is said where it is.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wait {
+    /// The step's id.
+    pub step: String,
+    /// The harnesses' paths begin with one of these.
+    pub harnesses: Vec<String>,
+    /// Why they wait.
+    pub text: String,
 }
 
 /// A part's row in the status table.
@@ -140,6 +161,23 @@ pub fn problems(plan: &Plan, names: &Names) -> Vec<String> {
             text_problems(&format!("part {}", p.number), text, names, &mut problems);
         }
     }
+    for w in &plan.wait {
+        let what = format!("the harnesses waiting for {}", w.step);
+        match walk(&plan.step)
+            .into_iter()
+            .find(|i| i.id.as_deref() == Some(w.step.as_str()))
+        {
+            None => problems.push(format!("{what}: no step has that id")),
+            Some(i) if i.status == Some(crate::remains::Status::Done) => {
+                problems.push(format!("{what}: the step is done, so they wait no more"));
+            }
+            Some(_) => {}
+        }
+        if w.harnesses.is_empty() {
+            problems.push(format!("{what}: no harnesses"));
+        }
+        text_problems(&what, &w.text, names, &mut problems);
+    }
     let mut ids = BTreeSet::new();
     for item in walk(&plan.step) {
         item_problems("a step", item, &mut ids, &mut problems);
@@ -195,6 +233,7 @@ mod tests {
         let plan = Plan {
             part: vec![part("2.5", "({file:lean/Sketch/DmgRegs.lean})")],
             step: Vec::new(),
+            wait: Vec::new(),
         };
         assert_eq!(
             status_table(&plan, &names()),
@@ -220,6 +259,19 @@ mod tests {
                 step(None, Some(crate::remains::Status::Done)),
                 step(Some("a"), None),
                 step(Some("a"), None),
+                step(Some("d"), Some(crate::remains::Status::Done)),
+            ],
+            wait: vec![
+                super::Wait {
+                    step: "z".into(),
+                    harnesses: vec!["m::".into()],
+                    text: String::new(),
+                },
+                super::Wait {
+                    step: "d".into(),
+                    harnesses: Vec::new(),
+                    text: String::new(),
+                },
             ],
         };
         assert_eq!(
@@ -228,6 +280,9 @@ mod tests {
                 "part 2.6: no heading of doc/proof-plan.md has that number",
                 "part 2.5: {lean:gone} names nothing",
                 "part 2.5: two rows",
+                "the harnesses waiting for z: no step has that id",
+                "the harnesses waiting for d: the step is done, so they wait no more",
+                "the harnesses waiting for d: no harnesses",
                 "a step: an item with a status has an id",
                 "a: two entries with this id",
             ]

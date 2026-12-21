@@ -1,13 +1,14 @@
 # harness: netlist_mode3_latches_fetch_pushed
 # Ceres comes to an object's attributes with one dot of their read to sleep.
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -249,7 +249,7 @@
+@@ -257,7 +257,7 @@
              Step::ReadObjectAttributes => {
                  advance_fetcher(p, m);
                  p.read_object_attributes(&m.run);
--                pace.sleep_in_line(State::Mode3ObjectAttributes, 2);
-+                pace.sleep_in_line(State::Mode3ObjectAttributes, 1);
+-                m.sleep(State::Mode3ObjectAttributes, 2);
++                m.sleep(State::Mode3ObjectAttributes, 1);
                  running = false;
                  step
              }

@@ -13,9 +13,13 @@
 # transcriptions included), and ceres's PPU unit (ppu::Ppu::run_display),
 # to Lean: Ceres/Gen.
 #
-#   translate.sh         write Ceres/Gen
-#   translate.sh check   translate into a temporary folder and compare it
-#                        with Ceres/Gen (exits 1 if they differ)
+#   translate.sh             write Ceres/Gen
+#   translate.sh check       translate into a temporary folder and compare it
+#                            with Ceres/Gen (exits 1 if they differ)
+#   translate.sh translates  translate into a temporary folder, and compare
+#                            nothing: the sources translate, no function an
+#                            axiom (what verify/changed.sh runs while the
+#                            translation waits, doc/proof-plan.md, 10.3)
 #
 # CHARON and AENEAS name the two programs (default: charon and aeneas on
 # PATH): Charon at commit 5376a9cf and Aeneas at nightly-2026.11.26-69280e0,
@@ -29,9 +33,9 @@ ROOT=$(dirname "$LEAN")
 CHARON=${CHARON:-charon}
 AENEAS=${AENEAS:-aeneas}
 case ${1:-write} in
-write | check) mode=${1:-write} ;;
+write | check | translates) mode=${1:-write} ;;
 *)
-	echo "usage: translate.sh [check]" >&2
+	echo "usage: translate.sh [check | translates]" >&2
 	exit 2
 	;;
 esac
@@ -168,7 +172,9 @@ for external in "$out"/*External*; do
 	exit 1
 done
 
-if [ "$mode" = check ]; then
+if [ "$mode" = translates ]; then
+	echo "the sources translate (Ceres/Gen not compared)"
+elif [ "$mode" = check ]; then
 	diff -r "$out" "$LEAN/Ceres/Gen" >&2 || {
 		echo "translate.sh: Ceres/Gen is not the translation of the sources: run translate.sh" >&2
 		exit 1

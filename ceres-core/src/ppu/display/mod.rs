@@ -74,11 +74,14 @@ pub(super) const LINES_PER_FRAME: u8 = LAST_LINE + 1;
 /// length so far, and the scan's place in OAM, which the state machine
 /// counts and the CPU's locks read (`locks.rs`).
 ///
-/// Mode 3's state is its own (`Mode3`); the loop (`mode3::mode3`) changes
-/// both, and what it asks of the PPU (`mode3::Mode3Ppu`) changes neither:
-/// the PPU keeps them apart from the rest (`Ppu::pace`, `Ppu::mode3`, beside
-/// `PpuCore`), and the hooks are the core's.
-#[derive(Clone, Default)]
+/// Mode 3's state is its own (`Mode3`), its sleep among it: through mode 3
+/// the state machine sleeps in `State::Mode3` a dot at a time, and the
+/// line's length counts each dot as it passes. The loop (`mode3::mode3`)
+/// changes mode 3's state alone, and what it asks of the PPU
+/// (`mode3::Mode3Ppu`) changes neither: the PPU keeps them apart from the
+/// rest (`Ppu::pace`, `Ppu::mode3`, beside `PpuCore`), and the hooks are
+/// the core's.
+#[derive(Clone, Copy, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Pace {
     /// The sleep the state machine is in.
@@ -108,6 +111,11 @@ pub(super) struct Mode3 {
     pub(super) run: Mode3Run,
     /// What the background's fetcher reads.
     fetcher: Fetcher,
+    /// The loop's sleep, which it counts itself, a dot at a time, while the
+    /// state machine sleeps in `State::Mode3` (`mode3::dot`): the point it
+    /// resumes at, and the dots left before it does (`Pace::wait`'s count).
+    resume: State,
+    wait: i32,
 }
 
 /// What mode 3's loop runs on and its relation to the netlist models
@@ -226,15 +234,40 @@ impl Pace {
     }
 
     /// The DMG's objects' enable cleared in an object's fetch: the fetch
-    /// is dropped, the loop resumes the next dot.
-    pub(super) const fn abort_object_fetch(&mut self, run: &mut Mode3Run) {
-        self.cfl -= self.wait - 1;
-        self.wait = 1;
-        run.object_fetch_aborted = true;
+    /// is dropped, the loop resumes the next dot. In mode 3 its own sleep
+    /// is cut short (the line's length counts the dots as they pass).
+    /// After a line cut off in an object's fetch (`Mode3Abort`) the flag
+    /// stays set into the next line's loop, and the sleep cut short is the
+    /// state machine's, as it was before mode 3 counted its own.
+    pub(super) const fn abort_object_fetch(&mut self, m: &mut Mode3) {
+        if matches!(self.state, State::Mode3) {
+            m.wait = 1;
+        } else {
+            self.cfl -= self.wait - 1;
+            self.wait = 1;
+        }
+        m.run.object_fetch_aborted = true;
     }
 }
 
 impl Mode3 {
+    /// The loop sleeps `n` dots, and resumes at `id`.
+    pub(super) const fn sleep(&mut self, id: State, n: i32) {
+        self.resume = id;
+        self.wait = n;
+    }
+
+    /// The loop starts on the line: it runs from its top in this dot.
+    pub(super) const fn start_loop(&mut self) {
+        self.resume = State::Mode3;
+        self.wait = 0;
+    }
+
+    /// The loop sleeps after a pixel (SameBoy's state 21).
+    pub(super) const fn after_pixel(&self) -> bool {
+        matches!(self.resume, State::Mode3Pixel)
+    }
+
     pub(super) const fn set_tile_sel_glitch(&mut self, active: bool) {
         self.fetcher.tile_sel_glitch = active;
     }

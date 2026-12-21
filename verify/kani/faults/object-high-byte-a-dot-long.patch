@@ -1,15 +1,14 @@
 # Ceres's object fetch reads its high byte a dot long: the line runs past its budget.
 # harness: ceres_mode3_length_off
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
-index 5815c6ca..e097816c 100644
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -213,7 +213,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
+@@ -270,7 +270,7 @@
              Step::ReadObjectHigh => {
                  m.run.fetching_object = false;
                  p.read_object_high(&m.run);
--                pace.sleep_in_line(State::Mode3ObjectHigh, 1);
-+                pace.sleep_in_line(State::Mode3ObjectHigh, 2);
+-                m.sleep(State::Mode3ObjectHigh, 1);
++                m.sleep(State::Mode3ObjectHigh, 2);
                  running = false;
                  step
              }

@@ -1,12 +1,11 @@
 # Mode 3's start leaves the background's FIFO and fetcher step as the last line left them: the PPU's first dot is not the loop's.
 # harness: glue_machine_start_off
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
-index 92706976..804fc087 100644
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -336,7 +336,6 @@ impl Mode3Ppu for PpuCore {
- impl Ppu {
+@@ -436,7 +436,6 @@
      pub(super) fn mode3_start(&mut self) {
+         self.mode3.start_loop();
          self.mode3.run.window.no_pixel_insertion_glitch = false;
 -        self.mode3.run.bg.start();
          self.d.oam_fifo.clear();

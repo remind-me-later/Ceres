@@ -397,7 +397,7 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
 }
 
 /// What a unit between lines must not reach (`background_rests_between_lines`'s
-/// stubs): mode 3's loop and its end, VBlank, line 153 and the first line;
+/// stubs): mode 3's dot and its end, VBlank, line 153 and the first line;
 /// reaching one fails the harness. Their code drops out of the program, which
 /// is what lets Kani take a unit from any state between lines: with the sleep
 /// and the line's length symbolic, its symbolic execution cannot rule them out
@@ -405,9 +405,7 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
 #[cfg(kani)]
 pub(super) fn no_loop<P: super::mode3::Mode3Ppu>(
     _p: &mut P,
-    _pace: &mut super::Pace,
     _mode3: &mut super::Mode3,
-    _resume: State,
 ) -> super::mode3::Mode3Flow {
     panic!("mode 3's loop runs between lines")
 }
@@ -445,7 +443,7 @@ const fn store_only(_p: &mut Ppu, _index: u8) {}
 #[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(11)]
-#[kani::stub(super::mode3::mode3, no_loop)]
+#[kani::stub(super::mode3::dot, no_loop)]
 #[kani::stub(Ppu::mode3_done, no_mode3_end)]
 #[kani::stub(Ppu::vblank, no_vblank)]
 #[kani::stub(Ppu::line_153, no_other_line)]
@@ -485,7 +483,7 @@ fn background_rests_between_lines() {
 #[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(11)]
-#[kani::stub(super::mode3::mode3, no_loop)]
+#[kani::stub(super::mode3::dot, no_loop)]
 #[kani::stub(Ppu::mode3_done, no_mode3_end)]
 #[kani::stub(Ppu::vblank, no_vblank)]
 #[kani::stub(Ppu::line_153, no_other_line)]

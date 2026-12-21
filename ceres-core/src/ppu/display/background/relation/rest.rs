@@ -314,7 +314,7 @@ pub(crate) fn end_agrees(
     after: EdgeInputs,
 ) -> bool {
     if !(related(l, &net, g)
-        & drawn(&l.pace)
+        & drawn(&l.sleep())
         & rising.clk
         & !falling.clk
         & quiet(&rising, l)
@@ -357,7 +357,7 @@ pub(crate) fn scan_agrees(p: NetPipeline, h: i32, free: Free) -> bool {
 /// the FIFO sound, no object fetch aborted and no window tile being fetched,
 /// as the next line's first dot takes it (`start_before`).
 pub(crate) fn drawn_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
-    if !(related(l, net, g) & drawn(&l.pace)) {
+    if !(related(l, net, g) & drawn(&l.sleep())) {
         return true;
     }
     let mut bg = l.mode3.run.bg.clone();
@@ -400,7 +400,7 @@ pub(crate) fn scan_keeps_xs(p: NetPipeline, h: i32, free: Free, xs: [u8; SLOTS])
 /// on), as the state machine between lines takes them
 /// (`proofs::window_rests` at `HBlankStart`).
 pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
-    if !(related(l, net, g) & drawn(&l.pace)) {
+    if !(related(l, net, g) & drawn(&l.sleep())) {
         return true;
     }
     let mut w = l.mode3.run.window.clone();
@@ -479,7 +479,7 @@ pub(crate) fn end_window_agrees(
     after: EdgeInputs,
 ) -> bool {
     if !(related(l, &net, g)
-        & drawn(&l.pace)
+        & drawn(&l.sleep())
         & rising.clk
         & !falling.clk
         & quiet(&rising, l)

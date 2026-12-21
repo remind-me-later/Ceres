@@ -80,7 +80,7 @@ use {
             Mode3, Mode3Run, Pace,
             fetcher::{Fetcher, FetcherStep},
             fifo::Item,
-            mode3::{Mode3Flow, Mode3Ppu, mode3},
+            mode3::{self, Mode3Flow, Mode3Ppu},
             pos,
             state::State,
         },
@@ -121,6 +121,11 @@ use {objects::*, writes::*};
 /// dot's input has for each (`Reads`), which the loop pushes onto the FIFO:
 /// the proofs take any, so they hold for whatever the PPU's reads find. The
 /// other hooks do nothing, and no pixel is drawn.
+///
+/// Its pace is the state machine's, which sleeps in `State::Mode3` a dot at a
+/// time while the loop counts its own sleep (`Mode3::resume`, `Mode3::wait`);
+/// the relation takes the loop's sleep as one (`sleep`), as SameBoy counts
+/// it.
 pub(crate) struct Mode3Loop {
     pub pace: Pace,
     pub mode3: Mode3,
@@ -138,16 +143,83 @@ impl Mode3Loop {
     /// Runs the loop from `resume`, its hooks beside the pace, the PPU's
     /// reads in the dot `reads`.
     pub(crate) fn run(&mut self, resume: State, reads: Reads) -> Mode3Flow {
-        let mut hooks = Hooks {
+        let mut hooks = self.hooks(reads);
+        mode3::mode3(&mut hooks, &mut self.mode3, resume)
+    }
+
+    /// A dot of mode 3 (`mode3::dot`), the PPU's reads in it `reads`.
+    fn dot(&mut self, reads: Reads) -> Mode3Flow {
+        let mut hooks = self.hooks(reads);
+        mode3::dot(&mut hooks, &mut self.mode3)
+    }
+
+    const fn hooks(&self, reads: Reads) -> Hooks {
+        Hooks {
             reads,
             mixer_scx: self.mixer_scx,
             objects_enabled: self.objects_enabled,
             window_enabled: self.window_enabled,
             wx: self.wx,
             wy_triggered: self.wy_triggered,
-        };
-        mode3(&mut hooks, &mut self.pace, &mut self.mode3, resume)
+        }
     }
+
+    /// The loop's sleep, as one (SameBoy's): in mode 3, the loop's point
+    /// and its dots left, and the line's length as it is when the sleep
+    /// ends; outside it (the line drawn, or not started), the pace. In
+    /// mode 3 the pace counts the dots as they pass, so the length less
+    /// the dots left is the pace's.
+    pub(crate) const fn sleep(&self) -> Pace {
+        let p = &self.pace;
+        let (state, wait, cfl) = if matches!(p.state, State::Mode3) {
+            let left = self.mode3.wait.wrapping_add(p.wait).wrapping_sub(1);
+            (
+                self.mode3.resume,
+                left,
+                p.cfl.wrapping_sub(p.wait).wrapping_add(left),
+            )
+        } else {
+            (p.state, p.wait, p.cfl)
+        };
+        Pace {
+            state,
+            wait,
+            cfl,
+            scan_index: p.scan_index,
+            size_change: p.size_change,
+        }
+    }
+
+    /// The loop sleeps in `state` with `wait` dots left, a point of mode
+    /// 3's loop (between two dots), or the pace's.
+    #[cfg(any(kani, test))]
+    pub(crate) fn sleep_in(&mut self, state: State, wait: i32) {
+        if in_loop(state) {
+            // The line's length, as `sleep` has it, stays what it was.
+            self.pace.cfl = self.pace.cfl.wrapping_sub(wait).wrapping_add(1);
+            self.pace.state = State::Mode3;
+            self.pace.wait = 1;
+            self.mode3.sleep(state, wait);
+        } else {
+            self.pace.state = state;
+            self.pace.wait = wait;
+        }
+    }
+}
+
+/// A point of mode 3's loop, which counts its sleep itself.
+#[cfg(any(kani, test))]
+pub(crate) const fn in_loop(state: State) -> bool {
+    matches!(
+        state,
+        State::Mode3WindowDelay
+            | State::Mode3ObjectWait
+            | State::Mode3ObjectFetch
+            | State::Mode3ObjectAttributes
+            | State::Mode3ObjectLow
+            | State::Mode3ObjectHigh
+            | State::Mode3Pixel
+    )
 }
 
 /// What the fetcher holds after the PPU's reads in a dot: its tile read
@@ -236,9 +308,9 @@ pub(crate) fn ceres_dot(l: &mut Mode3Loop, reads: Reads) {
     if !l.pace.wake() {
         return;
     }
-    let state = l.pace.state;
-    if matches!(l.run(state, reads), Mode3Flow::Done) {
-        l.pace.sleep_in_line(State::HBlankStart, 1);
+    match l.dot(reads) {
+        Mode3Flow::Slept => l.pace.sleep_in_line(State::Mode3, 1),
+        Mode3Flow::Done => l.pace.sleep_in_line(State::HBlankStart, 1),
     }
 }
 
@@ -314,7 +386,9 @@ const FETCH_DONE: u8 = 5;
 /// in it `reads`.
 pub(crate) fn ceres_first_dot(l: &mut Mode3Loop, reads: Reads) {
     l.mode3.run.bg.start();
-    _ = l.run(State::Mode3, reads);
+    if matches!(l.run(State::Mode3, reads), Mode3Flow::Slept) {
+        l.pace.sleep_in_line(State::Mode3, 1);
+    }
 }
 
 /// The first dot from the netlist's state before it, and ceres's after the
@@ -354,7 +428,7 @@ pub(crate) fn start_agrees(
     };
     held & !stopped_early
         & !net.stop_mode3()
-        & related(l, net, rest.after(snapshot, &l.pace, &l.mode3.run))
+        & related(l, net, rest.after(snapshot, &l.sleep(), &l.mode3.run))
 }
 
 /// The two sides before the loop's first dot, as `start_agrees` takes
@@ -367,8 +441,8 @@ pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
         && (!net.inputs.clk
             // The scan's end sleeps two dots into the loop's first (or, on
             // line 0 after the LCD is turned on, its last lock does).
-            & matches!(l.pace.state, State::Mode3Start | State::FirstLineVramLock)
-            & (l.pace.wait == 1)
+            & matches!(l.sleep().state, State::Mode3Start | State::FirstLineVramLock)
+            & (l.sleep().wait == 1)
             & quiet(&net.inputs, l)
             & latch_holds(net)
             & (*net == before_start(net))
@@ -409,8 +483,8 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
             & latch_holds(net)
             & store_holds(net)
             & window_agrees(l, net, g)
-            & between_dots(&l.pace)
-            & (drawn(&l.pace) == (l.mode3.run.bg.position == PX_WIDTH))
+            & between_dots(&l.sleep())
+            & (drawn(&l.sleep()) == (l.mode3.run.bg.position == PX_WIDTH))
             & !l.mode3.run.object_fetch_aborted
             & reachable(l, net.scx, g)
             & objects_agree(l, net, g))
@@ -444,7 +518,7 @@ pub(crate) fn step_agrees(
     {
         return true;
     }
-    let drawn = drawn(&l.pace);
+    let drawn = drawn(&l.sleep());
     let before = Before::of(l);
     l.mixer_scx = mixer_scx;
     if !drawn {
@@ -460,7 +534,7 @@ pub(crate) fn step_agrees(
         held & !stopped_early
             & !net.stop_mode3()
             & net.mode3
-            & related(l, net, g.after(before, &l.pace, &l.mode3.run))
+            & related(l, net, g.after(before, &l.sleep(), &l.mode3.run))
     }
 }
 

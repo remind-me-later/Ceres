@@ -100,7 +100,7 @@ const fn pending(pace: &Pace, run: &Mode3Run) -> i32 {
     reason = "objects_fit: at most ten objects"
 )]
 pub(crate) const fn within_budget(l: &Mode3Loop, restarts: u8) -> bool {
-    let pace = &l.pace;
+    let pace = &l.sleep();
     let run = &l.mode3.run;
     // Checked first: the length minus its start must not overflow.
     if pace.cfl < START {
@@ -144,16 +144,17 @@ pub(crate) fn dot_keeps_budget(
     {
         return true;
     }
-    if drawn(&l.pace) {
-        return l.pace.cfl <= LONGEST + RESTART * restarts as i32;
+    if drawn(&l.sleep()) {
+        return l.sleep().cfl <= LONGEST + RESTART * restarts as i32;
     }
     let before = l.mode3.run.bg.position;
-    let clock = l.pace.cfl - l.pace.wait;
+    let clock = l.sleep().cfl - l.sleep().wait;
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_dot(&mut l, reads);
     let restarted = (before == pos(-9)) & (l.mode3.run.bg.position == pos(-16));
-    within_budget(&l, restarts + u8::from(restarted)) & (l.pace.cfl - l.pace.wait == clock + 1)
+    within_budget(&l, restarts + u8::from(restarted))
+        & (l.sleep().cfl - l.sleep().wait == clock + 1)
 }
 
 /// Within the budget, a related pair's line (but the pipeline's own
@@ -166,7 +167,7 @@ pub(crate) fn dot_keeps_budget(
 )]
 pub(crate) fn budget_bounds(l: &Mode3Loop, net: &NetPipeline, g: Ghost, restarts: u8) -> bool {
     !(related_but_pipeline(l, net, g) & within_budget(l, restarts))
-        | (l.pace.cfl <= LONGEST + RESTART * restarts as i32)
+        | (l.sleep().cfl <= LONGEST + RESTART * restarts as i32)
 }
 
 /// The loop's first dot, from the pairs `start_agrees` takes with the line
@@ -178,13 +179,13 @@ pub(crate) fn start_keeps_budget(
     mixer_scx: u8,
     reads: Reads,
 ) -> bool {
-    if !(start_before(&l, net) & (l.pace.cfl == START)) {
+    if !(start_before(&l, net) & (l.sleep().cfl == START)) {
         return true;
     }
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_first_dot(&mut l, reads);
-    within_budget(&l, 0) & (l.pace.cfl - l.pace.wait == START)
+    within_budget(&l, 0) & (l.sleep().cfl - l.sleep().wait == START)
 }
 
 /// Line 0's first dot after the LCD is turned on, which starts the loop two
@@ -198,11 +199,11 @@ pub(crate) fn first_start_keeps_budget(
     mixer_scx: u8,
     reads: Reads,
 ) -> bool {
-    if !(start_before(&l, net) & (l.pace.cfl == START + 2)) {
+    if !(start_before(&l, net) & (l.sleep().cfl == START + 2)) {
         return true;
     }
     let mut l = l;
     l.mixer_scx = mixer_scx;
     ceres_first_dot(&mut l, reads);
-    within_budget(&l, 1) & (l.pace.cfl - l.pace.wait == START + 2)
+    within_budget(&l, 1) & (l.sleep().cfl - l.sleep().wait == START + 2)
 }

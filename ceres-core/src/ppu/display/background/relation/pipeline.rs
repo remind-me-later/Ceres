@@ -249,7 +249,7 @@ pub(super) const fn background(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> Ne
         // RENE takes RYFA at each clock, and RYFA holds.
         e.rene = e.ryfa;
     }
-    if let Some(phase) = SpritePhase::of(g.since_push, l.pace.state, l.pace.wait) {
+    if let Some(phase) = SpritePhase::of(g.since_push, l.sleep().state, l.sleep().wait) {
         e.sprite = phase.net();
     }
     e

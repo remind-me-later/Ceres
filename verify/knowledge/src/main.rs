@@ -250,6 +250,14 @@ fn document_tables(dir: &Path) {
             ]
         }),
     );
+    let plan = ceres_knowledge::plan::load(&root).expect("verify/knowledge/plan.toml");
+    table(
+        dir,
+        "kani_wait",
+        plan.wait
+            .iter()
+            .flat_map(|w| w.harnesses.iter().map(|h| vec![h.clone(), w.step.clone()])),
+    );
     let made = decisions::load(&root).expect("verify/knowledge/decisions.toml");
     table(
         dir,

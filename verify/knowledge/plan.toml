@@ -215,11 +215,14 @@ applies.
 
 [[step]]
 id = "mode3-every-dot"
-status = "open"
+status = "done"
 lead = "Mode 3 in every dot:"
 text = '''
 its states stop sleeping one or two dots and
-count for themselves. The long sleeps (HBlank, VBlank) stay.
+count for themselves. The long sleeps (HBlank, VBlank) stay. Done first
+(2026-12-21): {rust:Mode3} counts its sleep, and the state machine sleeps in
+mode 3 a dot at a time; the glue waits for step 8, and so does Lean's
+translation (`translation_waits`, {file:verify/changed.sh}).
 '''
 
 [[step]]
@@ -227,7 +230,19 @@ id = "glue-again"
 status = "open"
 lead = "The glue again:"
 text = '''
-rewrite it, run Kani, translate again (Aeneas), and
+rewrite it, run Kani, translate again (Aeneas) and put
+{file:verify/changed.sh}'s check of the translation back, and
 redo {file:lean/Ceres/Bisim/GlueDot.lean|`GlueDot.lean`} and {file:lean/Ceres/Bisim/GlueNext.lean|`GlueNext.lean`}: the largest piece of work in
 this part.
+'''
+
+[[wait]]
+step = "glue-again"
+harnesses = ["ppu::display::glue::", "ppu::display::background::bisim::"]
+text = '''
+From step 7's commit, the glue's harnesses are set aside until step 8
+writes them again ({decision:glue_waits_for_step_8}), and mode 3's against
+the netlist, whose programs steps 5 to 7 change, run again there; each
+commit meanwhile runs a sample of the latter, with a fault one of them
+catches ({section:doc/proof-plan.md#10.3|10.3}).
 '''

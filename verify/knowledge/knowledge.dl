@@ -122,6 +122,9 @@
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
 .decl kani_status(state: symbol, path: symbol, name: symbol)
+// Kani harnesses whose verdicts wait for a step of the proof plan
+// (plan.toml's `wait`): a prefix of their paths, and the step.
+.decl kani_wait(prefix: symbol, step: symbol)
 
 // The measurements (verify/probe): each record's state, fresh or stale (of
 // other sources or another patch), and its figures; and the figures the docs
@@ -188,6 +191,7 @@
 .input lean_meaning(IO=file, filename="lean_meaning.tsv")
 .input measure_lean(IO=file, filename="measure_lean.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
+.input kani_wait(IO=file, filename="kani_wait.tsv")
 .input measure(IO=file, filename="measure.tsv")
 .input measure_figure(IO=file, filename="measure_figure.tsv")
 .input doc_figure(IO=file, filename="doc_figure.tsv")
@@ -583,7 +587,14 @@ kani_claims_unverified(d, cat(h, ", which kani.sh status does not list (", file,
                               to_string(line), ")")) :-
     kani_tag(d, h, file, line), !kani_known(d, h).
 kani_claims_unverified(d, cat(h, " is ", s, " on these sources")) :-
-    kani_covers(d, _, h), top_used(d), kani_status(s, h, _), s != "verified".
+    kani_covers(d, _, h), top_used(d), kani_status(s, h, _), s != "verified",
+    !kani_waits(h, s).
+
+// A harness whose verdict waits for a step of the proof plan, which runs it
+// again (plan.toml's `wait`): its stale verdict is not missing until then.
+.decl kani_waits(path: symbol, state: symbol)
+kani_waits(h, "stale") :-
+    kani_status("stale", h, _), kani_wait(p, _), substr(h, 0, strlen(p)) = p.
 
 // The names the reader of the Lean sources (src/lean.rs) put a tag on that
 // Lean does not have: its namespaces went wrong.

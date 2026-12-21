@@ -2,7 +2,7 @@
 
 use {
     super::{
-        LINES, Mode3, Mode3Run, Pace,
+        LINES, Mode3, Mode3Run,
         background::Popped,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
@@ -101,18 +101,28 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
         .advance(cgb_wx_glitch, insertion_wx, m.fetcher.row());
 }
 
+/// A dot of mode 3, which the state machine runs in each of them: a dot of
+/// the loop's sleep passes, and when the sleep ends the loop runs from
+/// where it resumes (`mode3`). `Slept` if the loop sleeps on (or only
+/// counted a dot), `Done` once the line is drawn.
+pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) -> Mode3Flow {
+    if m.wait > 0 {
+        m.wait -= 1;
+    }
+    if m.wait > 0 {
+        return Mode3Flow::Slept;
+    }
+    let resume = m.resume;
+    mode3(p, m, resume)
+}
+
 /// Runs the mode 3 loop from `resume` (the sleep that ended) until it sleeps
-/// again or the line is drawn.
+/// again (`Mode3::sleep`) or the line is drawn.
 #[expect(
     clippy::too_many_lines,
     reason = "SameBoy's mode 3 loop: one arm per step"
 )]
-pub(super) fn mode3<P: Mode3Ppu>(
-    p: &mut P,
-    pace: &mut Pace,
-    m: &mut Mode3,
-    resume: State,
-) -> Mode3Flow {
+pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mode3Flow {
     // On the DMG, disabling objects aborts an object fetch (see
     // `abort_object_fetch_on_obj_disable`).
     let unless_aborted = |aborted: bool, step| {
@@ -168,10 +178,8 @@ pub(super) fn mode3<P: Mode3Ppu>(
                     && wx == 0
                     && p.objects_enabled()
                     && m.run.objs.next().is_some_and(|e| e.x == 0);
-                if !object_first
-                    && m.run
-                        .mode3_window(pace, enabled, wx, scx, hw, &m.fetcher, wy)
-                {
+                if !object_first && m.run.mode3_window(enabled, wx, scx, hw, &m.fetcher, wy) {
+                    m.sleep(State::Mode3WindowDelay, 1);
                     running = false;
                     step
                 } else {
@@ -229,7 +237,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
                     // object waits for the window's first tile and the
                     // next one (the line ends after it, whatever the
                     // fetcher holds).
-                    pace.sleep_in_line(State::Mode3ObjectFetch, 1 + WINDOW_TILES_BEFORE_OBJECT);
+                    m.sleep(State::Mode3ObjectFetch, 1 + WINDOW_TILES_BEFORE_OBJECT);
                 } else {
                     // The background fetcher finishes its tile first.
                     let next =
@@ -241,7 +249,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
                     if !stepped {
                         advance_fetcher(p, m);
                     }
-                    pace.sleep_in_line(next, 1);
+                    m.sleep(next, 1);
                 }
                 running = false;
                 step
@@ -249,20 +257,20 @@ pub(super) fn mode3<P: Mode3Ppu>(
             Step::ReadObjectAttributes => {
                 advance_fetcher(p, m);
                 p.read_object_attributes(&m.run);
-                pace.sleep_in_line(State::Mode3ObjectAttributes, 2);
+                m.sleep(State::Mode3ObjectAttributes, 2);
                 running = false;
                 step
             }
             Step::ReadObjectLow => {
                 p.read_object_low(&m.run);
-                pace.sleep_in_line(State::Mode3ObjectLow, 2);
+                m.sleep(State::Mode3ObjectLow, 2);
                 running = false;
                 step
             }
             Step::ReadObjectHigh => {
                 m.run.fetching_object = false;
                 p.read_object_high(&m.run);
-                pace.sleep_in_line(State::Mode3ObjectHigh, 1);
+                m.sleep(State::Mode3ObjectHigh, 1);
                 running = false;
                 step
             }
@@ -309,7 +317,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
                     if m.run.bg.position == PX_WIDTH {
                         flow = Mode3Flow::Done;
                     } else {
-                        pace.sleep_in_line(State::Mode3Pixel, 1);
+                        m.sleep(State::Mode3Pixel, 1);
                     }
                     running = false;
                     step
@@ -426,6 +434,7 @@ impl Mode3Ppu for PpuCore {
 
 impl Ppu {
     pub(super) fn mode3_start(&mut self) {
+        self.mode3.start_loop();
         self.mode3.run.window.no_pixel_insertion_glitch = false;
         self.mode3.run.bg.start();
         self.d.oam_fifo.clear();

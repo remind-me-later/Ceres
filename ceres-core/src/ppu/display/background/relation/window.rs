@@ -235,7 +235,7 @@ const fn first_dot_after(l: &Mode3Loop, mut e: NetPipeline, first: bool, g: Ghos
     if g.frozen {
         e.rene = e.ryfa;
     }
-    if let Some(phase) = SpritePhase::of(g.since_push, l.pace.state, l.pace.wait) {
+    if let Some(phase) = SpritePhase::of(g.since_push, l.sleep().state, l.sleep().wait) {
         e.sprite = phase.net();
     }
     e
@@ -345,7 +345,7 @@ pub(super) const fn window_inside(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
 /// held at its start, and from the seventh dot runs the lead-in
 /// (`lead_in_ok`).
 pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, fine: u8) -> bool {
-    let pace = &l.pace;
+    let pace = &l.sleep();
     let run = &l.mode3.run;
     let bg = &run.bg;
     let p = signed(bg.position);
@@ -452,7 +452,7 @@ fn start_history_ok(l: &Mode3Loop, g: Ghost, dot: u8) -> bool {
 /// window's column within its five bits. At WX 0 the lead-in may run on
 /// (`lead_in_ok`), and before its last pixel insert a blank one (`blank_ok`).
 pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
-    let pace = &l.pace;
+    let pace = &l.sleep();
     let run = &l.mode3.run;
     let bg = &run.bg;
     let p = signed(bg.position);
@@ -567,7 +567,7 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
                 // position: ceres fetches one only short of it.
                 & ((signed(l.mode3.run.bg.position) + WX_AHEAD < l.wx as i16)
                     | (signed(l.mode3.run.bg.position) + WX_AHEAD == l.wx as i16)
-                        & !fetching(&l.pace))
+                        & !fetching(&l.sleep()))
         }
         // The netlist's window is `expected`'s there. In the start's nine
         // dots ceres reads no object: one it stops for waits for the
@@ -575,7 +575,7 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         WindowPhase::Starting { .. } => {
             ceres_window_waits(l, true, true)
                 & wx_held
-                & (!fetching(&l.pace) | matches!(l.pace.state, State::Mode3ObjectWait))
+                & (!fetching(&l.sleep()) | matches!(l.sleep().state, State::Mode3ObjectWait))
         }
         WindowPhase::Inside => ceres_window_waits(l, true, true) & wx_held,
     }

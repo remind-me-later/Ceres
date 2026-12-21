@@ -890,10 +890,15 @@ proof the CGB gets: there is no CGB netlist.
    behaviour, and goes to the maintainer.
 6. **Reads that write nothing:** the HDMA's conflict address and the OAM byte
    written beside a DMA from VRAM become outputs, which the PPU applies.
-7. **Mode 3 in every dot:** its states stop sleeping one or two dots and count
-   for themselves. The long sleeps (HBlank, VBlank) stay.
-8. **The glue again:** rewrite it, run Kani, translate again (Aeneas), and
-   redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
+7. *Done.* **Mode 3 in every dot:** its states stop sleeping one or two dots
+   and count for themselves. The long sleeps (HBlank, VBlank) stay. Done first
+   (2026-12-21): `Mode3` counts its sleep, and the state machine sleeps in
+   mode 3 a dot at a time; the glue waits for step 8, and so does Lean's
+   translation (`translation_waits`,
+   [`verify/changed.sh`](../verify/changed.sh)).
+8. **The glue again:** rewrite it, run Kani, translate again (Aeneas) and put
+   [`verify/changed.sh`](../verify/changed.sh)'s check of the translation
+   back, and redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
    [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
    work in this part.
 <!-- @end plan.steps -->
@@ -964,6 +969,57 @@ at step 8:
   contract's attributes are `cfg_attr(kani, ...)`, which Aeneas does not
   see. Contract proofs split by state as the glue's harnesses are must
   together cover `dot_from`: an assumption of its own, or one harness.
+
+**Step 7, first (2026-12-21).** Mode 3 counts its own sleep: `Mode3`
+holds the point its loop resumes at and the dots left (`resume`,
+`wait`), which the loop sets (`Mode3::sleep`) where it slept the pace,
+and `mode3::dot` counts a dot of it and runs the loop when it ends.
+Through mode 3 the state machine sleeps in `State::Mode3` alone, a dot at
+a time, and the line's length (`cfl`) counts each dot as it passes, not
+the whole sleep at its start; `cfl - wait`, all the line's cut reads
+(`Ppu::unit_start`), is the same at every half dot. The loop no longer
+takes `Pace`, nor does the window's check (`mode3_window`), so step 8's
+`dot` can name `Mode3` alone in its `modifies`. What read a point of the
+loop from the pace reads it from `Mode3`: the CGB's WY check after a
+pixel (`step_wy_match`, `Mode3::after_pixel`). The locks give every
+point of mode 3 the same, `State::Mode3` among them.
+
+- **The DMG's abort** (`abort_object_fetch`) cuts mode 3's own sleep
+  short. Outside mode 3 it moves the pace's as before: a line cut off in
+  an object's fetch (`Mode3Abort`) leaves `fetching_object` set into the
+  next line, and a write that clears the objects' enable then shortens
+  the state machine's sleep, HBlank's or VBlank's. That is kept as it is,
+  a change of behaviour being the maintainer's; step 5 asks.
+- **Mode 3's relation to the netlist** takes the loop's sleep as one, as
+  SameBoy counts it: `Mode3Loop::sleep` is the loop's point, its dots
+  left, and the line's length as it is when the sleep ends (in mode 3,
+  the pace's length less its dots left, plus the loop's), and the
+  harnesses set it with `Mode3Loop::sleep_in`. The relation's checks
+  read `sleep()` where they read the pace, and nothing else changes in
+  them; `ceres_dot` is the state machine's arm, and the first dot sleeps
+  the pace as it does. The harnesses' loop (`any_loop`) takes the sleeps
+  the PPU has, which `sleep` takes one for one to the loop's: the state
+  machine never at a point of the loop, and in mode 3 a dot at a time
+  with the loop at one of its points. Without it Kani took a pace in
+  `Mode3` with mode 3 resuming at `Mode3Start`, which no PPU reaches, and
+  `ceres_mode3_length_start` failed on the length's overflow.
+- **Kept**: the test runner (DMG and CGB) and the A/V hash, ceres-core's
+  tests with the cosimulations against the netlist, every fault patch
+  applying (four, in the loop's sleeps, written again), and a sample of
+  mode 3's harnesses against the netlist with a fault one of them
+  catches (the measurements are in the commit).
+
+**The glue set aside (2026-12-21).** From step 7's commit until step 8,
+the glue's harnesses (`ppu::display::glue`) are not run: they hold the
+PPU's step to the loop with the pace the loop no longer sleeps, and step
+8 writes them again. They still compile (kani.sh builds every harness at
+once), `copy_mode3` and `same_mode3` taking mode 3's sleep. Lean's
+translation waits too: `verify/changed.sh` runs `lean/translate.sh
+translates` (the sources translate, none of it an axiom) in place of
+`check` (`translation_waits`), and `lean/Ceres/Gen` stays the
+translation the proofs stand on; step 8 translates again and puts the
+check back. `kani.sh status` reports the glue's and the changed
+harnesses as not verified on these sources until then.
 
 What the frame claims cost, measured before the change (2026-12-21): the
 glue's 66 harnesses at 0c9e89bf, again with the frame claims made true

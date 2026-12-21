@@ -308,7 +308,7 @@ fn any_loop() -> Mode3Loop {
     w.wy_just_checked = false;
     w.wx_just_changed = false;
     w.cgb_wx_glitch = false;
-    Mode3Loop {
+    let l = Mode3Loop {
         pace: kani::any(),
         mode3,
         mixer_scx: kani::any(),
@@ -316,7 +316,17 @@ fn any_loop() -> Mode3Loop {
         window_enabled: kani::any(),
         wx: kani::any(),
         wy_triggered: kani::any(),
-    }
+    };
+    // The sleeps the PPU has: the state machine's never at a point of the
+    // loop, and in mode 3 a dot at a time while the loop sleeps at one of
+    // its points (`Mode3Loop::sleep` takes them one for one to the
+    // loop's sleep as SameBoy counts it).
+    kani::assume(
+        !super::relation::in_loop(l.pace.state)
+            & (!matches!(l.pace.state, State::Mode3)
+                | (l.pace.wait == 1) & super::relation::in_loop(l.mode3.resume)),
+    );
+    l
 }
 
 /// Where the window is in `dot_from`'s pairs.
@@ -362,7 +372,6 @@ fn dot_pair(
     window: Window,
 ) -> (Mode3Loop, NetPipeline, Ghost) {
     let mut l = any_loop();
-    l.pace.state = state;
     // The window's flags as `window_agrees` has them: WY matched if the
     // window is on, started inside it, its first tile fetched.
     let on = window != Window::Off;
@@ -378,11 +387,12 @@ fn dot_pair(
         l.mode3.run.window.being_fetched = false;
     }
     // The sleep's dots left as `between_dots` has them.
-    l.pace.wait = if matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow) {
+    let wait = if matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow) {
         1 + i32::from(kani::any::<bool>())
     } else {
         1
     };
+    l.sleep_in(state, wait);
     let mut g = any_ghost();
     if let Some(since) = since_push {
         g.since_push = since;
@@ -445,7 +455,7 @@ fn netlist_mode3_dot_covers() {
     let p = signed(bg.position);
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(
-        related & l.objects_enabled & matches!(l.pace.state, State::Mode3ObjectWait),
+        related & l.objects_enabled & matches!(l.sleep().state, State::Mode3ObjectWait),
         "object waits for the tile"
     );
     kani::cover!(related & (g.since_push == 0), "object pushed");
@@ -506,7 +516,7 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
         let rising = quiet_inputs(&l, true);
         let falling = quiet_inputs(&l, false);
         let before = Before::of(&l);
-        let (state, was) = (l.pace.state, fetched_index(&l));
+        let (state, was) = (l.sleep().state, fetched_index(&l));
         latch_dot(
             &mut l,
             &mut net,
@@ -520,7 +530,7 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
             &l,
             &net,
             &s,
-            g.after(before, &l.pace, &l.mode3.run)
+            g.after(before, &l.sleep(), &l.mode3.run)
         ));
         assert!(fetch_goes_on(state, was, &l));
     }
@@ -867,7 +877,7 @@ fn netlist_mode3_latches_start() {
             &l,
             &net,
             &s,
-            rest.after(before, &l.pace, &l.mode3.run)
+            rest.after(before, &l.sleep(), &l.mode3.run)
         ));
     }
 }
@@ -1223,7 +1233,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
     // At WX 0 with SCX's low bits not 0, the check fired in the line's
     // first dot and the loop waits a dot (`relation::window_delay_ok`).
     let delay = (window == Some(0)) & object.is_none() & kani::any::<bool>();
-    l.pace.state = if let Some(state) = object {
+    let state = if let Some(state) = object {
         state
     } else if delay {
         State::Mode3WindowDelay
@@ -1233,7 +1243,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
         State::HBlankStart
     };
     // The sleep's dots left as `between_dots` has them.
-    l.pace.wait = if matches!(
+    let wait = if matches!(
         object,
         Some(State::Mode3ObjectAttributes | State::Mode3ObjectLow)
     ) {
@@ -1241,6 +1251,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
     } else {
         1
     };
+    l.sleep_in(state, wait);
     l.window_enabled = true;
     l.wy_triggered = true;
     let mut g = any_ghost();
@@ -1280,7 +1291,7 @@ fn netlist_mode3_window_covers() {
     let waits = object == Some(State::Mode3ObjectWait);
     let p = signed(l.mode3.run.bg.position);
     let related = related_but_pipeline(&l, &net, g);
-    let drawn = matches!(l.pace.state, State::HBlankStart);
+    let drawn = matches!(l.sleep().state, State::HBlankStart);
     kani::cover!(related & (g.window == 0) & !delay, "the check reaches WX");
     kani::cover!(related & delay, "the window waits for SCX's discard");
     kani::cover!(
@@ -1537,13 +1548,13 @@ fn in_dot_pair(
     let on = window != Window::Off;
     let inside = window == Window::Inside;
     let two_dots = matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow);
-    (l.pace.state == state)
+    (l.sleep().state == state)
         & (l.window_enabled == on)
         & (l.wy_triggered == on)
         & ((window != Window::Armed) | (signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx)))
         & (w.wx_triggered == inside)
         & (inside | !w.being_fetched)
-        & ((l.pace.wait == 1) | two_dots & (l.pace.wait == 2))
+        & ((l.sleep().wait == 1) | two_dots & (l.sleep().wait == 2))
         & match since_push {
             Some(since) => g.since_push == since,
             None => true,
@@ -1557,7 +1568,7 @@ fn in_dot_pair(
 
 /// `window_pair` builds the loop and the ghost for `pair`.
 fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option<State>)) -> bool {
-    let state = l.pace.state;
+    let state = l.sleep().state;
     let delay = (window == Some(0)) & object.is_none() & (state == State::Mode3WindowDelay);
     let two_dots = matches!(
         object,
@@ -1567,7 +1578,7 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
     (match object {
         Some(sleep) => state == sleep,
         None => delay | (state == State::Mode3Pixel) | (state == State::HBlankStart),
-    }) & ((l.pace.wait == 1) | two_dots & (l.pace.wait == 2))
+    }) & ((l.sleep().wait == 1) | two_dots & (l.sleep().wait == 2))
         & l.window_enabled
         & l.wy_triggered
         & match window {
@@ -1788,7 +1799,7 @@ fn netlist_rest_end_window() {
     let (window, object) = WINDOW_PAIRS[i];
     kani::assume(object.is_none());
     let (l, net, g, _) = window_pair(window, object);
-    kani::assume(matches!(l.pace.state, State::HBlankStart));
+    kani::assume(matches!(l.sleep().state, State::HBlankStart));
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn in the window");
     if related {
@@ -1852,7 +1863,7 @@ fn ceres_drawn_rests_window() {
     let (window, object) = WINDOW_PAIRS[i];
     kani::assume(object.is_none());
     let (l, net, g, _) = window_pair(window, object);
-    kani::assume(matches!(l.pace.state, State::HBlankStart));
+    kani::assume(matches!(l.sleep().state, State::HBlankStart));
     kani::cover!(
         related_but_pipeline(&l, &net, g),
         "a related pair, the line drawn in the window"
@@ -1906,7 +1917,7 @@ fn ceres_drawn_window_on() {
     let (window, object) = WINDOW_PAIRS[i];
     kani::assume(object.is_none());
     let (l, net, g, _) = window_pair(window, object);
-    kani::assume(matches!(l.pace.state, State::HBlankStart));
+    kani::assume(matches!(l.sleep().state, State::HBlankStart));
     kani::cover!(
         related_but_pipeline(&l, &net, g),
         "a related pair, the line drawn in the window"
@@ -1976,7 +1987,7 @@ fn netlist_window_end_window() {
     let (window, object) = WINDOW_PAIRS[i];
     kani::assume(object.is_none());
     let (l, net, g, _) = window_pair(window, object);
-    kani::assume(matches!(l.pace.state, State::HBlankStart));
+    kani::assume(matches!(l.sleep().state, State::HBlankStart));
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn in the window");
     if related {
@@ -2132,7 +2143,7 @@ fn ceres_mode3_length_start() {
     let l = any_loop();
     let net = any_pipeline();
     kani::cover!(
-        super::relation::start_before(&l, &net) & (l.pace.cfl == super::relation::length::START),
+        super::relation::start_before(&l, &net) & (l.sleep().cfl == super::relation::length::START),
         "a start"
     );
     assert!(super::relation::length::start_keeps_budget(
@@ -2153,7 +2164,7 @@ fn ceres_mode3_length_first_line() {
     let net = any_pipeline();
     kani::cover!(
         super::relation::start_before(&l, &net)
-            & (l.pace.cfl == super::relation::length::START + 2),
+            & (l.sleep().cfl == super::relation::length::START + 2),
         "line 0's start"
     );
     assert!(super::relation::length::first_start_keeps_budget(

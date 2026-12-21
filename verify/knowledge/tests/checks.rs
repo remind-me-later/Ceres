@@ -187,6 +187,12 @@ const WORLDS: &[World] = &[
             ("kani_tag", &["n.KaniY", "m::fam_*", "a.lean", "5"]),
             ("kani_status", &["verified", "m::netlist_x", "netlist_x"]),
             ("kani_status", &["verified", "m::fam_a", "fam_a"]),
+            // A stale verdict that waits for a step of the plan.
+            ("lean_def", &["n.KaniW", "KaniW", "a.lean", "9"]),
+            ("lean_uses", &["n.top", "n.KaniW"]),
+            ("kani_tag", &["n.KaniW", "w::netlist_w", "a.lean", "9"]),
+            ("kani_status", &["stale", "w::netlist_w", "netlist_w"]),
+            ("kani_wait", &["w::", "step"]),
         ],
         bad: &[("kani_status", &["stale", "m::fam_b", "fam_b"])],
     },

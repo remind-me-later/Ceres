@@ -617,7 +617,7 @@ fn no_hblank(_: &mut Ppu, _: State) -> Option<State> {
 macro_rules! scan_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
-        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(crate::ppu::display::mode3::dot, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
         #[kani::stub(Ppu::hblank, no_hblank)]
         #[kani::stub(Ppu::vblank, crate::ppu::display::proofs::no_vblank)]
@@ -732,7 +732,7 @@ macro_rules! hblank_stubs {
     ($(#[$attr:meta])* fn $name:ident() $body:block) => {
         $(#[$attr])*
         #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
-        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(crate::ppu::display::mode3::dot, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
         #[kani::stub(Ppu::vblank, crate::ppu::display::proofs::no_vblank)]
         #[kani::stub(Ppu::line_153, crate::ppu::display::proofs::no_other_line)]
@@ -856,7 +856,7 @@ macro_rules! vblank_stubs {
         #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
         #[kani::stub(Frames::present, no_present)]
         #[kani::stub(Frames::pixel_data, no_pixel_data)]
-        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(crate::ppu::display::mode3::dot, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
         #[kani::stub(Ppu::first_line, crate::ppu::display::proofs::no_other_line)]
         fn $name() $body
@@ -1076,7 +1076,7 @@ macro_rules! first_stubs {
         #[kani::stub(PpuCore::fill_desynced_line, no_desync)]
         #[kani::stub(Frames::present, no_present)]
         #[kani::stub(Frames::pixel_data, no_pixel_data)]
-        #[kani::stub(crate::ppu::display::mode3::mode3, crate::ppu::display::proofs::no_loop)]
+        #[kani::stub(crate::ppu::display::mode3::dot, crate::ppu::display::proofs::no_loop)]
         #[kani::stub(Ppu::mode3_done, crate::ppu::display::proofs::no_mode3_end)]
         #[kani::stub(Frames::clear_presented, no_clear)]
         fn $name() $body

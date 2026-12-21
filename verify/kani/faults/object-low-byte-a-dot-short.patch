@@ -1,15 +1,14 @@
 # Ceres reads an object's low byte a dot after its attributes, not two.
 # harness: netlist_mode3_dot_attributes
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
-index 92706976..e53e10f3 100644
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -205,7 +205,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
+@@ -263,7 +263,7 @@
              }
              Step::ReadObjectLow => {
                  p.read_object_low(&m.run);
--                pace.sleep_in_line(State::Mode3ObjectLow, 2);
-+                pace.sleep_in_line(State::Mode3ObjectLow, 1);
+-                m.sleep(State::Mode3ObjectLow, 2);
++                m.sleep(State::Mode3ObjectLow, 1);
                  running = false;
                  step
              }

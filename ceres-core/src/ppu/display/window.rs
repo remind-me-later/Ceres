@@ -3,11 +3,10 @@
 
 use {
     super::{
-        Mode3Run, Pace,
+        Mode3Run,
         fetcher::{Fetcher, FetcherStep},
         fifo::Fifo,
         pos,
-        state::State,
     },
     crate::ppu::{LCDC_WIN_EN_B, Ppu},
 };
@@ -213,14 +212,10 @@ impl Mode3Run {
     /// Window activation check at the top of a mode-3 iteration, with LCDC's
     /// window enable, WX and the mixer's SCX as the PPU has them, and what
     /// the fetcher read (the CGB keeps it, `Window::saved`). Returns `true`
-    /// if the engine went to sleep (state 42).
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "the registers the check reads, and the pace it sleeps"
-    )]
+    /// if the loop sleeps a dot for SCX's discard (state 42), which the
+    /// loop does (`mode3::mode3`).
     pub(super) fn mode3_window(
         &mut self,
-        pace: &mut Pace,
         enabled: bool,
         wx: u8,
         mixer_scx: u8,
@@ -270,7 +265,6 @@ impl Mode3Run {
                 // starts it as with SCX 0 then, though SCX's low bits
                 // changed (the relation's `in_lead`).
                 if wx == 0 && mixer_scx & 7 != 0 && !hw && position != pos(-7) {
-                    pace.sleep_in_line(State::Mode3WindowDelay, 1);
                     return true;
                 } else if wx == 166 {
                     self.window.wx_166_interrupt_glitch = true;
@@ -324,10 +318,8 @@ fn window_waiting_is_off() {
         on.fetcher_glitches(true, wx, false, false)
             == off.fetcher_glitches(false, wx, false, false)
     );
-    let mut pace_on: Pace = kani::any();
-    let mut pace_off = pace_on.clone();
-    let slept = on.mode3_window(&mut pace_on, true, wx, scx, false, &fetcher, false);
-    assert!(slept == off.mode3_window(&mut pace_off, false, wx, scx, false, &fetcher, false));
+    let slept = on.mode3_window(true, wx, scx, false, &fetcher, false);
+    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher, false));
     assert!(on == off);
     assert!(!on.window.wx_triggered);
 }

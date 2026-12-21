@@ -71,7 +71,7 @@ const fn is_fetched(l: &Mode3Loop, sprite: u8) -> bool {
 /// Ceres's latch after a dot: the fetched sprite's, if the loop has just
 /// read its attributes.
 const fn latch_ceres(s: &mut Latching, l: &Mode3Loop) {
-    if matches!(l.pace.state, State::Mode3ObjectAttributes) & (l.pace.wait == 2)
+    if matches!(l.sleep().state, State::Mode3ObjectAttributes) & (l.sleep().wait == 2)
         && let Some(f) = fetched_index(l)
     {
         s.read = f;
@@ -86,10 +86,10 @@ pub(crate) const fn latches_agree(l: &Mode3Loop, s: &Latching) -> bool {
     let same = s.taken == s.read;
     let ceres = is_fetched(l, s.read);
     let net = is_fetched(l, s.taken);
-    match l.pace.state {
+    match l.sleep().state {
         State::Mode3Pixel | State::Mode3WindowDelay | State::HBlankStart => same,
         State::Mode3ObjectWait | State::Mode3ObjectFetch => same | net,
-        State::Mode3ObjectAttributes => ceres & ((l.pace.wait == 2) | net),
+        State::Mode3ObjectAttributes => ceres & ((l.sleep().wait == 2) | net),
         State::Mode3ObjectLow | State::Mode3ObjectHigh => ceres & net,
         _ => false,
     }
@@ -216,10 +216,10 @@ pub(crate) const fn fetch_goes_on(before: State, was: Option<u8>, l: &Mode3Loop)
         Some(k) => is_fetched(l, k),
         None => false,
     };
-    match l.pace.state {
+    match l.sleep().state {
         State::Mode3ObjectWait | State::Mode3ObjectFetch => !fetching | same,
         State::Mode3ObjectAttributes => {
-            (fetching & same & (l.pace.wait == 2)) | (attributes & same)
+            (fetching & same & (l.sleep().wait == 2)) | (attributes & same)
         }
         _ => !fetching,
     }
@@ -235,7 +235,7 @@ pub(crate) fn latch_dot(
     rising: EdgeInputs,
     falling: EdgeInputs,
 ) {
-    let drawn = drawn(&l.pace);
+    let drawn = drawn(&l.sleep());
     l.mixer_scx = mixer_scx;
     if !drawn {
         ceres_dot(l, reads);

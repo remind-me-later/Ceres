@@ -65,7 +65,8 @@ impl Ppu {
             if (self.d.wy_match.phase + offset) & 7 == 0 {
                 self.d.wy_match.scheduled = false;
                 self.wy_check();
-                if self.pace.state == State::Mode3Pixel
+                if self.pace.state == State::Mode3
+                    && self.mode3.after_pixel()
                     && self.is_cgb_hardware()
                     && !self.double_speed()
                 {

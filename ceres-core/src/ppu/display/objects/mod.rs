@@ -402,7 +402,7 @@ impl Ppu {
             && val & LCDC_OBJ_EN_B == 0
             && self.mode3.run.fetching_object
         {
-            self.pace.abort_object_fetch(&mut self.mode3.run);
+            self.pace.abort_object_fetch(&mut self.mode3);
         }
     }
 }

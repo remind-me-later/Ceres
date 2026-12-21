@@ -74,11 +74,11 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
     // high byte's second dot, a step a dot (or the FIFO ran out and got its
     // row).
     let step = l.mode3.run.bg.step as u8;
-    let waits = !matches!(l.pace.state, State::Mode3ObjectWait)
+    let waits = !matches!(l.sleep().state, State::Mode3ObjectWait)
         | (step <= FetcherStep::DataHighT2 as u8)
         | ((l.mode3.run.bg.fifo.len() == FULL)
             & matches_step(l.mode3.run.bg.step, FetcherStep::GetTileT1));
-    ok & ahead & (!fetching(&l.pace) | fetched) & quiet_line & waits
+    ok & ahead & (!fetching(&l.sleep()) | fetched) & quiet_line & waits
 }
 
 /// The netlist's sprite store against ceres's objects: at each X up to 167,
