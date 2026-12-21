@@ -6,25 +6,27 @@ How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) to a claim
 about the whole DMG. `what-remains.md` lists what is missing; this orders it
 and says how each part would be done. Each part says what is done.
 
-## Status (2026-12-16)
+## Status
 
+<!-- @generated plan.status: from verify/knowledge/plan.toml, by cargo run -p ceres-knowledge -- plan -->
 | Part | State |
 |---|---|
-| 1a `KReg` | done (`DmgCpu.lean`); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| 1b reach test | `verify/probe` (kept since 2026-12-17, `knowledge.sh check` refuses a figure its record no longer gives): 942<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
-| 1c starting states | done in Rust (`power_on.rs`): every relation holds at the boot ROM's third instruction; not stated in Lean |
-| 2.2 LCDC's bits 0, 3, 4, 6; SCY; palettes | done (`DmgRegs.lean`) |
-| 2.3 LCD-off writes | done (`DmgRegsOff.lean`) |
-| 2.4 netlist's latches | done (`render_regs.rs`) |
-| 2.5 registers, timing | designed (`mode3-writes.md`, 2026-12-17, approved): the objects' enable first (44 of its 64 ROMs); the lockstep run of both machines done, the 64 agree |
-| 3 VRAM, the memory block | done |
-| 4 timing once | assessed, not started: little gain |
-| 5 joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
-| 6 CPU cases | illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
-| 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
-| 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
-| 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; 10.7); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on `dot` (10.3); a witness for Kani's verdicts planned (10.8) |
+| [1a](#1a-register-writes-are-dropped-not-excused) `KReg` | done ([`DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off |
+| [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 942<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
+| [1c](#1c-the-starting-states-checked-in-rust-not-stated-in-lean) starting states | done in Rust ([`power_on.rs`](../ceres-core/src/power_on.rs)): every relation holds at the boot ROM's third instruction; not stated in Lean |
+| [2.2](#22-lcdcs-bits-0-3-4-and-6-lean-only-expected) LCDC's bits 0, 3, 4, 6; SCY; palettes | done ([`DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)) |
+| [2.3](#23-anything-with-the-lcd-off-lean-and-a-small-rust-change) LCD-off writes | done ([`DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean)) |
+| [2.4](#24-measure-the-netlists-side) netlist's latches | done ([`render_regs.rs`](../ceres-netlist/tests/render_regs.rs)) |
+| [2.5](#25-the-rest-by-phase-new-claims) registers, timing | under way (designed in [`mode3-writes.md`](mode3-writes.md), 2026-12-17, approved): the objects' enable first (44 of its 64 ROMs); the lockstep run of both machines done, the 64 agree |
+| [3](#3-vram-into-the-line-and-the-memory-block-gone) VRAM, the memory block | done |
+| [4](#4-the-line-timing-once) timing once | not started: assessed, little gain |
+| [5](#5-the-joypad-and-the-serial-port) joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
+| [6](#6-the-cpus-remaining-cases) CPU cases | under way: illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
+| [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
+| [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
+| [8](#8-the-apu) APU | not started |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on `dot` ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+<!-- @end plan.status -->
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
@@ -818,76 +820,83 @@ computes what was stored, a Kani harness shows the old and the new agree,
 on the DMG and the CGB both. That harness is ceres against ceres, the only
 proof the CGB gets: there is no CGB netlist.
 
-1. **One WY match**: every source of a WY match in one struct whose output
-   is `wy_triggered`: `wy_check`, the check scheduled after a write, line
-   0's countdown, and CGB-C's late WY and LCDC. They were in `Window`,
+<!-- @generated plan.steps: from verify/knowledge/plan.toml, by cargo run -p ceres-knowledge -- plan -->
+1. *Done.* **One WY match:** every source of a WY match in one struct whose
+   output is `wy_triggered`: `wy_check`, the check scheduled after a write,
+   line 0's countdown, and CGB-C's late WY and LCDC. They were in `Window`,
    `unit_start`, `advance_wy_unit` and `cgb_c_unit`. Done: `WyMatch`
-   (`display/wy.rs`) in `Display`, and mode 3 takes `wy_triggered` as an
-   input (`Mode3Loop` holds it). CGB-C's late WY and LCDC stay in `CgbC`,
-   whose clock delays them; the match they make is written to `WyMatch`.
-2. **The locks as a function of the state**: the CPU's OAM, VRAM and
-   palette locks as `locks(state, index, model, double_speed)`, and the
-   OAM row the search accessed as `oam_row(state, index, cgb)`
-   (`display/locks.rs`), not flags set at transitions. Done. The glue
-   computed the DMG's (`oam_locks_of`, `vram_locks_of`, `oam_row_of`),
-   which went with the flags. Two paths did not fit. The speed
-   can change while a lock that depends on it is pending (the PPU runs
-   through a speed switch's STOP): `Display` latches the speed where the
-   state machine sets such a lock (`locks_double_speed`, five places,
-   false on the DMG), and `locks` reads the latch. A line aborted in mode
-   3, or one that ends long, starts the next line straight in mode 3,
-   without the scan that locks, so mode 3 ran with the locks the line
-   before left: the maintainer chose to have it lock as any mode 3 does
-   and VBlank unlock (`aborted_lines_lock_as_mode3`), a change of
-   behaviour on ROMs that hold a line past 456 dots. In three commits: the
-   change of behaviour and the latch; `locks.rs` beside the flags, with a
-   check that they agree; then the readers call the functions, the flags
-   go, and the glue's lock invariant shrinks to a DMG, the search's index
-   and the latch (`oam_locks_at`; `Ceres/Bisim/Locks.lean` reads the
-   locks off `locks` at the state). That they agreed was checked, while
-   both stood (the second commit, 64e47764), at every T-cycle of DMG and
-   CGB runs, with speed switches and lines cut short
-   (`locks_follow_the_state`, which three planted faults failed: the
-   aborted line's lock, a latch, the scan's index); the test went with the
-   flags. No Kani harness compares them: on the DMG the glue's
-   claims then prove the functions themselves against the netlist, and on
-   the CGB one step of the state machine from any state runs the object
-   search, mode 3's loop and the line's fill, which would all need stubs,
-   for a claim the runs already check at every T-cycle. Kani ran once,
-   after the third commit, and every harness passed; the step did not
-   make the harnesses cheaper (the glue's and mode 3's against the
-   netlist took a little longer), nor was it meant to: it is what steps 4
-   to 8 stand on.
-3. **Per-model timing tables** for the states outside mode 3: line 153's
-   delays, line 0's WY countdown, and the offset of the scheduled WY check.
-   Done: `StateTiming` (`display/state_timing.rs`), one row for the DMG and
-   one for each speed of the CGB up to revision C and from revision D, read
-   where `line_153`, `FrameEnd`, `wy_check` and `step_wy_match` branched on
-   the model; the CPU's access delays were a table already (`timing`'s
-   `Delays`). The DMG's row ignores the speed: a DMG never runs in double
-   speed, and the glue's frames hold it single. The rows were checked
-   against the branches they replace for every model and speed, by a test
-   kept out of the tree (a planted wrong value failed it). What stays a
-   branch is what the models do differently, not when: `LcdOn`'s extra
-   dot, the CGB's line 0 keeping its mode bits, and the scan adding an
-   object before or after its sleep. Kani ran after it: every harness it touched
+   ([`display/wy.rs`](../ceres-core/src/ppu/display/wy.rs)) in `Display`, and
+   mode 3 takes `wy_triggered` as an input (`Mode3Loop` holds it). CGB-C's
+   late WY and LCDC stay in `CgbC`, whose clock delays them; the match they
+   make is written to `WyMatch`.
+2. *Done.* **The locks as a function of the state:** the CPU's OAM, VRAM and
+   palette locks as `locks(state, index, model, double_speed)`, and the OAM
+   row the search accessed as `oam_row(state, index, cgb)`
+   ([`display/locks.rs`](../ceres-core/src/ppu/display/locks.rs)), not flags
+   set at transitions. Done. The glue computed the DMG's (`oam_locks_of`,
+   `vram_locks_of`, `oam_row_of`), which went with the flags. Two paths did
+   not fit. The speed can change while a lock that depends on it is pending
+   (the PPU runs through a speed switch's STOP): `Display` latches the speed
+   where the state machine sets such a lock (`locks_double_speed`, five
+   places, false on the DMG), and `locks` reads the latch. A line aborted in
+   mode 3, or one that ends long, starts the next line straight in mode 3,
+   without the scan that locks, so mode 3 ran with the locks the line before
+   left: the maintainer chose to have it lock as any mode 3 does and VBlank
+   unlock
+   ([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks)),
+   a change of behaviour on ROMs that hold a line past 456 dots. In three
+   commits: the change of behaviour and the latch; `locks.rs` beside the
+   flags, with a check that they agree; then the readers call the functions,
+   the flags go, and the glue's lock invariant shrinks to a DMG, the search's
+   index and the latch (`oam_locks_at`;
+   [`Ceres/Bisim/Locks.lean`](../lean/Ceres/Bisim/Locks.lean) reads the locks
+   off `locks` at the state). That they agreed was checked, while both stood
+   (the second commit, 64e47764), at every T-cycle of DMG and CGB runs, with
+   speed switches and lines cut short (`locks_follow_the_state`, which three
+   planted faults failed: the aborted line's lock, a latch, the scan's index);
+   the test went with the flags. No Kani harness compares them: on the DMG the
+   glue's claims then prove the functions themselves against the netlist, and
+   on the CGB one step of the state machine from any state runs the object
+   search, mode 3's loop and the line's fill, which would all need stubs, for
+   a claim the runs already check at every T-cycle. Kani ran once, after the
+   third commit, and every harness passed; the step did not make the harnesses
+   cheaper (the glue's and mode 3's against the netlist took a little longer),
+   nor was it meant to: it is what steps 4 to 8 stand on.
+3. *Done.* **Per-model timing tables** for the states outside mode 3: line
+   153's delays, line 0's WY countdown, and the offset of the scheduled WY
+   check. Done: `StateTiming`
+   ([`display/state_timing.rs`](../ceres-core/src/ppu/display/state_timing.rs)),
+   one row for the DMG and one for each speed of the CGB up to revision C and
+   from revision D, read where `line_153`, `FrameEnd`, `wy_check` and
+   `step_wy_match` branched on the model; the CPU's access delays were a table
+   already (`timing`'s `Delays`). The DMG's row ignores the speed: a DMG never
+   runs in double speed, and the glue's frames hold it single. The rows were
+   checked against the branches they replace for every model and speed, by a
+   test kept out of the tree (a planted wrong value failed it). What stays a
+   branch is what the models do differently, not when: `LcdOn`'s extra dot,
+   the CGB's line 0 keeping its mode bits, and the scan adding an object
+   before or after its sleep. Kani ran after it: every harness it touched
    passes, the glue's alone (mode 3's did not change).
-4. **`Mode3` owns its state**: the fetcher, `obj_fetch`, `oam_fifo` and
-   `oam_latches` leave `Display`; `Pace` keeps the state machine's `state`,
-   `wait` and `cfl`. Done (2026-12-20) in two commits, the fetcher alone
-   leaving `Display`; 10.7 says what was done and why.
-5. **Events for the CPU's writes**: the seven writes of 10.1 become events
-   that `dot` takes. A write now lands within a half dot, where the CPU
-   makes it, and each event must land exactly as it does. One that cannot
-   is a change of behaviour, and goes to the maintainer.
-6. **Reads that write nothing**: the HDMA's conflict address and the OAM
-   byte written beside a DMA from VRAM become outputs, which the PPU
-   applies.
-7. **Mode 3 in every dot**: its states stop sleeping one or two dots and
-   count for themselves. The long sleeps (HBlank, VBlank) stay.
-8. **The glue again**: rewrite it, run Kani, translate again (Aeneas), and
-   redo `GlueDot.lean` and `GlueNext.lean`: the largest piece of work in
-   this part.
+4. *Done.* **`Mode3` owns its state:** the fetcher, `obj_fetch`, `oam_fifo`
+   and `oam_latches` leave `Display`; `Pace` keeps the state machine's
+   `state`, `wait` and `cfl`. Done (2026-12-20) in two commits, the fetcher
+   alone leaving `Display`;
+   [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct) says
+   what was done and why.
+5. **Events for the CPU's writes:** the seven writes of
+   [10.1](proof-plan.md#101-what-the-glue-pays-for) become events that `dot`
+   takes. A write now lands within a half dot, where the CPU makes it, and
+   each event must land exactly as it does. One that cannot is a change of
+   behaviour, and goes to the maintainer.
+6. **Reads that write nothing:** the HDMA's conflict address and the OAM byte
+   written beside a DMA from VRAM become outputs, which the PPU applies.
+7. **Mode 3 in every dot:** its states stop sleeping one or two dots and count
+   for themselves. The long sleeps (HBlank, VBlank) stay.
+8. **The glue again:** rewrite it, run Kani, translate again (Aeneas), and
+   redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
+   [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
+   work in this part.
+<!-- @end plan.steps -->
 
 Steps 1 to 3 stand on their own; 4 to 8 go together.
 
@@ -1215,7 +1224,8 @@ tests; generalizes 10.3's faults and covers at milestones.
   mechanism exists, the same way.
 - **A milestone** is a commit from which the harnesses' strength is
   relied on: one that marks a step or a part done in this plan (its
-  status row, a step of 10.3) or changes what `what-remains.md` says is
+  status row, a step of 10.3: a `status` in `verify/knowledge/plan.toml`,
+  which the check reads) or changes what `what-remains.md` says is
   proved; one that records verdicts the documents or the top theorem
   cite (a `chore(verify)` record, a figure of the faults or the
   harnesses); and the branch leaving `hdl` (a merge into `main`, a

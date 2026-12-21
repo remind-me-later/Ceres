@@ -5,7 +5,7 @@
 //! this folder, what the Lean proofs say of themselves (`lean`), the
 //! glossary's terms (`terms`), the documents and their types (`documents`),
 //! the decisions (`decisions`), what remains of the whole-DMG proof
-//! (`remains`), whether the documents' links resolve
+//! (`remains`) and the plan's records (`plan`), whether the documents' links resolve
 //! (`links`), and whether commit messages follow the convention
 //! (`commits`). The binary prints lists from them and writes them as tables
 //! for the Datalog program (`knowledge.sh`, `knowledge.dl`).
@@ -17,6 +17,7 @@ pub mod documents;
 pub mod facts;
 pub mod lean;
 pub mod links;
+pub mod plan;
 pub mod races;
 pub mod remains;
 pub mod rules;

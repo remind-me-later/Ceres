@@ -1,0 +1,233 @@
+# The plan's records: the state of each part, and part 10's steps. They are
+# written into their regions of doc/proof-plan.md (between
+# `<!-- @generated plan.NAME ... -->` and `<!-- @end plan.NAME -->`) by
+# `cargo run -p ceres-knowledge -- plan`, and the test `plan_is_its_source`
+# checks them and what they name (`ceres_knowledge::plan`). The rest of the
+# plan is prose, edited as such.
+#
+# Fields:
+#
+# - part: number (a numbered heading of the plan, which the row links to),
+#   title, status (not-started, designed, under-way, done: the state's first
+#   words) and text (the rest of the state).
+# - step: as remains.toml's items: id, status (open, under-way, done), lead,
+#   text, and its own list (item) and paragraph after it (after).
+#
+# Texts name things as {kind:name} or {kind:name|shown}, as remains.toml's
+# do (its header lists the kinds).
+
+[[part]]
+number = "1a"
+title = "{lean:KReg}"
+status = "done"
+text = "({file:lean/Sketch/DmgCpu.lean|`DmgCpu.lean`}); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off"
+
+[[part]]
+number = "1b"
+title = "reach test"
+status = "done"
+text = "({file:verify/probe|`verify/probe`}, kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 942<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed"
+
+[[part]]
+number = "1c"
+title = "starting states"
+status = "done"
+text = "in Rust ({file:ceres-core/src/power_on.rs|`power_on.rs`}): every relation holds at the boot ROM's third instruction; not stated in Lean"
+
+[[part]]
+number = "2.2"
+title = "LCDC's bits 0, 3, 4, 6; SCY; palettes"
+status = "done"
+text = "({file:lean/Sketch/DmgRegs.lean|`DmgRegs.lean`})"
+
+[[part]]
+number = "2.3"
+title = "LCD-off writes"
+status = "done"
+text = "({file:lean/Sketch/DmgRegsOff.lean|`DmgRegsOff.lean`})"
+
+[[part]]
+number = "2.4"
+title = "netlist's latches"
+status = "done"
+text = "({file:ceres-netlist/tests/render_regs.rs|`render_regs.rs`})"
+
+[[part]]
+number = "2.5"
+title = "registers, timing"
+status = "under-way"
+text = "(designed in {file:doc/mode3-writes.md|`mode3-writes.md`}, 2026-12-17, approved): the objects' enable first (44 of its 64 ROMs); the lockstep run of both machines done, the 64 agree"
+
+[[part]]
+number = "3"
+title = "VRAM, the memory block"
+status = "done"
+text = ""
+
+[[part]]
+number = "4"
+title = "timing once"
+status = "not-started"
+text = ": assessed, little gain"
+
+[[part]]
+number = "5"
+title = "joypad, serial"
+status = "done"
+text = "in the top theorem (`hJoySerial` is gone); the buttons held are a known difference"
+
+[[part]]
+number = "6"
+title = "CPU cases"
+status = "under-way"
+text = ": illegal opcodes, a request raised again in an entry, and the CPU's half of {assumption:next-access-from-reads} done; STOP and a halted CPU that does not stay left"
+
+[[part]]
+number = "6b"
+title = "the theorem's parameters"
+status = "under-way"
+text = ": {lean:lineRegN}, {lean:lineRegC} and {lean:freeAt} done, `bytesC` left"
+
+[[part]]
+number = "7"
+title = "pixels"
+status = "not-started"
+text = "; the pipeline Kani takes has no fetch address yet"
+
+[[part]]
+number = "8"
+title = "APU"
+status = "not-started"
+text = ""
+
+[[part]]
+number = "10"
+title = "cheaper proofs"
+status = "under-way"
+text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; {section:doc/proof-plan.md#10.7|10.7}); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on {rust:dot} ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
+
+[[step]]
+id = "wy-match"
+status = "done"
+lead = "One WY match:"
+text = '''
+every source of a WY match in one struct whose output
+is {rust:wy_triggered}: {rust:wy_check}, the check scheduled after a write, line
+0's countdown, and CGB-C's late WY and LCDC. They were in `Window`,
+`unit_start`, `advance_wy_unit` and `cgb_c_unit`. Done: {rust:WyMatch}
+({file:ceres-core/src/ppu/display/wy.rs|`display/wy.rs`}) in {rust:Display}, and mode 3 takes {rust:wy_triggered} as an
+input ({rust:Mode3Loop} holds it). CGB-C's late WY and LCDC stay in {rust:CgbC},
+whose clock delays them; the match they make is written to {rust:WyMatch}.
+'''
+
+[[step]]
+id = "locks-from-state"
+status = "done"
+lead = "The locks as a function of the state:"
+text = '''
+the CPU's OAM, VRAM and
+palette locks as `locks(state, index, model, double_speed)`, and the
+OAM row the search accessed as `oam_row(state, index, cgb)`
+({file:ceres-core/src/ppu/display/locks.rs|`display/locks.rs`}), not flags set at transitions. Done. The glue
+computed the DMG's (`oam_locks_of`, `vram_locks_of`, `oam_row_of`),
+which went with the flags. Two paths did not fit. The speed
+can change while a lock that depends on it is pending (the PPU runs
+through a speed switch's STOP): {rust:Display} latches the speed where the
+state machine sets such a lock (`locks_double_speed`, five places,
+false on the DMG), and {rust:locks} reads the latch. A line aborted in mode
+3, or one that ends long, starts the next line straight in mode 3,
+without the scan that locks, so mode 3 ran with the locks the line
+before left: the maintainer chose to have it lock as any mode 3 does
+and VBlank unlock ({decision:aborted_lines_lock_as_mode3}), a change of
+behaviour on ROMs that hold a line past 456 dots. In three commits: the
+change of behaviour and the latch; `locks.rs` beside the flags, with a
+check that they agree; then the readers call the functions, the flags
+go, and the glue's lock invariant shrinks to a DMG, the search's index
+and the latch ({rust:oam_locks_at}; {file:lean/Ceres/Bisim/Locks.lean|`Ceres/Bisim/Locks.lean`} reads the
+locks off {rust:locks} at the state). That they agreed was checked, while
+both stood (the second commit, 64e47764), at every T-cycle of DMG and
+CGB runs, with speed switches and lines cut short
+(`locks_follow_the_state`, which three planted faults failed: the
+aborted line's lock, a latch, the scan's index); the test went with the
+flags. No Kani harness compares them: on the DMG the glue's
+claims then prove the functions themselves against the netlist, and on
+the CGB one step of the state machine from any state runs the object
+search, mode 3's loop and the line's fill, which would all need stubs,
+for a claim the runs already check at every T-cycle. Kani ran once,
+after the third commit, and every harness passed; the step did not
+make the harnesses cheaper (the glue's and mode 3's against the
+netlist took a little longer), nor was it meant to: it is what steps 4
+to 8 stand on.
+'''
+
+[[step]]
+id = "timing-tables"
+status = "done"
+lead = "Per-model timing tables"
+text = '''
+for the states outside mode 3: line 153's
+delays, line 0's WY countdown, and the offset of the scheduled WY check.
+Done: {rust:StateTiming} ({file:ceres-core/src/ppu/display/state_timing.rs|`display/state_timing.rs`}), one row for the DMG and
+one for each speed of the CGB up to revision C and from revision D, read
+where {rust:line_153}, {rust:FrameEnd}, {rust:wy_check} and {rust:step_wy_match} branched on
+the model; the CPU's access delays were a table already (`timing`'s
+{rust:Delays}). The DMG's row ignores the speed: a DMG never runs in double
+speed, and the glue's frames hold it single. The rows were checked
+against the branches they replace for every model and speed, by a test
+kept out of the tree (a planted wrong value failed it). What stays a
+branch is what the models do differently, not when: {rust:LcdOn}'s extra
+dot, the CGB's line 0 keeping its mode bits, and the scan adding an
+object before or after its sleep. Kani ran after it: every harness it touched
+passes, the glue's alone (mode 3's did not change).
+'''
+
+[[step]]
+id = "mode3-owns-state"
+status = "done"
+lead = "{rust:Mode3} owns its state:"
+text = '''
+the fetcher, `obj_fetch`, `oam_fifo` and
+`oam_latches` leave {rust:Display}; {rust:Pace} keeps the state machine's `state`,
+`wait` and `cfl`. Done (2026-12-20) in two commits, the fetcher alone
+leaving {rust:Display}; {section:doc/proof-plan.md#10.7|10.7} says what was done and why.
+'''
+
+[[step]]
+id = "write-events"
+status = "open"
+lead = "Events for the CPU's writes:"
+text = '''
+the seven writes of {section:doc/proof-plan.md#10.1|10.1} become events
+that {rust:dot} takes. A write now lands within a half dot, where the CPU
+makes it, and each event must land exactly as it does. One that cannot
+is a change of behaviour, and goes to the maintainer.
+'''
+
+[[step]]
+id = "reads-write-nothing"
+status = "open"
+lead = "Reads that write nothing:"
+text = '''
+the HDMA's conflict address and the OAM
+byte written beside a DMA from VRAM become outputs, which the PPU
+applies.
+'''
+
+[[step]]
+id = "mode3-every-dot"
+status = "open"
+lead = "Mode 3 in every dot:"
+text = '''
+its states stop sleeping one or two dots and
+count for themselves. The long sleeps (HBlank, VBlank) stay.
+'''
+
+[[step]]
+id = "glue-again"
+status = "open"
+lead = "The glue again:"
+text = '''
+rewrite it, run Kani, translate again (Aeneas), and
+redo {file:lean/Ceres/Bisim/GlueDot.lean|`GlueDot.lean`} and {file:lean/Ceres/Bisim/GlueNext.lean|`GlueNext.lean`}: the largest piece of work in
+this part.
+'''

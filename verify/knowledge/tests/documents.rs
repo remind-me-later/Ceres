@@ -8,8 +8,8 @@
 use std::collections::BTreeSet;
 use std::fs;
 
-use ceres_knowledge::text::without_figures;
-use ceres_knowledge::{assumptions, decisions, documents, facts, links, remains, terms};
+use ceres_knowledge::text::{region, without_figures};
+use ceres_knowledge::{assumptions, decisions, documents, facts, links, plan, remains, terms};
 
 #[test]
 fn documents_are_listed_with_their_types() {
@@ -84,4 +84,22 @@ fn what_remains_is_its_source() {
         "doc/what-remains.md is not what verify/knowledge/remains.toml writes: \
          cargo run -p ceres-knowledge -- remains > doc/what-remains.md"
     );
+}
+
+#[test]
+fn plan_is_its_source() {
+    let root = facts::repo_root();
+    let found = plan::load(&root).expect("verify/knowledge/plan.toml");
+    let names = remains::Names::read(&root).expect("the knowledge base and the sources");
+    let problems = plan::problems(&found, &names);
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+    let there = fs::read_to_string(root.join(plan::DOCUMENT)).expect("doc/proof-plan.md");
+    for (name, lines) in plan::regions(&found, &names) {
+        let found = region(&there, name).unwrap_or_else(|| panic!("no region {name}"));
+        assert!(
+            without_figures(&lines) == without_figures(found),
+            "doc/proof-plan.md's region {name} is not what verify/knowledge/plan.toml \
+             writes: cargo run -p ceres-knowledge -- plan"
+        );
+    }
 }

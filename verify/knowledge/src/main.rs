@@ -7,23 +7,23 @@
 //! Lean proofs' declarations with their tags, as tables, for the knowledge base (`knowledge.sh`).
 //! `glossary`, `decisions` and `remains` print doc/glossary.md,
 //! doc/decisions.md and doc/what-remains.md as their sources (`terms.toml`,
-//! `decisions.toml`, `remains.toml`) write them; `commits BASE
+//! `decisions.toml`, `remains.toml`) write them; `plan` writes the plan's
+//! records (`plan.toml`) into their regions of doc/proof-plan.md, in place; `commits BASE
 //! [TIP]` prints the commits from BASE to TIP (HEAD) that break the commit
 //! convention, and fails if there are any.
 //!
 //! Usage: `cargo run -p ceres-knowledge --
-//! [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|commits BASE [TIP]]` (the
+//! [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|plan|commits BASE [TIP]]` (the
 //! first four without an argument).
 
 use ceres_knowledge::{
     assumptions, commits, decisions, documents,
     facts::{Emulators, Facts, Hardware, Need, Netlist, Race, load, repo_root, tags},
-    lean, links, races, remains, rules, terms,
+    lean, links, plan, races, remains, rules, terms,
 };
 use std::{collections::BTreeMap, fs, io::Write as _, path::Path};
 
-const USAGE: &str =
-    "usage: facts [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|commits BASE [TIP]]";
+const USAGE: &str = "usage: facts [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|plan|commits BASE [TIP]]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -50,6 +50,17 @@ fn main() {
         Some("decisions") => {
             let found = decisions::load(&root).expect("verify/knowledge/decisions.toml");
             print!("{}", decisions::document(&found));
+        }
+        Some("plan") => {
+            let found = plan::load(&root).expect("verify/knowledge/plan.toml");
+            let names = remains::Names::read(&root).expect("the knowledge base and the sources");
+            let path = root.join(plan::DOCUMENT);
+            let mut text = fs::read_to_string(&path).expect("doc/proof-plan.md");
+            for (name, lines) in plan::regions(&found, &names) {
+                text = ceres_knowledge::text::with_region(&text, name, &lines)
+                    .unwrap_or_else(|| panic!("doc/proof-plan.md has no region {name}"));
+            }
+            fs::write(&path, text).expect("doc/proof-plan.md");
         }
         Some("remains") => {
             let found = remains::load(&root).expect("verify/knowledge/remains.toml");

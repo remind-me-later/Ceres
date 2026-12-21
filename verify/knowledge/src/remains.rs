@@ -103,16 +103,10 @@ impl Remains {
     /// Every item, with the id of its section, depth first.
     #[must_use]
     pub fn items(&self) -> Vec<(&str, &Item)> {
-        fn walk<'a>(section: &'a str, items: &'a [Item], out: &mut Vec<(&'a str, &'a Item)>) {
-            for item in items {
-                out.push((section, item));
-                walk(section, &item.item, out);
-            }
-        }
         let mut out = Vec::new();
         for s in &self.section {
             for p in &s.part {
-                walk(&s.id, &p.item, &mut out);
+                out.extend(walk(&p.item).into_iter().map(|i| (s.id.as_str(), i)));
             }
         }
         out
@@ -129,16 +123,7 @@ impl Remains {
             }
         }
         for (s, item) in self.items() {
-            for t in [
-                item.lead.as_deref(),
-                Some(item.text.as_str()),
-                item.after.as_deref(),
-            ]
-            .into_iter()
-            .flatten()
-            {
-                out.push((s, t));
-            }
+            out.extend(item_texts(item).map(|t| (s, t)));
         }
         out
     }
@@ -316,22 +301,47 @@ impl Names {
 }
 
 /// The names a Rust text declares (`fn`, `struct`, `enum`, `const`,
-/// `static`, `type`, `mod`, `trait`).
+/// `static`, `type`, `mod`, `trait`), and an enum's variants (the first
+/// word of each line directly inside its braces).
 fn rust_items(text: &str) -> BTreeSet<String> {
     const KEYWORDS: [&str; 8] = [
         "fn", "struct", "enum", "const", "static", "type", "mod", "trait",
     ];
+    let ident = |word: &str| -> String {
+        word.chars()
+            .take_while(|c| c.is_alphanumeric() || *c == '_')
+            .collect()
+    };
     let mut out = BTreeSet::new();
+    // The depth of braces inside the enum being read, if one is.
+    let mut in_enum: Option<usize> = None;
     for line in text.lines() {
         let words: Vec<&str> = line.split_whitespace().collect();
-        for pair in words.windows(2) {
-            if KEYWORDS.contains(&pair[0]) {
-                let name: String = pair[1]
-                    .chars()
-                    .take_while(|c| c.is_alphanumeric() || *c == '_')
-                    .collect();
+        if let Some(depth) = in_enum {
+            if depth == 1
+                && let Some(first) = words.first()
+                && !first.starts_with("//")
+                && !first.starts_with('#')
+            {
+                let name = ident(first);
                 if !name.is_empty() {
                     out.insert(name);
+                }
+            }
+            let opened = line.matches('{').count();
+            let closed = line.matches('}').count();
+            let now = (depth + opened).saturating_sub(closed);
+            in_enum = (now > 0).then_some(now);
+        }
+        for pair in words.windows(2) {
+            if KEYWORDS.contains(&pair[0]) {
+                let name = ident(pair[1]);
+                if !name.is_empty() {
+                    out.insert(name);
+                }
+                if pair[0] == "enum" && in_enum.is_none() && line.contains('{') {
+                    in_enum = Some(line.matches('{').count() - line.matches('}').count());
+                    in_enum = in_enum.filter(|&d| d > 0);
                 }
             }
         }
@@ -406,7 +416,7 @@ fn show(r: &Ref, names: &Names) -> String {
 }
 
 /// A text with its references as the document shows them.
-fn resolve(text: &str, names: &Names) -> String {
+pub(crate) fn resolve(text: &str, names: &Names) -> String {
     let mut out = String::new();
     for p in pieces(text) {
         match p {
@@ -430,7 +440,13 @@ fn paragraphs(text: &str, indent: &str, names: &Names, lines: &mut Vec<String>) 
 /// A list, each item's text after its marker, its own list and the
 /// paragraph after it indented under the text. A list with an item that
 /// holds more than its text is loose (a blank line between items).
-fn list(items: &[Item], numbered: bool, indent: &str, names: &Names, lines: &mut Vec<String>) {
+pub(crate) fn list(
+    items: &[Item],
+    numbered: bool,
+    indent: &str,
+    names: &Names,
+    lines: &mut Vec<String>,
+) {
     let loose = items
         .iter()
         .any(|i| !i.item.is_empty() || i.after.is_some());
@@ -513,21 +529,84 @@ pub fn document(remains: &Remains, names: &Names) -> String {
 /// The section whose references to assumptions must be the open ones.
 const OPEN_ASSUMPTIONS: &str = "open-assumptions";
 
+/// Whether an id is lower case, digits and `-`.
+fn well_formed(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// `items` and their own lists, depth first.
+pub(crate) fn walk(items: &[Item]) -> Vec<&Item> {
+    let mut out = Vec::new();
+    for item in items {
+        out.push(item);
+        out.extend(walk(&item.item));
+    }
+    out
+}
+
+/// An item's id that is ill formed or taken (`ids` holds those seen), and
+/// a status without an id; `owner` names where the item is.
+pub(crate) fn item_problems(
+    owner: &str,
+    item: &Item,
+    ids: &mut BTreeSet<String>,
+    problems: &mut Vec<String>,
+) {
+    match &item.id {
+        Some(id) => {
+            if !well_formed(id) {
+                problems.push(format!("{id}: an id is lower case, digits and -"));
+            }
+            if !ids.insert(id.clone()) {
+                problems.push(format!("{id}: two entries with this id"));
+            }
+        }
+        None if item.status.is_some() => {
+            problems.push(format!("{owner}: an item with a status has an id"));
+        }
+        None => {}
+    }
+}
+
+/// A `{` that opens no reference, and a reference that names nothing, in
+/// `text`; `owner` names where the text is.
+pub(crate) fn text_problems(owner: &str, text: &str, names: &Names, problems: &mut Vec<String>) {
+    for p in pieces(text) {
+        match p {
+            Piece::Bad(b) => problems.push(format!("{owner}: {b}: not a reference")),
+            Piece::Ref(r) => {
+                if !names.knows(&r) {
+                    problems.push(format!("{owner}: {{{}:{}}} names nothing", r.kind, r.name));
+                }
+            }
+            Piece::Plain(_) => {}
+        }
+    }
+}
+
+/// The texts of an item that can hold references.
+pub(crate) fn item_texts(item: &Item) -> impl Iterator<Item = &str> {
+    [
+        item.lead.as_deref(),
+        Some(item.text.as_str()),
+        item.after.as_deref(),
+    ]
+    .into_iter()
+    .flatten()
+}
+
 /// What does not hold together, one line per problem.
 ///
-/// An id that is not lower case, digits and `-`, or is repeated; an item with a status and
-/// no id; a part with nothing in it; a `{` that opens no reference; a
-/// reference that names nothing; and section `open-assumptions` naming
-/// other than the open assumptions.
+/// An id that is not lower case, digits and `-`, or is repeated; an item
+/// with a status and no id; a part with nothing in it; a `{` that opens no
+/// reference; a reference that names nothing; and section
+/// `open-assumptions` naming other than the open assumptions.
 #[must_use]
 pub fn problems(remains: &Remains, names: &Names) -> Vec<String> {
     let mut problems = Vec::new();
-    let well_formed = |id: &str| {
-        !id.is_empty()
-            && id
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-    };
     let mut ids = BTreeSet::new();
     for s in &remains.section {
         if !well_formed(&s.id) {
@@ -543,35 +622,12 @@ pub fn problems(remains: &Remains, names: &Names) -> Vec<String> {
         }
     }
     for (s, item) in remains.items() {
-        match &item.id {
-            Some(id) => {
-                if !well_formed(id) {
-                    problems.push(format!("{id}: an id is lower case, digits and -"));
-                }
-                if !ids.insert(id.clone()) {
-                    problems.push(format!("{id}: two entries with this id"));
-                }
-            }
-            None if item.status.is_some() => {
-                problems.push(format!("{s}: an item with a status has an id"));
-            }
-            None => {}
-        }
+        item_problems(s, item, &mut ids, &mut problems);
+    }
+    for (s, text) in remains.texts() {
+        text_problems(s, text, names, &mut problems);
     }
     let mut open = BTreeSet::new();
-    for (s, text) in remains.texts() {
-        for p in pieces(text) {
-            match p {
-                Piece::Bad(b) => problems.push(format!("{s}: {b}: not a reference")),
-                Piece::Ref(r) => {
-                    if !names.knows(&r) {
-                        problems.push(format!("{s}: {{{}:{}}} names nothing", r.kind, r.name));
-                    }
-                }
-                Piece::Plain(_) => {}
-            }
-        }
-    }
     for (s, item) in remains.items() {
         if s == OPEN_ASSUMPTIONS {
             open.extend(
@@ -643,6 +699,19 @@ mod tests {
                 item: items,
             }],
         }
+    }
+
+    #[test]
+    fn an_enum_s_variants_are_items() {
+        let items = super::rust_items(
+            "pub enum State {\n    /// doc\n    LcdOn = 0,\n    #[default]\n    Scan { a: u8 },\n}\nfn after() {\n    Gone\n}\n",
+        );
+        assert!(
+            ["State", "LcdOn", "Scan", "after"]
+                .iter()
+                .all(|n| items.contains(*n))
+        );
+        assert!(!items.contains("a") && !items.contains("Gone"));
     }
 
     #[test]

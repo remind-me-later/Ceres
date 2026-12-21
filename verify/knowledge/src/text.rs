@@ -84,9 +84,50 @@ pub fn without_figures(text: &str) -> String {
     out
 }
 
+/// The lines that open and close a region of a document written from a
+/// source: `<!-- @generated NAME: ... -->` (or `NAME -->`) and
+/// `<!-- @end NAME -->`, each a line of its own.
+fn region_bounds(text: &str, name: &str) -> Option<(usize, usize)> {
+    let open = format!("<!-- @generated {name}");
+    let close = format!("<!-- @end {name} -->");
+    let start = text
+        .match_indices(&open)
+        .map(|(at, _)| at)
+        .find(|&at| text[at + open.len()..].starts_with([':', ' ']))?;
+    let body = start + text[start..].find('\n')? + 1;
+    let end = body + text[body..].find(&close)?;
+    Some((body, end))
+}
+
+/// The region NAME of `text`: the lines between its two tags.
+#[must_use]
+pub fn region<'a>(text: &'a str, name: &str) -> Option<&'a str> {
+    region_bounds(text, name).map(|(a, b)| &text[a..b])
+}
+
+/// `text` with the region NAME's lines replaced by `lines` (which end in a
+/// line break), or `None` if it has no such region.
+#[must_use]
+pub fn with_region(text: &str, name: &str, lines: &str) -> Option<String> {
+    let (a, b) = region_bounds(text, name)?;
+    Some(format!("{}{lines}{}", &text[..a], &text[b..]))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{without_figures, wrap};
+    use super::{region, with_region, without_figures, wrap};
+
+    #[test]
+    fn regions_are_found_and_replaced() {
+        let text = "a\n<!-- @generated x: from y -->\nold\n<!-- @end x -->\nb\n";
+        assert_eq!(region(text, "x"), Some("old\n"));
+        assert_eq!(region(text, "x."), None);
+        assert_eq!(region(text, "z"), None);
+        assert_eq!(
+            with_region(text, "x", "new\nlines\n").as_deref(),
+            Some("a\n<!-- @generated x: from y -->\nnew\nlines\n<!-- @end x -->\nb\n")
+        );
+    }
 
     #[test]
     fn wraps_at_the_width() {
