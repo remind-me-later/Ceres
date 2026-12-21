@@ -127,7 +127,7 @@ running both. An experiment's scripts come into the tree with its results.
 [verify/agents/README.md](../verify/agents/README.md),
 [CONTRIBUTING.md](../CONTRIBUTING.md), [Any language or tool the work needs,
 if the flake provides
-it](#2026-12-04-any-language-or-tool-the-work-needs-if-the-flake-provides-it),
+it](#2026-11-14-any-language-or-tool-the-work-needs-if-the-flake-provides-it),
 [Checks of agents' work only where faster than
 reading](#2026-12-21-checks-of-agents-work-only-where-faster-than-reading).
 
@@ -508,6 +508,34 @@ end on a dot's second half dot, not done yet.
 **It changes or rests on:** the term `dmg_sim` ([glossary](glossary.md)),
 [doc/mode3-writes.md](../doc/mode3-writes.md).
 
+## 2026-12-17: Bookkeeping is automated, so the work is on the proofs
+
+**By:** the maintainer.
+
+**Context:** Asked to review its own workflow across sessions (2026-12-17),
+the agent found time going to bookkeeping: long Lean error output, lemmas
+taken apart by hand that a tactic does, figures and records copied into the
+documents by hand.
+
+**Options:**
+
+- Keep doing it by hand.
+- Make tools do it, from the flake or written here.
+
+**Decision:** Tools ("Please do all the tooling improvements"; "Please keep
+looking for bookkeeping you can automate I want you to be able to focus
+completely on the proofs"; after a review of a session's mistakes, "Please
+make all the tooling changes", 2026-12-17).
+
+**Consequences:** `lean/scripts/check.sh`, the `unbind` tactic's use, the
+knowledge base's checks and figures, verify/changed.sh; lean/how-to.md says
+how each is used.
+
+**It changes or rests on:** [lean/how-to.md](../lean/how-to.md),
+[verify/knowledge/README.md](../verify/knowledge/README.md), [Any language or
+tool the work needs, if the flake provides
+it](#2026-11-14-any-language-or-tool-the-work-needs-if-the-flake-provides-it).
+
 ## 2026-12-14: The machine stays on its balanced power profile during runs
 
 **By:** the maintainer.
@@ -606,31 +634,6 @@ says.
 **It changes or rests on:**
 [verify/agents/README.md](../verify/agents/README.md).
 
-## 2026-12-04: Any language or tool the work needs, if the flake provides it
-
-**By:** the maintainer.
-
-**Context:** The scripts were shell and perl. Asked whether that was a choice
-or a way around having no Python (2026-11-22), the agent had been avoiding
-tools the shell did not have.
-
-**Options:**
-
-- Keep to the tools already there (shell, perl).
-- Use the right language for each task, every tool accounted for in flake.nix.
-
-**Decision:** The second: "I don't care about python if it's right use it,
-every tool must be accounted for in the flake so anything is fine"
-(2026-12-04). Lean files are edited with Python or an editor, not perl, whose
-delimiters clash with Lean's `#`, `~` and `|` (2026-12-05).
-
-**Consequences:** `verify/pure-shell.sh` checks that the shell without the
-user's environment has every program the scripts call. Python is checked as
-`tools_in_the_repo` says.
-
-**It changes or rests on:** [README.md](../README.md),
-[AGENTS.md](../AGENTS.md).
-
 ## 2026-11-16: Kani under a cap the machine stays usable beside
 
 **By:** the maintainer.
@@ -705,3 +708,50 @@ care if a kani run takes 3 hours" (2026-12-05).
 run is no reason to stop; the machine's memory is (`kani_memory_cap`).
 
 **It changes or rests on:** [AGENTS.md](../AGENTS.md).
+
+## 2026-11-14: Any language or tool the work needs, if the flake provides it
+
+**By:** the maintainer.
+
+**Context:** Moving to NixOS, the maintainer asked how to install what the
+repository needs "in such a way that we can track the tolls [tools] with git"
+(2026-11-14): flake.nix and flake.lock hold every tool since. The scripts were
+shell and perl; asked whether that was a choice or a way around having no
+Python (2026-11-22), the agent had been avoiding tools the shell did not have.
+
+**Options:**
+
+- Keep to the tools already there (shell, perl).
+- Use the right language for each task, every tool accounted for in flake.nix.
+
+**Decision:** The second: "I don't care about python if it's right use it,
+every tool must be accounted for in the flake so anything is fine"
+(2026-12-04). Lean files are edited with Python or an editor, not perl, whose
+delimiters clash with Lean's `#`, `~` and `|` (2026-12-05).
+
+**Consequences:** `verify/pure-shell.sh` checks that the shell without the
+user's environment has every program the scripts call. Python is checked as
+`tools_in_the_repo` says.
+
+**It changes or rests on:** [README.md](../README.md),
+[AGENTS.md](../AGENTS.md).
+
+## 2026-11-14: The work runs on the maintainer's machine, not in cloud sessions
+
+**By:** the maintainer.
+
+**Context:** Having moved the work to NixOS and a flake, the maintainer asked
+whether Claude's cloud sessions support Nix (2026-11-14).
+
+**Options:**
+
+- Run sessions in the cloud.
+- Run them on the maintainer's machine.
+
+**Decision:** The machine ("I'm not gonna use it for now but it's always good
+to have the option", 2026-11-14).
+
+**Consequences:** Kani's memory budget is this machine's (`kani_memory_cap`);
+`kani.sh` sizes it for another from the memory free, so the option stays open.
+
+**It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md).

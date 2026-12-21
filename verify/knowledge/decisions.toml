@@ -19,6 +19,50 @@
 #   documents.toml) or decision (an earlier one here).
 
 [[decision]]
+id = "work_runs_locally"
+date = "2026-11-14"
+title = "The work runs on the maintainer's machine, not in cloud sessions"
+by = "the maintainer"
+context = """
+Having moved the work to NixOS and a flake, the maintainer asked whether
+Claude's cloud sessions support Nix (2026-11-14)."""
+options = ["Run sessions in the cloud.", "Run them on the maintainer's machine."]
+decision = """
+The machine ("I'm not gonna use it for now but it's always good to have
+the option", 2026-11-14)."""
+consequences = """
+Kani's memory budget is this machine's (`kani_memory_cap`); `kani.sh`
+sizes it for another from the memory free, so the option stays open."""
+refs = ["document:verify/kani/README.md"]
+
+[[decision]]
+id = "tools_from_the_flake"
+date = "2026-11-14"
+title = "Any language or tool the work needs, if the flake provides it"
+by = "the maintainer"
+context = """
+Moving to NixOS, the maintainer asked how to install what the repository
+needs "in such a way that we can track the tolls [tools] with git"
+(2026-11-14): flake.nix and flake.lock hold every tool since. The scripts
+were shell and perl; asked whether that was a choice or a way around
+having no Python (2026-11-22), the agent had been avoiding tools the shell
+did not have."""
+options = [
+  "Keep to the tools already there (shell, perl).",
+  "Use the right language for each task, every tool accounted for in flake.nix.",
+]
+decision = """
+The second: "I don't care about python if it's right use it, every tool
+must be accounted for in the flake so anything is fine" (2026-12-04). Lean files are edited
+with Python or an editor, not perl, whose delimiters clash with Lean's `#`,
+`~` and `|` (2026-12-05)."""
+consequences = """
+`verify/pure-shell.sh` checks that the shell without the user's
+environment has every program the scripts call. Python is checked as
+`tools_in_the_repo` says."""
+refs = ["document:README.md", "document:AGENTS.md"]
+
+[[decision]]
 id = "agents_go_on"
 date = "2026-11-16"
 title = "An agent goes on with the work as long as it can"
@@ -86,30 +130,6 @@ consequences = """
 verify/kani/README.md ("Memory and the worktree") and AGENTS.md. Going past
 what `kani.sh budget` gives is asked first."""
 refs = ["document:verify/kani/README.md", "document:AGENTS.md", "decision:agents_go_on"]
-
-[[decision]]
-id = "tools_from_the_flake"
-date = "2026-12-04"
-title = "Any language or tool the work needs, if the flake provides it"
-by = "the maintainer"
-context = """
-The scripts were shell and perl. Asked whether that was a choice or a way
-around having no Python (2026-11-22), the agent had been avoiding tools
-the shell did not have."""
-options = [
-  "Keep to the tools already there (shell, perl).",
-  "Use the right language for each task, every tool accounted for in flake.nix.",
-]
-decision = """
-The second: "I don't care about python if it's right use it, every tool
-must be accounted for in the flake so anything is fine" (2026-12-04). Lean files are edited
-with Python or an editor, not perl, whose delimiters clash with Lean's `#`,
-`~` and `|` (2026-12-05)."""
-consequences = """
-`verify/pure-shell.sh` checks that the shell without the user's
-environment has every program the scripts call. Python is checked as
-`tools_in_the_repo` says."""
-refs = ["document:README.md", "document:AGENTS.md"]
 
 [[decision]]
 id = "small_models_for_separable_work"
@@ -191,6 +211,28 @@ with the other later is allowed if fan noise and heat stay low
 (2026-12-14)."""
 consequences = "Kani's recorded times are on the balanced profile."
 refs = ["document:verify/kani/README.md"]
+
+[[decision]]
+id = "bookkeeping_automated"
+date = "2026-12-17"
+title = "Bookkeeping is automated, so the work is on the proofs"
+by = "the maintainer"
+context = """
+Asked to review its own workflow across sessions (2026-12-17), the agent
+found time going to bookkeeping: long Lean error output, lemmas taken
+apart by hand that a tactic does, figures and records copied into the
+documents by hand."""
+options = ["Keep doing it by hand.", "Make tools do it, from the flake or written here."]
+decision = """
+Tools ("Please do all the tooling improvements"; "Please keep looking for
+bookkeeping you can automate I want you to be able to focus completely on
+the proofs"; after a review of a session's mistakes, "Please make all the
+tooling changes", 2026-12-17)."""
+consequences = """
+`lean/scripts/check.sh`, the `unbind` tactic's use, the knowledge base's
+checks and figures, verify/changed.sh; lean/how-to.md says how each is
+used."""
+refs = ["document:lean/how-to.md", "document:verify/knowledge/README.md", "decision:tools_from_the_flake"]
 
 [[decision]]
 id = "follow_dmg_sim_in_mode_3"
