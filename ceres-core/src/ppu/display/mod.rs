@@ -154,6 +154,36 @@ pub(super) struct Mode3Writes {
     pub tile_sel_glitch: bool,
 }
 
+/// The writes that change mode 3's state, the CPU's and WY's check's: they
+/// wait in `Display::mode3_events` for the state machine's next run, which
+/// hands them to the loop's dot in mode 3 (`mode3::dot`) and applies them
+/// itself in the other states (`Mode3::take`). Nothing reads what they
+/// change before that run, so each lands where its write did; they change
+/// fields apart, so their order is not kept.
+#[derive(Clone, Copy, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Independent writes, each a flag"
+)]
+pub(super) struct Mode3Events {
+    /// The DMG's LCDC write landed its early bits
+    /// (`Mode3Run::lcdc_landed_early`).
+    pub lcdc_landed_early: bool,
+    /// The DMG's objects' enable was cleared in an object's fetch in mode 3
+    /// (`Mode3::abort_object_fetch`), decided as the write lands.
+    pub abort_object_fetch: bool,
+    /// The DMG's LCDC write turned the window off
+    /// (`Mode3Run::note_window_disable`).
+    pub window_disabled: bool,
+    /// The CGB's LCDC write turned the window off
+    /// (`Mode3::cancel_window_start`).
+    pub cancel_window_start: bool,
+    /// WY's check on the CGB matched right after a pixel
+    /// (`Window::wy_just_checked`, `step_wy_match`).
+    pub wy_just_checked: bool,
+}
+
 /// The rest of the display's state: what mode 3's hooks may change (the
 /// fetchers' reads, the object FIFO, the LCD's column) and what the line's
 /// timing keeps outside mode 3.
@@ -185,6 +215,8 @@ pub(super) struct Display {
     oam_fifo: Fifo,
     /// The CPU's writes landing that mode 3's loop reads.
     mode3_writes: Mode3Writes,
+    /// The writes to mode 3's state waiting for the state machine.
+    mode3_events: Mode3Events,
     oam_latches: OamLatches,
     obj_fetch: ObjectFetch,
     /// The line the WY check compares with on the DMG and in double speed
@@ -252,7 +284,38 @@ impl Pace {
     }
 }
 
+impl Mode3Events {
+    /// No write (`Default`'s, written out: Aeneas does not model
+    /// `mem::take`).
+    pub(super) const NONE: Self = Self {
+        lcdc_landed_early: false,
+        abort_object_fetch: false,
+        window_disabled: false,
+        cancel_window_start: false,
+        wy_just_checked: false,
+    };
+}
+
 impl Mode3 {
+    /// The writes since the state machine last ran (`Mode3Events`).
+    pub(super) const fn take(&mut self, events: Mode3Events) {
+        if events.lcdc_landed_early {
+            self.run.lcdc_landed_early();
+        }
+        if events.abort_object_fetch {
+            self.abort_object_fetch();
+        }
+        if events.window_disabled {
+            self.run.note_window_disable();
+        }
+        if events.cancel_window_start {
+            self.cancel_window_start();
+        }
+        if events.wy_just_checked {
+            self.run.window.wy_just_checked = true;
+        }
+    }
+
     /// The DMG's objects' enable cleared in an object's fetch, in mode 3:
     /// the fetch is dropped, and the loop's sleep cut short, so that it
     /// resumes the next dot (the line's length counts the dots as they
@@ -303,6 +366,11 @@ impl Display {
     /// them.
     pub(super) const fn mode3_writes_mut(&mut self) -> &mut Mode3Writes {
         &mut self.mode3_writes
+    }
+
+    /// The writes to mode 3's state, as the CPU and WY's check make them.
+    pub(super) const fn mode3_events_mut(&mut self) -> &mut Mode3Events {
+        &mut self.mode3_events
     }
 
     pub(super) const fn restart(&mut self) {

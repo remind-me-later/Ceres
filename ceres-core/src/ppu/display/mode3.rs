@@ -2,7 +2,7 @@
 
 use {
     super::{
-        LINES, Mode3, Mode3Run, Mode3Writes,
+        LINES, Mode3, Mode3Events, Mode3Run, Mode3Writes,
         background::Popped,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
@@ -106,8 +106,10 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
 /// A dot of mode 3, which the state machine runs in each of them: a dot of
 /// the loop's sleep passes, and when the sleep ends the loop runs from
 /// where it resumes (`mode3`). `Slept` if the loop sleeps on (or only
-/// counted a dot), `Done` once the line is drawn.
-pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) -> Mode3Flow {
+/// counted a dot), `Done` once the line is drawn. The writes since the
+/// last dot land first (`Mode3Events`).
+pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, events: Mode3Events) -> Mode3Flow {
+    m.take(events);
     if m.wait > 0 {
         m.wait -= 1;
     }

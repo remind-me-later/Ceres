@@ -3,7 +3,7 @@
 
 use {
     super::{
-        Mode3Run, Mode3Writes,
+        Mode3, Mode3Run, Mode3Writes,
         fetcher::{Fetcher, FetcherStep},
         fifo::Fifo,
         pos,
@@ -75,11 +75,26 @@ impl Default for Window {
 }
 
 impl Ppu {
+    /// The CGB's LCDC write turns the window off (`Mode3::cancel_window_start`).
+    pub(in crate::ppu) const fn cancel_window_start(&mut self) {
+        self.core.d.mode3_events_mut().cancel_window_start = true;
+    }
+
+    /// Called by the CPU's LCDC write handler, on the DMG
+    /// (`Mode3Run::note_window_disable`).
+    pub(crate) const fn note_window_disable(&mut self, old: u8, new: u8) {
+        if old & LCDC_WIN_EN_B != 0 && new & LCDC_WIN_EN_B == 0 {
+            self.core.d.mode3_events_mut().window_disabled = true;
+        }
+    }
+}
+
+impl Mode3 {
     /// On CGB, disabling the window while its start is still in progress (its
     /// first tile not pushed yet) calls it off: the pixels go on from the
     /// background where they were instead of waiting for the window's tile.
-    pub(in crate::ppu) const fn cancel_window_start(&mut self) {
-        let run = &mut self.mode3.run;
+    pub(super) const fn cancel_window_start(&mut self) {
+        let run = &mut self.run;
         if run.window.being_fetched
             && run.window.wx_triggered
             && run.bg.fifo.is_empty()
@@ -89,18 +104,17 @@ impl Ppu {
 
             run.bg.fifo = fifo;
             run.bg.step = step;
-            self.mode3.fetcher = fetcher;
+            self.fetcher = fetcher;
         }
     }
+}
 
-    /// Called by the CPU's LCDC write handler: disabling the window while a
-    /// window tile is being fetched suppresses the pixel-insertion glitch.
-    pub(crate) const fn note_window_disable(&mut self, old: u8, new: u8) {
-        if old & LCDC_WIN_EN_B != 0
-            && new & LCDC_WIN_EN_B == 0
-            && self.mode3.run.window.being_fetched
-        {
-            self.mode3.run.window.no_pixel_insertion_glitch = true;
+impl Mode3Run {
+    /// The window turned off while a window tile is being fetched
+    /// suppresses the pixel-insertion glitch.
+    pub(super) const fn note_window_disable(&mut self) {
+        if self.window.being_fetched {
+            self.window.no_pixel_insertion_glitch = true;
         }
     }
 }

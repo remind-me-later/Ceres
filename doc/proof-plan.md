@@ -883,13 +883,16 @@ proof the CGB gets: there is no CGB netlist.
    alone leaving `Display`;
    [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct) says
    what was done and why.
-5. *Under way.* **Events for the CPU's writes:** the seven writes of
+5. *Done.* **Events for the CPU's writes:** the seven writes of
    [10.1](proof-plan.md#101-what-the-glue-pays-for) become events that `dot`
    takes. A write now lands within a half dot, where the CPU makes it, and
    each event must land exactly as it does. One that cannot is a change of
-   behaviour, and goes to the maintainer. Under way: the DMG's abort reaches
-   mode 3 alone
-   ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)).
+   behaviour, and goes to the maintainer. Done (2026-12-21) in three commits:
+   the DMG's abort reaches mode 3 alone
+   ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy));
+   the writes the loop only reads are its inputs (`Mode3Writes`); the writes
+   to its state are events the state machine's next run hands it
+   (`Mode3Events`).
 6. **Reads that write nothing:** the HDMA's conflict address and the OAM byte
    written beside a DMA from VRAM become outputs, which the PPU applies.
 7. *Done.* **Mode 3 in every dot:** its states stop sleeping one or two dots
@@ -1025,10 +1028,34 @@ the loop only read. They leave it for the display's `mode3_writes`
 (`Mode3Ppu::writes`), as it reads the registers: they land where they
 did, and are read where they were. The relation's loop carries them as
 an input (`Mode3Loop::writes`), clear in the related pairs as before.
-Left of step 5: the writes the loop writes too, which become events it
-takes: `lcdc_landed_early` (clearing `object_just_decided`), WY's check
-after a pixel on the CGB (`wy_just_checked`, which `step_wy_match` sets),
-`note_window_disable` and the CGB's `cancel_window_start`.
+
+**Step 5 (2026-12-21), the writes to the loop's state.** Five writes
+changed mode 3's state: `lcdc_landed_early` (clearing
+`object_just_decided`), the DMG's abort (`wait`, `object_fetch_aborted`),
+`note_window_disable` (`no_pixel_insertion_glitch`), the CGB's
+`cancel_window_start` (the window start's FIFO, step and fetcher), and WY's
+check after a pixel on the CGB (`wy_just_checked`, from `step_wy_match`).
+Each now sets a flag of `Mode3Events`, kept in the display
+(`Display::mode3_events`), and the state machine's next run takes them:
+`dot` in mode 3 (`mode3::dot`'s third argument), `Mode3::take` in the
+other states, before anything else in the run. Each lands where its
+write did because nothing reads what it changes before that run: between
+the write and the run come only the second half of a dot, `unit_start`
+and `unit_end` (which read none of those fields), the long sleeps (which
+run nothing) and the LCD off (which writes `fetching_object` alone); the
+CPU's own reads (`fetching_object`, the position, `after_pixel`) are of
+fields no event writes. A condition an event's write tested on the loop
+is tested when it lands (`being_fetched`, and `cancel_window_start`'s),
+on fields no run has changed since; the abort's, which tests the state
+machine's state, is decided at the write. Events dropped outside mode 3
+would not be exact (`being_fetched` outlives mode 3 when the window
+starts after the line, `object_just_decided` a cut line, and
+`mode3_start` clears `no_pixel_insertion_glitch`), hence `take`. The
+five change fields apart, so their order is not kept. `schedule_wy_check`
+writes WY's match alone, which the loop takes as an input since step 1:
+with these, no write of the CPU's reaches mode 3's state. The relation's
+dot takes no event, and the cosimulation makes its writes on the loop's
+state as before, through the methods `take` calls.
 
 **The glue set aside (2026-12-21).** From step 7's commit until step 8,
 the glue's harnesses (`ppu::display::glue`) are not run: they hold the

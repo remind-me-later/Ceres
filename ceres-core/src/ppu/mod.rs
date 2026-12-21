@@ -466,7 +466,7 @@ impl Ppu {
 
     /// The DMG's LCDC write has landed its early bits (`Mode3Run::lcdc_landed_early`).
     pub(crate) const fn lcdc_landed_early(&mut self) {
-        self.mode3.run.lcdc_landed_early();
+        self.core.d.mode3_events_mut().lcdc_landed_early = true;
     }
 
     /// The PPU is at the edge between HBlank and the OAM scan (SameBoy's

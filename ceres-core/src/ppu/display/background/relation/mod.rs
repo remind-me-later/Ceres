@@ -77,7 +77,7 @@ use {
     crate::ppu::{
         PX_WIDTH,
         display::{
-            Mode3, Mode3Run, Mode3Writes, Pace,
+            Mode3, Mode3Events, Mode3Run, Mode3Writes, Pace,
             fetcher::{Fetcher, FetcherStep},
             fifo::Item,
             mode3::{self, Mode3Flow, Mode3Ppu},
@@ -149,10 +149,12 @@ impl Mode3Loop {
         mode3::mode3(&mut hooks, &mut self.mode3, resume)
     }
 
-    /// A dot of mode 3 (`mode3::dot`), the PPU's reads in it `reads`.
+    /// A dot of mode 3 (`mode3::dot`), the PPU's reads in it `reads`, with
+    /// no write since the last (the cosimulation makes them on the loop's
+    /// state, `Mode3::take`).
     fn dot(&mut self, reads: Reads) -> Mode3Flow {
         let mut hooks = self.hooks(reads);
-        mode3::dot(&mut hooks, &mut self.mode3)
+        mode3::dot(&mut hooks, &mut self.mode3, Mode3Events::default())
     }
 
     const fn hooks(&self, reads: Reads) -> Hooks {

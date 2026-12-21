@@ -12,7 +12,7 @@
 use crate::widen::i32_of;
 use {
     super::{
-        LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH,
+        LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH, Mode3Events,
         mode3::{self, Mode3Flow},
         pos,
         window::Window,
@@ -95,7 +95,16 @@ impl Ppu {
             return;
         }
 
+        // The writes since the last run: the loop's dot takes them in mode
+        // 3, mode 3 itself in the other states (`Mode3Events`).
+        let pending = self.d.mode3_events_mut();
+        let mut events = *pending;
+        *pending = Mode3Events::NONE;
         let mut state = self.pace.state;
+        if !matches!(state, State::Mode3) {
+            self.mode3.take(events);
+            events = Mode3Events::NONE;
+        }
         loop {
             let next = match state {
                 State::LcdOn
@@ -124,7 +133,7 @@ impl Ppu {
                     // The state machine sleeps in `Mode3` alone, a dot at a
                     // time; the loop's points are its own sleep's
                     // (`Mode3::resume`).
-                    match mode3::dot(&mut self.core, &mut self.mode3) {
+                    match mode3::dot(&mut self.core, &mut self.mode3, events) {
                         Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
                         Mode3Flow::Done => self.mode3_done(),
                     }

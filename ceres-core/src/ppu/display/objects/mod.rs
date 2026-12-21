@@ -408,7 +408,7 @@ impl Ppu {
             && self.mode3.run.fetching_object
             && matches!(self.pace.state, State::Mode3)
         {
-            self.mode3.abort_object_fetch();
+            self.core.d.mode3_events_mut().abort_object_fetch = true;
         }
     }
 }
