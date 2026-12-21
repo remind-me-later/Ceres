@@ -117,6 +117,9 @@ type = "reference"
 ["test_roms/building.md"]
 type = "how-to"
 
+["verify/agents/README.md"]
+type = "how-to"
+
 ["verify/kani/README.md"]
 type = "how-to"
 

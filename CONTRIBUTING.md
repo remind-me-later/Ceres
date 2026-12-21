@@ -54,6 +54,11 @@ create, naming the model as people call it, not by its identifier. `cargo run
 subject and the footer. The contributor submitting the change remains
 responsible for it and should review the result as they would their own code.
 
+An agent that delegates to subagents checks their work with the scripts of
+[verify/agents/](verify/agents/README.md): a Lean lemma's statement and
+axioms, what changed in the repository, and the tool calls the subagent
+made.
+
 ### Examples
 
 ```text
