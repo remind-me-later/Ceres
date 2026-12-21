@@ -1176,6 +1176,42 @@ already: `run`, `rerun` and `faults` refuse a solver outside Kani's and
 `kissat-unsat`, so a stand-in that only measures formulas cannot record
 a pass.
 
+### 10.9 Milestones, and what is due at them
+
+Decided (the maintainer, 2026-12-21), to build after step 8's contract
+tests; generalizes 10.3's faults and covers at milestones.
+
+- **A fault's result holds while its harness's program and its patch are
+  unchanged**, as a verdict holds while its program is: `kani.sh faults`
+  keys a fault's row by the two hashes (now by the sources', so any
+  change stales all 74) and runs only the stale ones; `faults --due`
+  lists them.
+- **A change to a harness's claim runs its faults at once**: its `_from`
+  and `_agrees` functions, its stubs, its assumptions, its unwinding (the
+  verification code: `glue/`, the `relation` and `bisim` modules, the
+  `proofs` modules, the hook stubs). That is how a harness gets weaker,
+  which is what the faults catch. `changed.sh` runs those, and reports
+  the rest as due at the next milestone. The covers, once 10.3's
+  mechanism exists, the same way.
+- **A milestone** is a commit from which the harnesses' strength is
+  relied on: one that marks a step or a part done in this plan (its
+  status row, a step of 10.3) or changes what `what-remains.md` says is
+  proved; one that records verdicts the documents or the top theorem
+  cite (a `chore(verify)` record, a figure of the faults or the
+  harnesses); and the branch leaving `hdl` (a merge into `main`, a
+  push). `knowledge.sh check` refuses the first two while faults are
+  due; the third is run by hand.
+- **Between two milestones**, any number of commits, each passing the
+  checks of each change (`changed.sh`, the test runner, the A/V hash),
+  but no more than one night's run due: the stale harnesses' and the
+  due faults' times, as `kani.sh` estimates them from their last runs,
+  past 8 hours (proposed) call for a milestone next, which `changed.sh`
+  says. The glue's harnesses waiting for step 8 do not count. A change
+  of what ceres does ends the stretch, so that its effect is checked
+  alone; a week since the last milestone (proposed) is a reminder, not a
+  rule. What a late finding costs is a bisection: log2 of the commits in
+  runs of one fault.
+
 ## Order
 
 Done: 1, 2.2 to 2.4, 3, 5, and part 6's illegal opcodes and
