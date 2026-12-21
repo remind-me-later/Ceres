@@ -94,9 +94,12 @@ IF does, and `entry_agrees` has no mask for it.
 
 ## The plug into the top theorem
 
-A design, not done. `dmg_agrees_blocks` has a CPU as two machines with
-`outN`/`outC` (the access, from the state alone) and `nextN`/`nextC`, and the
-hypotheses `hOut` and `hNext`. `netCpu`, `cerCpu` and `RCpu` are to be those.
+Done (`dmg_agrees_cpu` in `lean/Sketch/DmgCpu.lean`, 2026-12-03, 15e6d0c8);
+below is the design it followed, its order and what it found. What is open is
+under [What is open in the design](#what-is-open-in-the-design).
+`dmg_agrees_blocks` has a CPU as two machines with `outN`/`outC` (the access,
+from the state alone) and `nextN`/`nextC`, and the hypotheses `hOut` and
+`hNext`. `netCpu`, `cerCpu` and `RCpu` are those.
 
 ### Time
 
@@ -161,7 +164,7 @@ a write to IF is a change of the lines to them, like any other.
 
 ### Order
 
-1. The two values of IF, and `reaches_if` out of every claim.
+1. The two values of IF, and `reaches_if` out of every claim (done).
 2. The acknowledge as the IF block's access, its flags as outputs (done).
 3. `KD` in `closeAhead` (`Steps.closeAheadD`, done), the acknowledge in
    `cpu_steps` (`netCpuA`, `cerCpuA`, done), and the request before the byte

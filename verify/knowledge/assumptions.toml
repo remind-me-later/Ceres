@@ -376,13 +376,13 @@ how = "The traces of 169 gbmicrotest LCD ROMs, against ceres's clock at each res
 [scan-latches-equal-at-start]
 title = "OAM's latches hold the same Y in the netlist and in ceres as a scan starts: the line before's last read or sprite fetch"
 evidence = "measured"
-how = "hdl/probes/dma_fetch.asm: all 1666 sprite fetches during a DMA take the same byte; Gambatte's late_sp scans agree with the model in every scan. Proved in Lean along runs of quiet dots (lean/Sketch/DmgLatchRun.lean, latch_run_step and latch_line_start; the scan's dots need nothing quiet), and the top theorem asks it of the state where a DMA runs in a scan (DScanL): not yet proved with the CPU reading OAM outside HBlank and VBlank, beside a DMA, or with the LCD turned off in the scan or mode 3."
+how = "hdl/probes/dma_fetch.asm: all 1666 sprite fetches during a DMA take the same byte; Gambatte's late_sp scans agree with the model in every scan. Proved in Lean along runs of quiet dots (lean/Sketch/DmgLatchRun.lean, latch_run_step and latch_line_start; the scan's dots need nothing quiet), and the top theorem asks it of the state where a DMA runs in a scan (DScanL): not yet proved with the CPU reading OAM outside HBlank and VBlank, beside a DMA, or with the LCD turned off in the scan or mode 3. Beside a DMA outside the scan, a probe of 2026-12-10 (a ROM running OAM DMAs over lines 10, 65, 66, 142 and 152 with every OAM byte different, against the model) found the two sides' latches alike at all 28,424 scan starts, 199 of them with the DMA running; the probe was not kept, so it cannot be run again."
 rests_on = ["readable-model-is-dmg-sim"]
 
 [scan-x-latches-equal-at-start]
 title = "OAM's odd latches (a sprite's X) hold the same X in the netlist and in ceres's search latches as a scan starts: the line before's last read or sprite fetch"
 evidence = "open"
-how = "The X's twin of scan-latches-equal-at-start, which the ghosts beside an OAM DMA take (netlist_scan_ghosts_lead_in_dma): a DMA running from the line's start hides the first reads, which keep what the latches held. Not measured: scan-latches-equal-at-start's probes compare the Y. Proved in Lean, with the Y, along runs of quiet dots (latch_run_step, latch_line_start)."
+how = "The X's twin of scan-latches-equal-at-start, which the ghosts beside an OAM DMA take (netlist_scan_ghosts_lead_in_dma): a DMA running from the line's start hides the first reads, which keep what the latches held. Not measured by a kept probe: scan-latches-equal-at-start's probes compare the Y; the one of 2026-12-10 beside a DMA, whose note speaks of both sides' latches, was not kept. Proved in Lean, with the Y, along runs of quiet dots (latch_run_step, latch_line_start)."
 rests_on = ["readable-model-is-dmg-sim"]
 
 # Differences the facts record, and what the CPU cannot see
