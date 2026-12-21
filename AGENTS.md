@@ -14,3 +14,7 @@ In particular, every commit you create must follow the Conventional Commits
 format described in `CONTRIBUTING.md` and must carry an `Assisted-by:` footer
 naming the tool and, where known, the model (see "AI-Assisted Contributions"
 there).
+
+An agent that delegates work to subagents checks it with the scripts of
+[verify/agents/](verify/agents/README.md), which also says what a
+subagent's report must give.

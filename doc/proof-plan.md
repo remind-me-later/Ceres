@@ -24,7 +24,7 @@ and says how each part would be done. Each part says what is done.
 | 6b the theorem's parameters | done (`lineRegN`, `lineRegC`, `freeAt`) but `bytesC` |
 | 7 pixels | not started; the pipeline Kani takes has no fetch address yet |
 | 8 APU | not started |
-| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; 10.7) |
+| 10 cheaper proofs | designed (2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; 10.7); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on `dot` (10.3); a witness for Kani's verdicts planned (10.8) |
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
 
