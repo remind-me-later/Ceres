@@ -393,6 +393,12 @@ fn main() -> ExitCode {
 fn dispatch(args: &[String]) -> Result<ExitCode> {
     let config = Config::from_env()?;
     let rest = args.get(1..).unwrap_or_default();
+    if matches!(
+        args.first().map(String::as_str),
+        Some("run" | "rerun" | "faults" | "batch")
+    ) {
+        recording_solver(&config.solver)?;
+    }
     match args.first().map(String::as_str) {
         Some("list") => {
             for name in config.harnesses()? {
@@ -443,6 +449,22 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
             Ok(ExitCode::from(2))
         }
     }
+}
+
+/// The solvers whose verdicts `run`, `rerun` and `faults` record: Kani's
+/// own and `kissat-unsat`. Another `bin=` solver could be anything, such
+/// as a stand-in that answers "unsatisfiable" to measure the formulas,
+/// whose passes mean nothing; it runs outside kani.sh.
+const RECORDING_SOLVERS: [&str; 4] = ["bin=kissat-unsat", "cadical", "kissat", "minisat"];
+
+fn recording_solver(solver: &str) -> Result<()> {
+    if !RECORDING_SOLVERS.contains(&solver) {
+        bail!(
+            "KANI_SOLVER {solver} is none of {}: its verdicts are not recorded",
+            RECORDING_SOLVERS.join(", ")
+        );
+    }
+    Ok(())
 }
 
 const fn code(failed: bool) -> ExitCode {
@@ -910,4 +932,19 @@ fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
     }
     run::sync(config)?;
     Ok(code(missed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn records_only_known_solvers() {
+        for solver in RECORDING_SOLVERS {
+            assert!(recording_solver(solver).is_ok(), "{solver}");
+        }
+        for solver in ["bin=cnf-size", "bin=/tmp/kissat-unsat", "", "cadical "] {
+            assert!(recording_solver(solver).is_err(), "{solver:?}");
+        }
+    }
 }

@@ -27,8 +27,11 @@ playback: playback multiplies a harness's memory, and only a failing
 harness needs it, for its counterexample. CBMC's SAT solver is Kissat tuned
 for unsatisfiable formulas (`kissat-unsat`, `KANI_SOLVER` for another): the
 mode 3 proofs end in one hard one, which took CBMC's own CaDiCaL up to five
-times as long. The CPU's harnesses against the netlist's core run last,
-`KANI_SOLO_JOBS` at a time. Most of a full run's solver time goes to the
+times as long. `run`, `rerun` and `faults` take Kani's solvers and
+`kissat-unsat` alone: another external one could answer anything, as a
+stand-in that only measures the formulas does, and runs outside kani.sh.
+The CPU's harnesses against the netlist's core run last, `KANI_SOLO_JOBS`
+at a time. Most of a full run's solver time goes to the
 PPU's glue and to mode 3's and the pixel pipeline's harnesses;
 `results.tsv` keeps each harness's seconds. The run keeps every verdict
 whose program is unchanged, so a change runs only the harnesses it
