@@ -15,7 +15,9 @@
 # What each kind of file asks (CONTRIBUTING.md, "Code Style" and "Testing"):
 #   *.rs, Cargo.*      cargo fmt, clippy (-D warnings) on each package
 #                      touched (ceres-core's with --features verify too),
-#                      and its tests (ceres-core's: the test runner's)
+#                      and its tests (ceres-core's: the test runner's);
+#                      any file of verify/knowledge/ touches
+#                      ceres-knowledge, whose tests read its data
 #   ceres-core, ceres-netlist
 #                      lean/translate.sh check (two minutes); Kani's and the
 #                      probe's records, reported if stale
@@ -89,7 +91,7 @@ package_of() {
 	done
 }
 
-rust=$(touched '\.rs$|(^|/)Cargo\.(toml|lock)$')
+rust=$(touched '\.rs$|(^|/)Cargo\.(toml|lock)$|^verify/knowledge/')
 if [ -n "$rust" ]; then
 	run rustfmt cargo fmt --all -- --check
 	packages=$(echo "$rust" | while IFS= read -r f; do package_of "$f"; done | sort -u)

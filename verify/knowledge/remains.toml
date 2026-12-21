@@ -1,0 +1,721 @@
+# What remains of the whole-DMG proof: doc/what-remains.md is written from
+# this file (`cargo run -p ceres-knowledge -- remains > doc/what-remains.md`),
+# and the test `what_remains_is_its_source` checks it and what it names
+# (`ceres_knowledge::remains`).
+#
+# Fields:
+#
+# - title, summary (the line under the title), intro.
+# - section: id, title, and parts. A part is paragraphs (text), then a list
+#   (item; numbered = true for a numbered one).
+# - item: id (lower case, digits and -; needed with a status), status
+#   (open, under-way, done), lead (bold), text, its own list (item), and a
+#   paragraph after it (after).
+#
+# A text names things as {kind:name}, or {kind:name|shown} to show other
+# words, and each must exist: assumption, fact, decision, term (the
+# knowledge base's entries), lean (a declaration of lean/Ceres or
+# lean/Sketch), rust (an item of a tracked .rs file, or a module's file),
+# file (a file or folder git knows of) and section (FILE#N, the heading of
+# FILE numbered N). Code that names nothing kept (a command, a binder, a
+# number) stays in backticks. The section open-assumptions names, in its
+# items' text, exactly the open assumptions.
+
+title = "What remains of the whole-DMG proof, a sketch"
+summary = "Reference: what stands between the proofs and the whole-DMG claim, part by part."
+intro = '''
+A map of the distance between what is proved and the claim the work is for:
+ceres's DMG, run on any program, does what the DMG-CPU B's netlist does,
+but for differences each named and accounted for. DMG only; the CGB is out
+of scope here.
+'''
+
+[[section]]
+id = "where-it-stands"
+title = "Where it stands"
+
+[[section.part]]
+text = '''
+The top theorem is {lean:dmg_agrees_cpu_map} ({file:lean/Sketch/DmgCpu.lean}). It
+covers the netlist's DMG and ceres's, an M-cycle at a time, each made of:
+'''
+
+[[section.part.item]]
+text = "the SM83;"
+
+[[section.part.item]]
+text = '''
+the PPU's line, from the LCD's switch through the scan, mode 3, HBlank
+and VBlank;
+'''
+
+[[section.part.item]]
+text = "OAM, with the CPU's reads and writes and the OAM DMA's writes;"
+
+[[section.part.item]]
+text = '''
+VRAM, with the CPU's reads and writes and the OAM DMA's reads (what stays a
+known difference is in section 3);
+'''
+
+[[section.part.item]]
+text = "the LCD timing, the timer and IF;"
+
+[[section.part.item]]
+text = "the OAM DMA;"
+
+[[section.part.item]]
+text = '''
+the bus side: HRAM, the boot ROM and FF50, the undecoded I/O, and the
+board on the pins (work RAM, the cartridge), with the OAM DMA's reads of
+it (a CPU access of the board beside one is a known difference).
+'''
+
+[[section.part]]
+text = '''
+From related states, the two agree for ever on what the CPU sees, but where
+a known difference (a `K`) excuses the step.
+
+What it rests on:
+'''
+
+[[section.part.item]]
+text = '''
+277 Kani harnesses (the planted faults, 74, are all caught), all
+verified on the current sources (2026-12-15);
+'''
+
+[[section.part.item]]
+text = '''
+the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
+typed, 3 facts and 18 open;
+'''
+
+[[section.part.item]]
+text = '''
+two measured mappings taken as hypotheses, how each side starts mode 3
+({lean:StartMap}, {lean:FirstStartMap}: {assumption:mapping-mode3-start},
+{assumption:mapping-first-line-start});
+'''
+
+[[section.part.item]]
+text = "the hypotheses below, which stand for the blocks that have no claim yet."
+
+[[section]]
+id = "blocks-with-no-claim"
+title = "1. Blocks with no claim (the theorem's hypotheses)"
+
+[[section.part]]
+text = "Each hypothesis, what it stands for, and what would discharge it:"
+
+[[section.part.item]]
+id = "keeps-vram-hypothesis"
+status = "open"
+lead = "{lean:KeepsVram} (`hKeepsVram`):"
+text = '''
+ceres's dots keep VRAM ({assumption:ppu-keeps-vram}, measured by a unit
+test over random VRAM); a claim over {rust:run_display} would discharge it,
+if wanted.
+'''
+
+[[section.part.item]]
+id = "apu-hypothesis"
+status = "open"
+lead = "`hApu`:"
+text = '''
+the APU, the largest block left: ceres's APU has no relation yet; it would
+be discharged channel by channel against the transcribed netlist.
+'''
+
+[[section.part]]
+text = '''
+{section:doc/memory-block.md#4|Step 4 of `memory-block.md`} is done: the memory block is gone. The bus
+side sits in its place, before the line, and serves the OAM DMA's reads of
+the board ({file:lean/Sketch/DmgCpu.lean}'s {lean:bus_mem_steps}), so `hMem` and `hByte`
+went with it. What render takes besides the scan (LCDC, LY, hclk, VBlank, the
+CPU's bus) is the line's and the access's ({file:lean/Sketch/DmgFree.lean}). The bytes
+ceres's PPU sees the DMA copy (`bytesC`, {assumption:dma-seen-is-input}) are any
+function: the theorem holds for every one, and speaks of the DMG once it is
+the DMG's ({section:doc/proof-plan.md#6b}).
+'''
+
+[[section]]
+id = "gaps"
+title = "2. Gaps between the parts"
+
+[[section.part]]
+text = "The order and design of the work is in {file:doc/proof-plan.md}."
+
+[[section.part.item]]
+id = "register-writes-dropped"
+status = "open"
+lead = "Some PPU register writes are dropped."
+text = '''
+With the LCD on and left on, a
+write to LCDC's bits 1, 2 or 5, WY or WX reaches no block on either side:
+the two sides agree, but on a machine that is not the DMG. The top theorem
+names such a write a known difference ({lean:KReg}) until the line takes it
+({section:doc/proof-plan.md#2.5}). SCY, the palettes and LCDC's bits 0, 3, 4 and 6
+are taken ({file:lean/Sketch/DmgRegs.lean}), and with the LCD off, or turned off or
+on by the write, the rest too ({file:lean/Sketch/DmgRegsOff.lean}, {section:doc/proof-plan.md#2.3|2.3}), but WX
+parked at 166, or above 165 with the window on.
+'''
+
+[[section.part]]
+text = "The closing section of {file:lean/Sketch/DmgBlocks.lean} lists the others:"
+
+[[section.part.item]]
+id = "line-timing-held-twice"
+status = "open"
+lead = "The line timing is held twice on each side."
+text = '''
+The M-cycle blocks hold
+it ({lean:NetLcd}, {lean:CeresLcd}) and the line holds it again ({lean:NetLine}'s `h`
+and `ly`, ceres's PPU). Each pair is related across the machines, but
+nothing says the two copies on one side are one. The same goes for
+LCDC's enable. The theorem loses no case by it (it quantifies over every
+related state); closing it needs a claim that ceres's PPU moves its
+timing as the block does ({section:doc/proof-plan.md#4}).
+'''
+
+[[section.part.item]]
+id = "dma-seen-by-ceres-ppu"
+status = "open"
+lead = "The OAM DMA as ceres's PPU sees it"
+text = "is an input ({assumption:dma-seen-is-input})."
+
+[[section.part.item]]
+id = "next-access-writes"
+status = "under-way"
+lead = "The next access's register writes"
+text = '''
+(LCDC's bit 7, SCX, SCY, the
+palettes) are found by a probe ({lean:closeAhead}). It is the real machine
+only if the CPU's next write does not depend on the M-cycle's last dot
+({assumption:next-access-from-reads}). The CPU's half is proved
+({lean:probe_ahead_cpu}, {file:lean/Sketch/DmgCpu.lean}): on inputs alike in the byte
+and in IF from E to H, both CPUs' next accesses write the same, IF as the
+M-cycle ends aside. Left is the blocks' half: that the probe's step and
+the real one give the CPU that byte and that IF, which needs the line's
+read and its STAT lines before the last dot not to take the next write.
+'''
+
+[[section.part]]
+text = '''
+Under way: retiring {assumption:scan-latches-equal-at-start} and its X twin by proving
+the netlist's OAM latches and ceres's the same as each scan starts. The
+assumptions are taken by the scan's claims beside a DMA, where a DMA hides
+the first reads and they keep what the latches held, so this comes before
+the DMA in the scan ({lean:KDma}).
+'''
+
+[[section.part.item]]
+id = "latches-quiet-dots"
+status = "done"
+lead = "For quiet dots:"
+text = '''
+{lean:latch_step} ({file:lean/Sketch/DmgLatchLayer.lean})
+keeps the latches' invariant beside the line's relation through every
+phase a line goes through with the LCD on: the scan reaches mode 3's start
+with both sides' alike, mode 3 keeps them, and they stay alike through
+HBlank and VBlank to the next scan. A dot is quiet where neither CPU
+address is on OAM's page and ceres's PPU sees no DMA. In HBlank and VBlank
+CPU writes to OAM are quiet too, and {lean:latch_rest_read} takes a dot of a CPU
+read there.
+'''
+
+[[section.part.item]]
+id = "latches-along-a-run"
+status = "done"
+lead = "Along a run:"
+text = '''
+{lean:latch_run_step} ({file:lean/Sketch/DmgLatchRun.lean}) keeps the
+invariant beside the line's own step over quiet dots ({lean:LatchQuiet}), and
+{lean:latch_line_start} puts a visible line's start into {lean:DScanL}. The scan's
+dots need nothing quiet: mode 3's start has both sides' latches alike
+whatever they held before, so after a dot that disturbs them the next
+line's mode 3 restores the invariant. HBlank's and VBlank's dots beside a
+DMA keep it too ({lean:latch_dma_dot}, {lean:latch_line_start_dma}).
+'''
+
+[[section.part.item]]
+lead = "Left:"
+
+[[section.part.item.item]]
+id = "latches-lcd-off-mid-line"
+status = "open"
+text = '''
+the LCD turned off part way through the scan, or in mode 3. The LCD off,
+its switching and line 0 after it are done ({lean:latch_lcd},
+{file:lean/Sketch/DmgLatchLcd.lean});
+'''
+
+[[section.part.item.item]]
+id = "latches-lcd-off-cpu-read"
+status = "open"
+text = '''
+the netlist model holds its latches while the LCD is off even where the
+CPU reads OAM, which the chip's would open on: an OAM read with the LCD
+off needs the model's LCD-off dot changed;
+'''
+
+[[section.part.item.item]]
+id = "latches-cpu-on-oam"
+status = "open"
+text = '''
+the CPU on OAM in mode 3 and the scan, where the latches may differ until
+both next read OAM. In HBlank and VBlank, the read's dot
+({lean:latch_rest_read}) is not yet composed with ceres's read, which latches
+at its M-cycle's start;
+'''
+
+[[section.part.item.item]]
+id = "latches-dma-in-mode3-and-scan"
+status = "open"
+text = '''
+dots beside a DMA in mode 3 and the scan. HBlank's and VBlank's are done
+with the CPU off OAM's page ({lean:latch_rest_dma}, {file:lean/Sketch/DmgLatchDma.lean}),
+as is the second latches catching up with the first
+({lean:latch_rest_level});
+'''
+
+[[section.part.item.item]]
+id = "latches-scan-beside-dma"
+status = "under-way"
+text = '''
+the scan beside a DMA on the line. Its start is done: with the latches
+equal, the line's relation gives the DMA scan's ({lean:gscan_of_line},
+{file:lean/Sketch/DmgScanDma.lean}), as are all its dots, `-7` to `161`
+({lean:gscan_dot}), and its end into mode 3's start ({lean:gscan_end}, assuming
+{assumption:mapping-mode3-start-dma}), as one step with the DMA's writes
+({lean:gscan_step}, {lean:gscan_set}), which a DMA starting at any dot enters from
+a plain scan ({lean:GPin}, {file:lean/Sketch/DmgScanPin.lean}). The top theorem takes it
+({file:lean/Sketch/DmgScanLcd.lean}): a dot is left out only where no way through
+it holds ({lean:KDDot}), the line's phases' nor, assuming
+{assumption:mapping-mode3-start-dma}, the scan's beside a DMA ({lean:DScanL},
+{lean:KScanDot}). A dot's known difference ({lean:KScan}) is the DMA's run changing
+where the scan does not take it;
+'''
+
+[[section.part.item.item]]
+id = "latches-along-an-m-cycle"
+status = "open"
+text = '''
+the same along an M-cycle: {lean:latch_run_step} is on the line and the LCD's
+switch, without the CPU's OAM writes and the DMA's;
+'''
+
+[[section.part.item.item]]
+id = "x-twin-probe"
+status = "open"
+text = '''
+the X twin ({assumption:scan-x-latches-equal-at-start}) measured by a probe kept in
+the tree, a DMA outside the scan included: it stays open until then (the
+maintainer, 2026-12-21), since the probe of 2026-12-10 that may have
+compared it was not kept.
+'''
+
+[[section]]
+id = "known-differences"
+title = "3. Known differences to shrink"
+
+[[section.part]]
+text = '''
+Each `K` is a place the theorem says nothing. Some are real differences
+(facts), others are cases not proved yet.
+
+A `K` that held everywhere would make the theorem empty unnoticed, so each
+says in a tag whether a theorem shows it false somewhere
+(`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh
+check`; the figures here are the knowledge base's, which `knowledge.sh
+figures` writes in).
+3<!-- @figure kb.differences.shown --> are shown
+({lean:KDot}, {lean:KDDot}, {lean:CerKV}),
+29<!-- @figure kb.differences.unshown --> not
+yet (`@difference-unshown`;
+27<!-- @figure kb.differences.unshown_top -->
+of them in the top theorem, as Lean says what it uses: on 2026-12-17 all but
+{lean:ScanDotK} and {lean:ScanK}),
+28<!-- @figure kb.differences.composes --> only
+join others. What the top theorem rests on, through the declarations it
+uses and the Kani harnesses of its claims, is `knowledge.sh
+top-assumptions`:
+105<!-- @figure kb.top.assumptions --> assumptions,
+17<!-- @figure kb.top.open --> of the
+18<!-- @figure kb.assumptions.open -->
+open ones (on 2026-12-17 all but {assumption:locks-with-wx-166-glitch}).
+'''
+
+[[section.part.item]]
+id = "k-line"
+status = "open"
+lead = "The line"
+text = "({lean:KDot}, {lean:KLcd}):"
+
+[[section.part.item.item]]
+text = "mode 3's guards;"
+
+[[section.part.item.item]]
+text = "the lead-in not matching the mixer's SCX;"
+
+[[section.part.item.item]]
+text = "ceres's own {lean:CerK} cases;"
+
+[[section.part.item.item]]
+text = '''
+the LCD turned off in mode 3 ({assumption:lcd-off-in-mode3}, until {rust:NetPipeline}
+covers the reset rising in mode 3).
+'''
+
+[[section.part.item.item]]
+text = '''
+the CPU on OAM at the scan's last dots ({lean:ScanTailCpu} in {lean:KLcd},
+{fact:cpu-read-as-scan-stops}), where the netlist's latches take sprite
+39's tile and attributes.
+'''
+
+[[section.part.item]]
+id = "k-vram"
+status = "open"
+lead = "VRAM"
+text = '''
+({lean:AccK0}, {lean:ReadKV}, {lean:WriteKV}, ceres's part {lean:CerKV}): a CPU access
+at mode 3's last dot, in line 0 from its mode 3 step, or beside an OAM DMA.
+The scan's accesses are proved ({file:lean/Sketch/DmgVramScan.lean}): ceres's read
+lock comes on at sprite 38's step and mode 3 rises at the edge 154, so to
+h = 145 both sides are open, and at 153 the read is locked on both and the
+write lands on both. At its last M-cycle start (h = 161) both are locked,
+the netlist's latch held through mode 3's first dot by Kani's start claim
+({file:lean/Sketch/DmgVramStart.lean}). Mode 3's other accesses are proved
+({file:lean/Sketch/DmgVramM3.lean}).
+'''
+
+[[section.part.item]]
+id = "k-oam"
+status = "open"
+lead = "OAM"
+text = "({lean:WriteK}, {lean:ReadK}):"
+
+[[section.part.item.item]]
+text = '''
+the OAM bug: the scan's accesses and ceres's row glitches
+({fact:oam-corruption-bug}, open on hardware);
+'''
+
+[[section.part.item.item]]
+text = "mode 3's last dot ({fact:oam-read-as-mode-3-ends});"
+
+[[section.part.item.item]]
+text = "line 0 after its OAM lock;"
+
+[[section.part.item.item]]
+text = "the unusable area's free reads ({fact:unusable-area-reads})."
+
+[[section.part.item]]
+id = "k-dma"
+status = "open"
+lead = "The OAM DMA"
+text = '''
+({lean:KDma}): a DMA in a visible line's scan, unless the state
+is also in the DMA scan's relation ({lean:DScanL}, section 2) and the dot has no
+{lean:KScanDot}, and in line 0's after the LCD is turned on (its mode 3 and
+HBlank are the line's). In mode
+3 a DMA from VRAM is left out too: ceres's fetches beside it write OAM
+({fact:dma-from-vram-fetch-address}), which the glue's stubbed hooks do not
+have. This is the rest of {section:doc/memory-block.md#2|`memory-block.md` step 2}.
+'''
+
+[[section.part.item]]
+id = "k-cpu"
+status = "open"
+lead = "The CPU"
+text = "({lean:KCpu}):"
+after = '''
+Beyond {lean:KCpu}, the theorem takes the core as never stopped
+({assumption:sm83-not-stopped}).
+'''
+
+[[section.part.item.item]]
+text = '''
+STOP, the one opcode outside the claims (the illegal ones lock both
+CPUs: {rust:lock_begins_agrees}, {rust:locked_agrees});
+'''
+
+[[section.part.item.item]]
+text = '''
+a halted CPU that does not stay: a request gone again within the M-cycle,
+which nothing makes while it is halted, but no claim says so yet.
+'''
+
+[[section.part.item]]
+id = "k-blocks"
+status = "open"
+lead = "The M-cycle blocks"
+text = "({lean:Blocks3K}), and the probe's own ({lean:closeAheadKD})."
+
+[[section]]
+id = "open-assumptions"
+title = "4. Open assumptions"
+
+[[section.part]]
+text = '''
+The 18 `open` entries in {file:verify/knowledge/assumptions.toml}, by kind.
+Ceres's PPU between its glue claims has none left (2026-12-14): the frame
+buffers' are typed ({assumption:vblank-present-frame}, {assumption:lcd-off-clears-frame}), the
+glue's harnesses take any memories ({assumption:glue-memories-through-hooks}), and
+{rust:ppu::display::glue::hooks} checks each of mode 3's hooks against the stub
+the harnesses put in its place, panics included
+({assumption:glue-stubs-cover-hooks}).
+'''
+
+[[section.part.item]]
+lead = "Ceres's machine around the PPU:"
+
+[[section.part.item.item]]
+text = "{assumption:dma-seen-is-input};"
+
+[[section.part.item.item]]
+text = "{assumption:dma-one-run-per-m-cycle};"
+
+[[section.part.item.item]]
+text = "{assumption:scan-x-latches-equal-at-start} (being retired, section 2)."
+
+[[section.part.item]]
+lead = "Cases left out of scope:"
+after = "Each shrinks with a known difference proved or narrowed."
+
+[[section.part.item.item]]
+text = "{assumption:mapping-mode3-start-dma};"
+
+[[section.part.item.item]]
+text = "{assumption:lead-in-objects};"
+
+[[section.part.item.item]]
+text = "{assumption:wx0-lead-in-matches};"
+
+[[section.part.item.item]]
+text = "{assumption:window-armed-in-mode3};"
+
+[[section.part.item.item]]
+text = "{assumption:lcd-off-in-mode3};"
+
+[[section.part.item.item]]
+text = "{assumption:locks-with-wx-166-glitch};"
+
+[[section.part.item.item]]
+text = "{assumption:cpu-board-access-beside-dma};"
+
+[[section.part.item.item]]
+text = "{assumption:sm83-not-stopped}."
+
+[[section.part.item]]
+lead = "The composition:"
+after = '''
+{assumption:next-access-from-reads} is half proved: the CPU's side
+({assumption:sm83-writes-lines-free}), not yet the blocks'.
+'''
+
+[[section.part.item.item]]
+text = "{assumption:cpu-reads-the-bus};"
+
+[[section.part.item.item]]
+text = "{assumption:next-access-from-reads};"
+
+[[section.part.item.item]]
+text = "{assumption:mapping-lcd-switch-dot};"
+
+[[section.part.item.item]]
+text = "{assumption:sm83-requests-at-e};"
+
+[[section.part.item.item]]
+text = "{assumption:joypad-phase-at-m-cycle-start}."
+
+[[section.part.item]]
+lead = "Transcriptions not yet replayed:"
+text = "{assumption:transcription-net-line-off}, {assumption:transcription-joypad}."
+
+[[section]]
+id = "not-compared"
+title = "5. Not compared at all"
+
+[[section.part]]
+
+[[section.part.item]]
+id = "pixels-not-compared"
+status = "open"
+lead = "The pixels."
+text = '''
+The line's relation holds timing, OAM and VRAM's bytes,
+not colours: the tiles, the objects' rows and priority, and the palettes.
+VRAM is in the line now; the pipeline Kani takes ({rust:NetPipeline}) has no
+fetch address yet ({section:doc/proof-plan.md#7}).
+'''
+
+[[section.part.item]]
+id = "sound-not-compared"
+status = "open"
+lead = "The sound output."
+text = '''
+It is the APU's, after `hApu`. The amplifier and the
+board's filter are an open question on hardware.
+'''
+
+[[section.part.item]]
+id = "starting-states-in-lean"
+status = "open"
+lead = "The starting states in Lean."
+text = '''
+{file:ceres-core/src/power_on.rs} runs both
+machines from the power-on and finds every relation of the top theorem's
+premise holding at the boot ROM's third instruction (the APU's aside),
+with the netlist's start taking five power-on values from ceres
+({section:doc/proof-plan.md#1c}). No Lean theorem states it: neither machine's run
+is translated. The power-on contents of OAM and the registers no boot ROM
+writes are an open fact ({fact:power-on-state}).
+'''
+
+[[section]]
+id = "trusted"
+title = "6. What the proof trusts"
+
+[[section.part]]
+text = "These are outside any theorem by nature, but each has its check:"
+
+[[section.part.item]]
+text = '''
+the netlist's transcription into Rust: replayed against the readable
+model, which `make check` holds to dmg-sim;
+'''
+
+[[section.part.item]]
+text = "Aeneas's translation of the Rust into Lean;"
+
+[[section.part.item]]
+text = '''
+Kani's bounded checks: the unwinding bounds and the covers that show each
+harness is not vacuous;
+'''
+
+[[section.part.item]]
+text = '''
+the measured mappings: test ROM runs on both sides, each shown to fail on
+a planted fault;
+'''
+
+[[section.part.item]]
+text = '''
+the facts where the netlist and the hardware part: ceres follows the
+hardware there, and each fact names its evidence or the open question
+that would settle it.
+'''
+
+[[section]]
+id = "order"
+title = "A suggested order"
+
+[[section.part]]
+numbered = true
+text = '''
+Done: OAM, the OAM DMA in HBlank, VBlank, mode 3 and with the LCD off,
+VRAM's CPU accesses, the register writes with the LCD off, the memory block
+(the bus side in its place), the joypad and the serial port (but the buttons
+held, which the theorem takes as all up), and the starting states, checked in
+Rust.
+
+The order follows what each step frees, measured over the
+test ROMs ({section:doc/proof-plan.md#1b}, 2026-12-16):
+'''
+
+[[section.part.item]]
+id = "timing-register-writes"
+status = "under-way"
+lead = "The timing register writes"
+text = '''
+({section:doc/proof-plan.md#2.5}): 64 ROMs, nearly all
+in mode 3, with mode 3's guard. Its design is {file:doc/mode3-writes.md}: the
+objects' enable first (44 ROMs). Its first step, a lockstep run of both
+machines, is done: the 64 ROMs agree. The cosim with the write found
+where the two disagree, and dmg-sim settled it (2026-12-18): the model and
+{rust:NetChip} take three of its gates, and ceres's loop counts twice in a dot
+where the netlist does. Left: the write at an object at X 166 or 167,
+which ends mode 3 at its latch, half a dot from ceres's end (306 of the
+cosim's 256,218 lines); next, the relation with the write.
+'''
+
+[[section.part.item]]
+id = "cpu-driver"
+status = "open"
+lead = "The CPU's driver:"
+text = '''
+STOP (27 ROMs), which does not depend on step 1
+and can come first, and the blocks' half of {assumption:next-access-from-reads} (the
+CPU's half is done).
+'''
+
+[[section.part.item]]
+id = "cpu-on-oam"
+status = "open"
+lead = "The CPU on OAM"
+text = "in the scan and line 0, and beside the DMA: 14 ROMs."
+
+[[section.part.item]]
+id = "dma-in-visible-scan"
+status = "under-way"
+lead = "The OAM DMA in a visible line's scan"
+text = '''
+({section:doc/memory-block.md#2|`memory-block.md` step 2}), the
+latch work under way (section 2): one ROM meets it alone.
+'''
+
+[[section.part.item]]
+id = "pixels"
+status = "open"
+lead = "The pixels."
+
+[[section.part.item]]
+id = "apu"
+status = "open"
+lead = "The APU:"
+text = '''
+the largest block; its own plan. Every run from power-on
+writes it in the boot ROM.
+'''
+
+[[section.part.item]]
+id = "line-timing-once"
+status = "open"
+lead = "The line timing once"
+text = "({section:doc/proof-plan.md#4})."
+
+[[section.part.item]]
+id = "line-differences"
+status = "open"
+lead = "The line's known differences:"
+text = '''
+the window and the LCD turned off in
+mode 3, each as the proofs reach them.
+'''
+
+[[section.part]]
+text = '''
+After steps 1 to 4, what is left for the whole DMG is the pixels, the APU,
+the line's known differences and the composition's assumptions.
+
+Beside the order, under way since 2026-12-19: the proofs made cheaper
+({section:doc/proof-plan.md#10|`proof-plan.md`, part 10}), mode 3 owning its state so the glue's frame
+claims can go. Its steps 1 to 4 are done (WY's match in one struct, the
+CPU's locks as a function of the state, the timing outside mode 3 as a
+table, mode 3's loop state and fetcher in a {rust:Mode3} of their own);
+steps 5 to 7 are next, as one change, with the glue's proofs set aside
+until step 8 rewrites the glue, through a contract on mode 3's {rust:dot}. It
+changes what ceres does in one place, an aborted line's locks
+({decision:aborted_lines_lock_as_mode3}), and no claim.
+
+Before step 5 ({section:doc/proof-plan.md#10.3|10.3}): the glue's frame claims are worth about a
+twentieth of its time, measured by the size of its formulas
+({file:verify/kani/screen/}, 2026-12-21). Under way, outside the tree: a
+prototype of the contract on mode 3's arm of the state machine, with
+`-Z function-contracts`'s cost to the 277 programs (in the throwaway
+checkout `Ceres-contract`); the prototype and its results go into the
+tree with them.
+'''
