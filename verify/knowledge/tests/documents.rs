@@ -1,14 +1,15 @@
 //! The documents and the knowledge base's sources they are written from
 //! hold together: every document is listed with its type, the glossary and
-//! the decisions are as their sources write them, and the decisions'
-//! references name what exists (see `ceres_knowledge::documents`, `terms`
-//! and `decisions`, whose own tests plant each kind of break).
+//! the decisions and what remains are as their sources write them, and
+//! their references name what exists (see `ceres_knowledge::documents`,
+//! `terms`, `decisions` and `remains`, whose own tests plant each kind of
+//! break).
 
 use std::collections::BTreeSet;
 use std::fs;
 
 use ceres_knowledge::text::without_figures;
-use ceres_knowledge::{assumptions, decisions, documents, facts, links, terms};
+use ceres_knowledge::{assumptions, decisions, documents, facts, links, remains, terms};
 
 #[test]
 fn documents_are_listed_with_their_types() {
@@ -66,5 +67,21 @@ fn decisions_are_their_source() {
         decisions::document(&found) == there,
         "doc/decisions.md is not what verify/knowledge/decisions.toml writes: \
          cargo run -p ceres-knowledge -- decisions > doc/decisions.md"
+    );
+}
+
+#[test]
+fn what_remains_is_its_source() {
+    let root = facts::repo_root();
+    let found = remains::load(&root).expect("verify/knowledge/remains.toml");
+    let names = remains::Names::read(&root).expect("the knowledge base and the sources");
+    let problems = remains::problems(&found, &names);
+    assert!(problems.is_empty(), "\n{}", problems.join("\n"));
+    let written = remains::document(&found, &names);
+    let there = fs::read_to_string(root.join("doc/what-remains.md")).expect("doc/what-remains.md");
+    assert!(
+        without_figures(&written) == without_figures(&there),
+        "doc/what-remains.md is not what verify/knowledge/remains.toml writes: \
+         cargo run -p ceres-knowledge -- remains > doc/what-remains.md"
     );
 }

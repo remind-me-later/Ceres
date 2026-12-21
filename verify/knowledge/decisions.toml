@@ -699,3 +699,36 @@ Clippy passes on every package, and `verify/changed.sh` with it. An
 (`unfulfilled_lint_expectations`), so none outlives its reason. The fixes
 go with step 8's run of every harness (doc/proof-plan.md, 10.3)."""
 refs = ["decision:keep_sacu_at", "decision:clippy_as_policy", "decision:rules_reviewed", "document:doc/proof-plan.md", "document:AGENTS.md"]
+
+[[decision]]
+id = "records_from_toml"
+date = "2026-12-21"
+title = "What is a record is written in TOML, and its page from it"
+by = "the maintainer, on the agent's proposal"
+context = """
+The maintainer asked whether a better way to link the prose would help
+("do you think a better way to link our prose would help you? What options
+do we have?"). The documents' links were checked, but not the names in
+code spans: 834 distinct ones, 69 of them found nowhere outside the docs,
+and about 51 citations of the plan's sections by number. Then: "What about
+using toml instead of mds?"."""
+options = [
+  "Keep Markdown, and check the names in it.",
+  "Write every document in TOML, and its page from it.",
+  "Write in TOML what is a record (open items, steps, rules), each reference typed and checked, and keep the argument and the explanations in Markdown.",
+]
+decision = """
+The third ("Please do", 2026-12-21): doc/what-remains.md first, written
+from `verify/knowledge/remains.toml`, whose text names what it cites as
+`{kind:name}` (an assumption, a fact, a decision, a term, a Lean or Rust
+declaration, a file, a numbered section) and whose items carry an id and a
+status; then the plan's steps, and a check on the names left in code
+spans elsewhere."""
+consequences = """
+A renamed declaration, a retitled section or an assumption that closes
+fails `what_remains_is_its_source`, which also holds the open assumptions'
+list to `assumptions.toml`. The page is edited only through its source,
+and its figures are written into both (`knowledge.sh figures`). The
+plan's argument stays prose, since a table of fields would lose why its
+steps come in their order."""
+refs = ["decision:no_unwritten_rules", "document:doc/what-remains.md", "document:doc/proof-plan.md"]

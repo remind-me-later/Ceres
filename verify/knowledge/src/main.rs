@@ -5,24 +5,25 @@
 //! the rules of `rules.toml`, and the assumptions of the proofs
 //! (`assumptions.toml`) with ceres-core's harnesses and their tags, and the
 //! Lean proofs' declarations with their tags, as tables, for the knowledge base (`knowledge.sh`).
-//! `glossary` and `decisions` print doc/glossary.md and doc/decisions.md as
-//! their sources (`terms.toml`, `decisions.toml`) write them; `commits BASE
+//! `glossary`, `decisions` and `remains` print doc/glossary.md,
+//! doc/decisions.md and doc/what-remains.md as their sources (`terms.toml`,
+//! `decisions.toml`, `remains.toml`) write them; `commits BASE
 //! [TIP]` prints the commits from BASE to TIP (HEAD) that break the commit
 //! convention, and fails if there are any.
 //!
 //! Usage: `cargo run -p ceres-knowledge --
-//! [open|netlist|races|tags|tsv DIR|glossary|decisions|commits BASE [TIP]]` (the
+//! [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|commits BASE [TIP]]` (the
 //! first four without an argument).
 
 use ceres_knowledge::{
     assumptions, commits, decisions, documents,
     facts::{Emulators, Facts, Hardware, Need, Netlist, Race, load, repo_root, tags},
-    lean, links, races, rules, terms,
+    lean, links, races, remains, rules, terms,
 };
 use std::{collections::BTreeMap, fs, io::Write as _, path::Path};
 
 const USAGE: &str =
-    "usage: facts [open|netlist|races|tags|tsv DIR|glossary|decisions|commits BASE [TIP]]";
+    "usage: facts [open|netlist|races|tags|tsv DIR|glossary|decisions|remains|commits BASE [TIP]]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -49,6 +50,11 @@ fn main() {
         Some("decisions") => {
             let found = decisions::load(&root).expect("verify/knowledge/decisions.toml");
             print!("{}", decisions::document(&found));
+        }
+        Some("remains") => {
+            let found = remains::load(&root).expect("verify/knowledge/remains.toml");
+            let names = remains::Names::read(&root).expect("the knowledge base and the sources");
+            print!("{}", remains::document(&found, &names));
         }
         Some("commits") if (2..=3).contains(&args.len()) => {
             let tip = args.get(2).map_or("HEAD", String::as_str);

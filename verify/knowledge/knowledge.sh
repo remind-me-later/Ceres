@@ -66,8 +66,9 @@ build() {
 		lake env lean --run scripts/Uses.lean "$TABLES" $LEAN_ROOTS)
 	# The measurements, each record's state (fresh or stale: of other
 	# sources) and figures (verify/probe), and the figures the docs take
-	# from them: NUMBER<!-- @figure MEASURE.KEY --> in a tracked .md, as
-	# file, line, measure, key, value.
+	# from them: NUMBER<!-- @figure MEASURE.KEY --> in a tracked .md, or in
+	# the source a document is written from (remains.toml), as file, line,
+	# measure, key, value.
 	state=fresh
 	"$ROOT/verify/probe/probe.sh" status >/dev/null || state=stale
 	printf 'reach\t%s\n' "$state" >"$TABLES/measure.tsv"
@@ -77,7 +78,7 @@ build() {
 		"$ROOT/verify/probe/reach.tsv" >"$TABLES/measure_lean.tsv"
 	"$ROOT/verify/probe/probe.sh" figures |
 		awk -v OFS='\t' '{ print "reach", $1, $2 }' >"$TABLES/measure_figure.tsv"
-	(cd "$ROOT" && git ls-files -z '*.md' |
+	(cd "$ROOT" && git ls-files -z '*.md' verify/knowledge/remains.toml |
 		xargs -0 grep -no '[0-9][0-9,]*<!-- @figure [a-z0-9_.]* -->' || true) |
 		awk -v OFS='\t' '{
 			split($0, at, ":"); text = substr($0, length(at[1]) + length(at[2]) + 3)

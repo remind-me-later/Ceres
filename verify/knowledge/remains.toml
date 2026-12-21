@@ -539,7 +539,6 @@ id = "not-compared"
 title = "5. Not compared at all"
 
 [[section.part]]
-
 [[section.part.item]]
 id = "pixels-not-compared"
 status = "open"

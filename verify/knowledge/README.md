@@ -146,7 +146,7 @@ tagged figure as it is now: no count in the docs is kept by hand.
 
 ## The documents' sources
 
-Three files are the sources of what the documents say of themselves, and
+Four files are the sources of what the documents say of themselves, and
 ceres-knowledge holds the documents to them (its test `documents`):
 
 - `terms.toml`, the glossary's terms: `cargo run -p ceres-knowledge --
@@ -159,7 +159,17 @@ ceres-knowledge holds the documents to them (its test `documents`):
 - `decisions.toml`, the decisions that change what the project takes as
   given: `cargo run -p ceres-knowledge -- decisions > doc/decisions.md`
   writes them, and each reference must name a term, fact, assumption,
-  document or earlier decision that exists.
+  document or earlier decision that exists;
+- `remains.toml`, what remains of the whole-DMG proof: `cargo run -p
+  ceres-knowledge -- remains > doc/what-remains.md` writes it. Its items
+  carry an id and a status (open, under way, done), and its text names what
+  it cites as `{kind:name}` (or `{kind:name|shown}`): an assumption, fact,
+  decision or term, a Lean or Rust declaration, a file or folder, or a
+  document's numbered section (`{section:doc/proof-plan.md#2.5}`), each of
+  which must exist, and the items of its section `open-assumptions` name
+  exactly the open assumptions (the decision `records_from_toml`). Its
+  figures are tagged as a document's, and `knowledge.sh figures` writes
+  them there too.
 
 The same crate checks commit messages (`cargo run -p ceres-knowledge --
 commits BASE [TIP]`): a Conventional Commits subject, and the

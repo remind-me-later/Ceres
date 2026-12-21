@@ -6,6 +6,44 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-21: What is a record is written in TOML, and its page from it
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The maintainer asked whether a better way to link the prose would
+help ("do you think a better way to link our prose would help you? What
+options do we have?"). The documents' links were checked, but not the names in
+code spans: 834 distinct ones, 69 of them found nowhere outside the docs, and
+about 51 citations of the plan's sections by number. Then: "What about using
+toml instead of mds?".
+
+**Options:**
+
+- Keep Markdown, and check the names in it.
+- Write every document in TOML, and its page from it.
+- Write in TOML what is a record (open items, steps, rules), each reference
+  typed and checked, and keep the argument and the explanations in Markdown.
+
+**Decision:** The third ("Please do", 2026-12-21): doc/what-remains.md first,
+written from `verify/knowledge/remains.toml`, whose text names what it cites
+as `{kind:name}` (an assumption, a fact, a decision, a term, a Lean or Rust
+declaration, a file, a numbered section) and whose items carry an id and a
+status; then the plan's steps, and a check on the names left in code spans
+elsewhere.
+
+**Consequences:** A renamed declaration, a retitled section or an assumption
+that closes fails `what_remains_is_its_source`, which also holds the open
+assumptions' list to `assumptions.toml`. The page is edited only through its
+source, and its figures are written into both (`knowledge.sh figures`). The
+plan's argument stays prose, since a table of fields would lose why its steps
+come in their order.
+
+**It changes or rests on:** [Every rule that changed the work is written in
+the
+repository](#2026-12-21-every-rule-that-changed-the-work-is-written-in-the-repository),
+[doc/what-remains.md](../doc/what-remains.md),
+[doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-21: Clippy's kept findings are expected where they are, with a reason
 
 **By:** the maintainer, on the agent's proposal.

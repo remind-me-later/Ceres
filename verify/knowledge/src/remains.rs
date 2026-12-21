@@ -75,7 +75,7 @@ pub struct Item {
     #[serde(default)]
     pub text: String,
     #[serde(default)]
-    pub item: Vec<Item>,
+    pub item: Vec<Self>,
     pub after: Option<String>,
 }
 
@@ -129,9 +129,13 @@ impl Remains {
             }
         }
         for (s, item) in self.items() {
-            for t in [item.lead.as_deref(), Some(item.text.as_str()), item.after.as_deref()]
-                .into_iter()
-                .flatten()
+            for t in [
+                item.lead.as_deref(),
+                Some(item.text.as_str()),
+                item.after.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
             {
                 out.push((s, t));
             }
@@ -249,18 +253,23 @@ impl Names {
             .iter()
             .map(|d| (d.id.clone(), anchor(&d.heading().replace('`', ""))))
             .collect();
-        names.lean = lean::scan(root)?.decls.into_iter().map(|d| d.full).collect();
+        names.lean = lean::scan(root)?
+            .decls
+            .into_iter()
+            .map(|d| d.full)
+            .collect();
         let files: Vec<PathBuf> = crate::links::known(root)?;
         for f in &files {
             let path = f.to_string_lossy().into_owned();
-            if path.ends_with(".rs") {
+            let extension = f.extension().and_then(|e| e.to_str());
+            if extension == Some("rs") {
                 let text = fs::read_to_string(root.join(f)).unwrap_or_default();
                 names.rust.extend(rust_items(&text));
                 if let Some(stem) = f.file_stem() {
                     names.rust.insert(stem.to_string_lossy().into_owned());
                 }
             }
-            if path.ends_with(".md") {
+            if extension == Some("md") {
                 let text = fs::read_to_string(root.join(f)).unwrap_or_default();
                 let numbered = numbered_headings(&text);
                 if !numbered.is_empty() {
@@ -363,10 +372,10 @@ fn show(r: &Ref, names: &Names) -> String {
     match r.kind {
         "decision" => {
             let shown = r.shown.map_or_else(|| code(r.name), str::to_owned);
-            names.decisions.get(r.name).map_or_else(
-                || shown.clone(),
-                |a| format!("[{shown}](decisions.md#{a})"),
-            )
+            names
+                .decisions
+                .get(r.name)
+                .map_or_else(|| shown.clone(), |a| format!("[{shown}](decisions.md#{a})"))
         }
         "term" => {
             let shown = r.shown.map_or_else(|| code(r.name), str::to_owned);
@@ -422,7 +431,9 @@ fn paragraphs(text: &str, indent: &str, names: &Names, lines: &mut Vec<String>) 
 /// paragraph after it indented under the text. A list with an item that
 /// holds more than its text is loose (a blank line between items).
 fn list(items: &[Item], numbered: bool, indent: &str, names: &Names, lines: &mut Vec<String>) {
-    let loose = items.iter().any(|i| !i.item.is_empty() || i.after.is_some());
+    let loose = items
+        .iter()
+        .any(|i| !i.item.is_empty() || i.after.is_some());
     for (n, item) in items.iter().enumerate() {
         if loose && n > 0 {
             lines.push(String::new());
@@ -502,8 +513,9 @@ pub fn document(remains: &Remains, names: &Names) -> String {
 /// The section whose references to assumptions must be the open ones.
 const OPEN_ASSUMPTIONS: &str = "open-assumptions";
 
-/// What does not hold together, one line per problem: an id that is not
-/// lower case, digits and `-`, or is repeated; an item with a status and
+/// What does not hold together, one line per problem.
+///
+/// An id that is not lower case, digits and `-`, or is repeated; an item with a status and
 /// no id; a part with nothing in it; a `{` that opens no reference; a
 /// reference that names nothing; and section `open-assumptions` naming
 /// other than the open assumptions.
@@ -571,10 +583,14 @@ pub fn problems(remains: &Remains, names: &Names) -> Vec<String> {
         }
     }
     for missing in names.open_assumptions.difference(&open) {
-        problems.push(format!("{OPEN_ASSUMPTIONS}: the open assumption {missing} is not named"));
+        problems.push(format!(
+            "{OPEN_ASSUMPTIONS}: the open assumption {missing} is not named"
+        ));
     }
     for extra in open.difference(&names.open_assumptions) {
-        problems.push(format!("{OPEN_ASSUMPTIONS}: {extra} is not an open assumption"));
+        problems.push(format!(
+            "{OPEN_ASSUMPTIONS}: {extra} is not an open assumption"
+        ));
     }
     problems
 }
@@ -660,23 +676,37 @@ mod tests {
                      {file:verify/kani/screen/}",
                 )],
             ),
-            section("open-assumptions", vec![item(None, None, "{assumption:a-open}")]),
+            section(
+                "open-assumptions",
+                vec![item(None, None, "{assumption:a-open}")],
+            ),
         ]);
         assert_eq!(problems(&r, &names()), Vec::<String>::new());
     }
 
     #[test]
+    #[expect(
+        clippy::literal_string_with_formatting_args,
+        reason = "the problems quote the references, which are in braces"
+    )]
     fn each_break_is_found() {
         let r = remains(vec![
             section(
                 "gaps",
                 vec![
                     item(None, Some(Status::Done), "{lean:gone} {file:doc/no.md}"),
-                    item(Some("One"), None, "{section:doc/proof-plan.md#9} {oops} {lean:x"),
+                    item(
+                        Some("One"),
+                        None,
+                        "{section:doc/proof-plan.md#9} {oops} {lean:x",
+                    ),
                     item(Some("gaps"), None, ""),
                 ],
             ),
-            section("open-assumptions", vec![item(None, None, "{assumption:a-proved}")]),
+            section(
+                "open-assumptions",
+                vec![item(None, None, "{assumption:a-proved}")],
+            ),
         ]);
         assert_eq!(
             problems(&r, &names()),

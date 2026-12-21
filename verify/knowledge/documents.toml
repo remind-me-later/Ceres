@@ -88,6 +88,7 @@ type = "explanation"
 
 ["doc/what-remains.md"]
 type = "reference"
+generated = "verify/knowledge/remains.toml"
 
 ["doc/writing-hardware-tests.md"]
 type = "how-to"
