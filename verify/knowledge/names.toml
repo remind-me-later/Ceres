@@ -1,0 +1,53 @@
+# The names the documents cite in code spans that nothing in the repository
+# has: no word of a file git knows of (Markdown aside), no part of a file's
+# name, nor of a submodule's file or folder. The test `code_names_exist`
+# (ceres_knowledge::spans) refuses any other such name, and a name listed
+# here that exists after all or that no document cites any more.
+#
+# Fields of a group: kind (external: another project's; gone: was in the
+# repository or its history; planned: not built yet), note (why the
+# documents cite them), names.
+
+[[group]]
+kind = "external"
+note = "Other projects' names: a Lean tactic, CakeML's proof checker, Aeneas's pin of Charon, an OCaml library, Rust's and Kani's API, a field the Agent tool of Claude Code gives, a routine of gbmicrotest's sources, and parts of die shots' file names on siliconpr0n."
+names = [
+  "bv_tac",
+  "cake_lpr",
+  "charon-pin",
+  "ppx_deriving_hash",
+  "NonZero",
+  "proof_for_contract",
+  "output_file",
+  "reset_lcd_for_test",
+  "drdecap_poly_10x",
+  "mz_10x",
+  "mz_5x",
+]
+
+[[group]]
+kind = "gone"
+note = "Harnesses, a branch, a tag and assumptions that were in the repository: hdl/results.md records runs of the harnesses under their names then, and the others say they are gone or what replaced them."
+names = [
+  "armed_high",
+  "armed_pixel",
+  "dot_attributes",
+  "dot_drawn",
+  "dot_high",
+  "dot_low",
+  "dot_pixel",
+  "dot_wait",
+  "netlist_background_dot",
+  "netlist_background_start",
+  "start_stale",
+  "reaches_if",
+  "hdl_cgb",
+  "cgb-in-place",
+  "sm83-no-interrupt",
+  "sm83-not-halted",
+]
+
+[[group]]
+kind = "planned"
+note = "Names doc/proof-plan.md gives what is not built yet: the contract's ensures on mode 3's dot (10.3), and a theorem from the boot ROM's start (1c)."
+names = ["dot_ensures", "dmg_agrees_boot"]

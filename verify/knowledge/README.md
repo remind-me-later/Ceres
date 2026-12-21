@@ -178,6 +178,15 @@ ceres-knowledge holds the documents to them (its test `documents`):
   plan and links to it, and its text and the steps name what they cite as
   `remains.toml`'s do.
 
+The names the documents cite in code spans are checked too (the test
+`names`, `ceres_knowledge::spans`): one shaped like an identifier must be
+a word of a file git knows of, or part of the name of such a file or of a
+submodule's file or folder (so the test runs where the submodules are
+checked out, through `verify/changed.sh`, not in CI). A name nothing has,
+another project's, gone, or planned, is listed in `names.toml` with why,
+and a listed name that exists after all, or that no document cites, is
+refused too.
+
 The same crate checks commit messages (`cargo run -p ceres-knowledge --
 commits BASE [TIP]`): a Conventional Commits subject, and the
 `Assisted-by:` footer on a commit an AI agent helped with, from the time

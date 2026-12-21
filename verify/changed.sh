@@ -34,7 +34,9 @@
 #                      the documents' types, and the glossary and the
 #                      decisions against their sources (its test
 #                      documents: a retired word's count can change with
-#                      any file); the commit messages from BASE to HEAD
+#                      any file); the names in the documents' code spans
+#                      (its test names: a rename anywhere can strand
+#                      one); the commit messages from BASE to HEAD
 #                      (ceres-knowledge commits); verify/knowledge/
 #                      knowledge.sh check (builds Lean)
 # Logs are in target/changed/.
@@ -185,6 +187,7 @@ scripts=$(touched '\.sh$')
 
 run links cargo test -q --package ceres-knowledge --test links
 run documents cargo test -q --package ceres-knowledge --test documents
+run names cargo test -q --package ceres-knowledge --test names
 run commits cargo run -q --package ceres-knowledge -- commits "$BASE"
 run knowledge verify/knowledge/knowledge.sh check
 
