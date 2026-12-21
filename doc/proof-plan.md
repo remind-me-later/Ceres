@@ -1134,6 +1134,32 @@ two lemmas instead (`loop_of_parts`, `copy_mode3_parts` in
 `GlueDot.lean`), so the next change to the loop's state changes those
 two.
 
+### 10.8 A witness for each verdict
+
+Planned (2026-12-21), after step 8's contract tests (10.3): the runs of
+part 10 go more and more to agents, and a verdict's only witness now is
+`results.tsv`'s row, which `kani.sh` writes but a hand could too, and
+`knowledge.sh check` would take. A check is worth it only if it is
+faster than reading the logs by hand (the maintainer's measure):
+
+- **The log kept**: `kani.sh` keeps each run's Kani log, compressed,
+  under the worktree's `target/`, named by its hash, and the row records
+  the hash.
+- **`kani.sh audit`**: each verified row's log is there and its verdict
+  line is the row's; a row from before has no log and is listed as
+  unwitnessed, not refused. It takes seconds, where one row read by hand
+  is an 8,000-line log. The logs are this machine's, so `knowledge.sh
+  check`, which runs anywhere, does not call it: it is run after an
+  agent's work.
+
+Left out as slower than reading: Kissat's proofs of unsatisfiability
+checked by a verified checker (`cake_lpr`), which takes about the
+solver's time again, and a sample of an agent's runs run again. What a
+run measures and what it means for the design stay read by hand. Done
+already: `run`, `rerun` and `faults` refuse a solver outside Kani's and
+`kissat-unsat`, so a stand-in that only measures formulas cannot record
+a pass.
+
 ## Order
 
 Done: 1, 2.2 to 2.4, 3, 5, and part 6's illegal opcodes and
