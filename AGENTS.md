@@ -45,7 +45,9 @@ proofs, `doc/proof-plan.md`):
 And in its own work:
 
 - A commit waits for `verify/changed.sh`'s exit status, not for a reading
-  of its output.
+  of its output: `if verify/changed.sh | grep -q FAIL; then ...; else git
+  commit ...; fi`. A `changed.sh | grep -v '^ok' && git commit` let a
+  failing check through (2026-12-21).
 - No source is edited while a cargo build or test compiles: cargo reads
   each file as it compiles it, and the binary under test would mix the
   two versions.
@@ -59,13 +61,10 @@ follows and finds in neither place is written down (`no_unwritten_rules`).
 
 Pitfalls met, each once at least:
 
-- `verify/changed.sh` fails on any change to ceres-core or ceres-netlist
-  until the shadowed `sacu_at` is fixed (`keep_sacu_at`): a commit past it
-  says so in its message, and nothing else may fail.
-- A commit is gated as `if verify/changed.sh | grep -q FAIL; then ...; else
-  git commit ...; fi`; `changed.sh | grep -v '^ok' && git commit` let a
-  failing check through (2026-12-21).
+- The reach probe runs on HEAD (`verify/probe/probe.sh run`), so a change
+  to ceres is committed before its record can be fresh: that commit's
+  `verify/changed.sh` fails on the probe's figures alone, and its message
+  says so; the probe's record follows in a `chore(verify)` commit. Kani's
+  verdicts and the A/V hash run on the working tree, before the commit.
 - A waiter that `pgrep -f`s a pattern its own command line holds matches
   itself and never ends (2026-12-15, twice): wait on the task itself.
-- Claude Code's safety check refuses `rm` of a path held in a variable or a
-  glob: name the path.

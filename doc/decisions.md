@@ -6,6 +6,77 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-21: Clippy's kept findings are expected where they are, with a reason
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** `keep_sacu_at` left clippy failing on ceres-netlist and on
+ceres-core's `verify` build, so `verify/changed.sh` failed on every change to
+either, against the rule that a commit waits for its exit status. Behind it
+were older findings in ceres-core's `verify` code: five, and five more of
+`shadow_unrelated` in `timing/relation.rs` that a listing allowing that lint
+had not shown.
+
+**Options:**
+
+- Fix them all, and run again every harness whose program changes.
+- Mark each where it is with `#[expect(lint, reason)]`, which changes no
+  program Kani proves, until step 8 runs every harness again.
+
+**Decision:** The second ("Please do", 2026-12-21), and the one that is no
+change to a program, `absolute_paths` (a `use`), fixed. That the attributes
+change no program was checked: `kani.sh programs` gave the same 277 hashes
+before and after.
+
+**Consequences:** Clippy passes on every package, and `verify/changed.sh` with
+it. An `#[expect]` whose lint stops firing fails in its turn
+(`unfulfilled_lint_expectations`), so none outlives its reason. The fixes go
+with step 8's run of every harness (doc/proof-plan.md, 10.3).
+
+**It changes or rests on:** [NetChip's shadowed `sacu_at` stays until a run of
+every
+harness](#2026-12-18-netchips-shadowed-sacu_at-stays-until-a-run-of-every-harness),
+[Clippy's findings fail the
+checks](#2026-12-14-clippys-findings-fail-the-checks), [The written rules
+reviewed, and what checks nothing
+dropped](#2026-12-21-the-written-rules-reviewed-and-what-checks-nothing-dropped),
+[doc/proof-plan.md](../doc/proof-plan.md), [AGENTS.md](../AGENTS.md).
+
+## 2026-12-21: The written rules reviewed, and what checks nothing dropped
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** With every rule written down (`no_unwritten_rules`), the
+maintainer had each weighed for whether it was better dropped.
+
+**Options:**
+
+- Keep every rule as written.
+- Drop or merge the rules that check nothing or repeat another, and replace
+  the one that breaks another.
+
+**Decision:** The second ("Please do", 2026-12-21). Dropped: the week's
+reminder between two milestones, which nothing would check, and AGENTS.md's
+pitfall on Claude Code's refusal of `rm` by a variable, which the refusal says
+itself. Merged: the pitfall of a commit gated on `changed.sh`'s output into
+the rule that a commit waits for its exit status. Replaced: `keep_sacu_at`,
+whose lint broke that rule, by `lints_expected_in_place`. Corrected:
+`maintainer_pushes`'s origin, which is the maintainer's ssh credential, not a
+rule of theirs.
+
+**Consequences:** The rest stands as written; doc/decisions.md has each.
+
+**It changes or rests on:** [Every rule that changed the work is written in
+the
+repository](#2026-12-21-every-rule-that-changed-the-work-is-written-in-the-repository),
+[The planted faults and the covers run at
+milestones](#2026-12-21-the-planted-faults-and-the-covers-run-at-milestones),
+[Agents commit; the maintainer pushes and
+merges](#2026-11-16-agents-commit-the-maintainer-pushes-and-merges),
+[NetChip's shadowed `sacu_at` stays until a run of every
+harness](#2026-12-18-netchips-shadowed-sacu_at-stays-until-a-run-of-every-harness),
+[AGENTS.md](../AGENTS.md).
+
 ## 2026-12-21: Every rule that changed the work is written in the repository
 
 **By:** the maintainer.
@@ -71,8 +142,9 @@ hour of runs), and each cover is a solve of its own.
 **Decision:** At milestones ("Yes please", 2026-12-21); a milestone, the stale
 faults keyed by program and the claim edits run at once ("Yes please",
 2026-12-21). The budget between two milestones, 8 hours of due runs, and the
-week's reminder are the maintainer's choice, not measured ("let's write down
-that they are not based on any measure", 2026-12-21).
+week's reminder (dropped the same day, `rules_reviewed`) are the maintainer's
+choice, not measured ("let's write down that they are not based on any
+measure", 2026-12-21).
 
 **Consequences:** doc/proof-plan.md 10.3 and 10.9; verify/kani/README.md. The
 covers need a mechanism first, built if a measurement shows it pays.
@@ -321,7 +393,7 @@ which was written nowhere until 2026-12-21. Behind it clippy finds five older
 errors in ceres-core's `verify` code (`glue/scan.rs`, `objects/relation.rs`,
 `sm83/claim.rs`, `timer_if/relation.rs`, `timing/relation.rs`), checked on
 2026-12-21. Both go with the next run of every harness (doc/proof-plan.md,
-10.3).
+10.3). Replaced on 2026-12-21 by `lints_expected_in_place`.
 
 **It changes or rests on:** [Clippy's findings fail the
 checks](#2026-12-14-clippys-findings-fail-the-checks),
@@ -659,7 +731,9 @@ server beside a run ("Can you kill the Lean server for a bit?"; it takes about
 started again once with lower counts, if they fit.
 
 **Consequences:** verify/kani/README.md ("Memory and the worktree") and
-AGENTS.md. Going past what `kani.sh budget` gives is asked first.
+AGENTS.md. Going past what `kani.sh budget` gives is asked first. A harness is
+split to fit the cap, not to be faster: merged harnesses solved faster than
+apart (doc/proof-plan.md 10.6).
 
 **It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md),
 [AGENTS.md](../AGENTS.md), [An agent goes on with the work as long as it
@@ -667,12 +741,13 @@ can](#2026-11-16-an-agent-goes-on-with-the-work-as-long-as-it-can).
 
 ## 2026-11-16: Agents commit; the maintainer pushes and merges
 
-**By:** practice: no message of the maintainer's found that states it.
+**By:** the maintainer.
 
 **Context:** Agents commit their work as they go. From the first sessions the
-maintainer pushed it ("I pushed", 2026-11-16, 2026-11-17, 2026-11-21), and
-Claude Code's own instructions are to commit or push only when asked. The rule
-was written in an agent's notes by 2026-12-04, from that practice.
+maintainer pushed it ("I pushed", 2026-11-16, 2026-11-17, 2026-11-21): an
+agent has no way to, "the push rule is about you not knowing my ssh password,
+but we can fix that later" (2026-12-21; until then the record said no message
+of the maintainer's stated the rule).
 
 **Options:**
 
@@ -680,11 +755,12 @@ was written in an agent's notes by 2026-12-04, from that practice.
 - An agent commits on the working branch (`hdl`) and the maintainer pushes and
   merges.
 
-**Decision:** The second, as the maintainer has done it.
+**Decision:** The second, as the maintainer has done it, for want of a
+credential to push with.
 
 **Consequences:** AGENTS.md lists a push or a merge among what an agent asks
 first. Nothing an agent does leaves the machine until the maintainer looks at
-it.
+it. To be weighed again if an agent is given a way to push.
 
 **It changes or rests on:** [AGENTS.md](../AGENTS.md).
 

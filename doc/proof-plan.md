@@ -931,15 +931,12 @@ at step 8:
 - **What waits for a run of every harness goes into step 8's too**, if it
   is one. The tools' new versions (`verify/kani/README.md`: Kissat 4.0.5,
   a Kani with its pull request #5268), each of which runs every harness
-  again. And clippy's one finding, in `ceres-netlist/src/render_edge.rs`
-  (`sacu_at` bound again in a loop, `shadow_unrelated`), kept by the
-  maintainer because its fix changes ceres-netlist's programs
-  (`keep_sacu_at`): until it is fixed, `verify/changed.sh` fails on any
-  change to ceres-netlist or ceres-core (whose `verify` build compiles
-  it). Behind it, five older findings in ceres-core's `verify` code go
-  with it (`glue/scan.rs`, `objects/relation.rs`, `sm83/claim.rs`,
-  `timer_if/relation.rs`, `timing/relation.rs`), which change programs
-  Kani proves and code Lean translates.
+  again. And clippy's kept findings, each marked `#[expect]` where it is
+  (`lints_expected_in_place`): `sacu_at` in
+  `ceres-netlist/src/render_edge.rs`, and in ceres-core's `verify` code
+  `glue/scan.rs`, `objects/relation.rs`, `sm83/claim.rs`,
+  `timer_if/relation.rs` and `timing/relation.rs`'s `ceres_m_cycle`,
+  whose fixes change programs Kani proves and code Lean translates.
 - **Step 8's glue goes through a contract on `dot`** (Kani's function
   contracts, `-Z function-contracts`), by the maintainer's decision
   (2026-12-21). `dot`'s contract names `Mode3` alone in its `modifies`,
@@ -1220,10 +1217,11 @@ tests; generalizes 10.3's faults and covers at milestones.
   past 8 hours call for a milestone next, which `changed.sh` says. The
   glue's harnesses waiting for step 8 do not count. A change
   of what ceres does ends the stretch, so that its effect is checked
-  alone; a week since the last milestone is a reminder, not a rule.
-  Both numbers are the maintainer's choice (2026-12-21), not measured: a
-  night's run and a week are where they started, to be changed when a
-  milestone's runs or findings say otherwise. What a late finding costs
+  alone. The 8 hours are the maintainer's choice (2026-12-21), not
+  measured: a night's run is where it started, to be changed when a
+  milestone's runs or findings say otherwise. (A week since the last
+  milestone as a reminder was dropped the same day: nothing would check
+  it, `rules_reviewed`.) What a late finding costs
   is a bisection: log2 of the commits in runs of one fault.
 
 ## Order

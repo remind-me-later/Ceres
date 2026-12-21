@@ -34,6 +34,7 @@
 
 use super::timer::Clock;
 pub(crate) use super::timer::TimerHost;
+use crate::serial::CLOCK_BIT;
 use crate::serial::relation::same_edges;
 use ceres_netlist::timer::{Access, NetTimer, Reg};
 
@@ -126,6 +127,10 @@ pub(crate) fn ceres_access<H: TimerHost>(
 /// divider fell (the access's, a write of DIV, in the first). The T-cycles
 /// are written out: Aeneas finds no fixed point for a loop that carries the
 /// `Option`.
+#[expect(
+    clippy::shadow_unrelated,
+    reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
+)]
 pub(crate) fn ceres_m_cycle(
     clock: &mut Clock,
     host: &mut CheckHost,
@@ -303,7 +308,7 @@ pub(crate) const fn serial_edges_alike(
     edges: [bool; 4],
 ) -> bool {
     let div_write = matches!(access, Access::Write(Reg::Div, _));
-    (serial_div_mask != crate::serial::CLOCK_BIT)
+    (serial_div_mask != CLOCK_BIT)
         | ((bit_before == bit_now)
             & same_edges(bit_before, bits, edges)
             & (!edges[0] | div_write)
@@ -353,11 +358,11 @@ pub(crate) fn step_agrees(
             "reads 0"
         );
         kani::cover!(
-            serial_div_mask == crate::serial::CLOCK_BIT && edges[3],
+            serial_div_mask == CLOCK_BIT && edges[3],
             "the serial port's bit falls at the A edge"
         );
         kani::cover!(
-            serial_div_mask == crate::serial::CLOCK_BIT
+            serial_div_mask == CLOCK_BIT
                 && edges[0]
                 && matches!(access, Access::Write(Reg::Div, _)),
             "the serial port's bit falls as DIV is written"

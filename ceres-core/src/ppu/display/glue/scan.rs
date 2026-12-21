@@ -253,6 +253,10 @@ const fn entries_hold_x(objs: &ObjectSearch, gx: &[u8; 40]) -> bool {
 /// latches through mode 3 takes): from the scan's end, where the slots are
 /// the model's saves (`slots_are`) with OAM's Xs (`store_at`), and the PPU's
 /// list the model's sprites, inserted, with the same Xs. None is fetched.
+#[expect(
+    clippy::missing_const_for_fn,
+    reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
+)]
 pub(crate) fn start_holds_ids(
     l: &Mode3Loop,
     net: &NetPipeline,

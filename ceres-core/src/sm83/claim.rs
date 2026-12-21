@@ -149,6 +149,10 @@ impl Recorder {
     }
 
     /// IF where the time is (see the struct).
+    #[expect(
+        clippy::let_and_return,
+        reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
+    )]
     const fn flags(&self) -> u8 {
         let now = self.time >> 2;
         let lines = if self.time & 3 != 0 {

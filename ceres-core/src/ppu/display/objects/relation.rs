@@ -1314,6 +1314,10 @@ pub(crate) const fn store_at_dma(
         index_at(h) - 1
     };
     // (In range first: `h + 8` must not overflow.)
+    #[expect(
+        clippy::verbose_bit_mask,
+        reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
+    )]
     let a_edge = if in_range { (h + 11) & 7 == 0 } else { false };
     let second = (odd.second == x_of(gx, net.scanned)) | (run & a_edge & (odd.second == odd.first));
     // While it runs on, the first latches have held the scanned sprite's X.
