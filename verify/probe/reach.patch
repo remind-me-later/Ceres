@@ -44,10 +44,10 @@ index 15ed369a..f9a0207c 100644
  mod sm83;
  #[cfg(any(kani, feature = "verify"))]
 diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
-index 17ab0068..22f722cb 100644
+index c0afb145..b251faa6 100644
 --- a/ceres-core/src/ppu/display/mod.rs
 +++ b/ceres-core/src/ppu/display/mod.rs
-@@ -221,6 +221,14 @@ impl Pace {
+@@ -247,6 +247,14 @@ impl Pace {
          self.cfl = 0;
      }
  
@@ -62,7 +62,7 @@ index 17ab0068..22f722cb 100644
      pub(super) const fn state(&self) -> State {
          self.state
      }
-@@ -241,6 +249,10 @@ impl Mode3 {
+@@ -281,6 +289,10 @@ impl Mode3 {
  }
  
  impl Mode3Run {
@@ -73,7 +73,7 @@ index 17ab0068..22f722cb 100644
      pub(super) const fn position_in_line(&self) -> u8 {
          self.bg.position
      }
-@@ -267,6 +279,10 @@ impl Mode3Run {
+@@ -299,6 +311,10 @@ impl Mode3Run {
  }
  
  impl Display {
@@ -81,11 +81,11 @@ index 17ab0068..22f722cb 100644
 +        self.wy_match.triggered
 +    }
 +
-     pub(super) const fn restart(&mut self) {
-         self.half_dot = false;
-         self.wy_match.phase = 0;
+     /// The CPU's writes landing that mode 3's loop reads, as the CPU sets
+     /// them.
+     pub(super) const fn mode3_writes_mut(&mut self) -> &mut Mode3Writes {
 diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
-index 3a16fe59..21f1dc28 100644
+index ac977008..3a996f68 100644
 --- a/ceres-core/src/ppu/mod.rs
 +++ b/ceres-core/src/ppu/mod.rs
 @@ -487,7 +487,9 @@ impl Ppu {
