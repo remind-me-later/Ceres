@@ -6,6 +6,241 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-21: Every rule that changed the work is written in the repository
+
+**By:** the maintainer.
+
+**Context:** Agents kept rules and the reasons for them in notes of their own,
+outside the repository: a new agent, or the maintainer, could not see or weigh
+them.
+
+**Options:**
+
+- Agents keep their own notes.
+- Write each rule, decision and lesson in the repository, with where it came
+  from.
+
+**Decision:** The second ("I don't want to have any assumptions not listed
+there, imagine you started from scratch with no memories, I want everything
+that gave rise to a change written down so we can decide later if that
+decision is good", 2026-12-21). Where no message of the maintainer's was found
+for a rule, its record says so.
+
+**Consequences:** The decisions here, AGENTS.md's rules and pitfalls, and the
+documents of each area. An agent's own notes hold only what concerns the
+maintainer's machine or the agent's tools, and point here.
+
+**It changes or rests on:** [AGENTS.md](../AGENTS.md),
+[doc/decisions.md](../doc/decisions.md).
+
+## 2026-12-21: The X latches stay open until a kept probe measures them
+
+**By:** the maintainer.
+
+**Context:** A note of 2026-12-10 told of a probe beside an OAM DMA comparing
+both sides' latches at 28,424 scan starts, and suggested marking
+`scan-x-latches-equal-at-start` measured; the probe was not kept.
+
+**Options:**
+
+- Mark it measured on the note's word.
+- Keep it open until a probe kept in the tree measures it.
+
+**Decision:** Keep it open ("Yes", 2026-12-21).
+
+**Consequences:** doc/what-remains.md lists the probe among what is left of
+the latches.
+
+**It changes or rests on:** the assumption `scan-x-latches-equal-at-start`,
+the assumption `scan-latches-equal-at-start`,
+[doc/what-remains.md](../doc/what-remains.md).
+
+## 2026-12-21: The planted faults and the covers run at milestones
+
+**By:** the maintainer.
+
+**Context:** Every change to the sources made all 74 faults stale (about an
+hour of runs), and each cover is a solve of its own.
+
+**Options:**
+
+- Run them after every change.
+- Run them at milestones, and at once where a change touches a harness's
+  claim.
+
+**Decision:** At milestones ("Yes please", 2026-12-21); a milestone, the stale
+faults keyed by program and the claim edits run at once ("Yes please",
+2026-12-21). The budget between two milestones, 8 hours of due runs, and the
+week's reminder are the maintainer's choice, not measured ("let's write down
+that they are not based on any measure", 2026-12-21).
+
+**Consequences:** doc/proof-plan.md 10.3 and 10.9; verify/kani/README.md. The
+covers need a mechanism first, built if a measurement shows it pays.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
+[verify/kani/README.md](../verify/kani/README.md).
+
+## 2026-12-21: No orchestrator while the machine is the bottleneck
+
+**By:** the maintainer.
+
+**Context:** A loop of agents (`opencode run`, `claude -p`) with locks, a
+ledger and the checks as gates was designed.
+
+**Options:**
+
+- Build it.
+- Keep the session dispatching agents and the checks as scripts.
+
+**Decision:** Not built ("So it is unneded complexity taking into account that
+we are hw bottlenecked?", 2026-12-21): Kani and Lean, not the agents, take the
+time, and the machine runs one heavy job at a time.
+
+**Consequences:** To be weighed again with more machines for Kani, or work
+that has to run with no session.
+
+**It changes or rests on:** [Work that stands alone goes to subagents of a
+small
+model](#2026-12-04-work-that-stands-alone-goes-to-subagents-of-a-small-model),
+[Kani under a cap the machine stays usable
+beside](#2026-11-16-kani-under-a-cap-the-machine-stays-usable-beside).
+
+## 2026-12-21: Lasting tools in the repository, Python with ruff and ty
+
+**By:** the maintainer.
+
+**Context:** The scripts checking agents' work were written in a session's
+scratch directory, lost with it.
+
+**Options:**
+
+- Scratch scripts, rewritten when needed.
+- In the repository, checked as its other code is.
+
+**Decision:** In the repository ("I want them in the repo"; "can you use ruff
+and ty for the python scripts", 2026-12-21).
+
+**Consequences:** verify/agents/; ruff.toml, ty.toml, and verify/changed.sh
+running both. An experiment's scripts come into the tree with its results.
+
+**It changes or rests on:**
+[verify/agents/README.md](../verify/agents/README.md),
+[CONTRIBUTING.md](../CONTRIBUTING.md), [Any language or tool the work needs,
+if the flake provides
+it](#2026-12-04-any-language-or-tool-the-work-needs-if-the-flake-provides-it),
+[Checks of agents' work only where faster than
+reading](#2026-12-21-checks-of-agents-work-only-where-faster-than-reading).
+
+## 2026-12-21: Checks of agents' work only where faster than reading
+
+**By:** the maintainer.
+
+**Context:** Agents' reports are no witness. Checks can be made that need no
+trust in them (a proof certificate for each SAT answer, sampled reruns), at a
+cost.
+
+**Options:**
+
+- Check everything by a witness, whatever it costs.
+- Build a check only where it is faster than the session reading the work by
+  hand.
+
+**Decision:** The second ("I wouldn't want anything that makes checking slower
+than you manually doing it", 2026-12-21): the solver guard, a log digest for
+each verdict, and `kani.sh audit`; no DRAT proofs, no sampled reruns.
+
+**Consequences:** doc/proof-plan.md 10.8; verify/agents/README.md.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
+[verify/agents/README.md](../verify/agents/README.md), [Work that stands alone
+goes to subagents of a small
+model](#2026-12-04-work-that-stands-alone-goes-to-subagents-of-a-small-model).
+
+## 2026-12-21: Step 8's glue goes through a Kani contract on mode 3's dot
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The glue's harnesses check what a dot leaves alone field by
+field. Kani's function contracts can state it once (`modifies`) and replace
+the function by its contract where it is called.
+
+**Options:**
+
+- Keep the frame claims in the glue.
+- A contract on `dot`, proved once and used through `stub_verified`.
+
+**Decision:** The contract, tried first in a prototype ("Can you look into
+adding kani contracts to the harnesses?", "Please do", 2026-12-21).
+
+**Consequences:** doc/proof-plan.md 10.3; the prototype's results decide step
+8's form.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md), [Part
+10's steps 5 to 7 at once, the glue at step
+8](#2026-12-21-part-10s-steps-5-to-7-at-once-the-glue-at-step-8).
+
+## 2026-12-21: Part 10's steps 5 to 7 at once, the glue at step 8
+
+**By:** the maintainer.
+
+**Context:** Each step of part 10 meant mending the glue's harnesses and Lean
+proofs, for a glue that step 8 rewrites.
+
+**Options:**
+
+- Mend the glue after each step.
+- Take steps 5 to 7 together and leave the glue's proofs until step 8.
+
+**Decision:** The second ("Let's pause until step 8!", 2026-12-21).
+
+**Consequences:** doc/proof-plan.md 10.3: what each commit keeps meanwhile,
+and `hdl` not merged while the glue is set aside.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
+[Ceres's code may change to make the proofs
+cheaper](#2026-12-19-ceress-code-may-change-to-make-the-proofs-cheaper).
+
+## 2026-12-20: The verification tools wait for a run of every harness
+
+**By:** the maintainer.
+
+**Context:** Kissat 4.0.5 and a Kani with its pull request #5268 were out or
+coming. The solver's version is in every program's hash, so a new one runs
+every harness again; updating nixpkgs moves every other tool too.
+
+**Options:**
+
+- Update now.
+- Wait for a run of every harness the work needs anyway.
+
+**Decision:** Wait ("Ok, lets skip updating for now", 2026-12-20).
+
+**Consequences:** verify/kani/README.md says what is pending;
+doc/proof-plan.md (10.3) takes it into step 8's run, if it is one.
+
+**It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md),
+[doc/proof-plan.md](../doc/proof-plan.md).
+
+## 2026-12-20: The emulator and the netlist are optimized in the dev profile
+
+**By:** the maintainer.
+
+**Context:** The test runner and the A/V hash ran ceres and NetChip at
+opt-level 1.
+
+**Options:**
+
+- Keep opt-level 1 for every package.
+- opt-level 3 for ceres-core and ceres-netlist in the dev profile.
+
+**Decision:** The second ("could we use optimized builds?", 2026-12-20;
+f088368a).
+
+**Consequences:** Kani's worktree pins its own profile, so the programs Kani
+proves, and their hashes, do not move with it (Cargo.toml says why).
+
+**It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md).
+
 ## 2026-12-19: A line aborted in mode 3 locks as any mode 3 does, and VBlank unlocks
 
 **By:** the maintainer.
@@ -62,6 +297,35 @@ change of behaviour still goes to the maintainer. Ceres has no benchmark yet,
 so how much speed is too much is judged when a change is timed.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md).
+
+## 2026-12-18: NetChip's shadowed `sacu_at` stays until a run of every harness
+
+**By:** the maintainer.
+
+**Context:** Clippy's `shadow_unrelated` rejects `sacu_at`, bound again in a
+loop in `ceres-netlist/src/render_edge.rs`. Renaming it changes the compiled
+programs of about 70 Kani harnesses: a rerun of an hour or more.
+
+**Options:**
+
+- Rename it and run the harnesses again.
+- Commit without renaming.
+
+**Decision:** Commit without renaming ("Please commit without renaming",
+2026-12-18).
+
+**Consequences:** `cargo clippy -D warnings` fails on ceres-netlist, and on
+ceres-core's `verify` build, which compiles it: `verify/changed.sh` fails on
+any change to either. Agents committed past that known failure from then on,
+which was written nowhere until 2026-12-21. Behind it clippy finds five older
+errors in ceres-core's `verify` code (`glue/scan.rs`, `objects/relation.rs`,
+`sm83/claim.rs`, `timer_if/relation.rs`, `timing/relation.rs`), checked on
+2026-12-21. Both go with the next run of every harness (doc/proof-plan.md,
+10.3).
+
+**It changes or rests on:** [Clippy's findings fail the
+checks](#2026-12-14-clippys-findings-fail-the-checks),
+[doc/proof-plan.md](../doc/proof-plan.md).
 
 ## 2026-12-18: What a check reads is data; what people read whole is prose
 
@@ -243,3 +507,201 @@ end on a dot's second half dot, not done yet.
 
 **It changes or rests on:** the term `dmg_sim` ([glossary](glossary.md)),
 [doc/mode3-writes.md](../doc/mode3-writes.md).
+
+## 2026-12-14: The machine stays on its balanced power profile during runs
+
+**By:** the maintainer.
+
+**Context:** Looking for ways to make Kani faster on the machine, the agent
+proposed the performance power profile among others.
+
+**Options:**
+
+- The performance profile, for faster runs.
+- The balanced profile.
+
+**Decision:** Balanced: "it doesn't generate much fan noise nor temps"; an
+experiment with the other later is allowed if fan noise and heat stay low
+(2026-12-14).
+
+**Consequences:** Kani's recorded times are on the balanced profile.
+
+**It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md).
+
+## 2026-12-14: Clippy's findings fail the checks
+
+**By:** the maintainer.
+
+**Context:** Clippy ran, and its warnings were read or not.
+
+**Options:**
+
+- Clippy's warnings as advice.
+- `cargo clippy -- -D warnings` on each package a change touches, as a check
+  that fails.
+
+**Decision:** The second ("Please do all, imcluding adding clippy as policy",
+2026-12-14).
+
+**Consequences:** verify/changed.sh runs it, with ceres-core's `verify` build
+too. One finding is kept since 2026-12-18 (`keep_sacu_at`).
+
+**It changes or rests on:** [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 2026-12-14: What an agent asks first, and what it decides
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The maintainer had the agent's rules checked against a post on
+harnesses that hold agents back ("unhobbling agent harnesses"): several made
+it ask where it could decide and record.
+
+**Options:**
+
+- Ask before any change of design or code.
+- Decide inside an approved plan and record why; ask only where the
+  maintainer's judgment is needed.
+
+**Decision:** The second ("Please fix all the identified issues", "Any rules
+that we could further weaken?", "Please do", 2026-12-14). Asked first: a
+change of what ceres does, a known difference or an open assumption added to
+the proofs, more memory than the budget, a push or a merge. Decided and
+recorded: a design choice inside an approved plan, a change that keeps what
+ceres does (shown by the A/V hash and the test runner), a retry of a run
+stopped for low memory.
+
+**Consequences:** AGENTS.md, "What an agent asks first, and what it decides".
+
+**It changes or rests on:** [AGENTS.md](../AGENTS.md), [An agent goes on with
+the work as long as it
+can](#2026-11-16-an-agent-goes-on-with-the-work-as-long-as-it-can), [Agents
+commit; the maintainer pushes and
+merges](#2026-11-16-agents-commit-the-maintainer-pushes-and-merges).
+
+## 2026-12-04: Work that stands alone goes to subagents of a small model
+
+**By:** the maintainer.
+
+**Context:** Lemmas with a fixed statement took the session's time while it
+could have worked on the design beside them.
+
+**Options:**
+
+- The session does all the work itself.
+- It hands work that stands alone to subagents of a small model (Haiku), and
+  checks what they return.
+
+**Decision:** The second. Asked for on 2026-12-04 ("could you try to use some
+haiku subagents instead and see if what the results are?"), kept after the
+trial ("can you remember to use haiku agents for these kind of tasks?") and
+after a wave on 2026-12-05 ("I like this haiku worfklow, lets keep it"), in
+which statements found false, with a witness, caught two of the session's
+mistakes. Widened on 2026-12-21: "use haiku subagents as much as possible to
+do the tests and record results".
+
+**Consequences:** verify/agents/README.md: what is worth delegating, at most
+three at once, what a report gives; checked as `agents_checked_by_scripts`
+says.
+
+**It changes or rests on:**
+[verify/agents/README.md](../verify/agents/README.md).
+
+## 2026-12-04: Any language or tool the work needs, if the flake provides it
+
+**By:** the maintainer.
+
+**Context:** The scripts were shell and perl. Asked whether that was a choice
+or a way around having no Python (2026-11-22), the agent had been avoiding
+tools the shell did not have.
+
+**Options:**
+
+- Keep to the tools already there (shell, perl).
+- Use the right language for each task, every tool accounted for in flake.nix.
+
+**Decision:** The second: "I don't care about python if it's right use it,
+every tool must be accounted for in the flake so anything is fine"
+(2026-12-04). Lean files are edited with Python or an editor, not perl, whose
+delimiters clash with Lean's `#`, `~` and `|` (2026-12-05).
+
+**Consequences:** `verify/pure-shell.sh` checks that the shell without the
+user's environment has every program the scripts call. Python is checked as
+`tools_in_the_repo` says.
+
+**It changes or rests on:** [README.md](../README.md),
+[AGENTS.md](../AGENTS.md).
+
+## 2026-11-16: Kani under a cap the machine stays usable beside
+
+**By:** the maintainer.
+
+**Context:** The harnesses take up to about 10 GB each and the machine has 16
+GB; a run that takes the machine's memory kills the session working beside it.
+
+**Options:**
+
+- Raise the cap for a harness that reaches it, and run as many at once as fit.
+- Keep a cap the machine stays usable beside, split a harness that reaches it,
+  and run fewer at once.
+
+**Decision:** The second. 2026-11-16: "I would prefer if you can check if we
+can split proofs when we get to 9gb also feel free to rerun them, with a 9gb
+cao [cap] the system stays responsive even if the process gets to the cap".
+2026-11-18: four jobs at once. 2026-11-26: four jobs under 12 GB got the
+session killed for low memory, so "run with 2 jobs only". 2026-12-04: the
+limits to fit other machines, so `kani.sh` sizes its cap and its counts from
+the memory free as a run starts (783ade0f). 2026-12-05: no Lean language
+server beside a run ("Can you kill the Lean server for a bit?"; it takes about
+5 GB). 2026-12-14 (`agents_ask_first`): a run stopped for low memory is
+started again once with lower counts, if they fit.
+
+**Consequences:** verify/kani/README.md ("Memory and the worktree") and
+AGENTS.md. Going past what `kani.sh budget` gives is asked first.
+
+**It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md),
+[AGENTS.md](../AGENTS.md), [An agent goes on with the work as long as it
+can](#2026-11-16-an-agent-goes-on-with-the-work-as-long-as-it-can).
+
+## 2026-11-16: Agents commit; the maintainer pushes and merges
+
+**By:** practice: no message of the maintainer's found that states it.
+
+**Context:** Agents commit their work as they go. From the first sessions the
+maintainer pushed it ("I pushed", 2026-11-16, 2026-11-17, 2026-11-21), and
+Claude Code's own instructions are to commit or push only when asked. The rule
+was written in an agent's notes by 2026-12-04, from that practice.
+
+**Options:**
+
+- An agent pushes what it has committed and checked.
+- An agent commits on the working branch (`hdl`) and the maintainer pushes and
+  merges.
+
+**Decision:** The second, as the maintainer has done it.
+
+**Consequences:** AGENTS.md lists a push or a merge among what an agent asks
+first. Nothing an agent does leaves the machine until the maintainer looks at
+it.
+
+**It changes or rests on:** [AGENTS.md](../AGENTS.md).
+
+## 2026-11-16: An agent goes on with the work as long as it can
+
+**By:** the maintainer.
+
+**Context:** An agent working on the proofs stopped at the end of each step
+for a go-ahead, and long Kani runs made it wait or ask whether to start them.
+
+**Options:**
+
+- Stop at each step and ask before going on.
+- Go on until the work needs a decision only the maintainer can make.
+
+**Decision:** Go on: "I trust your criterion to go on as long as you can"
+(2026-11-16), said again on most days to 2026-12-10, and of the runs "I don't
+care if a kani run takes 3 hours" (2026-12-05).
+
+**Consequences:** What an agent still asks first is `agents_ask_first`. A long
+run is no reason to stop; the machine's memory is (`kani_memory_cap`).
+
+**It changes or rests on:** [AGENTS.md](../AGENTS.md).

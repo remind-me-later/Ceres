@@ -19,6 +19,180 @@
 #   documents.toml) or decision (an earlier one here).
 
 [[decision]]
+id = "agents_go_on"
+date = "2026-11-16"
+title = "An agent goes on with the work as long as it can"
+by = "the maintainer"
+context = """
+An agent working on the proofs stopped at the end of each step for a
+go-ahead, and long Kani runs made it wait or ask whether to start them."""
+options = [
+  "Stop at each step and ask before going on.",
+  "Go on until the work needs a decision only the maintainer can make.",
+]
+decision = """
+Go on: "I trust your criterion to go on as long as you can" (2026-11-16),
+said again on most days to 2026-12-10, and of the runs "I don't care if a
+kani run takes 3 hours" (2026-12-05)."""
+consequences = """
+What an agent still asks first is `agents_ask_first`. A long run is no
+reason to stop; the machine's memory is (`kani_memory_cap`)."""
+refs = ["document:AGENTS.md"]
+
+[[decision]]
+id = "maintainer_pushes"
+date = "2026-11-16"
+title = "Agents commit; the maintainer pushes and merges"
+by = "practice: no message of the maintainer's found that states it"
+context = """
+Agents commit their work as they go. From the first sessions the
+maintainer pushed it ("I pushed", 2026-11-16, 2026-11-17, 2026-11-21), and
+Claude Code's own instructions are to commit or push only when asked. The
+rule was written in an agent's notes by 2026-12-04, from that practice."""
+options = [
+  "An agent pushes what it has committed and checked.",
+  "An agent commits on the working branch (`hdl`) and the maintainer pushes and merges.",
+]
+decision = "The second, as the maintainer has done it."
+consequences = """
+AGENTS.md lists a push or a merge among what an agent asks first. Nothing
+an agent does leaves the machine until the maintainer looks at it."""
+refs = ["document:AGENTS.md"]
+
+[[decision]]
+id = "kani_memory_cap"
+date = "2026-11-16"
+title = "Kani under a cap the machine stays usable beside"
+by = "the maintainer"
+context = """
+The harnesses take up to about 10 GB each and the machine has 16 GB; a
+run that takes the machine's memory kills the session working beside it."""
+options = [
+  "Raise the cap for a harness that reaches it, and run as many at once as fit.",
+  "Keep a cap the machine stays usable beside, split a harness that reaches it, and run fewer at once.",
+]
+decision = """
+The second. 2026-11-16: "I would prefer if you can check if we can split proofs when we
+get to 9gb also feel free to rerun them, with a 9gb cao [cap] the system
+stays responsive even if the process gets to the cap". 2026-11-18: four
+jobs at once. 2026-11-26: four jobs under 12 GB got the session killed for
+low memory, so "run with 2 jobs only". 2026-12-04: the limits to fit other
+machines, so `kani.sh` sizes its cap and its counts from the memory free as
+a run starts (783ade0f). 2026-12-05: no Lean language server beside a run
+("Can you kill the Lean server for a bit?"; it takes about 5 GB).
+2026-12-14 (`agents_ask_first`): a run stopped for low memory is started
+again once with lower counts, if they fit."""
+consequences = """
+verify/kani/README.md ("Memory and the worktree") and AGENTS.md. Going past
+what `kani.sh budget` gives is asked first."""
+refs = ["document:verify/kani/README.md", "document:AGENTS.md", "decision:agents_go_on"]
+
+[[decision]]
+id = "tools_from_the_flake"
+date = "2026-12-04"
+title = "Any language or tool the work needs, if the flake provides it"
+by = "the maintainer"
+context = """
+The scripts were shell and perl. Asked whether that was a choice or a way
+around having no Python (2026-11-22), the agent had been avoiding tools
+the shell did not have."""
+options = [
+  "Keep to the tools already there (shell, perl).",
+  "Use the right language for each task, every tool accounted for in flake.nix.",
+]
+decision = """
+The second: "I don't care about python if it's right use it, every tool
+must be accounted for in the flake so anything is fine" (2026-12-04). Lean files are edited
+with Python or an editor, not perl, whose delimiters clash with Lean's `#`,
+`~` and `|` (2026-12-05)."""
+consequences = """
+`verify/pure-shell.sh` checks that the shell without the user's
+environment has every program the scripts call. Python is checked as
+`tools_in_the_repo` says."""
+refs = ["document:README.md", "document:AGENTS.md"]
+
+[[decision]]
+id = "small_models_for_separable_work"
+date = "2026-12-04"
+title = "Work that stands alone goes to subagents of a small model"
+by = "the maintainer"
+context = """
+Lemmas with a fixed statement took the session's time while it could have
+worked on the design beside them."""
+options = [
+  "The session does all the work itself.",
+  "It hands work that stands alone to subagents of a small model (Haiku), and checks what they return.",
+]
+decision = """
+The second. Asked for on 2026-12-04 ("could you try to use some haiku
+subagents instead and see if what the results are?"), kept after the trial
+("can you remember to use haiku agents for these kind of tasks?") and
+after a wave on 2026-12-05 ("I like this haiku worfklow, lets keep it"),
+in which statements found false, with a witness, caught two of the
+session's mistakes. Widened on 2026-12-21: "use haiku subagents as much as
+possible to do the tests and record results"."""
+consequences = """
+verify/agents/README.md: what is worth delegating, at most three at once,
+what a report gives; checked as `agents_checked_by_scripts` says."""
+refs = ["document:verify/agents/README.md"]
+
+[[decision]]
+id = "agents_ask_first"
+date = "2026-12-14"
+title = "What an agent asks first, and what it decides"
+by = "the maintainer, on the agent's proposal"
+context = """
+The maintainer had the agent's rules checked against a post on harnesses
+that hold agents back ("unhobbling agent harnesses"): several made it ask
+where it could decide and record."""
+options = [
+  "Ask before any change of design or code.",
+  "Decide inside an approved plan and record why; ask only where the maintainer's judgment is needed.",
+]
+decision = """
+The second ("Please fix all the identified issues", "Any rules that we
+could further weaken?", "Please do", 2026-12-14). Asked first: a change of
+what ceres does, a known difference or an open assumption added to the
+proofs, more memory than the budget, a push or a merge. Decided and
+recorded: a design choice inside an approved plan, a change that keeps
+what ceres does (shown by the A/V hash and the test runner), a retry of a
+run stopped for low memory."""
+consequences = "AGENTS.md, \"What an agent asks first, and what it decides\"."
+refs = ["document:AGENTS.md", "decision:agents_go_on", "decision:maintainer_pushes"]
+
+[[decision]]
+id = "clippy_as_policy"
+date = "2026-12-14"
+title = "Clippy's findings fail the checks"
+by = "the maintainer"
+context = "Clippy ran, and its warnings were read or not."
+options = [
+  "Clippy's warnings as advice.",
+  "`cargo clippy -- -D warnings` on each package a change touches, as a check that fails.",
+]
+decision = "The second (\"Please do all, imcluding adding clippy as policy\", 2026-12-14)."
+consequences = """
+verify/changed.sh runs it, with ceres-core's `verify` build too. One
+finding is kept since 2026-12-18 (`keep_sacu_at`)."""
+refs = ["document:CONTRIBUTING.md"]
+
+[[decision]]
+id = "balanced_power_profile"
+date = "2026-12-14"
+title = "The machine stays on its balanced power profile during runs"
+by = "the maintainer"
+context = """
+Looking for ways to make Kani faster on the machine, the agent proposed the
+performance power profile among others."""
+options = ["The performance profile, for faster runs.", "The balanced profile."]
+decision = """
+Balanced: "it doesn't generate much fan noise nor temps"; an experiment
+with the other later is allowed if fan noise and heat stay low
+(2026-12-14)."""
+consequences = "Kani's recorded times are on the balanced profile."
+refs = ["document:verify/kani/README.md"]
+
+[[decision]]
 id = "follow_dmg_sim_in_mode_3"
 date = "2026-12-18"
 title = "In mode 3, the model, NetChip and ceres follow dmg-sim"
@@ -187,6 +361,28 @@ and doc/decisions.md are written from them and checked against them."""
 refs = ["decision:two_principles", "document:doc/glossary.md", "document:doc/decisions.md"]
 
 [[decision]]
+id = "keep_sacu_at"
+date = "2026-12-18"
+title = "NetChip's shadowed `sacu_at` stays until a run of every harness"
+by = "the maintainer"
+context = """
+Clippy's `shadow_unrelated` rejects `sacu_at`, bound again in a loop in
+`ceres-netlist/src/render_edge.rs`. Renaming it changes the compiled
+programs of about 70 Kani harnesses: a rerun of an hour or more."""
+options = ["Rename it and run the harnesses again.", "Commit without renaming."]
+decision = "Commit without renaming (\"Please commit without renaming\", 2026-12-18)."
+consequences = """
+`cargo clippy -D warnings` fails on ceres-netlist, and on ceres-core's
+`verify` build, which compiles it: `verify/changed.sh` fails on any change
+to either. Agents committed past that known failure from then on, which
+was written nowhere until 2026-12-21. Behind it clippy finds five older
+errors in ceres-core's `verify` code (`glue/scan.rs`, `objects/relation.rs`,
+`sm83/claim.rs`, `timer_if/relation.rs`, `timing/relation.rs`), checked on
+2026-12-21. Both go with the next run of every harness (doc/proof-plan.md,
+10.3)."""
+refs = ["decision:clippy_as_policy", "document:doc/proof-plan.md"]
+
+[[decision]]
 id = "code_shaped_for_proofs"
 date = "2026-12-19"
 title = "Ceres's code may change to make the proofs cheaper"
@@ -239,3 +435,171 @@ Ceres departs from SameBoy on ROMs that hold a line past 456 dots, which
 SameBoy warns could damage a real LCD. The locks need no state of their own
 but a latch of the speed they were set under."""
 refs = ["document:doc/proof-plan.md"]
+
+[[decision]]
+id = "optimized_dev_builds"
+date = "2026-12-20"
+title = "The emulator and the netlist are optimized in the dev profile"
+by = "the maintainer"
+context = "The test runner and the A/V hash ran ceres and NetChip at opt-level 1."
+options = ["Keep opt-level 1 for every package.", "opt-level 3 for ceres-core and ceres-netlist in the dev profile."]
+decision = "The second (\"could we use optimized builds?\", 2026-12-20; f088368a)."
+consequences = """
+Kani's worktree pins its own profile, so the programs Kani proves, and
+their hashes, do not move with it (Cargo.toml says why)."""
+refs = ["document:verify/kani/README.md"]
+
+[[decision]]
+id = "defer_tool_updates"
+date = "2026-12-20"
+title = "The verification tools wait for a run of every harness"
+by = "the maintainer"
+context = """
+Kissat 4.0.5 and a Kani with its pull request #5268 were out or coming.
+The solver's version is in every program's hash, so a new one runs every
+harness again; updating nixpkgs moves every other tool too."""
+options = ["Update now.", "Wait for a run of every harness the work needs anyway."]
+decision = "Wait (\"Ok, lets skip updating for now\", 2026-12-20)."
+consequences = """
+verify/kani/README.md says what is pending; doc/proof-plan.md (10.3) takes
+it into step 8's run, if it is one."""
+refs = ["document:verify/kani/README.md", "document:doc/proof-plan.md"]
+
+[[decision]]
+id = "glue_waits_for_step_8"
+date = "2026-12-21"
+title = "Part 10's steps 5 to 7 at once, the glue at step 8"
+by = "the maintainer"
+context = """
+Each step of part 10 meant mending the glue's harnesses and Lean proofs,
+for a glue that step 8 rewrites."""
+options = ["Mend the glue after each step.", "Take steps 5 to 7 together and leave the glue's proofs until step 8."]
+decision = "The second (\"Let's pause until step 8!\", 2026-12-21)."
+consequences = """
+doc/proof-plan.md 10.3: what each commit keeps meanwhile, and `hdl` not
+merged while the glue is set aside."""
+refs = ["document:doc/proof-plan.md", "decision:code_shaped_for_proofs"]
+
+[[decision]]
+id = "step_8_by_contract"
+date = "2026-12-21"
+title = "Step 8's glue goes through a Kani contract on mode 3's dot"
+by = "the maintainer, on the agent's proposal"
+context = """
+The glue's harnesses check what a dot leaves alone field by field.
+Kani's function contracts can state it once (`modifies`) and replace the
+function by its contract where it is called."""
+options = ["Keep the frame claims in the glue.", "A contract on `dot`, proved once and used through `stub_verified`."]
+decision = """
+The contract, tried first in a prototype (\"Can you look into adding kani
+contracts to the harnesses?\", \"Please do\", 2026-12-21)."""
+consequences = "doc/proof-plan.md 10.3; the prototype's results decide step 8's form."
+refs = ["document:doc/proof-plan.md", "decision:glue_waits_for_step_8"]
+
+[[decision]]
+id = "checks_faster_than_reading"
+date = "2026-12-21"
+title = "Checks of agents' work only where faster than reading"
+by = "the maintainer"
+context = """
+Agents' reports are no witness. Checks can be made that need no trust in
+them (a proof certificate for each SAT answer, sampled reruns), at a cost."""
+options = [
+  "Check everything by a witness, whatever it costs.",
+  "Build a check only where it is faster than the session reading the work by hand.",
+]
+decision = """
+The second (\"I wouldn't want anything that makes checking slower than you
+manually doing it\", 2026-12-21): the solver guard, a log digest for each
+verdict, and `kani.sh audit`; no DRAT proofs, no sampled reruns."""
+consequences = "doc/proof-plan.md 10.8; verify/agents/README.md."
+refs = ["document:doc/proof-plan.md", "document:verify/agents/README.md", "decision:small_models_for_separable_work"]
+
+[[decision]]
+id = "tools_in_the_repo"
+date = "2026-12-21"
+title = "Lasting tools in the repository, Python with ruff and ty"
+by = "the maintainer"
+context = """
+The scripts checking agents' work were written in a session's scratch
+directory, lost with it."""
+options = ["Scratch scripts, rewritten when needed.", "In the repository, checked as its other code is."]
+decision = """
+In the repository ("I want them in the repo"; "can you use ruff and ty for
+the python scripts", 2026-12-21)."""
+consequences = """
+verify/agents/; ruff.toml, ty.toml, and verify/changed.sh running both.
+An experiment's scripts come into the tree with its results."""
+refs = ["document:verify/agents/README.md", "document:CONTRIBUTING.md", "decision:tools_from_the_flake", "decision:checks_faster_than_reading"]
+
+[[decision]]
+id = "no_orchestrator"
+date = "2026-12-21"
+title = "No orchestrator while the machine is the bottleneck"
+by = "the maintainer"
+context = """
+A loop of agents (`opencode run`, `claude -p`) with locks, a ledger and
+the checks as gates was designed."""
+options = ["Build it.", "Keep the session dispatching agents and the checks as scripts."]
+decision = """
+Not built (\"So it is unneded complexity taking into account that we are
+hw bottlenecked?\", 2026-12-21): Kani and Lean, not the agents, take the
+time, and the machine runs one heavy job at a time."""
+consequences = "To be weighed again with more machines for Kani, or work that has to run with no session."
+refs = ["decision:small_models_for_separable_work", "decision:kani_memory_cap"]
+
+[[decision]]
+id = "faults_and_covers_at_milestones"
+date = "2026-12-21"
+title = "The planted faults and the covers run at milestones"
+by = "the maintainer"
+context = """
+Every change to the sources made all 74 faults stale (about an hour of
+runs), and each cover is a solve of its own."""
+options = ["Run them after every change.", "Run them at milestones, and at once where a change touches a harness's claim."]
+decision = """
+At milestones (\"Yes please\", 2026-12-21); a milestone, the stale faults
+keyed by program and the claim edits run at once (\"Yes please\",
+2026-12-21). The budget between two milestones, 8 hours of due runs, and
+the week's reminder are the maintainer's choice, not measured (\"let's
+write down that they are not based on any measure\", 2026-12-21)."""
+consequences = """
+doc/proof-plan.md 10.3 and 10.9; verify/kani/README.md. The covers need a
+mechanism first, built if a measurement shows it pays."""
+refs = ["document:doc/proof-plan.md", "document:verify/kani/README.md"]
+
+[[decision]]
+id = "x_latches_stay_open"
+date = "2026-12-21"
+title = "The X latches stay open until a kept probe measures them"
+by = "the maintainer"
+context = """
+A note of 2026-12-10 told of a probe beside an OAM DMA comparing both
+sides' latches at 28,424 scan starts, and suggested marking
+`scan-x-latches-equal-at-start` measured; the probe was not kept."""
+options = ["Mark it measured on the note's word.", "Keep it open until a probe kept in the tree measures it."]
+decision = "Keep it open (\"Yes\", 2026-12-21)."
+consequences = "doc/what-remains.md lists the probe among what is left of the latches."
+refs = ["assumption:scan-x-latches-equal-at-start", "assumption:scan-latches-equal-at-start", "document:doc/what-remains.md"]
+
+[[decision]]
+id = "no_unwritten_rules"
+date = "2026-12-21"
+title = "Every rule that changed the work is written in the repository"
+by = "the maintainer"
+context = """
+Agents kept rules and the reasons for them in notes of their own, outside
+the repository: a new agent, or the maintainer, could not see or weigh
+them."""
+options = ["Agents keep their own notes.", "Write each rule, decision and lesson in the repository, with where it came from."]
+decision = """
+The second (\"I don't want to have any assumptions not listed there,
+imagine you started from scratch with no memories, I want everything that
+gave rise to a change written down so we can decide later if that decision
+is good\", 2026-12-21). Where no message of the maintainer's was found for
+a rule, its record says so."""
+consequences = """
+The decisions here, AGENTS.md's rules and pitfalls, and the documents of
+each area. An agent's own notes hold only what concerns the maintainer's
+machine or the agent's tools, and point here."""
+refs = ["document:AGENTS.md", "document:doc/decisions.md"]

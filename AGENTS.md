@@ -52,3 +52,20 @@ And in its own work:
 - A Kani run stopped for low memory is started again once, with lower
   counts, if `kani.sh budget` shows they fit; stopped again, the agent
   asks.
+
+The reasons for these rules, each with its date and the maintainer's words,
+are the decisions in [doc/decisions.md](doc/decisions.md); a rule an agent
+follows and finds in neither place is written down (`no_unwritten_rules`).
+
+Pitfalls met, each once at least:
+
+- `verify/changed.sh` fails on any change to ceres-core or ceres-netlist
+  until the shadowed `sacu_at` is fixed (`keep_sacu_at`): a commit past it
+  says so in its message, and nothing else may fail.
+- A commit is gated as `if verify/changed.sh | grep -q FAIL; then ...; else
+  git commit ...; fi`; `changed.sh | grep -v '^ok' && git commit` let a
+  failing check through (2026-12-21).
+- A waiter that `pgrep -f`s a pattern its own command line holds matches
+  itself and never ends (2026-12-15, twice): wait on the task itself.
+- Claude Code's safety check refuses `rm` of a path held in a variable or a
+  glob: name the path.

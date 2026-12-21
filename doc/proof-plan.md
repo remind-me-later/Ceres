@@ -933,9 +933,13 @@ at step 8:
   a Kani with its pull request #5268), each of which runs every harness
   again. And clippy's one finding, in `ceres-netlist/src/render_edge.rs`
   (`sacu_at` bound again in a loop, `shadow_unrelated`), kept by the
-  maintainer because its fix changes ceres-netlist's programs: until it is
-  fixed, `verify/changed.sh` fails on any change to ceres-netlist, which
-  then takes the fix with it.
+  maintainer because its fix changes ceres-netlist's programs
+  (`keep_sacu_at`): until it is fixed, `verify/changed.sh` fails on any
+  change to ceres-netlist or ceres-core (whose `verify` build compiles
+  it). Behind it, five older findings in ceres-core's `verify` code go
+  with it (`glue/scan.rs`, `objects/relation.rs`, `sm83/claim.rs`,
+  `timer_if/relation.rs`, `timing/relation.rs`), which change programs
+  Kani proves and code Lean translates.
 - **Step 8's glue goes through a contract on `dot`** (Kani's function
   contracts, `-Z function-contracts`), by the maintainer's decision
   (2026-12-21). `dot`'s contract names `Mode3` alone in its `modifies`,
