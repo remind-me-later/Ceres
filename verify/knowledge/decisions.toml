@@ -732,3 +732,32 @@ and its figures are written into both (`knowledge.sh figures`). The
 plan's argument stays prose, since a table of fields would lose why its
 steps come in their order."""
 refs = ["decision:no_unwritten_rules", "document:doc/what-remains.md", "document:doc/proof-plan.md"]
+
+[[decision]]
+id = "contract_proof_past_budget"
+date = "2026-12-21"
+title = "One contract proof past the budget, another after steps 5 and 6"
+by = "the maintainer, on the agent's proposal"
+context = """
+The prototype of step 8's contract on mode 3's arm (doc/proof-plan.md,
+10.3) was killed for memory at the budget's cap, 10.8 GB, three times:
+the whole contract, its `ensures` empty, and its `modifies` three whole
+structs. The arm under its `requires` as a plain harness took 3.1 GB, so
+Kani's checking of the frame takes the rest. The maintainer asked what
+took the memory ("Please look into what is eating the memory"), then
+chose among the options."""
+options = [
+  "Measure again after steps 5 to 7, within the budget.",
+  "Prove the `ensures` by a plain harness and the frame by Rust's types, the machine harnesses taking a stub by hand (an assumption).",
+  "Run the contract's proof once past the budget, at about 13.5 GB.",
+]
+decision = """
+The third, and the first after steps 5 and 6: "Let's run it past the
+budget now and recheck after steps 5-6 when the interface is thinner"
+(2026-12-21). At 13.5 GB the proof was killed too, about 2.4 minutes in
+as at 10.8, before solving."""
+consequences = """
+The contract's proof is measured again after steps 5 and 6, within the
+budget; the second option stays for the maintainer if it still does not
+fit. A run past the budget is this decision's only one."""
+refs = ["decision:kani_memory_cap", "decision:step_8_by_contract", "document:doc/proof-plan.md"]

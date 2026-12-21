@@ -48,6 +48,11 @@ names = [
 ]
 
 [[group]]
+kind = "external"
+note = "The throwaway checkout beside the repository where the contract's prototype lives until step 8 (doc/proof-plan.md, 10.3)."
+names = ["Ceres-contract"]
+
+[[group]]
 kind = "planned"
-note = "Names doc/proof-plan.md gives what is not built yet: the contract's ensures on mode 3's dot (10.3), and a theorem from the boot ROM's start (1c)."
-names = ["dot_ensures", "dmg_agrees_boot"]
+note = "Names doc/proof-plan.md gives what is not built yet: the contract's ensures on mode 3's dot and the prototype's arm under a contract, in the tree with step 8 (10.3), and a theorem from the boot ROM's start (1c)."
+names = ["dot_ensures", "dmg_agrees_boot", "mode3_arm"]

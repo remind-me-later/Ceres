@@ -980,6 +980,42 @@ what step 8 can gain beyond it is the machine harnesses no longer
 running the loop's dot (`stub_verified`), which the contract's
 prototype measures. (Rows and scripts: `verify/kani/screen/`.)
 
+What the contract's prototype found (2026-12-21, in the throwaway
+checkout `Ceres-contract`, commits ecb2224b and 61024f01, outside the
+tree until step 8): mode 3's arm of the state machine apart as
+`mode3_arm`, under a contract, and `glue_machine_pixel` again with it as
+`stub_verified`.
+
+- `-Z function-contracts` alone changes none of the 277 programs (their
+  hashes, at a97dae90 and with the flag, in one checkout): step 8 turns
+  it on at no rerun.
+- The arm's `requires` is where `Pace::wake` leaves the machine
+  harnesses' start (the wait taken, 1 to 0), beside the step's OAM DMA,
+  which `in_frame` refuses and the harnesses put in before the step,
+  and not from VRAM, so OAM leaves `modifies`. Its `ensures` takes the
+  DMA too: as first written it was false, which a plain harness found.
+- With the arm stubbed, the machine harness passes in 6 to 8 s and 530
+  MB, where `glue_machine_pixel` took 1,027 s and 5.3 GB; its cover is
+  satisfied, and it fails with the `ensures` planted empty.
+- The arm under its `requires`, as a plain harness, takes 209 s and 3.1
+  GB, and checks the `ensures` (with the flag, a plain call to a
+  function with a contract checks them). The contract's proof
+  (`proof_for_contract`), which checks the frame too, was killed for
+  memory at 10.8 GB with its `ensures` empty, and with `modifies` three
+  whole structs, and at 13.5 GB with the whole contract, past the budget
+  by the maintainer's decision (`contract_proof_past_budget`), each about
+  2.4 minutes in, before solving: Kani's instrumentation of the frame
+  takes the memory, not the arm, and it grows steeply.
+- `kani.sh` found only `#[kani::proof]` harnesses; the prototype's takes
+  `#[kani::proof_for_contract(...)]` too, which step 8 needs.
+
+So the contract's proof does not fit while the arm takes `&mut Ppu`.
+Steps 5 and 6 thin `dot`'s interface (events in, outputs out), and the
+contract's proof is measured again after them; if it still does not fit,
+the frame can come from Rust's types (`dot` taking `&mut Mode3` alone)
+and the `ensures` from a plain harness, with a stub the machine
+harnesses take (an assumption, the maintainer's call).
+
 ### 10.4 The CGB: what folds into one path
 
 | Now | Folded |

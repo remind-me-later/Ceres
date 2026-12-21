@@ -361,8 +361,9 @@ and no claim.
 
 Before step 5 ([10.3](proof-plan.md#103-steps)): the glue's frame claims are
 worth about a twentieth of its time, measured by the size of its formulas
-([`verify/kani/screen/`](../verify/kani/screen/), 2026-12-21). Under way,
-outside the tree: a prototype of the contract on mode 3's arm of the state
-machine, with `-Z function-contracts`'s cost to the 277 programs (in the
-throwaway checkout `Ceres-contract`); the prototype and its results go into
-the tree with them.
+([`verify/kani/screen/`](../verify/kani/screen/), 2026-12-21). The contract's
+prototype, on mode 3's arm of the state machine (outside the tree until step
+8): the machine harness with the arm stubbed takes 6 to 8 s, not 1,027, and
+the flag changes no program, but the contract's own proof does not fit in 13.5
+GB while the arm takes the whole PPU; it is measured again after steps 5 and 6
+([`contract_proof_past_budget`](decisions.md#2026-12-21-one-contract-proof-past-the-budget-another-after-steps-5-and-6)).

@@ -6,6 +6,40 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-21: One contract proof past the budget, another after steps 5 and 6
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The prototype of step 8's contract on mode 3's arm
+(doc/proof-plan.md, 10.3) was killed for memory at the budget's cap, 10.8 GB,
+three times: the whole contract, its `ensures` empty, and its `modifies` three
+whole structs. The arm under its `requires` as a plain harness took 3.1 GB, so
+Kani's checking of the frame takes the rest. The maintainer asked what took
+the memory ("Please look into what is eating the memory"), then chose among
+the options.
+
+**Options:**
+
+- Measure again after steps 5 to 7, within the budget.
+- Prove the `ensures` by a plain harness and the frame by Rust's types, the
+  machine harnesses taking a stub by hand (an assumption).
+- Run the contract's proof once past the budget, at about 13.5 GB.
+
+**Decision:** The third, and the first after steps 5 and 6: "Let's run it past
+the budget now and recheck after steps 5-6 when the interface is thinner"
+(2026-12-21). At 13.5 GB the proof was killed too, about 2.4 minutes in as at
+10.8, before solving.
+
+**Consequences:** The contract's proof is measured again after steps 5 and 6,
+within the budget; the second option stays for the maintainer if it still does
+not fit. A run past the budget is this decision's only one.
+
+**It changes or rests on:** [Kani under a cap the machine stays usable
+beside](#2026-11-16-kani-under-a-cap-the-machine-stays-usable-beside), [Step
+8's glue goes through a Kani contract on mode 3's
+dot](#2026-12-21-step-8s-glue-goes-through-a-kani-contract-on-mode-3s-dot),
+[doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-21: What is a record is written in TOML, and its page from it
 
 **By:** the maintainer, on the agent's proposal.
