@@ -315,8 +315,6 @@ fn same_window(a: &Window, b: &Window) -> bool {
         & (a.wx_166_interrupt_glitch == b.wx_166_interrupt_glitch)
         & (a.started_after_line == b.started_after_line)
         & (a.wx_166_carry == b.wx_166_carry)
-        & (a.wx_just_changed == b.wx_just_changed)
-        & (a.enable_pending == b.enable_pending)
         & saved
 }
 
@@ -362,6 +360,7 @@ pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
         window_enabled: dmg.core.window_enabled(),
         wx: dmg.core.wx(),
         wy_triggered: dmg.core.wy_triggered(),
+        writes: dmg.d.mode3_writes,
     }
 }
 
@@ -483,9 +482,9 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & !run.object_fetch_aborted
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !dmg.d.mode3_writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !dmg.d.mode3_writes.wx_just_changed
         & !w.cgb_wx_glitch
         & (pace.cfl >= MODE2_LENGTH)
         & (dmg.d.wy_match.phase <= 7)

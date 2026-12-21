@@ -115,7 +115,7 @@ use {
         related_but_pipeline, signed, start_agrees, start_before, step_agrees, writes,
     },
     crate::ppu::display::{
-        Mode3,
+        Mode3, Mode3Writes,
         glue::scan::{start_holds_ids, start_scanned},
         objects::OamLatches,
         state::State,
@@ -304,9 +304,7 @@ fn any_loop() -> Mode3Loop {
     let w = &mut run.window;
     w.started_after_line = false;
     w.wx_166_interrupt_glitch = false;
-    w.enable_pending = false;
     w.wy_just_checked = false;
-    w.wx_just_changed = false;
     w.cgb_wx_glitch = false;
     let l = Mode3Loop {
         pace: kani::any(),
@@ -316,6 +314,8 @@ fn any_loop() -> Mode3Loop {
         window_enabled: kani::any(),
         wx: kani::any(),
         wy_triggered: kani::any(),
+        // No write lands (`relation::quiet`).
+        writes: Mode3Writes::default(),
     };
     // The sleeps the PPU has: the state machine's never at a point of the
     // loop, and in mode 3 a dot at a time while the loop sleeps at one of
@@ -898,6 +898,7 @@ fn netlist_mode3_latches_scanned() {
         wx: kani::any(),
 
         wy_triggered: kani::any(),
+        writes: kani::any(),
     };
     let net = any_pipeline();
     let (side, model) = any_scanned();
@@ -1446,6 +1447,7 @@ fn netlist_mode3_dot_split() {
         wx: kani::any(),
 
         wy_triggered: kani::any(),
+        writes: kani::any(),
     };
     let net = any_pipeline();
     let g = free_ghost();
@@ -1498,9 +1500,9 @@ fn built(l: &Mode3Loop, g: Ghost) -> bool {
         & !l.mode3.run.object_fetch_aborted
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !l.writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !l.writes.wx_just_changed
         & !w.cgb_wx_glitch
 }
 

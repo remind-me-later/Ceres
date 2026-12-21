@@ -125,9 +125,9 @@ pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
         & !w.no_pixel_insertion_glitch
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !dmg.d.mode3_writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !dmg.d.mode3_writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !run.object_fetch_aborted
         & (w.tile_x <= 0x1F)

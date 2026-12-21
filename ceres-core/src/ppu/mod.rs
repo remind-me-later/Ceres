@@ -443,20 +443,20 @@ impl Ppu {
     /// Set while a CPU write to WX is landing (SameBoy's `wx_just_changed`).
     #[inline]
     pub(crate) const fn set_wx_just_changed(&mut self, active: bool) {
-        self.mode3.run.set_wx_just_changed(active);
+        self.core.d.mode3_writes_mut().wx_just_changed = active;
     }
 
     /// Set while a CPU write to LCDC's tile select is landing: a bitplane
     /// read in flight can take the other area's data.
     #[inline]
     pub(crate) const fn set_tile_sel_glitch(&mut self, active: bool) {
-        self.mode3.set_tile_sel_glitch(active);
+        self.core.d.mode3_writes_mut().tile_sel_glitch = active;
     }
 
     /// Set while a CPU write that turns the window on is landing.
     #[inline]
     pub(crate) const fn set_window_enable_pending(&mut self, active: bool) {
-        self.mode3.run.set_window_enable_pending(active);
+        self.core.d.mode3_writes_mut().window_enable_pending = active;
     }
 
     #[must_use]

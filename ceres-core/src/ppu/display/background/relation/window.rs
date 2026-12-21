@@ -535,9 +535,9 @@ pub(super) const fn ceres_window_waits(l: &Mode3Loop, wy_triggered: bool, starte
         & (started | !w.being_fetched)
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !l.writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !l.writes.wx_just_changed
         // The CGB's WX glitch, which the DMG never sets.
         & !w.cgb_wx_glitch
 }

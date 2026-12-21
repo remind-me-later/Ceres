@@ -1016,6 +1016,20 @@ point of mode 3 the same, `State::Mode3` among them.
   mode 3's harnesses against the netlist with a fault one of them
   catches (the measurements are in the commit).
 
+**Step 5 (2026-12-21), the writes the loop only reads.** A write to WX
+landing (`wx_just_changed`), one that turns the window on
+(`window_enable_pending`) and one to LCDC's tile select
+(`tile_sel_glitch`) were flags in mode 3's state that the CPU set and
+the loop only read. They leave it for the display's `mode3_writes`
+(`Mode3Writes`), which the CPU sets and the loop reads through its hooks
+(`Mode3Ppu::writes`), as it reads the registers: they land where they
+did, and are read where they were. The relation's loop carries them as
+an input (`Mode3Loop::writes`), clear in the related pairs as before.
+Left of step 5: the writes the loop writes too, which become events it
+takes: `lcdc_landed_early` (clearing `object_just_decided`), WY's check
+after a pixel on the CGB (`wy_just_checked`, which `step_wy_match` sets),
+`note_window_disable` and the CGB's `cancel_window_start`.
+
 **The glue set aside (2026-12-21).** From step 7's commit until step 8,
 the glue's harnesses (`ppu::display::glue`) are not run: they hold the
 PPU's step to the loop with the pace the loop no longer sleeps, and step

@@ -409,9 +409,9 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         & !w.being_fetched
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !l.writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !l.writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
         & (l.wy_triggered == l.window_enabled)

@@ -2,7 +2,7 @@
 
 use {
     super::{
-        LINES, Mode3, Mode3Run,
+        LINES, Mode3, Mode3Run, Mode3Writes,
         background::Popped,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
@@ -59,6 +59,8 @@ pub(super) trait Mode3Ppu {
     /// WX.
     fn wx(&self) -> u8;
     fn wy_triggered(&self) -> bool;
+    /// The CPU's writes landing that the loop reads (`Mode3Writes`).
+    fn writes(&self) -> Mode3Writes;
     /// CGB hardware (its window differs from the DMG's).
     fn cgb_hardware(&self) -> bool;
     /// The tile fetcher's read of this dot, into what it read.
@@ -164,12 +166,13 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
     while running {
         step = match step {
             Step::WindowCheck => {
-                let (enabled, wx, scx, hw, wy) = (
+                let (enabled, wx, scx, hw, wy, writes) = (
                     p.window_enabled(),
                     p.wx(),
                     p.mixer_scx(),
                     p.cgb_hardware(),
                     p.wy_triggered(),
+                    p.writes(),
                 );
                 // The DMG fetches an object at X 0 before its window starts
                 // at WX 0: the window's first tile waits for the object.
@@ -178,7 +181,10 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
                     && wx == 0
                     && p.objects_enabled()
                     && m.run.objs.next().is_some_and(|e| e.x == 0);
-                if !object_first && m.run.mode3_window(enabled, wx, scx, hw, &m.fetcher, wy) {
+                if !object_first
+                    && m.run
+                        .mode3_window(enabled, wx, scx, hw, &m.fetcher, wy, writes)
+                {
                     m.sleep(State::Mode3WindowDelay, 1);
                     running = false;
                     step
@@ -358,6 +364,11 @@ impl Mode3Ppu for PpuCore {
     #[inline]
     fn wy_triggered(&self) -> bool {
         self.d.wy_match.triggered
+    }
+
+    #[inline]
+    fn writes(&self) -> Mode3Writes {
+        self.d.mode3_writes
     }
 
     #[inline]

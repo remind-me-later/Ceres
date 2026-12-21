@@ -79,8 +79,6 @@ pub(super) struct Fetcher {
     pub y: u8,
     /// What the tile-select glitch reads instead of the tile data.
     pub sel_glitch_data: u8,
-    /// A write to the LCDC tile-select bit is landing.
-    pub tile_sel_glitch: bool,
 }
 
 /// A tile's row as the fetcher pushes it onto the background FIFO.
@@ -131,7 +129,7 @@ impl PpuCore {
     /// How this tile data read goes (SameBoy's `data_for_tile_sel_glitch`).
     /// On the CGB-D it moves `data_address` into the unsigned tile area.
     pub(super) fn tile_sel_glitch(&self, fetcher: &mut Fetcher) -> TileSelGlitch {
-        if !fetcher.tile_sel_glitch {
+        if !self.d.mode3_writes.tile_sel_glitch {
             return TileSelGlitch::ReadVram;
         }
         if !fetcher.last_tileset {
@@ -237,7 +235,7 @@ impl PpuCore {
                             self.vram_read(fetcher.data_address)
                         }
                     };
-                    if fetcher.last_tileset && fetcher.tile_sel_glitch {
+                    if fetcher.last_tileset && self.d.mode3_writes.tile_sel_glitch {
                         fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
                     }
                 }
@@ -257,7 +255,7 @@ impl PpuCore {
                         fetcher.data[1] = value;
                         fetcher.sel_glitch_data = value;
                     }
-                    if fetcher.last_tileset && fetcher.tile_sel_glitch {
+                    if fetcher.last_tileset && self.d.mode3_writes.tile_sel_glitch {
                         fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
                     }
                 }

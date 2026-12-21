@@ -77,7 +77,7 @@ use {
     crate::ppu::{
         PX_WIDTH,
         display::{
-            Mode3, Mode3Run, Pace,
+            Mode3, Mode3Run, Mode3Writes, Pace,
             fetcher::{Fetcher, FetcherStep},
             fifo::Item,
             mode3::{self, Mode3Flow, Mode3Ppu},
@@ -137,6 +137,8 @@ pub(crate) struct Mode3Loop {
     pub wx: u8,
     /// WY's match in the frame (`wy::WyMatch`), which the loop reads alone.
     pub wy_triggered: bool,
+    /// The CPU's writes landing that the loop reads (`Mode3Writes`).
+    pub writes: Mode3Writes,
 }
 
 impl Mode3Loop {
@@ -161,6 +163,7 @@ impl Mode3Loop {
             window_enabled: self.window_enabled,
             wx: self.wx,
             wy_triggered: self.wy_triggered,
+            writes: self.writes,
         }
     }
 
@@ -253,6 +256,7 @@ struct Hooks {
     window_enabled: bool,
     wx: u8,
     wy_triggered: bool,
+    writes: Mode3Writes,
 }
 
 impl Mode3Ppu for Hooks {
@@ -274,6 +278,10 @@ impl Mode3Ppu for Hooks {
 
     fn wy_triggered(&self) -> bool {
         self.wy_triggered
+    }
+
+    fn writes(&self) -> Mode3Writes {
+        self.writes
     }
 
     fn cgb_hardware(&self) -> bool {

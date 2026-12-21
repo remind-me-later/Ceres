@@ -3,7 +3,7 @@
 
 use {
     super::{
-        Mode3Run,
+        Mode3Run, Mode3Writes,
         fetcher::{Fetcher, FetcherStep},
         fifo::Fifo,
         pos,
@@ -37,11 +37,6 @@ pub(super) struct Window {
     /// On the DMG, WX was 166 at the end of a line after WY matched: the next
     /// line starts in the window if the window is on when its mode 3 starts.
     pub wx_166_carry: bool,
-    /// A CPU write to WX is landing (SameBoy's `wx_just_changed`).
-    pub wx_just_changed: bool,
-    /// A CPU write that turns the window on is landing: the pixel pipeline
-    /// sees the new enable a dot after the WY trigger does.
-    pub enable_pending: bool,
     /// The background FIFO and fetcher (its step, and what it read) as the
     /// window start found them, for a CGB window start that is called off.
     pub saved: Option<(Fifo, FetcherStep, Fetcher)>,
@@ -74,8 +69,6 @@ impl Default for Window {
             wx_166_interrupt_glitch: false,
             started_after_line: false,
             wx_166_carry: false,
-            wx_just_changed: false,
-            enable_pending: false,
             saved: None,
         }
     }
@@ -214,6 +207,10 @@ impl Mode3Run {
     /// the fetcher read (the CGB keeps it, `Window::saved`). Returns `true`
     /// if the loop sleeps a dot for SCX's discard (state 42), which the
     /// loop does (`mode3::mode3`).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the registers the check reads, and the writes landing"
+    )]
     pub(super) fn mode3_window(
         &mut self,
         enabled: bool,
@@ -222,6 +219,7 @@ impl Mode3Run {
         hw: bool,
         fetcher: &Fetcher,
         wy_triggered: bool,
+        writes: Mode3Writes,
     ) -> bool {
         self.window.wx_166_interrupt_glitch = false;
         if self.window.wy_just_checked {
@@ -229,7 +227,7 @@ impl Mode3Run {
         } else if !self.window.wx_triggered
             && wy_triggered
             && enabled
-            && !self.window.enable_pending
+            && !writes.window_enable_pending
         {
             let position = self.bg.position;
             let should_activate = if wx == 0 {
@@ -239,7 +237,7 @@ impl Mode3Run {
             } else if u16::from(wx) < 166 + u16::from(hw) {
                 if wx == position.wrapping_add(7) {
                     true
-                } else if !hw && wx == position.wrapping_add(6) && !self.window.wx_just_changed {
+                } else if !hw && wx == position.wrapping_add(6) && !writes.wx_just_changed {
                     // The window starts a pixel after its WX matched, because
                     // it was off then (or WY had not triggered). SameBoy
                     // also steps the LCD column back here ("horizontal
@@ -318,8 +316,9 @@ fn window_waiting_is_off() {
         on.fetcher_glitches(true, wx, false, false)
             == off.fetcher_glitches(false, wx, false, false)
     );
-    let slept = on.mode3_window(true, wx, scx, false, &fetcher, false);
-    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher, false));
+    let writes: Mode3Writes = kani::any();
+    let slept = on.mode3_window(true, wx, scx, false, &fetcher, false, writes);
+    assert!(slept == off.mode3_window(false, wx, scx, false, &fetcher, false, writes));
     assert!(on == off);
     assert!(!on.window.wx_triggered);
 }

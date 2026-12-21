@@ -7,7 +7,7 @@
 //! dot by dot as `relation::step_agrees` does. A failure prints both sides dot
 //! by dot.
 
-use crate::ppu::display::{Mode3, Pace, fetcher::FetcherStep, state::State};
+use crate::ppu::display::{Mode3, Mode3Writes, Pace, fetcher::FetcherStep, state::State};
 use core::fmt::Write as _;
 use {
     super::relation::{
@@ -138,6 +138,7 @@ impl Walk {
             window_enabled: armed,
             wx: line.wx.unwrap_or(0),
             wy_triggered: armed,
+            writes: Mode3Writes::default(),
         };
         let carried = NetPipeline {
             mode3: false,

@@ -100,6 +100,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         line_clock_valid,
         lcd_off_hdma_edge,
         oam_fifo,
+        mode3_writes,
         oam_latches,
         obj_fetch,
         ly_for_comparison,
@@ -120,6 +121,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *line_clock_valid == b.line_clock_valid
         && *lcd_off_hdma_edge == b.lcd_off_hdma_edge
         && *oam_fifo == b.oam_fifo
+        && *mode3_writes == b.mode3_writes
         && *oam_latches == b.oam_latches
         && *obj_fetch == b.obj_fetch
         && *ly_for_comparison == b.ly_for_comparison

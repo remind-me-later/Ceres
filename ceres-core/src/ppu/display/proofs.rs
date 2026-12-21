@@ -363,9 +363,9 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
         & !w.being_fetched
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
-        & !w.enable_pending
+        & !ppu.d.mode3_writes.window_enable_pending
         & !w.wy_just_checked
-        & !w.wx_just_changed
+        & !ppu.d.mode3_writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
         & !m.scheduled

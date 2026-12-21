@@ -138,6 +138,22 @@ pub(super) struct Mode3Run {
     window: Window,
 }
 
+/// The CPU's writes mode 3's loop reads while they land, and does not
+/// write: the PPU keeps them (`Display::mode3_writes`), and the loop takes
+/// them as it takes the registers (`mode3::Mode3Ppu::writes`).
+#[derive(Clone, Copy, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+pub(super) struct Mode3Writes {
+    /// A write to WX is landing (SameBoy's `wx_just_changed`).
+    pub wx_just_changed: bool,
+    /// A write that turns the window on is landing: the pixel pipeline sees
+    /// the new enable a dot after the WY trigger does.
+    pub window_enable_pending: bool,
+    /// A write to LCDC's tile select is landing: a bitplane read in flight
+    /// can take the other area's data.
+    pub tile_sel_glitch: bool,
+}
+
 /// The rest of the display's state: what mode 3's hooks may change (the
 /// fetchers' reads, the object FIFO, the LCD's column) and what the line's
 /// timing keeps outside mode 3.
@@ -167,6 +183,8 @@ pub(super) struct Display {
     lcd_off_hdma_edge: bool,
 
     oam_fifo: Fifo,
+    /// The CPU's writes landing that mode 3's loop reads.
+    mode3_writes: Mode3Writes,
     oam_latches: OamLatches,
     obj_fetch: ObjectFetch,
     /// The line the WY check compares with on the DMG and in double speed
@@ -260,10 +278,6 @@ impl Mode3 {
     pub(super) const fn after_pixel(&self) -> bool {
         matches!(self.resume, State::Mode3Pixel)
     }
-
-    pub(super) const fn set_tile_sel_glitch(&mut self, active: bool) {
-        self.fetcher.tile_sel_glitch = active;
-    }
 }
 
 impl Mode3Run {
@@ -282,17 +296,15 @@ impl Mode3Run {
     pub(super) const fn lcdc_landed_early(&mut self) {
         self.object_just_decided = false;
     }
-
-    pub(super) const fn set_wx_just_changed(&mut self, active: bool) {
-        self.window.wx_just_changed = active;
-    }
-
-    pub(super) const fn set_window_enable_pending(&mut self, active: bool) {
-        self.window.enable_pending = active;
-    }
 }
 
 impl Display {
+    /// The CPU's writes landing that mode 3's loop reads, as the CPU sets
+    /// them.
+    pub(super) const fn mode3_writes_mut(&mut self) -> &mut Mode3Writes {
+        &mut self.mode3_writes
+    }
+
     pub(super) const fn restart(&mut self) {
         self.half_dot = false;
         self.wy_match.phase = 0;
