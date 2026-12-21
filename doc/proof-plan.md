@@ -1205,12 +1205,14 @@ tests; generalizes 10.3's faults and covers at milestones.
   checks of each change (`changed.sh`, the test runner, the A/V hash),
   but no more than one night's run due: the stale harnesses' and the
   due faults' times, as `kani.sh` estimates them from their last runs,
-  past 8 hours (proposed) call for a milestone next, which `changed.sh`
-  says. The glue's harnesses waiting for step 8 do not count. A change
+  past 8 hours call for a milestone next, which `changed.sh` says. The
+  glue's harnesses waiting for step 8 do not count. A change
   of what ceres does ends the stretch, so that its effect is checked
-  alone; a week since the last milestone (proposed) is a reminder, not a
-  rule. What a late finding costs is a bisection: log2 of the commits in
-  runs of one fault.
+  alone; a week since the last milestone is a reminder, not a rule.
+  Both numbers are the maintainer's choice (2026-12-21), not measured: a
+  night's run and a week are where they started, to be changed when a
+  milestone's runs or findings say otherwise. What a late finding costs
+  is a bisection: log2 of the commits in runs of one fault.
 
 ## Order
 
