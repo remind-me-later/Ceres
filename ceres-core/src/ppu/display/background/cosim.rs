@@ -1105,8 +1105,12 @@ impl Walk {
     /// dot before the full one, as `lcdc_landed_early` marks it.
     fn write_objects(&mut self, on: bool, early: bool) {
         let l = &mut self.l;
-        if l.objects_enabled && !on && l.mode3.run.fetching_object {
-            l.pace.abort_object_fetch(&mut l.mode3);
+        if l.objects_enabled
+            && !on
+            && l.mode3.run.fetching_object
+            && matches!(l.pace.state, State::Mode3)
+        {
+            l.mode3.abort_object_fetch();
         }
         if early {
             l.mode3.run.lcdc_landed_early();

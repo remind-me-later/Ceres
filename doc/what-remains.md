@@ -37,7 +37,7 @@ What it rests on:
 - 277 Kani harnesses (the planted faults, 74, are all caught), all verified on
   the current sources (2026-12-15);
 - the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
-  typed, 3 facts and 18 open;
+  typed, 3 facts and 19 open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
   (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
   `mapping-first-line-start`);
@@ -181,7 +181,7 @@ in the top theorem, as Lean says what it uses: on 2026-12-17 all but
 others. What the top theorem rests on, through the declarations it uses and
 the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
 105<!-- @figure kb.top.assumptions --> assumptions,
-17<!-- @figure kb.top.open --> of the 18<!-- @figure kb.assumptions.open -->
+17<!-- @figure kb.top.open --> of the 19<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 
 - **The line** (`KDot`, `KLcd`):
@@ -234,7 +234,7 @@ open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 
 ## 4. Open assumptions
 
-The 18 `open` entries in
+The 19 `open` entries in
 [`verify/knowledge/assumptions.toml`](../verify/knowledge/assumptions.toml),
 by kind. Ceres's PPU between its glue claims has none left (2026-12-14): the
 frame buffers' are typed (`vblank-present-frame`, `lcd-off-clears-frame`), the
@@ -255,7 +255,9 @@ harnesses put in its place, panics included (`glue-stubs-cover-hooks`).
   - `lcd-off-in-mode3`;
   - `locks-with-wx-166-glitch`;
   - `cpu-board-access-beside-dma`;
-  - `sm83-not-stopped`.
+  - `sm83-not-stopped`;
+  - `dmg-cut-line-fetch-ends` (a DMG line cut off, which the proofs do not
+    reach within seven restarts of the lead-in).
 
   Each shrinks with a known difference proved or narrowed.
 

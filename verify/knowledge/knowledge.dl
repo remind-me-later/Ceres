@@ -88,6 +88,8 @@
 .decl assumption(id: symbol, title: symbol, evidence: symbol, how: symbol)
 .decl assumption_fact(assumption: symbol, fact: symbol)
 .decl assumption_rests(assumption: symbol, on: symbol)
+// An assumption whose case another keeps out of the proofs (`outside`).
+.decl assumption_outside(assumption: symbol, kept_out_by: symbol)
 .decl harness(name: symbol, file: symbol, line: number)
 .decl harness_tag(function: symbol, claim: symbol, assumption: symbol, file: symbol,
                   line: number)
@@ -177,6 +179,7 @@
 .input assumption(IO=file, filename="assumption.tsv")
 .input assumption_fact(IO=file, filename="assumption_fact.tsv")
 .input assumption_rests(IO=file, filename="assumption_rests.tsv")
+.input assumption_outside(IO=file, filename="assumption_outside.tsv")
 .input harness(IO=file, filename="harness.tsv")
 .input harness_tag(IO=file, filename="harness_tag.tsv")
 .input lean_def(IO=file, filename="lean_def.tsv")
@@ -466,6 +469,8 @@ assumptions_naming_nothing(cat(file, ":", to_string(line)), a) :-
     harness_tag(_, _, a, file, line), !assumption_id(a).
 assumptions_naming_nothing(cat("verify/knowledge/assumptions.toml [", a, "] rests_on"), b) :-
     assumption_rests(a, b), !assumption_id(b).
+assumptions_naming_nothing(cat("verify/knowledge/assumptions.toml [", a, "] outside"), b) :-
+    assumption_outside(a, b), !assumption_id(b).
 assumptions_naming_nothing(cat("verify/knowledge/assumptions.toml [", a, "] facts"), f) :-
     assumption_fact(a, f), !fact_id(f).
 
@@ -492,6 +497,8 @@ with_fact(a) :- assumption_fact(a, _).
 .decl used(assumption: symbol)
 used(a) :- harness_tag(_, _, a, _, _).
 used(b) :- assumption_rests(_, b).
+// Its case comes into the proofs with the assumption that keeps it out.
+used(a) :- assumption_outside(a, b), used(b).
 assumptions_without_evidence(a, "proved, and no harness discharges it") :-
     assumption(a, _, "proved", _), !discharged(a).
 assumptions_without_evidence(a, "a fact, and names none") :-

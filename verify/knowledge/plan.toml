@@ -194,13 +194,14 @@ leaving {rust:Display}; {section:doc/proof-plan.md#10.7|10.7} says what was done
 
 [[step]]
 id = "write-events"
-status = "open"
+status = "under-way"
 lead = "Events for the CPU's writes:"
 text = '''
 the seven writes of {section:doc/proof-plan.md#10.1|10.1} become events
 that {rust:dot} takes. A write now lands within a half dot, where the CPU
 makes it, and each event must land exactly as it does. One that cannot
-is a change of behaviour, and goes to the maintainer.
+is a change of behaviour, and goes to the maintainer. Under way: the
+DMG's abort reaches mode 3 alone ({decision:dmg_cut_line_abort_drops}).
 '''
 
 [[step]]

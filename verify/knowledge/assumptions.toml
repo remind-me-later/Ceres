@@ -22,6 +22,8 @@
 #   proved).
 # - facts (optional): the facts of verify/knowledge/facts.toml it rests on (fact).
 # - rests_on (optional): the assumptions it takes as given in turn.
+# - outside (optional): the assumption that keeps its case out of the
+#   proofs, which none of them takes until that one is retired.
 #
 # The knowledge base (verify/knowledge/knowledge.sh, knowledge/knowledge.dl) follows
 # them from harness to harness: an assumption that a harness discharges
@@ -356,6 +358,12 @@ title = "Each stub ppu::display::glue's harnesses put in place of a mode 3 hook 
 evidence = "proved"
 how = "ppu::display::glue::hooks defines the stubs and checks each hook against its stub from any DMG's PPU (proofs::any_dmg, its memories any), comparing every field but the frame buffers: vram_read changes the HDMA's conflict address while an HDMA runs and, beside an OAM DMA from VRAM, OAM (dma-from-vram-fetch-address); read_tile the fetcher and what its VRAM reads change; overlay_object_row the object FIFO and sel_glitch_data; mix_pixel the object FIFO, the LCD column and the frame buffers; fill_desynced_line the LCD column and the frame buffers; current_object_line_address takes the core as &self and gives an address in VRAM. Each stub leaves those any, and the frame buffers give what they hold to the frontend alone (vblank-present-frame). No stub panics, and Kani checks that no hook does from any state: the object FIFO's ring (Fifo::pop, Fifo::overlay_object_row), the palette's shift (pixel_rgb), the object fetched (ObjectSearch::fetched) and OAM's read (Oam::read, which the sprite fetch makes at any sprite index and any DMA count, and the claims' latches_follow too) are total since 2026-12-14, the same on every state a run reaches; they panicked from a FIFO, a pixel or a count no run reaches, but the claims Lean takes (KaniGlue) are of any PPU their _from takes. The sprite fetch's OAM reads (oam_read_fetch) are not stubbed: OAM is any (glue-memories-through-hooks). Until 2026-12-14 this was read off the code, and the pixel's stub left the object FIFO and the LCD column as they were."
 rests_on = ["mode3-hooks-keep-pace", "vblank-present-frame"]
+
+[dmg-cut-line-fetch-ends]
+title = "On the DMG, a line cut off in mode 3 (Mode3Abort) ends its object fetch: a later write that clears LCDC's objects' enable aborts nothing, and leaves the state machine's sleeps (HBlank's, VBlank's) their length, as the netlist's line timing does not depend on the sprite fetch"
+evidence = "open"
+how = "Read off the netlist's design, not run: the DMG's line and frame timing come from its LCD timing counters (ceres's timing unit, timing.rs, proved against them), not from the sprite fetcher. SameBoy, and ceres until 2026-12-21, kept the fetch's flag set after the cut and cut short whatever sleep ran at the write (memory.c's LCDC write, display.c's state 9). To close it: a netlist run of a DMG line cut off in an object's fetch, which takes eight or more restarts of the lead-in (dmg-lines-not-cut), then the write in HBlank or VBlank. The proofs reach no cut line on the DMG within seven restarts; the maintainer's decision dmg_cut_line_abort_drops."
+outside = "lead-in-restarts-few"
 
 [lcd-off-in-mode3]
 title = "The line's proofs take the LCD turned off in mode 3 as a known difference: while the netlist's mode 3 latch (XYMU) is set, NetPipeline is not render at the edge the LCD's reset rises (transcription-render-edge); the difference takes in the dot after mode 3's stop, whose latch falls at the edge after, and ceres's mode 3 states"

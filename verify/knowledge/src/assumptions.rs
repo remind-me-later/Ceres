@@ -67,6 +67,9 @@ pub struct Assumption {
     pub facts: Vec<String>,
     #[serde(default)]
     pub rests_on: Vec<String>,
+    /// The assumption that keeps its case out of the proofs: none uses it
+    /// until that one is retired.
+    pub outside: Option<String>,
 }
 
 /// The assumptions, by id.

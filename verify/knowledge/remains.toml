@@ -88,7 +88,7 @@ verified on the current sources (2026-12-15);
 [[section.part.item]]
 text = '''
 the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
-typed, 3 facts and 18 open;
+typed, 3 facts and 19 open;
 '''
 
 [[section.part.item]]
@@ -342,7 +342,7 @@ uses and the Kani harnesses of its claims, is `knowledge.sh
 top-assumptions`:
 105<!-- @figure kb.top.assumptions --> assumptions,
 17<!-- @figure kb.top.open --> of the
-18<!-- @figure kb.assumptions.open -->
+19<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but {assumption:locks-with-wx-166-glitch}).
 '''
 
@@ -459,7 +459,7 @@ title = "4. Open assumptions"
 
 [[section.part]]
 text = '''
-The 18 `open` entries in {file:verify/knowledge/assumptions.toml}, by kind.
+The 19 `open` entries in {file:verify/knowledge/assumptions.toml}, by kind.
 Ceres's PPU between its glue claims has none left (2026-12-14): the frame
 buffers' are typed ({assumption:vblank-present-frame}, {assumption:lcd-off-clears-frame}), the
 glue's harnesses take any memories ({assumption:glue-memories-through-hooks}), and
@@ -506,7 +506,10 @@ text = "{assumption:locks-with-wx-166-glitch};"
 text = "{assumption:cpu-board-access-beside-dma};"
 
 [[section.part.item.item]]
-text = "{assumption:sm83-not-stopped}."
+text = "{assumption:sm83-not-stopped};"
+
+[[section.part.item.item]]
+text = "{assumption:dmg-cut-line-fetch-ends} (a DMG line cut off, which the proofs do not reach within seven restarts of the lead-in)."
 
 [[section.part.item]]
 lead = "The composition:"

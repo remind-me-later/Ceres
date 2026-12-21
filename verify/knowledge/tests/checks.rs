@@ -46,6 +46,9 @@ const WORLDS: &[World] = &[
             ("assumption", &["a", "A", "open", "how"]),
             ("harness", &["h", "f.rs", "1"]),
             ("harness_tag", &["h", "assumes", "a", "f.rs", "1"]),
+            // Used through the assumption that keeps its case out.
+            ("assumption", &["c", "C", "open", "how"]),
+            ("assumption_outside", &["c", "a"]),
         ],
         bad: &[
             ("assumption", &["b", "B", "proved", ""]),

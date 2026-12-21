@@ -450,6 +450,13 @@ fn assumption_tables(dir: &Path, found: &lean::Lean) {
     };
     table(dir, "assumption_fact", each(|a| &a.facts));
     table(dir, "assumption_rests", each(|a| &a.rests_on));
+    table(
+        dir,
+        "assumption_outside",
+        assumptions
+            .iter()
+            .filter_map(|(id, a)| a.outside.as_ref().map(|o| vec![id.clone(), o.clone()])),
+    );
     let (tags, harnesses) = assumptions::scan(&root).expect("ceres-core's sources");
     table(
         dir,

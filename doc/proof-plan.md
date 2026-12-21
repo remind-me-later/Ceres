@@ -883,11 +883,13 @@ proof the CGB gets: there is no CGB netlist.
    alone leaving `Display`;
    [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct) says
    what was done and why.
-5. **Events for the CPU's writes:** the seven writes of
+5. *Under way.* **Events for the CPU's writes:** the seven writes of
    [10.1](proof-plan.md#101-what-the-glue-pays-for) become events that `dot`
    takes. A write now lands within a half dot, where the CPU makes it, and
    each event must land exactly as it does. One that cannot is a change of
-   behaviour, and goes to the maintainer.
+   behaviour, and goes to the maintainer. Under way: the DMG's abort reaches
+   mode 3 alone
+   ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)).
 6. **Reads that write nothing:** the HDMA's conflict address and the OAM byte
    written beside a DMA from VRAM become outputs, which the PPU applies.
 7. *Done.* **Mode 3 in every dot:** its states stop sleeping one or two dots
@@ -988,8 +990,13 @@ point of mode 3 the same, `State::Mode3` among them.
   short. Outside mode 3 it moves the pace's as before: a line cut off in
   an object's fetch (`Mode3Abort`) leaves `fetching_object` set into the
   next line, and a write that clears the objects' enable then shortens
-  the state machine's sleep, HBlank's or VBlank's. That is kept as it is,
-  a change of behaviour being the maintainer's; step 5 asks.
+  the state machine's sleep, HBlank's or VBlank's. That was kept as it
+  was, SameBoy's, a change of behaviour being the maintainer's. Step 5's
+  first commit drops it, by the maintainer's decision
+  (`dmg_cut_line_abort_drops`, 2026-12-21): the write aborts an object's
+  fetch only in mode 3 (`Mode3::abort_object_fetch`), so no CPU write
+  reaches `Pace`, and the netlist's line timing is taken not to depend on
+  the sprite fetch, an open assumption (`dmg-cut-line-fetch-ends`).
 - **Mode 3's relation to the netlist** takes the loop's sleep as one, as
   SameBoy counts it: `Mode3Loop::sleep` is the loop's point, its dots
   left, and the line's length as it is when the sleep ends (in mode 3,

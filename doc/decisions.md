@@ -6,6 +6,40 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-21: The DMG's abort after a cut-off line follows the netlist, not SameBoy
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** A DMG line cut off in an object's fetch left the fetch's flag set
+into the next line, and a write clearing the objects' enable then cut short
+the state machine's sleep, HBlank's or VBlank's: SameBoy's behaviour, which
+ceres kept through step 7 (doc/proof-plan.md, 10.3). Step 5 makes the abort an
+event mode 3 takes. The maintainer asked what the choice traded ("What is the
+tradeoff? A simpler proof vs a simpler Ceres?"), and whether SameBoy was kept
+for the CGB's quirks the netlist cannot give ("The only reason I see to keep
+the sameboy behavior is it modelling cgb quirks that we can't now from the
+netlist, is that the case?"): it is not, the abort being the DMG's alone.
+
+**Options:**
+
+- Keep SameBoy's: the state machine's sleep stays a target of the write.
+- Drop it: the abort reaches mode 3 alone, as the netlist's line timing is
+  taken to.
+
+**Decision:** The second, as an open assumption: "Please do but write it down
+as an open assumption" (2026-12-21). The assumption is
+dmg-cut-line-fetch-ends; a netlist run of a cut line closes it.
+
+**Consequences:** The write aborts an object's fetch only in mode 3
+(Mode3::abort_object_fetch), and no CPU write reaches Pace; ceres departs from
+SameBoy on a DMG line cut off, which takes eight or more restarts of the
+lead-in.
+
+**It changes or rests on:** the assumption `dmg-cut-line-fetch-ends`, [Ceres's
+code may change to make the proofs
+cheaper](#2026-12-19-ceress-code-may-change-to-make-the-proofs-cheaper),
+[doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-21: One contract proof past the budget, another after steps 5 and 6
 
 **By:** the maintainer, on the agent's proposal.

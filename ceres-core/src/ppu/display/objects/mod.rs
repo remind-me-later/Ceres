@@ -395,14 +395,20 @@ impl Ppu {
         }
     }
 
-    /// DMG: disabling objects while an object is being fetched aborts it.
+    /// DMG: disabling objects while an object is being fetched in mode 3
+    /// aborts it. A line cut off in an object's fetch (`Mode3Abort`) leaves
+    /// the fetch's flag set into the next line, where the write aborts
+    /// nothing: SameBoy's shortens the state machine's sleep then, HBlank's
+    /// or VBlank's, which the DMG's line timing does not, as ceres takes it
+    /// (`dmg-cut-line-fetch-ends`, an open assumption).
     pub(in crate::ppu) const fn abort_object_fetch_on_obj_disable(&mut self, val: u8) {
         if !self.core.is_cgb_hardware()
             && self.core.lcdc & LCDC_OBJ_EN_B != 0
             && val & LCDC_OBJ_EN_B == 0
             && self.mode3.run.fetching_object
+            && matches!(self.pace.state, State::Mode3)
         {
-            self.pace.abort_object_fetch(&mut self.mode3);
+            self.mode3.abort_object_fetch();
         }
     }
 }

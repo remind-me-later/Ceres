@@ -232,25 +232,18 @@ impl Pace {
     pub(super) const fn state(&self) -> State {
         self.state
     }
-
-    /// The DMG's objects' enable cleared in an object's fetch: the fetch
-    /// is dropped, the loop resumes the next dot. In mode 3 its own sleep
-    /// is cut short (the line's length counts the dots as they pass).
-    /// After a line cut off in an object's fetch (`Mode3Abort`) the flag
-    /// stays set into the next line's loop, and the sleep cut short is the
-    /// state machine's, as it was before mode 3 counted its own.
-    pub(super) const fn abort_object_fetch(&mut self, m: &mut Mode3) {
-        if matches!(self.state, State::Mode3) {
-            m.wait = 1;
-        } else {
-            self.cfl -= self.wait - 1;
-            self.wait = 1;
-        }
-        m.run.object_fetch_aborted = true;
-    }
 }
 
 impl Mode3 {
+    /// The DMG's objects' enable cleared in an object's fetch, in mode 3:
+    /// the fetch is dropped, and the loop's sleep cut short, so that it
+    /// resumes the next dot (the line's length counts the dots as they
+    /// pass).
+    pub(super) const fn abort_object_fetch(&mut self) {
+        self.wait = 1;
+        self.run.object_fetch_aborted = true;
+    }
+
     /// The loop sleeps `n` dots, and resumes at `id`.
     pub(super) const fn sleep(&mut self, id: State, n: i32) {
         self.resume = id;
