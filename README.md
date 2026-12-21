@@ -64,7 +64,10 @@ In Claude Code, a SessionStart hook (`.claude/hooks/devenv.sh`) gives every
 command the dev shell, cached in `.direnv/claude-devenv.sh` and redone when
 `flake.nix` or `flake.lock` changes, so commands need no `nix develop`
 prefix. A session started before such a change keeps the old shell: run the
-hook again, or start a new session.
+hook again, or start a new session. A command given to `nix develop
+--command bash -c` from a tool whose input is a socket takes
+`bash --norc -c`: bash takes itself for an ssh session then (bash(1),
+INVOCATION) and reads `/etc/bashrc`, whose `PATH` is the host's.
 
 ## Quick start
 

@@ -23,6 +23,14 @@
 # theorem uses), by each one's meaning in Lean as it is made (knowledge.sh
 # measure-copies; header lines "# lean NAME HASH"): one changed, gone or new
 # stales it (knowledge.sh check: measure-copies-changed).
+#
+# run probes HEAD, not the working tree: commit the change first, and the
+# record after, in a commit of its own. The patch drifts as ceres moves:
+# after a refactor `git apply --check` it, and when fields moved build it
+# too, since it can apply and no longer compile. Mend it in the failed
+# run's worktree (target/probe), `git add -N` the files it adds, and take
+# `git diff --ignore-submodules=all -- ceres-core ceres-test-runner` as the
+# new patch.
 set -eu
 
 PROBE=$(cd -- "$(dirname -- "$0")" && pwd)

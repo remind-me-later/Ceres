@@ -9,6 +9,29 @@ scripts check what can be checked without reading: each takes seconds,
 less than reading the work would. What they cannot judge (whether a
 result means what the agent says, a design choice) stays read by hand.
 
+## What is worth delegating
+
+A task goes to a subagent (a small model, in the background) when it
+stands alone and the session has other work meanwhile; when the next step
+waits on it, or briefing it would take about as long as doing it, the
+session does it. At most three at a time, and one task that runs Kani.
+
+- **A Lean lemma**: a fixed statement, a proved analogue to copy, the
+  definitions named, in a scratch file (`lean/Scratch/`) whose header
+  names each piece and the plan; checked with `lake env lean`, no `lake
+  build`, no edits elsewhere, no commits. A statement it finds false comes
+  back with a witness, not bent until it proves. The brief points at
+  [lean/how-to.md](../../lean/how-to.md) and its `unbind`, which an agent
+  does not read unasked, and says whether a Kani run is going (then no
+  Lean server). The session does not rebuild a module the scratch file
+  imports while it runs.
+- **A run or an experiment**: the session designs it and writes and tests
+  its scripts; the agent runs them, in a checkout of its own, retries what
+  ran out of memory, and writes raw rows; the session computes what
+  follows from the rows.
+- **Not delegated**: a refactor across files, a design choice (a known
+  difference, a claim's shape), a change to Kani's harnesses or to ceres.
+
 ## What a subagent reports
 
 A report gives facts and where they are, not conclusions: each number in

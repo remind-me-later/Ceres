@@ -17,4 +17,38 @@ there).
 
 An agent that delegates work to subagents checks it with the scripts of
 [verify/agents/](verify/agents/README.md), which also says what a
-subagent's report must give.
+subagent's report must give and what is worth delegating.
+
+## What an agent asks first, and what it decides
+
+The maintainer decides, and an agent asks before it:
+
+- changes what ceres does (the A/V hash changes, or ceres departs from
+  SameBoy or the netlist): what ceres follows is the maintainer's call;
+- adds a known difference (`K`) or an open assumption to the proofs: both
+  weaken what the top theorem says;
+- goes past the memory budget `verify/kani/kani.sh budget` gives;
+- pushes, or merges a branch.
+
+An agent decides, and records why where the work's plan is (for the
+proofs, `doc/proof-plan.md`):
+
+- a design choice inside a plan the maintainer approved;
+- a change that keeps what ceres does, which an unchanged A/V hash and the
+  test runner show, a restructuring that makes the proofs cheaper among
+  them, as long as ceres stays about as fast (the decision
+  `code_shaped_for_proofs`, in `verify/knowledge/decisions.toml`);
+- the language or tool, any the flake provides (`verify/pure-shell.sh`
+  checks the scripts' calls). A tool that outlives its task goes in the
+  repository, not in a scratch directory; Python passes ruff and ty.
+
+And in its own work:
+
+- A commit waits for `verify/changed.sh`'s exit status, not for a reading
+  of its output.
+- No source is edited while a cargo build or test compiles: cargo reads
+  each file as it compiles it, and the binary under test would mix the
+  two versions.
+- A Kani run stopped for low memory is started again once, with lower
+  counts, if `kani.sh budget` shows they fit; stopped again, the agent
+  asks.

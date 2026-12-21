@@ -44,6 +44,14 @@ none is left: `kani.sh` does not sync its worktree while a `cbmc` or a
 only with its solver (`--solver bin=kissat-unsat`): CaDiCaL's time and
 memory differ.
 
+The tools' versions stay where they are until a full run is due anyway
+(the maintainer, 2026-12-20): the solver's version is in every program's
+hash, so a new one runs all the harnesses again. Kissat 4.0.5 fixes a bug
+that could answer satisfiable to an unsatisfiable formula: a harness
+failing for no reason, not a proof passing; the flake pins 4.0.4. Kani's
+pull request #5268 (CBMC's results streamed, much less of the driver's
+memory) is worth taking in the first release that has it.
+
 ## Writing a claim
 
 A claim is a Rust function that Kani proves and Aeneas translates (the
@@ -86,7 +94,7 @@ How many harnesses run at a time, and under what cap, is the budget's
 ([Memory](reference.md#memory)). A harness that reaches the cap is better split (by a
 symbolic input's range, as mode 3's dot harnesses are) than given more
 memory. `lean/translate.sh` fits beside a run; a Lean build is better
-started before it.
+started before it, and the Lean language server is not started beside it.
 
 The worktree takes the tracked files and their changes: stage a new file
 (`git add`) before a run. The workspace's `Cargo.toml` is hashed whole, so

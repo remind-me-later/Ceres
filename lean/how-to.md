@@ -43,6 +43,17 @@ Finder, the premise hammer) are disabled. It reads the built files, so
 takes about 5 GB (two `lean` processes and `lake`), as a Lean build does:
 start it before a Kani run, or set Kani's counts lower.
 
+What it costs against a shell run of `lean`, measured on `GlueNext.lean`
+and `DmaSeen.lean` (2026-12-04), in bytes of output: about the same, so
+its gain is time (no file elaborated again, five seconds a small file,
+minutes a big one) and no scratch files. A goal at a point: about 6 KB
+with `column`, twice that without (it prints the goal before and after).
+Several tactics tried at once: cheap when they close the goal, about
+twice a shell run when they fail leaving many goals (printed twice); a
+shell run cut by `grep -m3 -A5 error:` is cheapest then. A file's errors
+alone: 70 bytes. A generated definition is found by its declaration's file
+and hover, not by grepping the 40,000 lines of `Ceres/Gen`.
+
 ## Translating the Rust
 
 `Ceres/Gen` is generated, and committed: building the proofs needs no Rust
