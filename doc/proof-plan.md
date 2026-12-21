@@ -912,6 +912,24 @@ at step 8:
   recorded here at the first commit. `hdl` is not merged while it is.
 - **10.6's cheaper runs go into step 8**, whose harnesses are rewritten
   anyway: one run of Kani instead of one more.
+- **Step 8's glue goes through a contract on `dot`** (Kani's function
+  contracts, `-Z function-contracts`), by the maintainer's decision
+  (2026-12-21). `dot`'s contract names `Mode3` alone in its `modifies`,
+  which steps 5 to 7 make the whole of what it writes, and its `requires`
+  and `ensures` are Rust functions returning `bool` (`dot_from`,
+  `dot_ensures`), so Aeneas translates them and Lean takes the contract
+  as a hypothesis, as it takes `KaniGlue`. Its `proof_for_contract`
+  harnesses run the loop once; the glue's harnesses take `dot` as
+  `stub_verified`, and check the state machine's own code and what the
+  next dot starts from, not that the step equals a second run of the
+  loop (`loop_dot`), and Lean reads off the translation that the state
+  machine calls `dot` on mode 3's dots. Today's glue cannot use one: its
+  claim is the step's equality with `loop_dot`, and a stub on both sides
+  gives two unrelated results; and the hooks write `PpuCore`, which is
+  not `Arbitrary`, so a `modifies` would name its fields one by one. The
+  contract's attributes are `cfg_attr(kani, ...)`, which Aeneas does not
+  see. Contract proofs split by state as the glue's harnesses are must
+  together cover `dot_from`: an assumption of its own, or one harness.
 
 Before the change, the glue's harnesses run once without their frame
 claims (`keeps`, `same_registers`, `latches_follow`, `oam_locks_at`),
