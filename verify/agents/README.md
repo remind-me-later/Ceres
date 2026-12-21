@@ -9,6 +9,25 @@ scripts check what can be checked without reading: each takes seconds,
 less than reading the work would. What they cannot judge (whether a
 result means what the agent says, a design choice) stays read by hand.
 
+## What a subagent reports
+
+A report gives facts and where they are, not conclusions: each number in
+it comes from a file a tool wrote (Kani's `results.tsv` and logs, a
+script's rows), which the report names, and the session computes what
+follows from them (totals, comparisons) from those files itself. What an
+agent decided on its own (a retry, a step skipped, a rule it could not
+keep) is reported as such, since no check sees a decision. A brief asks
+for its task's row:
+
+| Task | The agent reports | From | Checked by | Read by hand |
+|---|---|---|---|---|
+| Any | the checkouts and commits it worked on; each step's command and exit status; what it retried or skipped, and why; what it could not do; the files it wrote | its own run | `bounds.sh`, `transcript.py` | the decisions it reports |
+| A Lean lemma | for each: proved, false (a counterexample, or the negation proved) or stuck (the goal where it stopped, and what it tried); the helper theorems it added | the scratch file, Lean's messages | `lemma-check.sh` | a statement reported false (a bug of the stub, often), a stuck goal |
+| A Kani run | for each harness: its verdict, Kani's seconds, the most memory, the solver; for a failure, the checks that failed with their descriptions and places; the covers not satisfied; the log's path | `results.tsv`, `covers.tsv` and the logs of the checkout's `kani.sh` | `kani.sh status` there, the rows against the logs | what a failure means, and the fix |
+| An experiment (a screen, a timing) | the raw rows' files, each row with its variant and commit; the failures and retries | the experiment's scripts | a check script written with the experiment (the glue's screen of 2026-12-21 had one, kept out of the tree: every row there, on its commit, each log ending in success, the variants not alike) | what the numbers mean, recomputed by the session |
+| A fault patch rebased | for each: whether it applies, the harness that catches it and the verdict; the hunks that moved | `git apply --check`, `kani.sh faults` | the same; that the old and new patch change the same lines but for their paths is not checked yet | a patch whose change is not the old one |
+| Documentation read (the web) | each answer with its quote and the page and version it is from; what the pages do not say, as such | the pages | (none) | the quotes the decision rests on, against the pages |
+
 ## A Lean lemma
 
 Write the stub with its statements and `sorry` for the proofs, pin it,
