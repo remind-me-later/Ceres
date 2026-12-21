@@ -32,10 +32,10 @@ refs() {
 }
 
 # The main checkout's changed and untracked files, each with its content's
-# hash ("-" where it is gone).
+# hash ("-" where it is gone). None is no failure: grep exits 1 then.
 files() {
 	git -C "$root" status --porcelain=v1 -z --untracked-files=all |
-		tr '\0' '\n' | grep -v '^$' | cut -c4- | sort -u |
+		tr '\0' '\n' | { grep -v '^$' || true; } | cut -c4- | sort -u |
 		while IFS= read -r path; do
 			if [ -f "$root/$path" ]; then
 				echo "$path $(git -C "$root" hash-object -- "$path")"
