@@ -126,12 +126,8 @@ pub(super) fn dot<P: Mode3Ppu>(
     mode3(p, m, resume, out)
 }
 
-/// Runs the mode 3 loop from `resume` (the sleep that ended) until it sleeps
-/// again (`Mode3::sleep`) or the line is drawn.
-#[expect(
-    clippy::too_many_lines,
-    reason = "SameBoy's mode 3 loop: one arm per step"
-)]
+/// Runs SameBoy's mode 3 loop from `resume` (the sleep that ended) until it
+/// sleeps again (`Mode3::sleep`) or the line is drawn.
 pub(super) fn mode3<P: Mode3Ppu>(
     p: &mut P,
     m: &mut Mode3,
@@ -149,12 +145,11 @@ pub(super) fn mode3<P: Mode3Ppu>(
     // again before its fetcher steps). An abort of a fetch the last dot
     // decided: the netlist's counter never stopped for it.
     // @fact objects-enable-written-in-a-dot
-    let mut catch_up = m.run.object_fetch_aborted && m.run.object_just_decided;
+    let mut dot = Dot {
+        catch_up: m.run.object_fetch_aborted && m.run.object_just_decided,
+        stepped: false,
+    };
     m.run.object_just_decided = false;
-    // An object passed with the objects off in the dot before.
-    let mut passed = false;
-    // The fetcher has stepped in this dot (before a catch-up's second count).
-    let mut stepped = false;
     let mut step = match resume {
         State::Mode3WindowDelay => {
             m.run.mode3_window_activated();
@@ -172,185 +167,207 @@ pub(super) fn mode3<P: Mode3Ppu>(
         State::Mode3Pixel => Step::AfterPixel,
         _ => Step::WindowCheck,
     };
-    // A loop that runs until an arm sleeps or the line is drawn (`running`),
-    // rather than returning from inside it, as Aeneas takes it (lean/).
-    let mut flow = Mode3Flow::Slept;
-    let mut running = true;
-    while running {
-        step = match step {
-            Step::WindowCheck => {
-                let (enabled, wx, scx, hw, wy, writes) = (
-                    p.window_enabled(),
-                    p.wx(),
-                    p.mixer_scx(),
-                    p.cgb_hardware(),
-                    p.wy_triggered(),
-                    p.writes(),
-                );
-                // The DMG fetches an object at X 0 before its window starts
-                // at WX 0: the window's first tile waits for the object.
+    // The steps in the order a dot takes them, not a loop over them: the
+    // model checker unrolls a loop to its bound, every step in each pass.
+    match step {
+        Step::WaitForTile => return wait_for_tile(p, m, out, dot.stepped),
+        Step::ReadObjectAttributes => {
+            advance_fetcher(p, m, out);
+            p.read_object_attributes(&m.run, out);
+            m.sleep(State::Mode3ObjectAttributes, 2);
+            return Mode3Flow::Slept;
+        }
+        Step::ReadObjectLow => {
+            p.read_object_low(&m.run, out);
+            m.sleep(State::Mode3ObjectLow, 2);
+            return Mode3Flow::Slept;
+        }
+        Step::ReadObjectHigh => {
+            m.run.fetching_object = false;
+            p.read_object_high(&m.run, out);
+            m.sleep(State::Mode3ObjectHigh, 1);
+            return Mode3Flow::Slept;
+        }
+        Step::PushObject => {
+            p.push_object(&m.run, &mut m.fetcher);
+            m.run.objs.count -= 1;
+            if !p.cgb_hardware() && p.wx() == 0 && !m.run.window.wx_triggered {
+                // The DMG's window at WX 0 waited for the object at X 0:
+                // it starts now, before a pixel comes out.
                 // @fact window-wx-0-object-first
-                let object_first = !hw
-                    && wx == 0
-                    && p.objects_enabled()
-                    && m.run.objs.next().is_some_and(|e| e.x == 0);
-                if !object_first
-                    && m.run
-                        .mode3_window(enabled, wx, scx, hw, &m.fetcher, wy, writes)
-                {
-                    m.sleep(State::Mode3WindowDelay, 1);
-                    running = false;
-                    step
-                } else {
-                    Step::Objects
-                }
+                step = Step::WindowCheck;
+            } else {
+                step = Step::NextObject;
             }
-            Step::Objects => {
-                let (wx, scx, hw) = (p.wx(), p.mixer_scx(), p.cgb_hardware());
-                m.run.window_pixel_insertion(wx, scx, hw);
-                // Drop the objects left of the current position, noting one
-                // the dot before passed (it was not fetched).
-                let match_x = m.run.bg.object_match_x();
-                passed = false;
-                while m.run.objs.next().is_some_and(|e| e.x < match_x) {
-                    passed |= m
-                        .run
-                        .objs
-                        .next()
-                        .is_some_and(|e| e.x.wrapping_add(1) == match_x);
-                    m.run.objs.count -= 1;
-                }
-                m.run.fetching_object = true;
-                Step::NextObject
+        }
+        Step::AfterPixel => {
+            if m.run.window.wx_166_interrupt_glitch {
+                p.signal_mode3_end(false);
             }
-            Step::NextObject => {
-                let enabled = p.objects_enabled();
-                if let Some(obj) = m.run.objs.next()
-                    && enabled
-                    && obj.x == m.run.bg.object_match_x()
-                {
-                    if obj.x == 167 {
-                        // The HBlank interrupt does not wait for the fetch of an
-                        // object at the right edge, unlike the STAT mode.
-                        p.signal_mode3_end(true);
-                    }
-                    m.run.object_just_decided = true;
-                    Step::WaitForTile
-                } else {
-                    // The objects turned on in the dot after one was passed:
-                    // on the DMG the netlist's match rose at it within the
-                    // dot, its counter counted, the match fell, and it
-                    // counted again.
-                    catch_up |= passed && enabled && !p.cgb_hardware();
-                    Step::OutputPixel
-                }
-            }
-            Step::WaitForTile => {
-                let started_after_line = m.run.window.started_after_line;
-                m.run.window.started_after_line = false;
-                if m.run.bg.step >= FetcherStep::DataLowT2 {
-                    p.latch_object(&m.run, out);
-                }
-                if started_after_line {
-                    // The window's start restarted the fetcher: the
-                    // object waits for the window's first tile and the
-                    // next one (the line ends after it, whatever the
-                    // fetcher holds).
-                    m.sleep(State::Mode3ObjectFetch, 1 + WINDOW_TILES_BEFORE_OBJECT);
-                } else {
-                    // The background fetcher finishes its tile first.
-                    let next =
-                        if m.run.bg.step < FetcherStep::DataHighT2 || m.run.bg.fifo.is_empty() {
-                            State::Mode3ObjectWait
-                        } else {
-                            State::Mode3ObjectFetch
-                        };
-                    if !stepped {
-                        advance_fetcher(p, m, out);
-                    }
-                    m.sleep(next, 1);
-                }
-                running = false;
-                step
-            }
-            Step::ReadObjectAttributes => {
-                advance_fetcher(p, m, out);
-                p.read_object_attributes(&m.run, out);
-                m.sleep(State::Mode3ObjectAttributes, 2);
-                running = false;
-                step
-            }
-            Step::ReadObjectLow => {
-                p.read_object_low(&m.run, out);
-                m.sleep(State::Mode3ObjectLow, 2);
-                running = false;
-                step
-            }
-            Step::ReadObjectHigh => {
-                m.run.fetching_object = false;
-                p.read_object_high(&m.run, out);
-                m.sleep(State::Mode3ObjectHigh, 1);
-                running = false;
-                step
-            }
-            Step::PushObject => {
-                p.push_object(&m.run, &mut m.fetcher);
-                m.run.objs.count -= 1;
-                if !p.cgb_hardware() && p.wx() == 0 && !m.run.window.wx_triggered {
-                    // The DMG's window at WX 0 waited for the object at X 0:
-                    // it starts now, before a pixel comes out.
-                    // @fact window-wx-0-object-first
-                    Step::WindowCheck
-                } else {
-                    Step::NextObject
-                }
-            }
-            Step::OutputPixel => {
-                let enabled = p.objects_enabled();
-                let scx = p.mixer_scx();
-                m.run.object_fetch_aborted = false;
-                m.run.fetching_object = false;
-                // An object at X 0, not fetched yet, holds the pixels back.
-                let held = enabled && m.run.objs.next().is_some_and(|e| e.x == 0);
-                if !held && let Some((item, popped)) = m.run.bg.pop(scx, m.run.window.being_fetched)
-                {
-                    if popped != Popped::Restarted {
-                        m.run.window.being_fetched = false;
-                    }
-                    p.mix_pixel(item, popped);
-                }
-                if catch_up && m.run.bg.position != PX_WIDTH {
-                    // The netlist's second count in the dot. Its FIFO
-                    // loads the waiting tile as it empties: the fetcher
-                    // steps first if this count emptied it.
-                    catch_up = false;
-                    if m.run.bg.fifo.is_empty() {
-                        advance_fetcher(p, m, out);
-                        stepped = true;
-                    }
-                    Step::Objects
-                } else {
-                    if !stepped {
-                        advance_fetcher(p, m, out);
-                    }
-                    if m.run.bg.position == PX_WIDTH {
-                        flow = Mode3Flow::Done;
-                    } else {
-                        m.sleep(State::Mode3Pixel, 1);
-                    }
-                    running = false;
-                    step
-                }
-            }
-            Step::AfterPixel => {
-                if m.run.window.wx_166_interrupt_glitch {
-                    p.signal_mode3_end(false);
-                }
-                Step::WindowCheck
-            }
-        };
+            step = Step::WindowCheck;
+        }
+        Step::WindowCheck | Step::Objects | Step::NextObject | Step::OutputPixel => {}
     }
-    flow
+    if matches!(step, Step::WindowCheck) {
+        let (enabled, wx, scx, hw, wy, writes) = (
+            p.window_enabled(),
+            p.wx(),
+            p.mixer_scx(),
+            p.cgb_hardware(),
+            p.wy_triggered(),
+            p.writes(),
+        );
+        // The DMG fetches an object at X 0 before its window starts
+        // at WX 0: the window's first tile waits for the object.
+        // @fact window-wx-0-object-first
+        let object_first =
+            !hw && wx == 0 && p.objects_enabled() && m.run.objs.next().is_some_and(|e| e.x == 0);
+        if !object_first
+            && m.run
+                .mode3_window(enabled, wx, scx, hw, &m.fetcher, wy, writes)
+        {
+            m.sleep(State::Mode3WindowDelay, 1);
+            return Mode3Flow::Slept;
+        }
+        step = Step::Objects;
+    }
+    if let Some(flow) = count(p, m, out, &mut dot, step) {
+        return flow;
+    }
+    // The catch-up's count. After an aborted fetch, whose count does not
+    // look for objects, it can pass that object, and a third count follows.
+    // The second and third look for objects before their pixel, so the third
+    // passes none and ends the dot.
+    if let Some(flow) = count(p, m, out, &mut dot, Step::Objects) {
+        return flow;
+    }
+    let flow = count(p, m, out, &mut dot, Step::Objects);
+    assert!(flow.is_some(), "a dot with a fourth count");
+    flow.unwrap_or(Mode3Flow::Slept)
+}
+
+/// What a dot of the mode 3 loop carries from one count of the netlist's
+/// pixel counter to a second (`count`).
+struct Dot {
+    /// The counter counts again in the dot (`mode3`).
+    catch_up: bool,
+    /// The fetcher has stepped in this dot.
+    stepped: bool,
+}
+
+/// A count of the pixel counter, from `step` (`Objects`, `NextObject` or
+/// `OutputPixel`): the objects passed, the start of an object's fetch, the
+/// pixel. `None` if the counter counts again in this dot.
+fn count<P: Mode3Ppu>(
+    p: &mut P,
+    m: &mut Mode3,
+    out: &mut ReadOutputs,
+    dot: &mut Dot,
+    mut step: Step,
+) -> Option<Mode3Flow> {
+    // An object passed with the objects off in the dot before.
+    let mut passed = false;
+    if matches!(step, Step::Objects) {
+        let (wx, scx, hw) = (p.wx(), p.mixer_scx(), p.cgb_hardware());
+        m.run.window_pixel_insertion(wx, scx, hw);
+        // Drop the objects left of the current position, noting one
+        // the dot before passed (it was not fetched).
+        let match_x = m.run.bg.object_match_x();
+        while m.run.objs.next().is_some_and(|e| e.x < match_x) {
+            passed |= m
+                .run
+                .objs
+                .next()
+                .is_some_and(|e| e.x.wrapping_add(1) == match_x);
+            m.run.objs.count -= 1;
+        }
+        m.run.fetching_object = true;
+        step = Step::NextObject;
+    }
+    if matches!(step, Step::NextObject) {
+        let enabled = p.objects_enabled();
+        if let Some(obj) = m.run.objs.next()
+            && enabled
+            && obj.x == m.run.bg.object_match_x()
+        {
+            if obj.x == 167 {
+                // The HBlank interrupt does not wait for the fetch of an
+                // object at the right edge, unlike the STAT mode.
+                p.signal_mode3_end(true);
+            }
+            m.run.object_just_decided = true;
+            return Some(wait_for_tile(p, m, out, dot.stepped));
+        }
+        // The objects turned on in the dot after one was passed:
+        // on the DMG the netlist's match rose at it within the
+        // dot, its counter counted, the match fell, and it
+        // counted again.
+        dot.catch_up |= passed && enabled && !p.cgb_hardware();
+    }
+    let enabled = p.objects_enabled();
+    let scx = p.mixer_scx();
+    m.run.object_fetch_aborted = false;
+    m.run.fetching_object = false;
+    // An object at X 0, not fetched yet, holds the pixels back.
+    let held = enabled && m.run.objs.next().is_some_and(|e| e.x == 0);
+    if !held && let Some((item, popped)) = m.run.bg.pop(scx, m.run.window.being_fetched) {
+        if popped != Popped::Restarted {
+            m.run.window.being_fetched = false;
+        }
+        p.mix_pixel(item, popped);
+    }
+    if dot.catch_up && m.run.bg.position != PX_WIDTH {
+        // The netlist's second count in the dot. Its FIFO
+        // loads the waiting tile as it empties: the fetcher
+        // steps first if this count emptied it.
+        dot.catch_up = false;
+        if m.run.bg.fifo.is_empty() {
+            advance_fetcher(p, m, out);
+            dot.stepped = true;
+        }
+        return None;
+    }
+    if !dot.stepped {
+        advance_fetcher(p, m, out);
+    }
+    if m.run.bg.position == PX_WIDTH {
+        return Some(Mode3Flow::Done);
+    }
+    m.sleep(State::Mode3Pixel, 1);
+    Some(Mode3Flow::Slept)
+}
+
+/// An object's fetch waits for the background fetcher's tile.
+fn wait_for_tile<P: Mode3Ppu>(
+    p: &mut P,
+    m: &mut Mode3,
+    out: &mut ReadOutputs,
+    stepped: bool,
+) -> Mode3Flow {
+    let started_after_line = m.run.window.started_after_line;
+    m.run.window.started_after_line = false;
+    if m.run.bg.step >= FetcherStep::DataLowT2 {
+        p.latch_object(&m.run, out);
+    }
+    if started_after_line {
+        // The window's start restarted the fetcher: the
+        // object waits for the window's first tile and the
+        // next one (the line ends after it, whatever the
+        // fetcher holds).
+        m.sleep(State::Mode3ObjectFetch, 1 + WINDOW_TILES_BEFORE_OBJECT);
+    } else {
+        // The background fetcher finishes its tile first.
+        let next = if m.run.bg.step < FetcherStep::DataHighT2 || m.run.bg.fifo.is_empty() {
+            State::Mode3ObjectWait
+        } else {
+            State::Mode3ObjectFetch
+        };
+        if !stepped {
+            advance_fetcher(p, m, out);
+        }
+        m.sleep(next, 1);
+    }
+    Mode3Flow::Slept
 }
 
 impl Mode3Ppu for PpuCore {

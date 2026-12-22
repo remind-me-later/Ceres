@@ -101,78 +101,90 @@ impl Ppu {
         let pending = self.d.mode3_events_mut();
         let mut events = *pending;
         *pending = Mode3Events::NONE;
-        let mut state = self.pace.state;
+        let state = self.pace.state;
         if !matches!(state, State::Mode3) {
             self.mode3.take(events);
             events = Mode3Events::NONE;
         }
-        loop {
-            let next = match state {
-                State::LcdOn
-                | State::FirstLine
-                | State::FirstLineOamLock
-                | State::FirstLineMode3
-                | State::FirstLinePalettesLock
-                | State::FirstLineVramLock => self.first_line(state),
+        // A state can lead on to another in the same dot, and that one always
+        // sleeps (`FirstLine`, `OamScanNext`, `Mode3`, `VBlankLine` and
+        // `Line153` are the ones led to). Two calls rather than a loop, which
+        // the model checker unrolls to its bound, every state in each pass.
+        if let Some(next) = self.run_state(ints, state, events) {
+            let after = self.run_state(ints, next, events);
+            assert!(after.is_none(), "a state led on to twice in a dot");
+        }
+    }
 
-                State::LineOamWriteLock
-                | State::LineLy
-                | State::OamScanStart
-                | State::OamScanNext
-                | State::OamScanObject
-                | State::Mode3PalettesLock
-                | State::Mode3Start => self.oam_scan(state),
+    /// Runs one state's code: it sleeps (`None`), or leads on to a state that
+    /// runs in the same dot.
+    fn run_state(
+        &mut self,
+        ints: &mut Interrupts,
+        state: State,
+        events: Mode3Events,
+    ) -> Option<State> {
+        match state {
+            State::LcdOn
+            | State::FirstLine
+            | State::FirstLineOamLock
+            | State::FirstLineMode3
+            | State::FirstLinePalettesLock
+            | State::FirstLineVramLock => self.first_line(state),
 
-                State::Mode3
-                | State::Mode3WindowDelay
-                | State::Mode3ObjectWait
-                | State::Mode3ObjectFetch
-                | State::Mode3ObjectAttributes
-                | State::Mode3ObjectLow
-                | State::Mode3ObjectHigh
-                | State::Mode3Pixel => {
-                    // The state machine sleeps in `Mode3` alone, a dot at a
-                    // time; the loop's points are its own sleep's
-                    // (`Mode3::resume`).
-                    // What the dot's reads wrote lands as it ends
-                    // (`ReadOutputs`).
-                    let mut out = ReadOutputs::NONE;
-                    let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
-                    self.core.apply_reads(out);
-                    match flow {
-                        Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
-                        Mode3Flow::Done => self.mode3_done(),
-                    }
-                    None
+            State::LineOamWriteLock
+            | State::LineLy
+            | State::OamScanStart
+            | State::OamScanNext
+            | State::OamScanObject
+            | State::Mode3PalettesLock
+            | State::Mode3Start => self.oam_scan(state),
+
+            State::Mode3
+            | State::Mode3WindowDelay
+            | State::Mode3ObjectWait
+            | State::Mode3ObjectFetch
+            | State::Mode3ObjectAttributes
+            | State::Mode3ObjectLow
+            | State::Mode3ObjectHigh
+            | State::Mode3Pixel => {
+                // The state machine sleeps in `Mode3` alone, a dot at a
+                // time; the loop's points are its own sleep's
+                // (`Mode3::resume`).
+                // What the dot's reads wrote lands as it ends
+                // (`ReadOutputs`).
+                let mut out = ReadOutputs::NONE;
+                let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
+                self.core.apply_reads(out);
+                match flow {
+                    Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
+                    Mode3Flow::Done => self.mode3_done(),
                 }
-
-                State::HBlankStart
-                | State::HBlankHdma
-                | State::HBlankPalettesUnlock
-                | State::LineEnd
-                | State::NextLine
-                | State::Mode3Abort
-                | State::LongLineEnd
-                | State::AbortedLineStart => self.hblank(state),
-
-                State::VBlankLine
-                | State::VBlankLy
-                | State::VBlankLyCompare
-                | State::VBlankLineRest
-                | State::VBlankLineEnd => self.vblank(ints, state),
-
-                State::Line153
-                | State::Line153Ly
-                | State::Line153LyZero
-                | State::Line153Compare
-                | State::Line153CompareZero
-                | State::Line153LycGlitch
-                | State::FrameEnd => self.line_153(state),
-            };
-            match next {
-                Some(next) => state = next,
-                None => return,
+                None
             }
+
+            State::HBlankStart
+            | State::HBlankHdma
+            | State::HBlankPalettesUnlock
+            | State::LineEnd
+            | State::NextLine
+            | State::Mode3Abort
+            | State::LongLineEnd
+            | State::AbortedLineStart => self.hblank(state),
+
+            State::VBlankLine
+            | State::VBlankLy
+            | State::VBlankLyCompare
+            | State::VBlankLineRest
+            | State::VBlankLineEnd => self.vblank(ints, state),
+
+            State::Line153
+            | State::Line153Ly
+            | State::Line153LyZero
+            | State::Line153Compare
+            | State::Line153CompareZero
+            | State::Line153LycGlitch
+            | State::FrameEnd => self.line_153(state),
         }
     }
 

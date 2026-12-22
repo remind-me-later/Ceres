@@ -3,12 +3,12 @@
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -276,7 +276,7 @@
-             Step::ReadObjectAttributes => {
-                 advance_fetcher(p, m, out);
-                 p.read_object_attributes(&m.run, out);
--                m.sleep(State::Mode3ObjectAttributes, 2);
-+                m.sleep(State::Mode3ObjectAttributes, 1);
-                 running = false;
-                 step
-             }
+@@ -178,7 +178,7 @@
+         Step::ReadObjectAttributes => {
+             advance_fetcher(p, m, out);
+             p.read_object_attributes(&m.run, out);
+-            m.sleep(State::Mode3ObjectAttributes, 2);
++            m.sleep(State::Mode3ObjectAttributes, 1);
+             return Mode3Flow::Slept;
+         }
+         Step::ReadObjectLow => {

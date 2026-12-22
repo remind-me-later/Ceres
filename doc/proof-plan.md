@@ -1220,6 +1220,85 @@ solvers.
   read off the sum over many harnesses, or off one harness run alone
   before and after, not off one harness in a batch.
 
+**Loops, and the plan for Kani's time (2026-12-22).** CBMC unrolls a loop
+whose end it cannot tell to the harness's bound, the whole body in each
+pass. Two loops over a `match` cost so: the state machine's
+(`step_state_machine`), every state in each of 11 passes, and mode 3's
+(`mode3`), every step in each. Both are straight code now, which keeps
+what ceres does (`code_shaped_for_proofs`): a state leads on to at most
+one other in a dot, which sleeps, so the state machine is two calls
+(`run_state`), and a dot of mode 3 takes its steps in order, the pixel
+counter's count (`count`) at most three times. An `assert!` states each
+bound.
+
+A first version took two counts for the most. The A/V hash, the test
+runner and two of mode 3's harnesses passed on it; a test that ran the
+loop and the new code on the same random states, and compared the states
+they left and their calls of the PPU, found the third in seconds (after an
+aborted fetch, whose count looks for no object). It is the check to make
+of such a change: on the version kept, 13 million states, none different.
+
+Seconds of one run each, before and after, beside one or two others (the
+glue's harnesses with no event pending, see below; their "before" is
+`results.tsv`'s but for `glue_hblank_ly`'s, on the last commit they passed
+on):
+
+| Harness | Before | After |
+|---|---|---|
+| `glue_hblank_ly` | 286 | 71 |
+| `glue_vblank_ly` | 418 | 71 |
+| `glue_scan_tail_153` | 751 | 181 |
+| `netlist_mode3_dot_pixel` | 874 | 812 |
+| `netlist_mode3_dot_wait` | 176 | 89 |
+
+Alone on the machine the first two take 48 and 50. Mode 3 against the
+netlist gains least: `netlist_mode3_dot_pixel`'s program is half as long
+(291,048 steps of 584,405), but most of its time is one hard solver call.
+
+A batch of both families, stopped before its end and so not recorded, adds
+the seconds up over those that passed (`results.tsv`'s against the
+batch's; the last row's code did not change, and shows the noise):
+
+| Harnesses | Before | After |
+|---|---|---|
+| Mode 3 against the netlist, 55 | 18,965 | 13,861 |
+| `ceres_mode3_length_*`, 4 | 1,796 | 527 |
+| The glue's that passed, 16 | 2,206 | 553 |
+| Others, 13 | 634 | 595 |
+
+What is next, each measured on two or
+three harnesses before step 8 takes it:
+
+1. **The contract on `dot`** (step 8) again: its own proof ran out of
+   memory on a `dot` with the loop. The prototype is older than steps 5 to
+   7, and is written again for today's `dot`, within `kani.sh budget`.
+2. **A solver for each harness** in `kani.sh`: CaDiCaL proved
+   `glue_hblank_ly` in 33 s where `kissat-unsat` took 96, and
+   `glue_vblank_ly` in 40 s where it took 80 (both with the state
+   machine's loop cut to four passes).
+3. **One dot, two claims** and the covers in a harness of their own, on
+   mode 3's harnesses.
+4. **CaDiCaL on `netlist_bus_side`**, which takes 1,317 s and has 10 covers.
+
+**The glue has to take pending events.** `glue_hblank_ly` and
+`glue_scan_tail_153` fail on step 6's commit (`47e01a3a` and after): their
+PPU has any `Mode3Events` pending, which the state machine's run takes and
+their claims do not know. With none pending they pass. A CPU write can leave
+events pending outside mode 3 (an LCDC write that turns the window off
+always does), so step 8's claims say what a run does with them rather than
+assume there are none.
+
+`glue_machine_pixel` fails too, with no event pending: it starts in any
+`Mode3::resume`, which step 7 brought and its start (`machine_from`) does
+not bound, so also in an object's fetch with no object. With `resume` at a
+pixel it still fails, for a reason not found; the loop's version of the
+code did not end in 25 minutes, so nothing says yet that it is the claim
+and not the code. Step 8 settles it.
+
+`kani.sh times` adds up where the time goes, and `kani.sh log` ranks a
+harness's loops by what is unrolled inside them, which is how mode 3's
+was found.
+
 ### 10.7 Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the
