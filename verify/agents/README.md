@@ -11,10 +11,13 @@ result means what the agent says, a design choice) stays read by hand.
 
 ## What is worth delegating
 
-A task goes to a subagent (a small model, in the background) when it
-stands alone and the session has other work meanwhile; when the next step
-waits on it, or briefing it would take about as long as doing it, the
-session does it. At most three at a time, and one task that runs Kani.
+What decides is how the result is checked, not the kind of task: a task
+goes to a subagent (a small model, in the background) when it stands
+alone, the session has other work meanwhile, and a script, Kani, Lean or
+a planted fault can tell a wrong result from a right one. When the next
+step waits on it, or briefing it or checking it would take about as long
+as doing it, the session does it. One task at a time runs Kani, for the
+memory; the others are as many as the session can check.
 
 - **A Lean lemma**: a fixed statement, a proved analogue to copy, the
   definitions named, in a scratch file (`lean/Scratch/`) whose header
@@ -25,12 +28,32 @@ session does it. At most three at a time, and one task that runs Kani.
   does not read unasked, and says whether a Kani run is going (then no
   Lean server). The session does not rebuild a module the scratch file
   imports while it runs.
-- **A run or an experiment**: the session designs it and writes and tests
-  its scripts; the agent runs them, in a checkout of its own, retries what
-  ran out of memory, and writes raw rows; the session computes what
-  follows from the rows.
-- **Not delegated**: a refactor across files, a design choice (a known
-  difference, a claim's shape), a change to Kani's harnesses or to ceres.
+- **A run or an experiment that needs watching**: one that must be
+  retried, split or looked into as it fails, and its results recorded.
+  The session designs it and writes and tests its scripts; the agent runs
+  them, in a checkout of its own, and writes raw rows; the session
+  computes what follows from the rows. A run a script takes to its end
+  alone goes in the background without an agent.
+- **A mechanical change**, in a checkout of its own: a trial of a harness
+  from a pattern the session gives, a fault patch rebased, a rename. Kani
+  and a planted fault judge it, or the A/V hash and `kani.sh programs`.
+  The session reads the diff before it takes it: that a claim or an
+  assumption was not weakened, no script sees.
+- **Not delegated**: a design choice (a known difference, a claim's shape,
+  an assumption), and a change of what ceres does. Nor reading that a
+  design rests on, which the session would read again, or that a script
+  answers exactly (the loops CBMC unrolls are in Kani's log).
+
+## A script, an agent, or reading
+
+- **A script** when the check comes back with each change, its input is
+  long, or a miss would go unnoticed. That the fault patches still apply
+  is all three: step 6 of the proof plan's part 10 left six that did not,
+  which no check said.
+- **Reading** when the question comes once and its answer is in a few
+  hundred lines, or takes judgement.
+- **An agent** between the two: work too varied for a script, whose result
+  one can still check.
 
 ## What a subagent reports
 
@@ -48,6 +71,7 @@ for its task's row:
 | A Lean lemma | for each: proved, false (a counterexample, or the negation proved) or stuck (the goal where it stopped, and what it tried); the helper theorems it added | the scratch file, Lean's messages | `lemma-check.sh` | a statement reported false (a bug of the stub, often), a stuck goal |
 | A Kani run | for each harness: its verdict, Kani's seconds, the most memory, the solver; for a failure, the checks that failed with their descriptions and places; the covers not satisfied; the log's path | `results.tsv`, `covers.tsv` and the logs of the checkout's `kani.sh` | `kani.sh status` there, the rows against the logs | what a failure means, and the fix |
 | An experiment (a screen, a timing) | the raw rows' files, each row with its variant and commit; the failures and retries | the experiment's scripts | a check script written with the experiment (the glue's screen of 2026-12-21 had one, kept out of the tree: every row there, on its commit, each log ending in success, the variants not alike) | what the numbers mean, recomputed by the session |
+| A trial harness | the diff; the harness's verdict, seconds and memory beside the original's; the planted fault it failed on | Kani's logs, `git diff` | Kani, the planted fault | the diff: the claim, its assumptions and covers as strong as before |
 | A fault patch rebased | for each: whether it applies, the harness that catches it and the verdict; the hunks that moved | `git apply --check`, `kani.sh faults` | the same; that the old and new patch change the same lines but for their paths is not checked yet | a patch whose change is not the old one |
 | Documentation read (the web, or the repository's documents) | each answer with its quote and the page and version, or the file and line, it is from; what the pages do not say, as such, with the searches that found nothing | the pages | (none yet: the archive audit's script, which found every quote and cited line of 77 rows or flagged it, is to come into the tree) | the quotes the decision rests on, against the pages; each "nowhere", searched again |
 
@@ -82,6 +106,9 @@ The check fails on a moved ref (a commit on a branch, a stash, a push, a
 new tag) or a moved `HEAD`, and on a file of the main checkout changed
 outside those paths, an edit to a file already changed included. Other
 checkouts are the agent's to use.
+The session's own edits and commits
+in the main checkout fail it too: name their paths, or take the agent's
+result before committing.
 
 ## The agent's tool calls
 

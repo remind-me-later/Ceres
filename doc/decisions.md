@@ -6,6 +6,34 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-22: Work goes to subagents by how its result is checked
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The rules for subagents went by the kind of task: they kept every
+change to a harness or to ceres in the session, though Kani, a planted fault
+or the A/V hash checks a mechanical one, and allowed reading, which nothing
+checks. The maintainer asked whether they make sense.
+
+**Options:**
+
+- Keep the list of tasks that are delegated and that are not.
+- Delegate what a script, Kani, Lean or a planted fault can check, whatever
+  its kind.
+
+**Decision:** The second ("Please do", 2026-12-22). A run a script finishes
+alone goes in the background; one that needs watching, retrying and recording
+stays a subagent's, as `small_models_for_separable_work` has it.
+
+**Consequences:** verify/agents/README.md: mechanical changes are delegated,
+in a checkout of their own, and the session reads their diff; the limit of
+three subagents at once is gone, but for the one that runs Kani.
+
+**It changes or rests on:**
+[verify/agents/README.md](../verify/agents/README.md), [Work that stands alone
+goes to subagents of a small
+model](#2026-12-04-work-that-stands-alone-goes-to-subagents-of-a-small-model).
+
 ## 2026-12-21: The DMG's abort after a cut-off line follows the netlist, not SameBoy
 
 **By:** the maintainer, on the agent's proposal.
@@ -805,9 +833,9 @@ which statements found false, with a witness, caught two of the session's
 mistakes. Widened on 2026-12-21: "use haiku subagents as much as possible to
 do the tests and record results".
 
-**Consequences:** verify/agents/README.md: what is worth delegating, at most
-three at once, what a report gives; checked as `agents_checked_by_scripts`
-says.
+**Consequences:** verify/agents/README.md: what is worth delegating (at most
+three at once, until `delegate_what_is_checked`), what a report gives; checked
+as `agents_checked_by_scripts` says.
 
 **It changes or rests on:**
 [verify/agents/README.md](../verify/agents/README.md).
