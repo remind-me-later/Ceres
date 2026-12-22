@@ -357,9 +357,9 @@ state so the glue's frame claims can go. Its steps 1 to 7 are done (WY's match
 in one struct, the CPU's locks as a function of the state, the timing outside
 mode 3 as a table, mode 3's loop state and fetcher in a `Mode3` of their own,
 the CPU's writes as events, the reads' writes as outputs, and mode 3 counting
-its own dots). Of step 8 the glue is done, its harnesses and its Lean proofs,
-and every planted fault is caught; the cheaper runs are left. The part changes
-what ceres does in two places, an aborted line's locks
+its own dots). Step 8 is done: the glue's harnesses and Lean proofs are
+mended, every harness is verified and every planted fault caught. The part
+changes what ceres does in two places, an aborted line's locks
 ([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks))
 and the DMG's abort of an object's fetch after a cut-off line
 ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)),

@@ -104,7 +104,7 @@ text = ""
 number = "10"
 title = "cheaper proofs"
 status = "under-way"
-text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; {section:doc/proof-plan.md#10.7|10.7}); 8 under way, its cheaper runs left ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
+text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 8 done (2026-12-19 to 2026-12-22; {section:doc/proof-plan.md#10.3|10.3}, {section:doc/proof-plan.md#10.7|10.7}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
 
 [[step]]
 id = "wy-match"
@@ -232,14 +232,15 @@ mode 3 a dot at a time; the glue and Lean's translation waited for step 8.
 
 [[step]]
 id = "glue-again"
-status = "open"
+status = "done"
 lead = "The glue again:"
 text = '''
 rewrite it, run Kani, translate again (Aeneas) and put
 {file:verify/changed.sh}'s check of the translation back, and
 redo {file:lean/Ceres/Bisim/GlueDot.lean|`GlueDot.lean`} and {file:lean/Ceres/Bisim/GlueNext.lean|`GlueNext.lean`}: the largest piece of work in
-this part. That is done (2026-12-22): all 277 harnesses are verified, the
+this part. Done (2026-12-22): all 277 harnesses are verified, the
 translation is the sources', the top theorem builds on it, and all 77
-planted faults are caught (a milestone, {section:doc/proof-plan.md#10.9|10.9}). Left: the cheaper runs of
-{section:doc/proof-plan.md#10.6|10.6} and what waits for a run of every harness.
+planted faults are caught (a milestone, {section:doc/proof-plan.md#10.9|10.9}). The
+cheaper runs were tried ({section:doc/proof-plan.md#10.6|10.6}), and what waited for a run of every
+harness went with the last one.
 '''

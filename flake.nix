@@ -43,6 +43,19 @@
       # should.
       kaniVersion = "0.68.0";
 
+      # kani.sh's solver, whose version is in every harness's program hash:
+      # 4.0.5 (verify/kani/README.md says why), which the nixpkgs locked here
+      # has not. Drop the override with a nixpkgs that has it.
+      kissat = pkgs.kissat.overrideAttrs {
+        version = "4.0.5";
+        src = pkgs.fetchFromGitHub {
+          owner = "arminbiere";
+          repo = "kissat";
+          tag = "rel-4.0.5";
+          hash = "sha256-Jpn6hMoyoHXCrDBpK9kePKWktdv/+b6G2TKuy803Txk=";
+        };
+      };
+
       # rumdl and tombi at the versions .github/workflows/lint.yml pins, from
       # their releases (nixpkgs has others, which format differently).
       release =

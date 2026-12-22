@@ -6,6 +6,37 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-22: The proof is the main program, and Ceres an artifact to keep readable
+
+**By:** the maintainer.
+
+**Context:** `code_shaped_for_proofs` lets ceres's code change where that
+makes a proof cheaper. Structures that cost Kani little can still make the
+proofs harder to write and to follow: the line's position kept three times, a
+resume point that can hold states mode 3 never resumes at.
+
+**Options:**
+
+- Change ceres's code only where it saves the solver time.
+- Change it wherever the proof gets simpler and ceres is as fast.
+
+**Decision:** The second: "anything that simplifies the proof and is just as
+fast is also a win", and "the proof is the main program and Ceres is an
+"artifact", an artifact I'd like to keep readable" (2026-12-22). In order: the
+proof decides the structure, readability can veto a change, and speed stays
+about the same.
+
+**Consequences:** A shape that only a tool asks for stays in the proofs' code
+where it can, or carries a comment that says why. A change that makes the
+proof easier and ceres harder to explain is a sign that the boundary between
+them is in the wrong place. A change of what ceres does still goes to the
+maintainer. The CGB's paths and the sound, which the proof does not cover, are
+held by the tests.
+
+**It changes or rests on:** [Ceres's code may change to make the proofs
+cheaper](#2026-12-19-ceress-code-may-change-to-make-the-proofs-cheaper),
+[doc/proof-plan.md](../doc/proof-plan.md).
+
 ## 2026-12-22: Step 8's glue goes without a contract on mode 3's dot
 
 **By:** the maintainer, on the agent's proposal.
@@ -193,8 +224,8 @@ before and after.
 
 **Consequences:** Clippy passes on every package, and `verify/changed.sh` with
 it. An `#[expect]` whose lint stops firing fails in its turn
-(`unfulfilled_lint_expectations`), so none outlives its reason. The fixes go
-with step 8's run of every harness (doc/proof-plan.md, 10.3).
+(`unfulfilled_lint_expectations`), so none outlives its reason. The fixes went
+with step 8's run of every harness, 2026-12-22 (doc/proof-plan.md, 10.3).
 
 **It changes or rests on:** [NetChip's shadowed `sacu_at` stays until a run of
 every

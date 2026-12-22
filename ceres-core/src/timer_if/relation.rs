@@ -95,10 +95,7 @@ impl TimerHost for JointHost {
 /// which the line timing's M-cycle gives by T-cycle, and the serial port's, among them), the write
 /// and the acknowledge. The timer's read, IF's read, IF as the second
 /// T-cycle ends (H's end), and IF as the M-cycle ends.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
-)]
+#[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
 pub(crate) fn ceres_m_cycle_joint(
     clock: &mut Clock,
     host: &mut JointHost,

@@ -12,8 +12,9 @@
 //! those running (`estimate`): the most it took when last measured, with a
 //! margin, or the most a harness of its kind has taken, 4.5 GiB for the
 //! others (mode 3's glue harnesses beside an OAM DMA took 8.5 GB two at a
-//! time; HBlank's, three at a time, were killed under an 8.6 GB cap), 3.5
-//! GiB for the CPU's against the netlist's core (`SOLO`). Two of the glue's
+//! time; HBlank's, three at a time, were killed under an 8.6 GB cap), 7
+//! GiB for the CPU's against the netlist's core (`SOLO`; taken for 3.5,
+//! unmeasured, three at a time filled an 11 GiB cap and were killed). Two of the glue's
 //! harnesses, unmeasured, were once started together under a 9.1 GiB cap
 //! and killed, and the kill stopped every harness still queued. The most at
 //! a time is half the cores, at least one, so that the rest of the machine
@@ -28,7 +29,7 @@ const RESERVE: u64 = 2 * GIB;
 /// The most a harness has taken, but the CPU's against the netlist's core.
 pub const HARNESS: u64 = 9 * GIB / 2;
 /// The most one of the CPU's harnesses against the netlist's core has taken.
-pub const SOLO_HARNESS: u64 = 7 * GIB / 2;
+pub const SOLO_HARNESS: u64 = 7 * GIB;
 
 /// What a run may take.
 #[derive(Debug, PartialEq, Eq)]
@@ -196,7 +197,7 @@ mod tests {
     #[test]
     fn estimates() {
         assert_eq!(estimate(None, false), 4608);
-        assert_eq!(estimate(None, true), 3584);
+        assert_eq!(estimate(None, true), 7168);
         // 3 GiB measured: a quarter more, and 256 MiB.
         assert_eq!(estimate(Some(3072), false), 4096);
     }

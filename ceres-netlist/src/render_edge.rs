@@ -834,14 +834,10 @@ impl NetPipeline {
             }
             before = wires;
             wires = self.wires(&now_in, held);
-            #[expect(
-                clippy::shadow_unrelated,
-                reason = "kept until step 8 runs every harness again: the fix changes the programs Kani proves (doc/decisions.md, lints_expected_in_place)"
-            )]
-            let sacu_at = sacu(before, wires, fall_at, ns);
-            before = sacu_at.0;
-            wires = sacu_at.1;
-            fall_at = sacu_at.2;
+            let sacu_now = sacu(before, wires, fall_at, ns);
+            before = sacu_now.0;
+            wires = sacu_now.1;
+            fall_at = sacu_now.2;
             let clocked = self.clocked(&now_in, before, wires, false, hclk_rose);
             changes = merge(next, clocked);
             ns += 1;

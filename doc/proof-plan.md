@@ -25,7 +25,7 @@ and says how each part would be done. Each part says what is done.
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
-| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 under way, its cheaper runs left ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 8 done (2026-12-19 to 2026-12-22; [10.3](proof-plan.md#103-steps), [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
 The Kani claims behind this: 277 harnesses, planted faults 77 of 77 caught.
@@ -901,17 +901,18 @@ proof the CGB gets: there is no CGB netlist.
    and count for themselves. The long sleeps (HBlank, VBlank) stay. Done first
    (2026-12-21): `Mode3` counts its sleep, and the state machine sleeps in
    mode 3 a dot at a time; the glue and Lean's translation waited for step 8.
-8. **The glue again:** rewrite it, run Kani, translate again (Aeneas) and put
-   [`verify/changed.sh`](../verify/changed.sh)'s check of the translation
-   back, and redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
+8. *Done.* **The glue again:** rewrite it, run Kani, translate again (Aeneas)
+   and put [`verify/changed.sh`](../verify/changed.sh)'s check of the
+   translation back, and redo
+   [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
    [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
-   work in this part. That is done (2026-12-22): all 277 harnesses are
-   verified, the translation is the sources', the top theorem builds on it,
-   and all 77 planted faults are caught (a milestone,
-   [10.9](proof-plan.md#109-milestones-and-what-is-due-at-them)). Left: the
-   cheaper runs of
-   [10.6](proof-plan.md#106-cheaper-runs-of-the-same-harnesses) and what waits
-   for a run of every harness.
+   work in this part. Done (2026-12-22): all 277 harnesses are verified, the
+   translation is the sources', the top theorem builds on it, and all 77
+   planted faults are caught (a milestone,
+   [10.9](proof-plan.md#109-milestones-and-what-is-due-at-them)). The cheaper
+   runs were tried
+   ([10.6](proof-plan.md#106-cheaper-runs-of-the-same-harnesses)), and what
+   waited for a run of every harness went with the last one.
 <!-- @end plan.steps -->
 
 Steps 1 to 3 stand on their own; 4 to 8 go together.
@@ -954,14 +955,11 @@ at step 8:
 - **10.6's cheaper runs go into step 8**, whose harnesses are rewritten
   anyway: one run of Kani instead of one more.
 - **What waits for a run of every harness goes into step 8's too**, if it
-  is one. The tools' new versions (`verify/kani/README.md`: Kissat 4.0.5,
-  a Kani with its pull request #5268), each of which runs every harness
-  again. And clippy's kept findings, each marked `#[expect]` where it is
-  (`lints_expected_in_place`): `sacu_at` in
-  `ceres-netlist/src/render_edge.rs`, and in ceres-core's `verify` code
-  `glue/scan.rs`, `objects/relation.rs`, `sm83/claim.rs`,
-  `timer_if/relation.rs` and `timing/relation.rs`'s `ceres_m_cycle`,
-  whose fixes change programs Kani proves and code Lean translates.
+  is one. Taken with it (2026-12-22): Kissat 4.0.5 (`verify/kani/README.md`
+  has its times), and clippy's kept findings (`lints_expected_in_place`),
+  fixed but for `timer_if/relation.rs`'s `ceres_m_cycle_joint`, which takes
+  every input of the M-cycle and says so, as `in_sequence` beside it does. A
+  Kani with its pull request #5268 waits for its release.
 - **Step 8's glue goes without a contract on `dot`**, by the maintainer's
   decision (2026-12-22, `step_8_without_the_contract`), which takes the
   place of the one for it (2026-12-21, `step_8_by_contract`): without
@@ -1290,6 +1288,15 @@ runs slow each other down. CaDiCaL on `glue_machine_*` would take 3 minutes
 off, on `glue_hblank_*` one more; the merged dots about 3, if they save the
 6% the first two show, for a claim that Lean takes as two. So the solver
 stays Kissat for every harness and the dots stay apart.
+
+**The run of every harness (2026-12-22)**, with Kissat 4.0.5 and the lint
+fixes: 212 harnesses in 92 minutes, then the CPU's 65, two at a time, in 37;
+31,730 s of the harnesses' own time. The CPU's were first run three at a
+time, which the cap killed: unmeasured, each was taken to need 3.5 GiB, and
+the largest (`netlist_sm83_call_6`) takes 6.8. An unmeasured one now counts
+as 7 GiB, and every harness's peak is recorded. The 77 faults took 55
+minutes and are all caught; ten got no verdict side by side and gave theirs
+run again alone.
 
 **Step 8's Lean half (2026-12-22).** The translation is the sources' again,
 and the proofs on it are mended up to the top theorem, whose statement and

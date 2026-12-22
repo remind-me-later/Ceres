@@ -48,11 +48,13 @@ memory differ.
 
 The tools' versions stay where they are until a full run is due anyway
 (the maintainer, 2026-12-20): the solver's version is in every program's
-hash, so a new one runs all the harnesses again. Kissat 4.0.5 fixes a bug
-that could answer satisfiable to an unsatisfiable formula: a harness
-failing for no reason, not a proof passing; the flake pins 4.0.4. Kani's
-pull request #5268 (CBMC's results streamed, much less of the driver's
-memory) is worth taking in the first release that has it.
+hash, so a new one runs all the harnesses again. Kissat is 4.0.5 since
+2026-12-22: it fixes a bug that could answer satisfiable to an
+unsatisfiable formula (a harness failing for no reason, not a proof
+passing), and on the hard formulas of four of mode 3's harnesses it took
+2,212 s where 4.0.4 took 2,301, side by side. Kani's pull request #5268
+(CBMC's results streamed, much less of the driver's memory) is worth taking
+in the first release that has it; 0.68.0 is the last, and has not.
 
 ## Writing a claim
 

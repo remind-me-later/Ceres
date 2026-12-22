@@ -802,7 +802,9 @@ theorem store_at_dma_start (count : U8) (ns : Bool) (l o : ceres_netlist.oam.Net
     (IScalar.rem_spec i1 (y := 4#i32) (by decide))
   obtain ⟨i3, h3, -⟩ := ceres_core.scan.i32_add (x := (-8)#i32) (y := 11#i32) (by scalar_tac)
     (by scalar_tac)
-  simp [h1, h2, h3, lift]
+  obtain ⟨i4, h4, -⟩ := ceres_core.scan.spec_ok_exists
+    (IScalar.rem_spec i3 (y := 8#i32) (by decide))
+  simp [h1, h2, h3, h4]
 
 /-- The same, with the Ys the line's and no run (`GPinR`). -/
 theorem gpin_of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.val = -7)

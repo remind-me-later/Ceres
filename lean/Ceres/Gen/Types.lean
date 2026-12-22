@@ -2140,7 +2140,7 @@ structure sm83.relation.Net where
   kept : Std.U8
 
 /-- [ceres_core::sm83::claim::core_follows_from::{closure}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 344:32-344:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure := Std.U8
 
@@ -2176,7 +2176,7 @@ inductive sm83.Reg8 where
 | A : sm83.Reg8
 
 /-- [ceres_core::sm83::claim::Run]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 863:0-868:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 858:0-863:1 -/
 @[discriminant isize]
 inductive sm83.claim.Run where
 | Instr : sm83.claim.Run

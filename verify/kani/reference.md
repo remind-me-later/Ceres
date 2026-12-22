@@ -45,8 +45,9 @@ is likely to take fits the cap beside the harnesses running
 (`budget::estimate`), the most it took when last run, a quarter more and
 256 MiB, or, never measured, the most its kind has taken: 4.5 GiB (the
 glue's mode 3 harnesses beside an OAM DMA took 8.5 GB two at a time, and
-three of HBlank's were killed under an 8.6 GB cap), 3.5 GiB for the CPU's
-against the netlist's core. A harness runs alone however large. Two of the
+three of HBlank's were killed under an 8.6 GB cap), 7 GiB for the CPU's
+against the netlist's core (counted as 3.5, three at a time filled an 11 GiB
+cap and were killed, 2026-12-22). A harness runs alone however large. Two of the
 glue's, unmeasured and counted two at a time, were once started together
 under a 9.1 GiB cap and killed.
 
