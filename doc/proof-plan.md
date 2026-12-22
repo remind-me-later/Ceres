@@ -25,10 +25,10 @@ and says how each part would be done. Each part says what is done.
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
-| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 under way, its faults and cheaper runs left ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 under way, its cheaper runs left ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
+The Kani claims behind this: 277 harnesses, planted faults 77 of 77 caught.
 
 ## 0. What "done" means
 
@@ -906,11 +906,12 @@ proof the CGB gets: there is no CGB netlist.
    back, and redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
    [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
    work in this part. That is done (2026-12-22): all 277 harnesses are
-   verified, the translation is the sources' and the top theorem builds on it.
-   Left: every planted fault run again (a milestone,
-   [10.9](proof-plan.md#109-milestones-and-what-is-due-at-them)), the cheaper
-   runs of [10.6](proof-plan.md#106-cheaper-runs-of-the-same-harnesses) and
-   what waits for a run of every harness.
+   verified, the translation is the sources', the top theorem builds on it,
+   and all 77 planted faults are caught (a milestone,
+   [10.9](proof-plan.md#109-milestones-and-what-is-due-at-them)). Left: the
+   cheaper runs of
+   [10.6](proof-plan.md#106-cheaper-runs-of-the-same-harnesses) and what waits
+   for a run of every harness.
 <!-- @end plan.steps -->
 
 Steps 1 to 3 stand on their own; 4 to 8 go together.
@@ -1479,9 +1480,11 @@ tests; generalizes 10.3's faults and covers at milestones.
 
 - **A fault's result holds while its harness's program and its patch are
   unchanged**, as a verdict holds while its program is: `kani.sh faults`
-  keys a fault's row by the two hashes (now by the sources', so any
-  change stales all 74) and runs only the stale ones; `faults --due`
-  lists them.
+  keys a fault's row by the two hashes and runs only the stale ones;
+  `faults --due` lists them. *Done* (2026-12-22); before, any change of the
+  sources staled them all. The stale ones run side by side too, each in a
+  worktree of its own: 61 faults took 29 minutes, where the 16 before them,
+  one at a time, had taken about 25.
 - **A change to a harness's claim runs its faults at once**: its `_from`
   and `_agrees` functions, its stubs, its assumptions, its unwinding (the
   verification code: `glue/`, the `relation` and `bisim` modules, the

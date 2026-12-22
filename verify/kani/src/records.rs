@@ -3,7 +3,8 @@
 //!
 //! `results.tsv`: the harness (or the planted fault, `fault/NAME`), the hash
 //! of the sources it ran on, the verdict, the seconds, the solver, the
-//! hash of the harness's program (`-` for a fault) and the most memory the
+//! hash of the harness's program (a fault's: its harness's, `+` and its
+//! patch's, `-` before it had one) and the most memory the
 //! harness took, in MiB (`-`, or no field, where it was not measured). `covers.tsv`: the
 //! harness, the hash of its program, a cover's function and description,
 //! and its status in the harness.
@@ -19,8 +20,8 @@ use {
 pub const RESULTS_HEADER: &str = "\
 # Kani's verdicts, written by verify/kani/kani.sh: the harness (or the planted
 # fault), the hash of the sources it ran on, the verdict, the seconds,
-# the solver, the hash of the harness's program and the most memory it
-# took, in MiB (see kani.sh).
+# the solver, the hash of the harness's program (a fault's: and of its
+# patch) and the most memory it took, in MiB (see kani.sh).
 ";
 
 pub const COVERS_HEADER: &str = "\

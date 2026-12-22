@@ -20,23 +20,95 @@ use {
     },
 };
 
+/// A run of a batch: a harness, the name its files take (the harness's, or
+/// a fault's, whose harness several faults may share), what it is likely to
+/// take in MiB (`budget::estimate`), the solver (as Kani's `--solver` takes
+/// it), and the patch to apply to its sources, if any.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Job {
+    pub key: String,
+    pub harness: String,
+    pub mib: u64,
+    pub solver: String,
+    pub patch: Option<PathBuf>,
+}
+
+impl Job {
+    /// As `run_jobs` leaves it to `batch`: a line of tab-separated fields.
+    fn line(&self) -> String {
+        let patch = self
+            .patch
+            .as_ref()
+            .map_or_else(String::new, |p| p.display().to_string());
+        let Self {
+            key,
+            harness,
+            mib,
+            solver,
+            ..
+        } = self;
+        format!("{key}\t{harness}\t{mib}\t{solver}\t{patch}\n")
+    }
+
+    fn parse(line: &str) -> Result<Self> {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [key, harness, mib, solver, patch] = fields[..] else {
+            bail!("not a batch's job: {line}");
+        };
+        Ok(Self {
+            key: key.to_owned(),
+            harness: harness.to_owned(),
+            mib: mib.parse().context("a job's estimate")?,
+            solver: solver.to_owned(),
+            patch: (!patch.is_empty()).then(|| PathBuf::from(patch)),
+        })
+    }
+}
+
 /// Runs the harnesses `names` in the worktree, each with what it is likely
-/// to take in MiB (`budget::estimate`), with `solver` (as Kani's `--solver`
-/// takes it), at most `jobs` at a time, logging to
-/// `run{suffix}.log`; the harnesses that finished, with their verdicts and
-/// what each took (`Measure`). Each harness's results are left in
-/// `result_output_dir/NAME`. One `cargo kani` per harness, all under the
-/// memory cap: Kani's driver keeps the results of every harness it ran, the
-/// covers' traces among them, until it ends, and the mode 3 harnesses' took
-/// it past 6 GB. This tool runs them (`batch`), in the cap's scope, niced
-/// and on `KANI_CORES`.
+/// to take in MiB, with the proofs' solver (`run_jobs`): those that
+/// finished, with their verdicts and what each took.
 pub fn run_batch(
     config: &Config,
     names: &[(String, u64)],
     jobs: usize,
     suffix: &str,
-    solver: &str,
 ) -> Result<Vec<harnesses::Ran>> {
+    let list: Vec<Job> = names
+        .iter()
+        .map(|(name, mib)| Job {
+            key: name.clone(),
+            harness: name.clone(),
+            mib: *mib,
+            solver: config.solver.clone(),
+            patch: None,
+        })
+        .collect();
+    let mut ran = run_jobs(config, &list, jobs, suffix, &[])?;
+    Ok(names
+        .iter()
+        .filter_map(|(name, _)| ran.remove(name))
+        .flatten()
+        .collect())
+}
+
+/// Runs the jobs `list` in the worktree, or, those with a patch, each in
+/// one of the worktrees `trees` with its patch applied while it runs (at
+/// least `jobs` of them, or one a job), at most `jobs` at a time, logging
+/// to `run{suffix}.log`; what each job's run gave, by its key, with the
+/// verdict and what it took (`Measure`). Each harness's results are left in
+/// `result_output_dir/NAME`. One `cargo kani` per harness, all under the
+/// memory cap: Kani's driver keeps the results of every harness it ran, the
+/// covers' traces among them, until it ends, and the mode 3 harnesses' took
+/// it past 6 GB. This tool runs them (`batch`), in the cap's scope, niced
+/// and on `KANI_CORES`.
+pub fn run_jobs(
+    config: &Config,
+    list: &[Job],
+    jobs: usize,
+    suffix: &str,
+    trees: &[PathBuf],
+) -> Result<HashMap<String, Vec<harnesses::Ran>>> {
     let log = config.logs.join(format!("run{suffix}.log"));
     let one = config.logs.join(format!("one{suffix}"));
     fs::create_dir_all(&config.logs)?;
@@ -45,13 +117,17 @@ pub fn run_batch(
         _ => {}
     }
     fs::create_dir(&one)?;
-    let mut list = String::new();
-    for (name, mib) in names {
-        let _ = writeln!(list, "{name}\t{mib}");
+    fs::write(
+        one.join("jobs"),
+        list.iter().map(Job::line).collect::<String>(),
+    )?;
+    let mut lines = String::new();
+    for tree in trees {
+        let _ = writeln!(lines, "{}", tree.display());
     }
-    fs::write(one.join("names"), list)?;
-    if names.is_empty() {
-        return Ok(Vec::new());
+    fs::write(one.join("trees"), lines)?;
+    if list.is_empty() {
+        return Ok(HashMap::new());
     }
     let mut args = vec![OsString::from("nice")];
     if let Some(cores) = &config.cores {
@@ -69,29 +145,24 @@ pub fn run_batch(
     ]);
     // A harness killed for its memory leaves no verdict, which the caller
     // reports.
-    let _ = logged(
-        config
-            .capped(&args)
-            .current_dir(&config.wt)
-            .env("KANI_SOLVER", solver),
-        &log,
-    )?;
+    let _ = logged(config.capped(&args).current_dir(&config.wt), &log)?;
     let mut all = fs::OpenOptions::new().append(true).open(&log)?;
-    let mut ran = Vec::new();
-    for (name, _) in names {
-        if let Ok(text) = fs::read(one.join(format!("{name}.log"))) {
+    let mut ran = HashMap::new();
+    for job in list {
+        if let Ok(text) = fs::read(one.join(format!("{}.log", job.key))) {
             all.write_all(&text)?;
-            let measure = fs::read_to_string(one.join(format!("{name}.measure")))
+            let measure = fs::read_to_string(one.join(format!("{}.measure", job.key)))
                 .ok()
                 .and_then(|text| Measure::parse(&text));
-            ran.extend(
-                harnesses::verdicts(&String::from_utf8_lossy(&text))
-                    .into_iter()
-                    .map(|mut r| {
-                        r.measure = measure;
-                        r
-                    }),
-            );
+            let of_job = harnesses::verdicts(&String::from_utf8_lossy(&text))
+                .into_iter()
+                .map(|mut r| {
+                    r.measure = measure;
+                    r.solver = Some(job.solver.clone());
+                    r
+                })
+                .collect();
+            ran.insert(job.key.clone(), of_job);
         }
     }
     Ok(ran)
@@ -260,12 +331,13 @@ fn next_to_start(running: &Running, estimates: &[u64], cap: u64) -> Option<usize
 }
 
 /// The batch's side (`batch DIR JOBS CAP`, in the worktree, in the cap's
-/// scope): the harnesses of `DIR/names` (each with its estimate in MiB), in
-/// their order, at most `JOBS` at a time, each started when its estimate
-/// fits `CAP` MiB beside those running (`0`: no cap to schedule by), pinned
-/// to the first CPU free in `cpu_order`, each `cargo kani` logging to
-/// `DIR/NAME.log` and what it took to `DIR/NAME.measure` (`Measure`), with
-/// `KANI_PRELOAD` (`Config::preload`) for its processes.
+/// scope): the jobs of `DIR/jobs` (`Job`), in their order, at most `JOBS`
+/// at a time, each started when its estimate fits `CAP` MiB beside those
+/// running (`0`: no cap to schedule by), pinned to the first CPU free in
+/// `cpu_order`, each `cargo kani` logging to `DIR/KEY.log` and what it took
+/// to `DIR/KEY.measure` (`Measure`), with `KANI_PRELOAD`
+/// (`Config::preload`) for its processes. A job with a patch takes one of
+/// `DIR/trees`, the worktrees for them, while it runs.
 pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
     let [dir, jobs, cap] = args else {
         bail!("usage: batch DIR JOBS CAP");
@@ -273,14 +345,18 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
     let dir = PathBuf::from(dir);
     let jobs: usize = jobs.parse().context("the batch's jobs")?;
     let cap: u64 = cap.parse().context("the batch's cap")?;
-    let mut names = Vec::new();
-    let mut estimates = Vec::new();
-    for line in fs::read_to_string(dir.join("names"))?.lines() {
-        let (name, mib) = line.split_once('\t').unwrap_or((line, "0"));
-        names.push(name.to_owned());
-        estimates.push(mib.parse::<u64>().context("a harness's estimate")?);
-    }
-    let running = Mutex::new(Running::new(names.len(), &cpu_order(&machine_cpus())));
+    let list = fs::read_to_string(dir.join("jobs"))?
+        .lines()
+        .map(Job::parse)
+        .collect::<Result<Vec<Job>>>()?;
+    let estimates: Vec<u64> = list.iter().map(|job| job.mib).collect();
+    let trees = Mutex::new(
+        fs::read_to_string(dir.join("trees"))?
+            .lines()
+            .map(PathBuf::from)
+            .collect::<Vec<_>>(),
+    );
+    let running = Mutex::new(Running::new(list.len(), &cpu_order(&machine_cpus())));
     let freed = Condvar::new();
     let lock = || {
         running
@@ -305,24 +381,8 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                     };
                     let on = r.start(i, estimates[i]);
                     drop(r);
-                    let name = &names[i];
-                    let mut kani = on.map_or_else(
-                        || config.command("cargo"),
-                        |cpu| {
-                            let mut pinned = config.command("taskset");
-                            pinned.args(["-c", &cpu.to_string(), "cargo"]);
-                            pinned
-                        },
-                    );
-                    if let Some(preload) = &config.preload {
-                        kani.env("LD_PRELOAD", preload);
-                    }
-                    kani.args(["kani", "-p", "ceres-core", "--harness", name, "--exact"])
-                        .args(["-j", "1", "--output-format", "terse"])
-                        .args(["-Z", "unstable-options", "--output-into-files"])
-                        .args(["--solver", &config.solver])
-                        .args(config.flags());
-                    let took = measured(&mut kani, &dir.join(format!("{name}.log")));
+                    let job = &list[i];
+                    let took = run_one(config, job, on, &dir, &trees);
                     let mut r = lock();
                     r.finish(i, estimates[i], on);
                     let at_once = r.at_once[i];
@@ -337,15 +397,93 @@ pub fn batch(config: &Config, args: &[String]) -> Result<ExitCode> {
                                 at_once,
                                 on,
                             };
-                            let _ = fs::write(dir.join(format!("{name}.measure")), measure.line());
+                            let to = dir.join(format!("{}.measure", job.key));
+                            let _ = fs::write(to, measure.line());
                         }
-                        Err(e) => eprintln!("{name}: {e:#}"),
+                        Err(e) => eprintln!("{}: {e:#}", job.key),
                     }
                 }
             });
         }
     });
     Ok(ExitCode::SUCCESS)
+}
+
+/// Runs a job on the CPU `on`, if one is free, logging to `dir`: with a
+/// patch, in one of `trees` that no other job has, which takes the patch
+/// and gives it back; what it took (`measured`).
+fn run_one(
+    config: &Config,
+    job: &Job,
+    on: Option<u32>,
+    dir: &Path,
+    trees: &Mutex<Vec<PathBuf>>,
+) -> Result<(u64, u64, u64)> {
+    let mut kani = on.map_or_else(
+        || config.command("cargo"),
+        |cpu| {
+            let mut pinned = config.command("taskset");
+            pinned.args(["-c", &cpu.to_string(), "cargo"]);
+            pinned
+        },
+    );
+    if let Some(preload) = &config.preload {
+        kani.env("LD_PRELOAD", preload);
+    }
+    kani.args(["kani", "-p", "ceres-core"])
+        .args(["--harness", &job.harness, "--exact"])
+        .args(["-j", "1", "--output-format", "terse"])
+        .args(["-Z", "unstable-options", "--output-into-files"])
+        .args(["--solver", &job.solver])
+        .args(config.flags());
+    let log = dir.join(format!("{}.log", job.key));
+    let Some(patch) = &job.patch else {
+        return measured(&mut kani, &log);
+    };
+    let pool = || {
+        trees
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    };
+    let tree = pool().pop().context("no worktree free for a patch")?;
+    let took = patched(config, &tree, patch, || {
+        measured(kani.current_dir(&tree), &log)
+    });
+    // A tree that does not give the patch back holds the wrong sources: it
+    // takes no other job.
+    if took.is_ok() {
+        pool().push(tree);
+    }
+    took
+}
+
+/// What `run` gives with `patch` applied to the worktree `tree`, taken back
+/// after.
+fn patched<T>(
+    config: &Config,
+    tree: &Path,
+    patch: &Path,
+    run: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    let apply = |reverse: &[&str]| -> Result<()> {
+        let done = config
+            .command("git")
+            .arg("-C")
+            .arg(tree)
+            .arg("apply")
+            .args(reverse)
+            .arg(patch)
+            .status()
+            .context("running git apply")?;
+        if !done.success() {
+            bail!("{} does not apply in {}", patch.display(), tree.display());
+        }
+        Ok(())
+    };
+    apply(&[])?;
+    let ran = run();
+    apply(&["-R"])?;
+    ran
 }
 
 /// Runs `command` with what it prints in `log`, and gives what its
@@ -450,6 +588,45 @@ mod tests {
         r.count = started.iter().filter(|&&s| s).count();
         r.mib = mib;
         r
+    }
+
+    #[test]
+    fn a_job_reads_as_it_was_written() {
+        let mut job = Job {
+            key: "fault-x".to_owned(),
+            harness: "a::b".to_owned(),
+            mib: 1500,
+            solver: "bin=kissat-unsat".to_owned(),
+            patch: Some(PathBuf::from("/faults/x.patch")),
+        };
+        assert_eq!(Job::parse(job.line().trim_end_matches('\n')).unwrap(), job);
+        job.patch = None;
+        assert_eq!(Job::parse(job.line().trim_end_matches('\n')).unwrap(), job);
+        assert!(Job::parse("a\t12").is_err());
+    }
+
+    #[test]
+    fn a_patch_is_in_the_tree_only_while_its_job_runs() {
+        let config = Config::from_env().unwrap();
+        let dir = std::env::temp_dir().join(format!("ceres-kani-patched-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (file, patch) = (dir.join("a"), dir.join("a.patch"));
+        fs::write(&file, "one\n").unwrap();
+        fs::write(
+            &patch,
+            "# harness: x\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-one\n+two\n",
+        )
+        .unwrap();
+        let read = || Ok(fs::read_to_string(&file)?);
+        assert_eq!(patched(&config, &dir, &patch, read).unwrap(), "two\n");
+        assert_eq!(read().unwrap(), "one\n");
+        // Taken back when the job fails too, and refused where it does not
+        // apply.
+        assert!(patched(&config, &dir, &patch, || -> Result<()> { bail!("no") }).is_err());
+        assert_eq!(read().unwrap(), "one\n");
+        fs::write(&file, "three\n").unwrap();
+        assert!(patched(&config, &dir, &patch, read).is_err());
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

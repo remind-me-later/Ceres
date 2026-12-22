@@ -67,6 +67,7 @@ mod batch;
 mod budget;
 mod canon;
 mod covers;
+mod faults;
 mod figures;
 mod harnesses;
 mod program;
@@ -106,10 +107,14 @@ Kani's proofs of ceres-core, run and recorded.
   kani.sh rerun NAME...   run those harnesses again, verified or not
                           (run, rerun and rekey drop the verdicts of
                           harnesses and faults there are no longer)
-  kani.sh faults [NAME]   the planted faults, faults/*.patch: each
+  kani.sh faults [--due] [NAME]
+                          the planted faults, faults/*.patch: each
                           names a harness that must fail with it applied,
-                          and is recorded as caught or missed; exits 1 if
-                          one is missed or no longer applies
+                          and is recorded as caught or missed; those
+                          whose patch and harness's program are unchanged
+                          since they were caught do not run; exits 1 if
+                          one is missed or no longer applies. With --due,
+                          lists those that would run, and runs none
   kani.sh sync            bring the proofs' worktree to this one
   kani.sh rekey           after a change to the programs' canonical form
                           (src/program.rs): each harness verified on these
@@ -423,7 +428,7 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
         Some("run") => run_command(&config, false, rest),
         Some("rerun") => run_command(&config, true, rest),
         Some("rekey") => rekey(&config),
-        Some("faults") => faults(&config, rest.first().map_or("", String::as_str)),
+        Some("faults") => faults::command(&config, rest),
         Some("programs") => {
             run::need_cap(&config)?;
             run::sync(&config)?;
@@ -640,14 +645,12 @@ fn run_and_record(
         &estimated(results, longest_first(results, others)),
         config.jobs,
         "",
-        &config.solver,
     )?;
     ran.extend(batch::run_batch(
         config,
         &estimated(results, longest_first(results, solo)),
         config.solo_jobs,
         "-solo",
-        &config.solver,
     )?);
 
     let mut failed = false;
@@ -824,132 +827,6 @@ fn rekey(config: &Config) -> Result<ExitCode> {
     println!("{rekeyed} verdicts rekeyed on {hash}");
     prune(config, &mut results, &mut covers)?;
     Ok(ExitCode::SUCCESS)
-}
-
-/// The solver a fault's run takes: CaDiCaL, whose incremental solving
-/// finds the failure and satisfies the covers after it cheaply (one fault,
-/// 627 s with Kissat, 235 s with it), unless `KANI_SOLVER` names one, a
-/// harness has no measured peak (`measured`: one CaDiCaL took past the cap
-/// in 49 s), or one would pass the cap at the half again more memory it
-/// takes (1.4 times Kissat's on that fault). A fault's verdict does not
-/// depend on it.
-fn fault_solver<'a>(config: &'a Config, names: &[(String, u64)], measured: bool) -> &'a str {
-    let cap = budget::mib_of(&config.memory);
-    let fits = names
-        .iter()
-        .all(|(_, mib)| cap.is_none_or(|cap| mib + mib / 2 <= cap));
-    if std::env::var_os("KANI_SOLVER").is_none() && measured && fits {
-        "cadical"
-    } else {
-        &config.solver
-    }
-}
-
-/// The planted faults whose names contain `wanted`: each names a harness
-/// that must fail with it applied, recorded as caught or missed.
-fn faults(config: &Config, wanted: &str) -> Result<ExitCode> {
-    run::need_cap(config)?;
-    let mut missed = false;
-    let (mut results, _) = config.load()?;
-    let all = config.harnesses()?;
-    for patch in config.patches()? {
-        let Some(stem) = patch.file_stem() else {
-            continue;
-        };
-        let fault = format!("fault/{}", stem.to_string_lossy());
-        if !fault.contains(wanted) {
-            continue;
-        }
-        let text = std::fs::read_to_string(&patch)?;
-        let harness = text
-            .lines()
-            .find_map(|l| l.strip_prefix("# harness: "))
-            .unwrap_or_default()
-            .to_owned();
-        run::sync(config)?;
-        let hash = config.sources_hash(&config.wt)?;
-        if results.row_of(&fault).is_some_and(|row| {
-            field(row, records::SOURCES) == hash && field(row, VERDICT) == "caught"
-        }) {
-            println!("caught {fault} (recorded)");
-            continue;
-        }
-        // A patch that no longer applies is reported, and the rest run.
-        let applied = config
-            .command("git")
-            .arg("-C")
-            .arg(&config.wt)
-            .arg("apply")
-            .arg(&patch)
-            .status()
-            .context("running git apply")?;
-        if !applied.success() {
-            println!("stale {fault} (the patch does not apply: carry it over)");
-            missed = true;
-            continue;
-        }
-        // The harness the patch names, exactly (others' names may contain it).
-        let names: Vec<String> = all
-            .iter()
-            .filter(|n| n.rsplit("::").next() == Some(harness.as_str()))
-            .cloned()
-            .collect();
-        let measured = names
-            .iter()
-            .all(|n| results.row_of(n).and_then(peak_of).is_some());
-        let names = estimated(&results, names);
-        let mut solver = fault_solver(config, &names, measured);
-        let mut ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
-        // CaDiCaL past the cap: again with the proofs' solver.
-        if ran.is_empty() && solver != config.solver {
-            println!(
-                "{fault}: no verdict with {solver} (its memory?), again with {}",
-                config.solver
-            );
-            solver = &config.solver;
-            ran = batch::run_batch(config, &names, config.jobs, "", solver)?;
-        }
-        let mut verdicts: Vec<&str> = ran.iter().map(|r| r.verdict.as_str()).collect();
-        verdicts.sort_unstable();
-        verdicts.dedup();
-        let outcome = if verdicts == ["fail"] {
-            "caught"
-        } else {
-            "missed"
-        };
-        missed |= outcome == "missed";
-        // Kani's verification time, the solver's nearly all, and the most
-        // memory, as a harness's verdict has them; the wall time, the
-        // compile's included, goes to the output.
-        let seconds = ran.first().map_or("0", |r| r.seconds.as_str());
-        let measure = ran.first().and_then(|r| r.measure);
-        let peak = measure.map_or_else(|| "-".to_owned(), |m| m.peak_mib.to_string());
-        record(
-            &mut results,
-            &fault,
-            &Recorded {
-                sources: &hash,
-                verdict: outcome,
-                seconds,
-                solver,
-                program: "-",
-                peak: &peak,
-            },
-        );
-        results.save()?;
-        let said = if verdicts.is_empty() {
-            "no verdict".to_owned()
-        } else {
-            verdicts.join(" ")
-        };
-        let took = measure.map_or_else(
-            || format!("{seconds}s"),
-            |m| format!("{seconds}s verifying of {}s, {} MiB", m.wall, m.peak_mib),
-        );
-        println!("{outcome} {fault} ({harness}: {said}; {solver}, {took})");
-    }
-    run::sync(config)?;
-    Ok(code(missed))
 }
 
 #[cfg(test)]

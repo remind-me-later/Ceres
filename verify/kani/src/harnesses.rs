@@ -115,6 +115,8 @@ pub struct Ran {
     pub verdict: String,
     pub seconds: String,
     pub measure: Option<crate::batch::Measure>,
+    /// The solver its job named, where it named one.
+    pub solver: Option<String>,
 }
 
 /// The harnesses Kani's terse output finished, one each per
@@ -159,6 +161,7 @@ pub fn verdicts(log: &str) -> Vec<Ran> {
                 verdict: verdict.clone(),
                 seconds: format!("{seconds:.0}"),
                 measure: None,
+                solver: None,
             });
         }
     }
@@ -243,6 +246,7 @@ Verification Time: 3.7558122s
                 verdict: "pass".to_owned(),
                 seconds: "4".to_owned(),
                 measure: None,
+                solver: None,
             }]
         );
         let threads = "\

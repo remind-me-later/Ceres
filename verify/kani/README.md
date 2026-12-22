@@ -127,7 +127,8 @@ reaches the patched function. The second header line, `# harness: NAME`,
 names the harness by its function's bare name, as `cargo kani --harness
 NAME --exact` takes it, not by its module path.
 
-A fault runs one at a time, and nearly all its time is the solver's:
+`faults` runs those whose patch or harness's program has changed since
+they were caught, side by side. Nearly all a fault's time is the solver's:
 Kani checks every property and every cover of the harness, though one
 failed assertion settles the fault. The faults take CaDiCaL, which is
 incremental, where the proofs take Kissat, which solves each call anew:

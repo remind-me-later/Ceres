@@ -118,7 +118,13 @@ pub fn sync(config: &Config) -> Result<()> {
         std::thread::sleep(std::time::Duration::from_secs(1));
         waited += 1;
     }
-    let (root, wt) = (&config.root, &config.wt);
+    sync_tree(config, &config.wt)
+}
+
+/// Brings the worktree `wt`, made if there is none, to this tree, as `sync`
+/// does, which has seen that no run is going.
+pub fn sync_tree(config: &Config, wt: &Path) -> Result<()> {
+    let root = &config.root;
     if !wt.is_dir() {
         let mut args = os(&["worktree", "add", "-q", "--detach"]);
         args.push(wt.as_os_str());

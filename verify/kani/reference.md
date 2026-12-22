@@ -108,11 +108,16 @@ harness's full results, the covers among them, are in the worktree's
 `faults/` holds the planted faults: patches of ceres or of a
 transcription, each naming the harness that must fail with it. They show
 that a harness would notice the kind of bug it is there for; `faults`
-records each as caught or missed. It brings the worktree to this tree
-before each patch, so a change made here while it runs reaches the
-patches after it: leave the sources until it ends. It exits 1 on a missed
-or stale patch, so read its exit code rather than piping it into another
-command that hides it.
+records each as caught or missed. A fault caught stays caught while its
+patch and its harness's program (without the fault) are unchanged:
+`results.tsv` has both hashes, and `faults` runs only the others, which
+`faults --due` lists. It exits 1 on a missed or stale patch, so read its
+exit code rather than piping it into another command that hides it.
+
+The faults run side by side, under the budget the harnesses have, each in a
+worktree of its own (`../Ceres-kani-faults/N`, made on first use), as a
+patch changes the sources its harness is compiled from. They are recorded
+when all have ended. The trees take this tree's sources as the run starts.
 
 ## Before Kani: the co-simulations
 

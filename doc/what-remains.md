@@ -35,11 +35,8 @@ known difference (a `K`) excuses the step.
 What it rests on:
 
 - 277 Kani harnesses, all verified on the current sources (2026-12-22), and
-  the Lean proofs on the translation of the same sources. The planted faults,
-  77, were each caught when last run, 65 of them on 2026-12-20, before steps 5
-  to 7 of [`proof-plan.md`, part
-  10](proof-plan.md#10-cheaper-proofs-mode-3-owns-its-state): all run again
-  before step 8 is done;
+  the Lean proofs on the translation of the same sources. All 77 planted
+  faults are caught on them (2026-12-22);
 - the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
   typed, 3 facts and 19 open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
@@ -360,9 +357,9 @@ state so the glue's frame claims can go. Its steps 1 to 7 are done (WY's match
 in one struct, the CPU's locks as a function of the state, the timing outside
 mode 3 as a table, mode 3's loop state and fetcher in a `Mode3` of their own,
 the CPU's writes as events, the reads' writes as outputs, and mode 3 counting
-its own dots). Of step 8 the glue is done, its harnesses and its Lean proofs;
-the planted faults and the cheaper runs are left. The part changes what ceres
-does in two places, an aborted line's locks
+its own dots). Of step 8 the glue is done, its harnesses and its Lean proofs,
+and every planted fault is caught; the cheaper runs are left. The part changes
+what ceres does in two places, an aborted line's locks
 ([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks))
 and the DMG's abort of an object's fetch after a cut-off line
 ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)),
