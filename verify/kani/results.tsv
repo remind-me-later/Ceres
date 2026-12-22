@@ -46,10 +46,10 @@ fault/netlist-window-no-restart	aea7f9c4fca4b648	caught	95	cadical	-	3518
 fault/oam-read-latch-drops-the-resync	aea7f9c4fca4b648	caught	6	cadical	-	624
 fault/oam-write-flips-obj-size-rest	aea7f9c4fca4b648	caught	333	bin=kissat-unsat	-	6740
 fault/oam-write-flips-obj-size-timed	aea7f9c4fca4b648	caught	331	bin=kissat-unsat	-	6671
-fault/object-attributes-sleep-one	bbaef0679aa264a9	caught	10	cadical	-	628
+fault/object-attributes-sleep-one	9206f6316facbad4	caught	13	cadical	-	749
 fault/object-fetch-cut-short	bbaef0679aa264a9	caught	10	cadical	-	822
-fault/object-high-byte-a-dot-long	bbaef0679aa264a9	caught	121	cadical	-	3863
-fault/object-low-byte-a-dot-short	bbaef0679aa264a9	caught	10	cadical	-	669
+fault/object-high-byte-a-dot-long	9206f6316facbad4	caught	135	cadical	-	1834
+fault/object-low-byte-a-dot-short	9206f6316facbad4	caught	37	cadical	-	681
 fault/scan-ghost-takes-oam-x-when-hidden	aea7f9c4fca4b648	caught	49	cadical	-	2076
 fault/scan-lead-in-read-after-the-dma-step	aea7f9c4fca4b648	caught	1	bin=kissat-unsat	-	185
 fault/scan-read-after-the-dma-step	aea7f9c4fca4b648	caught	3	bin=kissat-unsat	-	250
@@ -74,7 +74,7 @@ fault/unit-start-reads-vram	aea7f9c4fca4b648	caught	12	cadical	-	1050
 fault/vblank-line-end-drops-the-x-latch	aea7f9c4fca4b648	caught	127	cadical	-	4211
 fault/vblank-reads-the-frame	aea7f9c4fca4b648	caught	118	cadical	-	4274
 fault/vram-read-lock-late	aea7f9c4fca4b648	caught	2	cadical	-	259
-fault/window-fetch-never-ends	aea7f9c4fca4b648	caught	92	cadical	-	3477
+fault/window-fetch-never-ends	9206f6316facbad4	caught	105	cadical	-	1688
 fault/window-starts-late	aea7f9c4fca4b648	caught	88	cadical	-	3387
 interrupts::bisim::if_reads_before_the_last_dot	9206f6316facbad4	pass	1	bin=kissat-unsat	e02d13b5e8ef5c5d	-
 interrupts::bisim::netlist_if_bisimulation	9206f6316facbad4	pass	1	bin=kissat-unsat	098a8bdd6d33a426	-
