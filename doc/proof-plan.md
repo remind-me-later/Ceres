@@ -1269,9 +1269,12 @@ batch's; the last row's code did not change, and shows the noise):
 What is next, each measured on two or
 three harnesses before step 8 takes it:
 
-1. **The contract on `dot`** (step 8) again: its own proof ran out of
-   memory on a `dot` with the loop. The prototype is older than steps 5 to
-   7, and is written again for today's `dot`, within `kani.sh budget`.
+1. **Whether the contract on `dot` still pays** (step 8). It was to spare
+   the glue `dot`'s 1,000 s and 5 GB a harness; without the loop a harness
+   takes 117 to 195 s, about what the prototype's `ensures` took alone
+   (209 s). Without the contract, step 8 mends the claims as below. The
+   contract is the maintainer's decision (`step_8_by_contract`), and so is
+   dropping it.
 2. **A solver for each harness** in `kani.sh`: CaDiCaL proved
    `glue_hblank_ly` in 33 s where `kissat-unsat` took 96, and
    `glue_vblank_ly` in 40 s where it took 80 (both with the state
@@ -1288,12 +1291,25 @@ events pending outside mode 3 (an LCDC write that turns the window off
 always does), so step 8's claims say what a run does with them rather than
 assume there are none.
 
-`glue_machine_pixel` fails too, with no event pending: it starts in any
-`Mode3::resume`, which step 7 brought and its start (`machine_from`) does
-not bound, so also in an object's fetch with no object. With `resume` at a
-pixel it still fails, for a reason not found; the loop's version of the
-code did not end in 25 minutes, so nothing says yet that it is the claim
-and not the code. Step 8 settles it.
+`glue_machine_*`'s claim is out of date in two ways more, each the proof's
+and not the PPU's (2026-12-22):
+
+- **The loop's place.** Since step 7 the pace sleeps in `State::Mode3` and
+  the loop's place is `Mode3`'s (`resume`, `wait`). `at_dot`,
+  `unit_rest_from` and `latches_follow` still look for it in the pace, so
+  the claim is false after every dot that does not end the line, and its
+  start takes an object's fetch with no object. They read
+  `Mode3Loop::sleep`, as the relation to the netlist does.
+- **The stubs' writes.** Since step 6 a stubbed read leaves any
+  `ReadOutputs`, so `apply_reads` writes any byte of OAM. A read writes OAM
+  only beside a DMA from VRAM, which the claim leaves out: the stubs leave
+  `out.oam` alone but there, and `hook_vram_read` and `hook_read_tile`
+  check that the reads do.
+
+With both mended in a separate worktree, and no event pending, the claim
+holds from each of the loop's seven places, and the two hook harnesses
+pass. The seven take 1,078 s where `results.tsv` has 5,604 (each with one
+cover, not up to four). The four that start a line were not run.
 
 `kani.sh times` adds up where the time goes, and `kani.sh log` ranks a
 harness's loops by what is unrolled inside them, which is how mode 3's
