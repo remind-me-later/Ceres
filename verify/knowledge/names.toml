@@ -54,5 +54,5 @@ names = ["Ceres-contract"]
 
 [[group]]
 kind = "planned"
-note = "Names doc/proof-plan.md gives what is not built yet: the contract's ensures on mode 3's dot and the prototype's arm under a contract, in the tree with step 8 (10.3), and a theorem from the boot ROM's start (1c)."
-names = ["dot_ensures", "dmg_agrees_boot", "mode3_arm"]
+note = "Names doc/proof-plan.md gives what is not in the tree: the arm under a contract of a prototype dropped (10.3), and a theorem from the boot ROM's start, not built yet (1c)."
+names = ["dmg_agrees_boot", "mode3_arm"]

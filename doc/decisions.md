@@ -6,6 +6,35 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-22: Step 8's glue goes without a contract on mode 3's dot
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** The contract was to spare each of the glue's machine harnesses
+mode 3's loop, 1,000 s and 5 GB. Without the loop (`mode3` and the state
+machine as straight code) the seven in mode 3 take 117 to 195 s each, about
+what the contract's `ensures` took alone (209 s), and the contract's own proof
+had not fitted in 13.5 GB.
+
+**Options:**
+
+- The contract, measured again on today's `dot`.
+- No contract: mend the glue's claims, which run the dot.
+
+**Decision:** The second ("Please do", 2026-12-22). It needs no assumption a
+stub would bring, and Lean keeps the form of `KaniGlue`.
+
+**Consequences:** Takes the place of `step_8_by_contract`;
+`contract_proof_past_budget` has nothing left to measure. doc/proof-plan.md
+10.6 says how the claims are mended. The prototype stays in its throwaway
+checkout.
+
+**It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md), [Step
+8's glue goes through a Kani contract on mode 3's
+dot](#2026-12-21-step-8s-glue-goes-through-a-kani-contract-on-mode-3s-dot),
+[One contract proof past the budget, another after steps 5 and
+6](#2026-12-21-one-contract-proof-past-the-budget-another-after-steps-5-and-6).
+
 ## 2026-12-22: Work goes to subagents by how its result is checked
 
 **By:** the maintainer, on the agent's proposal.

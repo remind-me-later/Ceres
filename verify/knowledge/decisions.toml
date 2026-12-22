@@ -815,3 +815,27 @@ verify/agents/README.md: mechanical changes are delegated, in a checkout of
 their own, and the session reads their diff; the limit of three subagents at
 once is gone, but for the one that runs Kani."""
 refs = ["document:verify/agents/README.md", "decision:small_models_for_separable_work"]
+
+[[decision]]
+id = "step_8_without_the_contract"
+date = "2026-12-22"
+title = "Step 8's glue goes without a contract on mode 3's dot"
+by = "the maintainer, on the agent's proposal"
+context = """
+The contract was to spare each of the glue's machine harnesses mode 3's
+loop, 1,000 s and 5 GB. Without the loop (`mode3` and the state machine as
+straight code) the seven in mode 3 take 117 to 195 s each, about what the
+contract's `ensures` took alone (209 s), and the contract's own proof had
+not fitted in 13.5 GB."""
+options = [
+  "The contract, measured again on today's `dot`.",
+  "No contract: mend the glue's claims, which run the dot.",
+]
+decision = """
+The second (\"Please do\", 2026-12-22). It needs no assumption a stub
+would bring, and Lean keeps the form of `KaniGlue`."""
+consequences = """
+Takes the place of `step_8_by_contract`; `contract_proof_past_budget` has
+nothing left to measure. doc/proof-plan.md 10.6 says how the claims are
+mended. The prototype stays in its throwaway checkout."""
+refs = ["document:doc/proof-plan.md", "decision:step_8_by_contract", "decision:contract_proof_past_budget"]

@@ -25,7 +25,7 @@ use {
     super::{
         Kept, dot_done, first_dot,
         hblank::hblank_at,
-        keeps, kept_of, latches_are, latches_of, oam_locks_at,
+        keeps, kept_of, latches_are, latches_of, mode3_of, oam_locks_at,
         scan::{frame_ok, line_ready},
         unit_start_from,
         vblank::vblank_at,
@@ -73,7 +73,7 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & matches!(bus.dma_phase, DmaPhase::Idle)
         & !bus.dma_runs
         & !bus.hdma_in_progress
-        & !dmg.mode3.run.fetching_object()
+        & !mode3_of(dmg).run.fetching_object()
         & !dmg.d.timing.is_on()
         & line_ready(dmg)
         & oam_locks_at(dmg)
@@ -153,7 +153,7 @@ pub(crate) fn first_at(dmg: &Ppu) -> bool {
         return false;
     }
     let pace = &dmg.pace;
-    let m3 = &dmg.mode3.run;
+    let m3 = &mode3_of(dmg).run;
     let (run, most) = first_run(pace.state);
     if (run < 0) | (pace.wait < 1) | (pace.wait > most) {
         return false;

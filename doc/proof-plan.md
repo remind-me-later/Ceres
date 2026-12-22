@@ -25,7 +25,7 @@ and says how each part would be done. Each part says what is done.
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
-| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 next, which the glue's proofs wait for and which takes a contract on `dot` ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 next, which the glue's proofs wait for ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
@@ -958,24 +958,12 @@ at step 8:
   `glue/scan.rs`, `objects/relation.rs`, `sm83/claim.rs`,
   `timer_if/relation.rs` and `timing/relation.rs`'s `ceres_m_cycle`,
   whose fixes change programs Kani proves and code Lean translates.
-- **Step 8's glue goes through a contract on `dot`** (Kani's function
-  contracts, `-Z function-contracts`), by the maintainer's decision
-  (2026-12-21). `dot`'s contract names `Mode3` alone in its `modifies`,
-  which steps 5 to 7 make the whole of what it writes, and its `requires`
-  and `ensures` are Rust functions returning `bool` (`dot_from`,
-  `dot_ensures`), so Aeneas translates them and Lean takes the contract
-  as a hypothesis, as it takes `KaniGlue`. Its `proof_for_contract`
-  harnesses run the loop once; the glue's harnesses take `dot` as
-  `stub_verified`, and check the state machine's own code and what the
-  next dot starts from, not that the step equals a second run of the
-  loop (`loop_dot`), and Lean reads off the translation that the state
-  machine calls `dot` on mode 3's dots. Today's glue cannot use one: its
-  claim is the step's equality with `loop_dot`, and a stub on both sides
-  gives two unrelated results; and the hooks write `PpuCore`, which is
-  not `Arbitrary`, so a `modifies` would name its fields one by one. The
-  contract's attributes are `cfg_attr(kani, ...)`, which Aeneas does not
-  see. Contract proofs split by state as the glue's harnesses are must
-  together cover `dot_from`: an assumption of its own, or one harness.
+- **Step 8's glue goes without a contract on `dot`**, by the maintainer's
+  decision (2026-12-22, `step_8_without_the_contract`), which takes the
+  place of the one for it (2026-12-21, `step_8_by_contract`): without
+  mode 3's loop a machine harness takes 2 to 3 minutes and the contract
+  would save little (10.6). The claims stay what they are, the step's
+  equality with the loop's dot (`loop_dot`), mended for steps 5 to 7.
 
 **Step 7, first (2026-12-21).** Mode 3 counts its own sleep: `Mode3`
 holds the point its loop resumes at and the dots left (`resume`,
@@ -1140,12 +1128,8 @@ tree until step 8): mode 3's arm of the state machine apart as
 - `kani.sh` found only `#[kani::proof]` harnesses; the prototype's takes
   `#[kani::proof_for_contract(...)]` too, which step 8 needs.
 
-So the contract's proof does not fit while the arm takes `&mut Ppu`.
-Steps 5 and 6 thin `dot`'s interface (events in, outputs out), and the
-contract's proof is measured again after them; if it still does not fit,
-the frame can come from Rust's types (`dot` taking `&mut Mode3` alone)
-and the `ensures` from a plain harness, with a stub the machine
-harnesses take (an assumption, the maintainer's call).
+So the contract's proof did not fit while the arm took `&mut Ppu`, and it
+was not measured again: the contract was dropped (above).
 
 ### 10.4 The CGB: what folds into one path
 
@@ -1269,12 +1253,10 @@ batch's; the last row's code did not change, and shows the noise):
 What is next, each measured on two or
 three harnesses before step 8 takes it:
 
-1. **Whether the contract on `dot` still pays** (step 8). It was to spare
-   the glue `dot`'s 1,000 s and 5 GB a harness; without the loop a harness
-   takes 117 to 195 s, about what the prototype's `ensures` took alone
-   (209 s). Without the contract, step 8 mends the claims as below. The
-   contract is the maintainer's decision (`step_8_by_contract`), and so is
-   dropping it.
+1. **Step 8's claims mended**, without the contract
+   (`step_8_without_the_contract`): it was to spare the glue `dot`'s 1,000
+   s and 5 GB a harness, and without the loop a harness takes 117 to 195
+   s, about what the prototype's `ensures` took alone (209 s).
 2. **A solver for each harness** in `kani.sh`: CaDiCaL proved
    `glue_hblank_ly` in 33 s where `kissat-unsat` took 96, and
    `glue_vblank_ly` in 40 s where it took 80 (both with the state
@@ -1283,13 +1265,13 @@ three harnesses before step 8 takes it:
    mode 3's harnesses.
 4. **CaDiCaL on `netlist_bus_side`**, which takes 1,317 s and has 10 covers.
 
-**The glue has to take pending events.** `glue_hblank_ly` and
-`glue_scan_tail_153` fail on step 6's commit (`47e01a3a` and after): their
-PPU has any `Mode3Events` pending, which the state machine's run takes and
-their claims do not know. With none pending they pass. A CPU write can leave
-events pending outside mode 3 (an LCDC write that turns the window off
-always does), so step 8's claims say what a run does with them rather than
-assume there are none.
+**The glue takes pending events.** `glue_hblank_ly` and
+`glue_scan_tail_153` failed on step 6's commit (`47e01a3a`): their PPU has
+any `Mode3Events` pending, which the state machine's run takes and their
+claims did not know. A CPU write can leave events pending outside mode 3
+(an LCDC write that turns the window off always does), so the claims do
+not assume there are none: they read mode 3 as its next run has it, the
+events taken (`glue::mode3_of`), on both sides of the step.
 
 `glue_machine_*`'s claim is out of date in two ways more, each the proof's
 and not the PPU's (2026-12-22):
@@ -1306,10 +1288,16 @@ and not the PPU's (2026-12-22):
   `out.oam` alone but there, and `hook_vram_read` and `hook_read_tile`
   check that the reads do.
 
-With both mended in a separate worktree, and no event pending, the claim
-holds from each of the loop's seven places, and the two hook harnesses
-pass. The seven take 1,078 s where `results.tsv` has 5,604 (each with one
-cover, not up to four). The four that start a line were not run.
+Mended, with events pending, all 66 of the glue's harnesses pass
+(2026-12-22) in 5,533 s where `results.tsv` had 22,268, the 11
+`glue_machine_*` in 2,115 where it had 7,211. With mode 3's against the
+netlist run again, all 277 are verified, in 26,663 s where a full run had
+taken 50,815. Two planted faults came with it: a read that writes OAM
+beside any DMA (`hook-vram-read-writes-oam`) and a dot of mode 3 that
+drops the pending writes (`mode3-dot-drops-the-cpus-writes`). Dropped
+outside mode 3 no harness sees them, and none should on a DMG: the
+window's two act only on a window tile in flight, LCDC's early bits only
+with an aborted fetch, and the abort is set in mode 3 alone.
 
 `kani.sh times` adds up where the time goes, and `kani.sh log` ranks a
 harness's loops by what is unrolled inside them, which is how mode 3's

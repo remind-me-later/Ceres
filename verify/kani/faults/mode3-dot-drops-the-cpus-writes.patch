@@ -1,0 +1,13 @@
+# Mode 3's dot drops the CPU's writes pending at it.
+# harness: glue_machine_wait
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -115,7 +115,6 @@
+     events: Mode3Events,
+     out: &mut ReadOutputs,
+ ) -> Mode3Flow {
+-    m.take(events);
+     if m.wait > 0 {
+         m.wait -= 1;
+     }

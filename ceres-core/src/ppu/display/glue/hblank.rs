@@ -41,7 +41,7 @@
 use {
     super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
-        Kept, LONGEST_LINE, keeps, kept_of, latches_are, latches_of, line_clock,
+        Kept, LONGEST_LINE, keeps, kept_of, latches_are, latches_of, line_clock, mode3_of,
         scan::{scan_at, scan_frame},
         ticked,
     },
@@ -95,7 +95,7 @@ pub(crate) fn hblank_line_at(dmg: &Ppu, line: u8) -> bool {
         return false;
     }
     let pace = &dmg.pace;
-    let m3 = &dmg.mode3.run;
+    let m3 = &mode3_of(dmg).run;
     if (pace.wait < 1) | (pace.wait > LINE_LENGTH) {
         return false;
     }

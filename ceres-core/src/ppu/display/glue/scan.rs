@@ -64,7 +64,7 @@ use {
         background::relation::{LAST_WX, Mode3Loop, ids_at_rest, length},
         glue::dma::{DmaSeen, in_oam, put_dma, same_dma, seen_dma},
         glue::hblank::model_start,
-        glue::{dot_done, first_dot, keeps, kept_of, oam_byte, oam_locks_at},
+        glue::{dot_done, first_dot, keeps, kept_of, mode3_of, oam_byte, oam_locks_at},
         objects::ObjectSearch,
         objects::relation::{CeresSide, Line, NetSide, ceres_read_dma, slots_are, store_at, x_of},
         pos,
@@ -107,7 +107,8 @@ pub(crate) fn timing_at(dmg: &Ppu, h: i32) -> bool {
 /// no blank pixel inserted and the window's tile not being fetched (which
 /// mode 3's relation holds of a drawn line, `rest::drawn_agrees`).
 pub(crate) fn line_ready(dmg: &Ppu) -> bool {
-    ended_ready(dmg) & !dmg.mode3.run.bg.insert_blank & !dmg.mode3.run.window.being_fetched
+    let run = &mode3_of(dmg).run;
+    ended_ready(dmg) & !run.bg.insert_blank & !run.window.being_fetched
 }
 
 /// What `mode3_done` leaves of it as it ends the line: the background at
@@ -115,7 +116,7 @@ pub(crate) fn line_ready(dmg: &Ppu) -> bool {
 /// column within its bits, the object fetch not aborted, the FIFO's shape,
 /// and the window enabled only up to WX 165.
 pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
-    let run = &dmg.mode3.run;
+    let run = &mode3_of(dmg).run;
     let w = &run.window;
     (run.bg.position == pos(-16))
         // WX 166 would carry WY's match into the next line (`in_frame`).
@@ -227,7 +228,7 @@ const fn read_before(read: u8) -> u8 {
 /// entry's X its sprite's in it, and the latches' X the last read's (before
 /// the line's first read, what they held from the line before).
 pub(crate) fn ghost_at(dmg: &Ppu, c: &CeresSide, gx: &[u8; 40]) -> bool {
-    let objs = &dmg.mode3.run.objs;
+    let objs = &mode3_of(dmg).run.objs;
     if (c.read > Oam::OBJECTS) | (objs.count > MAX_OBJECTS) {
         return false;
     }
@@ -316,7 +317,7 @@ pub(crate) fn scan_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
     if (h < -3) | (h > 153) {
         return false;
     }
-    let objs = &dmg.mode3.run.objs;
+    let objs = &mode3_of(dmg).run.objs;
     let reading = h & 3 == 1;
     let (index, wait) = if reading {
         ((h + 3) / 4, 1)
@@ -337,7 +338,7 @@ pub(crate) fn scan_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         & (objs.count == c.found)
         & (dmg.d.oam_latches.y == c.latches.y)
         & no_size_change
-        & entries_match(&dmg.mode3.run.objs, c)
+        & entries_match(&mode3_of(dmg).run.objs, c)
 }
 
 /// A dot's start in the scan, from the model's half dot `h`.
@@ -537,7 +538,7 @@ pub(crate) fn scan_rest_agrees(
 /// long as each sleep counts it, to mode 3's start (`length::START`).
 fn tail_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
     let pace = &dmg.pace;
-    let run = &dmg.mode3.run;
+    let run = &mode3_of(dmg).run;
     let objs = &run.objs;
     let start = h >= 161;
     let state = if start {
@@ -563,7 +564,7 @@ fn tail_pace(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
         & (objs.found == objs.count)
         & (dmg.d.oam_latches.y == c.latches.y)
         & no_size_change
-        & entries_match(&dmg.mode3.run.objs, c)
+        & entries_match(&mode3_of(dmg).run.objs, c)
 }
 
 /// A dot's start in the scan's tail, from `h` (155 to 163).

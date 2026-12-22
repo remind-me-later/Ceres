@@ -145,7 +145,10 @@ fn glue_unit_start() {
 /// window's start), and so must be seen to.
 fn machine_in(state: State, ends: bool) {
     let mut ppu = any_dmg();
-    ppu.pace.state = state;
+    // The pace sleeps a dot at a time in mode 3, the loop at `state`.
+    ppu.pace.state = State::Mode3;
+    ppu.pace.wait = 1;
+    ppu.mode3.resume = state;
     kani::assume(machine_from(&ppu));
     machine_holds(ppu, ends);
 }
@@ -160,7 +163,7 @@ fn machine_holds(ppu: Ppu, ends: bool) {
     }
     kani::cover!(!drawn, "the line goes on");
     kani::cover!(
-        matches!(after.pace.state, State::Mode3ObjectAttributes),
+        matches!(after.mode3.resume, State::Mode3ObjectAttributes),
         "an object fetched"
     );
     assert!(ok, "the PPU's step is not the loop's");

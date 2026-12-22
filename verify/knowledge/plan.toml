@@ -104,7 +104,7 @@ text = ""
 number = "10"
 title = "cheaper proofs"
 status = "under-way"
-text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; {section:doc/proof-plan.md#10.7|10.7}); 8 next, which the glue's proofs wait for and which takes a contract on {rust:dot} ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
+text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; {section:doc/proof-plan.md#10.7|10.7}); 8 next, which the glue's proofs wait for ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
 
 [[step]]
 id = "wy-match"

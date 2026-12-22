@@ -1,0 +1,13 @@
+# A VRAM read beside a DMA from anywhere writes OAM: its stub would not.
+# harness: hook_vram_read
+diff --git a/ceres-core/src/ppu/display/bus.rs b/ceres-core/src/ppu/display/bus.rs
+--- a/ceres-core/src/ppu/display/bus.rs
++++ b/ceres-core/src/ppu/display/bus.rs
+@@ -139,7 +139,6 @@
+             return 0;
+         }
+         if let Some(written) = self.d.bus.dma_phase.written()
+-            && self.d.bus.dma_src & 0xE000 == VRAM_START
+         {
+             // DMAing from VRAM!
+             // @fact dma-from-vram-fetch-address

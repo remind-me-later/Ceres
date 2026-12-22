@@ -221,9 +221,12 @@ pub(crate) fn latches_are(dmg: &Ppu, was: (u8, u8)) -> bool {
 fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
     // The tile and attributes the sprite fetch reads of the sprite the loop
     // fetches, if it has one left.
-    let count = dmg.mode3.run.objs.count;
+    let l = loop_of(dmg);
+    let sleep = l.sleep();
+    let objs = &l.mode3.run.objs;
+    let count = objs.count;
     let fetched = if (count >= 1) & (count <= 10) {
-        let base = u16::from(dmg.mode3.run.objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
+        let base = u16::from(objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
         latches_are(
             dmg,
             (
@@ -234,9 +237,9 @@ fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
     } else {
         false
     };
-    match dmg.pace.state {
+    match sleep.state {
         State::Mode3ObjectAttributes => {
-            if dmg.pace.wait == 2 {
+            if sleep.wait == 2 {
                 fetched
             } else {
                 latches_are(dmg, was)
@@ -350,12 +353,21 @@ fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
         & fetcher
 }
 
+/// Mode 3's state, the CPU's writes since its last run taken (`Mode3Events`):
+/// as its next run has it, which takes them first. The claims read mode 3
+/// through this, so that they hold with a write pending as without.
+pub(crate) fn mode3_of(dmg: &Ppu) -> Mode3 {
+    let mut mode3 = copy_mode3(&dmg.mode3);
+    mode3.take(dmg.d.mode3_events);
+    mode3
+}
+
 /// The loop the PPU holds: its pace, mode 3's state, and the registers and
 /// WY's match the loop's hooks give.
 pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
     Mode3Loop {
         pace: copy_pace(&dmg.pace),
-        mode3: copy_mode3(&dmg.mode3),
+        mode3: mode3_of(dmg),
         mixer_scx: dmg.core.mixer_scx(),
         objects_enabled: dmg.core.objects_enabled(),
         window_enabled: dmg.core.window_enabled(),
@@ -423,12 +435,13 @@ pub(crate) const fn starts_loop(state: State) -> bool {
 /// The loop's first dot, from the scan's last sleep (or line 0's last
 /// lock, `starts_loop`), the window flags `mode3_start` resets reset, and
 /// ceres as the start's relation holds it.
-pub(crate) const fn first_dot(dmg: &Ppu) -> bool {
-    let w = &dmg.mode3.run.window;
+pub(crate) fn first_dot(dmg: &Ppu) -> bool {
+    let m3 = mode3_of(dmg);
+    let w = &m3.run.window;
     starts_loop(dmg.pace.state)
         & (dmg.pace.wait == 1)
-        & (dmg.mode3.run.bg.position == super::pos(-16))
-        & !dmg.mode3.run.bg.insert_blank
+        & (m3.run.bg.position == super::pos(-16))
+        & !m3.run.bg.insert_blank
         & !w.wx_triggered
         & !w.being_fetched
         & !w.wx_166_carry
@@ -470,7 +483,7 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
 /// (`oam_locks_at`).
 pub(crate) fn in_frame(dmg: &Ppu) -> bool {
     let pace = &dmg.pace;
-    let run = &dmg.mode3.run;
+    let run = &mode3_of(dmg).run;
     let w = &run.window;
     (dmg.model == Model::DmgB)
         & matches!(dmg.cgb_mode, CgbMode::Dmg)
@@ -524,10 +537,24 @@ pub(crate) const fn object_ready(pace: &Pace, run: &Mode3Run) -> bool {
     !fetching | (run.objs.count >= 1)
 }
 
+/// The state machine's sleep in mode 3: a dot at a time, the loop counting
+/// its own (`Mode3::wait`).
+const fn paced(pace: &Pace) -> bool {
+    matches!(pace.state, State::Mode3) & (pace.wait == 1)
+}
+
+/// `object_ready`, of the loop as its next dot has it.
+fn loop_ready(dmg: &Ppu) -> bool {
+    let l = loop_of(dmg);
+    object_ready(&l.sleep(), &l.mode3.run)
+}
+
 /// A dot's start: the loop between two of its dots, an object's fetch of
 /// one left, or at its first.
 fn at_dot(dmg: &Ppu) -> bool {
-    let in_loop = in_loop(&dmg.pace) & object_ready(&dmg.pace, &dmg.mode3.run);
+    let l = loop_of(dmg);
+    let sleep = l.sleep();
+    let in_loop = paced(&dmg.pace) & in_loop(&sleep) & object_ready(&sleep, &l.mode3.run);
     in_line(dmg, LONGEST_LINE) & (in_loop | first_dot(dmg))
 }
 
@@ -641,7 +668,7 @@ pub(crate) fn machine_agrees(
     let was = kept_of(&dmg, k);
     let latched = latches_of(&dmg);
     let l = loop_of(&dmg);
-    let before = dmg.mode3.fetcher.clone();
+    let before = mode3_of(&dmg).fetcher;
     let regs = registers(&dmg);
     let cfl = dmg.pace.cfl;
     let first = starts_loop(dmg.pace.state);
@@ -667,8 +694,9 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
     in_line(dmg, LONGEST_LINE + MOST_SLEPT)
         & (!drawn | ended_ready(dmg))
         & dmg.d.half_dot
-        & after_step(&dmg.pace)
-        & object_ready(&dmg.pace, &dmg.mode3.run)
+        & (drawn | paced(&dmg.pace))
+        & after_step(&loop_of(dmg).sleep())
+        & loop_ready(dmg)
         & clock_at(dmg, true)
         && (dmg.pace.cfl - dmg.pace.wait <= LONGEST_LINE)
 }
@@ -716,7 +744,7 @@ pub(crate) fn unit_rest_agrees(
 pub(crate) fn dot_done(dmg: &Ppu) -> bool {
     let drawn = matches!(dmg.pace.state, State::HBlankStart);
     in_frame(dmg)
-        & object_ready(&dmg.pace, &dmg.mode3.run)
+        & loop_ready(dmg)
         & !dmg.d.half_dot
         & clock_at(dmg, false)
         & (!drawn | ended_ready(dmg))

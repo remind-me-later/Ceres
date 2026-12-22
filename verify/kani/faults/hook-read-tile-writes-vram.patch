@@ -19,12 +19,12 @@ diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/
 diff --git a/ceres-core/src/ppu/display/glue/hooks.rs b/ceres-core/src/ppu/display/glue/hooks.rs
 --- a/ceres-core/src/ppu/display/glue/hooks.rs
 +++ b/ceres-core/src/ppu/display/glue/hooks.rs
-@@ -31,7 +31,7 @@
+@@ -46,7 +46,7 @@
  
  /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
  /// what its VRAM reads leave for the PPU to write.
--pub(super) fn any_read(_: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-+pub(super) fn any_read(_: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+-pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
++pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
      *fetcher = kani::any();
-     *out = kani::any();
+     any_outputs(core, out);
  }

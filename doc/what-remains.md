@@ -362,8 +362,8 @@ in one struct, the CPU's locks as a function of the state, the timing outside
 mode 3 as a table, mode 3's loop state and fetcher in a `Mode3` of their own,
 the CPU's writes as events, the reads' writes as outputs, and mode 3 counting
 its own dots). Step 8 is next: it rewrites the glue, whose proofs are set
-aside until then, through a contract on mode 3's `dot`. The part changes what
-ceres does in two places, an aborted line's locks
+aside until then. The part changes what ceres does in two places, an aborted
+line's locks
 ([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks))
 and the DMG's abort of an object's fetch after a cut-off line
 ([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)),
@@ -371,10 +371,8 @@ and no claim.
 
 Before step 5 ([10.3](proof-plan.md#103-steps)): the glue's frame claims are
 worth about a twentieth of its time, measured by the size of its formulas
-([`verify/kani/screen/`](../verify/kani/screen/), 2026-12-21). The contract's
-prototype, on mode 3's arm of the state machine (outside the tree until step
-8): the machine harness with the arm stubbed takes 6 to 8 s, not 1,027, and
-the flag changes no program, but the contract's own proof does not fit in 13.5
-GB while the arm takes the whole PPU; with steps 5 and 6 done, it is to be
-measured again
-([`contract_proof_past_budget`](decisions.md#2026-12-21-one-contract-proof-past-the-budget-another-after-steps-5-and-6)).
+([`verify/kani/screen/`](../verify/kani/screen/), 2026-12-21). A contract on
+mode 3's `dot` was to spare the glue's harnesses the loop; with the loop and
+the state machine's as straight code they take a fifth of the time, and it was
+dropped
+([`step_8_without_the_contract`](decisions.md#2026-12-22-step-8s-glue-goes-without-a-contract-on-mode-3s-dot)).

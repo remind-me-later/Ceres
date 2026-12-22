@@ -9,6 +9,7 @@
 
 use {
     super::proofs::any_dmg,
+    crate::memory::VRAM_START,
     crate::ppu::{
         Ppu, PpuCore,
         display::{
@@ -22,18 +23,32 @@ use {
     },
 };
 
+/// What a read writes: any, but OAM only beside a DMA from VRAM.
+fn any_outputs(core: &PpuCore, out: &mut ReadOutputs) {
+    let oam = out.oam;
+    *out = kani::any();
+    if !beside_vram_dma(core) {
+        out.oam = oam;
+    }
+}
+
+fn beside_vram_dma(core: &PpuCore) -> bool {
+    let bus = &core.d.bus;
+    bus.dma_phase.written().is_some() && bus.dma_src & 0xE000 == VRAM_START
+}
+
 /// VRAM's byte (`PpuCore::vram_read`): any at each read, and any of what
 /// the read leaves for the PPU to write after the dot (`ReadOutputs`).
-pub(super) fn any_byte(_: &PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
-    *out = kani::any();
+pub(super) fn any_byte(core: &PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
+    any_outputs(core, out);
     kani::any()
 }
 
 /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
 /// what its VRAM reads leave for the PPU to write.
-pub(super) fn any_read(_: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
     *fetcher = kani::any();
-    *out = kani::any();
+    any_outputs(core, out);
 }
 
 /// The object's push (`PpuCore::overlay_object_row`): any object FIFO and
@@ -186,8 +201,13 @@ fn any_core() -> (PpuCore, Mode3Run) {
 fn hook_vram_read() {
     let (core, _) = any_core();
     let stub = core.clone();
-    let mut out = ReadOutputs::NONE;
+    let mut out: ReadOutputs = kani::any();
+    let oam = out.oam;
     let _ = core.vram_read(kani::any(), &mut out);
+    assert!(
+        beside_vram_dma(&core) || out.oam == oam,
+        "the read writes OAM with no DMA from VRAM"
+    );
     assert!(
         alike(&stub, &core, kani::any()),
         "the read leaves its stub's"
@@ -203,8 +223,13 @@ fn hook_read_tile() {
     let (mut core, run) = any_core();
     let mut fetcher: Fetcher = kani::any();
     let stub = core.clone();
-    let mut out = ReadOutputs::NONE;
+    let mut out: ReadOutputs = kani::any();
+    let oam = out.oam;
     core.read_tile(&run, &mut fetcher, &mut out);
+    assert!(
+        beside_vram_dma(&core) || out.oam == oam,
+        "the read writes OAM with no DMA from VRAM"
+    );
     assert!(
         alike(&stub, &core, kani::any()),
         "the read leaves its stub's"
