@@ -59,7 +59,7 @@ the dot's first edge. -/
 -- @assumes pipeline-rests
 theorem end_edges (k : KaniRestEnd) {l net g mixer rising falling next}
     (hr : ceres_core.ppu.display.background.relation.related l net g = ok true)
-    (hd : ceres_core.ppu.display.background.relation.drawn l.pace = ok true)
+    (hd : ceres_core.ppu.display.background.relation.drawn (ceres_core.mode3.slept l) = ok true)
     (hg : ceres_core.mode3.guard l net mixer rising falling = ok true)
     (hc : next.clk = true) (hi : idle_inputs next = ok true) :
     ∃ n1 n2 n3, NetPipeline.edge net rising = ok n1 ∧ NetPipeline.edge n1 falling = ok n2 ∧
@@ -73,7 +73,8 @@ theorem end_edges (k : KaniRestEnd) {l net g mixer rising falling next}
   obtain ⟨b4, e4, hg⟩ := bind_eq_ok hg
   obtain ⟨b5, e5, hg⟩ := bind_eq_ok hg
   simp only [Result.ok.injEq] at hg
-  simp only [end_agrees, hr, hd, e0, e1, e2, e3, e4, e5, hi, hc, bind_ok, hg, Bool.and_true,
+  simp only [end_agrees, hr, ceres_core.mode3.sleep_eq, hd,
+    e0, e1, e2, e3, e4, e5, hi, hc, bind_ok, hg, Bool.and_true,
     Bool.true_and, ite_true] at h
   obtain ⟨n1, h1, h'⟩ := bind_eq_ok h
   obtain ⟨n2, h2, h''⟩ := bind_eq_ok h'

@@ -49,6 +49,8 @@ for: the guards are false at nearly every other dot.
 -/
 
 namespace ceres_core.sketch.dmg.line
+
+open ceres_core.mode3 (slept)
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 open ceres_core.ppu.display.background.relation (Mode3Loop)
 open ceres_core.ppu.display.objects.relation (CeresSide Line NetSide)
@@ -365,21 +367,37 @@ def AtStart (s : ppu.display.state.State) : Prop := s = .Mode3Start ∨ s = .Fir
 first dot. -/
 theorem start_before_at {net : ceres_netlist.render_edge.NetPipeline}
     {l : ppu.display.background.relation.Mode3Loop} (h : Starting net l) :
-    AtStart l.pace.state := by
+    AtStart (slept l).state := by
   unfold Starting ppu.display.background.relation.start_before at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   split at h
-  · obtain ⟨⟨s, b2⟩, hm, h⟩ := bind_eq_ok h
+  · rw [ceres_core.mode3.sleep_eq, bind_ok] at h
+    obtain ⟨b2, hm, h⟩ := bind_eq_ok h
     repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
     simp only [Result.ok.injEq, Bool.and_eq_true] at h
     have hb2 : b2 = true := by tauto
     subst hb2
     clear h
     revert hm
-    generalize l.pace.state = st
+    generalize (slept l).state = st
     cases st <;> simp [AtStart, Result.ok.injEq]
   · simp at h
+
+/-- At its first dot the PPU does not count mode 3's own sleep: the loop's
+sleep is its pace. -/
+theorem start_slept {l : CerLine} (h : CerStartInv l) : slept l.loop = l.loop.pace := by
+  obtain ⟨-, hL, hfd, -⟩ := h
+  exact ceres_core.mode3.slept_pace (by
+    rw [(loop_of_sleep hL).1]; rcases first_dot_start hfd with h | h <;> simp [h])
+
+/-- Between two of its dots, the loop is not at its first. -/
+theorem between_not_at {p : ppu.display.Pace}
+    (h : ppu.display.background.relation.between_dots p = ok true) : ¬ AtStart p.state := by
+  unfold ppu.display.background.relation.between_dots at h
+  revert h
+  generalize p.state = st
+  cases st <;> simp [AtStart]
 
 /-- The rest of mode 3's relation: the line's half dot the netlist's, two
 per dot of ceres's loop from mode 3's start; ceres's PPU in mode 3's
@@ -390,9 +408,9 @@ its record of the last sprite scanned the last, short of mode 3's longest
 def M3F (n : NetLine) (c : CerFull) : Prop :=
   c.mh = n.h ∧ m3State c.ppu.pace.state = true ∧ line_of c.ppu = ok n.line ∧
     n.line.ly < 144#u8 ∧
-    n.h.val = 2 * (c.loop.pace.cfl.val - c.loop.pace.wait.val) - 13 ∧
-    (AtStart c.loop.pace.state → CerStartInv (toLine c)) ∧
-    (¬ AtStart c.loop.pace.state → CerInv (toLine c)) ∧
+    n.h.val = 2 * ((slept c.loop).cfl.val - (slept c.loop).wait.val) - 13 ∧
+    (AtStart (slept c.loop).state → CerStartInv (toLine c)) ∧
+    (¬ AtStart (slept c.loop).state → CerInv (toLine c)) ∧
     OamCopy c.ppu n ∧ ppu.display.objects.relation.scan_ended n.side.scan = ok true ∧
     163 ≤ n.h.val ∧ n.h.val ≤ 873 ∧ n.side.scanned = 39#u8
 
@@ -453,8 +471,9 @@ noncomputable def inC (c : CerFull) (j : U8) : ceres_core.mode3.CerIn :=
 matching the mixer's SCX, `CerK`. -/
 -- @difference
 def KDot (n : NetLine) (c : CerFull) (i : LineIn) (j : U8) : Prop :=
-  (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
-  (cerMode3.M3 c ∧ ¬ AtStart c.loop.pace.state ∧ FedK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
+  (cerMode3.M3 c ∧ AtStart (slept c.loop).state ∧
+    FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop j = ok false ∨
       CerK (toLine c) (dotIn j)))
@@ -1044,11 +1063,13 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
       by simp only [fedOf, setOdd, setPipe, setScanSide]; omega⟩,
     hmh.trans hst2.symm, by rw [hstate]; rfl, hl'.trans hl, hly, ?_,
     fun _ => ⟨hdd, hL, hfd, Or.inl ⟨hcfl, hr0, hstate⟩⟩,
-    fun h => absurd (Or.inl (hls.trans hstate)) h, hox', hse,
+    fun h => absurd (Or.inl (by
+      rw [ceres_core.mode3.slept_pace (by rw [hls, hstate]; simp)]; exact hls.trans hstate)) h,
+    hox', hse,
     by simp only [setOdd, setPipe, setScanSide]; omega,
     by simp only [setOdd, setPipe, setScanSide]; omega, hsc⟩
   simp only [setOdd, setPipe, setScanSide]
-  rw [hcfl, hlw, hw]
+  rw [ceres_core.mode3.slept_pace (by rw [hls, hstate]; simp), hcfl, hlw, hw]
   simp [h163]
 
 /-- How the line holds the scan's blocks. -/
@@ -1102,14 +1123,26 @@ noncomputable def scanInLine (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniM
 
 /-! ### Mode 3 -/
 
-/-- Between two of its dots, the loop is in mode 3's states. -/
-theorem between_m3 {p : ppu.display.Pace}
-    (h : ppu.display.background.relation.between_dots p = ok true) :
-    m3State p.state = true := by
+/-- Between two of its dots, the loop sleeps a dot at least. -/
+theorem between_wait {p : ppu.display.Pace}
+    (h : ppu.display.background.relation.between_dots p = ok true) : 1 ≤ p.wait.val := by
   unfold ppu.display.background.relation.between_dots at h
   revert h
   generalize p.state = st
-  cases st <;> simp [m3State]
+  cases st <;> simp <;> intro h <;> first | (rcases h with h | h <;> simp [h]) | simp [h]
+
+/-- Between two dots of mode 3, ceres's PPU is in mode 3's states. -/
+theorem inv_m3 {l : CerLine} (h : CerInv l) : m3State l.ppu.pace.state = true := by
+  rcases dot_done_rests h.1 with h | h | h
+  · rw [h]; rfl
+  · unfold ppu.display.glue.rests_in_loop at h
+    obtain ⟨b, hb, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    simp only [Result.ok.injEq, Bool.and_eq_true] at h
+    rw [(paced_parts (h.1 ▸ hb)).1]; rfl
+  · rcases first_dot_start h with h | h <;> rw [h] <;> rfl
 
 /-- Between two dots of mode 3, ceres's PPU sleeps as its loop. -/
 theorem inv_sleep {l : CerLine} (h : CerInv l) :
@@ -1130,31 +1163,71 @@ theorem start_inv_sleep {l : CerLine} (h : CerStartInv l) :
   obtain ⟨b1, b2, b3⟩ := loop_of_sleep hL
   exact ⟨b1.symm, b2.symm, b3.symm⟩
 
-/-- In mode 3, the loop's state is the PPU's. Outside it the loop is not the
-PPU's: it stays where mode 3's last dot left it until the next scan. -/
-theorem m3_loop_state {n : NetLine} {c : CerFull} (h : M3F n c) :
-    c.loop.pace.state = c.ppu.pace.state := by
+/-- The dots ceres's line has run between two dots of mode 3 are the loop's:
+the PPU does not count mode 3's own sleep yet, neither as slept nor in the
+line's length. -/
+theorem inv_dots {l : CerLine} (h : CerInv l) :
+    (slept l.loop).cfl.val - (slept l.loop).wait.val =
+      l.ppu.pace.cfl.val - l.ppu.pace.wait.val := by
+  obtain ⟨hs, hw, hc⟩ := inv_sleep h
+  rw [hw, hc]
+  by_cases h3 : l.loop.pace.state = .Mode3
+  · have hdd := h.1
+    have h0 := ceres_core.mode3.budget_start h.2.2.1
+    obtain ⟨hf, -, hh, hck, -⟩ := dot_done_parts hdd
+    have h80 := in_frame_cfl hf
+    obtain ⟨-, -, h456, -⟩ := clock_val hck hh
+    have hw1 : l.ppu.pace.wait = 1#i32 := by
+      rcases dot_done_rests hdd with k | k | k
+      · rw [hs, h3] at k; cases k
+      · obtain ⟨b, hb, k⟩ := bind_eq_ok (by unfold ppu.display.glue.rests_in_loop at k; exact k)
+        repeat (obtain ⟨_, -, k⟩ := bind_eq_ok k)
+        simp only [Result.ok.injEq, Bool.and_eq_true] at k
+        exact (paced_parts (k.1 ▸ hb)).2
+      · rcases first_dot_start k with k | k <;> rw [hs, h3] at k <;> cases k
+    rw [hw] at hw1
+    rw [hc] at h80 h456
+    unfold slept at h0 ⊢
+    simp only [h3] at h0 ⊢
+    rw [hw1] at h0 ⊢
+    have b1 := l.loop.mode3.wait.hBounds
+    simp only [IScalar.le_equiv, core.num.I32.wrapping_add_val_eq,
+      core.num.I32.wrapping_sub_val_eq, Int.bmod_def] at h0 h80 ⊢
+    scalar_tac
+  · rw [ceres_core.mode3.slept_pace h3]
+
+/-- In mode 3, where the PPU is not at the drawn line's `HBlankStart`, the loop
+has not drawn its line. -/
+theorem m3_undrawn {n : NetLine} {c : CerFull} (h : M3F n c)
+    (hb : c.ppu.pace.state ≠ .HBlankStart) : (slept c.loop).state ≠ .HBlankStart := by
   obtain ⟨-, -, -, -, -, hS, hI, -⟩ := h
-  by_cases hat : AtStart c.loop.pace.state
-  · exact (start_inv_sleep (hS hat)).1.symm
-  · exact (inv_sleep (hI hat)).1.symm
+  by_cases hat : AtStart (slept c.loop).state
+  · rcases hat with h | h <;> rw [h] <;> simp
+  · obtain ⟨hdd, ⟨regs, -, hfin⟩, -, -⟩ := hI hat
+    obtain ⟨L, hL⟩ := dot_done_loop hdd
+    rw [hL] at hfin
+    exact fun k => hb (done_drawn hdd hL (by rw [(finish_slept hfin).2]; exact k))
 
 /-- In mode 3, ceres's line's clock (`lineClock`) is a half dot behind the
 netlist's. -/
 theorem m3_clock {n : NetLine} {c : CerFull} (hf : M3F n c) :
     ceres_core.glue.lineClock c.ppu = n.h.val - 1 := by
   obtain ⟨-, -, -, -, hclk, hS, hI, -⟩ := hf
-  have hdd : ppu.display.glue.dot_done c.ppu = ok true ∧ c.ppu.pace.wait = c.loop.pace.wait ∧
-      c.ppu.pace.cfl = c.loop.pace.cfl := by
-    by_cases hat : AtStart c.loop.pace.state
+  have hdd : ppu.display.glue.dot_done c.ppu = ok true ∧
+      (slept c.loop).cfl.val - (slept c.loop).wait.val =
+        c.ppu.pace.cfl.val - c.ppu.pace.wait.val := by
+    by_cases hat : AtStart (slept c.loop).state
     · have hs := hS hat
-      exact ⟨hs.1, (start_inv_sleep hs).2⟩
+      have hsl := start_slept hs
+      have hp := start_inv_sleep hs
+      simp only [toLine] at hsl hp
+      exact ⟨hs.1, by rw [hsl, hp.2.1, hp.2.2]⟩
     · have hs := hI hat
-      exact ⟨hs.1, (inv_sleep hs).2⟩
-  obtain ⟨hd, hw, hc⟩ := hdd
+      exact ⟨hs.1, inv_dots hs⟩
+  obtain ⟨hd, hw⟩ := hdd
   obtain ⟨-, -, hh, hck, -⟩ := dot_done_parts hd
   obtain ⟨hv, -, -⟩ := clock_val hck hh
-  rw [hv, hw, hc]
+  rw [hv]
   omega
 
 /-- HBlank's dot on the line's blocks is two half dots on. -/
@@ -1205,8 +1278,7 @@ theorem m3_inv {n : NetLine} {c : CerFull} (hr : Related n.pipe c.loop) (hf : M3
   apply hI
   intro hat
   obtain ⟨g, hg⟩ := hr
-  have hb := between_not_start (related_between hg)
-  rcases hat with h | h <;> rw [h] at hb <;> simp at hb
+  exact between_not_at (related_between hg) hat
 
 /-- `Mode3InLine`'s `hFrame`: a mode 3 dot that leaves the loop related
 keeps mode 3's relation's rest. -/
@@ -1222,21 +1294,16 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
   have hck := hck rfl
   simp only [cerMode3, toLine] at hlt hI hln hok hck
   obtain ⟨g, hg⟩ := hr
-  have hsl := inv_sleep hI
-  simp only at hsl
-  rw [hlt] at hsl hI
+  rw [hlt] at hI
   have hb := ceres_core.mode3.budget_cfl kL hg hI.2.2.1 hI.2.2.2
   have hdd := hI.1
-  obtain ⟨-, -, hh, hcl, -⟩ := dot_done_parts hdd
-  obtain ⟨-, hw0, -⟩ := clock_val hcl hh
   have hn2 := nextHOr_val (h := c.mh) (by rw [hmh]; omega) (by rw [hmh]; omega)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hs.1, ?_, ?_, ?_⟩
   · apply IScalar.eq_of_val_eq
     simp only [cerMode3, setFed]
     rw [hn2, hh2, hmh]
   · simp only [cerMode3]
-    rw [hsl.1]
-    exact between_m3 (related_between hg)
+    exact inv_m3 (l := ⟨l.ppu, t, l.restarts⟩) hI
   · simp only [cerMode3, setFed]
     rw [hln, hl, hline]
   · simp only [setFed]
@@ -1247,10 +1314,9 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
     omega
   · intro h
     exfalso
-    have hb := between_not_start (related_between hg)
     simp only [cerMode3] at h
     rw [hlt] at h
-    rcases h with h | h <;> rw [h] at hb <;> simp at hb
+    exact between_not_at (related_between hg) h
   · intro _
     simp only [cerMode3, toLine]
     rw [hlt]
@@ -1261,9 +1327,8 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
     omega
   · simp only [setFed]
     rw [hh2]
-    have : t.pace.cfl.val ≤ 443 := by scalar_tac
-    simp only at hw0
-    rw [hsl.2.1] at hw0
+    have : (slept t).cfl.val ≤ 443 := by scalar_tac
+    have := between_wait (related_between hg)
     omega
   · simp only [setFed]
     exact hsc' hsc
@@ -1379,10 +1444,9 @@ theorem m3_hCs (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
 
 /-- A related loop is past mode 3's start. -/
 theorem related_not_start {net : ceres_netlist.render_edge.NetPipeline} {l : Mode3Loop}
-    (h : Related net l) : ¬ AtStart l.pace.state := by
+    (h : Related net l) : ¬ AtStart (slept l).state := by
   obtain ⟨g, hg⟩ := h
-  have hb := between_not_start (related_between hg)
-  rintro (h | h) <;> rw [h] at hb <;> simp at hb
+  exact between_not_at (related_between hg)
 
 /-- At mode 3's start the start's guard is the line's known difference. -/
 theorem kdot_start {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .start n c)
@@ -1462,8 +1526,9 @@ DMA from VRAM. -/
 -- @difference-unshown
 def KDotD (n : NetLine) (c : CerFull) (i : LineIn) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
     Prop :=
-  (cerMode3.M3 c ∧ AtStart c.loop.pace.state ∧ FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
-  (cerMode3.M3 c ∧ ¬ AtStart c.loop.pace.state ∧ FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
+  (cerMode3.M3 c ∧ AtStart (slept c.loop).state ∧
+    FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop jd.1 = ok false ∨
       CerKD (toLine c) (dotIn jd.1) jd.2 ∨

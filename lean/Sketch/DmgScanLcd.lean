@@ -151,7 +151,8 @@ theorem first_at_neg {p : ppu.Ppu}
   unfold ppu.display.glue.lcd.first_at at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   split at h
-  · simp [hr] at h
+  · obtain ⟨_, -, h⟩ := bind_eq_ok h
+    simp [hr] at h
   · simp at h
 
 theorem scanPpu_first {c : CerFull} (h : ScanPpu c) (_h161 : c.mh.val ≤ 161) :

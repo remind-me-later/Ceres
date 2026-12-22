@@ -67,10 +67,34 @@ def netDot (net : NetPipeline) (rising falling : EdgeInputs) :
   let s2 ← NetPipeline.stop_mode3 net2
   ok ((s1, s2), net2)
 
+/-- The loop's sleep, mode 3's own counted in: what `Mode3Loop.sleep` gives. In
+the PPU's `Mode3` state the loop is at mode 3's own state (`resume`), and
+sleeps its own dots besides the PPU's. -/
+def slept (l : Mode3Loop) : ppu.display.Pace :=
+  match l.pace.state with
+  | .Mode3 =>
+    let left := core.num.I32.wrapping_sub (core.num.I32.wrapping_add l.mode3.wait l.pace.wait) 1#i32
+    { l.pace with
+      state := l.mode3.resume
+      wait := left
+      cfl := core.num.I32.wrapping_add (core.num.I32.wrapping_sub l.pace.cfl l.pace.wait) left }
+  | _ => l.pace
+
+theorem sleep_eq (l : Mode3Loop) : Mode3Loop.sleep l = ok (slept l) := by
+  obtain ⟨⟨st, wait, cfl, si, sc⟩, m, x, oe, we, wx, wy, w⟩ := l
+  cases st <;> simp [Mode3Loop.sleep, slept, lift]
+
+/-- Outside mode 3 the loop sleeps as its pace does. -/
+theorem slept_pace {l : Mode3Loop} (h : l.pace.state ≠ .Mode3) : slept l = l.pace := by
+  unfold slept
+  split
+  · contradiction
+  · rfl
+
 /-- Ceres's dot, the mixer's SCX `mixer`, the PPU's reads `reads`: its loop, unless the line is
 drawn (its `HBlankStart` runs then, outside the loop); and whether it was. -/
 def cerDot (l : Mode3Loop) (mixer : U8) (reads : Reads) : Result (Bool × Mode3Loop) := do
-  let d ← drawn l.pace
+  let d ← drawn (slept l)
   if d then ok (true, { l with mixer_scx := mixer })
   else
     let l1 ← ceres_dot { l with mixer_scx := mixer } reads
@@ -103,6 +127,7 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
   obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
   simp only [hb, hb1, hb2, hb3, hb4, hb5, bind_ok, hg, ↓reduceIte] at k
+  rw [sleep_eq, bind_ok] at k
   obtain ⟨d, hd, k⟩ := bind_eq_ok k
   obtain ⟨before, hbefore, k⟩ := bind_eq_ok k
   obtain ⟨l1, hl1, k⟩ := bind_eq_ok k
@@ -126,6 +151,7 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
   | false =>
     simp only [Bool.false_eq_true, ↓reduceIte] at k hl1
     obtain ⟨s2, hs2, k⟩ := bind_eq_ok k
+    obtain ⟨p1, hp1, k⟩ := bind_eq_ok k
     obtain ⟨g1, hg1, k⟩ := bind_eq_ok k
     obtain ⟨b7, hb7, k⟩ := bind_eq_ok k
     simp only [Result.ok.injEq, Prod.mk.injEq] at k
@@ -198,14 +224,14 @@ def Related (net : NetPipeline) (l : Mode3Loop) : Prop := ∃ g, related l net g
 where ceres has drawn the line, the dot's two edges on inputs the guard
 lets through (what HBlank's first dot starts from, `Rest.lean`). -/
 def Stops (net : NetPipeline) : Prop :=
-  ∃ l net0 g mixer rising falling n1, related l net0 g = ok true ∧ drawn l.pace = ok true ∧
+  ∃ l net0 g mixer rising falling n1, related l net0 g = ok true ∧ drawn (slept l) = ok true ∧
     guard l net0 mixer rising falling = ok true ∧
     NetPipeline.edge net0 rising = ok n1 ∧ NetPipeline.edge n1 falling = ok net
 
 /-- The line drawn: ceres in `HBlankStart`, the netlist's mode 3 stopped,
 after a dot from a related pair. -/
 def Ended (net : NetPipeline) (l : Mode3Loop) : Prop :=
-  drawn l.pace = ok true ∧ NetPipeline.stop_mode3 net = ok true ∧ Stops net
+  drawn (slept l) = ok true ∧ NetPipeline.stop_mode3 net = ok true ∧ Stops net
 
 /-- The known differences: the guard turns the pair's input away (it reads
 ceres's state as well as the netlist's). -/
@@ -236,7 +262,7 @@ theorem mode3_dot_steps (kani : KaniMode3Dot) :
       · exact Or.inr ⟨h1, h2, h3⟩
     · rcases h with ⟨rfl, -, rfl⟩ | ⟨rfl, -, -, g', hr'⟩
       · right
-        have hd : drawn l.pace = ok true := by
+        have hd : drawn (slept l) = ok true := by
           unfold cerDot at hc
           obtain ⟨d0, hd0, hc⟩ := bind_eq_ok hc
           cases d0 with
@@ -245,7 +271,7 @@ theorem mode3_dot_steps (kani : KaniMode3Dot) :
             simp only [Bool.false_eq_true, ↓reduceIte] at hc
             obtain ⟨l1, -, hc⟩ := bind_eq_ok hc
             simp at hc
-        have hd2 : drawn l2.pace = ok true := by
+        have hd2 : drawn (slept l2) = ok true := by
           unfold cerDot at hc
           obtain ⟨d0, hd0, hc⟩ := bind_eq_ok hc
           cases d0 with
@@ -316,6 +342,7 @@ theorem mode3_start (kani : KaniMode3Start) {l net mixer reads rising falling}
   obtain ⟨n2, hn2, k⟩ := bind_eq_ok k
   obtain ⟨g0, -, k⟩ := bind_eq_ok k
   obtain ⟨s2, hs2, k⟩ := bind_eq_ok k
+  obtain ⟨p1, -, k⟩ := bind_eq_ok k
   obtain ⟨g1, -, k⟩ := bind_eq_ok k
   obtain ⟨b7, hb7, k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Prod.mk.injEq] at k

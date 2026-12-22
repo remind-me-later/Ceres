@@ -1446,14 +1446,17 @@ theorem gscan_end (hS : StartMapD) {n : NetLine} {c : CerFull}
     dsimp only [scanSide] at hv hsa
     exact store_at_dma_scanned hsa (by omega)
   have hstart := gEnd_starting hS hg0 hm3 hlp (hgd.2 (by omega))
+  have hsp : ceres_core.mode3.slept c.loop = c.loop.pace :=
+    ceres_core.mode3.slept_pace (by rw [show c.loop.pace.state = _ from hls.trans hstate]; simp)
   refine ⟨hstart,
     ⟨⟨hse, by simp only [fedOf]; omega, by simp only [fedOf]; omega, by simp only [fedOf]; omega⟩,
       by simp only [fedOf]; omega⟩,
     IScalar.eq_of_val_eq hmh, by rw [hstate]; rfl, hline, hly, by
       have hw' : c.loop.pace.wait.val = 1 := by rw [hlw]; simpa [toLine] using congrArg IScalar.val hw
-      rw [hcfl, hw', h163]; rfl,
+      rw [hsp, hcfl, hw', h163]; rfl,
     fun _ => ⟨hdd, hL, hfd, Or.inl ⟨hcfl, hr0, hstate⟩⟩,
-    fun h => absurd (Or.inl (hls.trans hstate)) h, hcopy, hse, by omega, by omega, hsc⟩
+    fun h => absurd (Or.inl (by rw [hsp]; exact hls.trans hstate)) h,
+    hcopy, hse, by omega, by omega, hsc⟩
 
 /-! ### The scan beside a DMA, a dot and its write at a time -/
 
@@ -1466,7 +1469,7 @@ theorem setOam_scan_at (p : ppu.Ppu) (k : Nat) (v : U8)
   simp only [ppu.display.glue.scan.scan_at, ppu.display.glue.scan.scan_frame,
     ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.scan_pace,
     ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
+    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
   rfl
 
@@ -1477,7 +1480,7 @@ theorem setOam_tail_at (p : ppu.Ppu) (k : Nat) (v : U8)
   simp only [ppu.display.glue.scan.tail_at, ppu.display.glue.scan.scan_frame,
     ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.tail_pace,
     ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
+    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
   rfl
 
@@ -1504,9 +1507,9 @@ theorem ghostD_set {c : CerFull} {gc : Std.Array U8 40#usize} {k : Nat} {v : U8}
     (h : GhostD c gc) : GhostD { c with ppu := setOam c.ppu k v } gc := by
   have e : ppu.display.glue.scan.ghost_at (setOam c.ppu k v) c.model gc =
       ppu.display.glue.scan.ghost_at c.ppu c.model gc := by
-    simp only [ppu.display.glue.scan.ghost_at, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+    simp only [ppu.display.glue.scan.ghost_at, ppu.display.glue.mode3_of,
+      ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
       setOam, bind_ok]
-    rfl
   exact ⟨h.1, fun h3 => e.trans (h.2 h3)⟩
 
 /-- The netlist's line and ceres's in the scan beside a DMA: the DMA scan's

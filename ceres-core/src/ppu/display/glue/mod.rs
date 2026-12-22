@@ -86,9 +86,9 @@
 
 use {
     super::{
-        LINE_LENGTH, LINES, MODE2_LENGTH, Mode3, Mode3Run, Pace, State,
+        LINE_LENGTH, LINES, MODE2_LENGTH, Mode3, Mode3Run, Mode3Writes, Pace, State,
         background::relation::{
-            LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit,
+            LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, drawn, length, objects_fit,
         },
         bus::ReadOutputs,
         fetcher::Fetcher,
@@ -377,6 +377,13 @@ pub(crate) fn loop_of(dmg: &Ppu) -> Mode3Loop {
     }
 }
 
+/// The CPU's writes landing, which no dot changes (`Mode3Writes`).
+const fn same_writes(a: Mode3Writes, b: Mode3Writes) -> bool {
+    (a.wx_just_changed == b.wx_just_changed)
+        & (a.window_enable_pending == b.window_enable_pending)
+        & (a.tile_sel_glitch == b.tile_sel_glitch)
+}
+
 fn same(a: &Mode3Loop, b: &Mode3Loop) -> bool {
     same_pace(&a.pace, &b.pace)
         & same_mode3(&a.mode3, &b.mode3)
@@ -385,6 +392,7 @@ fn same(a: &Mode3Loop, b: &Mode3Loop) -> bool {
         & (a.window_enabled == b.window_enabled)
         & (a.wx == b.wx)
         & (a.wy_triggered == b.wy_triggered)
+        & same_writes(a.writes, b.writes)
 }
 
 /// What WY's match and `mode3_done` read of the PPU outside `loop_of`.
@@ -549,6 +557,13 @@ fn loop_ready(dmg: &Ppu) -> bool {
     object_ready(&l.sleep(), &l.mode3.run)
 }
 
+/// The loop at rest between two of its dots: the PPU in its `Mode3` for the
+/// one dot, the line not drawn (a drawn line rests in the PPU's own
+/// `HBlankStart`, `Ppu::mode3_done`, not in mode 3's).
+fn rests_in_loop(dmg: &Ppu) -> bool {
+    paced(&dmg.pace) & !drawn(&loop_of(dmg).sleep())
+}
+
 /// A dot's start: the loop between two of its dots, an object's fetch of
 /// one left, or at its first.
 fn at_dot(dmg: &Ppu) -> bool {
@@ -694,7 +709,7 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
     in_line(dmg, LONGEST_LINE + MOST_SLEPT)
         & (!drawn | ended_ready(dmg))
         & dmg.d.half_dot
-        & (drawn | paced(&dmg.pace))
+        & (drawn | rests_in_loop(dmg))
         & after_step(&loop_of(dmg).sleep())
         & loop_ready(dmg)
         & clock_at(dmg, true)
@@ -740,10 +755,12 @@ pub(crate) fn unit_rest_agrees(
 /// What a dot leaves for the next, but the loop's place in the line (its
 /// sleep, which mode 3's relation keeps between two dots, and the line's
 /// length, which the netlist's counter bounds): the PPU in the line
-/// (`in_frame`), an object's fetch of one left, the dot done.
+/// (`in_frame`), the line drawn, the loop at rest between two dots or at
+/// its first, an object's fetch of one left, the dot done.
 pub(crate) fn dot_done(dmg: &Ppu) -> bool {
     let drawn = matches!(dmg.pace.state, State::HBlankStart);
     in_frame(dmg)
+        & (drawn | rests_in_loop(dmg) | first_dot(dmg))
         & loop_ready(dmg)
         & !dmg.d.half_dot
         & clock_at(dmg, false)

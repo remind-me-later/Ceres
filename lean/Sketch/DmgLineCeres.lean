@@ -73,7 +73,7 @@ theorem nextHOr_val {h : I32} (h0 : -7 ≤ h.val) (h1 : h.val ≤ 901) :
 /-- Mode 3's states: its first dot's, the loop's between two dots, and the
 drawn line's (`HBlankStart`). -/
 def m3State : ppu.display.state.State → Bool
-  | .Mode3Start | .Mode3Pixel | .Mode3ObjectWait | .Mode3ObjectFetch | .Mode3ObjectHigh
+  | .Mode3Start | .Mode3 | .Mode3Pixel | .Mode3ObjectWait | .Mode3ObjectFetch | .Mode3ObjectHigh
   | .Mode3WindowDelay | .Mode3ObjectAttributes | .Mode3ObjectLow | .HBlankStart
   | .FirstLineVramLock => true
   | _ => false

@@ -25,6 +25,8 @@ attributes, which its dots leave), as ceres's (`OamCopy`), byte by byte
 -/
 
 namespace ceres_core.sketch.dmg.line
+
+open ceres_core.mode3 (slept)
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 
 /-- OAM is free after an edge: the scan's BESU and render's XYMU low. -/
@@ -500,7 +502,7 @@ theorem mode3_frees (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode
     {j : ceres_core.mode3.CerIn} {r}
     (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
     (hcut : n.h.val ≤ 901) (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j)
-    (hnd : ppu.display.background.relation.drawn l.pace = ok false) (hd : lineDot n i = ok r) :
+    (hnd : ppu.display.background.relation.drawn (slept l) = ok false) (hd : lineDot n i = ok r) :
     lineFrees n i = ok (false, false) ∧ r.1 = false := by
   obtain ⟨g, hrg⟩ := hr
   obtain ⟨n1, e1, p1, f2, hn1, he1, hp1, hf, hf2⟩ := lineFrees_of_lineDot hd
@@ -665,6 +667,7 @@ theorem in_frame_locks {p : ppu.Ppu} (h : ppu.display.glue.in_frame p = ok true)
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b6, hb6, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   rw [hb6, h.2]
@@ -703,6 +706,7 @@ theorem off_unlocked {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨⟨s, b1⟩, hsb, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -760,7 +764,7 @@ theorem mode3_locked {n : NetLine} {c : CerFull} (hf : M3F n c)
     (hs : c.ppu.pace.state ≠ .HBlankStart) : (locksOf c.ppu).oam_write_blocked = true := by
   obtain ⟨-, hm, -, -, -, hst, hinv, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true := by
-    by_cases ha : AtStart c.loop.pace.state
+    by_cases ha : AtStart (slept c.loop).state
     · exact (hst ha).1
     · exact (hinv ha).1
   apply (write_lock (in_frame_locks (dot_done_parts hdd).1)).2
@@ -903,6 +907,7 @@ theorem in_frame_model {p : ppu.Ppu} (h : ppu.display.glue.in_frame p = ok true)
     p.core.model = .DmgB := by
   unfold ppu.display.glue.in_frame at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
@@ -964,7 +969,7 @@ theorem m3_in_frame {n : NetLine} {c : CerFull} (hf : M3F n c) :
     ppu.display.glue.in_frame c.ppu = ok true := by
   obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true := by
-    by_cases ha : AtStart c.loop.pace.state
+    by_cases ha : AtStart (slept c.loop).state
     · exact (hst ha).1
     · exact (hinv ha).1
   exact (dot_done_parts hdd).1
@@ -987,7 +992,7 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
     netWDot l (some x, i) = ok (o, l') ∧ cerWDot c (some x, j) = ok (p, c') := by
   have hr0 := hr
   obtain ⟨hon', hrel, hidle, hm3⟩ := hr
-  have hb2 : c.loop.pace.state ≠ .HBlankStart := by rw [m3_loop_state hm3]; exact hb1
+  have hb2 : (slept c.loop).state ≠ .HBlankStart := m3_undrawn hm3 hb1
   have hlock := mode3_locked hm3 hb1
   have hm := in_frame_model (m3_in_frame hm3)
   have hrow : (rowOf c.ppu) = 255#u8 ∨
@@ -1003,8 +1008,8 @@ theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.
   obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inr (Or.inl rfl))) hr0 hb hp hn
   have hnf : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks i.2) (inC c j.2) :=
     fun h => hK1 (Or.inl (Or.inl ⟨hi1, hon', kdot_m3 hr0.2 h⟩))
-  have hnd : ppu.display.background.relation.drawn c.loop.pace = ok false := by
-    obtain ⟨b, hbd⟩ := drawn_ok c.loop.pace
+  have hnd : ppu.display.background.relation.drawn (slept c.loop) = ok false := by
+    obtain ⟨b, hbd⟩ := drawn_ok (slept c.loop)
     cases b
     · exact hbd
     · exact absurd (drawn_true hbd) hb2

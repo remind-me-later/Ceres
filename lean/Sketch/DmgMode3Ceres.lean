@@ -18,6 +18,8 @@ an eighth restart of the lead-in).
 -/
 
 namespace ceres_core.sketch.dmg
+
+open ceres_core.mode3 (slept)
 open ceres_core.bisim ceres_core.mode3 ceres_core.glue
 open ceres_core.ppu.display.background.relation (Mode3Loop)
 
@@ -49,8 +51,8 @@ def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : P
   (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c')) ∧
   ppu.display.glue.scan.line_of (m.cl c').ppu = ppu.display.glue.scan.line_of (m.cl c).ppu ∧
   OamKept (m.cl c).ppu (m.cl c').ppu ∧
-  (p = false → t.pace.cfl.val - t.pace.wait.val =
-    (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val + 1) ∧
+  (p = false → (slept t).cfl.val - (slept t).wait.val =
+    (slept (m.cl c).loop).cfl.val - (slept (m.cl c).loop).wait.val + 1) ∧
   (p = true → (((m.cl c').ppu.core.d.current_line = 143#u8 ∧
         ppu.display.glue.vblank.vblank_at (m.cl c').ppu = ok true) ∨
       ((m.cl c').ppu.core.d.current_line ≠ 143#u8 ∧
@@ -111,10 +113,12 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m :
     (hs : cerStart (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
     CerKD (m.cl c) (m.inD j) (m.dm c j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
   have hd := m.hDot c j hm3 (Or.inr hinv)
-  have hck0 : (m.cl c).loop.pace.cfl.val - (m.cl c).loop.pace.wait.val =
+  have hck0 : (slept (m.cl c).loop).cfl.val - (slept (m.cl c).loop).wait.val =
       (m.cl c).loop.pace.cfl.val - 1 := by
     obtain ⟨-, hL, hfd, -⟩ := hinv
-    obtain ⟨-, hw, -⟩ := loop_of_sleep hL
+    obtain ⟨hs, hw, -⟩ := loop_of_sleep hL
+    rw [ceres_core.mode3.slept_pace (by
+      rw [hs]; rcases first_dot_start hfd with h | h <;> simp [h])]
     rw [hw, first_dot_wait hfd]
     simp
   rcases cer_line_start_beside kG kL kFL hinv hr (m.dm c j) hv hs with hk | ⟨l, hl, hlt, hi, hln, hok, hck⟩

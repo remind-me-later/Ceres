@@ -32,8 +32,7 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
   split at h
   swap
   · simp at h
-  obtain ⟨⟨_, _⟩, -, h⟩ := bind_eq_ok h
-  iterate 8 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  iterate 10 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b8, hb8, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   obtain ⟨-, rfl⟩ := h
@@ -45,7 +44,7 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
 /-- The loop the PPU holds has its sprite search. -/
 theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.mode3.run.objs = q.mode3.run.objs := by
   obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
-  exact (ceres_core.glue.copy_mode3_parts hm).1
+  exact (ceres_core.glue.mode3_of_parts hm).1
 
 /-- At mode 3's start ceres has read all forty sprites, its Y latch the
 PPU's, its list the search's. -/
@@ -69,6 +68,7 @@ theorem mode3_start_read {q : ppu.Ppu} {c : CeresSide} (h : mode3_start_at q c =
   simp only [Result.ok.injEq, Bool.and_eq_true] at hb
   obtain ⟨⟨rfl, -⟩, -⟩ := hb
   unfold ppu.display.glue.scan.tail_pace at htp
+  obtain ⟨m, hm, htp⟩ := bind_eq_ok htp
   obtain ⟨_, -, htp⟩ := bind_eq_ok htp
   obtain ⟨⟨_, _⟩, -, htp⟩ := bind_eq_ok htp
   obtain ⟨_, -, htp⟩ := bind_eq_ok htp
@@ -79,7 +79,8 @@ theorem mode3_start_read {q : ppu.Ppu} {c : CeresSide} (h : mode3_start_at q c =
   subst hpc
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at htp
   obtain ⟨⟨⟨⟨-, hread⟩, -⟩, hy⟩, -⟩ := htp.1
-  exact ⟨by simpa [ppu.oam.Oam.OBJECTS] using hread, hy, htp.2 ▸ hem⟩
+  exact ⟨by simpa [ppu.oam.Oam.OBJECTS] using hread, hy,
+    (ceres_core.glue.mode3_of_parts hm).1 ▸ htp.2 ▸ hem⟩
 
 /-- Sprite 39's X. -/
 theorem index_39 (xs : Std.Array U8 40#usize) :
@@ -155,6 +156,8 @@ theorem start_latches (kS : KaniStartHoldsIds) (kTail : ceres_core.scan.KaniScan
       rwa [getElem!_pos gx.val k h1, getElem!_pos oamX.val k h2] at e'
     exact (Std.Array.ext _ _ this).symm
   unfold ppu.display.glue.scan.ghost_at at hg
+  obtain ⟨m, hm, hg⟩ := bind_eq_ok hg
+  rw [(ceres_core.glue.mode3_of_parts hm).1] at hg
   split at hg
   · simp at hg
   obtain ⟨pc, hpc, hg⟩ := bind_eq_ok hg

@@ -88,6 +88,7 @@ theorem off_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b6, hb6, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   have hb1 : b1 = true := by tauto
@@ -306,7 +307,7 @@ mode 3's relation after it. -/
 -- @assumes glue-stubs-cover-hooks
 theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
     (hr : RL .mode3 n c) (hij : RDI i j) (hK : ¬ KDot n c i j)
-    (hb : c.loop.pace.state ≠ .HBlankStart) :
+    (hb : (ceres_core.mode3.slept c.loop).state ≠ .HBlankStart) :
     ∃ n1 c1, lineDot n i = ok (false, n1) ∧ cerFullDot c j = ok (false, c1) ∧ RL .mode3 n1 c1 := by
   have hrl := hr
   obtain ⟨⟨g, hg⟩, hsi, hf⟩ := hr
@@ -319,8 +320,8 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
       hcut⟩
       (fedIn n i) (inC c j) hij with hk | ⟨o, s, p, t, hn, hc, ho, hR, hsi'⟩
   · exact absurd hk hnf
-  have hnd : ppu.display.background.relation.drawn c.loop.pace = ok false := by
-    obtain ⟨b, hbd⟩ := drawn_ok c.loop.pace
+  have hnd : ppu.display.background.relation.drawn (ceres_core.mode3.slept c.loop) = ok false := by
+    obtain ⟨b, hbd⟩ := drawn_ok (ceres_core.mode3.slept c.loop)
     cases b
     · exact hbd
     · exact absurd (drawn_true hbd) hb
@@ -703,7 +704,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     obtain ⟨hon', hrl⟩ := hrk
     have hm3 := hrl.2.2
     have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
-    have hb2 : c.loop.pace.state ≠ .HBlankStart := by rw [m3_loop_state hm3]; exact hb1
+    have hb2 : (ceres_core.mode3.slept c.loop).state ≠ .HBlankStart := m3_undrawn hm3 hb1
     have hcer := hff (Or.inl (mode3_locked hm3 hb1))
     refine ⟨255#u8, c, ?_, hcer, ⟨⟨.mode3, hon', hrl⟩, hal⟩⟩
     have hK := hK _ _ hcer

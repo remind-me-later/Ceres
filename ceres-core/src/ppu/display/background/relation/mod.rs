@@ -351,7 +351,7 @@ const fn between_dots(pace: &Pace) -> bool {
 }
 
 /// The line is drawn: `HBlankStart` runs in the next dot.
-const fn drawn(pace: &Pace) -> bool {
+pub(crate) const fn drawn(pace: &Pace) -> bool {
     matches!(pace.state, State::HBlankStart)
 }
 

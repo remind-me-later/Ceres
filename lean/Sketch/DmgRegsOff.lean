@@ -38,10 +38,19 @@ def ppuOff (p : ppu.Ppu) (w : Held) (wy wx : U8) : ppu.Ppu :=
 def offOk (lcdc wx : U8) : Bool :=
   wx != 166#u8 && (lcdc &&& 32#u8 == 0#u8 || wx ≤ 165#u8)
 
+/-- None of it is mode 3's, nor its pending writes. -/
+theorem mode3_off (p : ppu.Ppu) (w : Held) (wy wx : U8) :
+    ppu.display.glue.mode3_of (ppuOff p w wy wx) = ppu.display.glue.mode3_of p := by
+  simp only [ppu.display.glue.mode3_of, ppuOff, ppuWith,
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+
 theorem line_ready_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
     (h : ppu.display.glue.scan.line_ready p = ok true) (hx : offOk w.lcdc wx = true) :
     ppu.display.glue.scan.line_ready (ppuOff p w wy wx) = ok true := by
   unfold ppu.display.glue.scan.line_ready ppu.display.glue.scan.ended_ready at h ⊢
+  rw [mode3_off]
+  obtain ⟨m, hm, h⟩ := bind_eq_ok h
+  rw [hm, bind_ok] at h ⊢
   dsimp only [ppuOff, ppuWith, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift] at h ⊢
   simp only [bind_ok] at h ⊢
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
@@ -68,6 +77,7 @@ theorem off_at_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
   obtain ⟨b0, hdf, h⟩ := bind_eq_ok h
   obtain ⟨⟨st, b1⟩, hm, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨m, hm0, h⟩ := bind_eq_ok h
   obtain ⟨b3, h3, h⟩ := bind_eq_ok h
   obtain ⟨b4, h4, h⟩ := bind_eq_ok h
   obtain ⟨b5, h5, h⟩ := bind_eq_ok h
@@ -97,7 +107,8 @@ theorem off_at_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true)
     cases m <;> simp [Model.Insts.CoreCmpPartialEqModel.eq, Model.read_discriminant]
   refine ⟨hs, ?_, ?_, h4, hmod⟩
   · rw [← h5, ← hs]
-  · simpa [ppu.display.Mode3Run.impl.fetching_object] using h3
+  · rw [← ceres_core.glue.mode3_of_fetching hm0]
+    simpa [ppu.display.Mode3Run.impl.fetching_object] using h3
 
 theorem off_at_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
     (hs : p.pace.state = .LcdOn)

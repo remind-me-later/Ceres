@@ -299,7 +299,7 @@ theorem m3f_bits {n : NetLine} {c : CerFull} (h : M3F n c) :
       c.loop.window_enabled = (c.ppu.core.lcdc &&& 32#u8 != 0#u8) ∧
       c.loop.mixer_scx = c.ppu.core.mixer_scx := by
   obtain ⟨-, -, -, -, -, hs, hi, -⟩ := h
-  by_cases ha : AtStart c.loop.pace.state
+  by_cases ha : AtStart (ceres_core.mode3.slept c.loop).state
   · exact loop_of_bits (in_frame_model (dot_done_parts (hs ha).1).1) (hs ha).2.1
   · obtain ⟨-, ⟨r, -, hf⟩, -⟩ := hi ha
     simp only [toLine] at hf
@@ -864,6 +864,16 @@ theorem loopStep_mixer {l l' : Mode3Loop} {j : ceres_core.mode3.CerIn} {d}
       m'.mixer_scx = m.mixer_scx := by
     intro m m' st r f hr
     unfold Mode3Loop.run at hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨⟨_, _, _, _⟩, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hr)
+    rfl
+  have dot : ∀ {m m' : Mode3Loop} {r f}, Mode3Loop.dot m r = ok (f, m') →
+      m'.mixer_scx = m.mixer_scx := by
+    intro m m' r f hr
+    unfold Mode3Loop.dot at hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
+    obtain ⟨_, -, hr⟩ := bind_eq_ok hr
     obtain ⟨⟨_, _, _, _⟩, -, hr⟩ := bind_eq_ok hr
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hr)
     rfl
@@ -874,8 +884,13 @@ theorem loopStep_mixer {l l' : Mode3Loop} {j : ceres_core.mode3.CerIn} {d}
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
     obtain ⟨_, -, h1⟩ := bind_eq_ok h1
     obtain ⟨⟨_, l2⟩, h2, h1⟩ := bind_eq_ok h1
-    cases Result.ok_injective h1
-    exact run h2
+    obtain ⟨b, -, h1⟩ := bind_eq_ok h1
+    cases b
+    · cases Result.ok_injective h1
+      exact run h2
+    · obtain ⟨_, -, h1⟩ := bind_eq_ok h1
+      cases Result.ok_injective h1
+      exact run h2
   · unfold ceres_core.mode3.cerStep ceres_core.mode3.cerDot at h
     obtain ⟨b, -, h⟩ := bind_eq_ok h
     cases b
@@ -887,17 +902,11 @@ theorem loopStep_mixer {l l' : Mode3Loop} {j : ceres_core.mode3.CerIn} {d}
       cases w
       · cases Result.ok_injective h1
         rfl
-      · simp only at h1
-        obtain ⟨⟨mf, l2⟩, h2, h1⟩ := bind_eq_ok h1
-        obtain ⟨b, -, h1⟩ := bind_eq_ok h1
-        cases b
-        · simp only [Bool.false_eq_true, ↓reduceIte] at h1
+      · obtain ⟨⟨mf, l2⟩, h2, h1⟩ := bind_eq_ok h1
+        cases mf <;>
+        · obtain ⟨_, -, h1⟩ := bind_eq_ok h1
           cases Result.ok_injective h1
-          exact run h2
-        · simp only [↓reduceIte] at h1
-          obtain ⟨_, -, h1⟩ := bind_eq_ok h1
-          cases Result.ok_injective h1
-          exact run h2
+          exact dot h2
     · simp only [↓reduceIte] at h
       obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
       rfl

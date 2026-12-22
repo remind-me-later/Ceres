@@ -25,7 +25,7 @@ and says how each part would be done. Each part says what is done.
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
-| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 next, which the glue's proofs wait for ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 under way, its faults and cheaper runs left ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
@@ -161,8 +161,8 @@ that it does *not* hold:
 - `ScanTailCpu` took the scan's last half dots on VBlank's lines too.
 
 Each guard now holds only in mode 3, at the dot it is for; the loop's clause is
-gone (`m3_loop_state`: in mode 3 its state is the PPU's); `ScanTailCpu` is a
-visible line's. No claim of Kani's or assumption was added. `Sketch/DmgNotK.lean`
+gone (`m3_undrawn`: in mode 3 the loop sleeps there only if the PPU does);
+`ScanTailCpu` is a visible line's. No claim of Kani's or assumption was added. `Sketch/DmgNotK.lean`
 keeps it so: at rest (HBlank, VBlank, the LCD off) a dot with no OAM write and
 no DMA is no known difference (`rest_not_kddot`), nor is ceres's state one for
 a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
@@ -900,14 +900,17 @@ proof the CGB gets: there is no CGB netlist.
 7. *Done.* **Mode 3 in every dot:** its states stop sleeping one or two dots
    and count for themselves. The long sleeps (HBlank, VBlank) stay. Done first
    (2026-12-21): `Mode3` counts its sleep, and the state machine sleeps in
-   mode 3 a dot at a time; the glue waits for step 8, and so does Lean's
-   translation (`translation_waits`,
-   [`verify/changed.sh`](../verify/changed.sh)).
+   mode 3 a dot at a time; the glue and Lean's translation waited for step 8.
 8. **The glue again:** rewrite it, run Kani, translate again (Aeneas) and put
    [`verify/changed.sh`](../verify/changed.sh)'s check of the translation
    back, and redo [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
    [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
-   work in this part.
+   work in this part. That is done (2026-12-22): all 277 harnesses are
+   verified, the translation is the sources' and the top theorem builds on it.
+   Left: every planted fault run again (a milestone,
+   [10.9](proof-plan.md#109-milestones-and-what-is-due-at-them)), the cheaper
+   runs of [10.6](proof-plan.md#106-cheaper-runs-of-the-same-harnesses) and
+   what waits for a run of every harness.
 <!-- @end plan.steps -->
 
 Steps 1 to 3 stand on their own; 4 to 8 go together.
@@ -1072,17 +1075,11 @@ for them (`hook-vram-read-writes-scx`, `hook-read-tile-writes-vram`) make
 the read take the PPU by `&mut` again before it writes: without that they
 do not compile.
 
-**The glue set aside (2026-12-21).** From step 7's commit until step 8,
-the glue's harnesses (`ppu::display::glue`) are not run: they hold the
-PPU's step to the loop with the pace the loop no longer sleeps, and step
-8 writes them again. They still compile (kani.sh builds every harness at
-once), `copy_mode3` and `same_mode3` taking mode 3's sleep. Lean's
-translation waits too: `verify/changed.sh` runs `lean/translate.sh
-translates` (the sources translate, none of it an axiom) in place of
-`check` (`translation_waits`), and `lean/Ceres/Gen` stays the
-translation the proofs stand on; step 8 translates again and puts the
-check back. `kani.sh status` reports the glue's and the changed
-harnesses as not verified on these sources until then.
+**The glue set aside, 2026-12-21 to 2026-12-22.** From step 7's commit
+until step 8 the glue's harnesses (`ppu::display::glue`) were not run, as
+they held the PPU's step to the loop with the pace the loop no longer
+sleeps. Lean's translation waited too, `verify/changed.sh` running
+`lean/translate.sh translates` in place of `check`. Both are back.
 
 What the frame claims cost, measured before the change (2026-12-21): the
 glue's 66 harnesses at 0c9e89bf, again with the frame claims made true
@@ -1264,6 +1261,26 @@ three harnesses before step 8 takes it:
 3. **One dot, two claims** and the covers in a harness of their own, on
    mode 3's harnesses.
 4. **CaDiCaL on `netlist_bus_side`**, which takes 1,317 s and has 10 covers.
+
+**Step 8's Lean half (2026-12-22).** The translation is the sources' again,
+and the proofs on it are mended up to the top theorem, whose statement and
+hypotheses are the same. What it found and chose:
+
+- **The loop's sleep is one total function**, `slept` (`Mode3.lean`), equal
+  to the translated `Mode3Loop::sleep` (`sleep_eq`): the lemmas that read
+  the loop's place from the pace read `slept`, with no hypothesis more.
+- **Three claims of the glue said too little**, which Kani could not see and
+  the Lean proofs did. `same` left out the pending writes that the loop now
+  holds, so two loops it called the same could differ (`same_writes`).
+  `dot_done` did not say that the PPU rests in the loop between two dots
+  (`rests_in_loop`). `mode3_states` left out `State::Mode3`, where it rests.
+  Each is stronger now, and the harnesses pass; the fault
+  `mode3-dot-ends-the-tile-select-write` is caught by the first.
+- **Two hypotheses are written by hand**, `KaniMode3Latches` and
+  `KaniMode3LatchesStart` (`Mode3Latches.lean`), and still read the pace.
+  They read `slept` now, as their harnesses do (`l.sleep()`,
+  `background/bisim.rs`). The other hypotheses quote the translated claims,
+  so the translation keeps them true to the harnesses; these two it does not.
 
 **The glue takes pending events.** `glue_hblank_ly` and
 `glue_scan_tail_153` failed on step 6's commit (`47e01a3a`): their PPU has

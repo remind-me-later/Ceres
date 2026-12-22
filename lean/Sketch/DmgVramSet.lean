@@ -33,7 +33,7 @@ theorem sv_first_dot_of (p : ppu.Ppu) (v) :
 
 theorem sv_loop_of (p : ppu.Ppu) (v) :
     ppu.display.glue.loop_of (sv p v) = ppu.display.glue.loop_of p := by
-  simp only [ppu.display.glue.loop_of, ppu.display.glue.copy_pace,
+  simp only [ppu.display.glue.loop_of, ppu.display.glue.mode3_of, ppu.display.glue.copy_pace,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
@@ -47,15 +47,19 @@ theorem sv_registers (p : ppu.Ppu) (v) :
 
 theorem sv_first_dot (p : ppu.Ppu) (v) :
     ppu.display.glue.first_dot (sv p v) = ppu.display.glue.first_dot p := by
-  simp only [ppu.display.glue.first_dot, ppu.display.glue.starts_loop, ppu.display.pos, sv]
+  simp only [ppu.display.glue.first_dot, ppu.display.glue.mode3_of,
+    ppu.display.glue.starts_loop, ppu.display.pos,
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, sv]
   rfl
 
 theorem sv_dot_done (p : ppu.Ppu) (v) :
     ppu.display.glue.dot_done (sv p v) = ppu.display.glue.dot_done p := by
   simp only [ppu.display.glue.dot_done, ppu.display.glue.in_frame, ppu.display.glue.clock_at,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
+    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
     ppu.display.glue.clock_lead,
-    ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_of,
+    ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_ready,
+    ppu.display.glue.rests_in_loop, ppu.display.glue.first_dot,
+    ppu.display.glue.loop_of,
     ppu.display.glue.copy_pace,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
     ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
@@ -69,7 +73,7 @@ theorem sv_scan_at (p : ppu.Ppu) (v)
   simp only [ppu.display.glue.scan.scan_at, ppu.display.glue.scan.scan_frame,
     ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.scan_pace,
     ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
+    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
   rfl
 
@@ -79,7 +83,7 @@ theorem sv_tail_at (p : ppu.Ppu) (v)
   simp only [ppu.display.glue.scan.tail_at, ppu.display.glue.scan.scan_frame,
     ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.tail_pace,
     ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
+    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
     ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
   rfl
 
@@ -103,11 +107,8 @@ theorem oamCopy_sv (p : ppu.Ppu) (v) (n : NetLine) : OamCopy (sv p v) n ↔ OamC
 theorem sv_ghost_at (p : ppu.Ppu) (v) (c : ppu.display.objects.relation.CeresSide)
     (gx : Std.Array U8 40#usize) :
     ppu.display.glue.scan.ghost_at (sv p v) c gx = ppu.display.glue.scan.ghost_at p c gx := by
-  simp only [ppu.display.glue.scan.ghost_at, ppu.display.glue.scan.scan_frame,
-    ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
+  simp only [ppu.display.glue.scan.ghost_at, ppu.display.glue.mode3_of,
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
 
 theorem ghostS_sv (c : CerFull) (v) : GhostS (svC c v) ↔ GhostS c := by
   unfold GhostS GhostOam svC

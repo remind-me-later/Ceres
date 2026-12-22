@@ -213,6 +213,7 @@ theorem off_vram_open {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b6, hb6, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   have hb1 : b1 = true := by tauto

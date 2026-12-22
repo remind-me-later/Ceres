@@ -161,10 +161,9 @@ theorem latch_mode3 (kc : LineKani) (kL3 : KaniMode3Latches) {n n' : NetLine} {c
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
   have hfk : ¬ FedK (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (kdot_m3 hr h)
-  have hns : ¬ AtStart c.loop.pace.state := by
+  have hns : ¬ AtStart (ceres_core.mode3.slept c.loop).state := by
     obtain ⟨g, hg⟩ := hrel
-    have hb := between_not_start (related_between hg)
-    rintro (h | h) <;> rw [h] at hb <;> simp at hb
+    exact between_not_at (related_between hg)
   have hdot := cerMode3.hDot c j hm3 (Or.inl hcinv)
   rw [hcf] at hdot
   obtain ⟨⟨d, c1⟩, hc1, hdot⟩ := bind_eq_ok hdot.symm
@@ -768,7 +767,8 @@ theorem starting_mode3 {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) 
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   split at h
-  · obtain ⟨⟨s, b2⟩, -, h⟩ := bind_eq_ok h
+  · obtain ⟨_, -, h⟩ := bind_eq_ok h
+    obtain ⟨b2, -, h⟩ := bind_eq_ok h
     obtain ⟨b3, -, h⟩ := bind_eq_ok h
     obtain ⟨b4, -, h⟩ := bind_eq_ok h
     obtain ⟨np, hnp, h⟩ := bind_eq_ok h
@@ -812,14 +812,8 @@ theorem m3_of_inv {n : NetLine} {c : CerFull} {l : ceres_core.glue.CerLine}
     (hI : CerInv (cerMode3.cl (cerMode3.put c l))) (hl : Latched3 n (cerMode3.put c l))
     {t : Mode3Loop} (_ht : (cerMode3.cl (cerMode3.put c l)).loop = t) :
     m3State (cerMode3.put c l).ppu.pace.state = true := by
-  obtain ⟨_, g, _, _, _, hg, -⟩ := hl
   rw [cerMode3.hGet] at hI
-  have hsl := inv_sleep hI
-  have hg' : ppu.display.background.relation.related l.loop n.pipe g = ok true := by
-    simpa only [cerMode3] using hg
-  show m3State l.ppu.pace.state = true
-  rw [hsl.1]
-  exact between_m3 (related_between hg')
+  exact inv_m3 hI
 
 /-- Past a mode 3 dot that goes on, whatever phase the state is read as. -/
 theorem latchOk_of_latched3 {k : Phase} {n : NetLine} {c : CerFull} (hl : Latched3 n c)
@@ -836,8 +830,7 @@ theorem latchOk_of_latched3 {k : Phase} {n : NetLine} {c : CerFull} (hl : Latche
   | start =>
     obtain ⟨g, hg⟩ := hrel
     have hat := start_before_at hr.1
-    have hb := between_not_start (related_between hg)
-    rcases hat with h | h <;> rw [h] at hb <;> simp at hb
+    exact absurd hat (between_not_at (related_between hg))
   | hblank =>
     rw [rl_rest_phase (Or.inl rfl) hr] at hm
     simp at hm
@@ -935,8 +928,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       | mode3 =>
         obtain ⟨g, hg⟩ := hr'.1
         have hat := start_before_at hr2.1
-        have hb := between_not_start (related_between hg)
-        rcases hat with h | h <;> rw [h] at hb <;> simp at hb
+        exact absurd hat (between_not_at (related_between hg))
       | hblank =>
         rw [rl_rest_phase (Or.inl rfl) hr'] at hm
         simp at hm

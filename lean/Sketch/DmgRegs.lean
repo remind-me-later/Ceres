@@ -79,6 +79,7 @@ macro "blind" : tactic => `(tactic| (simp (config := { failIfUnchanged := false 
   ppu.display.PpuCore.is_cgb_hardware, ppu.display.cgb_c.PpuCore.cgb_c_hblank,
   ppu.display.cgb_c.PpuCore.cgb_c_timing, ppu.display.glue.clock_at, ppu.display.glue.clock_lead,
   ppu.display.glue.cpu_registers_of, ppu.display.glue.dot_done, ppu.display.glue.first_dot,
+  ppu.display.glue.mode3_of, ppu.display.glue.loop_ready, ppu.display.glue.rests_in_loop,
   ppu.display.glue.hblank.hblank_at, ppu.display.glue.hblank.hblank_line_at,
   ppu.display.glue.hblank.run_at, ppu.display.glue.in_frame, ppu.display.glue.latches_of,
   ppu.display.glue.lcd.dmg_frame, ppu.display.glue.lcd.first_at,

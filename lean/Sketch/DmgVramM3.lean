@@ -77,7 +77,7 @@ theorem mode3_vram_locks {n : NetLine} {c : CerFull} (hf : M3F n c)
     (locksOf c.ppu).vram_read_blocked = true ∧ (locksOf c.ppu).vram_write_blocked = true := by
   obtain ⟨-, hm, -, -, -, hst, hinv, -⟩ := hf
   have hdd : ppu.display.glue.dot_done c.ppu = ok true := by
-    by_cases ha : AtStart c.loop.pace.state
+    by_cases ha : AtStart (ceres_core.mode3.slept c.loop).state
     · exact (hst ha).1
     · exact (hinv ha).1
   refine (vram_lock (in_frame_locks (dot_done_parts hdd).1)).2 ?_
@@ -132,8 +132,8 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
   have hl1 : netLcdDot l (l.on, x.dots 0) = ok (o0, l1) :=
     netDDotR_plain (x := (x.dma 0, (x.write, (l.on, x.dots 0)))) hd0' hw h0
   obtain ⟨hon', hrl⟩ := hrk
-  have hb2 : c.loop.pace.state ≠ .HBlankStart := by
-    rw [m3_loop_state hrl.2.2]; exact fun e => hwm (Or.inl e)
+  have hb2 : (ceres_core.mode3.slept c.loop).state ≠ .HBlankStart :=
+    m3_undrawn hrl.2.2 fun e => hwm (Or.inl e)
   -- The first dot: mode 3's, ending nothing, into mode 3's relation.
   have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
     unfold KM; rw [hon]

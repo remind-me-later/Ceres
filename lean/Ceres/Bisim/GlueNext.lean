@@ -25,13 +25,13 @@ namespace ceres_core.glue
 
 open ceres_core.ppu.display.glue
 open ceres_core.bisim (bind_eq_ok)
-open ceres_core.mode3 (Related)
+open ceres_core.mode3 (Related slept sleep_eq slept_pace)
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
 /-- Mode 3's relation holds the loop between two of its dots. -/
 theorem related_between {l net g}
     (h : ppu.display.background.relation.related l net g = ok true) :
-    ppu.display.background.relation.between_dots l.pace = ok true := by
+    ppu.display.background.relation.between_dots (slept l) = ok true := by
   unfold ppu.display.background.relation.related at h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   cases b
@@ -45,6 +45,7 @@ theorem related_between {l net g}
   obtain ⟨b2, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
+  rw [sleep_eq, bind_ok] at hb
   obtain ⟨b5, h5, hb⟩ := bind_eq_ok hb
   obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b7, -, hb⟩ := bind_eq_ok hb
@@ -70,11 +71,6 @@ theorem loop_of_sleep {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   rw [(loop_of_parts h).1]
   exact ⟨rfl, rfl, rfl⟩
 
-/-- Whether the PPU is at the loop's first dot is decided. -/
-theorem first_dot_ok (c : ppu.Ppu) : ∃ b, first_dot c = ok b := by
-  unfold first_dot starts_loop
-  split <;> simp [ppu.display.pos, core.num.I8.cast_unsigned]
-
 /-- The PPU with its state set to its own: the PPU (as Aeneas rebuilds it
 after a `matches!`). -/
 theorem rebuild_eq (c : ppu.Ppu) {s} (h : c.pace.state = s) :
@@ -82,11 +78,33 @@ theorem rebuild_eq (c : ppu.Ppu) {s} (h : c.pace.state = s) :
   subst h
   rfl
 
+theorem paced_parts {p : ppu.display.Pace} (h : paced p = ok true) :
+    p.state = .Mode3 ∧ p.wait = 1#i32 := by
+  unfold paced at h
+  revert h
+  generalize p.state = st
+  cases st <;> simp
+
+/-- The loop at rest between two dots: the PPU in `Mode3` for the one dot, the
+line not drawn. -/
+theorem rests_parts {c : ppu.Ppu} {l} (h : rests_in_loop c = ok true) (hl : loop_of c = ok l) :
+    paced c.pace = ok true ∧ (slept l).state ≠ .HBlankStart := by
+  unfold rests_in_loop at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  rw [hl, bind_ok, sleep_eq, bind_ok] at h
+  obtain ⟨d, hd, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  refine ⟨h.1 ▸ hb, fun hs => ?_⟩
+  simp [ppu.display.background.relation.drawn, hs] at hd
+  simp [hd] at h
+
 /-- What a dot leaves (`dot_done`), part by part. -/
-theorem dot_done_parts {c : ppu.Ppu} (h : dot_done c = ok true) :
-    in_frame c = ok true ∧ object_ready c.pace c.mode3.run = ok true ∧ c.core.d.half_dot = false ∧
+theorem dot_done_all {c : ppu.Ppu} (h : dot_done c = ok true) :
+    in_frame c = ok true ∧ loop_ready c = ok true ∧ c.core.d.half_dot = false ∧
       clock_at c false = ok true ∧
-      (c.pace.state = .HBlankStart → ppu.display.glue.scan.ended_ready c = ok true) := by
+      (c.pace.state = .HBlankStart → ppu.display.glue.scan.ended_ready c = ok true) ∧
+      (c.pace.state = .HBlankStart ∨ rests_in_loop c = ok true ∨ first_dot c = ok true) ∧
+      ∃ b, first_dot c = ok b := by
   unfold dot_done at h
   obtain ⟨⟨s, drawn⟩, hm, h⟩ := bind_eq_ok h
   have hs : s = c.pace.state ∧ (drawn = true ↔ c.pace.state = .HBlankStart) := by
@@ -97,46 +115,171 @@ theorem dot_done_parts {c : ppu.Ppu} (h : dot_done c = ok true) :
   obtain ⟨rfl, hdr⟩ := hs
   dsimp only at h
   obtain ⟨b, hf, h⟩ := bind_eq_ok h
-  obtain ⟨b1, ho, h⟩ := bind_eq_ok h
+  obtain ⟨b1, hre, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hfd, h⟩ := bind_eq_ok h
+  obtain ⟨b3, ho, h⟩ := bind_eq_ok h
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
-  obtain ⟨b2, hck, h⟩ := bind_eq_ok h
-  obtain ⟨b3, her, h⟩ := bind_eq_ok h
+  obtain ⟨b4, hck, h⟩ := bind_eq_ok h
+  obtain ⟨b5, her, h⟩ := bind_eq_ok h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
   simp only [Result.ok.injEq, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq,
     Bool.not_eq_true] at h
-  obtain ⟨⟨⟨⟨rfl, rfl⟩, hh⟩, rfl⟩, hd⟩ := h
-  refine ⟨hf, ho, by simpa using hh, hck, fun hst => ?_⟩
-  rcases hd with hd | hd
-  · exact absurd (hdr.2 hst) (by simp [hd])
-  · rw [← hd]
-    exact her
+  obtain ⟨⟨⟨⟨⟨rfl, hr⟩, rfl⟩, hh⟩, rfl⟩, hd⟩ := h
+  refine ⟨hf, ho, by simpa using hh, hck, fun hst => ?_, ?_, b2, hfd⟩
+  · rcases hd with hd | hd
+    · exact absurd (hdr.2 hst) (by simp [hd])
+    · rw [← hd]
+      exact her
+  · rcases hr with (hr | rfl) | rfl
+    · exact Or.inl (hdr.1 hr)
+    · exact Or.inr (Or.inl hre)
+    · exact Or.inr (Or.inr hfd)
+
+/-- The parts of `dot_done` but where the PPU rests (`dot_done_all`). -/
+theorem dot_done_parts {c : ppu.Ppu} (h : dot_done c = ok true) :
+    in_frame c = ok true ∧ loop_ready c = ok true ∧ c.core.d.half_dot = false ∧
+      clock_at c false = ok true ∧
+      (c.pace.state = .HBlankStart → ppu.display.glue.scan.ended_ready c = ok true) :=
+  have ⟨h1, h2, h3, h4, h5, _⟩ := dot_done_all h
+  ⟨h1, h2, h3, h4, h5⟩
+
+/-- Where a dot leaves the PPU: the line drawn, the loop at rest between two
+dots, or at its first. -/
+theorem dot_done_rests {c : ppu.Ppu} (h : dot_done c = ok true) :
+    c.pace.state = .HBlankStart ∨ rests_in_loop c = ok true ∨ first_dot c = ok true :=
+  (dot_done_all h).2.2.2.2.2.1
+
+/-- At `first_dot` the PPU is where mode 3's loop starts: the scan's last
+sleep, or line 0's last lock after the LCD is turned on. -/
+theorem first_dot_start {p : ppu.Ppu} (h : first_dot p = ok true) :
+    p.pace.state = .Mode3Start ∨ p.pace.state = .FirstLineVramLock := by
+  unfold first_dot at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  have hb' : b = true := h.1.1.1.1.1.1.1.1
+  subst hb'
+  revert hb
+  unfold starts_loop
+  generalize p.pace.state = st
+  cases st <;> simp [Result.ok.injEq]
+
+/-- What a dot leaves has drawn its line by the loop's sleep where it has by
+the PPU's pace: then the two are the same. -/
+theorem done_drawn {c : ppu.Ppu} {l} (h : dot_done c = ok true) (hl : loop_of c = ok l)
+    (hs : (slept l).state = .HBlankStart) : c.pace.state = .HBlankStart := by
+  have hp := (loop_of_parts hl).1
+  rcases dot_done_rests h with h | h | h
+  · exact h
+  · exact absurd hs (rests_parts h hl).2
+  · have hst := first_dot_start h
+    rw [slept_pace (by rw [hp]; rcases hst with h | h <;> simp [h]), hp] at hs
+    exact hs
+
+theorem in_loop_ok (p : ppu.display.Pace) : ∃ b, in_loop p = ok b := by
+  unfold in_loop
+  split <;> simp
+
+theorem object_ready_ok (p : ppu.display.Pace) (r : ppu.display.Mode3Run) :
+    ∃ b, object_ready p r = ok b := by
+  unfold object_ready
+  generalize p.state = st
+  cases st <;> simp
+
+theorem paced_ok (p : ppu.display.Pace) : ∃ b, paced p = ok b := by
+  unfold paced
+  generalize p.state = st
+  cases st <;> simp
+
+/-- Between two of its dots the loop sleeps one dot or two. -/
+theorem in_loop_wait {p : ppu.display.Pace} (h : in_loop p = ok true) :
+    p.wait = 1#i32 ∨ p.wait = 2#i32 := by
+  unfold in_loop at h
+  revert h
+  generalize p.state = st
+  cases st <;> simp <;> intro h <;> simp [h]
+
+/-- The line's length in the PPU's frame is at least the scan's. -/
+theorem in_frame_cfl {c : ppu.Ppu} (h : in_frame c = ok true) : 80#i32 ≤ c.pace.cfl := by
+  unfold in_frame at h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq,
+    ppu.display.MODE2_LENGTH] at h
+  tauto
+
+/-- At rest between two of the loop's dots the PPU's line is no longer than
+the loop's, whose own sleep it does not count yet. -/
+theorem rests_cfl {l : ppu.display.background.relation.Mode3Loop} (hs : l.pace.state = .Mode3)
+    (hw : l.pace.wait = 1#i32) (hc : 80#i32 ≤ l.pace.cfl) (hloop : in_loop (slept l) = ok true)
+    (h0 : 0#i32 ≤ (slept l).cfl) : l.pace.cfl ≤ (slept l).cfl := by
+  have hwt := in_loop_wait hloop
+  unfold slept at hwt h0 ⊢
+  simp only [hs] at hwt h0 ⊢
+  generalize core.num.I32.wrapping_sub
+    (core.num.I32.wrapping_add l.mode3.wait l.pace.wait) 1#i32 = left at hwt h0 ⊢
+  rw [hw] at h0 ⊢
+  rcases hwt with rfl | rfl <;>
+  · simp only [IScalar.le_equiv, core.num.I32.wrapping_add_val_eq,
+      core.num.I32.wrapping_sub_val_eq] at hc h0 ⊢
+    have := l.pace.cfl.hBounds
+    simp only [Int.bmod_def] at h0 ⊢
+    scalar_tac
+
+/-- The dot's start, from what a dot left and where the loop is. -/
+theorem start_of {c : ppu.Ppu} {l} {L : Std.I32} (hd : dot_done c = ok true)
+    (hl : loop_of c = ok l) (hL : LONGEST_LINE = ok L) (hcut : c.pace.cfl ≤ L)
+    (hat : (paced c.pace = ok true ∧ in_loop (slept l) = ok true) ∨ first_dot c = ok true) :
+    unit_start_from c = ok true := by
+  obtain ⟨hf, ho, hh, hck, -, -, bf, hbf⟩ := dot_done_all hd
+  unfold loop_ready at ho
+  rw [hl, bind_ok, sleep_eq, bind_ok] at ho
+  obtain ⟨bp, hbp⟩ := paced_ok c.pace
+  obtain ⟨bl, hbl⟩ := in_loop_ok (slept l)
+  have hin : in_line c L = ok true := by
+    unfold in_line
+    simp [hf]
+    exact hcut
+  unfold unit_start_from at_dot
+  simp only [hl, sleep_eq, bind_ok, hL, hin, hbf, ho, hbp, hbl, hck,
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hh]
+  rcases hat with ⟨h1, h2⟩ | h1
+  · rw [hbp] at h1; rw [hbl] at h2
+    obtain rfl := Result.ok_injective h1
+    obtain rfl := Result.ok_injective h2
+    simp
+  · rw [hbf] at h1
+    obtain rfl := Result.ok_injective h1
+    simp
 
 /-- What a dot left (`dot_done`) is the next dot's start where the loop it
 holds is between two of its dots and the line short of mode 3's longest. -/
 theorem next_dot {c : ppu.Ppu} {l} {L : Std.I32} (hd : dot_done c = ok true)
-    (hl : loop_of c = ok l) (hloop : in_loop l.pace = ok true) (hL : LONGEST_LINE = ok L)
-    (hcut : l.pace.cfl ≤ L) : unit_start_from c = ok true := by
-  obtain ⟨hs, hw, hc⟩ := loop_of_sleep hl
-  obtain ⟨hf, ho, hh, hck, -⟩ := dot_done_parts hd
-  have hloop' : in_loop c.pace = ok true := by
-    unfold in_loop at hloop ⊢
-    rw [hs, hw] at hloop
-    exact hloop
-  obtain ⟨b3, h3⟩ := first_dot_ok c
-  rw [hc] at hcut
-  unfold unit_start_from at_dot in_line
-  simp [hloop', ho, hL, hf, h3, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, hh, hck]
-  exact hcut
+    (hl : loop_of c = ok l) (hloop : in_loop (slept l) = ok true) (hL : LONGEST_LINE = ok L)
+    (h0 : 0#i32 ≤ (slept l).cfl) (hcut : (slept l).cfl ≤ L) : unit_start_from c = ok true := by
+  have hp := (loop_of_parts hl).1
+  rcases dot_done_rests hd with h | h | h
+  · rw [slept_pace (by rw [hp, h]; simp), hp] at hloop
+    simp [in_loop, h] at hloop
+  · have hpc := (rests_parts h hl).1
+    obtain ⟨hs, hw⟩ := paced_parts hpc
+    have hc := rests_cfl (hp ▸ hs) (hp ▸ hw) (hp ▸ in_frame_cfl (dot_done_parts hd).1) hloop h0
+    rw [hp] at hc
+    exact start_of hd hl hL (by scalar_tac) (Or.inl ⟨hpc, hloop⟩)
+  · have hst := first_dot_start h
+    rw [slept_pace (by rw [hp]; rcases hst with h | h <;> simp [h]), hp] at hcut
+    exact start_of hd hl hL hcut (Or.inr h)
 
 /-- What a dot left is the next dot's start where the loop it holds is
 related to the netlist's pipeline (mode 3's relation), the line not drawn
 and short of mode 3's longest. -/
 theorem next_related {c : ppu.Ppu} {l net} {L : Std.I32} (hd : dot_done c = ok true)
-    (hl : loop_of c = ok l) (hr : Related net l) (hn : l.pace.state ≠ .HBlankStart)
-    (hL : LONGEST_LINE = ok L) (hcut : l.pace.cfl ≤ L) : unit_start_from c = ok true :=
+    (hl : loop_of c = ok l) (hr : Related net l) (hn : (slept l).state ≠ .HBlankStart)
+    (hL : LONGEST_LINE = ok L) (h0 : 0#i32 ≤ (slept l).cfl) (hcut : (slept l).cfl ≤ L) :
+    unit_start_from c = ok true :=
   have ⟨_, hg⟩ := hr
-  next_dot hd hl (between_in_loop (related_between hg) hn) hL hcut
+  next_dot hd hl (between_in_loop (related_between hg) hn) hL h0 hcut
 
 /-- The PPU's dot in mode 3, from a dot's start, chained: WY matched in it,
 or it leaves the loop the PPU holds as the loop's dot leaves it
@@ -152,13 +295,13 @@ theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
       DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ scan.line_of c' = scan.line_of c ∧
       OamKept c c' ∧
-      ∀ net L, Related net l' → l'.pace.state ≠ .HBlankStart → LONGEST_LINE = ok L →
-        l'.pace.cfl ≤ L → unit_start_from c' = ok true := by
+      ∀ net L, Related net l' → (slept l').state ≠ .HBlankStart → LONGEST_LINE = ok L →
+        0#i32 ≤ (slept l').cfl → (slept l').cfl ≤ L → unit_start_from c' = ok true := by
   rcases ppu_dot kani h ints with hw | ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd,
     hld, hl', hr', hdd, hln, hok⟩
   · exact Or.inl hw
   · exact Or.inr ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd, hld, hl', hr',
-      hln, hok, fun _ _ hrel hn hL hcut => next_related hdd hl' hrel hn hL hcut⟩
+      hln, hok, fun _ _ hrel hn hL h0 hcut => next_related hdd hl' hrel hn hL h0 hcut⟩
 
 /-- What a dot left is the next dot's start where the loop it holds is
 related to the netlist's pipeline, the line not drawn and within its
@@ -169,10 +312,11 @@ budget (`within_budget`), the lead-in restarted at most seven times
 theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
     (hd : dot_done c = ok true) (hl : loop_of c = ok l)
     (hr : ppu.display.background.relation.related l net g = ok true)
-    (hn : l.pace.state ≠ .HBlankStart)
+    (hn : (slept l).state ≠ .HBlankStart)
     (hw : ppu.display.background.relation.length.within_budget l r = ok true)
     (h7 : r.val ≤ 7) : unit_start_from c = ok true :=
   next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
+    (ceres_core.mode3.budget_nonneg hw)
     (ceres_core.mode3.le_longest (ceres_core.mode3.budget_cfl kL hr hw h7))
 
 /-- The line's clock as Rust computes it (`line_clock`) is `lineClock`. -/
@@ -415,6 +559,20 @@ theorem drawn_dot_beside (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok t
   obtain ⟨q', c'', ints'', hd', -, hc'', -, -, hk, -, -⟩ := drawn_dot_beside_at kD h ints k d
   exact ⟨(q', ints''), hd', by rw [← hc'']; exact hk⟩
 
+/-- The background's copy keeps its blank pixel. -/
+theorem bg_clone_blank {b b' : ppu.display.background.Background}
+    (h : ppu.display.background.Background.Insts.CoreCloneClone.clone b = ok b') :
+    b'.insert_blank = b.insert_blank := by
+  unfold ppu.display.background.Background.Insts.CoreCloneClone.clone at h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  obtain ⟨x, -, h⟩ := bind_eq_ok h
+  obtain ⟨y, hy, h⟩ := bind_eq_ok h
+  obtain ⟨f, -, h⟩ := bind_eq_ok h
+  obtain ⟨s, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq] at h
+  subst h
+  simpa [lift, core.clone.impls.CloneBool.clone] using hy.symm
+
 /-- The drawn line's dot's start, from what a dot left, the PPU in
 `HBlankStart` between two dots, the line short of mode 3's longest, no
 blank pixel inserted and the window's tile not being fetched (which mode 3's
@@ -430,8 +588,15 @@ theorem drawn_from_of {c : ppu.Ppu} (hd : dot_done c = ok true)
     simp [hf]
     scalar_tac
   have hlr : ppu.display.glue.scan.line_ready c = ok true := by
+    have ho := (dot_done_parts hd).2.1
+    unfold loop_ready at ho
+    obtain ⟨l, hl, -⟩ := bind_eq_ok ho
+    have hm := (loop_of_parts hl).2.1
+    obtain ⟨-, hw', bg, hbg, hb⟩ := mode3_of_parts hm
+    have hib' : l.mode3.run.bg.insert_blank = false := by
+      rw [hb, bg_clone_blank hbg, hib]
     unfold ppu.display.glue.scan.line_ready
-    simp [her, hib, hbf]
+    simp [her, hm, hib', hw', hbf]
   obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, core⟩ := c
   simp only at hs hw hh
   subst hs hw

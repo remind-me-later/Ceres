@@ -355,6 +355,7 @@ theorem scan_pace_state {p : ppu.Ppu} {c h} (hs : scan_pace p c h = ok true) :
   unfold scan_pace at hs
   split at hs
   · simp at hs
+  obtain ⟨_, -, hs⟩ := bind_eq_ok hs
   simp only [lift, bind_ok] at hs
   obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
   obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs

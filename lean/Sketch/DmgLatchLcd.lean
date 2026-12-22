@@ -397,6 +397,7 @@ theorem first_at_count {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok t
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   cases b
   · simp at h
+  obtain ⟨m, hm0, h⟩ := bind_eq_ok h
   obtain ⟨⟨run, most⟩, -, h⟩ := bind_eq_ok h
   change (if (decide (run < 0#i32) || decide (p.pace.wait < 1#i32) ||
     decide (p.pace.wait > most)) = true then ok false else _) = ok true at h
@@ -408,6 +409,7 @@ theorem first_at_count {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok t
   rw [hs] at hm
   cases Result.ok_injective hm
   iterate 4 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  rw [← (ceres_core.glue.mode3_of_parts hm0).1]
   by_contra hc
   simp [hc] at h
 
@@ -419,6 +421,7 @@ theorem first_at_m3 {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok true
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   cases b
   · simp at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨⟨run, most⟩, hrun, h⟩ := bind_eq_ok h
   cases hs : p.pace.state <;> rw [hs] at hm hrun <;> simp [m3State] at hm
   all_goals
@@ -431,7 +434,7 @@ theorem loopOr_count {p : ppu.Ppu} {l l0 : Mode3Loop} (h : loop_of p = ok l0) :
     (loopOr p l).mode3.run.objs.count = p.mode3.run.objs.count := by
   rw [loopOr_eq h]
   obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
-  rw [(ceres_core.glue.copy_mode3_parts hm).1]
+  rw [(ceres_core.glue.mode3_of_parts hm).1]
 
 /-- Mode 3's first state: the netlist's loop starts, so its ghost exists. -/
 theorem starting_ghost {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) :
@@ -440,8 +443,7 @@ theorem starting_ghost {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) 
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   split at h
-  · obtain ⟨⟨s, b2⟩, -, h⟩ := bind_eq_ok h
-    iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
+  · iterate 8 obtain ⟨_, -, h⟩ := bind_eq_ok h
     obtain ⟨g, hg, -⟩ := bind_eq_ok h
     exact ⟨g, hg⟩
   · simp at h
@@ -449,7 +451,7 @@ theorem starting_ghost {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) 
 /-- Mode 3's ceres facts hold its dot done. -/
 theorem m3f_dot_done {n : NetLine} {c : CerFull} (h : M3F n c) : dot_done c.ppu = ok true := by
   obtain ⟨-, -, -, -, -, h1, h2, -⟩ := h
-  by_cases hs : AtStart c.loop.pace.state
+  by_cases hs : AtStart (ceres_core.mode3.slept c.loop).state
   · exact (h1 hs).1
   · exact (h2 hs).1
 
@@ -685,12 +687,11 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         obtain ⟨g, hg⟩ := hrel
         have hm3 : m3State p'.pace.state = true := hf.2.1
         have hvl : p'.pace.state = .FirstLineVramLock := first_at_m3 hfa' hm3
-        have hnot := between_not_start (related_between hg)
+        have hnot : isStart (loopOr p' c.loop) = false := between_not_start (related_between hg)
         obtain ⟨l0, hl0⟩ := dot_done_loop (m3f_dot_done hf)
         have e : (loopOr p' c.loop).pace.state = .FirstLineVramLock := by
           rw [loopOr_eq hl0, (loop_of_sleep hl0).1, hvl]
-        rw [e] at hnot
-        simp at hnot
+        simp [isStart, e] at hnot
     · -- the line's own dot
       have hrl : RL k n.blocks c := by
         cases k <;> first | exact hr.2 | exact absurd rfl hk0 | exact absurd rfl hkf

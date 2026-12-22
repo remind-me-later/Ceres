@@ -105,16 +105,16 @@ theorem related_rbp {l net g} (h : related l net g = ok true) :
 times (`lead-in-restarts-few`), has its line short of mode 3's longest. -/
 -- @assumes lead-in-restarts-few
 theorem budget_cfl (k : KaniLength) {l net g r} (hr : related l net g = ok true)
-    (hw : length.within_budget l r = ok true) (h7 : r.val ≤ 7) : l.pace.cfl ≤ 443#i32 := by
+    (hw : length.within_budget l r = ok true) (h7 : r.val ≤ 7) : (slept l).cfl ≤ 443#i32 := by
   have hb := k.1 l net g r hr
   unfold length.budget_bounds at hb
-  simp only [related_rbp hr, hw, bind_ok] at hb
+  simp only [related_rbp hr, hw, sleep_eq, bind_ok] at hb
   obtain ⟨i, hi, hb⟩ := bind_eq_ok hb
   obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
   rw [longest, bind_ok] at hb
   obtain ⟨i3, hi3, hb⟩ := bind_eq_ok hb
   simp only [Result.ok.injEq] at hb
-  have hc : l.pace.cfl ≤ i3 := by simpa using hb
+  have hc : (slept l).cfl ≤ i3 := by simpa using hb
   have hv : i.val = r.val := by
     have := UScalar.hcast_inBounds_spec .I32 r (by scalar_tac)
     rw [hi, WP.spec_ok] at this
@@ -160,11 +160,11 @@ sleep) one more. -/
 theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     (hr : related l net g = ok true) (hm : window.lead_in_matches l mixer = ok true)
     (hw : length.within_budget l r = ok true) (h255 : r.val < 255)
-    (hd : drawn l.pace = ok false)
+    (hd : drawn (slept l) = ok false)
     (hl1 : ceres_dot { l with mixer_scx := mixer } reads = ok l1) :
     ∃ r' : U8, restartsAfter l l1 r = ok r' ∧ r'.val ≤ r.val + 1 ∧
       length.within_budget l1 r' = ok true ∧
-      l1.pace.cfl.val - l1.pace.wait.val = l.pace.cfl.val - l.pace.wait.val + 1 := by
+      (slept l1).cfl.val - (slept l1).wait.val = (slept l).cfl.val - (slept l).wait.val + 1 := by
   have hb := k.2.1 l net g mixer reads r hr
   unfold length.dot_keeps_budget at hb
   have hlt : decide (r < core.num.U8.MAX) = true := by
@@ -172,7 +172,7 @@ theorem dot_budget (k : KaniLength) {l net g mixer reads r l1}
     show r.val < (core.num.U8.MAX).val
     simp [core.num.U8.MAX, U8.rMax]
     scalar_tac
-  simp only [related_rbp hr, hm, hw, bind_ok, Bool.and_self, hlt, ↓reduceIte, hd,
+  simp only [related_rbp hr, hm, hw, sleep_eq, bind_ok, Bool.and_self, hlt, ↓reduceIte, hd,
     Bool.false_eq_true] at hb
   obtain ⟨ck, hck, hb⟩ := bind_eq_ok hb
   rw [hl1, bind_ok] at hb
@@ -206,16 +206,32 @@ theorem start_val : length.START = ok 89#i32 := by
     i32_add_eq (x := 80#i32) (y := 4#i32) (z := 84#i32) (by simp),
     i32_add_eq (x := 84#i32) (y := 5#i32) (z := 89#i32) (by simp), bind_ok]
 
+/-- A line within its budget is at least as long as at mode 3's start. -/
+theorem budget_start {l r} (h : length.within_budget l r = ok true) :
+    89#i32 ≤ (slept l).cfl := by
+  unfold length.within_budget at h
+  rw [sleep_eq, bind_ok, start_val, bind_ok] at h
+  split at h
+  · simp at h
+  · rename_i hn
+    scalar_tac
+
+theorem budget_nonneg {l r} (h : length.within_budget l r = ok true) :
+    0#i32 ≤ (slept l).cfl := by
+  have := budget_start h
+  scalar_tac
+
 /-- The loop's first dot, from the scan's end as `start_before` has it and
 the line 89 dots long, leaves the line within its budget, the lead-in not
 restarted, and its dots, its length less what it has yet to sleep, 89. -/
 theorem start_budget (k : KaniLength) {l net mixer reads l1}
-    (hs : start_before l net = ok true) (hc : l.pace.cfl = 89#i32)
+    (hs : start_before l net = ok true) (hc : (slept l).cfl = 89#i32)
     (hl1 : ceres_first_dot { l with mixer_scx := mixer } reads = ok l1) :
-    length.within_budget l1 0#u8 = ok true ∧ l1.pace.cfl.val - l1.pace.wait.val = 89 := by
+    length.within_budget l1 0#u8 = ok true ∧ (slept l1).cfl.val - (slept l1).wait.val = 89 := by
   have hb := k.2.2 l net mixer reads
   unfold length.start_keeps_budget at hb
-  simp only [hs, start_val, hc, hl1, bind_ok, decide_true, Bool.and_self, ↓reduceIte] at hb
+  simp only [hs, start_val, sleep_eq, hc, hl1, bind_ok, decide_true, Bool.and_self,
+    ↓reduceIte] at hb
   obtain ⟨b1, hb1, hb⟩ := bind_eq_ok hb
   obtain ⟨i1, hi1, hb⟩ := bind_eq_ok hb
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb
@@ -233,12 +249,12 @@ def KaniFirstLength : Prop :=
 the line 91 dots long, leaves the line within the budget of one restart of
 the lead-in (its two dots more), and its dots 91. -/
 theorem first_start_budget (k : KaniFirstLength) {l net mixer reads l1}
-    (hs : start_before l net = ok true) (hc : l.pace.cfl = 91#i32)
+    (hs : start_before l net = ok true) (hc : (slept l).cfl = 91#i32)
     (hl1 : ceres_first_dot { l with mixer_scx := mixer } reads = ok l1) :
-    length.within_budget l1 1#u8 = ok true ∧ l1.pace.cfl.val - l1.pace.wait.val = 91 := by
+    length.within_budget l1 1#u8 = ok true ∧ (slept l1).cfl.val - (slept l1).wait.val = 91 := by
   have hb := k l net mixer reads
   unfold length.first_start_keeps_budget at hb
-  simp only [hs, start_val, hc, hl1, bind_ok,
+  simp only [hs, start_val, sleep_eq, hc, hl1, bind_ok,
     i32_add_eq (x := 89#i32) (y := 2#i32) (z := 91#i32) (by simp), decide_true, Bool.and_self,
     ↓reduceIte] at hb
   obtain ⟨b1, hb1, hb⟩ := bind_eq_ok hb

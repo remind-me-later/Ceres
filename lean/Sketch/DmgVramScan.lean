@@ -239,6 +239,7 @@ theorem scan_pace_index {p : ppu.Ppu} {c h}
   rename_i hb
   have hge : -3 ≤ h.val := by
     simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hb; scalar_tac
+  obtain ⟨_, -, hs⟩ := bind_eq_ok hs
   simp only [lift, bind_ok] at hs
   obtain ⟨⟨idx, wt⟩, hiw, hs⟩ := bind_eq_ok hs
   obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs

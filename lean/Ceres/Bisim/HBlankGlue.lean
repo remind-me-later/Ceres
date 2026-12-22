@@ -227,6 +227,7 @@ theorem hblank_line_clock {p : ppu.Ppu} {line : U8} (h : hblank_line_at p line =
   split at h
   swap
   · simp at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   split at h
   · simp at h
   rename_i hw

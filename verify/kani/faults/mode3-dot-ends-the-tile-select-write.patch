@@ -1,0 +1,13 @@
+# Mode 3's dot ends the CPU's write to LCDC's tile select, still landing.
+# harness: glue_machine_wait
+diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -156,6 +156,7 @@
+                 let mut out = ReadOutputs::NONE;
+                 let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
+                 self.core.apply_reads(out);
++                self.d.mode3_writes_mut().tile_sel_glitch = false;
+                 match flow {
+                     Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
+                     Mode3Flow::Done => self.mode3_done(),

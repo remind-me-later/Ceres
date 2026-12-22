@@ -225,7 +225,7 @@ theorem rl_lcd_on {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
   · obtain ⟨-, -, -, -, -, hst, -⟩ := hr.2.2
     exact in_frame_lcd (dot_done_parts (hst (start_before_at hr.1)).1).1
   · obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hr.2.2
-    by_cases hat : AtStart c.loop.pace.state
+    by_cases hat : AtStart (ceres_core.mode3.slept c.loop).state
     · exact in_frame_lcd (dot_done_parts (hst hat).1).1
     · exact in_frame_lcd (dot_done_parts (hinv hat).1).1
   · exact (frame_lcd_off_from (rl_frame hr (Or.inr (Or.inl rfl)))).2
@@ -374,15 +374,16 @@ theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull
     · exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1 (by
         simp only [toLine] at hs; rw [hs]; exact fun e => by cases e))))
     · exact vram_lock_not_first hs hw
-  · have hnot : ¬ AtStart c.loop.pace.state := by
+  · have hnot : ¬ AtStart (ceres_core.mode3.slept c.loop).state := by
       intro hat
       obtain ⟨g, hg⟩ := hr.1
-      have hb := between_not_start (related_between hg)
-      rcases hat with h | h <;> rw [h] at hb <;> simp at hb
+      exact between_not_at (related_between hg) hat
     have hsl := (inv_sleep (m3_inv hr.1 hr.2.2)).1
     simp only [toLine] at hsl
     exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1 (fun h =>
-      hnot (Or.inr (hsl ▸ h))))))
+      hnot (Or.inr (by
+        have hl : c.loop.pace.state = .FirstLineVramLock := hsl ▸ h
+        rw [ceres_core.mode3.slept_pace (by rw [hl]; simp)]; exact hl))))))
   · obtain ⟨-, -, -, h, -⟩ := hr
     exact first_excl kX (Or.inr (Or.inr (Or.inl h)))
   · obtain ⟨-, -, -, h, -⟩ := hr
@@ -553,6 +554,8 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
       obtain ⟨hls, hlw, hlc⟩ := loop_of_sleep hl0
       have hw := first_dot_wait hfd
       have hlo0 : loopOr p' c.loop = l0 := loopOr_eq hl0
+      have hsp : ceres_core.mode3.slept l0 = l0.pace :=
+        ceres_core.mode3.slept_pace (by rw [hls, hst]; simp)
       refine Or.inr ⟨false, ⟨l, true⟩, false, _, hnet, hcer, rfl, .start, ⟨rfl, ?_, ?_, ?_⟩, by simp, by simp [*]⟩
       · show ceres_core.mode3.Starting l.pipe (loopOr p' c.loop)
         rw [hlo0]
@@ -561,9 +564,9 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
           by show l.h.val ≤ 167; omega⟩
       · refine ⟨hmh', by simp [m3State, hst], hline'', by rw [hly]; decide, ?_, fun _ =>
           ⟨hdd, by simpa [toLine, hlo0] using hl0, hfd, Or.inr ⟨by simp [toLine, hlo0, hlc, hcfl],
-            rfl, hst⟩⟩, fun hn => absurd (Or.inr (by simp [hlo0, hls, hst])) hn, hxs', hse,
+            rfl, hst⟩⟩, fun hn => absurd (Or.inr (by simp [hlo0, hsp, hls, hst])) hn, hxs', hse,
           by show 163 ≤ l.h.val; omega, by show l.h.val ≤ 873; omega, hsc⟩
-        simp only [hlo0, hlc, hlw, hcfl, hw]
+        simp only [hlo0, hsp, hlc, hlw, hcfl, hw]
         rw [hl167]
         rfl
 

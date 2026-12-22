@@ -109,19 +109,9 @@ if [ -n "$rust" ]; then
 	done
 fi
 
-# While steps 5 to 7 of the proof plan's part 10 change mode 3 (10.3),
-# Lean's translation waits for step 8, which translates again and mends the
-# proofs on it: until then the sources must translate, and Ceres/Gen stays
-# the translation the proofs were made on. Step 8 puts back the check.
-translation_waits=1
 proved=$(touched '^ceres-(core|netlist)/.*\.rs$')
 if [ -n "$proved" ]; then
-	if [ "$translation_waits" = 1 ]; then
-		run translation lean/translate.sh translates
-		todo "Ceres/Gen is compared again at step 8 of the proof plan's part 10 (translate.sh check)"
-	else
-		run translation lean/translate.sh check
-	fi
+	run translation lean/translate.sh check
 	stale=$(verify/kani/kani.sh status | awk '$1 != "verified"' | wc -l)
 	[ "$stale" -eq 0 ] ||
 		todo "Kani: $stale harnesses not verified on these sources (kani.sh status; kani.sh run)"

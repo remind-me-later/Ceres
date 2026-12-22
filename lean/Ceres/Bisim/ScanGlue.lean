@@ -395,6 +395,7 @@ theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
 theorem tail_pace_state {p : ppu.Ppu} {c h} (hs : tail_pace p c h = ok true) :
     p.pace.state = .Mode3Start ∨ p.pace.state = .Mode3PalettesLock := by
   unfold tail_pace at hs
+  obtain ⟨_, -, hs⟩ := bind_eq_ok hs
   obtain ⟨st, hst, hs⟩ := bind_eq_ok hs
   obtain ⟨⟨_, _⟩, -, hs⟩ := bind_eq_ok hs
   repeat (obtain ⟨_, -, hs⟩ := bind_eq_ok hs)

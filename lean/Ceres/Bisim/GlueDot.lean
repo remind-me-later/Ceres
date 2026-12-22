@@ -191,8 +191,16 @@ theorem unit_start_parts {c c1 : ppu.Ppu} {ints k d}
 /-- The reads the state machine's step made, from `c1` to `c2`: the
 fetcher before, and after (`reads_of`). -/
 def MachineReads (c1 c2 : ppu.Ppu) (reads : ppu.display.background.relation.Reads) : Prop :=
-  ∃ before, ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone c1.mode3.fetcher = ok before ∧
-    reads_of before c2.mode3.fetcher = ok reads
+  ∃ m, mode3_of c1 = ok m ∧ reads_of m.fetcher c2.mode3.fetcher = ok reads
+
+/-- What the PPU sees of the DMA is no part of the reads. -/
+theorem machineReads_putDma {c1 c2 : ppu.Ppu} {d e : DmaSeen} {reads}
+    (h : MachineReads (putDma c1 d) (putDma c2 e) reads) : MachineReads c1 c2 reads := by
+  obtain ⟨m, hm, hr⟩ := h
+  have e : mode3_of (putDma c1 d) = mode3_of c1 := by
+    simp only [mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+    rfl
+  exact ⟨m, e ▸ hm, hr⟩
 
 /-- What the state machine's step gives where it holds, the PPU seeing the
 DMA `d`, not one from VRAM: what the PPU saw before put back, the PPU's step
@@ -324,15 +332,16 @@ theorem unit_rest_parts {c2 c3 : ppu.Ppu} {ints k d}
     exact ⟨hml.trans hb.symm, hr1.trans hr.symm, hdd⟩
 
 /-- What `loop_of` copies of the PPU: its pace whole, mode 3's state
-(`copy_mode3`), and WY's match. -/
+with the pending writes taken (`mode3_of`), and WY's match. -/
 theorem loop_of_parts {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
-    l.pace = c.pace ∧ copy_mode3 c.mode3 = ok l.mode3 ∧
+    l.pace = c.pace ∧ mode3_of c = ok l.mode3 ∧
       l.wy_triggered = c.core.d.wy_match.triggered := by
   unfold loop_of at h
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
   obtain ⟨m3, hm, h⟩ := bind_eq_ok h
   iterate 4 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
   simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered,
@@ -353,6 +362,111 @@ theorem copy_mode3_parts {m m' : ppu.display.Mode3} (h : copy_mode3 m = ok m') :
   obtain ⟨f, -, h⟩ := bind_eq_ok h
   cases Result.ok_injective h
   exact ⟨rfl, rfl, bg, hbg, rfl⟩
+
+theorem cancel_keeps {m m' : ppu.display.Mode3}
+    (h : ppu.display.window.Mode3.cancel_window_start m = ok m') :
+    m'.run.objs = m.run.objs ∧ m'.run.window.being_fetched = m.run.window.being_fetched ∧
+      m'.run.bg.insert_blank = m.run.bg.insert_blank ∧
+        m'.run.fetching_object = m.run.fetching_object := by
+  unfold ppu.display.window.Mode3.cancel_window_start at h
+  split at h
+  · split at h
+    · obtain ⟨b, -, h⟩ := bind_eq_ok h
+      split at h
+      · cases hs : m.run.window.saved with
+        | none =>
+          simp [hs, core.option.Option.take] at h
+          subst h; exact ⟨rfl, rfl, rfl, rfl⟩
+        | some t =>
+          obtain ⟨f, s, x⟩ := t
+          simp [hs, core.option.Option.take] at h
+          subst h; exact ⟨rfl, rfl, rfl, rfl⟩
+      · cases Result.ok_injective h; exact ⟨rfl, rfl, rfl, rfl⟩
+    · cases Result.ok_injective h; exact ⟨rfl, rfl, rfl, rfl⟩
+  · cases Result.ok_injective h; exact ⟨rfl, rfl, rfl, rfl⟩
+
+/-- The CPU's pending writes to mode 3 leave the line's objects, the window's
+fetch, the blank pixel and whether an object is fetched as they are. -/
+theorem take_keeps {m m' : ppu.display.Mode3} {e} (h : ppu.display.Mode3.take m e = ok m') :
+    m'.run.objs = m.run.objs ∧ m'.run.window.being_fetched = m.run.window.being_fetched ∧
+      m'.run.bg.insert_blank = m.run.bg.insert_blank ∧
+        m'.run.fetching_object = m.run.fetching_object := by
+  unfold ppu.display.Mode3.take at h
+  obtain ⟨m1, h1, h⟩ := bind_eq_ok h
+  obtain ⟨m2, h2, h⟩ := bind_eq_ok h
+  obtain ⟨m3, h3, h⟩ := bind_eq_ok h
+  obtain ⟨m4, h4, h⟩ := bind_eq_ok h
+  have k1 : m1.run.objs = m.run.objs ∧
+      m1.run.window.being_fetched = m.run.window.being_fetched ∧
+      m1.run.bg.insert_blank = m.run.bg.insert_blank ∧
+        m1.run.fetching_object = m.run.fetching_object := by
+    split at h1
+    · simp only [ppu.display.Mode3Run.lcdc_landed_early, bind_ok, Result.ok.injEq] at h1
+      subst h1; exact ⟨rfl, rfl, rfl, rfl⟩
+    · cases Result.ok_injective h1; exact ⟨rfl, rfl, rfl, rfl⟩
+  have k2 : m2.run.objs = m1.run.objs ∧
+      m2.run.window.being_fetched = m1.run.window.being_fetched ∧
+      m2.run.bg.insert_blank = m1.run.bg.insert_blank ∧
+        m2.run.fetching_object = m1.run.fetching_object := by
+    split at h2
+    · simp only [ppu.display.Mode3.abort_object_fetch, Result.ok.injEq] at h2
+      subst h2; exact ⟨rfl, rfl, rfl, rfl⟩
+    · cases Result.ok_injective h2; exact ⟨rfl, rfl, rfl, rfl⟩
+  have k3 : m3.run.objs = m2.run.objs ∧
+      m3.run.window.being_fetched = m2.run.window.being_fetched ∧
+      m3.run.bg.insert_blank = m2.run.bg.insert_blank ∧
+        m3.run.fetching_object = m2.run.fetching_object := by
+    split at h3
+    · obtain ⟨r, hr, h3⟩ := bind_eq_ok h3
+      cases Result.ok_injective h3
+      unfold ppu.display.window.Mode3Run.note_window_disable at hr
+      split at hr <;> cases Result.ok_injective hr <;> exact ⟨rfl, rfl, rfl, rfl⟩
+    · cases Result.ok_injective h3; exact ⟨rfl, rfl, rfl, rfl⟩
+  have k4 : m4.run.objs = m3.run.objs ∧
+      m4.run.window.being_fetched = m3.run.window.being_fetched ∧
+      m4.run.bg.insert_blank = m3.run.bg.insert_blank ∧
+        m4.run.fetching_object = m3.run.fetching_object := by
+    split at h4
+    · exact cancel_keeps h4
+    · cases Result.ok_injective h4; exact ⟨rfl, rfl, rfl, rfl⟩
+  have k5 : m'.run.objs = m4.run.objs ∧
+      m'.run.window.being_fetched = m4.run.window.being_fetched ∧
+      m'.run.bg.insert_blank = m4.run.bg.insert_blank ∧
+        m'.run.fetching_object = m4.run.fetching_object := by
+    split at h <;> cases Result.ok_injective h <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  exact ⟨k5.1.trans (k4.1.trans (k3.1.trans (k2.1.trans k1.1))),
+    k5.2.1.trans (k4.2.1.trans (k3.2.1.trans (k2.2.1.trans k1.2.1))),
+    k5.2.2.1.trans (k4.2.2.1.trans (k3.2.2.1.trans (k2.2.2.1.trans k1.2.2.1))),
+    k5.2.2.2.trans (k4.2.2.2.trans (k3.2.2.2.trans (k2.2.2.2.trans k1.2.2.2)))⟩
+
+/-- What the glue reads of the PPU's mode 3 past the pending writes, which
+leave it: the line's objects and the window's fetch as the PPU has them, and
+the pipeline's blank pixel as in a clone of its. -/
+theorem mode3_of_parts {c : ppu.Ppu} {m} (h : mode3_of c = ok m) :
+    m.run.objs = c.mode3.run.objs ∧
+      m.run.window.being_fetched = c.mode3.run.window.being_fetched ∧
+      ∃ bg, ppu.display.background.Background.Insts.CoreCloneClone.clone c.mode3.run.bg = ok bg ∧
+        m.run.bg.insert_blank = bg.insert_blank := by
+  unfold mode3_of at h
+  obtain ⟨m0, h0, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨k1, k2, bg, hbg, k3⟩ := copy_mode3_parts h0
+  obtain ⟨t1, t2, t3, -⟩ := take_keeps h
+  exact ⟨t1.trans k1, t2.trans k2, bg, hbg, by rw [t3, k3]⟩
+
+/-- The CPU's pending writes start and end no object's fetch. -/
+theorem mode3_of_fetching {c : ppu.Ppu} {m} (h : mode3_of c = ok m) :
+    m.run.fetching_object = c.mode3.run.fetching_object := by
+  unfold mode3_of at h
+  obtain ⟨m0, h0, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  rw [(take_keeps h).2.2.2]
+  unfold copy_mode3 at h0
+  obtain ⟨_, -, h0⟩ := bind_eq_ok h0
+  obtain ⟨_, -, h0⟩ := bind_eq_ok h0
+  obtain ⟨_, -, h0⟩ := bind_eq_ok h0
+  cases Result.ok_injective h0
+  rfl
 
 /-- The loop the PPU holds is in the PPU's state, WY matched in the frame or
 not as the PPU has it. -/
@@ -395,6 +509,7 @@ theorem in_frame_idle {p : ppu.Ppu} (h : in_frame p = ok true) :
     p.core.d.bus.dma_phase = .Idle := by
   unfold in_frame at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at h
+  obtain ⟨m, -, h⟩ := bind_eq_ok h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i, -, h⟩ := bind_eq_ok h
@@ -414,6 +529,7 @@ theorem in_frame_open {p : ppu.Ppu} (h : in_frame p = ok true) :
     p.core.d.bus.oam_ppu_blocked = false := by
   unfold in_frame at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok] at h
+  obtain ⟨m, -, h⟩ := bind_eq_ok h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i, -, h⟩ := bind_eq_ok h
@@ -440,7 +556,7 @@ theorem unit_rest_open {p : ppu.Ppu} (h : unit_rest_from p = ok true) :
   split_ifs at h with hc
   · have eb : b = true := by
       simp only [Bool.and_eq_true] at hc
-      exact hc.1.1.1.1.1
+      exact hc.1.1.1.1.1.1
     subst eb
     unfold in_line at hb
     obtain ⟨f, hf, hb⟩ := bind_eq_ok hb
@@ -454,9 +570,7 @@ theorem unit_rest_open {p : ppu.Ppu} (h : unit_rest_from p = ok true) :
 /-- From a dot's start, or the state machine's, there is no OAM DMA. -/
 theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_phase = .Idle := by
   unfold at_dot at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
@@ -521,7 +635,8 @@ theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c
     have hl0 : loop_of c = ok l := hl1 ▸ hl
     exact (loop_of_pace hl).1.symm.trans (loop_of_pace hl0).1
   refine ⟨q3, _, i3, l, regs, first, reads, l', ?_, hs3, by simp [seenDma_put], hl1 ▸ hl,
-    hr1 ▸ hr, hst1 ▸ hf, ⟨q1, i1, q2, i2, hu1, hst, hrd⟩, hld, hl3.trans hl2, hr3.trans hr2, hd3,
+    hr1 ▸ hr, hst1 ▸ hf, ⟨q1, i1, q2, i2, hu1, hst, machineReads_putDma hrd⟩, hld,
+    hl3.trans hl2, hr3.trans hr2, hd3,
     hn3l.trans (hn2l.trans hn1l), (hn1k.trans hn2k).trans hn3k⟩
   unfold ppuDot ppu.display.Ppu.run_display
   simp [hu1, hst, he1, hu2, he2]

@@ -93,6 +93,7 @@ theorem start_held (kStart : ceres_core.mode3.KaniMode3Start)
   obtain ⟨n2, -, k⟩ := bind_eq_ok k
   obtain ⟨g0, -, k⟩ := bind_eq_ok k
   obtain ⟨s2, -, k⟩ := bind_eq_ok k
+  obtain ⟨_, -, k⟩ := bind_eq_ok k
   obtain ⟨g1, -, k⟩ := bind_eq_ok k
   obtain ⟨b7, -, k⟩ := bind_eq_ok k
   simp only [Result.ok.injEq, Prod.mk.injEq] at k
@@ -221,7 +222,7 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', hnf, hfd]
   have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ ∧
-      AtStart (loopOr p' c.loop).pace.state := by
+      AtStart (ceres_core.mode3.slept (loopOr p' c.loop)).state := by
     have hm3 : ppu.display.glue.scan.mode3_start_at p' m = ok true := by
       rcases hph with ⟨-, h⟩ | ⟨h, -⟩
       · exact h
@@ -234,7 +235,12 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
       omega
     · show m3State p'.pace.state = true
       rcases hs with h | h <;> rw [h] <;> rfl
-    · rw [loopOr_eq hl0, (loop_of_sleep hl0).1]
+    · have hst := (loop_of_sleep hl0).1
+      have hn : l0.pace.state ≠ .Mode3 := by
+        rw [hst]
+        intro e
+        rcases hs with h | h <;> rw [h] at e <;> cases e
+      rw [loopOr_eq hl0, ceres_core.mode3.slept_pace hn, hst]
       exact hs
   -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
   -- known difference.

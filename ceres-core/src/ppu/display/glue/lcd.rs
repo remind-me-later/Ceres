@@ -245,6 +245,7 @@ const fn mode3_states(state: State) -> bool {
     matches!(
         state,
         State::Mode3Start
+            | State::Mode3
             | State::Mode3Pixel
             | State::Mode3ObjectWait
             | State::Mode3ObjectFetch

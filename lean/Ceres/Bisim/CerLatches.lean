@@ -37,18 +37,21 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
   unfold cerStep ceres_core.mode3.cerDot at hs
   obtain ⟨d, hd, hs⟩ := bind_eq_ok hs
   obtain ⟨L0, hL0⟩ := dot_done_loop hdd
+  have hde : ppu.display.background.relation.drawn c.loop.pace = ok d := by
+    rw [done_drawn_eq hdd hL0 (hfin.trans hL0)]; exact hd
   have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL0 i.1 hdd
   cases d with
   | true => simp at hs
   | false =>
     unfold finish at hfin
-    rw [hd, bind_ok] at hfin
+    rw [hde, bind_ok] at hfin
     simp only [Bool.false_eq_true, ↓reduceIte] at hfin
     have hL : loop_of c.ppu = ok c.loop := hfin.symm
     have hLP := loop_of_mixer hL i.1
-    have hloop : in_loop { c.loop with mixer_scx := i.1 }.pace = ok true :=
+    have hloop : in_loop (ceres_core.mode3.slept { c.loop with mixer_scx := i.1 }) = ok true :=
       between_in_loop hbd (drawn_false hd)
     have hstart := next_dot hdP hLP hloop ceres_core.mode3.longest_line
+      (ceres_core.mode3.budget_nonneg hw)
       (ceres_core.mode3.le_longest hcut)
     rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
       hl2, hl3, hdm, hopen, hkept⟩
@@ -87,7 +90,7 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
     rcases hcase with ⟨h, -, -⟩ | ⟨h, -, -⟩ <;> rw [h] <;> decide
   have hLP := loop_of_mixer hL i.1
   have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL i.1 hdd
-  have hfP : first_dot (withMixer c.ppu i.1) = ok true := hfd
+  have hfP : first_dot (withMixer c.ppu i.1) = ok true := (first_dot_mixer _ _).trans hfd
   obtain ⟨hs1, -, hc1⟩ := loop_of_sleep hL
   have hstart := next_first hdP hfP (by simp only [withMixer]; rw [← hc1]; exact hc443)
   have hns : isStart c.loop = true := by
@@ -127,6 +130,8 @@ theorem cer_drawn_latches (kD : KaniDrawn) (kL : KaniLength) (kR : KaniDrawnRest
   unfold cerStep ceres_core.mode3.cerDot at hs
   obtain ⟨d, hd, hs⟩ := bind_eq_ok hs
   obtain ⟨L0, hL0⟩ := dot_done_loop hdd
+  have hde : ppu.display.background.relation.drawn c.loop.pace = ok d := by
+    rw [done_drawn_eq hdd hL0 (hfin.trans hL0)]; exact hd
   have hdP : dot_done (withMixer c.ppu i.1) = ok true := dot_done_mixer hL0 i.1 hdd
   obtain ⟨hs1, hw1, hc1⟩ := loop_of_sleep hL0
   cases d with
@@ -135,9 +140,11 @@ theorem cer_drawn_latches (kD : KaniDrawn) (kL : KaniLength) (kR : KaniDrawnRest
     obtain ⟨_, -, hs⟩ := bind_eq_ok hs
     simp at hs
   | true =>
-    have hst := drawn_true hd
+    have hst := drawn_true hde
+    have hsp := ceres_core.mode3.slept_pace (l := c.loop) (by rw [hst]; simp)
+    rw [hsp] at hbd hcut
     unfold finish at hfin
-    rw [hd, bind_ok, hL0] at hfin
+    rw [hde, bind_ok, hL0] at hfin
     simp only [↓reduceIte] at hfin
     obtain ⟨hs2, hw2, hc2⟩ := line_done_sleep hfin
     have hwait : c.loop.pace.wait = 1#i32 := by

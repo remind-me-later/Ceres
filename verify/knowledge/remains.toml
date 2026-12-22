@@ -81,12 +81,10 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-277 Kani harnesses (the planted faults, 74, are all caught), all of which
-passed when last run together (2026-12-20). On the current sources 134 are
-verified (2026-12-22): the glue's and most of mode 3's against the netlist,
-143, are stale until step 8 of {section:doc/proof-plan.md#10|`proof-plan.md`, part 10} runs them again
-({decision:glue_waits_for_step_8}), and the Lean proofs stand on the
-translation from before step 7;
+277 Kani harnesses, all verified on the current sources (2026-12-22), and
+the Lean proofs on the translation of the same sources. The planted faults,
+77, were each caught when last run, 65 of them on 2026-12-20, before steps
+5 to 7 of {section:doc/proof-plan.md#10|`proof-plan.md`, part 10}: all run again before step 8 is done;
 '''
 
 [[section.part.item]]
@@ -713,8 +711,8 @@ claims can go. Its steps 1 to 7 are done (WY's match in one struct, the
 CPU's locks as a function of the state, the timing outside mode 3 as a
 table, mode 3's loop state and fetcher in a {rust:Mode3} of their own, the
 CPU's writes as events, the reads' writes as outputs, and mode 3 counting
-its own dots). Step 8 is next: it rewrites the glue, whose proofs are set
-aside until then. The part
+its own dots). Of step 8 the glue is done, its harnesses and its Lean
+proofs; the planted faults and the cheaper runs are left. The part
 changes what ceres does in two places, an aborted line's locks
 ({decision:aborted_lines_lock_as_mode3}) and the DMG's abort of an object's
 fetch after a cut-off line ({decision:dmg_cut_line_abort_drops}), and no claim.
