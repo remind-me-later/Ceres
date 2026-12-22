@@ -211,7 +211,8 @@ lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
 lean/translate.sh                 # retranslate
 (cd lean && lake build && lake build Sketch)
 verify/knowledge/knowledge.sh check   # the assumptions and facts hold together (builds Lean,
-                                      # reads kani.sh status: a stale harness fails it)
+                                      # reads kani.sh status: a stale harness fails it, but
+                                      # those plan.toml's `wait` sets aside)
 cargo test --package ceres-knowledge  # each check finds a planted row (needs souffle)
 verify/probe/probe.sh run             # after a change to ceres: the docs' reach figures
                                       # (six minutes; knowledge.sh check wants it fresh)

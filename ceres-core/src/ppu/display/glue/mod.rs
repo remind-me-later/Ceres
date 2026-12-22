@@ -90,6 +90,7 @@ use {
         background::relation::{
             LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, length, objects_fit,
         },
+        bus::ReadOutputs,
         fetcher::Fetcher,
         mode3::Mode3Ppu as _,
         objects::{ObjectSearch, relation::Line},
@@ -226,8 +227,8 @@ fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
         latches_are(
             dmg,
             (
-                dmg.oam_read_fetch(base + Oam::ENTRY_TILE),
-                dmg.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES),
+                dmg.oam_read_fetch(base + Oam::ENTRY_TILE, &ReadOutputs::NONE),
+                dmg.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES, &ReadOutputs::NONE),
             ),
         )
     } else {

@@ -1,7 +1,7 @@
 //! The background and window tile fetcher.
 
 use {
-    super::{Mode3Run, TILE_BYTES, VRAM_BANK1, model_ge_cgb_d},
+    super::{Mode3Run, TILE_BYTES, VRAM_BANK1, bus::ReadOutputs, model_ge_cgb_d},
     crate::{
         Model,
         ppu::{
@@ -170,12 +170,9 @@ impl PpuCore {
 
     /// The fetcher's read of this dot (mode 3's loop steps it after,
     /// `Background::advance`).
-    pub(super) fn read_tile(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
+    pub(super) fn read_tile(&self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
         match run.bg.step {
             FetcherStep::GetTileT1 => {
-                #[cfg(feature = "debug")]
-                self.trace_tile_fetch(run.window.wx_triggered);
-
                 let y = self.fetcher_y_value(run);
                 if model_ge_cgb_d(self.model) {
                     // Cached on CGB-D and newer, so it cannot mix tiles.
@@ -202,9 +199,9 @@ impl PpuCore {
                     } else {
                         fetcher.tile_index_address
                     };
-                    fetcher.tile = self.vram_read(address);
+                    fetcher.tile = self.vram_read(address, out);
                     if self.is_cgb_hardware() {
-                        fetcher.attributes = self.vram_read(address + VRAM_BANK1);
+                        fetcher.attributes = self.vram_read(address + VRAM_BANK1, out);
                     }
                 }
             }
@@ -232,11 +229,11 @@ impl PpuCore {
                     fetcher.data[0] = match self.tile_sel_glitch(fetcher) {
                         TileSelGlitch::Use(data) => data,
                         TileSelGlitch::ReadVram | TileSelGlitch::CgbD => {
-                            self.vram_read(fetcher.data_address)
+                            self.vram_read(fetcher.data_address, out)
                         }
                     };
                     if fetcher.last_tileset && self.d.mode3_writes.tile_sel_glitch {
-                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
+                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address, out);
                     }
                 }
             }
@@ -251,12 +248,12 @@ impl PpuCore {
                     if let TileSelGlitch::Use(data) = glitch {
                         fetcher.data[1] = data;
                     } else {
-                        let value = self.vram_read(fetcher.data_address);
+                        let value = self.vram_read(fetcher.data_address, out);
                         fetcher.data[1] = value;
                         fetcher.sel_glitch_data = value;
                     }
                     if fetcher.last_tileset && self.d.mode3_writes.tile_sel_glitch {
-                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address);
+                        fetcher.sel_glitch_data = self.vram_read(fetcher.data_address, out);
                     }
                 }
             }

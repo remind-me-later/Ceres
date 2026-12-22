@@ -81,8 +81,12 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-277 Kani harnesses (the planted faults, 74, are all caught), all
-verified on the current sources (2026-12-15);
+277 Kani harnesses (the planted faults, 74, are all caught), all of which
+passed when last run together (2026-12-20). On the current sources 134 are
+verified (2026-12-22): the glue's and most of mode 3's against the netlist,
+143, are stale until step 8 of {section:doc/proof-plan.md#10|`proof-plan.md`, part 10} runs them again
+({decision:glue_waits_for_step_8}), and the Lean proofs stand on the
+translation from before step 7;
 '''
 
 [[section.part.item]]
@@ -705,13 +709,15 @@ the line's known differences and the composition's assumptions.
 
 Beside the order, under way since 2026-12-19: the proofs made cheaper
 ({section:doc/proof-plan.md#10|`proof-plan.md`, part 10}), mode 3 owning its state so the glue's frame
-claims can go. Its steps 1 to 4 are done (WY's match in one struct, the
+claims can go. Its steps 1 to 7 are done (WY's match in one struct, the
 CPU's locks as a function of the state, the timing outside mode 3 as a
-table, mode 3's loop state and fetcher in a {rust:Mode3} of their own);
-steps 5 to 7 are next, as one change, with the glue's proofs set aside
-until step 8 rewrites the glue, through a contract on mode 3's {rust:dot}. It
-changes what ceres does in one place, an aborted line's locks
-({decision:aborted_lines_lock_as_mode3}), and no claim.
+table, mode 3's loop state and fetcher in a {rust:Mode3} of their own, the
+CPU's writes as events, the reads' writes as outputs, and mode 3 counting
+its own dots). Step 8 is next: it rewrites the glue, whose proofs are set
+aside until then, through a contract on mode 3's {rust:dot}. The part
+changes what ceres does in two places, an aborted line's locks
+({decision:aborted_lines_lock_as_mode3}) and the DMG's abort of an object's
+fetch after a cut-off line ({decision:dmg_cut_line_abort_drops}), and no claim.
 
 Before step 5 ({section:doc/proof-plan.md#10.3|10.3}): the glue's frame claims are worth about a
 twentieth of its time, measured by the size of its formulas
@@ -719,6 +725,6 @@ twentieth of its time, measured by the size of its formulas
 mode 3's arm of the state machine (outside the tree until step 8): the
 machine harness with the arm stubbed takes 6 to 8 s, not 1,027, and the
 flag changes no program, but the contract's own proof does not fit in
-13.5 GB while the arm takes the whole PPU; it is measured again after
-steps 5 and 6 ({decision:contract_proof_past_budget}).
+13.5 GB while the arm takes the whole PPU; with steps 5 and 6 done, it is
+to be measured again ({decision:contract_proof_past_budget}).
 '''

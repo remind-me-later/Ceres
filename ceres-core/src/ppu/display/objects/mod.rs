@@ -8,7 +8,7 @@ pub(crate) mod relation;
 
 use crate::widen::i64_of;
 use {
-    super::{State, TILE_BYTES, VRAM_BANK1},
+    super::{State, TILE_BYTES, VRAM_BANK1, bus::ReadOutputs},
     crate::{
         Model,
         memory::{DmaPhase, OAM_START},
@@ -191,17 +191,38 @@ impl PpuCore {
     /// OAM as the PPU reads it (SameBoy's `oam_read`): blocked in STOP mode,
     /// and while a DMA runs it sees the byte pair the DMA is writing.
     pub(super) fn oam_read(&self, addr: u16) -> u8 {
+        self.oam_read_seeing(addr, &ReadOutputs::NONE)
+    }
+
+    /// `oam_read` in mode 3's dot, seeing the byte a VRAM read before it in
+    /// the dot left in OAM (`ReadOutputs::oam`).
+    pub(super) fn oam_read_seeing(&self, addr: u16, out: &ReadOutputs) -> u8 {
         if self.d.bus.oam_ppu_blocked {
             return 0xFF;
         }
         if let Some(written) = self.d.bus.dma_phase.written() {
             if self.d.bus.hdma_in_progress {
-                return self
-                    .oam_read_row(((self.d.bus.hdma_src & !1) | (addr & 1)).to_le_bytes()[0]);
+                let row = ((self.d.bus.hdma_src & !1) | (addr & 1)).to_le_bytes()[0];
+                if row < Oam::SIZE {
+                    return self.oam_byte_seeing(u16::from(row), out);
+                }
+                return self.oam_read_row(row);
             }
             if written != Oam::SIZE {
-                return self.oam.read(u16::from(written & !1) | (addr & 1));
+                return self.oam_byte_seeing(u16::from(written & !1) | (addr & 1), out);
             }
+        }
+        self.oam_byte_seeing(addr, out)
+    }
+
+    /// OAM's byte at `addr` (`Oam::read`), or the one a VRAM read of the
+    /// dot left there.
+    fn oam_byte_seeing(&self, addr: u16, out: &ReadOutputs) -> u8 {
+        if let Some((index, value)) = out.oam
+            && index == usize::from(addr.to_le_bytes()[0])
+            && index < usize::from(Oam::SIZE)
+        {
+            return value;
         }
         self.oam.read(addr)
     }
@@ -213,11 +234,11 @@ impl PpuCore {
     /// DMA's step in the chunk the PPU is running: the byte is the one the
     /// DMA has copied by the chunk's end.
     // @fact oam-fetch-during-dma
-    pub(super) fn oam_read_fetch(&self, addr: u16) -> u8 {
+    pub(super) fn oam_read_fetch(&self, addr: u16, out: &ReadOutputs) -> u8 {
         if !self.is_cgb_hardware() && !self.d.bus.oam_ppu_blocked && self.d.bus.dma_runs_next {
             return self.d.bus.dma_byte_next.unwrap_or(self.d.bus.dma_byte);
         }
-        self.oam_read(addr)
+        self.oam_read_seeing(addr, out)
     }
 
     /// SameBoy's `GB_read_oam`: the 160 bytes, then the unusable area.

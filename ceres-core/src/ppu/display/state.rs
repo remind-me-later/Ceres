@@ -13,6 +13,7 @@ use crate::widen::i32_of;
 use {
     super::{
         LAST_LINE, LINE_LENGTH, LINES, MODE2_LENGTH, Mode3Events,
+        bus::ReadOutputs,
         mode3::{self, Mode3Flow},
         pos,
         window::Window,
@@ -133,7 +134,12 @@ impl Ppu {
                     // The state machine sleeps in `Mode3` alone, a dot at a
                     // time; the loop's points are its own sleep's
                     // (`Mode3::resume`).
-                    match mode3::dot(&mut self.core, &mut self.mode3, events) {
+                    // What the dot's reads wrote lands as it ends
+                    // (`ReadOutputs`).
+                    let mut out = ReadOutputs::NONE;
+                    let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
+                    self.core.apply_reads(out);
+                    match flow {
                         Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
                         Mode3Flow::Done => self.mode3_done(),
                     }

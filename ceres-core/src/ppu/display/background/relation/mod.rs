@@ -78,6 +78,7 @@ use {
         PX_WIDTH,
         display::{
             Mode3, Mode3Events, Mode3Run, Mode3Writes, Pace,
+            bus::ReadOutputs,
             fetcher::{Fetcher, FetcherStep},
             fifo::Item,
             mode3::{self, Mode3Flow, Mode3Ppu},
@@ -146,7 +147,10 @@ impl Mode3Loop {
     /// reads in the dot `reads`.
     pub(crate) fn run(&mut self, resume: State, reads: Reads) -> Mode3Flow {
         let mut hooks = self.hooks(reads);
-        mode3::mode3(&mut hooks, &mut self.mode3, resume)
+        // What the reads write on the bus is not the relation's
+        // (`ReadOutputs`): its hooks stub the reads.
+        let mut out = ReadOutputs::NONE;
+        mode3::mode3(&mut hooks, &mut self.mode3, resume, &mut out)
     }
 
     /// A dot of mode 3 (`mode3::dot`), the PPU's reads in it `reads`, with
@@ -154,7 +158,13 @@ impl Mode3Loop {
     /// state, `Mode3::take`).
     fn dot(&mut self, reads: Reads) -> Mode3Flow {
         let mut hooks = self.hooks(reads);
-        mode3::dot(&mut hooks, &mut self.mode3, Mode3Events::default())
+        let mut out = ReadOutputs::NONE;
+        mode3::dot(
+            &mut hooks,
+            &mut self.mode3,
+            Mode3Events::default(),
+            &mut out,
+        )
     }
 
     const fn hooks(&self, reads: Reads) -> Hooks {
@@ -290,16 +300,16 @@ impl Mode3Ppu for Hooks {
         false
     }
 
-    fn fetcher_read(&mut self, _: &Mode3Run, fetcher: &mut Fetcher) {
+    fn fetcher_read(&mut self, _: &Mode3Run, fetcher: &mut Fetcher, _: &mut ReadOutputs) {
         *fetcher = self.reads.read.clone();
     }
 
-    fn latch_object(&mut self, _: &Mode3Run) {}
-    fn read_object_attributes(&mut self, _: &Mode3Run) {}
+    fn latch_object(&mut self, _: &Mode3Run, _: &ReadOutputs) {}
+    fn read_object_attributes(&mut self, _: &Mode3Run, _: &ReadOutputs) {}
 
-    fn read_object_low(&mut self, _: &Mode3Run) {}
+    fn read_object_low(&mut self, _: &Mode3Run, _: &mut ReadOutputs) {}
 
-    fn read_object_high(&mut self, _: &Mode3Run) {}
+    fn read_object_high(&mut self, _: &Mode3Run, _: &mut ReadOutputs) {}
 
     fn push_object(&mut self, _: &Mode3Run, fetcher: &mut Fetcher) {
         *fetcher = self.reads.pushed.clone();

@@ -104,7 +104,7 @@ text = ""
 number = "10"
 title = "cheaper proofs"
 status = "under-way"
-text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; {section:doc/proof-plan.md#10.7|10.7}); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on {rust:dot} ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
+text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; {section:doc/proof-plan.md#10.7|10.7}); 8 next, which the glue's proofs wait for and which takes a contract on {rust:dot} ({section:doc/proof-plan.md#10.3|10.3}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
 
 [[step]]
 id = "wy-match"
@@ -209,12 +209,14 @@ the state machine's next run hands it ({rust:Mode3Events}).
 
 [[step]]
 id = "reads-write-nothing"
-status = "open"
+status = "done"
 lead = "Reads that write nothing:"
 text = '''
 the HDMA's conflict address and the OAM
 byte written beside a DMA from VRAM become outputs, which the PPU
-applies.
+applies. Done (2026-12-21): the VRAM read takes the PPU by reference and
+gives what it writes as {rust:ReadOutputs}, which the PPU applies after
+the dot.
 '''
 
 [[step]]

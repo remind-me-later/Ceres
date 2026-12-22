@@ -74,6 +74,33 @@ impl Default for PpuBus {
     }
 }
 
+/// What the PPU's VRAM reads in a dot write beyond the value they read: the
+/// address the HDMA conflicts with, the CGB's fight with an OAM DMA from
+/// VRAM, and the byte such a DMA leaves in OAM. The reads write nothing
+/// (`PpuCore::vram_read` takes `&self`); the dot gathers these, a read later
+/// in it sees them (`vram_read`, `oam_read_seeing`), and the PPU applies
+/// them after it (`PpuCore::apply_reads`), before anything else reads them.
+#[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
+pub(super) struct ReadOutputs {
+    /// The VRAM address read while an HDMA burst ran (the last of the dot).
+    pub hdma_conflict: Option<u16>,
+    /// On the CGB, the address and the flag of the PPU's fight with an OAM
+    /// DMA from VRAM, as the dot's last read left them.
+    pub dma_conflict: Option<(u16, bool)>,
+    /// The OAM byte, at its index, a read beside a DMA from VRAM wrote.
+    pub oam: Option<(usize, u8)>,
+}
+
+impl ReadOutputs {
+    /// No read wrote anything (`Default`'s, written out for Aeneas).
+    pub(super) const NONE: Self = Self {
+        hdma_conflict: None,
+        dma_conflict: None,
+        oam: None,
+    };
+}
+
 /// CPU-visible access blocking, as the state machine has it (`locks.rs`).
 #[expect(
     clippy::struct_excessive_bools,
@@ -100,14 +127,15 @@ impl PpuCore {
     }
 
     /// The PPU's VRAM read (SameBoy's `vram_read`): blocked in STOP mode, and
-    /// it fights the HDMA and an OAM DMA that reads VRAM for the bus.
-    pub(super) fn vram_read(&mut self, address: u16) -> u8 {
+    /// it fights the HDMA and an OAM DMA that reads VRAM for the bus. What
+    /// the fights write goes to `out` (`ReadOutputs`), which it reads too.
+    pub(super) fn vram_read(&self, address: u16, out: &mut ReadOutputs) -> u8 {
         if self.d.bus.vram_ppu_blocked {
             return 0xFF;
         }
         let mut address = address;
         if self.d.bus.hdma_in_progress {
-            self.d.bus.addr_for_hdma_conflict = address;
+            out.hdma_conflict = Some(address);
             return 0;
         }
         if let Some(written) = self.d.bus.dma_phase.written()
@@ -116,18 +144,23 @@ impl PpuCore {
             // DMAing from VRAM!
             // @fact dma-from-vram-fetch-address
             let offset = 1 - u16::from(self.d.bus.cpu_idle);
+            let (conflict, conflict_addr) = match out.dma_conflict {
+                Some((left, conflict)) => (conflict, left),
+                None => (
+                    self.d.bus.dma_ppu_vram_conflict,
+                    self.d.bus.dma_ppu_vram_conflict_addr,
+                ),
+            };
             if self.is_cgb_hardware() {
-                if self.d.bus.dma_ppu_vram_conflict {
-                    address = (self.d.bus.dma_ppu_vram_conflict_addr & VRAM_OFFSET_MASK)
-                        | (address & VRAM_BANK1);
+                if conflict {
+                    address = (conflict_addr & VRAM_OFFSET_MASK) | (address & VRAM_BANK1);
                 } else if self.d.bus.dma_modulo && !self.d.bus.cpu_idle {
                     address &= VRAM_BANK1;
                     address |= self.d.bus.dma_src.wrapping_sub(offset) & VRAM_OFFSET_MASK;
                 } else {
                     address &=
                         VRAM_BANK1 | (self.d.bus.dma_src.wrapping_sub(offset) & VRAM_OFFSET_MASK);
-                    self.d.bus.dma_ppu_vram_conflict_addr = address;
-                    self.d.bus.dma_ppu_vram_conflict = !self.d.bus.cpu_idle;
+                    out.dma_conflict = Some((address, !self.d.bus.cpu_idle));
                 }
             } else {
                 address |= self.d.bus.dma_src.wrapping_sub(offset) & VRAM_OFFSET_MASK;
@@ -135,11 +168,25 @@ impl PpuCore {
             let bank = u16::from(self.vram.read_vbk() & 1) * VRAM_BANK1;
             let value = self.vram_raw((address & VRAM_OFFSET_MASK) | bank);
             let index = usize::from(written - u8::from(!self.d.bus.cpu_idle));
-            if let Some(byte) = self.oam.bytes_mut().get_mut(index) {
-                *byte = value;
-            }
+            out.oam = Some((index, value));
         }
         self.vram_raw(address)
+    }
+
+    /// What the dot's reads wrote (`ReadOutputs`), after it.
+    pub(super) fn apply_reads(&mut self, out: ReadOutputs) {
+        if let Some(address) = out.hdma_conflict {
+            self.d.bus.addr_for_hdma_conflict = address;
+        }
+        if let Some((address, conflict)) = out.dma_conflict {
+            self.d.bus.dma_ppu_vram_conflict_addr = address;
+            self.d.bus.dma_ppu_vram_conflict = conflict;
+        }
+        if let Some((index, value)) = out.oam
+            && let Some(byte) = self.oam.bytes_mut().get_mut(index)
+        {
+            *byte = value;
+        }
     }
 
     /// The OAM DMA's state, as the PPU sees it.

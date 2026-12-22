@@ -3,11 +3,28 @@
 diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/fetcher.rs
 --- a/ceres-core/src/ppu/display/fetcher.rs
 +++ b/ceres-core/src/ppu/display/fetcher.rs
-@@ -178,6 +178,7 @@
-                 self.trace_tile_fetch(run.window.wx_triggered);
+@@ -170,10 +170,11 @@
  
+     /// The fetcher's read of this dot (mode 3's loop steps it after,
+     /// `Background::advance`).
+-    pub(super) fn read_tile(&self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
++    pub(super) fn read_tile(&mut self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+         match run.bg.step {
+             FetcherStep::GetTileT1 => {
                  let y = self.fetcher_y_value(run);
 +                self.vram.write(0x9800, y);
                  if model_ge_cgb_d(self.model) {
                      // Cached on CGB-D and newer, so it cannot mix tiles.
                      fetcher.y = y;
+diff --git a/ceres-core/src/ppu/display/glue/hooks.rs b/ceres-core/src/ppu/display/glue/hooks.rs
+--- a/ceres-core/src/ppu/display/glue/hooks.rs
++++ b/ceres-core/src/ppu/display/glue/hooks.rs
+@@ -31,7 +31,7 @@
+ 
+ /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
+ /// what its VRAM reads leave for the PPU to write.
+-pub(super) fn any_read(_: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
++pub(super) fn any_read(_: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+     *fetcher = kani::any();
+     *out = kani::any();
+ }

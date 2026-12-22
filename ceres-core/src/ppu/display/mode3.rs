@@ -4,6 +4,7 @@ use {
     super::{
         LINES, Mode3, Mode3Events, Mode3Run, Mode3Writes,
         background::Popped,
+        bus::ReadOutputs,
         fetcher::{Fetcher, FetcherStep},
         fifo::Item,
         state::State,
@@ -64,14 +65,14 @@ pub(super) trait Mode3Ppu {
     /// CGB hardware (its window differs from the DMG's).
     fn cgb_hardware(&self) -> bool;
     /// The tile fetcher's read of this dot, into what it read.
-    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher);
+    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs);
     /// The object fetch's reads: its attributes, its row's two bytes.
     /// An object waits for the background fetcher to be done with its tile,
     /// far enough on that the DMG's netlist has started the object's fetch.
-    fn latch_object(&mut self, run: &Mode3Run);
-    fn read_object_attributes(&mut self, run: &Mode3Run);
-    fn read_object_low(&mut self, run: &Mode3Run);
-    fn read_object_high(&mut self, run: &Mode3Run);
+    fn latch_object(&mut self, run: &Mode3Run, out: &ReadOutputs);
+    fn read_object_attributes(&mut self, run: &Mode3Run, out: &ReadOutputs);
+    fn read_object_low(&mut self, run: &Mode3Run, out: &mut ReadOutputs);
+    fn read_object_high(&mut self, run: &Mode3Run, out: &mut ReadOutputs);
     /// The fetched object's row onto the object FIFO (and the byte the
     /// fetcher's tile select glitch takes).
     fn push_object(&mut self, run: &Mode3Run, fetcher: &mut Fetcher);
@@ -85,7 +86,7 @@ pub(super) trait Mode3Ppu {
 /// The window's part of the fetch first (`Mode3Run::window_before_fetch`), then
 /// the tile fetcher's read and its step, which pushes what it read; the
 /// window's column steps with its tile's last read.
-fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
+fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, out: &mut ReadOutputs) {
     let (enabled, wx, hw, wy) = (
         p.window_enabled(),
         p.wx(),
@@ -93,7 +94,7 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
         p.wy_triggered(),
     );
     m.run.window_before_fetch(enabled, wx, hw, wy);
-    p.fetcher_read(&m.run, &mut m.fetcher);
+    p.fetcher_read(&m.run, &mut m.fetcher, out);
     let (cgb_wx_glitch, insertion_wx) = m.run.fetcher_glitches(enabled, wx, hw, wy);
     if matches!(m.run.bg.step, FetcherStep::DataHighT2) && m.run.window.wx_triggered {
         m.run.window.tile_x = (m.run.window.tile_x + 1) & 0x1F;
@@ -108,7 +109,12 @@ fn advance_fetcher<P: Mode3Ppu>(p: &mut P, m: &mut Mode3) {
 /// where it resumes (`mode3`). `Slept` if the loop sleeps on (or only
 /// counted a dot), `Done` once the line is drawn. The writes since the
 /// last dot land first (`Mode3Events`).
-pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, events: Mode3Events) -> Mode3Flow {
+pub(super) fn dot<P: Mode3Ppu>(
+    p: &mut P,
+    m: &mut Mode3,
+    events: Mode3Events,
+    out: &mut ReadOutputs,
+) -> Mode3Flow {
     m.take(events);
     if m.wait > 0 {
         m.wait -= 1;
@@ -117,7 +123,7 @@ pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, events: Mode3Events) ->
         return Mode3Flow::Slept;
     }
     let resume = m.resume;
-    mode3(p, m, resume)
+    mode3(p, m, resume, out)
 }
 
 /// Runs the mode 3 loop from `resume` (the sleep that ended) until it sleeps
@@ -126,7 +132,12 @@ pub(super) fn dot<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, events: Mode3Events) ->
     clippy::too_many_lines,
     reason = "SameBoy's mode 3 loop: one arm per step"
 )]
-pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mode3Flow {
+pub(super) fn mode3<P: Mode3Ppu>(
+    p: &mut P,
+    m: &mut Mode3,
+    resume: State,
+    out: &mut ReadOutputs,
+) -> Mode3Flow {
     // On the DMG, disabling objects aborts an object fetch (see
     // `abort_object_fetch_on_obj_disable`).
     let unless_aborted = |aborted: bool, step| {
@@ -238,7 +249,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
                 let started_after_line = m.run.window.started_after_line;
                 m.run.window.started_after_line = false;
                 if m.run.bg.step >= FetcherStep::DataLowT2 {
-                    p.latch_object(&m.run);
+                    p.latch_object(&m.run, out);
                 }
                 if started_after_line {
                     // The window's start restarted the fetcher: the
@@ -255,7 +266,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
                             State::Mode3ObjectFetch
                         };
                     if !stepped {
-                        advance_fetcher(p, m);
+                        advance_fetcher(p, m, out);
                     }
                     m.sleep(next, 1);
                 }
@@ -263,21 +274,21 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
                 step
             }
             Step::ReadObjectAttributes => {
-                advance_fetcher(p, m);
-                p.read_object_attributes(&m.run);
+                advance_fetcher(p, m, out);
+                p.read_object_attributes(&m.run, out);
                 m.sleep(State::Mode3ObjectAttributes, 2);
                 running = false;
                 step
             }
             Step::ReadObjectLow => {
-                p.read_object_low(&m.run);
+                p.read_object_low(&m.run, out);
                 m.sleep(State::Mode3ObjectLow, 2);
                 running = false;
                 step
             }
             Step::ReadObjectHigh => {
                 m.run.fetching_object = false;
-                p.read_object_high(&m.run);
+                p.read_object_high(&m.run, out);
                 m.sleep(State::Mode3ObjectHigh, 1);
                 running = false;
                 step
@@ -314,13 +325,13 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, m: &mut Mode3, resume: State) -> Mod
                     // steps first if this count emptied it.
                     catch_up = false;
                     if m.run.bg.fifo.is_empty() {
-                        advance_fetcher(p, m);
+                        advance_fetcher(p, m, out);
                         stepped = true;
                     }
                     Step::Objects
                 } else {
                     if !stepped {
-                        advance_fetcher(p, m);
+                        advance_fetcher(p, m, out);
                     }
                     if m.run.bg.position == PX_WIDTH {
                         flow = Mode3Flow::Done;
@@ -378,8 +389,12 @@ impl Mode3Ppu for PpuCore {
         self.is_cgb_hardware()
     }
 
-    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {
-        self.read_tile(run, fetcher);
+    fn fetcher_read(&mut self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+        #[cfg(feature = "debug")]
+        if run.bg.step == FetcherStep::GetTileT1 {
+            self.trace_tile_fetch(run.window.wx_triggered);
+        }
+        self.read_tile(run, fetcher, out);
     }
 
     // The netlist opens OAM's latches on the sprite's tile and attributes as
@@ -387,33 +402,33 @@ impl Mode3Ppu for PpuCore {
     // (LCDC's object bit) still leaves them there for a scan that a DMA hides
     // from OAM.
     // @fact oam-scan-during-dma
-    fn latch_object(&mut self, run: &Mode3Run) {
+    fn latch_object(&mut self, run: &Mode3Run, out: &ReadOutputs) {
         if self.is_cgb_hardware() {
             return;
         }
         let base = u16::from(run.objs.fetched().index) * Oam::ENTRY_SIZE;
-        self.d.oam_latches.y = self.oam_read_fetch(base + Oam::ENTRY_TILE);
-        self.d.oam_latches.x = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES);
+        self.d.oam_latches.y = self.oam_read_fetch(base + Oam::ENTRY_TILE, out);
+        self.d.oam_latches.x = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES, out);
     }
 
-    fn read_object_attributes(&mut self, run: &Mode3Run) {
+    fn read_object_attributes(&mut self, run: &Mode3Run, out: &ReadOutputs) {
         let base = u16::from(run.objs.fetched().index) * Oam::ENTRY_SIZE;
         // The tile and the attributes go through the latches the search
         // reads Y and X into, and stay there.
-        self.d.obj_fetch.tile = self.oam_read_fetch(base + Oam::ENTRY_TILE);
-        self.d.obj_fetch.flags = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES);
+        self.d.obj_fetch.tile = self.oam_read_fetch(base + Oam::ENTRY_TILE, out);
+        self.d.obj_fetch.flags = self.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES, out);
         self.d.oam_latches.y = self.d.obj_fetch.tile;
         self.d.oam_latches.x = self.d.obj_fetch.flags;
     }
 
-    fn read_object_low(&mut self, run: &Mode3Run) {
+    fn read_object_low(&mut self, run: &Mode3Run, out: &mut ReadOutputs) {
         self.d.obj_fetch.line_address = self.current_object_line_address(run);
-        self.d.obj_fetch.data[0] = self.vram_read(self.d.obj_fetch.line_address);
+        self.d.obj_fetch.data[0] = self.vram_read(self.d.obj_fetch.line_address, out);
     }
 
-    fn read_object_high(&mut self, run: &Mode3Run) {
+    fn read_object_high(&mut self, run: &Mode3Run, out: &mut ReadOutputs) {
         self.d.obj_fetch.line_address = self.current_object_line_address(run);
-        self.d.obj_fetch.data[1] = self.vram_read(self.d.obj_fetch.line_address + 1);
+        self.d.obj_fetch.data[1] = self.vram_read(self.d.obj_fetch.line_address + 1, out);
     }
 
     fn push_object(&mut self, run: &Mode3Run, fetcher: &mut Fetcher) {

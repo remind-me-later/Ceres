@@ -25,7 +25,7 @@ and says how each part would be done. Each part says what is done.
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
-| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 4 done (2026-12-19, 2026-12-20; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 5 to 7 next as one change, the glue's proofs waiting for 8, which takes a contract on `dot` ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
+| [10](#10-cheaper-proofs-mode-3-owns-its-state) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state; steps 1 to 7 done (2026-12-19 to 2026-12-21; [10.7](proof-plan.md#107-step-4-in-detail-mode-3s-state-in-one-struct)); 8 next, which the glue's proofs wait for and which takes a contract on `dot` ([10.3](proof-plan.md#103-steps)); a witness for Kani's verdicts planned ([10.8](proof-plan.md#108-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
 The Kani claims behind this: 277 harnesses, planted faults 74 of 74 caught.
@@ -893,8 +893,10 @@ proof the CGB gets: there is no CGB netlist.
    the writes the loop only reads are its inputs (`Mode3Writes`); the writes
    to its state are events the state machine's next run hands it
    (`Mode3Events`).
-6. **Reads that write nothing:** the HDMA's conflict address and the OAM byte
-   written beside a DMA from VRAM become outputs, which the PPU applies.
+6. *Done.* **Reads that write nothing:** the HDMA's conflict address and the
+   OAM byte written beside a DMA from VRAM become outputs, which the PPU
+   applies. Done (2026-12-21): the VRAM read takes the PPU by reference and
+   gives what it writes as `ReadOutputs`, which the PPU applies after the dot.
 7. *Done.* **Mode 3 in every dot:** its states stop sleeping one or two dots
    and count for themselves. The long sleeps (HBlank, VBlank) stay. Done first
    (2026-12-21): `Mode3` counts its sleep, and the state machine sleeps in
@@ -1056,6 +1058,31 @@ writes WY's match alone, which the loop takes as an input since step 1:
 with these, no write of the CPU's reaches mode 3's state. The relation's
 dot takes no event, and the cosimulation makes its writes on the loop's
 state as before, through the methods `take` calls.
+
+**Step 6 (2026-12-21), the reads that write nothing.** The PPU's VRAM
+read (`PpuCore::vram_read`) wrote three things beside the byte it gave:
+the address the HDMA conflicts with, the CGB's fight with an OAM DMA from
+VRAM (its address and flag), and the byte such a DMA leaves in OAM. It
+now takes the PPU by reference and puts them in `ReadOutputs`, which the
+dot gathers (`mode3::dot`'s fourth argument, passed to the hooks that
+read) and the state machine applies right after it
+(`PpuCore::apply_reads`), before `mode3_done` and anything else. Within
+the dot a read sees what the reads before it left, as when they wrote:
+the VRAM read takes the CGB's fight from the outputs if a read left it,
+and the object fetch's OAM reads (`oam_read_fetch`, through
+`oam_read_seeing`) see the byte a read left in OAM; the order matters at
+`ReadObjectAttributes`, which steps the fetcher, a VRAM read, before it
+reads the object's attributes. After the dot only the CPU's side reads
+them (the HDMA's `take_hdma_conflict_addr`, the DMA's
+`clear_dma_vram_conflict`, the CPU's OAM reads), between units. The
+tile read (`read_tile`) takes the PPU by reference too, its trace moved
+into the hook. The relation's hooks stub the reads and drop the outputs;
+the glue's stubs give any outputs, and its two checks of the VRAM read's
+stubs (`hook_vram_read`, `hook_read_tile`) check now that the read leaves
+the PPU as it was. Rust's types say so already, so the two faults planted
+for them (`hook-vram-read-writes-scx`, `hook-read-tile-writes-vram`) make
+the read take the PPU by `&mut` again before it writes: without that they
+do not compile.
 
 **The glue set aside (2026-12-21).** From step 7's commit until step 8,
 the glue's harnesses (`ppu::display::glue`) are not run: they hold the
@@ -1402,7 +1429,7 @@ entry. What is left, in order:
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |
-| 10 | mode 3 owns its state (10); under way: its steps 1 to 4 done, 5 to 7 next as one change, the glue's proofs waiting for 8 | a rerun of the glue | large | the glue's solver time |
+| 10 | mode 3 owns its state (10); under way: its steps 1 to 7 done, 8 next, which the glue's proofs wait for | a rerun of the glue | large | the glue's solver time |
 
 Step 5 depends on none of the others and can come before 3, or beside 4.
 The APU's first step (its edge-by-edge functions) can start any time too.

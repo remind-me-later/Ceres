@@ -407,6 +407,7 @@ pub(super) fn no_loop<P: super::mode3::Mode3Ppu>(
     _p: &mut P,
     _mode3: &mut super::Mode3,
     _events: super::Mode3Events,
+    _out: &mut super::bus::ReadOutputs,
 ) -> super::mode3::Mode3Flow {
     panic!("mode 3's loop runs between lines")
 }

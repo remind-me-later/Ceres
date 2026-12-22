@@ -34,8 +34,10 @@ whole frame, with the LCD turned off and on and the CPU's writes to OAM
 differences each step names; `dmg_agrees_blocks`
 (`lean/Sketch/DmgDmaWired.lean`) takes the M-cycle blocks, the OAM DMA and the
 bus side with it, and `DmgBlocks.lean` says what they still leave between
-them. The pixels' colours, VRAM and the CPU's other
-memories, and the SM83 closed over whole instructions are open.
+them. The top theorem, `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`),
+closes these with the SM83, VRAM and the CPU's other memories, but for its
+known differences. The pixels' colours and the APU are open;
+[what-remains.md](what-remains.md) lists what else is.
 
 What each proof assumes, and the evidence for it, is in the knowledge
 base ([verify/knowledge/README.md](../verify/knowledge/README.md)), with

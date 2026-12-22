@@ -34,8 +34,13 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 277 Kani harnesses (the planted faults, 74, are all caught), all verified on
-  the current sources (2026-12-15);
+- 277 Kani harnesses (the planted faults, 74, are all caught), all of which
+  passed when last run together (2026-12-20). On the current sources 134 are
+  verified (2026-12-22): the glue's and most of mode 3's against the netlist,
+  143, are stale until step 8 of [`proof-plan.md`, part
+  10](proof-plan.md#10-cheaper-proofs-mode-3-owns-its-state) runs them again
+  ([`glue_waits_for_step_8`](decisions.md#2026-12-21-part-10s-steps-5-to-7-at-once-the-glue-at-step-8)),
+  and the Lean proofs stand on the translation from before step 7;
 - the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
   typed, 3 facts and 19 open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
@@ -352,13 +357,16 @@ line's known differences and the composition's assumptions.
 Beside the order, under way since 2026-12-19: the proofs made cheaper
 ([`proof-plan.md`, part
 10](proof-plan.md#10-cheaper-proofs-mode-3-owns-its-state)), mode 3 owning its
-state so the glue's frame claims can go. Its steps 1 to 4 are done (WY's match
+state so the glue's frame claims can go. Its steps 1 to 7 are done (WY's match
 in one struct, the CPU's locks as a function of the state, the timing outside
-mode 3 as a table, mode 3's loop state and fetcher in a `Mode3` of their own);
-steps 5 to 7 are next, as one change, with the glue's proofs set aside until
-step 8 rewrites the glue, through a contract on mode 3's `dot`. It changes
-what ceres does in one place, an aborted line's locks
-([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks)),
+mode 3 as a table, mode 3's loop state and fetcher in a `Mode3` of their own,
+the CPU's writes as events, the reads' writes as outputs, and mode 3 counting
+its own dots). Step 8 is next: it rewrites the glue, whose proofs are set
+aside until then, through a contract on mode 3's `dot`. The part changes what
+ceres does in two places, an aborted line's locks
+([`aborted_lines_lock_as_mode3`](decisions.md#2026-12-19-a-line-aborted-in-mode-3-locks-as-any-mode-3-does-and-vblank-unlocks))
+and the DMG's abort of an object's fetch after a cut-off line
+([`dmg_cut_line_abort_drops`](decisions.md#2026-12-21-the-dmgs-abort-after-a-cut-off-line-follows-the-netlist-not-sameboy)),
 and no claim.
 
 Before step 5 ([10.3](proof-plan.md#103-steps)): the glue's frame claims are
@@ -367,5 +375,6 @@ worth about a twentieth of its time, measured by the size of its formulas
 prototype, on mode 3's arm of the state machine (outside the tree until step
 8): the machine harness with the arm stubbed takes 6 to 8 s, not 1,027, and
 the flag changes no program, but the contract's own proof does not fit in 13.5
-GB while the arm takes the whole PPU; it is measured again after steps 5 and 6
+GB while the arm takes the whole PPU; with steps 5 and 6 done, it is to be
+measured again
 ([`contract_proof_past_budget`](decisions.md#2026-12-21-one-contract-proof-past-the-budget-another-after-steps-5-and-6)).

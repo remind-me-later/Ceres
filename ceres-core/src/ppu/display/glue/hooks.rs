@@ -9,52 +9,31 @@
 
 use {
     super::proofs::any_dmg,
-    crate::{
-        memory::VRAM_START,
-        ppu::{
-            Ppu, PpuCore,
-            display::{
-                Display, Mode3Run,
-                background::Popped,
-                fetcher::Fetcher,
-                fifo::{Item, PixelOut},
-                mode3::Mode3Ppu,
-            },
+    crate::ppu::{
+        Ppu, PpuCore,
+        display::{
+            Display, Mode3Run,
+            background::Popped,
+            bus::ReadOutputs,
+            fetcher::Fetcher,
+            fifo::{Item, PixelOut},
+            mode3::Mode3Ppu,
         },
     },
 };
 
-/// An OAM DMA from VRAM that has written a byte, which the PPU's VRAM reads
-/// fight (`PpuCore::vram_read`, `dma-from-vram-fetch-address`).
-fn dma_from_vram(core: &PpuCore) -> bool {
-    core.d.bus.dma_phase.written().is_some() && core.d.bus.dma_src & 0xE000 == VRAM_START
-}
-
-/// What a VRAM read writes beside the byte it gives (`PpuCore::vram_read`),
-/// any: the HDMA's conflict address while an HDMA runs, and OAM beside an
-/// OAM DMA from VRAM, a byte of which the read writes.
-fn vram_reads_leave(core: &mut PpuCore) {
-    if core.d.bus.hdma_in_progress {
-        core.d.bus.addr_for_hdma_conflict = kani::any();
-    }
-    if dma_from_vram(core) {
-        let oam: [u8; 0xA0] = kani::any();
-        core.oam.bytes_mut().copy_from_slice(&oam);
-    }
-}
-
-/// VRAM's byte (`PpuCore::vram_read`): any at each read, and what the read
-/// writes beside it.
-pub(super) fn any_byte(core: &mut PpuCore, _: u16) -> u8 {
-    vram_reads_leave(core);
+/// VRAM's byte (`PpuCore::vram_read`): any at each read, and any of what
+/// the read leaves for the PPU to write after the dot (`ReadOutputs`).
+pub(super) fn any_byte(_: &PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
+    *out = kani::any();
     kani::any()
 }
 
-/// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and what
-/// its VRAM reads write beside it.
-pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher) {
+/// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
+/// what its VRAM reads leave for the PPU to write.
+pub(super) fn any_read(_: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
     *fetcher = kani::any();
-    vram_reads_leave(core);
+    *out = kani::any();
 }
 
 /// The object's push (`PpuCore::overlay_object_row`): any object FIFO and
@@ -200,27 +179,15 @@ fn any_core() -> (PpuCore, Mode3Run) {
     (core, mode3.run)
 }
 
-/// The core `before` as a VRAM read's stub could leave it, where the read
-/// left `after` (`vram_reads_leave`): its HDMA's conflict address, and
-/// beside a DMA from VRAM its OAM.
-fn as_vram_reads_left(before: &mut PpuCore, after: &PpuCore) {
-    if before.d.bus.hdma_in_progress {
-        before.d.bus.addr_for_hdma_conflict = after.d.bus.addr_for_hdma_conflict;
-    }
-    if dma_from_vram(before) {
-        before.oam = after.oam.clone();
-    }
-}
-
 /// A VRAM read changes only what its stub leaves any.
 // @discharges glue-stubs-cover-hooks
 #[kani::proof]
 #[kani::unwind(161)]
 fn hook_vram_read() {
-    let (mut core, _) = any_core();
-    let mut stub = core.clone();
-    let _ = core.vram_read(kani::any());
-    as_vram_reads_left(&mut stub, &core);
+    let (core, _) = any_core();
+    let stub = core.clone();
+    let mut out = ReadOutputs::NONE;
+    let _ = core.vram_read(kani::any(), &mut out);
     assert!(
         alike(&stub, &core, kani::any()),
         "the read leaves its stub's"
@@ -235,9 +202,9 @@ fn hook_vram_read() {
 fn hook_read_tile() {
     let (mut core, run) = any_core();
     let mut fetcher: Fetcher = kani::any();
-    let mut stub = core.clone();
-    core.read_tile(&run, &mut fetcher);
-    as_vram_reads_left(&mut stub, &core);
+    let stub = core.clone();
+    let mut out = ReadOutputs::NONE;
+    core.read_tile(&run, &mut fetcher, &mut out);
     assert!(
         alike(&stub, &core, kani::any()),
         "the read leaves its stub's"
