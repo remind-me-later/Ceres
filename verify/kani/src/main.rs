@@ -67,6 +67,7 @@ mod batch;
 mod budget;
 mod canon;
 mod covers;
+mod figures;
 mod harnesses;
 mod program;
 mod records;
@@ -121,6 +122,12 @@ Kani's proofs of ceres-core, run and recorded.
                           each one's program hash and how many covers its
                           program has; runs nothing
   kani.sh canon           the sources' canonical form, which their hash is of
+  kani.sh times [NAME...] the last runs' seconds and memory, added up for the
+                          harnesses whose names contain each NAME, or by
+                          module
+  kani.sh log FILE...     each harness's log summed up: the verdict, the
+                          solver's calls, what failed, and the loops with
+                          the most unrolled inside them
   kani.sh budget          what a run would take of this machine now: its
                           memory cap and harnesses at a time, from the
                           memory available (or the variables below)
@@ -442,6 +449,17 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
         Some("budget") => {
             run::report(&config);
             Ok(ExitCode::SUCCESS)
+        }
+        Some("times") => {
+            print!("{}", figures::times(&config.load()?.0, rest));
+            Ok(ExitCode::SUCCESS)
+        }
+        Some("log") => {
+            for file in rest {
+                let text = std::fs::read(file).with_context(|| format!("reading {file}"))?;
+                print!("{}", figures::log(&String::from_utf8_lossy(&text)));
+            }
+            Ok(code(rest.is_empty()))
         }
         Some("batch") => batch::batch(&config, rest),
         _ => {

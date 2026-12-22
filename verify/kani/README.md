@@ -13,6 +13,8 @@ through the crate here, `ceres-kani` (`src/main.rs` says how it goes).
                     # these sources take their programs' new hashes
 ./kani.sh programs  # each harness's program hash, compiled, nothing run
 ./kani.sh budget    # what a run would take of this machine now
+./kani.sh times     # where the time goes: the last runs, added up by module
+./kani.sh log FILE  # a harness's log summed up, with the loops that cost most
 ./kani.sh help      # the commands and their settings
 ```
 
