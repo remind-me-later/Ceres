@@ -1263,6 +1263,34 @@ three harnesses before step 8 takes it:
    mode 3's harnesses.
 4. **CaDiCaL on `netlist_bus_side`**, which takes 1,317 s and has 10 covers.
 
+**2 to 4 measured (2026-12-22).** One run each, four at a time on the four
+performance cores, in seconds; `netlist_bus_side`'s with Kissat is its
+recorded run, alone:
+
+| Harness | Kissat | CaDiCaL |
+|---|---|---|
+| `glue_machine_pixel` | 412 | 327 |
+| `glue_machine_window` | 323 | 231 |
+| `glue_machine_high` | 278 | 199 |
+| `glue_scan_tail_153` | 251 | 262 |
+| `glue_scan_machine` | 312 | 419 |
+| `glue_hblank_next_line` | 78 | 26 |
+| `netlist_bus_side` | 1,317 | 1,654 |
+
+| One dot, two claims | The two apart | Merged |
+|---|---|---|
+| wait | 195 | 183 |
+| attributes | 217 | 207 |
+| fetch, as an object is pushed | 755 | 571 |
+
+The scheduler simulated on the recorded times puts a full run at 98 minutes
+once each harness's memory is known, 113 until then (117 harnesses have no
+measured peak, and are taken to need 3.5 GiB or more). It leaves out how
+runs slow each other down. CaDiCaL on `glue_machine_*` would take 3 minutes
+off, on `glue_hblank_*` one more; the merged dots about 3, if they save the
+6% the first two show, for a claim that Lean takes as two. So the solver
+stays Kissat for every harness and the dots stay apart.
+
 **Step 8's Lean half (2026-12-22).** The translation is the sources' again,
 and the proofs on it are mended up to the top theorem, whose statement and
 hypotheses are the same. What it found and chose:
