@@ -12,7 +12,6 @@ use super::{control::Controls, decoder::Steps};
 
 /// Z, N, H and C.
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the flags")]
 pub struct Flags {
     pub z: bool,
     pub n: bool,

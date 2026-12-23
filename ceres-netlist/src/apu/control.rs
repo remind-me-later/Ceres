@@ -40,7 +40,6 @@ pub struct NetApuControl {
 /// The control's concurrent statements, each a delta behind its inputs;
 /// its ports that copy a signal are wires too.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the wires' levels")]
 pub struct ControlWires {
     pub write_nr50: bool,
     pub write_nr51: bool,

@@ -8,10 +8,6 @@
 //! double speed.
 
 #![expect(
-    clippy::else_if_without_else,
-    reason = "Most hardware quirks are chains of special cases without a general one"
-)]
-#![expect(
     clippy::verbose_bit_mask,
     reason = "The register bit tests read like the hardware documentation"
 )]

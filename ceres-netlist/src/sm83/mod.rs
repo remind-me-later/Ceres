@@ -42,10 +42,6 @@ pub use {
 use {alu::AluInputs, idu::idu, registers::RegisterInputs, sequencer::SequencerInputs};
 
 /// What the core takes in during a phase.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the clocks' and pins' levels"
-)]
 pub struct CoreInputs {
     /// The clocks: `clk_1mhz` (high in A), `exec_phase` (B to H),
     /// `data_phase` (E to H), `write_phase` (`clk_t4`, G and H),
@@ -115,7 +111,6 @@ pub const MREQ_GATE: u32 = 8_000;
 
 /// What the core gives out as a phase ends.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the control lines")]
 pub struct CoreOutputs {
     pub addr: u16,
     /// What drives the address's high byte.

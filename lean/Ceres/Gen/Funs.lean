@@ -294,7 +294,7 @@ def ceres_netlist.bus.NetBoard.write
   ok { self1 with cartridge := c }
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sck_out]:
-    Source: 'ceres-netlist/src/serial.rs', lines 158:4-158:50
+    Source: 'ceres-netlist/src/serial.rs', lines 156:4-156:50
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sck_out]
     Visibility: public -/
 @[rust_fun
@@ -306,7 +306,7 @@ def ceres_netlist.serial.NetSerial.sck_out
   else ok sck
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::int_serial]:
-    Source: 'ceres-netlist/src/serial.rs', lines 152:4-152:42
+    Source: 'ceres-netlist/src/serial.rs', lines 150:4-150:42
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::int_serial]
     Visibility: public -/
 @[rust_fun
@@ -317,7 +317,7 @@ def ceres_netlist.serial.NetSerial.int_serial
   ok (i != 0#u8)
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out]:
-    Source: 'ceres-netlist/src/serial.rs', lines 146:4-146:30
+    Source: 'ceres-netlist/src/serial.rs', lines 144:4-144:30
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out]
     Visibility: public -/
 @[rust_fun "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::sc_out"]
@@ -330,7 +330,7 @@ def ceres_netlist.serial.NetSerial.sc_out
   ok (i2 ||| i3)
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase]:
-    Source: 'ceres-netlist/src/serial.rs', lines 79:4-79:44
+    Source: 'ceres-netlist/src/serial.rs', lines 77:4-77:44
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::phase"]
@@ -441,7 +441,7 @@ def ceres_netlist.serial.NetSerial.phase
       }
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp]:
-    Source: 'ceres-netlist/src/joypad.rs', lines 103:4-103:38
+    Source: 'ceres-netlist/src/joypad.rs', lines 102:4-102:38
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp]
     Visibility: public -/
 @[rust_fun "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::int_jp"]
@@ -452,7 +452,7 @@ def ceres_netlist.joypad.NetJoypad.int_jp
   ok ((i != 0#u8) && (i1 != 0#u8))
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::data_out]:
-    Source: 'ceres-netlist/src/joypad.rs', lines 97:4-97:38
+    Source: 'ceres-netlist/src/joypad.rs', lines 96:4-96:38
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::data_out]
     Visibility: public -/
 @[rust_fun
@@ -464,7 +464,7 @@ def ceres_netlist.joypad.NetJoypad.data_out
   ok (i1 ||| self.read)
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase]:
-    Source: 'ceres-netlist/src/joypad.rs', lines 69:4-69:41
+    Source: 'ceres-netlist/src/joypad.rs', lines 68:4-68:41
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::phase"]
@@ -510,7 +510,7 @@ def ceres_netlist.joypad.NetJoypad.phase
     ok { self with p1 := i1, read := i2, history := i3, writing := i.write_p1 }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]:
-    Source: 'ceres-netlist/src/bus.rs', lines 371:4-371:95
+    Source: 'ceres-netlist/src/bus.rs', lines 369:4-369:95
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase"]
@@ -822,7 +822,7 @@ def ceres_netlist.bus.NetBus.phase
     }, board2)
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last]:
-    Source: 'ceres-netlist/src/dma.rs', lines 51:4-51:36
+    Source: 'ceres-netlist/src/dma.rs', lines 50:4-50:36
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last] -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::last"]
 def ceres_netlist.dma.NetDma.last (count : Std.U8) : Result Bool := do
@@ -830,7 +830,7 @@ def ceres_netlist.dma.NetDma.last (count : Std.U8) : Result Bool := do
   ok (i = 159#u8)
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::settle]:
-    Source: 'ceres-netlist/src/dma.rs', lines 57:4-57:53
+    Source: 'ceres-netlist/src/dma.rs', lines 56:4-56:53
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::settle]
     Visibility: public -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::settle"]
@@ -858,7 +858,7 @@ def ceres_netlist.dma.NetDma.settle
     }
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::fall]:
-    Source: 'ceres-netlist/src/dma.rs', lines 95:4-95:32
+    Source: 'ceres-netlist/src/dma.rs', lines 94:4-94:32
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::fall]
     Visibility: public -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::fall"]
@@ -868,7 +868,7 @@ def ceres_netlist.dma.NetDma.fall
   ok { self with start_2 := self.start_1, done := ((¬ self.start_2) && b) }
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::rise]:
-    Source: 'ceres-netlist/src/dma.rs', lines 85:4-85:47
+    Source: 'ceres-netlist/src/dma.rs', lines 84:4-84:47
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::rise]
     Visibility: public -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::rise"]
@@ -896,7 +896,7 @@ def ceres_netlist.dma.NetDma.rise
       }
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::phase]:
-    Source: 'ceres-netlist/src/dma.rs', lines 74:4-74:66
+    Source: 'ceres-netlist/src/dma.rs', lines 73:4-73:66
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::phase"]
@@ -920,7 +920,7 @@ def ceres_netlist.dma.NetDma.phase
   ceres_netlist.dma.NetDma.settle self1 write
 
 /-- [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::oam_write]:
-    Source: 'ceres-netlist/src/dma.rs', lines 104:4-104:53
+    Source: 'ceres-netlist/src/dma.rs', lines 103:4-103:53
     Name pattern: [ceres_netlist::dma::{ceres_netlist::dma::NetDma}::oam_write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::dma::{ceres_netlist::dma::NetDma}::oam_write"]
@@ -1133,7 +1133,7 @@ def ceres_netlist.interrupts.NetIf.m_cycle
   ok ((read, mid), self2)
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::board_pins]:
-    Source: 'ceres-netlist/src/joypad.rs', lines 112:4-112:53
+    Source: 'ceres-netlist/src/joypad.rs', lines 111:4-111:53
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::board_pins]
     Visibility: public -/
 @[rust_fun
@@ -1158,7 +1158,7 @@ def ceres_netlist.joypad.NetJoypad.board_pins
   else ok pins
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]: loop body 0:
-    Source: 'ceres-netlist/src/joypad.rs', lines 134:8-151:9
+    Source: 'ceres-netlist/src/joypad.rs', lines 133:8-150:9
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -1243,7 +1243,7 @@ def ceres_netlist.joypad.NetJoypad.m_cycle_loop.body
     ok (cont (iter1, self1))
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]: loop 0:
-    Source: 'ceres-netlist/src/joypad.rs', lines 134:8-151:9
+    Source: 'ceres-netlist/src/joypad.rs', lines 133:8-150:9
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -1260,7 +1260,7 @@ def ceres_netlist.joypad.NetJoypad.m_cycle_loop
     (iter, self)
 
 /-- [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]:
-    Source: 'ceres-netlist/src/joypad.rs', lines 126:4-126:80
+    Source: 'ceres-netlist/src/joypad.rs', lines 125:4-125:80
     Name pattern: [ceres_netlist::joypad::{ceres_netlist::joypad::NetJoypad}::m_cycle]
     Visibility: public -/
 @[rust_fun
@@ -1353,7 +1353,7 @@ def ceres_netlist.lcd_timing.STAT_IF_OAM_B : Std.U8 := 32#u8
 def ceres_netlist.lcd_timing.STAT_IF_LYC_B : Std.U8 := 64#u8
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::int_stat]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 91:4-91:53
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 90:4-90:53
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::int_stat]
     Visibility: public -/
 @[rust_fun
@@ -1370,7 +1370,7 @@ def ceres_netlist.lcd_timing.NetLcd.int_stat
     self.mode1))) || ((i2 != 0#u8) && self.mode1)) || ((i3 != 0#u8) && mode0))
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::stage]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 238:4-238:64
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 237:4-237:64
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::stage] -/
 @[rust_fun
   "ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::stage"]
@@ -1379,7 +1379,7 @@ def ceres_netlist.lcd_timing.NetLcd.stage
   ok (now, rose || (now && (¬ level)))
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::edge]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 100:4-100:53
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 99:4-99:53
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::edge]
     Visibility: public -/
 @[rust_fun
@@ -1523,7 +1523,7 @@ def ceres_netlist.lcd_timing.NetLcd.edge
       })
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::held_edge]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 176:4-176:70
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 175:4-175:70
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::held_edge]
     Visibility: public -/
 @[rust_fun
@@ -1537,7 +1537,7 @@ def ceres_netlist.lcd_timing.NetLcd.held_edge
   else ceres_netlist.lcd_timing.NetLcd.edge self mode0
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::write]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 190:4-190:54
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 189:4-189:54
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::write]
     Visibility: public -/
 @[rust_fun
@@ -1554,7 +1554,7 @@ def ceres_netlist.lcd_timing.NetLcd.write
   | _ => ok self
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::reset]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 201:4-201:33
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 200:4-200:33
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::reset]
     Visibility: public -/
 @[rust_fun
@@ -1583,7 +1583,7 @@ def ceres_netlist.lcd_timing.NetLcd.reset
     }
 
 /-- [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::read]:
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 223:4-223:79
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 222:4-222:79
     Name pattern: [ceres_netlist::lcd_timing::{ceres_netlist::lcd_timing::NetLcd}::read]
     Visibility: public -/
 @[rust_fun
@@ -1614,7 +1614,7 @@ def ceres_netlist.lcd_timing.NetLcd.read
   | _ => ok none
 
 /-- [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::mode2]:
-    Source: 'ceres-netlist/src/oam.rs', lines 30:4-30:36
+    Source: 'ceres-netlist/src/oam.rs', lines 29:4-29:36
     Name pattern: [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::mode2]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::mode2"]
@@ -1623,7 +1623,7 @@ def ceres_netlist.oam.OamInputs.mode2
   ok (self.scanning && (¬ self.run))
 
 /-- [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::latch_open]:
-    Source: 'ceres-netlist/src/oam.rs', lines 38:4-38:41
+    Source: 'ceres-netlist/src/oam.rs', lines 37:4-37:41
     Name pattern: [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::latch_open]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::latch_open"]
@@ -1633,7 +1633,7 @@ def ceres_netlist.oam.OamInputs.latch_open
   ok ((b && (¬ self.wosu)) || self.fetch_read)
 
 /-- [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::precharge]:
-    Source: 'ceres-netlist/src/oam.rs', lines 47:4-47:40
+    Source: 'ceres-netlist/src/oam.rs', lines 46:4-46:40
     Name pattern: [ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::precharge]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam::{ceres_netlist::oam::OamInputs}::precharge"]
@@ -1644,7 +1644,7 @@ def ceres_netlist.oam.OamInputs.precharge
     (¬ (self.wosu && self.wuvu)))))
 
 /-- [ceres_netlist::oam::{ceres_netlist::oam::NetOamLatches}::settle]:
-    Source: 'ceres-netlist/src/oam.rs', lines 66:4-66:63
+    Source: 'ceres-netlist/src/oam.rs', lines 65:4-65:63
     Name pattern: [ceres_netlist::oam::{ceres_netlist::oam::NetOamLatches}::settle]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam::{ceres_netlist::oam::NetOamLatches}::settle"]
@@ -1676,7 +1676,7 @@ def ceres_netlist.oam_scan.LAST : Std.U8 := 39#u8
 def ceres_netlist.oam_scan.SLOTS : Std.U8 := 10#u8
 
 /-- [ceres_netlist::oam_scan::{impl core::cmp::PartialEq<ceres_netlist::oam_scan::NetScan> for ceres_netlist::oam_scan::NetScan}::eq]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 37:22-37:31
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 36:22-36:31
     Name pattern: [ceres_netlist::oam_scan::{core::cmp::PartialEq<ceres_netlist::oam_scan::NetScan, ceres_netlist::oam_scan::NetScan>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -1712,7 +1712,7 @@ def ceres_netlist.oam_scan.NetScan.Insts.CoreCmpPartialEqNetScan.eq
   else ok false
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::y_match]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 76:4-76:59
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 74:4-74:59
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::y_match]
     Visibility: public -/
 @[rust_fun
@@ -1729,7 +1729,7 @@ def ceres_netlist.oam_scan.NetScan.y_match
   ok (((i3 != 0#u16) && (i4 = 0#u16)) && (tall || (i5 != 0#u16)))
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::line_start]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 85:4-85:42
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 83:4-83:42
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::line_start]
     Visibility: public -/
 @[rust_fun
@@ -1739,7 +1739,7 @@ def ceres_netlist.oam_scan.NetScan.line_start
   ok (self.start_scan && (¬ self.anel))
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::stop_scan]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 92:4-92:41
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 90:4-90:41
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::stop_scan]
     Visibility: public -/
 @[rust_fun
@@ -1750,7 +1750,7 @@ def ceres_netlist.oam_scan.NetScan.stop_scan
   ok ((self.byba && (¬ self.doba)) && (¬ b))
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::save_enable]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 100:4-100:82
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 98:4-98:82
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::save_enable]
     Visibility: public -/
 @[rust_fun
@@ -1764,7 +1764,7 @@ def ceres_netlist.oam_scan.NetScan.save_enable
   ok (((¬ wosu) && self.ceno) && b)
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::save]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 107:4-107:81
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 105:4-105:81
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::save]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::save"]
@@ -1779,7 +1779,7 @@ def ceres_netlist.oam_scan.NetScan.save
   else ok none
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::edge]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 117:4-117:67
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 115:4-115:67
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::edge]
     Visibility: public -/
 @[rust_fun "ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::edge"]
@@ -1900,7 +1900,7 @@ def ceres_netlist.oam_scan.NetScan.edge
         }
 
 /-- [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::reset]:
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 168:4-168:33
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 166:4-166:33
     Name pattern: [ceres_netlist::oam_scan::{ceres_netlist::oam_scan::NetScan}::reset]
     Visibility: public -/
 @[rust_fun
@@ -2035,7 +2035,7 @@ def ceres_netlist.render_edge.WIN_X_MASK : Std.U8 := 31#u8
 def ceres_netlist.render_edge.LCDC_OBJ_EN : Std.U8 := 2#u8
 
 /-- [ceres_netlist::render_edge::{impl core::cmp::PartialEq<ceres_netlist::render_edge::NetFetcher> for ceres_netlist::render_edge::NetFetcher}::eq]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 117:22-117:31
+    Source: 'ceres-netlist/src/render_edge.rs', lines 116:22-116:31
     Name pattern: [ceres_netlist::render_edge::{core::cmp::PartialEq<ceres_netlist::render_edge::NetFetcher, ceres_netlist::render_edge::NetFetcher>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -2062,7 +2062,7 @@ def ceres_netlist.render_edge.NetFetcher.Insts.CoreCmpPartialEqNetFetcher.eq
   else ok false
 
 /-- [ceres_netlist::render_edge::{impl core::cmp::PartialEq<ceres_netlist::render_edge::NetSpriteFetch> for ceres_netlist::render_edge::NetSpriteFetch}::eq]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 130:22-130:31
+    Source: 'ceres-netlist/src/render_edge.rs', lines 128:22-128:31
     Name pattern: [ceres_netlist::render_edge::{core::cmp::PartialEq<ceres_netlist::render_edge::NetSpriteFetch, ceres_netlist::render_edge::NetSpriteFetch>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -2096,7 +2096,7 @@ def
   else ok false
 
 /-- [ceres_netlist::render_edge::{impl core::cmp::PartialEq<ceres_netlist::render_edge::EdgeInputs> for ceres_netlist::render_edge::EdgeInputs}::eq]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 189:4-189:38
+    Source: 'ceres-netlist/src/render_edge.rs', lines 185:4-185:38
     Name pattern: [ceres_netlist::render_edge::{core::cmp::PartialEq<ceres_netlist::render_edge::EdgeInputs, ceres_netlist::render_edge::EdgeInputs>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -2115,7 +2115,7 @@ def ceres_netlist.render_edge.EdgeInputs.Insts.CoreCmpPartialEqEdgeInputs.eq
     other.data))
 
 /-- [ceres_netlist::render_edge::{impl core::cmp::PartialEq<ceres_netlist::render_edge::NetPipeline> for ceres_netlist::render_edge::NetPipeline}::eq]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 145:22-145:31
+    Source: 'ceres-netlist/src/render_edge.rs', lines 142:22-142:31
     Name pattern: [ceres_netlist::render_edge::{core::cmp::PartialEq<ceres_netlist::render_edge::NetPipeline, ceres_netlist::render_edge::NetPipeline>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -2219,7 +2219,7 @@ def ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq
   else ok false
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::Changes}::NONE]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 269:4-269:20
+    Source: 'ceres-netlist/src/render_edge.rs', lines 264:4-264:20
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::Changes}::NONE] -/
 @[global_simps, irreducible, rust_const
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::Changes}::NONE"]
@@ -2258,7 +2258,7 @@ def ceres_netlist.render_edge.Changes.NONE
   }
 
 /-- [ceres_netlist::render_edge::rose]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 302:0-302:46
+    Source: 'ceres-netlist/src/render_edge.rs', lines 297:0-297:46
     Name pattern: [ceres_netlist::render_edge::rose] -/
 @[rust_fun "ceres_netlist::render_edge::rose"]
 def ceres_netlist.render_edge.rose
@@ -2266,7 +2266,7 @@ def ceres_netlist.render_edge.rose
   ok ((¬ before) && now)
 
 /-- [ceres_netlist::render_edge::fell]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 306:0-306:46
+    Source: 'ceres-netlist/src/render_edge.rs', lines 301:0-301:46
     Name pattern: [ceres_netlist::render_edge::fell] -/
 @[rust_fun "ceres_netlist::render_edge::fell"]
 def ceres_netlist.render_edge.fell
@@ -2274,7 +2274,7 @@ def ceres_netlist.render_edge.fell
   ok (before && (¬ now))
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]: loop body 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 369:8-374:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 364:8-369:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -2298,7 +2298,7 @@ def ceres_netlist.render_edge.NetPipeline.matches_loop.body
   else ok (done «matches»)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]: loop 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 369:8-374:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 364:8-369:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -2315,7 +2315,7 @@ def ceres_netlist.render_edge.NetPipeline.matches_loop
     («matches», slot)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 365:4-365:54
+    Source: 'ceres-netlist/src/render_edge.rs', lines 360:4-360:54
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::matches]
     Visibility: public -/
 @[rust_fun
@@ -2330,7 +2330,7 @@ def ceres_netlist.render_edge.NetPipeline.matches
     ((self.mode3 && (¬ i.ceno)) && (i1 != 0#u8)) 0#u16 0#usize
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::stop_mode3]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 381:4-381:42
+    Source: 'ceres-netlist/src/render_edge.rs', lines 376:4-376:42
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::stop_mode3]
     Visibility: public -/
 @[rust_fun
@@ -2341,7 +2341,7 @@ def ceres_netlist.render_edge.NetPipeline.stop_mode3
   ok ((self.px = ceres_netlist.render_edge.STOP_PX) && (i = 0#u16))
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::first_fetch_done]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 394:4-394:44
+    Source: 'ceres-netlist/src/render_edge.rs', lines 389:4-389:44
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::first_fetch_done] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::first_fetch_done"]
@@ -2351,7 +2351,7 @@ def ceres_netlist.render_edge.NetPipeline.first_fetch_done
     self.fetcher.pory)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::restart]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 389:4-389:35
+    Source: 'ceres-netlist/src/render_edge.rs', lines 384:4-384:35
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::restart] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::restart"]
@@ -2361,7 +2361,7 @@ def ceres_netlist.render_edge.NetPipeline.restart
   ok (((self.ryfa && (¬ self.rene)) || (self.sovy && (¬ self.rydy))) || b)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::wires]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 401:4-401:62
+    Source: 'ceres-netlist/src/render_edge.rs', lines 396:4-396:62
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::wires] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::wires"]
@@ -2507,7 +2507,7 @@ def ceres_netlist.render_edge.NetPipeline.wires
     }
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle]: loop body 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 519:8-524:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 514:8-519:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle] -/
 @[rust_loop_body, rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle"]
@@ -2529,7 +2529,7 @@ def ceres_netlist.render_edge.NetPipeline.settle_loop.body
   else ok (done a)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle]: loop 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 519:8-524:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 514:8-519:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle] -/
 @[rust_loop, rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle"]
@@ -2543,7 +2543,7 @@ def ceres_netlist.render_edge.NetPipeline.settle_loop
     (a, slot)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 431:4-431:46
+    Source: 'ceres-netlist/src/render_edge.rs', lines 426:4-426:46
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::settle"]
@@ -2793,7 +2793,7 @@ def ceres_netlist.render_edge.NetPipeline.settle
         }
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::latch_scx]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 541:4-541:49
+    Source: 'ceres-netlist/src/render_edge.rs', lines 536:4-536:49
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::latch_scx] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::latch_scx"]
@@ -2815,7 +2815,7 @@ def ceres_netlist.render_edge.NetPipeline.latch_scx
     else ok self
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked_window]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 637:4-644:5
+    Source: 'ceres-netlist/src/render_edge.rs', lines 632:4-639:5
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked_window] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked_window"]
@@ -2863,7 +2863,7 @@ def ceres_netlist.render_edge.NetPipeline.clocked_window
   else ok c1
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 560:4-567:16
+    Source: 'ceres-netlist/src/render_edge.rs', lines 555:4-562:16
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::clocked"]
@@ -3008,7 +3008,7 @@ def ceres_netlist.render_edge.NetPipeline.clocked
     i.clk, clk_edge && (¬ i.clk), hclk_rose)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::apply]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 670:4-670:78
+    Source: 'ceres-netlist/src/render_edge.rs', lines 665:4-665:78
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::apply] -/
 @[rust_fun
   "ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::apply"]
@@ -3184,7 +3184,7 @@ def ceres_netlist.render_edge.NetPipeline.apply
        }, next)
 
 /-- [ceres_netlist::render_edge::merge]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 885:0-885:56
+    Source: 'ceres-netlist/src/render_edge.rs', lines 880:0-880:56
     Name pattern: [ceres_netlist::render_edge::merge] -/
 @[rust_fun "ceres_netlist::render_edge::merge"]
 def ceres_netlist.render_edge.merge
@@ -3195,7 +3195,7 @@ def ceres_netlist.render_edge.merge
   ok { c with px_high := high.px_high, win_y := high.win_y }
 
 /-- [ceres_netlist::render_edge::sacu]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 865:0-865:93
+    Source: 'ceres-netlist/src/render_edge.rs', lines 860:0-860:93
     Name pattern: [ceres_netlist::render_edge::sacu] -/
 @[rust_fun "ceres_netlist::render_edge::sacu"]
 def ceres_netlist.render_edge.sacu
@@ -3232,7 +3232,7 @@ def ceres_netlist.render_edge.sacu
     { wires with clkpipe := level }, fall)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]: loop body 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 787:8-844:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 782:8-839:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -3409,7 +3409,7 @@ def ceres_netlist.render_edge.NetPipeline.edge_loop.body
   else ok (done self)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]: loop 0:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 787:8-844:9
+    Source: 'ceres-netlist/src/render_edge.rs', lines 782:8-839:9
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -3436,7 +3436,7 @@ def ceres_netlist.render_edge.NetPipeline.edge_loop
       before, wires, fall_at, changes, ns)
 
 /-- [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 766:4-766:52
+    Source: 'ceres-netlist/src/render_edge.rs', lines 761:4-761:52
     Name pattern: [ceres_netlist::render_edge::{ceres_netlist::render_edge::NetPipeline}::edge]
     Visibility: public -/
 @[rust_fun
@@ -3476,7 +3476,7 @@ def ceres_netlist.render_edge.NetPipeline.edge
   ok { self2 with inputs }
 
 /-- [ceres_netlist::render_edge::save_x]:
-    Source: 'ceres-netlist/src/render_edge.rs', lines 895:0-895:66
+    Source: 'ceres-netlist/src/render_edge.rs', lines 890:0-890:66
     Name pattern: [ceres_netlist::render_edge::save_x]
     Visibility: public -/
 @[rust_fun "ceres_netlist::render_edge::save_x"]
@@ -3491,7 +3491,7 @@ def ceres_netlist.render_edge.save_x
     Array.update xs i x
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]: loop body 0:
-    Source: 'ceres-netlist/src/serial.rs', lines 175:8-196:9
+    Source: 'ceres-netlist/src/serial.rs', lines 173:8-194:9
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -3547,7 +3547,7 @@ def ceres_netlist.serial.NetSerial.m_cycle_loop.body
     ok (cont (iter1, self1, a, data))
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]: loop 0:
-    Source: 'ceres-netlist/src/serial.rs', lines 175:8-196:9
+    Source: 'ceres-netlist/src/serial.rs', lines 173:8-194:9
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -3566,7 +3566,7 @@ def ceres_netlist.serial.NetSerial.m_cycle_loop
     (iter, self, rises, data_before)
 
 /-- [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]:
-    Source: 'ceres-netlist/src/serial.rs', lines 167:4-167:89
+    Source: 'ceres-netlist/src/serial.rs', lines 165:4-165:89
     Name pattern: [ceres_netlist::serial::{ceres_netlist::serial::NetSerial}::m_cycle]
     Visibility: public -/
 @[rust_fun
@@ -3616,7 +3616,7 @@ def ceres_netlist.sm83.alu.Flags.Insts.CoreCmpPartialEqFlags.eq
   else ok false
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 26:4-26:33
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 25:4-25:33
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::Flags}::bits"]
@@ -3635,7 +3635,7 @@ def ceres_netlist.sm83.alu.Flags.bits
   ok (i7 ||| i9)
 
 /-- [ceres_netlist::sm83::alu::{impl core::cmp::PartialEq<ceres_netlist::sm83::alu::NetAlu> for ceres_netlist::sm83::alu::NetAlu}::eq]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 43:22-43:31
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 42:22-42:31
     Name pattern: [ceres_netlist::sm83::alu::{core::cmp::PartialEq<ceres_netlist::sm83::alu::NetAlu, ceres_netlist::sm83::alu::NetAlu>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -3664,7 +3664,7 @@ def ceres_netlist.sm83.alu.NetAlu.Insts.CoreCmpPartialEqNetAlu.eq
   else ok false
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#4}<'_0>}::call]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 182:16-182:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 181:16-181:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4<'0>, (u32), bool>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4<'0>, (u32), bool>}::call"]
@@ -3679,7 +3679,7 @@ def
   ok (i1 != 0#u8)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#3}<'_0>}::call]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 134:16-134:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 133:16-133:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3<'0>, (u32), bool>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3<'0>, (u32), bool>}::call"]
@@ -3694,7 +3694,7 @@ def
   ok (i1 != 0#u8)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(bool,), u8> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#2}}::call]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 116:19-116:29
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 115:19-115:29
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2, (bool), u8>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2, (bool), u8>}::call"]
@@ -3708,7 +3708,7 @@ def
   else ok 0#u8
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#1}<'_0>}::call]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 94:16-94:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1<'0>, (u32), bool>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1<'0>, (u32), bool>}::call"]
@@ -3723,7 +3723,7 @@ def
   ok (i1 != 0#u8)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure}<'_0>}::call]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 92:16-92:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure<'0>, (u32), bool>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{core::ops::function::Fn<ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure<'0>, (u32), bool>}::call"]
@@ -3737,7 +3737,7 @@ def
   ok (i1 != 0#u8)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop body 0:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 150:8-152:9
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 149:8-151:9
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -3759,7 +3759,7 @@ def ceres_netlist.sm83.alu.NetAlu.compute_loop0.body
     ok (cont (iter1, shift1))
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop 0:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 150:8-152:9
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 149:8-151:9
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -3775,7 +3775,7 @@ def ceres_netlist.sm83.alu.NetAlu.compute_loop0
     (iter, shift)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop body 1:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 164:8-174:9
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 163:8-173:9
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
     Visibility: public -/
 @[rust_loop_body, rust_fun
@@ -3813,7 +3813,7 @@ def ceres_netlist.sm83.alu.NetAlu.compute_loop1.body
     ok (cont (iter1, carry1, (i1 != 0#u8) || ((i3 != 0#u8) && cin), res1))
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]: loop 1:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 164:8-174:9
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 163:8-173:9
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
     Visibility: public -/
 @[rust_loop, rust_fun
@@ -3831,7 +3831,7 @@ def ceres_netlist.sm83.alu.NetAlu.compute_loop1
     (iter, carry, cin, res)
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 92:4-92:77
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 91:4-91:77
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute]
     Visibility: public -/
 @[rust_fun
@@ -4158,7 +4158,7 @@ def ceres_netlist.sm83.alu.NetAlu.compute
     }
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::show]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 210:4-210:46
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 209:4-209:46
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::show]
     Visibility: public -/
 @[rust_fun
@@ -4177,7 +4177,7 @@ def ceres_netlist.sm83.alu.NetAlu.show
   else ok { self1 with flags := { self1.flags with c := self1.masters.c } }
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::take]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 223:4-223:77
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 222:4-222:77
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::take]
     Visibility: public -/
 @[rust_fun
@@ -4200,7 +4200,7 @@ def ceres_netlist.sm83.alu.NetAlu.take
   else ok self
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_condition]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 239:4-245:5
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 238:4-244:5
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_condition]
     Visibility: public -/
 @[rust_fun
@@ -4274,7 +4274,7 @@ def ceres_netlist.sm83.alu.NetAlu.settle_condition
     else ok self
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_sign]:
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 261:4-261:87
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 260:4-260:87
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::settle_sign]
     Visibility: public -/
 @[rust_fun
@@ -4412,7 +4412,7 @@ def ceres_netlist.sm83.control.Controls.Insts.CoreDefaultDefault.default
     }
 
 /-- [ceres_netlist::sm83::control::control::{impl core::ops::function::Fn<(u32,), bool> for ceres_netlist::sm83::control::control::{closure}<'_0>}::call]:
-    Source: 'ceres-netlist/src/sm83/control.rs', lines 150:12-150:22
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 148:12-148:22
     Name pattern: [ceres_netlist::sm83::control::control::{core::ops::function::Fn<ceres_netlist::sm83::control::control::closure<'0>, (u32), bool>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::control::control::{core::ops::function::Fn<ceres_netlist::sm83::control::control::closure<'0>, (u32), bool>}::call"]
@@ -4426,7 +4426,7 @@ def
   ok (i1 != 0#u8)
 
 /-- [ceres_netlist::sm83::control::control]:
-    Source: 'ceres-netlist/src/sm83/control.rs', lines 149:0-149:55
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 147:0-147:55
     Name pattern: [ceres_netlist::sm83::control::control]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::control::control"]
@@ -9399,7 +9399,7 @@ def ceres_netlist.sm83.decoder.Steps.Insts.CoreCmpPartialEqSteps.eq
   else ok false
 
 /-- [ceres_netlist::sm83::decoder::decode]:
-    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 196:0-196:76
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 195:0-195:76
     Name pattern: [ceres_netlist::sm83::decoder::decode]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::decoder::decode"]
@@ -10641,7 +10641,7 @@ def ceres_netlist.sm83.interrupts.NetCoreInterrupts.db_pull
   else ok 0#u8
 
 /-- [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::settle]:
-    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 62:4-72:17
+    Source: 'ceres-netlist/src/sm83/interrupts.rs', lines 61:4-71:17
     Name pattern: [ceres_netlist::sm83::interrupts::{ceres_netlist::sm83::interrupts::NetCoreInterrupts}::settle]
     Visibility: public -/
 @[rust_fun
@@ -10706,7 +10706,7 @@ def ceres_netlist.sm83.interrupts.NetCoreInterrupts.settle
      }, { self1 with pending := i })
 
 /-- [ceres_netlist::sm83::{impl core::default::Default for ceres_netlist::sm83::HighByte}::default]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 85:22-85:29
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 81:22-81:29
     Name pattern: [ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::HighByte>}::default]
     Visibility: public -/
 @[rust_fun
@@ -10716,7 +10716,7 @@ def ceres_netlist.sm83.HighByte.Insts.CoreDefaultDefault.default
   ok ceres_netlist.sm83.HighByte.Precharged
 
 /-- [ceres_netlist::sm83::{impl core::cmp::PartialEq<ceres_netlist::sm83::HighByte> for ceres_netlist::sm83::HighByte}::eq]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 85:38-85:47
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 81:38-81:47
     Name pattern: [ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::HighByte, ceres_netlist::sm83::HighByte>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -10730,7 +10730,7 @@ def ceres_netlist.sm83.HighByte.Insts.CoreCmpPartialEqHighByte.eq
   ok (self1 = other1)
 
 /-- [ceres_netlist::sm83::{impl core::default::Default for ceres_netlist::sm83::CoreOutputs}::default]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 117:22-117:29
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 113:22-113:29
     Name pattern: [ceres_netlist::sm83::{core::default::Default<ceres_netlist::sm83::CoreOutputs>}::default]
     Visibility: public -/
 @[rust_fun
@@ -10755,7 +10755,7 @@ def ceres_netlist.sm83.CoreOutputs.Insts.CoreDefaultDefault.default
     }
 
 /-- [ceres_netlist::sm83::{impl core::cmp::PartialEq<ceres_netlist::sm83::CoreOutputs> for ceres_netlist::sm83::CoreOutputs}::eq]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 117:38-117:47
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 113:38-113:47
     Name pattern: [ceres_netlist::sm83::{core::cmp::PartialEq<ceres_netlist::sm83::CoreOutputs, ceres_netlist::sm83::CoreOutputs>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -10799,7 +10799,7 @@ def ceres_netlist.sm83.CoreOutputs.Insts.CoreCmpPartialEqCoreOutputs.eq
   else ok false
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::exec_falls]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 160:4-160:38
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 157:4-157:38
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::exec_falls]
     Visibility: public -/
 @[rust_fun
@@ -10811,7 +10811,7 @@ def ceres_netlist.sm83.sequencer.NetSequencer.exec_falls
   ok { self with ime := (self.no_nmi && self.ime_state) }
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::clock]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 143:4-143:51
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 140:4-140:51
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::clock]
     Visibility: public -/
 @[rust_fun
@@ -10839,7 +10839,7 @@ def ceres_netlist.sm83.sequencer.NetSequencer.clock
     }
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 196:4-196:49
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 191:4-191:49
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::edges"]
@@ -10858,7 +10858,7 @@ def ceres_netlist.sm83.NetCore.edges
   else ok { self with seq := ns }
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::idle]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 122:4-122:53
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 119:4-119:53
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::idle]
     Visibility: public -/
 @[rust_fun
@@ -10870,7 +10870,7 @@ def ceres_netlist.sm83.sequencer.NetSequencer.idle
   ok (self.halt || sys_reset)
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::settle]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 165:4-165:79
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 162:4-162:79
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::settle]
     Visibility: public -/
 @[rust_fun
@@ -10997,7 +10997,7 @@ def ceres_netlist.sm83.sequencer.NetSequencer.settle
         }
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::table_cb]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 136:4-136:40
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 133:4-133:40
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::table_cb]
     Visibility: public -/
 @[rust_fun
@@ -11008,7 +11008,7 @@ def ceres_netlist.sm83.sequencer.NetSequencer.table_cb
   ok (self.cb_flag && (i = 0#u8))
 
 /-- [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::in_intr]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 128:4-128:56
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 125:4-125:56
     Name pattern: [ceres_netlist::sm83::sequencer::{ceres_netlist::sm83::sequencer::NetSequencer}::in_intr]
     Visibility: public -/
 @[rust_fun
@@ -11388,7 +11388,7 @@ def ceres_netlist.sm83.registers.NetRegisters.show
     }
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{impl core::ops::function::Fn<(bool,), u8> for ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{closure}}::call]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 333:19-333:29
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 328:19-328:29
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{core::ops::function::Fn<ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure, (bool), u8>}::call] -/
 @[rust_fun
   "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{core::ops::function::Fn<ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure, (bool), u8>}::call"]
@@ -11402,7 +11402,7 @@ def
   else ok 0#u8
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 261:4-261:67
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 256:4-256:67
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate] -/
 @[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate"]
 def ceres_netlist.sm83.NetCore.evaluate
@@ -11604,7 +11604,7 @@ def ceres_netlist.sm83.NetCore.evaluate
     })
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 234:4-234:74
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 229:4-229:74
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settle_once"]
@@ -11617,7 +11617,7 @@ def ceres_netlist.sm83.NetCore.settle_once
     { self with clk := i.clk, exec_phase := i.exec_phase } i kept
 
 /-- [ceres_netlist::sm83::sequencer::{impl core::cmp::PartialEq<ceres_netlist::sm83::sequencer::Sampled> for ceres_netlist::sm83::sequencer::Sampled}::eq]:
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 61:22-61:31
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 60:22-60:31
     Name pattern: [ceres_netlist::sm83::sequencer::{core::cmp::PartialEq<ceres_netlist::sm83::sequencer::Sampled, ceres_netlist::sm83::sequencer::Sampled>}::eq]
     Visibility: public -/
 @[rust_fun
@@ -11834,7 +11834,7 @@ def
   else ok false
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled]:
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 246:4-246:45
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 241:4-241:45
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled]
     Visibility: public -/
 @[rust_fun "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::settled"]
@@ -11873,7 +11873,7 @@ def ceres_netlist.timer.TAC_ENABLE_B : Std.U8 := 4#u8
 def ceres_netlist.timer.TAC_CLOCK : Std.U8 := 3#u8
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::clock_of]:
-    Source: 'ceres-netlist/src/timer.rs', lines 96:4-96:66
+    Source: 'ceres-netlist/src/timer.rs', lines 95:4-95:66
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::clock_of]
     Visibility: public -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::clock_of"]
@@ -11892,7 +11892,7 @@ def ceres_netlist.timer.NetTimer.clock_of
   ok ((i1 != 0#u8) && (i3 != 0#u16))
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::load]:
-    Source: 'ceres-netlist/src/timer.rs', lines 108:4-108:60
+    Source: 'ceres-netlist/src/timer.rs', lines 107:4-107:60
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::load] -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::load"]
 def ceres_netlist.timer.NetTimer.load
@@ -11902,7 +11902,7 @@ def ceres_netlist.timer.NetTimer.load
   ok (self.int_timer || (write_tima && (¬ t4)))
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::settle]:
-    Source: 'ceres-netlist/src/timer.rs', lines 114:4-114:81
+    Source: 'ceres-netlist/src/timer.rs', lines 113:4-113:81
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::settle] -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::settle"]
 def ceres_netlist.timer.NetTimer.settle
@@ -11931,7 +11931,7 @@ def ceres_netlist.timer.NetTimer.settle
     else ok { self with timer_clock := clock }
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::edge_a]:
-    Source: 'ceres-netlist/src/timer.rs', lines 199:4-199:34
+    Source: 'ceres-netlist/src/timer.rs', lines 198:4-198:34
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::edge_a]
     Visibility: public -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::edge_a"]
@@ -11959,7 +11959,7 @@ def ceres_netlist.timer.NetTimer.edge_a
     } false false 0#u8 clock
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::phase]:
-    Source: 'ceres-netlist/src/timer.rs', lines 130:4-130:63
+    Source: 'ceres-netlist/src/timer.rs', lines 129:4-129:63
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::phase"]
@@ -12113,7 +12113,7 @@ def ceres_netlist.timer.NetTimer.phase
       } write_tima t4 data clock
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::read]:
-    Source: 'ceres-netlist/src/timer.rs', lines 213:4-213:44
+    Source: 'ceres-netlist/src/timer.rs', lines 212:4-212:44
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::read]
     Visibility: public -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::read"]
@@ -12130,14 +12130,14 @@ def ceres_netlist.timer.NetTimer.read
   | ceres_netlist.timer.Reg.Tac => ok self.tac
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::SERIAL_BIT]
-    Source: 'ceres-netlist/src/timer.rs', lines 224:4-224:25
+    Source: 'ceres-netlist/src/timer.rs', lines 223:4-223:25
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::SERIAL_BIT] -/
 @[global_simps, irreducible, rust_const
   "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::SERIAL_BIT"]
 def ceres_netlist.timer.NetTimer.SERIAL_BIT : Std.U16 := 32#u16
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::serial_bit]:
-    Source: 'ceres-netlist/src/timer.rs', lines 228:4-228:42
+    Source: 'ceres-netlist/src/timer.rs', lines 227:4-227:42
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::serial_bit]
     Visibility: public -/
 @[rust_fun
@@ -12148,7 +12148,7 @@ def ceres_netlist.timer.NetTimer.serial_bit
   ok (i != 0#u16)
 
 /-- [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::m_cycle]:
-    Source: 'ceres-netlist/src/timer.rs', lines 238:4-238:90
+    Source: 'ceres-netlist/src/timer.rs', lines 237:4-237:90
     Name pattern: [ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::m_cycle]
     Visibility: public -/
 @[rust_fun "ceres_netlist::timer::{ceres_netlist::timer::NetTimer}::m_cycle"]
@@ -12644,7 +12644,7 @@ def interrupts.relation.ceres_step
   ok ((read, mid, i), ints1)
 
 /-- [ceres_core::timing::relation::same_read]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 207:0-213:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 202:0-208:1 -/
 def timing.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -12656,7 +12656,7 @@ def timing.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::timing::relation::same_interrupt]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 177:0-182:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 172:0-177:1 -/
 def timing.relation.same_interrupt
   (net : Bool) (ceres : Option Std.U8) : Result Bool := do
   match ceres with
@@ -12664,7 +12664,7 @@ def timing.relation.same_interrupt
   | some t => ok (net && (t = 2#u8))
 
 /-- [ceres_core::serial::relation::same_rises]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 133:0-140:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 128:0-135:1 -/
 def serial.relation.same_rises
   (net : Array Bool 8#usize) (ceres : Array Bool 4#usize) : Result Bool := do
   let b ← Array.index_usize net 0#usize
@@ -12683,7 +12683,7 @@ def serial.relation.same_rises
     b10) = b11))
 
 /-- [ceres_core::interrupts::relation::step_agrees]:
-    Source: 'ceres-core/src/interrupts/relation.rs', lines 193:0-256:1 -/
+    Source: 'ceres-core/src/interrupts/relation.rs', lines 192:0-255:1 -/
 def interrupts.relation.step_agrees
   (net : ceres_netlist.interrupts.NetIf) (ints : interrupts.Interrupts)
   (access : ceres_netlist.interrupts.Access) (ack : Std.U8)
@@ -12723,14 +12723,14 @@ def interrupts.relation.step_agrees
 @[global_simps, irreducible] def joypad.P1_INPUTS : Std.U8 := 15#u8
 
 /-- [ceres_core::joypad::interrupt_level]:
-    Source: 'ceres-core/src/joypad/mod.rs', lines 64:0-66:1 -/
+    Source: 'ceres-core/src/joypad/mod.rs', lines 60:0-62:1 -/
 def joypad.interrupt_level (history : Std.U8) : Result Bool := do
   let i ← lift (history &&& 1#u8)
   let i1 ← lift (history &&& 8#u8)
   ok ((i != 0#u8) && (i1 != 0#u8))
 
 /-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::pins]:
-    Source: 'ceres-core/src/joypad/mod.rs', lines 82:4-91:5 -/
+    Source: 'ceres-core/src/joypad/mod.rs', lines 78:4-87:5 -/
 def joypad.Matrix.pins (self : joypad.Matrix) : Result Std.U8 := do
   let pins ←
     if self.actions_flag
@@ -12746,7 +12746,7 @@ def joypad.Matrix.pins (self : joypad.Matrix) : Result Std.U8 := do
   else ok pins
 
 /-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::read]:
-    Source: 'ceres-core/src/joypad/mod.rs', lines 95:4-99:5 -/
+    Source: 'ceres-core/src/joypad/mod.rs', lines 91:4-95:5 -/
 def joypad.Matrix.read (self : joypad.Matrix) : Result Std.U8 := do
   let i ← lift (core.convert.num.FromU8Bool.from (¬ self.actions_flag))
   let i1 ← i <<< 5#i32
@@ -12758,7 +12758,7 @@ def joypad.Matrix.read (self : joypad.Matrix) : Result Std.U8 := do
   ok (i5 ||| i6)
 
 /-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::select]:
-    Source: 'ceres-core/src/joypad/mod.rs', lines 102:4-105:5 -/
+    Source: 'ceres-core/src/joypad/mod.rs', lines 98:4-101:5 -/
 def joypad.Matrix.select
   (self : joypad.Matrix) (val : Std.U8) : Result joypad.Matrix := do
   let i ← lift (val &&& joypad.P1_ACTIONS_B)
@@ -12766,7 +12766,7 @@ def joypad.Matrix.select
   ok { self with actions_flag := (i = 0#u8), directions_flag := (i1 = 0#u8) }
 
 /-- [ceres_core::joypad::{ceres_core::joypad::Matrix}::tick]:
-    Source: 'ceres-core/src/joypad/mod.rs', lines 116:4-127:5 -/
+    Source: 'ceres-core/src/joypad/mod.rs', lines 112:4-123:5 -/
 def joypad.Matrix.tick
   (self : joypad.Matrix) : Result (Bool × joypad.Matrix) := do
   let i ← self.phase + 1#u8
@@ -12785,7 +12785,7 @@ def joypad.Matrix.tick
     ok (b && (¬ b1), { self with history := i5, latch := pins, phase := i1 })
 
 /-- [ceres_core::joypad::relation::related]:
-    Source: 'ceres-core/src/joypad/relation.rs', lines 35:0-44:1 -/
+    Source: 'ceres-core/src/joypad/relation.rs', lines 30:0-39:1 -/
 def joypad.relation.related
   (net : ceres_netlist.joypad.NetJoypad) (matrix : joypad.Matrix) :
   Result Bool
@@ -12798,7 +12798,7 @@ def joypad.relation.related
     (matrix.phase = 0#u8))
 
 /-- [ceres_core::joypad::relation::ceres_step]: loop body 0:
-    Source: 'ceres-core/src/joypad/relation.rs', lines 59:4-62:5 -/
+    Source: 'ceres-core/src/joypad/relation.rs', lines 54:4-57:5 -/
 @[rust_loop_body]
 def joypad.relation.ceres_step_loop.body
   (matrix : joypad.Matrix) (rises : Array Bool 4#usize) (t : Std.Usize) :
@@ -12814,7 +12814,7 @@ def joypad.relation.ceres_step_loop.body
   else ok (done (matrix, rises))
 
 /-- [ceres_core::joypad::relation::ceres_step]: loop 0:
-    Source: 'ceres-core/src/joypad/relation.rs', lines 59:4-62:5 -/
+    Source: 'ceres-core/src/joypad/relation.rs', lines 54:4-57:5 -/
 @[rust_loop]
 def joypad.relation.ceres_step_loop
   (matrix : joypad.Matrix) (rises : Array Bool 4#usize) (t : Std.Usize) :
@@ -12826,7 +12826,7 @@ def joypad.relation.ceres_step_loop
     (matrix, rises, t)
 
 /-- [ceres_core::joypad::relation::ceres_step]:
-    Source: 'ceres-core/src/joypad/relation.rs', lines 49:0-64:1 -/
+    Source: 'ceres-core/src/joypad/relation.rs', lines 44:0-59:1 -/
 def joypad.relation.ceres_step
   (matrix : joypad.Matrix) (access : ceres_netlist.joypad.Access) :
   Result (((Option Std.U8) × (Array Bool 4#usize)) × joypad.Matrix)
@@ -12851,7 +12851,7 @@ def joypad.relation.ceres_step
   ok ((read, rises1), matrix2)
 
 /-- [ceres_core::joypad::relation::step_agrees]:
-    Source: 'ceres-core/src/joypad/relation.rs', lines 70:0-103:1 -/
+    Source: 'ceres-core/src/joypad/relation.rs', lines 65:0-98:1 -/
 def joypad.relation.step_agrees
   (net : ceres_netlist.joypad.NetJoypad) (matrix : joypad.Matrix)
   (access : ceres_netlist.joypad.Access) (buttons : Std.U8) :
@@ -13194,7 +13194,7 @@ def memory.dma.Dma.write
     })
 
 /-- [ceres_core::memory::dma::relation::net_m_cycle]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 56:0-79:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 51:0-74:1 -/
 def memory.dma.relation.net_m_cycle
   (net : ceres_netlist.dma.NetDma) (access : memory.dma.relation.Access) :
   Result (((Option Std.U8) × (Option (Std.U16 × Std.U8)) × Bool × Bool) ×
@@ -13230,7 +13230,7 @@ def memory.dma.relation.net_m_cycle
   ok ((read, oam, net.run, net9.run), net9)
 
 /-- [ceres_core::memory::dma::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 109:0-158:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 103:0-152:1 -/
 def memory.dma.relation.ceres_m_cycle
   (ceres : memory.dma.relation.CeresDma) (access : memory.dma.relation.Access)
   :
@@ -13290,7 +13290,7 @@ def memory.dma.relation.ceres_m_cycle
      }, { dma := d, last_copy := copy })
 
 /-- [ceres_core::memory::dma::relation::phase_in_oam]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 162:0-167:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 156:0-161:1 -/
 def memory.dma.relation.phase_in_oam
   (phase : memory.dma.DmaPhase) : Result Bool := do
   match phase with
@@ -13300,7 +13300,7 @@ def memory.dma.relation.phase_in_oam
   | memory.dma.DmaPhase.Last => ok true
 
 /-- [ceres_core::memory::dma::relation::same_write]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 170:0-176:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 164:0-170:1 -/
 def memory.dma.relation.same_write
   (a : Option (Std.U16 × Std.U8)) (b : Option (Std.U16 × Std.U8)) :
   Result Bool
@@ -13318,7 +13318,7 @@ def memory.dma.relation.same_write
       ok ((a_src = b_src) && (a_dest = b_dest))
 
 /-- [ceres_core::memory::dma::relation::same_read]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 179:0-185:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 173:0-179:1 -/
 def memory.dma.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -13330,7 +13330,7 @@ def memory.dma.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::memory::dma::relation::copying]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 238:0-252:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 232:0-246:1 -/
 def memory.dma.relation.copying
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma)
   (base : Std.U16) (next_byte : Std.U8) (in_range : Bool) :
@@ -13348,7 +13348,7 @@ def memory.dma.relation.copying
     (ceres.dma.cycles_modulo = 2#i32))
 
 /-- [ceres_core::memory::dma::relation::related]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 188:0-235:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 182:0-229:1 -/
 def memory.dma.relation.related
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma) :
   Result Bool
@@ -13386,7 +13386,7 @@ def memory.dma.relation.related
   ok (((ceres.dma.reg = net.source) && (ceres.dma.cycles = 0#i32)) && state)
 
 /-- [ceres_core::memory::dma::relation::step_agrees]:
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 259:0-294:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 253:0-288:1 -/
 def memory.dma.relation.step_agrees
   (net : ceres_netlist.dma.NetDma) (ceres : memory.dma.relation.CeresDma)
   (access : memory.dma.relation.Access) :
@@ -13562,7 +13562,7 @@ def memory.io_addr (reg : Std.U8) : Result Std.U16 := do
 @[global_simps, irreducible] def memory.IE : Std.U8 := 255#u8
 
 /-- [ceres_core::memory::region::region]:
-    Source: 'ceres-core/src/memory/region.rs', lines 73:0-102:1 -/
+    Source: 'ceres-core/src/memory/region.rs', lines 68:0-97:1 -/
 def memory.region.region
   (addr : Std.U16) (mapped : Bool) : Result memory.region.Region := do
   let i ← addr >>> 8#i32
@@ -17803,7 +17803,7 @@ def memory.relation.uniform_board
     }
 
 /-- [ceres_core::memory::relation::net_phase]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 252:0-280:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 248:0-276:1 -/
 def memory.relation.net_phase
   (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
   (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access)
@@ -17863,7 +17863,7 @@ def memory.relation.net_phase
   ok ((i, op3, out.pins.d), net1, board1)
 
 /-- [ceres_core::memory::relation::net_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 286:0-317:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 282:0-313:1 -/
 def memory.relation.net_m_cycle
   (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
   (access : memory.relation.Access) (dma_before : Option Std.U16)
@@ -17902,7 +17902,7 @@ def memory.relation.net_m_cycle
   | memory.relation.Access.Write _ _ => ok ((none, op7, pins), net8, board8)
 
 /-- [ceres_core::memory::relation::net_bus]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 322:0-332:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 318:0-328:1 -/
 def memory.relation.net_bus
   (net : ceres_netlist.bus.NetBus) (access : memory.relation.Access)
   (dma_before : Option Std.U16) (dma_after : Option Std.U16)
@@ -17916,7 +17916,7 @@ def memory.relation.net_bus
   ok ((read, op), net1)
 
 /-- [ceres_core::memory::relation::ceres_op]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 339:0-345:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 335:0-341:1 -/
 def memory.relation.ceres_op
   (access : memory.relation.Access) (mapped : Bool) (dma : Option Std.U16) :
   Result memory.relation.BoardOp
@@ -17928,7 +17928,7 @@ def memory.relation.ceres_op
     memory.relation.then_op cpu (memory.relation.BoardOp.Read addr)
 
 /-- [ceres_core::memory::relation::dma_conflict]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 350:0-356:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 346:0-352:1 -/
 def memory.relation.dma_conflict
   (access : memory.relation.Access) (mapped : Bool) (dma : Option Std.U16) :
   Result Bool
@@ -17944,7 +17944,7 @@ def memory.relation.dma_conflict
   ok (cpu && b)
 
 /-- [ceres_core::memory::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 361:0-383:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 357:0-379:1 -/
 def memory.relation.ceres_m_cycle
   (ceres : memory.relation.CeresBus) (access : memory.relation.Access)
   (image : Array Std.U8 256#usize) :
@@ -18012,7 +18012,7 @@ def memory.relation.ceres_m_cycle
       else ok (none, ceres)
 
 /-- [ceres_core::memory::relation::same_read]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 386:0-392:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 382:0-388:1 -/
 def memory.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -18024,7 +18024,7 @@ def memory.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::memory::relation::same_hram]: loop body 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 399:4-402:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 395:4-398:5 -/
 @[rust_loop_body]
 def memory.relation.same_hram_loop.body
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -18040,7 +18040,7 @@ def memory.relation.same_hram_loop.body
   else ok (done same)
 
 /-- [ceres_core::memory::relation::same_hram]: loop 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 399:4-402:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 395:4-398:5 -/
 @[rust_loop]
 def memory.relation.same_hram_loop
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -18052,14 +18052,14 @@ def memory.relation.same_hram_loop
     (same, i)
 
 /-- [ceres_core::memory::relation::same_hram]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 395:0-404:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 391:0-400:1 -/
 def memory.relation.same_hram
   (net : Array Std.U8 127#usize) (ceres : memory.hram.Hram) : Result Bool := do
   let ceres1 ← memory.hram.Hram.impl.hram ceres
   memory.relation.same_hram_loop net ceres1 true 0#usize
 
 /-- [ceres_core::memory::relation::related]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 410:0-418:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 406:0-414:1 -/
 def memory.relation.related
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus) :
   Result Bool
@@ -18069,7 +18069,7 @@ def memory.relation.related
     net.before.pins.wr_n) && (net.serial.count < 16#u8))
 
 /-- [ceres_core::memory::relation::step_agrees]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 429:0-461:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 425:0-457:1 -/
 def memory.relation.step_agrees
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus)
   (image : Array Std.U8 256#usize) (access : memory.relation.Access)
@@ -19005,7 +19005,7 @@ def ppu.display.background.Background.object_match_x
   else ok x
 
 /-- [ceres_core::ppu::display::pos]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 245:0-247:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 237:0-239:1 -/
 def ppu.display.pos (signed : Std.I8) : Result Std.U8 := do
   core.num.I8.cast_unsigned signed
 
@@ -19423,12 +19423,12 @@ def ppu.display.fifo.Fifo.len
   ok self.size
 
 /-- [ceres_core::ppu::display::background::relation::FIRST_OBJECT_X]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 373:0-373:29 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 369:0-369:29 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.FIRST_OBJECT_X : Std.U8 := 8#u8
 
 /-- [ceres_core::ppu::display::background::relation::MAX_OBJECTS]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 371:0-371:30 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 367:0-367:30 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.MAX_OBJECTS : Std.Usize := 10#usize
 
@@ -19476,7 +19476,7 @@ def ppu.display.background.relation.window.early_objects
   ok (((l.wx != 0#u8) && l.objects_enabled) && b)
 
 /-- [ceres_core::ppu::display::background::relation::{ceres_core::ppu::display::background::relation::Mode3Loop}::sleep]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 187:4-206:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 183:4-202:5 -/
 def ppu.display.background.relation.Mode3Loop.sleep
   (self : ppu.display.background.relation.Mode3Loop) :
   Result ppu.display.Pace
@@ -19593,7 +19593,7 @@ def ppu.display.background.relation.ghost.Before.of
     }
 
 /-- [ceres_core::ppu::display::background::relation::FINE_AHEAD]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 400:0-400:25 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 396:0-396:25 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.FINE_AHEAD : Std.U8 := 6#u8
 
@@ -19647,7 +19647,7 @@ def ppu.display.background.relation.pipeline.signed
   else ok (UScalar.hcast .I16 position)
 
 /-- [ceres_core::ppu::display::background::relation::FULL]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 381:0-381:19 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 377:0-377:19 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.FULL : Std.U8 := 8#u8
 
@@ -19728,7 +19728,7 @@ def ppu.display.background.relation.ghost.fetching
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::background::relation::WX_AHEAD]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 484:0-484:24 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 480:0-480:24 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.WX_AHEAD : Std.I16 := 7#i16
 
@@ -20176,7 +20176,7 @@ def ppu.display.background.relation.ghost.fetching_now
   ppu.display.background.relation.ghost.fetching p
 
 /-- [ceres_core::ppu::display::background::relation::LAST_DISCARDED]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 391:0-391:31 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 387:0-387:31 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LAST_DISCARDED : Std.I16 := (-6)#i16
 
@@ -20210,12 +20210,12 @@ def ppu.display.background.relation.ghost.pending_compares
         i4))) && ((i6 = i7) = (p = i8)))
 
 /-- [ceres_core::ppu::display::background::relation::LAST_UNMATCHED]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 387:0-387:31 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 383:0-383:31 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LAST_UNMATCHED : Std.I16 := (-9)#i16
 
 /-- [ceres_core::ppu::display::background::relation::LEAD_IN]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 385:0-385:25 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 381:0-381:25 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LEAD_IN : Std.I16 := (-16)#i16
 
@@ -21370,7 +21370,7 @@ def ppu.display.background.relation.objects.objects_ok
     ppu.display.background.relation.FULL) && b2)))
 
 /-- [ceres_core::ppu::display::background::relation::WIN_X_MASK]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 487:0-487:28 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 483:0-483:28 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.WIN_X_MASK : Std.U8 := 31#u8
 
@@ -21886,7 +21886,7 @@ def ppu.display.background.relation.ghost.reachable
 @[global_simps, irreducible] def ppu.oam.Oam.OBJECTS : Std.U8 := 40#u8
 
 /-- [ceres_core::ppu::display::objects::relation::slot_or]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1182:0-1187:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1177:0-1182:1 -/
 def ppu.display.objects.relation.slot_or
   (slot : Option Std.U8) (index : Std.U8) : Result Std.U8 := do
   match slot with
@@ -21894,7 +21894,7 @@ def ppu.display.objects.relation.slot_or
   | some k => ok k
 
 /-- [ceres_core::ppu::display::objects::relation::lowest_slot]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1206:4-1212:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1201:4-1207:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.lowest_slot_loop.body
   («matches» : Std.U16) (slots : Array (Option Std.U8) 10#usize)
@@ -21919,7 +21919,7 @@ def ppu.display.objects.relation.lowest_slot_loop.body
   else ok (done lines)
 
 /-- [ceres_core::ppu::display::objects::relation::lowest_slot]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1206:4-1212:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1201:4-1207:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.lowest_slot_loop
   («matches» : Std.U16) (slots : Array (Option Std.U8) 10#usize)
@@ -21933,7 +21933,7 @@ def ppu.display.objects.relation.lowest_slot_loop
     (lines, found, slot)
 
 /-- [ceres_core::ppu::display::objects::relation::lowest_slot]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1202:0-1214:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1197:0-1209:1 -/
 @[reducible]
 def ppu.display.objects.relation.lowest_slot
   (index : Std.U8) («matches» : Std.U16)
@@ -21944,7 +21944,7 @@ def ppu.display.objects.relation.lowest_slot
     0#u8
 
 /-- [ceres_core::ppu::display::objects::relation::fetch_read]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1116:0-1118:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1115:0-1117:1 -/
 def ppu.display.objects.relation.fetch_read
   (pipe : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let i ← lift (pipe.sprite.step &&& 6#u8)
@@ -22460,7 +22460,7 @@ def ppu.display.background.relation.latches.fetch_goes_on
   | ppu.display.state.State.FrameEnd => ok (¬ fetching)
 
 /-- [ceres_core::ppu::display::background::relation::drawn]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 354:0-356:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 350:0-352:1 -/
 def ppu.display.background.relation.drawn
   (pace : ppu.display.Pace) : Result Bool := do
   match pace.state with
@@ -22507,7 +22507,7 @@ def ppu.display.background.relation.drawn
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::wake]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 269:4-274:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 261:4-266:5 -/
 def ppu.display.Pace.wake
   (self : ppu.display.Pace) : Result (Bool × ppu.display.Pace) := do
   let i ← if self.wait > 0#i32
@@ -22516,7 +22516,7 @@ def ppu.display.Pace.wake
   ok (i = 0#i32, { self with wait := i })
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 252:4-255:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 244:4-247:5 -/
 def ppu.display.Pace.sleep
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -22524,7 +22524,7 @@ def ppu.display.Pace.sleep
   ok { self with state := id, wait := n }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 259:4-264:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 251:4-256:5 -/
 def ppu.display.Pace.sleep_in_line
   (self : ppu.display.Pace) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Pace
@@ -22533,7 +22533,7 @@ def ppu.display.Pace.sleep_in_line
   ppu.display.Pace.sleep { self with cfl := i } id n
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window_activated]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 302:4-306:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 298:4-302:5 -/
 def ppu.display.window.Mode3Run.mode3_window_activated
   (self : ppu.display.Mode3Run) : Result ppu.display.Mode3Run := do
   ok
@@ -22578,7 +22578,7 @@ def ppu.display.fetcher.Fetcher.Insts.CoreCloneClone.clone
     }
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window::{impl core::ops::function::FnOnce<(), (ceres_core::ppu::display::fifo::Fifo, ceres_core::ppu::display::fetcher::FetcherStep, ceres_core::ppu::display::fetcher::Fetcher)> for ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 273:44-273:92 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 269:44-269:92 -/
 def
   ppu.display.window.Mode3Run.mode3_window.closure.Insts.CoreOpsFunctionFnOnceTupleTupleFifoFetcherStepFetcher.call_once
   (c : ppu.display.window.Mode3Run.mode3_window.closure) (_ : Unit) :
@@ -22590,7 +22590,7 @@ def
   ok (f, fs, f2)
 
 /-- Trait implementation: [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window::{impl core::ops::function::FnOnce<(), (ceres_core::ppu::display::fifo::Fifo, ceres_core::ppu::display::fetcher::FetcherStep, ceres_core::ppu::display::fetcher::Fetcher)> for ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window::{closure}<'_0, '_1, '_2>}]
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 273:44-273:92 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 269:44-269:92 -/
 @[reducible]
 def
   ppu.display.window.Mode3Run.mode3_window.closure.Insts.CoreOpsFunctionFnOnceTupleTupleFifoFetcherStepFetcher
@@ -22602,7 +22602,7 @@ def
 }
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 228:4-300:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 224:4-296:5 -/
 def ppu.display.window.Mode3Run.mode3_window
   (self : ppu.display.Mode3Run) (enabled : Bool) (wx : Std.U8)
   (mixer_scx : Std.U8) (hw : Bool) (fetcher : ppu.display.fetcher.Fetcher)
@@ -22879,7 +22879,7 @@ def ppu.display.window.Mode3Run.mode3_window
           })
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::fetcher_glitches]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 203:4-217:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 199:4-213:5 -/
 def ppu.display.window.Mode3Run.fetcher_glitches
   (self : ppu.display.Mode3Run) (enabled : Bool) (wx : Std.U8) (hw : Bool)
   (wy_triggered : Bool) :
@@ -22899,7 +22899,7 @@ def ppu.display.window.Mode3Run.fetcher_glitches
   else ok (self.window.cgb_wx_glitch, none)
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::update_wx_glitch]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 123:4-142:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 119:4-138:5 -/
 def ppu.display.window.Mode3Run.update_wx_glitch
   (self : ppu.display.Mode3Run) (enabled : Bool) (wx : Std.U8) (hw : Bool)
   (wy_triggered : Bool) :
@@ -22954,7 +22954,7 @@ def ppu.display.window.Mode3Run.update_wx_glitch
   else ok self
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::window_before_fetch]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 178:4-197:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 174:4-193:5 -/
 def ppu.display.window.Mode3Run.window_before_fetch
   (self : ppu.display.Mode3Run) (enabled : Bool) (wx : Std.U8) (hw : Bool)
   (wy_triggered : Bool) :
@@ -23043,7 +23043,7 @@ def ppu.display.mode3.advance_fetcher
 def ppu.display.mode3.WINDOW_TILES_BEFORE_OBJECT : Std.I32 := 11#i32
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 329:4-332:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 321:4-324:5 -/
 def ppu.display.Mode3.sleep
   (self : ppu.display.Mode3) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.display.Mode3
@@ -23162,7 +23162,7 @@ def ppu.display.mode3.wait_for_tile
     ok (ppu.display.mode3.Mode3Flow.Slept, p2, m2, out1)
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::window_pixel_insertion]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 152:4-172:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 148:4-168:5 -/
 def ppu.display.window.Mode3Run.window_pixel_insertion
   (self : ppu.display.Mode3Run) (wx : Std.U8) (scx : Std.U8) (hw : Bool) :
   Result ppu.display.Mode3Run
@@ -25206,7 +25206,7 @@ def ppu.display.mode3.mode3
         | some flow => ok (flow, p2, m1, out1)
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::note_window_disable]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 115:4-119:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 111:4-115:5 -/
 def ppu.display.window.Mode3Run.note_window_disable
   (self : ppu.display.Mode3Run) : Result ppu.display.Mode3Run := do
   if self.window.being_fetched
@@ -25220,7 +25220,7 @@ def ppu.display.window.Mode3Run.note_window_disable
   else ok self
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3}::cancel_window_start]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 96:4-109:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 92:4-105:5 -/
 def ppu.display.window.Mode3.cancel_window_start
   (self : ppu.display.Mode3) : Result ppu.display.Mode3 := do
   if self.run.window.being_fetched
@@ -25269,13 +25269,13 @@ def ppu.display.window.Mode3.cancel_window_start
   else ok self
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3Run}::lcdc_landed_early]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 359:4-361:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 351:4-353:5 -/
 def ppu.display.Mode3Run.lcdc_landed_early
   (self : ppu.display.Mode3Run) : Result ppu.display.Mode3Run := do
   ok { self with object_just_decided := false }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3}::abort_object_fetch]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 323:4-326:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 315:4-318:5 -/
 def ppu.display.Mode3.abort_object_fetch
   (self : ppu.display.Mode3) : Result ppu.display.Mode3 := do
   ok
@@ -25286,7 +25286,7 @@ def ppu.display.Mode3.abort_object_fetch
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3}::take]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 301:4-317:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 293:4-309:5 -/
 def ppu.display.Mode3.take
   (self : ppu.display.Mode3) (events : ppu.display.Mode3Events) :
   Result ppu.display.Mode3
@@ -25362,13 +25362,13 @@ def ppu.display.Mode3Events.Insts.CoreDefaultDefault.default
     }
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::display::bus::ReadOutputs}::NONE]
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 97:4-101:6 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 96:4-100:6 -/
 @[global_simps, irreducible]
 def ppu.display.bus.ReadOutputs.NONE : ppu.display.bus.ReadOutputs :=
   { hdma_conflict := none, dma_conflict := none, oam := none }
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::signal_mode3_end]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 320:4-320:46 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 316:4-316:46 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.signal_mode3_end
   (self : ppu.display.background.relation.Hooks) (b : Bool) :
@@ -25377,7 +25377,7 @@ def
   ok self
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::mix_pixel]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 318:4-318:50 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 314:4-314:50 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mix_pixel
   (self : ppu.display.background.relation.Hooks) (i : ppu.display.fifo.Item)
@@ -25387,7 +25387,7 @@ def
   ok self
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::push_object]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 314:4-316:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 310:4-312:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.push_object
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25399,7 +25399,7 @@ def
   ok (self, fetcher1)
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::read_object_high]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 312:4-312:72 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 308:4-308:72 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.read_object_high
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25409,7 +25409,7 @@ def
   ok (self, ro)
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::read_object_low]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 310:4-310:71 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 306:4-306:71 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.read_object_low
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25419,7 +25419,7 @@ def
   ok (self, ro)
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::read_object_attributes]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 308:4-308:74 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 304:4-304:74 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.read_object_attributes
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25429,7 +25429,7 @@ def
   ok self
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::latch_object]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 307:4-307:64 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 303:4-303:64 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.latch_object
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25439,7 +25439,7 @@ def
   ok self
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::fetcher_read]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 303:4-305:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 299:4-301:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.fetcher_read
   (self : ppu.display.background.relation.Hooks) (mr : ppu.display.Mode3Run)
@@ -25452,14 +25452,14 @@ def
   ok (self, fetcher1, ro)
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::cgb_hardware]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 299:4-301:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 295:4-297:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.cgb_hardware
   (self : ppu.display.background.relation.Hooks) : Result Bool := do
   ok false
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::writes]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 295:4-297:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 291:4-293:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.writes
   (self : ppu.display.background.relation.Hooks) :
@@ -25468,42 +25468,42 @@ def
   ok self.writes
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::wy_triggered]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 291:4-293:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 287:4-289:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered
   (self : ppu.display.background.relation.Hooks) : Result Bool := do
   ok self.wy_triggered
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::wx]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 287:4-289:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 283:4-285:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx
   (self : ppu.display.background.relation.Hooks) : Result Std.U8 := do
   ok self.wx
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::window_enabled]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 283:4-285:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 279:4-281:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled
   (self : ppu.display.background.relation.Hooks) : Result Bool := do
   ok self.window_enabled
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::mixer_scx]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 279:4-281:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 275:4-277:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx
   (self : ppu.display.background.relation.Hooks) : Result Std.U8 := do
   ok self.mixer_scx
 
 /-- [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}::objects_enabled]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 275:4-277:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 271:4-273:5 -/
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled
   (self : ppu.display.background.relation.Hooks) : Result Bool := do
   ok self.objects_enabled
 
 /-- Trait implementation: [ceres_core::ppu::display::background::relation::{impl ceres_core::ppu::display::mode3::Mode3Ppu for ceres_core::ppu::display::background::relation::Hooks}]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 274:0-321:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 270:0-317:1 -/
 @[reducible]
 def
   ppu.display.background.relation.Hooks.Insts.Ceres_corePpuDisplayMode3Mode3Ppu
@@ -25541,7 +25541,7 @@ def
 }
 
 /-- [ceres_core::ppu::display::background::relation::{ceres_core::ppu::display::background::relation::Mode3Loop}::hooks]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 170:4-180:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 166:4-176:5 -/
 def ppu.display.background.relation.Mode3Loop.hooks
   (self : ppu.display.background.relation.Mode3Loop)
   (reads : ppu.display.background.relation.Reads) :
@@ -25559,7 +25559,7 @@ def ppu.display.background.relation.Mode3Loop.hooks
     }
 
 /-- [ceres_core::ppu::display::background::relation::{ceres_core::ppu::display::background::relation::Mode3Loop}::dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 159:4-168:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 155:4-164:5 -/
 def ppu.display.background.relation.Mode3Loop.dot
   (self : ppu.display.background.relation.Mode3Loop)
   (reads : ppu.display.background.relation.Reads) :
@@ -25575,7 +25575,7 @@ def ppu.display.background.relation.Mode3Loop.dot
   ok (mf, { self with mode3 := m })
 
 /-- [ceres_core::ppu::display::background::relation::ceres_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 327:0-335:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 323:0-331:1 -/
 def ppu.display.background.relation.ceres_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (reads : ppu.display.background.relation.Reads) :
@@ -25630,7 +25630,7 @@ def ppu.display.background.relation.latches.latch_dot
   ok (l1, net2, s3)
 
 /-- [ceres_core::ppu::display::background::relation::{ceres_core::ppu::display::background::relation::Mode3Loop}::run]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 148:4-154:5 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 144:4-150:5 -/
 def ppu.display.background.relation.Mode3Loop.run
   (self : ppu.display.background.relation.Mode3Loop)
   (resume : ppu.display.state.State)
@@ -25646,7 +25646,7 @@ def ppu.display.background.relation.Mode3Loop.run
   ok (mf, { self with mode3 := m })
 
 /-- [ceres_core::ppu::display::background::relation::ceres_first_dot]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 407:0-412:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 403:0-408:1 -/
 def ppu.display.background.relation.ceres_first_dot
   (l : ppu.display.background.relation.Mode3Loop)
   (reads : ppu.display.background.relation.Reads) :
@@ -25925,7 +25925,7 @@ def ppu.display.background.relation.length.pending
       ppu.display.background.relation.length.to_push run.bg
 
 /-- [ceres_core::ppu::display::background::relation::objects_fit]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 585:0-587:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 581:0-583:1 -/
 def ppu.display.background.relation.objects_fit
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok ((l.mode3.run.objs.count <= l.mode3.run.objs.found) &&
@@ -26068,7 +26068,7 @@ def ppu.display.background.relation.window.lead_in_matches
     ppu.display.background.relation.LAST_UNMATCHED))) || (i1 = 7#u8))
 
 /-- [ceres_core::ppu::display::background::relation::SCX]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 359:0-359:24 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 355:0-355:24 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.SCX : Std.U16 := 65347#u16
 
@@ -26086,17 +26086,17 @@ def ppu.display.background.relation.writes.latch_holds
   ok ((¬ b) || (net.inputs.data = net.scx))
 
 /-- [ceres_core::ppu::display::background::relation::LCDC_WIN_EN]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 366:0-366:29 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 362:0-362:29 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LCDC_WIN_EN : Std.U8 := 32#u8
 
 /-- [ceres_core::ppu::display::background::relation::LCDC_OBJ_EN]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 364:0-364:26 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 360:0-360:26 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LCDC_OBJ_EN : Std.U8 := 2#u8
 
 /-- [ceres_core::ppu::display::background::relation::WX]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 361:0-361:23 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 357:0-357:23 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.WX : Std.U16 := 65355#u16
 
@@ -26152,7 +26152,7 @@ def ppu.display.background.relation.window.net_window_off
   ok (((¬ net.sary) && (¬ net.wy_latch)) && b)
 
 /-- [ceres_core::ppu::display::background::relation::LAST_WX]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 481:0-481:52 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 477:0-477:52 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LAST_WX : Std.U8 := 165#u8
 
@@ -26335,7 +26335,7 @@ def ppu.display.background.relation.objects.objects_at
     l.mode3.run.objs found 0#usize
 
 /-- [ceres_core::ppu::display::background::relation::LAST_OBJECT_X]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 375:0-375:30 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 371:0-371:30 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LAST_OBJECT_X : Std.U8 := 167#u8
 
@@ -26772,7 +26772,7 @@ def ppu.display.fifo.Fifo.sound
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::shaped]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 574:0-582:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 570:0-578:1 -/
 def ppu.display.background.relation.shaped
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -26785,7 +26785,7 @@ def ppu.display.background.relation.shaped
     (g.window_fine <= 7#u8)) && b) && b1)
 
 /-- [ceres_core::ppu::display::background::relation::between_dots]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 340:0-351:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 336:0-347:1 -/
 def ppu.display.background.relation.between_dots
   (pace : ppu.display.Pace) : Result Bool := do
   match pace.state with
@@ -26834,7 +26834,7 @@ def ppu.display.background.relation.between_dots
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::background::relation::related_but_pipeline]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 499:0-511:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 495:0-507:1 -/
 def ppu.display.background.relation.related_but_pipeline
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -26917,7 +26917,7 @@ def ppu.display.background.relation.length.budget_bounds
   ok ((¬ (b && b1)) || (p.cfl <= i3))
 
 /-- [ceres_core::ppu::display::background::relation::SPRITE_DONE]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 378:0-378:26 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 374:0-374:26 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.SPRITE_DONE : Std.U8 := 5#u8
 
@@ -26990,7 +26990,7 @@ def ppu.display.background.relation.objects.starting_objects
     && ((¬ l.objects_enabled) || b1))
 
 /-- [ceres_core::ppu::display::background::relation::start_before]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 459:0-474:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 455:0-470:1 -/
 def ppu.display.background.relation.start_before
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline) :
@@ -27108,17 +27108,17 @@ def ppu.display.background.relation.length.first_start_keeps_budget
   else ok true
 
 /-- [ceres_core::ppu::display::background::relation::NET_MATCH]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 393:0-393:26 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 389:0-389:26 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.NET_MATCH : Std.I16 := (-5)#i16
 
 /-- [ceres_core::ppu::display::background::relation::PX_AHEAD]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 396:0-396:24 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 392:0-392:24 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.PX_AHEAD : Std.I16 := 6#i16
 
 /-- [ceres_core::ppu::display::background::relation::FETCH_DONE]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 402:0-402:25 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 398:0-398:25 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.FETCH_DONE : Std.U8 := 5#u8
 
@@ -27846,7 +27846,7 @@ def ppu.display.background.relation.pipeline.expected
     ppu.display.background.relation.window.window_inside l net g
 
 /-- [ceres_core::ppu::display::background::relation::related]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 491:0-493:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 487:0-489:1 -/
 def ppu.display.background.relation.related
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -27862,7 +27862,7 @@ def ppu.display.background.relation.related
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::start_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 420:0-452:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 416:0-448:1 -/
 def ppu.display.background.relation.start_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline) (mixer_scx : Std.U8)
@@ -27903,7 +27903,7 @@ def ppu.display.background.relation.start_agrees
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::step_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 522:0-559:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 518:0-555:1 -/
 def ppu.display.background.relation.step_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -27951,7 +27951,7 @@ def ppu.display.background.relation.step_agrees
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::related_runs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 564:0-566:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 560:0-562:1 -/
 def ppu.display.background.relation.related_runs
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -28402,7 +28402,7 @@ def ppu.vram.Vram.vram_at_bank
 @[global_simps, irreducible] def ppu.display.VRAM_BANK1 : Std.U16 := 8192#u16
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_raw]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 121:4-127:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 116:4-122:5 -/
 def ppu.display.bus.PpuCore.vram_raw
   (self : ppu.PpuCore) (address : Std.U16) : Result Std.U8 := do
   if address >= ppu.display.VRAM_BANK1
@@ -28418,7 +28418,7 @@ def ppu.vram.Vram.read_vbk (self : ppu.vram.Vram) : Result Std.U8 := do
   ok (i ||| 254#u8)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::is_cgb_hardware]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 429:4-431:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 421:4-423:5 -/
 def ppu.display.PpuCore.is_cgb_hardware
   (self : ppu.PpuCore) : Result Bool := do
   Model.is_cgb_hardware self.model
@@ -28430,7 +28430,7 @@ def ppu.display.VRAM_OFFSET_MASK : Result Std.U16 :=
   ppu.display.VRAM_BANK1 - 1#u16
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::vram_read]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 132:4-174:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 127:4-169:5 -/
 def ppu.display.bus.PpuCore.vram_read
   (self : ppu.PpuCore) (address : Std.U16) (out : ppu.display.bus.ReadOutputs)
   :
@@ -28547,7 +28547,7 @@ def ppu.oam.Oam.bytes_mut
   ok (s, back)
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::apply_reads]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 177:4-190:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 172:4-185:5 -/
 def ppu.display.bus.PpuCore.apply_reads
   (self : ppu.PpuCore) (out : ppu.display.bus.ReadOutputs) :
   Result ppu.PpuCore
@@ -28608,7 +28608,7 @@ def ppu.display.bus.PpuCore.apply_reads
       ok { self2 with oam := o1 }
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::PpuCore}::set_dma_byte]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 207:4-209:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 202:4-204:5 -/
 def ppu.display.bus.PpuCore.set_dma_byte
   (self : ppu.PpuCore) (val : Std.U8) : Result ppu.PpuCore := do
   ok
@@ -28616,7 +28616,7 @@ def ppu.display.bus.PpuCore.set_dma_byte
     }
 
 /-- [ceres_core::ppu::display::model_ge_cgb_d]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 423:0-425:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 415:0-417:1 -/
 def ppu.display.model_ge_cgb_d (m : Model) : Result Bool := do
   match m with
   | Model.CgbE => ok true
@@ -28633,7 +28633,7 @@ def ppu.display.model_ge_cgb_d (m : Model) : Result Bool := do
   | Model.Agb => ok true
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::state]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 282:4-284:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 274:4-276:5 -/
 def ppu.display.Pace.impl.state
   (self : ppu.display.Pace) : Result ppu.display.state.State := do
   ok self.state
@@ -28644,7 +28644,7 @@ def ppu.display.Pace.impl.state
 def ppu.display.locks.OAM_SCAN_UNLOCK_INDEX : Std.U8 := 37#u8
 
 /-- [ceres_core::ppu::display::locks::locks]:
-    Source: 'ceres-core/src/ppu/display/locks.rs', lines 24:0-118:1 -/
+    Source: 'ceres-core/src/ppu/display/locks.rs', lines 20:0-114:1 -/
 def ppu.display.locks.locks
   (state : ppu.display.state.State) (index : Std.U8) (cgb : Bool)
   (cgb_d : Bool) (double_speed : Bool) :
@@ -29055,7 +29055,7 @@ def ppu.display.locks.locks
       }
 
 /-- [ceres_core::ppu::display::locks::{ceres_core::ppu::Ppu}::cpu_locks]:
-    Source: 'ceres-core/src/ppu/display/locks.rs', lines 145:4-153:5 -/
+    Source: 'ceres-core/src/ppu/display/locks.rs', lines 141:4-149:5 -/
 def ppu.display.locks.Ppu.cpu_locks
   (self : ppu.Ppu) : Result ppu.display.bus.CpuAccess := do
   let s ← ppu.display.Pace.impl.state self.pace
@@ -29065,13 +29065,13 @@ def ppu.display.locks.Ppu.cpu_locks
     self.core.d.locks_double_speed
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::line_clock_valid]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 386:4-388:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 378:4-380:5 -/
 def ppu.display.Display.impl.line_clock_valid
   (self : ppu.display.Display) : Result Bool := do
   ok self.line_clock_valid
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::double_speed]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 439:4-441:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 431:4-433:5 -/
 def ppu.display.PpuCore.double_speed (self : ppu.PpuCore) : Result Bool := do
   ok self.double_speed
 
@@ -29113,13 +29113,13 @@ def ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked
   else ok pipeline
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::Ppu}::vram_read_blocked]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 270:4-273:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 265:4-268:5 -/
 def ppu.display.bus.Ppu.vram_read_blocked (self : ppu.Ppu) : Result Bool := do
   let ca ← ppu.display.locks.Ppu.cpu_locks self
   ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked self.core ca.vram_read_blocked
 
 /-- [ceres_core::ppu::display::bus::{ceres_core::ppu::Ppu}::vram_write_blocked]:
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 276:4-279:5 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 271:4-274:5 -/
 def ppu.display.bus.Ppu.vram_write_blocked (self : ppu.Ppu) : Result Bool := do
   let ca ← ppu.display.locks.Ppu.cpu_locks self
   ppu.display.cgb_c.PpuCore.cgb_c_vram_blocked self.core ca.vram_write_blocked
@@ -29263,7 +29263,7 @@ def ppu.display.cgb_c.cc (ds : Bool) (n : Std.I64) : Result Std.I64 := do
   else 2#i64 * n
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::is_on]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 243:4-245:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 235:4-237:5 -/
 def ppu.display.timing.LcdTiming.is_on
   (self : ppu.display.timing.LcdTiming) : Result Bool := do
   ok self.on
@@ -29400,7 +29400,7 @@ def ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref
 @[global_simps, irreducible] def ppu.LCDC_WIN_EN_B : Std.U8 := 32#u8
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::position]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 235:4-240:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 227:4-232:5 -/
 def ppu.display.timing.LcdTiming.position
   (self : ppu.display.timing.LcdTiming) :
   Result ppu.display.timing.ClockPosition
@@ -30384,13 +30384,13 @@ def ppu.display.glue.dma.in_oam
   | memory.dma.DmaPhase.Last => ok true
 
 /-- [ceres_core::ppu::display::glue::hblank::LINE_H]
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 62:0-62:36 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 57:0-57:36 -/
 @[global_simps, irreducible]
 def ppu.display.glue.hblank.LINE_H : Result Std.I32 :=
   2#i32 * ppu.display.LINE_LENGTH
 
 /-- [ceres_core::ppu::display::glue::hblank::run_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 67:0-81:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 62:0-76:1 -/
 def ppu.display.glue.hblank.run_at (dmg : ppu.Ppu) : Result Std.I32 := do
   if (dmg.pace.cfl < 0#i32) || (dmg.pace.cfl > ppu.display.LINE_LENGTH)
   then ok (-1)#i32
@@ -30464,7 +30464,7 @@ def ppu.display.glue.hblank.run_at (dmg : ppu.Ppu) : Result Std.I32 := do
 @[global_simps, irreducible] def ppu.display.LINES : Std.U8 := ppu.PX_HEIGHT
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::sound]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 230:4-232:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 222:4-224:5 -/
 def ppu.display.timing.LcdTiming.sound
   (self : ppu.display.timing.LcdTiming) : Result Bool := do
   let i ← ppu.display.timing.LINE_H
@@ -30472,7 +30472,7 @@ def ppu.display.timing.LcdTiming.sound
     ppu.display.LAST_LINE))
 
 /-- [ceres_core::ppu::display::glue::copy_mode3]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 278:0-300:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 274:0-296:1 -/
 def ppu.display.glue.copy_mode3
   (m : ppu.display.Mode3) : Result ppu.display.Mode3 := do
   let saved ←
@@ -30495,14 +30495,14 @@ def ppu.display.glue.copy_mode3
     }
 
 /-- [ceres_core::ppu::display::glue::mode3_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 359:0-363:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 355:0-359:1 -/
 def ppu.display.glue.mode3_of (dmg : ppu.Ppu) : Result ppu.display.Mode3 := do
   let mode3 ← ppu.display.glue.copy_mode3 dmg.mode3
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ppu.display.Mode3.take mode3 pc.d.mode3_events
 
 /-- [ceres_core::ppu::display::glue::scan::ended_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 118:0-137:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 114:0-133:1 -/
 def ppu.display.glue.scan.ended_ready (dmg : ppu.Ppu) : Result Bool := do
   let m ← ppu.display.glue.mode3_of dmg
   let i ← ppu.display.pos (-16)#i8
@@ -30521,14 +30521,14 @@ def ppu.display.glue.scan.ended_ready (dmg : ppu.Ppu) : Result Bool := do
     ppu.display.background.relation.LAST_WX))) && b)
 
 /-- [ceres_core::ppu::display::glue::scan::line_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 109:0-112:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 105:0-108:1 -/
 def ppu.display.glue.scan.line_ready (dmg : ppu.Ppu) : Result Bool := do
   let m ← ppu.display.glue.mode3_of dmg
   let b ← ppu.display.glue.scan.ended_ready dmg
   ok ((b && (¬ m.run.bg.insert_blank)) && (¬ m.run.window.being_fetched))
 
 /-- [ceres_core::ppu::display::glue::oam_locks_at]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 256:0-258:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 252:0-254:1 -/
 def ppu.display.glue.oam_locks_at (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
@@ -30536,7 +30536,7 @@ def ppu.display.glue.oam_locks_at (dmg : ppu.Ppu) : Result Bool := do
   ok ((b && (dmg.pace.scan_index <= 40#u8)) && (¬ pc1.d.locks_double_speed))
 
 /-- [ceres_core::ppu::display::glue::scan::frame_ok]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 149:0-164:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 145:0-160:1 -/
 def ppu.display.glue.scan.frame_ok (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
@@ -30561,14 +30561,14 @@ def ppu.display.glue.scan.frame_ok (dmg : ppu.Ppu) : Result Bool := do
     (¬ pc.d.bus.dma_runs)) && (¬ pc.d.bus.hdma_in_progress)) && b4) && b5)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 141:0-143:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 137:0-139:1 -/
 def ppu.display.glue.scan.scan_frame (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.scan.frame_ok dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ok (b && (pc.d.current_line < ppu.display.LINES))
 
 /-- [ceres_core::ppu::display::glue::clock_lead]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 908:0-910:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 904:0-906:1 -/
 def ppu.display.glue.clock_lead (dmg : ppu.Ppu) : Result Std.I32 := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   if pc.d.line_clock_valid
@@ -30576,7 +30576,7 @@ def ppu.display.glue.clock_lead (dmg : ppu.Ppu) : Result Std.I32 := do
   else ok 2#i32
 
 /-- [ceres_core::ppu::display::glue::line_clock]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 915:0-917:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 911:0-913:1 -/
 def ppu.display.glue.line_clock (dmg : ppu.Ppu) : Result Std.I32 := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let cp ← ppu.display.timing.LcdTiming.position pc.d.timing
@@ -30584,7 +30584,7 @@ def ppu.display.glue.line_clock (dmg : ppu.Ppu) : Result Std.I32 := do
   cp.half_dot - i
 
 /-- [ceres_core::ppu::display::glue::LONGEST_LINE]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 263:0-263:79 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 259:0-259:79 -/
 @[global_simps, irreducible]
 def ppu.display.glue.LONGEST_LINE : Result Std.I32 := do
   let i ← 7#i32 * ppu.display.background.relation.length.RESTART
@@ -30593,7 +30593,7 @@ def ppu.display.glue.LONGEST_LINE : Result Std.I32 := do
   i2 + 2#i32
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_line_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 93:0-147:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 88:0-142:1 -/
 def ppu.display.glue.hblank.hblank_line_at
   (dmg : ppu.Ppu) (line : Std.U8) : Result Bool := do
   let b ← ppu.display.glue.scan.scan_frame dmg
@@ -30931,13 +30931,13 @@ def ppu.display.glue.hblank.hblank_line_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_at]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 86:0-88:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 81:0-83:1 -/
 def ppu.display.glue.hblank.hblank_at (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ppu.display.glue.hblank.hblank_line_at dmg pc.d.current_line
 
 /-- [ceres_core::ppu::display::glue::hblank::model_start]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 151:0-162:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 146:0-157:1 -/
 def ppu.display.glue.hblank.model_start
   (dmg : ppu.Ppu) : Result ppu.display.objects.relation.CeresSide := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -30953,12 +30953,12 @@ def ppu.display.glue.hblank.model_start
     }
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_from]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 165:0-167:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 160:0-162:1 -/
 def ppu.display.glue.hblank.hblank_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.hblank.hblank_at dmg
 
 /-- [ceres_core::ppu::display::glue::hblank::ends_line]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 171:0-176:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 166:0-171:1 -/
 def ppu.display.glue.hblank.ends_line
   (state : ppu.display.state.State) : Result Bool := do
   match state with
@@ -31164,7 +31164,7 @@ def ppu.display.wy.Ppu.wy_check (self : ppu.Ppu) : Result ppu.Ppu := do
     else ok self
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 447:4-449:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 439:4-441:5 -/
 def ppu.display.Ppu.sleep
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -31517,7 +31517,7 @@ def ppu.display.timing.RESYNC_H : Result Std.I32 := do
   i - 19#i32
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::resync]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 553:4-556:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 541:4-544:5 -/
 def ppu.display.timing.LcdTiming.resync
   (self : ppu.display.timing.LcdTiming) (line : Std.U8) :
   Result ppu.display.timing.LcdTiming
@@ -31526,14 +31526,14 @@ def ppu.display.timing.LcdTiming.resync
   ok { self with line, h := i }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_line_end]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 503:4-505:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 491:4-493:5 -/
 def ppu.display.timing.PpuCore.timing_line_end
   (self : ppu.PpuCore) (line : Std.U8) : Result ppu.PpuCore := do
   let lt ← ppu.display.timing.LcdTiming.resync self.d.timing line
   ok { self with d := { self.d with timing := lt } }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::mode3_end]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 547:4-549:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 535:4-537:5 -/
 def ppu.display.timing.LcdTiming.mode3_end
   (self : ppu.display.timing.LcdTiming) :
   Result ppu.display.timing.LcdTiming
@@ -31541,7 +31541,7 @@ def ppu.display.timing.LcdTiming.mode3_end
   ok { self with hblank_pending := true }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_mode3_end]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 462:4-464:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 450:4-452:5 -/
 def ppu.display.timing.PpuCore.timing_mode3_end
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   let lt ← ppu.display.timing.LcdTiming.mode3_end self.d.timing
@@ -31761,7 +31761,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3}::start_loop]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 335:4-338:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 327:4-330:5 -/
 def ppu.display.Mode3.start_loop
   (self : ppu.display.Mode3) : Result ppu.display.Mode3 := do
   ok { self with resume := ppu.display.state.State.Mode3, wait := 0#i32 }
@@ -31898,7 +31898,7 @@ def ppu.display.mode3.Ppu.mode3_start (self : ppu.Ppu) : Result ppu.Ppu := do
       }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::sleep_in_line]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 453:4-455:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 445:4-447:5 -/
 def ppu.display.Ppu.sleep_in_line
   (self : ppu.Ppu) (id : ppu.display.state.State) (n : Std.I32) :
   Result ppu.Ppu
@@ -33096,7 +33096,7 @@ def ppu.display.state.Ppu.oam_scan
   | ppu.display.state.State.FrameEnd => fail panic
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::window::Window}::NO_LINE]
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 48:4-48:40 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 44:4-44:40 -/
 @[global_simps, irreducible]
 def ppu.display.window.Window.NO_LINE : Std.U8 := 255#u8
 
@@ -33315,7 +33315,7 @@ def ppu.display.state.Ppu.first_line
   | ppu.display.state.State.FrameEnd => fail panic
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::window::Window}::line_done]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 53:4-56:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 49:4-52:5 -/
 def ppu.display.window.Window.line_done
   (self : ppu.display.window.Window) (cgb : Bool) (wx : Std.U8)
   (wy_triggered : Bool) :
@@ -33516,7 +33516,7 @@ def ppu.display.pixels.PpuCore.output_pixel
 @[global_simps, irreducible] def ppu.LCDC_BG_EN_B : Std.U8 := 1#u8
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::PpuCore}::cgb_mode_on]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 434:4-436:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 426:4-428:5 -/
 def ppu.display.PpuCore.cgb_mode_on (self : ppu.PpuCore) : Result Bool := do
   match self.cgb_mode with
   | CgbMode.Cgb => ok true
@@ -34240,7 +34240,7 @@ def ppu.display.state.Ppu.run_state
     ok (o, self1, ints)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::mode3_events_mut]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 372:4-374:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 364:4-366:5 -/
 def ppu.display.Display.mode3_events_mut
   (self : ppu.display.Display) :
   Result (ppu.display.Mode3Events × (ppu.display.Mode3Events →
@@ -34250,7 +34250,7 @@ def ppu.display.Display.mode3_events_mut
   ok (self.mode3_events, back)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3Events}::NONE]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 290:4-296:6 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 282:4-288:6 -/
 @[global_simps, irreducible]
 def ppu.display.Mode3Events.NONE : ppu.display.Mode3Events :=
   {
@@ -34393,7 +34393,7 @@ def ppu.display.state.State.Insts.CoreCmpPartialEqState.eq
   ok (self1 = other1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3}::after_pixel]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 341:4-343:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 333:4-335:5 -/
 def ppu.display.Mode3.after_pixel
   (self : ppu.display.Mode3) : Result Bool := do
   match self.resume with
@@ -34510,7 +34510,7 @@ def ppu.display.wy.Ppu.step_wy_match (self : ppu.Ppu) : Result ppu.Ppu := do
   else ok self1
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_end]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 539:4-542:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 531:4-534:5 -/
 def ppu.display.Ppu.unit_end (self : ppu.Ppu) : Result ppu.Ppu := do
   let self1 ← ppu.display.cgb_c.Ppu.cgb_c_after_unit self
   ppu.display.wy.Ppu.step_wy_match self1
@@ -34532,7 +34532,7 @@ def ppu.display.Ppu.unit_end (self : ppu.Ppu) : Result ppu.Ppu := do
 @[global_simps, irreducible] def ppu.STAT_IF_HBLANK_B : Std.U8 := 8#u8
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::line_for]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 248:4-253:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 240:4-245:5 -/
 def ppu.display.timing.LcdTiming.line_for
   (self : ppu.display.timing.LcdTiming) (enables : Std.U8) : Result Bool := do
   let i ← lift (enables &&& ppu.STAT_IF_LYC_B)
@@ -34678,7 +34678,7 @@ def ppu.display.timing.LcdTiming.line_for
         else ok false
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::update_line]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 256:4-261:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 248:4-253:5 -/
 def ppu.display.timing.LcdTiming.update_line
   (self : ppu.display.timing.LcdTiming) :
   Result (Bool × ppu.display.timing.LcdTiming)
@@ -34712,7 +34712,7 @@ def ppu.display.timing.PendingWrite.ticked
   else ok { self with half_dots_left := 1#u8 }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::unit]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 264:4-362:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 256:4-354:5 -/
 def ppu.display.timing.LcdTiming.unit
   (self : ppu.display.timing.LcdTiming) :
   Result (Bool × ppu.display.timing.LcdTiming)
@@ -34907,7 +34907,7 @@ def ppu.display.timing.LcdTiming.unit
   else ok (false, { self with first_line := b, line := i2, h := i3 })
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_unit]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 455:4-459:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 443:4-447:5 -/
 def ppu.display.timing.PpuCore.timing_unit
   (self : ppu.PpuCore) (ints : interrupts.Interrupts) :
   Result (ppu.PpuCore × interrupts.Interrupts)
@@ -34930,7 +34930,7 @@ impl_def ppu.display.state.State.Insts.CoreCmpPartialEqState :
 }
 
 /-- [ceres_core::ppu::display::count_down]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 414:0-420:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 406:0-412:1 -/
 def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
   if counter = 0#u8
   then ok (false, counter)
@@ -34938,7 +34938,7 @@ def ppu.display.count_down (counter : Std.U8) : Result (Bool × Std.U8) := do
        ok (counter1 = 0#u8, counter1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::unit_start]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 491:4-536:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 483:4-528:5 -/
 def ppu.display.Ppu.unit_start
   (self : ppu.Ppu) (ints : interrupts.Interrupts) :
   Result (Bool × ppu.Ppu × interrupts.Interrupts)
@@ -35245,7 +35245,7 @@ def ppu.display.Ppu.unit_start
       else ok (false, self4, ints1)
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::run_display]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 481:4-486:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 473:4-478:5 -/
 def ppu.display.Ppu.run_display
   (self : ppu.Ppu) (ints : interrupts.Interrupts) :
   Result (ppu.Ppu × interrupts.Interrupts)
@@ -35259,7 +35259,7 @@ def ppu.display.Ppu.run_display
   ok (self3, ints2)
 
 /-- [ceres_core::ppu::display::glue::scan::unpack]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 169:0-174:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 165:0-170:1 -/
 def ppu.display.glue.scan.unpack
   (sprite : Option Std.U8) : Result (Bool × Std.U8) := do
   match sprite with
@@ -35267,12 +35267,12 @@ def ppu.display.glue.scan.unpack
   | some index => ok (true, index)
 
 /-- [ceres_core::ppu::display::glue::scan::MAX_OBJECTS]
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 82:0-82:30 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 78:0-78:30 -/
 @[global_simps, irreducible]
 def ppu.display.glue.scan.MAX_OBJECTS : Std.Usize := 10#usize
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 1:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 193:12-198:13 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 189:12-194:13 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop0_loop0.body
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -35292,7 +35292,7 @@ def ppu.display.glue.scan.entries_match_loop0_loop0.body
   else ok (done held)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 1:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 193:12-198:13 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 189:12-194:13 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop0_loop0
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -35305,7 +35305,7 @@ def ppu.display.glue.scan.entries_match_loop0_loop0
     (held, j)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 186:4-202:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 182:4-198:5 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop0.body
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -35331,7 +35331,7 @@ def ppu.display.glue.scan.entries_match_loop0.body
   else ok (done (ok1, last))
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 186:4-202:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 182:4-198:5 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop0
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -35345,7 +35345,7 @@ def ppu.display.glue.scan.entries_match_loop0
     (ok1, last, k)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop body 2:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 206:4-216:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 202:4-212:5 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_match_loop1.body
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
@@ -35375,7 +35375,7 @@ def ppu.display.glue.scan.entries_match_loop1.body
   else ok (done ok1)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]: loop 2:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 206:4-216:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 202:4-212:5 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_match_loop1
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize) (ok1 : Bool)
@@ -35388,7 +35388,7 @@ def ppu.display.glue.scan.entries_match_loop1
     (ok1, «at»)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_match]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 182:0-218:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 178:0-214:1 -/
 def ppu.display.glue.scan.entries_match
   (objs : ppu.display.objects.ObjectSearch)
   (model : ppu.display.objects.relation.CeresSide) :
@@ -35404,7 +35404,7 @@ def ppu.display.glue.scan.entries_match
     (last < i)) 0#usize
 
 /-- [ceres_core::ppu::display::glue::scan::scan_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 312:0-338:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 308:0-334:1 -/
 def ppu.display.glue.scan.scan_pace
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -35528,7 +35528,7 @@ def ppu.display.glue.scan.scan_pace
       b1)
 
 /-- [ceres_core::ppu::display::glue::scan::timing_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 96:0-103:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 92:0-99:1 -/
 def ppu.display.glue.scan.timing_at
   (dmg : ppu.Ppu) (h : Std.I32) : Result Bool := do
   if (h < (-8)#i32) || (h > 163#i32)
@@ -35543,7 +35543,7 @@ def ppu.display.glue.scan.timing_at
     ok (pc.d.line_clock_valid && (cp.half_dot = i3))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 341:0-346:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 337:0-342:1 -/
 def ppu.display.glue.scan.scan_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -35558,7 +35558,7 @@ def ppu.display.glue.scan.scan_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::ticked]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 811:0-813:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 807:0-809:1 -/
 def ppu.display.glue.ticked
   (dmg : ppu.Ppu) (half_dot : Std.I32) : Result Bool := do
   let i ← ppu.display.glue.line_clock dmg
@@ -35567,7 +35567,7 @@ def ppu.display.glue.ticked
   ok (i = i2)
 
 /-- [ceres_core::ppu::display::glue::latches_are]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 212:0-214:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 208:0-210:1 -/
 def ppu.display.glue.latches_are
   (dmg : ppu.Ppu) (was : (Std.U8 × Std.U8)) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -35575,14 +35575,14 @@ def ppu.display.glue.latches_are
   ok ((pc.d.oam_latches.y = i) && (pc.d.oam_latches.x = i1))
 
 /-- [ceres_core::ppu::display::glue::latches_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 207:0-209:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 203:0-205:1 -/
 def ppu.display.glue.latches_of
   (dmg : ppu.Ppu) : Result (Std.U8 × Std.U8) := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ok (pc.d.oam_latches.y, pc.d.oam_latches.x)
 
 /-- [ceres_core::ppu::display::glue::same_cpu_registers]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 169:0-178:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 165:0-174:1 -/
 def ppu.display.glue.same_cpu_registers
   (a : ppu.display.glue.CpuRegisters) (b : ppu.display.glue.CpuRegisters) :
   Result Bool
@@ -35592,7 +35592,7 @@ def ppu.display.glue.same_cpu_registers
     b.obp0)) && (a.obp1 = b.obp1))
 
 /-- [ceres_core::ppu::display::glue::cpu_registers_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 155:0-166:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 151:0-162:1 -/
 def ppu.display.glue.cpu_registers_of
   (dmg : ppu.Ppu) : Result ppu.display.glue.CpuRegisters := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -35616,7 +35616,7 @@ def ppu.oam.PpuCore.oam (self : ppu.PpuCore) : Result ppu.oam.Oam := do
   ok self.oam
 
 /-- [ceres_core::ppu::display::glue::oam_byte]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 136:0-138:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 132:0-134:1 -/
 def ppu.display.glue.oam_byte
   (dmg : ppu.Ppu) (k : Std.U8) : Result Std.U8 := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -35626,7 +35626,7 @@ def ppu.display.glue.oam_byte
   ppu.oam.Oam.read o i1
 
 /-- [ceres_core::ppu::display::glue::scan::line_of]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 85:0-90:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 81:0-86:1 -/
 def ppu.display.glue.scan.line_of
   (dmg : ppu.Ppu) : Result ppu.display.objects.relation.Line := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -35634,7 +35634,7 @@ def ppu.display.glue.scan.line_of
   ok { ly := pc.d.current_line, tall := (i != 0#u8) }
 
 /-- [ceres_core::ppu::display::glue::on_line]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 130:0-133:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 126:0-129:1 -/
 def ppu.display.glue.on_line
   (dmg : ppu.Ppu) (line : ppu.display.objects.relation.Line) :
   Result Bool
@@ -35643,7 +35643,7 @@ def ppu.display.glue.on_line
   ok ((now.ly = line.ly) && (now.tall = line.tall))
 
 /-- [ceres_core::ppu::display::glue::keeps]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 200:0-204:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 196:0-200:1 -/
 def ppu.display.glue.keeps
   (dmg : ppu.Ppu) (kept : ppu.display.glue.Kept) (k : Std.U8) :
   Result Bool
@@ -35655,7 +35655,7 @@ def ppu.display.glue.keeps
   ok ((b && (i = kept.byte)) && b1)
 
 /-- [ceres_core::ppu::display::glue::kept_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 191:0-197:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 187:0-193:1 -/
 def ppu.display.glue.kept_of
   (dmg : ppu.Ppu) (k : Std.U8) : Result ppu.display.glue.Kept := do
   let l ← ppu.display.glue.scan.line_of dmg
@@ -35664,7 +35664,7 @@ def ppu.display.glue.kept_of
   ok { line := l, byte := i, registers := cr }
 
 /-- [ceres_core::ppu::display::glue::hblank::hblank_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 188:0-220:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/hblank.rs', lines 183:0-215:1 -/
 def ppu.display.glue.hblank.hblank_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -35794,7 +35794,7 @@ def ppu.display.glue.hblank.hblank_agrees
   ok ((ok1 && ((b1 && b2) && b3)) && left, dmg4)
 
 /-- [ceres_core::ppu::display::glue::lcd::dmg_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 45:0-47:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 40:0-42:1 -/
 def ppu.display.glue.lcd.dmg_frame (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.DmgB
@@ -35806,18 +35806,18 @@ def ppu.display.glue.lcd.dmg_frame (dmg : ppu.Ppu) : Result Bool := do
   ok ((b && b1) && (¬ pc.double_speed))
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_off_from]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 51:0-53:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 46:0-48:1 -/
 def ppu.display.glue.lcd.lcd_off_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.scan.frame_ok dmg
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3Run}::fetching_object]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 351:4-353:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 343:4-345:5 -/
 def ppu.display.Mode3Run.impl.fetching_object
   (self : ppu.display.Mode3Run) : Result Bool := do
   ok self.fetching_object
 
 /-- [ceres_core::ppu::display::glue::lcd::off_at]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 62:0-80:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 57:0-75:1 -/
 def ppu.display.glue.lcd.off_at (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let b ← ppu.display.glue.lcd.dmg_frame dmg
@@ -35951,7 +35951,7 @@ def ppu.display.wy.PpuCore.schedule_wy_check
     }
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::Ppu}::cancel_window_start]:
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 79:4-81:5 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 75:4-77:5 -/
 def ppu.display.window.Ppu.cancel_window_start
   (self : ppu.Ppu) : Result ppu.Ppu := do
   let (me, mode3_events_mut_back) ←
@@ -35960,7 +35960,7 @@ def ppu.display.window.Ppu.cancel_window_start
   ok { self with core := { self.core with d } }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::turn_off]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 560:4-568:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 548:4-556:5 -/
 def ppu.display.timing.LcdTiming.turn_off
   (self : ppu.display.timing.LcdTiming) :
   Result ppu.display.timing.LcdTiming
@@ -35985,7 +35985,7 @@ def ppu.display.timing.LcdTiming.turn_off
 def ppu.display.timing.LCD_OFF_LATE : Std.U8 := 3#u8
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_lcd_off]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 495:8-498:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 483:8-486:9 -/
 @[rust_loop_body]
 def ppu.display.timing.PpuCore.timing_lcd_off_loop.body
   (self : ppu.PpuCore) (ints : interrupts.Interrupts) (late : Std.U8) :
@@ -36000,7 +36000,7 @@ def ppu.display.timing.PpuCore.timing_lcd_off_loop.body
   else ok (done (self, ints))
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_lcd_off]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 495:8-498:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 483:8-486:9 -/
 @[rust_loop]
 def ppu.display.timing.PpuCore.timing_lcd_off_loop
   (self : ppu.PpuCore) (ints : interrupts.Interrupts) (late : Std.U8) :
@@ -36012,7 +36012,7 @@ def ppu.display.timing.PpuCore.timing_lcd_off_loop
     (self, ints, late)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_lcd_off]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 493:4-500:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 481:4-488:5 -/
 def ppu.display.timing.PpuCore.timing_lcd_off
   (self : ppu.PpuCore) (ints : interrupts.Interrupts) :
   Result (ppu.PpuCore × interrupts.Interrupts)
@@ -36024,7 +36024,7 @@ def ppu.display.timing.PpuCore.timing_lcd_off
   ok ({ self1 with d := { self1.d with timing := lt } }, ints1)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::turn_on]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 531:4-544:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 519:4-532:5 -/
 def ppu.display.timing.LcdTiming.turn_on
   (self : ppu.display.timing.LcdTiming) (phases : ppu.display.timing.Phases) :
   Result (Bool × ppu.display.timing.LcdTiming)
@@ -36108,7 +36108,7 @@ def ppu.display.timing.CGB_E_PHASES : Result ppu.display.timing.Phases := do
   ok { p with line153_ly_reset := 6#i32, mode1_end := i1, flag_holds := true }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::PpuCore}::timing_lcd_on]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 474:4-485:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 462:4-473:5 -/
 def ppu.display.timing.PpuCore.timing_lcd_on
   (self : ppu.PpuCore) (ints : interrupts.Interrupts) :
   Result (ppu.PpuCore × interrupts.Interrupts)
@@ -36265,7 +36265,7 @@ def ppu.display.objects.PpuCore.set_obj_size_fetch
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::Ppu}::lcd_off]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 457:4-472:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 449:4-464:5 -/
 def ppu.display.Ppu.lcd_off (self : ppu.Ppu) : Result ppu.Ppu := do
   let i ← lift (self.core.stat &&& ppu.STAT_MODE_B)
   let i1 ← lift (~~~ ppu.STAT_MODE_B)
@@ -36310,7 +36310,7 @@ def ppu.display.Ppu.lcd_off (self : ppu.Ppu) : Result ppu.Ppu := do
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Display}::restart]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 376:4-380:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 368:4-372:5 -/
 def ppu.display.Display.restart
   (self : ppu.display.Display) : Result ppu.display.Display := do
   let cc ← ppu.display.cgb_c.CgbC.restart self.cgb_c
@@ -36324,7 +36324,7 @@ def ppu.display.Display.restart
     }
 
 /-- [ceres_core::ppu::display::{ceres_core::ppu::display::Pace}::restart]:
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 276:4-280:5 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 268:4-272:5 -/
 def ppu.display.Pace.restart
   (self : ppu.display.Pace) : Result ppu.display.Pace := do
   ok
@@ -36440,7 +36440,7 @@ def ppu.Ppu.write_lcdc
   ok (self7, ints1)
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_off_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 85:0-101:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 80:0-96:1 -/
 def ppu.display.glue.lcd.lcd_off_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
   Result (Bool × ppu.Ppu)
@@ -36459,7 +36459,7 @@ def ppu.display.glue.lcd.lcd_off_agrees
   ok ((b && b1) && b2, dmg1)
 
 /-- [ceres_core::ppu::display::glue::lcd::first_run]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 109:0-118:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 104:0-113:1 -/
 def ppu.display.glue.lcd.first_run
   (state : ppu.display.state.State) : Result (Std.I32 × Std.I32) := do
   match state with
@@ -36515,7 +36515,7 @@ def ppu.display.glue.lcd.first_run
   | ppu.display.state.State.FrameEnd => ok ((-1)#i32, 0#i32)
 
 /-- [ceres_core::ppu::display::glue::lcd::first_cfl]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 123:0-131:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 118:0-126:1 -/
 def ppu.display.glue.lcd.first_cfl
   (state : ppu.display.state.State) : Result Std.I32 := do
   match state with
@@ -36577,7 +36577,7 @@ def ppu.display.glue.lcd.first_cfl
   | ppu.display.state.State.FrameEnd => ppu.display.MODE2_LENGTH + 11#i32
 
 /-- [ceres_core::ppu::display::glue::lcd::first_dot_of]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 135:0-141:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 130:0-136:1 -/
 def ppu.display.glue.lcd.first_dot_of (dmg : ppu.Ppu) : Result Std.I32 := do
   let (run, most) ← ppu.display.glue.lcd.first_run dmg.pace.state
   if ((run < 0#i32) || (dmg.pace.wait < 1#i32)) || (dmg.pace.wait > most)
@@ -36586,7 +36586,7 @@ def ppu.display.glue.lcd.first_dot_of (dmg : ppu.Ppu) : Result Std.I32 := do
        run - i
 
 /-- [ceres_core::ppu::display::glue::lcd::first_at]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 151:0-171:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 146:0-166:1 -/
 def ppu.display.glue.lcd.first_at (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.scan.frame_ok dmg
   if b
@@ -36697,7 +36697,7 @@ def ppu.display.glue.lcd.first_at (dmg : ppu.Ppu) : Result Bool := do
   else ok false
 
 /-- [ceres_core::ppu::display::glue::lcd::first_from]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 175:0-177:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 170:0-172:1 -/
 def ppu.display.glue.lcd.first_from (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.lcd.first_at dmg
   let i ← ppu.display.glue.lcd.first_dot_of dmg
@@ -36705,7 +36705,7 @@ def ppu.display.glue.lcd.first_from (dmg : ppu.Ppu) : Result Bool := do
   ok (b && (i < i1))
 
 /-- [ceres_core::ppu::display::glue::lcd::first_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 182:0-193:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 177:0-188:1 -/
 def ppu.display.glue.lcd.first_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
   Result (Bool × ppu.Ppu)
@@ -36723,13 +36723,13 @@ def ppu.display.glue.lcd.first_agrees
   ok (((b && (i = i1)) && b1) && b2, dmg2)
 
 /-- [ceres_core::ppu::display::glue::lead_fits]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 920:0-922:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 916:0-918:1 -/
 def ppu.display.glue.lead_fits (dmg : ppu.Ppu) : Result Bool := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   ok (pc.d.line_clock_valid || (pc.d.current_line = 0#u8))
 
 /-- [ceres_core::ppu::display::glue::clock_at]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 935:0-947:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 931:0-943:1 -/
 def ppu.display.glue.clock_at (dmg : ppu.Ppu) (ran : Bool) : Result Bool := do
   if (((dmg.pace.cfl < 0#i32) || (dmg.pace.cfl > ppu.display.LINE_LENGTH)) ||
     (dmg.pace.wait < 0#i32)) || (dmg.pace.wait > ppu.display.LINE_LENGTH)
@@ -36752,7 +36752,7 @@ def ppu.display.glue.clock_at (dmg : ppu.Ppu) (ran : Bool) : Result Bool := do
     ok (b && (cp.half_dot = i6))
 
 /-- [ceres_core::ppu::display::glue::paced]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 550:0-552:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 546:0-548:1 -/
 def ppu.display.glue.paced (pace : ppu.display.Pace) : Result Bool := do
   let b ←
     match pace.state with
@@ -36800,13 +36800,13 @@ def ppu.display.glue.paced (pace : ppu.display.Pace) : Result Bool := do
   ok (b && (pace.wait = 1#i32))
 
 /-- [ceres_core::ppu::display::glue::copy_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 271:0-276:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 267:0-272:1 -/
 def ppu.display.glue.copy_pace
   (p : ppu.display.Pace) : Result ppu.display.Pace := do
   ok p
 
 /-- [ceres_core::ppu::display::glue::loop_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 367:0-378:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 363:0-374:1 -/
 def ppu.display.glue.loop_of
   (dmg : ppu.Ppu) : Result ppu.display.background.relation.Mode3Loop := do
   let p ← ppu.display.glue.copy_pace dmg.pace
@@ -36835,7 +36835,7 @@ def ppu.display.glue.loop_of
     }
 
 /-- [ceres_core::ppu::display::glue::rests_in_loop]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 563:0-565:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 559:0-561:1 -/
 def ppu.display.glue.rests_in_loop (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.paced dmg.pace
   let ml ← ppu.display.glue.loop_of dmg
@@ -36844,7 +36844,7 @@ def ppu.display.glue.rests_in_loop (dmg : ppu.Ppu) : Result Bool := do
   ok (b && (¬ b1))
 
 /-- [ceres_core::ppu::display::glue::object_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 536:0-546:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 532:0-542:1 -/
 def ppu.display.glue.object_ready
   (pace : ppu.display.Pace) (run : ppu.display.Mode3Run) : Result Bool := do
   let fetching ←
@@ -36893,14 +36893,14 @@ def ppu.display.glue.object_ready
   ok ((¬ fetching) || (run.objs.count >= 1#usize))
 
 /-- [ceres_core::ppu::display::glue::loop_ready]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 555:0-558:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 551:0-554:1 -/
 def ppu.display.glue.loop_ready (dmg : ppu.Ppu) : Result Bool := do
   let l ← ppu.display.glue.loop_of dmg
   let p ← ppu.display.background.relation.Mode3Loop.sleep l
   ppu.display.glue.object_ready p l.mode3.run
 
 /-- [ceres_core::ppu::display::glue::in_frame]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 492:0-532:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 488:0-528:1 -/
 def ppu.display.glue.in_frame (dmg : ppu.Ppu) : Result Bool := do
   let m ← ppu.display.glue.mode3_of dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -36939,7 +36939,7 @@ def ppu.display.glue.in_frame (dmg : ppu.Ppu) : Result Bool := do
     && b5) && b6)
 
 /-- [ceres_core::ppu::display::glue::starts_loop]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 439:0-441:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 435:0-437:1 -/
 def ppu.display.glue.starts_loop
   (state : ppu.display.state.State) : Result Bool := do
   match state with
@@ -36986,7 +36986,7 @@ def ppu.display.glue.starts_loop
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::glue::first_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 446:0-458:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 442:0-454:1 -/
 def ppu.display.glue.first_dot (dmg : ppu.Ppu) : Result Bool := do
   let m3 ← ppu.display.glue.mode3_of dmg
   let b ← ppu.display.glue.starts_loop dmg.pace.state
@@ -36998,7 +36998,7 @@ def ppu.display.glue.first_dot (dmg : ppu.Ppu) : Result Bool := do
     m3.run.window.started_after_line))
 
 /-- [ceres_core::ppu::display::glue::dot_done]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 760:0-768:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 756:0-764:1 -/
 def ppu.display.glue.dot_done (dmg : ppu.Ppu) : Result Bool := do
   let (s, drawn) ←
     match dmg.pace.state with
@@ -37108,14 +37108,14 @@ def ppu.display.glue.dot_done (dmg : ppu.Ppu) : Result Bool := do
     ((¬ drawn) || b5))
 
 /-- [ceres_core::ppu::display::glue::in_line]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 479:0-481:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 475:0-477:1 -/
 def ppu.display.glue.in_line
   (dmg : ppu.Ppu) (longest : Std.I32) : Result Bool := do
   let b ← ppu.display.glue.in_frame dmg
   ok (b && (dmg.pace.cfl <= longest))
 
 /-- [ceres_core::ppu::display::glue::in_loop]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 424:0-434:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 420:0-430:1 -/
 def ppu.display.glue.in_loop (pace : ppu.display.Pace) : Result Bool := do
   match pace.state with
   | ppu.display.state.State.LcdOn => ok false
@@ -37163,7 +37163,7 @@ def ppu.display.glue.in_loop (pace : ppu.display.Pace) : Result Bool := do
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::glue::at_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 569:0-574:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 565:0-570:1 -/
 def ppu.display.glue.at_dot (dmg : ppu.Ppu) : Result Bool := do
   let l ← ppu.display.glue.loop_of dmg
   let sleep ← ppu.display.background.relation.Mode3Loop.sleep l
@@ -37176,7 +37176,7 @@ def ppu.display.glue.at_dot (dmg : ppu.Ppu) : Result Bool := do
   ok (b3 && (((b && b1) && b2) || b4))
 
 /-- [ceres_core::ppu::display::glue::unit_start_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 577:0-579:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 573:0-575:1 -/
 def ppu.display.glue.unit_start_from (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.at_dot dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -37184,7 +37184,7 @@ def ppu.display.glue.unit_start_from (dmg : ppu.Ppu) : Result Bool := do
   ok ((b && (¬ pc.d.half_dot)) && b1)
 
 /-- [ceres_core::ppu::display::glue::lcd::first_enters]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 200:0-209:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 195:0-204:1 -/
 def ppu.display.glue.lcd.first_enters (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.lcd.first_at dmg
   let i ← ppu.display.glue.lcd.first_dot_of dmg
@@ -37242,12 +37242,12 @@ def ppu.display.glue.lcd.first_enters (dmg : ppu.Ppu) : Result Bool := do
   else ok true
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_on_from]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 212:0-214:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 207:0-209:1 -/
 def ppu.display.glue.lcd.lcd_on_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.lcd.off_at dmg
 
 /-- [ceres_core::ppu::display::glue::lcd::lcd_on_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 220:0-231:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 215:0-226:1 -/
 def ppu.display.glue.lcd.lcd_on_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8) :
   Result (Bool × ppu.Ppu)
@@ -37266,7 +37266,7 @@ def ppu.display.glue.lcd.lcd_on_agrees
   ok (((b && (i1 = 1#i32)) && b1) && b2, dmg3)
 
 /-- [ceres_core::ppu::display::glue::lcd::scan_states]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 235:0-240:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 230:0-235:1 -/
 def ppu.display.glue.lcd.scan_states
   (state : ppu.display.state.State) : Result Bool := do
   match state with
@@ -37313,7 +37313,7 @@ def ppu.display.glue.lcd.scan_states
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::glue::lcd::mode3_states]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 244:0-258:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 239:0-253:1 -/
 def ppu.display.glue.lcd.mode3_states
   (state : ppu.display.state.State) : Result Bool := do
   match state with
@@ -37360,7 +37360,7 @@ def ppu.display.glue.lcd.mode3_states
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::glue::vblank::lines_of]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 73:0-80:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 68:0-75:1 -/
 def ppu.display.glue.vblank.lines_of
   (state : ppu.display.state.State) : Result (Std.U8 × Std.U8) := do
   match state with
@@ -37452,13 +37452,13 @@ def ppu.display.glue.vblank.lines_of
     ok (ppu.display.LAST_LINE, ppu.display.LAST_LINE)
 
 /-- [ceres_core::ppu::display::glue::vblank::LINE_H]
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 50:0-50:36 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 45:0-45:36 -/
 @[global_simps, irreducible]
 def ppu.display.glue.vblank.LINE_H : Result Std.I32 :=
   2#i32 * ppu.display.LINE_LENGTH
 
 /-- [ceres_core::ppu::display::glue::vblank::run_of]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 56:0-69:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 51:0-64:1 -/
 def ppu.display.glue.vblank.run_of
   (state : ppu.display.state.State) : Result (Std.I32 × Std.I32) := do
   match state with
@@ -37538,7 +37538,7 @@ def ppu.display.glue.vblank.run_of
     ok (i2, i3)
 
 /-- [ceres_core::ppu::display::glue::vblank::vblank_at]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 85:0-109:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 80:0-104:1 -/
 def ppu.display.glue.vblank.vblank_at (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.scan.frame_ok dmg
   if b
@@ -37572,7 +37572,7 @@ def ppu.display.glue.vblank.vblank_at (dmg : ppu.Ppu) : Result Bool := do
   else ok false
 
 /-- [ceres_core::ppu::display::glue::lcd::first_excludes]:
-    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 263:0-267:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/lcd.rs', lines 258:0-262:1 -/
 def ppu.display.glue.lcd.first_excludes (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.lcd.scan_states dmg.pace.state
   let b1 ← ppu.display.glue.lcd.mode3_states dmg.pace.state
@@ -37582,7 +37582,7 @@ def ppu.display.glue.lcd.first_excludes (dmg : ppu.Ppu) : Result Bool := do
   ok (¬ (b4 && (((b || b1) || b2) || b3)))
 
 /-- [ceres_core::ppu::display::glue::latches_follow]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 221:0-251:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 217:0-247:1 -/
 def ppu.display.glue.latches_follow
   (dmg : ppu.Ppu) (was : (Std.U8 × Std.U8)) : Result Bool := do
   let l ← ppu.display.glue.loop_of dmg
@@ -37678,12 +37678,12 @@ def ppu.display.glue.latches_follow
   | ppu.display.state.State.FrameEnd => ppu.display.glue.latches_are dmg was
 
 /-- [ceres_core::ppu::display::glue::MOST_SLEPT]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 266:0-266:38 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 262:0-262:38 -/
 @[global_simps, irreducible]
 def ppu.display.glue.MOST_SLEPT : Std.I32 := 12#i32
 
 /-- [ceres_core::ppu::display::glue::same_window]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 302:0-323:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 298:0-319:1 -/
 def ppu.display.glue.same_window
   (a : ppu.display.window.Window) (b : ppu.display.window.Window) :
   Result Bool
@@ -37741,7 +37741,7 @@ impl_def ppu.display.objects.Entry.Insts.CoreCmpPartialEqEntry :
 }
 
 /-- [ceres_core::ppu::display::glue::same_search]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 325:0-327:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 321:0-323:1 -/
 def ppu.display.glue.same_search
   (a : ppu.display.objects.ObjectSearch) (b : ppu.display.objects.ObjectSearch)
   :
@@ -37768,7 +37768,7 @@ def ppu.display.objects.SizeChange.Insts.CoreCmpPartialEqSizeChange.eq
   else ok false
 
 /-- [ceres_core::ppu::display::glue::same_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 329:0-342:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 325:0-338:1 -/
 def ppu.display.glue.same_pace
   (a : ppu.display.Pace) (b : ppu.display.Pace) : Result Bool := do
   let size_change ←
@@ -37788,7 +37788,7 @@ def ppu.display.glue.same_pace
     b.scan_index)) && size_change)
 
 /-- [ceres_core::ppu::display::glue::same_mode3]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 344:0-354:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 340:0-350:1 -/
 def ppu.display.glue.same_mode3
   (a : ppu.display.Mode3) (b : ppu.display.Mode3) : Result Bool := do
   let b1 ←
@@ -37807,7 +37807,7 @@ def ppu.display.glue.same_mode3
     b2) && (a.wait = b.wait)))
 
 /-- [ceres_core::ppu::display::glue::same_writes]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 381:0-385:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 377:0-381:1 -/
 def ppu.display.glue.same_writes
   (a : ppu.display.Mode3Writes) (b : ppu.display.Mode3Writes) :
   Result Bool
@@ -37816,7 +37816,7 @@ def ppu.display.glue.same_writes
     b.window_enable_pending)) && (a.tile_sel_glitch = b.tile_sel_glitch))
 
 /-- [ceres_core::ppu::display::glue::same]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 387:0-396:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 383:0-392:1 -/
 def ppu.display.glue.same
   (a : ppu.display.background.relation.Mode3Loop)
   (b : ppu.display.background.relation.Mode3Loop) :
@@ -37830,7 +37830,7 @@ def ppu.display.glue.same
     a.wx = b.wx)) && (a.wy_triggered = b.wy_triggered)) && b3)
 
 /-- [ceres_core::ppu::display::glue::registers]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 406:0-413:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 402:0-409:1 -/
 def ppu.display.glue.registers
   (dmg : ppu.Ppu) : Result ppu.display.glue.Registers := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -37843,7 +37843,7 @@ def ppu.display.glue.registers
     }
 
 /-- [ceres_core::ppu::display::glue::same_registers]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 415:0-420:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 411:0-416:1 -/
 def ppu.display.glue.same_registers
   (a : ppu.display.glue.Registers) (b : ppu.display.glue.Registers) :
   Result Bool
@@ -37852,7 +37852,7 @@ def ppu.display.glue.same_registers
     (a.ly_for_comparison = b.ly_for_comparison))
 
 /-- [ceres_core::ppu::display::glue::after_step]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 462:0-475:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 458:0-471:1 -/
 def ppu.display.glue.after_step (pace : ppu.display.Pace) : Result Bool := do
   let sleeps ←
     match pace.state with
@@ -37901,7 +37901,7 @@ def ppu.display.glue.after_step (pace : ppu.display.Pace) : Result Bool := do
     ppu.display.glue.MOST_SLEPT))
 
 /-- [ceres_core::ppu::display::glue::machine_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 622:0-624:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 618:0-620:1 -/
 def ppu.display.glue.machine_from (dmg : ppu.Ppu) : Result Bool := do
   let b ← ppu.display.glue.at_dot dmg
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
@@ -37909,7 +37909,7 @@ def ppu.display.glue.machine_from (dmg : ppu.Ppu) : Result Bool := do
   ok (((b && pc.d.half_dot) && b1) && (¬ pc.d.object_mode3_end))
 
 /-- [ceres_core::ppu::display::glue::unit_start_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 589:0-616:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 585:0-612:1 -/
 def ppu.display.glue.unit_start_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -37937,7 +37937,7 @@ def ppu.display.glue.unit_start_agrees
     before.wy_triggered) || ((b && b1) && b2))) && b3) && b4) && left, dmg3)
 
 /-- [ceres_core::ppu::display::glue::line_done]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 627:0-635:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 623:0-631:1 -/
 def ppu.display.glue.line_done
   (l : ppu.display.background.relation.Mode3Loop) (line : Std.U8) :
   Result ppu.display.background.relation.Mode3Loop
@@ -37971,7 +37971,7 @@ def ppu.display.glue.line_done
     }
 
 /-- [ceres_core::ppu::display::glue::reads_of]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 643:0-651:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 639:0-647:1 -/
 def ppu.display.glue.reads_of
   (before : ppu.display.fetcher.Fetcher) (after : ppu.display.fetcher.Fetcher)
   :
@@ -37984,7 +37984,7 @@ def ppu.display.glue.reads_of
     }
 
 /-- [ceres_core::ppu::display::glue::loop_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 655:0-665:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 651:0-661:1 -/
 def ppu.display.glue.loop_dot
   (l : ppu.display.background.relation.Mode3Loop) (first : Bool)
   (reads : ppu.display.background.relation.Reads) (line : Std.U8) :
@@ -38085,7 +38085,7 @@ def ppu.display.glue.loop_dot
   else ok { l1 with pace := { l1.pace with state := s } }
 
 /-- [ceres_core::ppu::display::glue::unit_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 707:0-717:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 703:0-713:1 -/
 def ppu.display.glue.unit_rest_from (dmg : ppu.Ppu) : Result Bool := do
   let (s, drawn) ←
     match dmg.pace.state with
@@ -38202,7 +38202,7 @@ def ppu.display.glue.unit_rest_from (dmg : ppu.Ppu) : Result Bool := do
   else ok false
 
 /-- [ceres_core::ppu::display::glue::machine_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 674:0-701:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 670:0-697:1 -/
 def ppu.display.glue.machine_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -38239,7 +38239,7 @@ def ppu.display.glue.machine_agrees
     else ok (false, dmg3)
 
 /-- [ceres_core::ppu::display::glue::unit_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 724:0-753:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 720:0-749:1 -/
 def ppu.display.glue.unit_rest_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -38269,7 +38269,7 @@ def ppu.display.glue.unit_rest_agrees
     before.wy_triggered) || ((b && b1) && b2))) && b3) && b4) && left, dmg5)
 
 /-- [ceres_core::ppu::display::glue::drawn_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 773:0-780:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 769:0-776:1 -/
 def ppu.display.glue.drawn_from (dmg : ppu.Ppu) : Result Bool := do
   let i ← ppu.display.glue.LONGEST_LINE
   let b ← ppu.display.glue.in_line dmg i
@@ -38370,7 +38370,7 @@ def ppu.display.glue.drawn_from (dmg : ppu.Ppu) : Result Bool := do
     b3)
 
 /-- [ceres_core::ppu::display::glue::drawn_machine_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 817:0-825:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 813:0-821:1 -/
 def ppu.display.glue.drawn_machine_from (dmg : ppu.Ppu) : Result Bool := do
   let i ← ppu.display.glue.LONGEST_LINE
   let b ← ppu.display.glue.in_line dmg i
@@ -38471,7 +38471,7 @@ def ppu.display.glue.drawn_machine_from (dmg : ppu.Ppu) : Result Bool := do
     pc.d.object_mode3_end)) && b3)
 
 /-- [ceres_core::ppu::display::glue::drawn_start_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 787:0-803:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 783:0-799:1 -/
 def ppu.display.glue.drawn_start_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -38494,7 +38494,7 @@ def ppu.display.glue.drawn_start_agrees
   ok (((runs && b3) && ((b && b1) && b2)) && left, dmg3)
 
 /-- [ceres_core::ppu::display::glue::drawn_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 855:0-863:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 851:0-859:1 -/
 def ppu.display.glue.drawn_rest_from (dmg : ppu.Ppu) : Result Bool := do
   let i ← ppu.display.glue.LONGEST_LINE
   let i1 ← i + 2#i32
@@ -38596,7 +38596,7 @@ def ppu.display.glue.drawn_rest_from (dmg : ppu.Ppu) : Result Bool := do
     pc.d.object_mode3_end)) && b3)
 
 /-- [ceres_core::ppu::display::glue::drawn_machine_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 829:0-851:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 825:0-847:1 -/
 def ppu.display.glue.drawn_machine_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -38618,7 +38618,7 @@ def ppu.display.glue.drawn_machine_agrees
   ok ((((b && b1) && b2) && b3) && left, dmg3)
 
 /-- [ceres_core::ppu::display::glue::drawn_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 870:0-900:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 866:0-896:1 -/
 def ppu.display.glue.drawn_rest_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -38652,7 +38652,7 @@ def ppu.display.glue.drawn_rest_agrees
 @[global_simps, irreducible] def ppu.oam_bug.NO_ROW : Std.U8 := 255#u8
 
 /-- [ceres_core::ppu::display::locks::oam_row]:
-    Source: 'ceres-core/src/ppu/display/locks.rs', lines 124:0-141:1 -/
+    Source: 'ceres-core/src/ppu/display/locks.rs', lines 120:0-137:1 -/
 def ppu.display.locks.oam_row
   (state : ppu.display.state.State) (index : Std.U8) (cgb : Bool) :
   Result Std.U8
@@ -38723,7 +38723,7 @@ def ppu.display.locks.oam_row
   | ppu.display.state.State.FrameEnd => ok ppu.oam_bug.NO_ROW
 
 /-- [ceres_core::ppu::display::locks::{ceres_core::ppu::Ppu}::accessed_oam_row]:
-    Source: 'ceres-core/src/ppu/display/locks.rs', lines 156:4-162:5 -/
+    Source: 'ceres-core/src/ppu/display/locks.rs', lines 152:4-158:5 -/
 def ppu.display.locks.Ppu.accessed_oam_row
   (self : ppu.Ppu) : Result Std.U8 := do
   let s ← ppu.display.Pace.impl.state self.pace
@@ -39308,14 +39308,14 @@ def ppu.display.glue.oam.read_keeps
   else ok true
 
 /-- [ceres_core::ppu::display::glue::scan::read_before]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 222:0-224:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 218:0-220:1 -/
 def ppu.display.glue.scan.read_before (read : Std.U8) : Result Std.U8 := do
   if read = 0#u8
   then ok 39#u8
   else read - 1#u8
 
 /-- [ceres_core::ppu::display::objects::relation::x_of]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1217:0-1219:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1212:0-1214:1 -/
 def ppu.display.objects.relation.x_of
   (oam_x : Array Std.U8 40#usize) (k : Std.U8) : Result Std.U8 := do
   if k < 40#u8
@@ -39324,7 +39324,7 @@ def ppu.display.objects.relation.x_of
   else ok 0#u8
 
 /-- [ceres_core::ppu::display::glue::scan::entries_hold_x]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 242:4-248:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 238:4-244:5 -/
 @[rust_loop_body]
 def ppu.display.glue.scan.entries_hold_x_loop.body
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -39346,7 +39346,7 @@ def ppu.display.glue.scan.entries_hold_x_loop.body
   else ok (done ok1)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_hold_x]: loop 0:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 242:4-248:5 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 238:4-244:5 -/
 @[rust_loop]
 def ppu.display.glue.scan.entries_hold_x_loop
   (i : Std.Usize) (a : Array ppu.display.objects.Entry 10#usize)
@@ -39359,7 +39359,7 @@ def ppu.display.glue.scan.entries_hold_x_loop
     (ok1, «at»)
 
 /-- [ceres_core::ppu::display::glue::scan::entries_hold_x]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 239:0-250:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 235:0-246:1 -/
 @[reducible]
 def ppu.display.glue.scan.entries_hold_x
   (objs : ppu.display.objects.ObjectSearch) (gx : Array Std.U8 40#usize) :
@@ -39369,7 +39369,7 @@ def ppu.display.glue.scan.entries_hold_x
     (objs.count <= ppu.display.glue.scan.MAX_OBJECTS) 0#usize
 
 /-- [ceres_core::ppu::display::glue::scan::ghost_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 230:0-236:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 226:0-232:1 -/
 def ppu.display.glue.scan.ghost_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide)
   (gx : Array Std.U8 40#usize) :
@@ -39388,7 +39388,7 @@ def ppu.display.glue.scan.ghost_at
     ok ((pc.d.oam_latches.x = i2) && b)
 
 /-- [ceres_core::ppu::display::objects::relation::slot_holds]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1223:0-1228:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1218:0-1223:1 -/
 def ppu.display.objects.relation.slot_holds
   (slot : Option Std.U8) (x : Std.U8) (oam_x : Array Std.U8 40#usize) :
   Result Bool
@@ -39400,7 +39400,7 @@ def ppu.display.objects.relation.slot_holds
     ok ((k < 40#u8) && (x = i))
 
 /-- [ceres_core::ppu::display::objects::relation::index_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 944:0-946:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 943:0-945:1 -/
 def ppu.display.objects.relation.index_at (h : Std.I32) : Result Std.U8 := do
   let i ← h + 6#i32
   let i1 ← i >>> 2#i32
@@ -39419,7 +39419,7 @@ def ppu.display.objects.relation.same_slot
               | some y => ok (x = y)
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1249:4-1253:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1244:4-1248:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.store_at_loop.body
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -39438,7 +39438,7 @@ def ppu.display.objects.relation.store_at_loop.body
   else ok (done (net, ok1))
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1249:4-1253:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1244:4-1248:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.store_at_loop
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -39451,7 +39451,7 @@ def ppu.display.objects.relation.store_at_loop
     (ok1, i)
 
 /-- [ceres_core::ppu::display::objects::relation::store_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1240:0-1271:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1235:0-1266:1 -/
 def ppu.display.objects.relation.store_at
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -39532,7 +39532,7 @@ def ppu.display.objects.relation.slots_are
   ppu.display.objects.relation.slots_are_loop net ceres n true 0#usize
 
 /-- [ceres_core::ppu::display::glue::scan::start_scanned]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 271:0-285:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 267:0-281:1 -/
 def ppu.display.glue.scan.start_scanned
   (objs : ppu.display.objects.ObjectSearch)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -39564,7 +39564,7 @@ def ppu.display.glue.scan.start_scanned
   else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::start_holds_ids]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 257:0-268:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 253:0-264:1 -/
 def ppu.display.glue.scan.start_holds_ids
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -39582,7 +39582,7 @@ def ppu.display.glue.scan.start_holds_ids
   else ok true
 
 /-- [ceres_core::ppu::display::glue::scan::search_x]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 306:0-308:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 302:0-304:1 -/
 def ppu.display.glue.scan.search_x (dmg : ppu.Ppu) : Result Std.U8 := do
   let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref dmg
   let i ← lift (core.convert.num.FromU16U8.from dmg.pace.scan_index)
@@ -39591,7 +39591,7 @@ def ppu.display.glue.scan.search_x (dmg : ppu.Ppu) : Result Std.U8 := do
   ppu.display.objects.PpuCore.oam_read pc i2
 
 /-- [ceres_core::ppu::display::glue::scan::ghost_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 291:0-302:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 287:0-298:1 -/
 def ppu.display.glue.scan.ghost_dot
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide)
   (gx : Array Std.U8 40#usize) (h : Std.I32) :
@@ -39616,7 +39616,7 @@ def ppu.display.glue.scan.ghost_dot
   else ok gx
 
 /-- [ceres_core::ppu::display::glue::scan::model_reads_oam]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 362:0-398:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 358:0-394:1 -/
 def ppu.display.glue.scan.model_reads_oam
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (dma : ppu.display.glue.dma.DmaSeen) :
@@ -39668,7 +39668,7 @@ def ppu.display.glue.scan.model_reads_oam
         (after.ly = line.ly)) && (after.tall = line.tall)) && (i9 = i10))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_start_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 402:0-404:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 398:0-400:1 -/
 def ppu.display.glue.scan.scan_start_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -39677,7 +39677,7 @@ def ppu.display.glue.scan.scan_start_from
   ok (b && (h <= 151#i32))
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 437:0-445:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 433:0-441:1 -/
 def ppu.display.glue.scan.scan_machine_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -39696,7 +39696,7 @@ def ppu.display.glue.scan.scan_machine_from
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::scan_start_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 412:0-434:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 408:0-430:1 -/
 def ppu.display.glue.scan.scan_start_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8)
@@ -39717,7 +39717,7 @@ def ppu.display.glue.scan.scan_start_agrees
   ok ((((runs && b) && b1) && left) && ((¬ ghost) || b2), dmg3)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 493:0-501:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 489:0-497:1 -/
 def ppu.display.glue.scan.scan_rest_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32) :
   Result Bool
@@ -39760,7 +39760,7 @@ def ppu.display.objects.relation.ceres_read_dma
   ok { latches := ol, read := i1, first := a, found := i }
 
 /-- [ceres_core::ppu::display::glue::scan::model_dot]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 482:0-489:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 478:0-485:1 -/
 def ppu.display.glue.scan.model_dot
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result ppu.display.objects.relation.CeresSide
@@ -39781,7 +39781,7 @@ def ppu.display.glue.scan.model_dot
   else ok c
 
 /-- [ceres_core::ppu::display::glue::scan::scan_machine_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 450:0-477:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 446:0-473:1 -/
 def ppu.display.glue.scan.scan_machine_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8)
@@ -39810,7 +39810,7 @@ def ppu.display.glue.scan.scan_machine_agrees
   else ok (true, dmg, c, gx)
 
 /-- [ceres_core::ppu::display::glue::scan::scan_rest_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 505:0-529:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 501:0-525:1 -/
 def ppu.display.glue.scan.scan_rest_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h2 : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8)
@@ -39833,7 +39833,7 @@ def ppu.display.glue.scan.scan_rest_agrees
   ok (((((¬ runs) && b) && b1) && left) && ((¬ ghost) || b2), dmg5)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_pace]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 535:0-564:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 531:0-560:1 -/
 def ppu.display.glue.scan.tail_pace
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -39957,7 +39957,7 @@ def ppu.display.glue.scan.tail_pace
     (pc.d.oam_latches.y = c.latches.y)) && no_size_change) && b)
 
 /-- [ceres_core::ppu::display::glue::scan::tail_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 567:0-575:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 563:0-571:1 -/
 def ppu.display.glue.scan.tail_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -39975,7 +39975,7 @@ def ppu.display.glue.scan.tail_at
     else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::mode3_start_at]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 580:0-585:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 576:0-581:1 -/
 def ppu.display.glue.scan.mode3_start_at
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) :
   Result Bool
@@ -39990,7 +39990,7 @@ def ppu.display.glue.scan.mode3_start_at
   else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_from]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 589:0-595:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 585:0-591:1 -/
 def ppu.display.glue.scan.tail_from
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32) :
   Result Bool
@@ -40002,7 +40002,7 @@ def ppu.display.glue.scan.tail_from
        else ok false
 
 /-- [ceres_core::ppu::display::glue::scan::tail_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 602:0-632:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 598:0-628:1 -/
 def ppu.display.glue.scan.tail_agrees
   (dmg : ppu.Ppu) (c : ppu.display.objects.relation.CeresSide) (h : Std.I32)
   (ints : interrupts.Interrupts) (k : Std.U8)
@@ -40036,7 +40036,7 @@ def ppu.display.glue.scan.tail_agrees
   else ok (true, dmg, c, gx)
 
 /-- [ceres_core::ppu::display::glue::scan::ghost_starts]:
-    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 637:0-640:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/scan.rs', lines 633:0-636:1 -/
 def ppu.display.glue.scan.ghost_starts (dmg : ppu.Ppu) : Result Bool := do
   let c ← ppu.display.glue.hblank.model_start dmg
   let b ← ppu.display.glue.scan.scan_at dmg c (-3)#i32
@@ -40046,19 +40046,19 @@ def ppu.display.glue.scan.ghost_starts (dmg : ppu.Ppu) : Result Bool := do
   ok ((¬ b) || b1)
 
 /-- [ceres_core::ppu::display::glue::vblank::vblank_from]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 113:0-115:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 108:0-110:1 -/
 def ppu.display.glue.vblank.vblank_from (dmg : ppu.Ppu) : Result Bool := do
   ppu.display.glue.vblank.vblank_at dmg
 
 /-- [ceres_core::ppu::display::glue::vblank::next_ly]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 118:0-120:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 113:0-115:1 -/
 def ppu.display.glue.vblank.next_ly (ly : Std.U8) : Result Std.U8 := do
   if ly < ppu.display.LAST_LINE
   then ly + 1#u8
   else ok 0#u8
 
 /-- [ceres_core::ppu::display::glue::vblank::vblank_agrees]:
-    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 132:0-169:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/vblank.rs', lines 127:0-164:1 -/
 def ppu.display.glue.vblank.vblank_agrees
   (dmg : ppu.Ppu) (ints : interrupts.Interrupts) (k : Std.U8)
   (dma : ppu.display.glue.dma.DmaSeen) :
@@ -40687,7 +40687,7 @@ def ppu.display.objects.relation.same_scan
     && (a.count = b.count))
 
 /-- [ceres_core::ppu::display::objects::relation::scan_oam_inputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 963:0-973:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 962:0-972:1 -/
 def ppu.display.objects.relation.scan_oam_inputs
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
   Result ceres_netlist.oam.OamInputs
@@ -40706,7 +40706,7 @@ def ppu.display.objects.relation.scan_oam_inputs
     }
 
 /-- [ceres_core::ppu::display::objects::relation::store_edge]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 979:0-994:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 978:0-993:1 -/
 def ppu.display.objects.relation.store_edge
   (xs : Array Std.U8 10#usize) (odd : ceres_netlist.oam.NetOamLatches)
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
@@ -40723,7 +40723,7 @@ def ppu.display.objects.relation.store_edge
   ok (xs1, odd1)
 
 /-- [ceres_core::ppu::display::objects::relation::first_dot_latches_only]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 609:4-612:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 608:4-611:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.first_dot_latches_only_loop.body
   (a : Array (Option Std.U8) 10#usize) (a1 : Array (Option Std.U8) 10#usize)
@@ -40743,7 +40743,7 @@ def ppu.display.objects.relation.first_dot_latches_only_loop.body
   else ok (done alike)
 
 /-- [ceres_core::ppu::display::objects::relation::first_dot_latches_only]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 609:4-612:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 608:4-611:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.first_dot_latches_only_loop
   (a : Array (Option Std.U8) 10#usize) (a1 : Array (Option Std.U8) 10#usize)
@@ -40758,7 +40758,7 @@ def ppu.display.objects.relation.first_dot_latches_only_loop
     (alike, i)
 
 /-- [ceres_core::ppu::display::objects::relation::first_dot_latches_only]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 580:0-614:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 579:0-613:1 -/
 def ppu.display.objects.relation.first_dot_latches_only
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches)
@@ -40788,7 +40788,7 @@ def ppu.display.objects.relation.first_dot_latches_only
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::tail]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 620:0-624:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 619:0-623:1 -/
 def ppu.display.objects.relation.tail
   (net : ppu.display.objects.relation.NetSide)
   (line : ppu.display.objects.relation.Line) (y39 : Std.U8) :
@@ -40799,7 +40799,7 @@ def ppu.display.objects.relation.tail
   ppu.display.objects.relation.net_edge net2 162#i32 line y39
 
 /-- [ceres_core::ppu::display::objects::relation::tail_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 629:0-650:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 628:0-649:1 -/
 def ppu.display.objects.relation.tail_agrees
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -40819,7 +40819,7 @@ def ppu.display.objects.relation.tail_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 655:0-680:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 654:0-679:1 -/
 def ppu.display.objects.relation.lead_in_dma
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -40864,7 +40864,7 @@ def ppu.display.objects.relation.lead_in_dma
   ok (net13, ceres3)
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in_dma_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 686:0-705:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 685:0-704:1 -/
 def ppu.display.objects.relation.lead_in_dma_agrees
   (count : Std.U8) (not_saving : Bool) (held : Std.U8)
   (line : ppu.display.objects.relation.Line)
@@ -40884,7 +40884,7 @@ def ppu.display.objects.relation.lead_in_dma_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::tail_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 709:0-713:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 708:0-712:1 -/
 def ppu.display.objects.relation.tail_dma
   (net : ppu.display.objects.relation.NetSide)
   (line : ppu.display.objects.relation.Line) (y39 : Std.U8) (run_lo : Bool)
@@ -40900,7 +40900,7 @@ def ppu.display.objects.relation.tail_dma
   ppu.display.objects.relation.net_edge_dma net2 162#i32 line y39 run_hi
 
 /-- [ceres_core::ppu::display::objects::relation::tail_dma_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 719:0-743:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 718:0-742:1 -/
 def ppu.display.objects.relation.tail_dma_agrees
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -40922,7 +40922,7 @@ def ppu.display.objects.relation.tail_dma_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::scan]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 767:4-770:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 766:4-769:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.scan_loop.body
   (line : ppu.display.objects.relation.Line) (ys : Array Std.U8 40#usize)
@@ -40945,7 +40945,7 @@ def ppu.display.objects.relation.scan_loop.body
   else ok (done (net, ceres))
 
 /-- [ceres_core::ppu::display::objects::relation::scan]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 767:4-770:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 766:4-769:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.scan_loop
   (line : ppu.display.objects.relation.Line) (ys : Array Std.U8 40#usize)
@@ -40960,7 +40960,7 @@ def ppu.display.objects.relation.scan_loop
     (net, ceres, j)
 
 /-- [ceres_core::ppu::display::objects::relation::scan]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 755:0-775:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 754:0-774:1 -/
 def ppu.display.objects.relation.scan
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches) (held : Std.U8)
@@ -40979,7 +40979,7 @@ def ppu.display.objects.relation.scan
   ok (net3, ceres2)
 
 /-- [ceres_core::ppu::display::objects::relation::outputs_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 781:0-786:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 780:0-785:1 -/
 def ppu.display.objects.relation.outputs_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32) : Result Bool := do
   let line_start ← ceres_netlist.oam_scan.NetScan.line_start scan
@@ -40989,7 +40989,7 @@ def ppu.display.objects.relation.outputs_at
     157#i32))))
 
 /-- [ceres_core::ppu::display::objects::relation::edge_out]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 790:0-793:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 789:0-792:1 -/
 def ppu.display.objects.relation.edge_out
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -41000,7 +41000,7 @@ def ppu.display.objects.relation.edge_out
   ok (b, net1)
 
 /-- [ceres_core::ppu::display::objects::relation::lead_in_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 797:0-824:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 796:0-823:1 -/
 def ppu.display.objects.relation.lead_in_outputs
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches)
@@ -41040,7 +41040,7 @@ def ppu.display.objects.relation.lead_in_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::window_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 828:0-845:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 827:0-844:1 -/
 def ppu.display.objects.relation.window_outputs
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -41064,7 +41064,7 @@ def ppu.display.objects.relation.window_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::tail_outputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 849:0-865:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 848:0-864:1 -/
 def ppu.display.objects.relation.tail_outputs
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -41096,7 +41096,7 @@ def ppu.display.objects.relation.tail_outputs
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::scan_ended]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 869:0-878:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 868:0-877:1 -/
 def ppu.display.objects.relation.scan_ended
   (scan : ceres_netlist.oam_scan.NetScan) : Result Bool := do
   ok ((((((((¬ scan.scanning) && (scan.index = 39#u8)) && scan.byba) &&
@@ -41104,7 +41104,7 @@ def ppu.display.objects.relation.scan_ended
     && (scan.count <= ceres_netlist.oam_scan.SLOTS))
 
 /-- [ceres_core::ppu::display::objects::relation::scan_edge_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 883:0-893:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 882:0-892:1 -/
 def ppu.display.objects.relation.scan_edge_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -41126,7 +41126,7 @@ def ppu.display.objects.relation.scan_edge_at
     } y line.tall
 
 /-- [ceres_core::ppu::display::objects::relation::ended_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 900:0-908:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 899:0-907:1 -/
 def ppu.display.objects.relation.ended_agrees
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -41144,7 +41144,7 @@ def ppu.display.objects.relation.ended_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::flags_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 917:0-936:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 916:0-935:1 -/
 def ppu.display.objects.relation.flags_at
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32) : Result Bool := do
   if (h <= (-7)#i32) || (h >= 158#i32)
@@ -41164,7 +41164,7 @@ def ppu.display.objects.relation.flags_at
       ceres_netlist.oam_scan.SLOTS))
 
 /-- [ceres_core::ppu::display::objects::relation::flags_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 951:0-958:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 950:0-957:1 -/
 def ppu.display.objects.relation.flags_agrees
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
   (line : ppu.display.objects.relation.Line) (y : Std.U8) :
@@ -41181,7 +41181,7 @@ def ppu.display.objects.relation.flags_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::scan_oam_inputs_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 998:0-1008:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 997:0-1007:1 -/
 def ppu.display.objects.relation.scan_oam_inputs_dma
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32) (run : Bool) :
   Result ceres_netlist.oam.OamInputs
@@ -41201,7 +41201,7 @@ def ppu.display.objects.relation.scan_oam_inputs_dma
     }
 
 /-- [ceres_core::ppu::display::objects::relation::store_edge_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1012:0-1028:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1011:0-1027:1 -/
 def ppu.display.objects.relation.store_edge_dma
   (xs : Array Std.U8 10#usize) (odd : ceres_netlist.oam.NetOamLatches)
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32)
@@ -41218,7 +41218,7 @@ def ppu.display.objects.relation.store_edge_dma
   ok (xs1, odd1)
 
 /-- [ceres_core::ppu::display::objects::relation::word_byte]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1055:0-1068:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1054:0-1067:1 -/
 def ppu.display.objects.relation.word_byte
   (oam : ppu.display.objects.relation.OamArrays) (w : Std.U8) (odd : Bool) :
   Result (Option Std.U8)
@@ -41244,7 +41244,7 @@ def ppu.display.objects.relation.word_byte
            ok (some byte)
 
 /-- [ceres_core::ppu::display::objects::relation::latch_word]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1074:0-1082:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1073:0-1081:1 -/
 def ppu.display.objects.relation.latch_word
   (run : Bool) (mode3 : Bool) (index : Std.U8) (addr : Std.U16)
   (dma_index : Std.U8) :
@@ -41261,7 +41261,7 @@ def ppu.display.objects.relation.latch_word
          i >>> 1#i32
 
 /-- [ceres_core::ppu::display::objects::relation::data_byte]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1086:0-1097:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1085:0-1096:1 -/
 def ppu.display.objects.relation.data_byte
   (oam : ppu.display.objects.relation.OamArrays) (w : Std.U8) (run : Bool)
   (source : Option Std.U8) (odd : Bool) :
@@ -41275,7 +41275,7 @@ def ppu.display.objects.relation.data_byte
     else ppu.display.objects.relation.word_byte oam w odd
 
 /-- [ceres_core::ppu::display::objects::relation::settle_out]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1102:0-1111:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1101:0-1110:1 -/
 def ppu.display.objects.relation.settle_out
   (l : ceres_netlist.oam.NetOamLatches) (data : Option Std.U8)
   (precharge : Bool) :
@@ -41290,7 +41290,7 @@ def ppu.display.objects.relation.settle_out
   else ok { l1 with first }
 
 /-- [ceres_core::ppu::display::objects::relation::fetch_hold]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1120:0-1122:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1119:0-1121:1 -/
 def ppu.display.objects.relation.fetch_hold
   (pipe : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let i ← lift (pipe.sprite.step &&& 6#u8)
@@ -41298,7 +41298,7 @@ def ppu.display.objects.relation.fetch_hold
   ok ((pipe.mode3 && (i = 0#u8)) && (¬ ((i1 = 0#u8) && pipe.sprite.tyfo)))
 
 /-- [ceres_core::ppu::display::objects::relation::line_latches]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1142:0-1179:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1137:0-1174:1 -/
 def ppu.display.objects.relation.line_latches
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches)
@@ -41340,7 +41340,7 @@ def ppu.display.objects.relation.line_latches
     ok ((i = 254#u16) && bus.rd, { net with latches := nol }, odd1)
 
 /-- [ceres_core::ppu::display::objects::relation::index_lines]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1193:0-1198:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1188:0-1193:1 -/
 def ppu.display.objects.relation.index_lines
   (index : Std.U8) (pipe : ceres_netlist.render_edge.NetPipeline)
   (net : ppu.display.objects.relation.NetSide) :
@@ -41353,7 +41353,7 @@ def ppu.display.objects.relation.index_lines
   else ok net.scanned
 
 /-- [ceres_core::ppu::display::objects::relation::slot_passed]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1275:0-1280:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1270:0-1275:1 -/
 def ppu.display.objects.relation.slot_passed
   (slot : Option Std.U8) (index : Std.U8) (scanning : Bool) : Result Bool := do
   match slot with
@@ -41361,7 +41361,7 @@ def ppu.display.objects.relation.slot_passed
   | some k => ok ((¬ scanning) || (k < index))
 
 /-- [ceres_core::ppu::display::objects::relation::store_at_dma]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1297:4-1302:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1292:4-1297:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.store_at_dma_loop.body
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -41384,7 +41384,7 @@ def ppu.display.objects.relation.store_at_dma_loop.body
   else ok (done (net, ok1))
 
 /-- [ceres_core::ppu::display::objects::relation::store_at_dma]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1297:4-1302:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1292:4-1297:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.store_at_dma_loop
   (net : ppu.display.objects.relation.NetSide) (xs : Array Std.U8 10#usize)
@@ -41397,7 +41397,7 @@ def ppu.display.objects.relation.store_at_dma_loop
     (ok1, i)
 
 /-- [ceres_core::ppu::display::objects::relation::store_at_dma]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1287:0-1325:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1282:0-1320:1 -/
 def ppu.display.objects.relation.store_at_dma
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -41439,7 +41439,7 @@ def ppu.display.objects.relation.store_at_dma
     i1))))
 
 /-- [ceres_core::ppu::display::objects::relation::store_starts]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1329:0-1344:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1324:0-1339:1 -/
 def ppu.display.objects.relation.store_starts
   (count : Std.U8) (not_saving : Bool)
   (latches : ceres_netlist.oam.NetOamLatches)
@@ -41452,7 +41452,7 @@ def ppu.display.objects.relation.store_starts
   ppu.display.objects.relation.store_at ns odd xs oam_x (-8)#i32
 
 /-- [ceres_core::ppu::display::objects::relation::store_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1355:0-1385:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1349:0-1379:1 -/
 def ppu.display.objects.relation.store_agrees
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -41482,7 +41482,7 @@ def ppu.display.objects.relation.store_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::ghost_step]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1703:0-1717:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1692:0-1706:1 -/
 def ppu.display.objects.relation.ghost_step
   (gx : Array Std.U8 40#usize) (index : Std.U8) («open» : Bool) (run : Bool)
   (held : Std.U8) (ox : Std.U8) :
@@ -41497,7 +41497,7 @@ def ppu.display.objects.relation.ghost_step
   else ok gx
 
 /-- [ceres_core::ppu::display::objects::relation::store_dma_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1394:0-1432:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1387:0-1425:1 -/
 def ppu.display.objects.relation.store_dma_agrees
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -41540,7 +41540,7 @@ def ppu.display.objects.relation.store_dma_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_alike]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1438:4-1441:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1431:4-1434:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.ghosts_alike_loop.body
   (a : Array Std.U8 40#usize) (b : Array Std.U8 40#usize) (last : Std.U8)
@@ -41557,7 +41557,7 @@ def ppu.display.objects.relation.ghosts_alike_loop.body
   else ok (done ok1)
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_alike]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1438:4-1441:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1431:4-1434:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.ghosts_alike_loop
   (a : Array Std.U8 40#usize) (b : Array Std.U8 40#usize) (last : Std.U8)
@@ -41570,7 +41570,7 @@ def ppu.display.objects.relation.ghosts_alike_loop
     (ok1, k)
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_alike]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1435:0-1443:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1428:0-1436:1 -/
 @[reducible]
 def ppu.display.objects.relation.ghosts_alike
   (a : Array Std.U8 40#usize) (b : Array Std.U8 40#usize) (last : Std.U8) :
@@ -41579,7 +41579,7 @@ def ppu.display.objects.relation.ghosts_alike
   ppu.display.objects.relation.ghosts_alike_loop a b last true 0#usize
 
 /-- [ceres_core::ppu::display::objects::relation::ceres_ghost_read]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1565:0-1574:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1556:0-1565:1 -/
 def ppu.display.objects.relation.ceres_ghost_read
   (gx : Array Std.U8 40#usize) (k : Std.U8) (hidden : Bool)
   (oam_x : Array Std.U8 40#usize) :
@@ -41601,7 +41601,7 @@ def ppu.display.objects.relation.ceres_ghost_read
   Array.update gx i1 i
 
 /-- [ceres_core::ppu::display::objects::relation::ghost_edge]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1544:0-1561:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1535:0-1552:1 -/
 def ppu.display.objects.relation.ghost_edge
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -41622,7 +41622,7 @@ def ppu.display.objects.relation.ghost_edge
   ok (gx1, net1, odd1, xs1)
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_window_agree]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1456:0-1538:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1448:0-1530:1 -/
 def ppu.display.objects.relation.ghosts_window_agree
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -41668,7 +41668,7 @@ def ppu.display.objects.relation.ghosts_window_agree
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_lead_in_agree]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1583:0-1634:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1573:0-1624:1 -/
 def ppu.display.objects.relation.ghosts_lead_in_agree
   (count : Std.U8) (not_saving : Bool) (held : Std.U8)
   (odd : ceres_netlist.oam.NetOamLatches) (xs : Array Std.U8 10#usize)
@@ -41737,7 +41737,7 @@ def ppu.display.objects.relation.ghosts_lead_in_agree
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::ghosts_tail_agree]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1642:0-1697:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1631:0-1686:1 -/
 def ppu.display.objects.relation.ghosts_tail_agree
   (net : ppu.display.objects.relation.NetSide)
   (ceres : ppu.display.objects.relation.CeresSide)
@@ -41789,7 +41789,7 @@ def ppu.display.objects.relation.ghosts_tail_agree
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::first_scan]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1731:0-1743:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1720:0-1732:1 -/
 def ppu.display.objects.relation.first_scan
   (h : Std.I32) : Result ceres_netlist.oam_scan.NetScan := do
   let i ←
@@ -41829,7 +41829,7 @@ def ppu.display.objects.relation.first_scan
       }
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1749:4-1752:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1738:4-1741:5 -/
 @[rust_loop_body]
 def ppu.display.objects.relation.no_slots_loop.body
   (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -41844,7 +41844,7 @@ def ppu.display.objects.relation.no_slots_loop.body
   else ok (done empty)
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]: loop 0:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1749:4-1752:5 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1738:4-1741:5 -/
 @[rust_loop]
 def ppu.display.objects.relation.no_slots_loop
   (slots : Array (Option Std.U8) 10#usize) (empty : Bool) (slot : Std.Usize) :
@@ -41856,14 +41856,14 @@ def ppu.display.objects.relation.no_slots_loop
     (empty, slot)
 
 /-- [ceres_core::ppu::display::objects::relation::no_slots]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1746:0-1754:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1735:0-1743:1 -/
 @[reducible]
 def ppu.display.objects.relation.no_slots
   (slots : Array (Option Std.U8) 10#usize) : Result Bool := do
   ppu.display.objects.relation.no_slots_loop slots true 0#usize
 
 /-- [ceres_core::ppu::display::objects::relation::first_side_at]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1759:0-1761:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1748:0-1750:1 -/
 def ppu.display.objects.relation.first_side_at
   (net : ppu.display.objects.relation.NetSide) (h : Std.I32) :
   Result Bool
@@ -41875,7 +41875,7 @@ def ppu.display.objects.relation.first_side_at
   ok ((b && b1) && ((h < 158#i32) || (net.scanned = 39#u8)))
 
 /-- [ceres_core::ppu::display::objects::relation::first_side_ends]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1769:0-1771:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1758:0-1760:1 -/
 def ppu.display.objects.relation.first_side_ends
   (net : ppu.display.objects.relation.NetSide) : Result Bool := do
   let b ← ppu.display.objects.relation.first_side_at net 166#i32
@@ -41883,7 +41883,7 @@ def ppu.display.objects.relation.first_side_ends
   ok ((¬ b) || (b1 && (net.scanned = 39#u8)))
 
 /-- [ceres_core::ppu::display::objects::relation::out_inputs]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1780:0-1788:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1769:0-1777:1 -/
 def ppu.display.objects.relation.out_inputs
   (scan : ceres_netlist.oam_scan.NetScan) (h : Std.I32)
   (free : ppu.display.background.relation.rest.Free) :
@@ -41902,7 +41902,7 @@ def ppu.display.objects.relation.out_inputs
     }
 
 /-- [ceres_core::ppu::display::objects::relation::first_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1804:0-1830:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1792:0-1818:1 -/
 def ppu.display.objects.relation.first_agrees
   (net : ppu.display.objects.relation.NetSide)
   (odd : ceres_netlist.oam.NetOamLatches)
@@ -41938,7 +41938,7 @@ def ppu.display.objects.relation.first_agrees
   else ok true
 
 /-- [ceres_core::ppu::display::objects::relation::off_dot]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1841:0-1857:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1829:0-1845:1 -/
 def ppu.display.objects.relation.off_dot
   (net : ppu.display.objects.relation.NetSide)
   (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
@@ -41961,7 +41961,7 @@ def ppu.display.objects.relation.off_dot
     pipe2)
 
 /-- [ceres_core::ppu::display::objects::relation::off_agrees]:
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1870:0-1885:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1858:0-1873:1 -/
 def ppu.display.objects.relation.off_agrees
   (net : ppu.display.objects.relation.NetSide)
   (pipe : ceres_netlist.render_edge.NetPipeline) (h : Std.I32)
@@ -41992,7 +41992,7 @@ def ppu.display.timing.STAT_ENABLES : Std.U8 :=
   i1 ||| ppu.STAT_IF_LYC_B
 
 /-- [ceres_core::ppu::display::timing::DMG_DELAYS]
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 378:0-384:2 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 370:0-376:2 -/
 @[global_simps, irreducible]
 def ppu.display.timing.DMG_DELAYS : ppu.display.timing.Delays :=
   {
@@ -42004,7 +42004,7 @@ def ppu.display.timing.DMG_DELAYS : ppu.display.timing.Delays :=
   }
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_mode]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 408:4-426:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 396:4-414:5 -/
 def ppu.display.timing.LcdTiming.read_mode
   (self : ppu.display.timing.LcdTiming) (pipeline : Std.U8) :
   Result Std.U8
@@ -42029,7 +42029,7 @@ def ppu.display.timing.LcdTiming.read_mode
       else ok 0#u8
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_ly]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 579:8-583:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 567:8-571:9 -/
 @[rust_loop_body]
 def ppu.display.timing.LcdTiming.read_ly_loop.body
   (delay : Std.U8) (t : ppu.display.timing.LcdTiming) (before : Std.U8)
@@ -42045,7 +42045,7 @@ def ppu.display.timing.LcdTiming.read_ly_loop.body
   else ok (done (t, before))
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_ly]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 579:8-583:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 567:8-571:9 -/
 @[rust_loop]
 def ppu.display.timing.LcdTiming.read_ly_loop
   (delay : Std.U8) (t : ppu.display.timing.LcdTiming) (before : Std.U8)
@@ -42058,7 +42058,7 @@ def ppu.display.timing.LcdTiming.read_ly_loop
     (t, before, k)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_ly]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 573:4-590:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 561:4-578:5 -/
 def ppu.display.timing.LcdTiming.read_ly
   (self : ppu.display.timing.LcdTiming) (delays : ppu.display.timing.Delays) :
   Result Std.U8
@@ -42079,7 +42079,7 @@ def ppu.display.timing.LcdTiming.read_ly
 @[global_simps, irreducible] def ppu.STAT_LYC_B : Std.U8 := 4#u8
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_stat]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 613:8-624:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 601:8-612:9 -/
 @[rust_loop_body]
 def ppu.display.timing.LcdTiming.read_stat_loop.body
   (stat : Std.U8) (last : Std.U8) (last1 : Std.U8) (holds : Bool)
@@ -42120,7 +42120,7 @@ def ppu.display.timing.LcdTiming.read_stat_loop.body
   else ok (done (lyc_flag, mode))
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_stat]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 613:8-624:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 601:8-612:9 -/
 @[rust_loop]
 def ppu.display.timing.LcdTiming.read_stat_loop
   (stat : Std.U8) (last : Std.U8) (last1 : Std.U8) (holds : Bool)
@@ -42135,7 +42135,7 @@ def ppu.display.timing.LcdTiming.read_stat_loop
     (t, lyc_flag, mode, k)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::read_stat]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 596:4-626:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 584:4-614:5 -/
 def ppu.display.timing.LcdTiming.read_stat
   (self : ppu.display.timing.LcdTiming) (stat : Std.U8)
   (delays : ppu.display.timing.Delays) (double_speed : Bool) :
@@ -42171,7 +42171,7 @@ def ppu.display.timing.LcdTiming.read_stat
     ok (enables ||| i2)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::write_stat]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 632:4-651:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 620:4-639:5 -/
 def ppu.display.timing.LcdTiming.write_stat
   (self : ppu.display.timing.LcdTiming) (val : Std.U8)
   (delays : ppu.display.timing.Delays) :
@@ -42250,7 +42250,7 @@ def ppu.display.timing.LcdTiming.write_stat
     else ok (glitch, self1)
 
 /-- [ceres_core::ppu::display::timing::{ceres_core::ppu::display::timing::LcdTiming}::write_lyc]:
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 656:4-666:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 644:4-654:5 -/
 def ppu.display.timing.LcdTiming.write_lyc
   (self : ppu.display.timing.LcdTiming) (val : Std.U8)
   (delays : ppu.display.timing.Delays) :
@@ -42268,37 +42268,37 @@ def ppu.display.timing.LcdTiming.write_lyc
   else ok { self with lyc := val, lyc_pending := none }
 
 /-- [ceres_core::ppu::display::timing::relation::LCDC_EARLY]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 82:0-82:25 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 77:0-77:25 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.LCDC_EARLY : Std.U8 := 2#u8
 
 /-- [ceres_core::ppu::display::timing::relation::SKEWED_LINE_END]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 86:0-86:41 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 81:0-81:41 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.SKEWED_LINE_END : Result Std.I32 := do
   let i ← ppu.display.timing.LINE_H
   i - 17#i32
 
 /-- [ceres_core::ppu::display::timing::relation::SKEWED_FIRST]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 91:0-91:28 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 86:0-86:28 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.SKEWED_FIRST : Std.I32 := 8#i32
 
 /-- [ceres_core::ppu::display::timing::relation::SKEWED_LAST]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 92:0-92:45 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 87:0-87:45 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.SKEWED_LAST : Result Std.I32 := do
   let i ← ppu.display.timing.relation.SKEWED_LINE_END
   i - 7#i32
 
 /-- [ceres_core::ppu::display::timing::relation::STAT_OWN]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 96:0-96:47 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 91:0-91:47 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.STAT_OWN : Std.U8 :=
   ppu.display.timing.STAT_ENABLES ||| ppu.STAT_LYC_B
 
 /-- [ceres_core::ppu::display::timing::relation::ly_at]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 100:0-108:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 95:0-103:1 -/
 def ppu.display.timing.relation.ly_at
   (line : Std.U8) (h : Std.I32) : Result Std.U8 := do
   let i ← ppu.display.timing.LINE_END_H
@@ -42312,7 +42312,7 @@ def ppu.display.timing.relation.ly_at
     else ok line
 
 /-- [ceres_core::ppu::display::timing::relation::vblank_at]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 111:0-117:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 106:0-112:1 -/
 def ppu.display.timing.relation.vblank_at
   (line : Std.U8) (h : Std.I32) : Result Bool := do
   match line with
@@ -42324,7 +42324,7 @@ def ppu.display.timing.relation.vblank_at
          ok (line > i)
 
 /-- [ceres_core::ppu::display::timing::relation::dmg_phases]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 120:0-130:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 115:0-125:1 -/
 def ppu.display.timing.relation.dmg_phases
   (p : ppu.display.timing.Phases) : Result Bool := do
   let d ← ppu.display.timing.DMG_PHASES
@@ -42335,7 +42335,7 @@ def ppu.display.timing.relation.dmg_phases
     d.flag_holds))
 
 /-- [ceres_core::ppu::display::timing::relation::related_at]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 142:0-187:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 137:0-182:1 -/
 def ppu.display.timing.relation.related_at
   (net : ceres_netlist.lcd_timing.NetLcd) (t : ppu.display.timing.LcdTiming)
   (line : Std.U8) (h : Std.I32) :
@@ -42382,14 +42382,14 @@ def ppu.display.timing.relation.related_at
   else ok false
 
 /-- [ceres_core::ppu::display::timing::relation::skewed]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 191:0-193:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 186:0-188:1 -/
 def ppu.display.timing.relation.skewed
   (t : ppu.display.timing.LcdTiming) : Result Bool := do
   let i ← lift (t.h &&& 7#i32)
   ok (((t.on && t.first_line) && (t.line = 0#u8)) && (i = 2#i32))
 
 /-- [ceres_core::ppu::display::timing::relation::off_related]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 203:0-232:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 198:0-227:1 -/
 def ppu.display.timing.relation.off_related
   (net : ceres_netlist.lcd_timing.NetLcd) (t : ppu.display.timing.LcdTiming) :
   Result Bool
@@ -42412,7 +42412,7 @@ def ppu.display.timing.relation.off_related
     && (net.stat_enable = t.enables)) && (b4 = t.stat_line))
 
 /-- [ceres_core::ppu::display::timing::relation::related]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 248:0-264:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 243:0-259:1 -/
 def ppu.display.timing.relation.related
   (net : ppu.display.timing.relation.Net) (t : ppu.display.timing.LcdTiming) :
   Result Bool
@@ -42443,12 +42443,12 @@ def ppu.display.timing.relation.related
       t.h = 8#i32)))) && b1) || ahead))
 
 /-- [ceres_core::ppu::display::timing::relation::MODE3_LAST_LX]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 268:0-268:30 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 263:0-263:30 -/
 @[global_simps, irreducible]
 def ppu.display.timing.relation.MODE3_LAST_LX : Std.U8 := 111#u8
 
 /-- [ceres_core::ppu::display::timing::relation::mode3_may_end]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 274:0-281:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 269:0-276:1 -/
 def ppu.display.timing.relation.mode3_may_end
   (net : ppu.display.timing.relation.Net) (k : Std.U8) : Result Bool := do
   let i ← lift (k &&& 1#u8)
@@ -42458,7 +42458,7 @@ def ppu.display.timing.relation.mode3_may_end
     ppu.display.timing.relation.MODE3_LAST_LX))
 
 /-- [ceres_core::ppu::display::timing::relation::outside]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 289:0-310:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 284:0-305:1 -/
 def ppu.display.timing.relation.outside
   (net : ppu.display.timing.relation.Net)
   (access : ppu.display.timing.relation.Access) (mode3_end : Option Std.U8) :
@@ -42488,7 +42488,7 @@ def ppu.display.timing.relation.outside
       && (¬ net.lcd.lyc_match)))
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_lcdc]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 322:8-325:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 317:8-320:9 -/
 @[rust_loop_body]
 def ppu.display.timing.relation.ceres_lcdc_loop0.body
   (t : ppu.display.timing.LcdTiming) (rose : Bool) (k : Std.U8) :
@@ -42503,7 +42503,7 @@ def ppu.display.timing.relation.ceres_lcdc_loop0.body
   else ok (done (rose, t))
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_lcdc]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 322:8-325:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 317:8-320:9 -/
 @[rust_loop]
 def ppu.display.timing.relation.ceres_lcdc_loop0
   (t : ppu.display.timing.LcdTiming) (rose : Bool) (k : Std.U8) :
@@ -42515,7 +42515,7 @@ def ppu.display.timing.relation.ceres_lcdc_loop0
     (t, rose, k)
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_lcdc]: loop body 1:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 328:8-331:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 323:8-326:9 -/
 @[rust_loop_body]
 def ppu.display.timing.relation.ceres_lcdc_loop1.body
   (t : ppu.display.timing.LcdTiming) (rose : Bool) (k : Std.U8) :
@@ -42530,7 +42530,7 @@ def ppu.display.timing.relation.ceres_lcdc_loop1.body
   else ok (done (t, rose))
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_lcdc]: loop 1:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 328:8-331:9 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 323:8-326:9 -/
 @[rust_loop]
 def ppu.display.timing.relation.ceres_lcdc_loop1
   (t : ppu.display.timing.LcdTiming) (rose : Bool) (k : Std.U8) :
@@ -42542,7 +42542,7 @@ def ppu.display.timing.relation.ceres_lcdc_loop1
     (t, rose, k)
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_lcdc]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 316:0-337:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 311:0-332:1 -/
 def ppu.display.timing.relation.ceres_lcdc
   (t : ppu.display.timing.LcdTiming) (data : Std.U8) :
   Result (Bool × ppu.display.timing.LcdTiming)
@@ -42564,7 +42564,7 @@ def ppu.display.timing.relation.ceres_lcdc
     else ok (false, t)
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_unit]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 341:0-348:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 336:0-343:1 -/
 def ppu.display.timing.relation.ceres_unit
   (t : ppu.display.timing.LcdTiming) (ahead : Bool) :
   Result (Bool × ppu.display.timing.LcdTiming × Bool)
@@ -42578,7 +42578,7 @@ def ppu.display.timing.relation.ceres_unit
   else ok (rose, t1, ahead)
 
 /-- [ceres_core::ppu::display::timing::relation::ends_at]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 476:0-481:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 471:0-476:1 -/
 def ppu.display.timing.relation.ends_at
   (mode3_end : Option Std.U8) (k : Std.U8) : Result Bool := do
   match mode3_end with
@@ -42586,7 +42586,7 @@ def ppu.display.timing.relation.ends_at
   | some «end» => ok («end» = k)
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_half_dot]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 354:0-359:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 349:0-354:1 -/
 def ppu.display.timing.relation.ceres_half_dot
   (t : ppu.display.timing.LcdTiming) (ahead : Bool) (mode3_end : Option Std.U8)
   (k : Std.U8) :
@@ -42599,7 +42599,7 @@ def ppu.display.timing.relation.ceres_half_dot
   ppu.display.timing.relation.ceres_unit t1 ahead
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_m_cycle]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 391:4-396:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 386:4-391:5 -/
 @[rust_loop_body]
 def ppu.display.timing.relation.ceres_m_cycle_loop.body
   (mode3_end : Option Std.U8) (t : ppu.display.timing.LcdTiming) (ahead : Bool)
@@ -42622,7 +42622,7 @@ def ppu.display.timing.relation.ceres_m_cycle_loop.body
   else ok (done (t, rose))
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_m_cycle]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 391:4-396:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 386:4-391:5 -/
 @[rust_loop]
 def ppu.display.timing.relation.ceres_m_cycle_loop
   (t : ppu.display.timing.LcdTiming) (mode3_end : Option Std.U8) (ahead : Bool)
@@ -42636,7 +42636,7 @@ def ppu.display.timing.relation.ceres_m_cycle_loop
     (t, ahead, rose, k)
 
 /-- [ceres_core::ppu::display::timing::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 364:0-399:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 359:0-394:1 -/
 def ppu.display.timing.relation.ceres_m_cycle
   (t : ppu.display.timing.LcdTiming)
   (access : ppu.display.timing.relation.Access) (mode3_end : Option Std.U8) :
@@ -42684,13 +42684,13 @@ def ppu.display.timing.relation.ceres_m_cycle
   ok ((read, rose2), t2)
 
 /-- [ceres_core::ppu::display::timing::relation::net_mode0]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 402:0-404:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 397:0-399:1 -/
 def ppu.display.timing.relation.net_mode0
   (net : ppu.display.timing.relation.Net) : Result Bool := do
   ok (net.mode0 && (¬ net.lcd.mode1))
 
 /-- [ceres_core::ppu::display::timing::relation::net_line_start]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 409:0-412:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 404:0-407:1 -/
 def ppu.display.timing.relation.net_line_start
   (lcd : ceres_netlist.lcd_timing.NetLcd) : Result Bool := do
   let i ← lift (IScalar.cast_fromBool .I32 lcd.vena)
@@ -42706,7 +42706,7 @@ def ppu.display.timing.relation.net_line_start
   ok ((lcd.vclk && (phase = i8)) && (lcd.ly != ppu.display.LINES))
 
 /-- [ceres_core::ppu::display::timing::relation::net_edge_starts]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 418:0-422:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 413:0-417:1 -/
 def ppu.display.timing.relation.net_edge_starts
   (net : ppu.display.timing.relation.Net) :
   Result ((Bool × Bool) × ppu.display.timing.relation.Net)
@@ -42717,7 +42717,7 @@ def ppu.display.timing.relation.net_edge_starts
   ok ((rose, mode0), { net with lcd := nl })
 
 /-- [ceres_core::ppu::display::timing::relation::net_edge_ends]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 428:0-442:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 423:0-437:1 -/
 def ppu.display.timing.relation.net_edge_ends
   (net : ppu.display.timing.relation.Net) (mode0 : Bool) (level : Bool)
   (mode3_ends : Bool) :
@@ -42744,7 +42744,7 @@ def ppu.display.timing.relation.net_edge_ends
     { net with lcd := nl, mode0 := b2 })
 
 /-- [ceres_core::ppu::display::timing::relation::net_edge]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 445:0-449:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 440:0-444:1 -/
 def ppu.display.timing.relation.net_edge
   (net : ppu.display.timing.relation.Net) (mode3_ends : Bool) :
   Result (Bool × ppu.display.timing.relation.Net)
@@ -42756,7 +42756,7 @@ def ppu.display.timing.relation.net_edge
   ok (rose || b, net2)
 
 /-- [ceres_core::ppu::display::timing::relation::net_write]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 453:0-473:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 448:0-468:1 -/
 def ppu.display.timing.relation.net_write
   (net : ceres_netlist.lcd_timing.NetLcd)
   (access : ppu.display.timing.relation.Access) (byte : Std.U8) (mode0 : Bool)
@@ -42778,7 +42778,7 @@ def ppu.display.timing.relation.net_write
   ok (now && (¬ level), net1, now)
 
 /-- [ceres_core::ppu::display::timing::relation::net_shown]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 484:0-494:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 479:0-489:1 -/
 def ppu.display.timing.relation.net_shown
   (net : ceres_netlist.lcd_timing.NetLcd)
   (access : ppu.display.timing.relation.Access) :
@@ -42802,7 +42802,7 @@ def ppu.display.timing.relation.net_shown
   | ppu.display.timing.relation.Access.WriteLcdc _ => ok none
 
 /-- [ceres_core::ppu::display::timing::relation::and_bus]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 497:0-502:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 492:0-497:1 -/
 def ppu.display.timing.relation.and_bus
   (a : Option Std.U8) (b : Option Std.U8) : Result (Option Std.U8) := do
   match a with
@@ -42814,7 +42814,7 @@ def ppu.display.timing.relation.and_bus
                 ok (some i)
 
 /-- [ceres_core::ppu::display::timing::relation::net_m_cycle]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 538:4-541:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 533:4-536:5 -/
 @[rust_loop_body]
 def ppu.display.timing.relation.net_m_cycle_loop.body
   (mode3_end : Option Std.U8) (net : ppu.display.timing.relation.Net)
@@ -42833,7 +42833,7 @@ def ppu.display.timing.relation.net_m_cycle_loop.body
   else ok (done (net, rose))
 
 /-- [ceres_core::ppu::display::timing::relation::net_m_cycle]: loop 0:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 538:4-541:5 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 533:4-536:5 -/
 @[rust_loop]
 def ppu.display.timing.relation.net_m_cycle_loop
   (net : ppu.display.timing.relation.Net) (mode3_end : Option Std.U8)
@@ -42846,7 +42846,7 @@ def ppu.display.timing.relation.net_m_cycle_loop
     (net, rose, k)
 
 /-- [ceres_core::ppu::display::timing::relation::net_m_cycle]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 511:0-543:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 506:0-538:1 -/
 def ppu.display.timing.relation.net_m_cycle
   (net : ppu.display.timing.relation.Net)
   (access : ppu.display.timing.relation.Access) (mode3_end : Option Std.U8) :
@@ -42915,7 +42915,7 @@ def ppu.display.timing.relation.net_m_cycle
   ok ((bus3, rose4), net6)
 
 /-- [ceres_core::ppu::display::timing::relation::step_agrees]:
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 554:0-616:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 549:0-611:1 -/
 def ppu.display.timing.relation.step_agrees
   (net : ppu.display.timing.relation.Net) (t : ppu.display.timing.LcdTiming)
   (access : ppu.display.timing.relation.Access) (mode3_end : Option Std.U8) :
@@ -43702,13 +43702,13 @@ def serial.Port.write_sc
   ok { self1 with count := 0#u8, sc := i }
 
 /-- [ceres_core::serial::relation::clock_of]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 38:0-40:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 33:0-35:1 -/
 def serial.relation.clock_of
   (net : ceres_netlist.serial.NetSerial) (half : Bool) : Result Bool := do
   ok (¬ ((net.transfer && net.internal_clock) && half))
 
 /-- [ceres_core::serial::relation::related]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 50:0-66:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 45:0-61:1 -/
 def serial.relation.related
   (net : ceres_netlist.serial.NetSerial) (port : serial.Port) :
   Result Bool
@@ -43732,7 +43732,7 @@ def serial.relation.related
     net.writing_sc)) && (net.clock = b))
 
 /-- [ceres_core::serial::relation::serial_t_cycle]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 73:0-75:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 68:0-70:1 -/
 def serial.relation.serial_t_cycle (i : Std.Usize) : Result Std.Usize := do
   if i = ceres_netlist.interrupts.A
   then ok 3#usize
@@ -43741,7 +43741,7 @@ def serial.relation.serial_t_cycle (i : Std.Usize) : Result Std.Usize := do
     ceres_netlist.interrupts.t_cycle p
 
 /-- [ceres_core::serial::relation::same_edges]: loop body 0:
-    Source: 'ceres-core/src/serial/relation.rs', lines 85:4-91:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 80:4-86:5 -/
 @[rust_loop_body]
 def serial.relation.same_edges_loop0.body
   (div5 : Array Bool 8#usize) (count : Array Std.U8 4#usize) (previous : Bool)
@@ -43766,7 +43766,7 @@ def serial.relation.same_edges_loop0.body
   else ok (done count)
 
 /-- [ceres_core::serial::relation::same_edges]: loop 0:
-    Source: 'ceres-core/src/serial/relation.rs', lines 85:4-91:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 80:4-86:5 -/
 @[rust_loop]
 def serial.relation.same_edges_loop0
   (div5 : Array Bool 8#usize) (count : Array Std.U8 4#usize) (previous : Bool)
@@ -43779,7 +43779,7 @@ def serial.relation.same_edges_loop0
     (count, previous, i)
 
 /-- [ceres_core::serial::relation::same_edges]: loop body 1:
-    Source: 'ceres-core/src/serial/relation.rs', lines 94:4-97:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 89:4-92:5 -/
 @[rust_loop_body]
 def serial.relation.same_edges_loop1.body
   (edges : Array Bool 4#usize) (count : Array Std.U8 4#usize) (same : Bool)
@@ -43795,7 +43795,7 @@ def serial.relation.same_edges_loop1.body
   else ok (done same)
 
 /-- [ceres_core::serial::relation::same_edges]: loop 1:
-    Source: 'ceres-core/src/serial/relation.rs', lines 94:4-97:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 89:4-92:5 -/
 @[rust_loop]
 def serial.relation.same_edges_loop1
   (edges : Array Bool 4#usize) (count : Array Std.U8 4#usize) (same : Bool)
@@ -43808,7 +43808,7 @@ def serial.relation.same_edges_loop1
     (same, t)
 
 /-- [ceres_core::serial::relation::same_edges]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 81:0-99:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 76:0-94:1 -/
 def serial.relation.same_edges
   (before : Bool) (div5 : Array Bool 8#usize) (edges : Array Bool 4#usize) :
   Result Bool
@@ -43818,7 +43818,7 @@ def serial.relation.same_edges
   serial.relation.same_edges_loop1 edges count1 true 0#usize
 
 /-- [ceres_core::serial::relation::ceres_step]: loop body 0:
-    Source: 'ceres-core/src/serial/relation.rs', lines 122:4-127:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 117:4-122:5 -/
 @[rust_loop_body]
 def serial.relation.ceres_step_loop.body
   (edges : Array Bool 4#usize) (port : serial.Port)
@@ -43842,7 +43842,7 @@ def serial.relation.ceres_step_loop.body
   else ok (done (port, rises))
 
 /-- [ceres_core::serial::relation::ceres_step]: loop 0:
-    Source: 'ceres-core/src/serial/relation.rs', lines 122:4-127:5 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 117:4-122:5 -/
 @[rust_loop]
 def serial.relation.ceres_step_loop
   (port : serial.Port) (edges : Array Bool 4#usize)
@@ -43855,7 +43855,7 @@ def serial.relation.ceres_step_loop
     (port, rises, t)
 
 /-- [ceres_core::serial::relation::ceres_step]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 104:0-129:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 99:0-124:1 -/
 def serial.relation.ceres_step
   (port : serial.Port) (access : ceres_netlist.serial.Access)
   (edges : Array Bool 4#usize) :
@@ -43884,7 +43884,7 @@ def serial.relation.ceres_step
   ok ((read, rises1), port3)
 
 /-- [ceres_core::serial::relation::in_scope]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 147:0-156:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 142:0-151:1 -/
 def serial.relation.in_scope
   (net : ceres_netlist.serial.NetSerial) (port : serial.Port)
   (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
@@ -43904,7 +43904,7 @@ def serial.relation.in_scope
   ok ((b && b1) && (¬ (writes && b2)))
 
 /-- [ceres_core::serial::relation::step_agrees]:
-    Source: 'ceres-core/src/serial/relation.rs', lines 163:0-195:1 -/
+    Source: 'ceres-core/src/serial/relation.rs', lines 158:0-190:1 -/
 def serial.relation.step_agrees
   (net : ceres_netlist.serial.NetSerial) (port : serial.Port)
   (access : ceres_netlist.serial.Access) (div5 : Array Bool 8#usize)
@@ -44006,7 +44006,7 @@ def sm83.high (pair : Std.U16) : Result Std.U8 := do
   Array.index_usize a 1#usize
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::a]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 167:4-169:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 166:4-168:5 -/
 def sm83.Sm83.a (self : sm83.Sm83) : Result Std.U8 := do
   sm83.high self.af
 
@@ -44090,19 +44090,19 @@ def sm83.alu.Sm83.alu
   | _ => sm83.alu.Sm83.cp self val
 
 /-- [ceres_core::sm83::claim::MCYCLES]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 38:0-38:36 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 37:0-37:36 -/
 @[global_simps, irreducible] def sm83.claim.MCYCLES : Std.Usize := 7#usize
 
 /-- [ceres_core::sm83::claim::IE_ADDR]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 40:0-40:39 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 39:0-39:39 -/
 @[global_simps, irreducible] def sm83.claim.IE_ADDR : Std.U16 := 65535#u16
 
 /-- [ceres_core::sm83::claim::LINES]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 42:0-42:23 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 41:0-41:23 -/
 @[global_simps, irreducible] def sm83.claim.LINES : Std.U8 := 31#u8
 
 /-- [ceres_core::sm83::claim::byte_at]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 45:0-47:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 44:0-46:1 -/
 def sm83.claim.byte_at
   (bytes : Array Std.U8 7#usize) (m : Std.Usize) : Result Std.U8 := do
   if m < sm83.claim.MCYCLES
@@ -44110,7 +44110,7 @@ def sm83.claim.byte_at
   else ok 0#u8
 
 /-- [ceres_core::sm83::claim::access_at]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 50:0-52:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 49:0-51:1 -/
 def sm83.claim.access_at
   (trace : Array sm83.relation.Access 7#usize) (m : Std.Usize) :
   Result sm83.relation.Access
@@ -44120,7 +44120,7 @@ def sm83.claim.access_at
   else ok sm83.relation.Access.Idle
 
 /-- [ceres_core::sm83::claim::same_access]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 55:0-63:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 54:0-62:1 -/
 def sm83.claim.same_access
   (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
   match a with
@@ -44141,7 +44141,7 @@ def sm83.claim.same_access
     | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
 
 /-- [ceres_core::sm83::claim::same_request]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 66:0-73:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 65:0-72:1 -/
 def sm83.claim.same_request
   (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
   match a with
@@ -44162,14 +44162,14 @@ def sm83.claim.same_request
     | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
 
 /-- [ceres_core::sm83::relation::{impl core::clone::Clone for ceres_core::sm83::relation::Access}::clone]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 39:9-39:14
+    Source: 'ceres-core/src/sm83/relation.rs', lines 34:9-34:14
     Visibility: public -/
 def sm83.relation.Access.Insts.CoreCloneClone.clone
   (self : sm83.relation.Access) : Result sm83.relation.Access := do
   ok self
 
 /-- Trait implementation: [ceres_core::sm83::relation::{impl core::clone::Clone for ceres_core::sm83::relation::Access}]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 39:9-39:14 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 34:9-34:14 -/
 @[reducible]
 def sm83.relation.Access.Insts.CoreCloneClone : core.clone.Clone
   sm83.relation.Access := {
@@ -44177,7 +44177,7 @@ def sm83.relation.Access.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::new]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 111:4-134:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 110:4-133:5 -/
 def sm83.claim.Recorder.new
   (bytes : Array Std.U8 7#usize) (lines : Array Std.U8 7#usize)
   (mids : Array Std.U8 7#usize) (before : Std.U8) (ie : Std.U8)
@@ -44204,27 +44204,27 @@ def sm83.claim.Recorder.new
     }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 137:4-139:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 136:4-138:5 -/
 def sm83.claim.Recorder.line
   (self : sm83.claim.Recorder) (m : Std.Usize) : Result Std.U8 := do
   let i ← sm83.claim.byte_at self.lines m
   ok (i &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::mid]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 142:4-144:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 141:4-143:5 -/
 def sm83.claim.Recorder.mid
   (self : sm83.claim.Recorder) (m : Std.Usize) : Result Std.U8 := do
   let i ← sm83.claim.byte_at self.mids m
   ok (i &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::line_before]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 147:4-149:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 146:4-148:5 -/
 def sm83.claim.Recorder.line_before
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   ok (self.before &&& sm83.claim.LINES)
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::flags]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 152:4-161:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 151:4-160:5 -/
 def sm83.claim.Recorder.flags
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   let now ← self.time >>> 2#i32
@@ -44238,7 +44238,7 @@ def sm83.claim.Recorder.flags
          sm83.claim.Recorder.line self i1
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::record]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 164:4-173:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 163:4-172:5 -/
 def sm83.claim.Recorder.record
   (self : sm83.claim.Recorder) (m : Std.Usize) (access : sm83.relation.Access)
   :
@@ -44258,7 +44258,7 @@ def sm83.claim.Recorder.record
     ok { self with trace := a, count := i }
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::start]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 177:4-181:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 176:4-180:5 -/
 def sm83.claim.Recorder.start
   (self : sm83.claim.Recorder) :
   Result (Std.Usize × sm83.claim.Recorder)
@@ -44268,117 +44268,117 @@ def sm83.claim.Recorder.start
   ok (i1, { self with time := i, deferred := 4#usize })
 
 /-- [ceres_core::sm83::claim::{ceres_core::sm83::claim::Recorder}::end_step]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 184:4-187:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 183:4-186:5 -/
 def sm83.claim.Recorder.end_step
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   let i ← self.time + self.deferred
   ok { self with time := i, deferred := 0#usize }
 
 /-- [ceres_core::sm83::claim::dots]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 191:0-193:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 190:0-192:1 -/
 def sm83.claim.dots (t_cycles : Std.I32) : Result Std.Usize := do
   if t_cycles < 0#i32
   then ok 0#usize
   else ok (IScalar.hcast .Usize t_cycles)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::take_unhalt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 296:4-298:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 295:4-297:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.take_unhalt
   (self : sm83.claim.Recorder) : Result (Bool × sm83.claim.Recorder) := do
   ok (false, self)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_speed_switch_halt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 295:4-295:44 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 294:4-294:44 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_speed_switch_halt
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::begin_speed_switch]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 294:4-294:48 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 293:4-293:48 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.begin_speed_switch
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::speed_switch_requested]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 291:4-293:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 290:4-292:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.speed_switch_requested
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::leave_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 290:4-290:31 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 289:4-289:31 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.leave_stop
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::wake_from_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 289:4-289:35 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 288:4-288:35 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.wake_from_stop
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::enter_stop]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 288:4-288:40 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 287:4-287:40 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.enter_stop
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_stopped]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 285:4-287:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 284:4-286:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_stopped
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::set_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 284:4-284:40 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 283:4-283:40 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.set_halted
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::note_halt_prefetch]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 283:4-283:39 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 282:4-282:39 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.note_halt_prefetch
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::hdma_request_pending]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 280:4-282:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 279:4-281:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.hdma_request_pending
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_hdma]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 279:4-279:30 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 278:4-278:30 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_hdma
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_finish_before_halt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 278:4-278:43 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 277:4-277:43 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_finish_before_halt
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::dma_run]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 277:4-277:37 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 276:4-276:37 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.dma_run
   (self : sm83.claim.Recorder) (b : Bool) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::trigger_oam_bug]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 276:4-276:44 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 275:4-275:44 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.trigger_oam_bug
   (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::clear_ie]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 273:4-275:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 272:4-274:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.clear_ie
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok { self with ie := 0#u8 }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::ack_interrupt]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 265:4-271:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 264:4-270:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
   (self : sm83.claim.Recorder) (bit : Std.U8) :
   Result sm83.claim.Recorder
@@ -44394,20 +44394,20 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.ack_interrupt
   else ok { self with acked := i }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_ie]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 261:4-263:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 260:4-262:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_ie
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   ok self.ie
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read_if]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 257:4-259:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 256:4-258:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read_if
   (self : sm83.claim.Recorder) : Result Std.U8 := do
   let i ← sm83.claim.Recorder.flags self
   ok (224#u8 ||| i)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::interrupts_pending]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 253:4-255:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 252:4-254:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
   (self : sm83.claim.Recorder) : Result Bool := do
   let i ← sm83.claim.Recorder.flags self
@@ -44416,13 +44416,13 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.interrupts_pending
   ok (i2 != 0#u8)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::is_cgb_hardware]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 249:4-251:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 248:4-250:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.is_cgb_hardware
   (self : sm83.claim.Recorder) : Result Bool := do
   ok false
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::advance]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 245:4-247:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 244:4-246:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
   (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
   Result sm83.claim.Recorder
@@ -44432,13 +44432,13 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.advance
   ok { self with time := i1 }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::drop_deferred]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 241:4-243:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 240:4-242:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.drop_deferred
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok { self with deferred := 0#usize }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::defer]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 233:4-239:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 232:4-238:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
   (self : sm83.claim.Recorder) (t_cycles : Std.I32) :
   Result sm83.claim.Recorder
@@ -44452,26 +44452,26 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.defer
   else ok { self with deferred := keep }
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::flush]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 231:4-231:26 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 230:4-230:26 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.flush
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   ok self
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::peek]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 227:4-229:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 226:4-228:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.peek
   (self : sm83.claim.Recorder) (i : Std.U16) : Result Std.U8 := do
   ok self.peeked
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick_oam_bug]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 222:4-225:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 221:4-224:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick_oam_bug
   (self : sm83.claim.Recorder) (i : Std.U16) : Result sm83.claim.Recorder := do
   let (m, self1) ← sm83.claim.Recorder.start self
   sm83.claim.Recorder.record self1 m sm83.relation.Access.Idle
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::write]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 214:4-220:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 213:4-219:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
   (self : sm83.claim.Recorder) (addr : Std.U16) (val : Std.U8) :
   Result sm83.claim.Recorder
@@ -44484,7 +44484,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.write
   sm83.claim.Recorder.record self2 m (sm83.relation.Access.Write addr val)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::read]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 202:4-212:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 201:4-211:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
   (self : sm83.claim.Recorder) (addr : Std.U16) :
   Result (Std.U8 × sm83.claim.Recorder)
@@ -44499,7 +44499,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.read
   ok (value, self2)
 
 /-- [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}::tick]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 196:4-200:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 195:4-199:5 -/
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
   (self : sm83.claim.Recorder) : Result sm83.claim.Recorder := do
   let i ← self.time + self.deferred
@@ -44509,7 +44509,7 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus.tick
     sm83.relation.Access.Idle
 
 /-- Trait implementation: [ceres_core::sm83::claim::{impl ceres_core::sm83::bus::Bus for ceres_core::sm83::claim::Recorder}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 195:0-299:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 194:0-298:1 -/
 @[reducible]
 def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus : sm83.bus.Bus
   sm83.claim.Recorder := {
@@ -44556,15 +44556,15 @@ def sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus : sm83.bus.Bus
 }
 
 /-- [ceres_core::sm83::relation::PHASE_G]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 36:0-36:22 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 31:0-31:22 -/
 @[global_simps, irreducible] def sm83.relation.PHASE_G : Std.U8 := 6#u8
 
 /-- [ceres_core::sm83::relation::PHASE_E]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 35:0-35:22 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 30:0-30:22 -/
 @[global_simps, irreducible] def sm83.relation.PHASE_E : Std.U8 := 4#u8
 
 /-- [ceres_core::sm83::relation::inputs]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 51:0-70:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 46:0-65:1 -/
 def sm83.relation.inputs
   (phase : Std.U8) (d : Std.U8) (int : Std.U8) (clk_ena : Bool) :
   Result ceres_netlist.sm83.CoreInputs
@@ -44600,7 +44600,7 @@ def sm83.relation.inputs
     }
 
 /-- [ceres_core::sm83::claim::settled_in]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 304:0-316:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 303:0-315:1 -/
 def sm83.claim.settled_in
   (core : ceres_netlist.sm83.NetCore) (phase : Std.U8) (d : Std.U8)
   (kept : Std.U8) (int : Std.U8) (clk_ena : Bool) :
@@ -44612,7 +44612,7 @@ def sm83.claim.settled_in
   ok (((core.clk = i.clk) && (core.exec_phase = i.exec_phase)) && b)
 
 /-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::settle]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 111:4-119:5 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 106:4-114:5 -/
 def sm83.relation.Net.settle
   (self : sm83.relation.Net) (i : ceres_netlist.sm83.CoreInputs)
   (kept : Std.U8) (settled : Bool) :
@@ -44631,7 +44631,7 @@ def sm83.relation.Net.settle
   else ok (out, { self with core := again }, settled)
 
 /-- [ceres_core::sm83::relation::repeats_clocks]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 74:0-76:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 69:0-71:1 -/
 def sm83.relation.repeats_clocks (phase : Std.U8) : Result Bool := do
   match phase with
   | 2#uscalar => ok true
@@ -44641,11 +44641,11 @@ def sm83.relation.repeats_clocks (phase : Std.U8) : Result Bool := do
   | _ => ok false
 
 /-- [ceres_core::sm83::relation::PHASES]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 34:0-34:32 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 29:0-29:32 -/
 @[global_simps, irreducible] def sm83.relation.PHASES : Std.U8 := 8#u8
 
 /-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]: loop body 0:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 135:8-192:9 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 130:8-187:9 -/
 @[rust_loop_body]
 def sm83.relation.Net.mcycle_loop.body
   {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
@@ -44765,7 +44765,7 @@ def sm83.relation.Net.mcycle_loop.body
             access, settled2, driven.d, out1, clk_ena))
 
 /-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]: loop 0:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 135:8-192:9 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 130:8-187:9 -/
 @[rust_loop]
 def sm83.relation.Net.mcycle_loop
   {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
@@ -44787,7 +44787,7 @@ def sm83.relation.Net.mcycle_loop
       i4, out, clk_ena1)
 
 /-- [ceres_core::sm83::relation::{ceres_core::sm83::relation::Net}::mcycle]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 130:4-199:5 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 125:4-194:5 -/
 def sm83.relation.Net.mcycle
   {T0 : Type _} (coreopsfunctionFnMutT0TupleU16U8Inst : core.ops.function.FnMut
   T0 Std.U16 Std.U8) (self : sm83.relation.Net) (read : T0) :
@@ -44831,7 +44831,7 @@ def sm83.relation.Net.mcycle
       })
 
 /-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_mut]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 338:32-338:80 -/
 def
   sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8.call_mut
   (c : sm83.claim.core_follows_from.closure) (tupled_args : Std.U16) :
@@ -44842,7 +44842,7 @@ def
   else ok (c, c)
 
 /-- [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}::call_once]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 338:32-338:80 -/
 def
   sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8.call_once
   (c : sm83.claim.core_follows_from.closure) (i : Std.U16) :
@@ -44854,7 +44854,7 @@ def
   ok i1
 
 /-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnOnce<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 338:32-338:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
   : core.ops.function.FnOnce sm83.claim.core_follows_from.closure Std.U16
@@ -44864,7 +44864,7 @@ def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnOnceTupleU16U8
 }
 
 /-- Trait implementation: [ceres_core::sm83::claim::core_follows_from::{impl core::ops::function::FnMut<(u16,), u8> for ceres_core::sm83::claim::core_follows_from::{closure}<'_0>}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 338:32-338:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8 :
   core.ops.function.FnMut sm83.claim.core_follows_from.closure Std.U16 Std.U8
@@ -44876,7 +44876,7 @@ def sm83.claim.core_follows_from.closure.Insts.CoreOpsFunctionFnMutTupleU16U8 :
 }
 
 /-- [ceres_core::sm83::claim::core_follows_from]: loop body 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:4-349:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 335:4-348:5 -/
 @[rust_loop_body]
 def sm83.claim.core_follows_from_loop.body
   (memory : sm83.claim.Recorder) (last : Std.Usize) (net : sm83.relation.Net)
@@ -44910,7 +44910,7 @@ def sm83.claim.core_follows_from_loop.body
   else ok (done (same, net))
 
 /-- [ceres_core::sm83::claim::core_follows_from]: loop 0:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 336:4-349:5 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 335:4-348:5 -/
 @[rust_loop]
 def sm83.claim.core_follows_from_loop
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (last : Std.Usize)
@@ -44923,7 +44923,7 @@ def sm83.claim.core_follows_from_loop
     (net, acked, same, m)
 
 /-- [ceres_core::sm83::claim::core_follows_from]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 327:0-351:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 326:0-350:1 -/
 @[reducible]
 def sm83.claim.core_follows_from
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder) (first : Std.Usize)
@@ -44933,7 +44933,7 @@ def sm83.claim.core_follows_from
   sm83.claim.core_follows_from_loop net memory last 0#u8 true first
 
 /-- [ceres_core::sm83::claim::core_follows]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 322:0-324:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 321:0-323:1 -/
 def sm83.claim.core_follows
   (net : sm83.relation.Net) (memory : sm83.claim.Recorder)
   (mcycles : Std.Usize) :
@@ -44942,7 +44942,7 @@ def sm83.claim.core_follows
   sm83.claim.core_follows_from net memory 0#usize mcycles
 
 /-- [ceres_core::sm83::claim::running]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 355:0-361:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 354:0-360:1 -/
 def sm83.claim.running (cpu : sm83.Sm83) : Result Bool := do
   let i ← cpu.af <<< 12#i32
   let b := core.option.Option.is_none cpu.prefetched
@@ -44950,7 +44950,7 @@ def sm83.claim.running (cpu : sm83.Sm83) : Result Bool := do
     cpu.halt_bug)) && b)
 
 /-- [ceres_core::sm83::claim::keyed]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 365:0-377:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 364:0-376:1 -/
 def sm83.claim.keyed (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let i ← lift (core.decoded_key &&& 255#u16)
   let op ← lift (UScalar.cast .U8 i)
@@ -44973,7 +44973,7 @@ def sm83.claim.keyed (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((i9 = 0#u16) && b)
 
 /-- [ceres_core::sm83::claim::core_ready]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 383:0-391:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 382:0-390:1 -/
 def sm83.claim.core_ready
   (net : sm83.relation.Net) (ie : Std.U8) (line : Std.U8) : Result Bool := do
   let b ← sm83.claim.keyed net.core
@@ -44983,7 +44983,7 @@ def sm83.claim.core_ready
     (net.halt_n != net.core.seq.halt)) && net.may_halt) && (¬ net.confirm))
 
 /-- [ceres_core::sm83::claim::ready]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 395:0-397:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 394:0-396:1 -/
 def sm83.claim.ready
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -44993,19 +44993,19 @@ def sm83.claim.ready
   ok (b && b1)
 
 /-- [ceres_core::sm83::relation::takes_interrupt]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 274:0-276:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 269:0-271:1 -/
 def sm83.relation.takes_interrupt
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((core.sampled.int_pending && core.seq.ime_state) && core.seq.ime)
 
 /-- [ceres_core::sm83::relation::no_halt]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 269:0-271:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 264:0-266:1 -/
 def sm83.relation.no_halt
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((¬ core.sampled.halt_step) || core.sampled.int_pending)
 
 /-- [ceres_core::sm83::relation::after_fetch]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 236:0-265:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 231:0-260:1 -/
 def sm83.relation.after_fetch
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((((((((((((((((((((((((((core.seq.mcyc <= 7#u8) && (¬ core.seq.cb_next))
@@ -45022,7 +45022,7 @@ def sm83.relation.after_fetch
     core.sampled.nmi))
 
 /-- [ceres_core::sm83::relation::core_entering]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 292:0-294:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 287:0-289:1 -/
 def sm83.relation.core_entering
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.after_fetch core
@@ -45031,7 +45031,7 @@ def sm83.relation.core_entering
   ok (((b && b1) && core.seq.entering) && b2)
 
 /-- [ceres_core::sm83::relation::pair_holds]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 205:0-207:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 200:0-202:1 -/
 def sm83.relation.pair_holds
   (high : ceres_netlist.sm83.registers.Register) (low : Std.U8)
   (value : Std.U16) :
@@ -45042,7 +45042,7 @@ def sm83.relation.pair_holds
   ok (i = value)
 
 /-- [ceres_core::sm83::relation::registers_agree_at]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 219:0-228:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 214:0-223:1 -/
 def sm83.relation.registers_agree_at
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) (pc : Std.U16) :
   Result Bool
@@ -45058,7 +45058,7 @@ def sm83.relation.registers_agree_at
     (cpu.ime ^^ cpu.ime_toggle)))
 
 /-- [ceres_core::sm83::relation::entry_from]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 428:0-431:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 423:0-426:1 -/
 def sm83.relation.entry_from
   (entering : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let i ← lift (UScalar.cast_fromBool .U16 (¬ cpu.halt_bug))
@@ -45068,7 +45068,7 @@ def sm83.relation.entry_from
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::enters]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 401:0-409:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 400:0-408:1 -/
 def sm83.claim.enters
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -45081,7 +45081,7 @@ def sm83.claim.enters
     (¬ cpu.ime_toggle)) && b1) && b2)
 
 /-- [ceres_core::sm83::claim::halted_after]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 413:0-420:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 412:0-419:1 -/
 def sm83.claim.halted_after (cpu : sm83.Sm83) : Result Bool := do
   let i ← cpu.af <<< 12#i32
   let b := core.option.Option.is_none cpu.prefetched
@@ -45089,7 +45089,7 @@ def sm83.claim.halted_after (cpu : sm83.Sm83) : Result Bool := do
     cpu.ime_toggle)) && (¬ cpu.halt_bug)) && b)
 
 /-- [ceres_core::sm83::relation::halted_shape]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 314:0-346:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 309:0-341:1 -/
 def sm83.relation.halted_shape
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   ok ((((((((((((((((((((((((((((core.seq.halt && ((core.seq.mcyc = 7#u8) ||
@@ -45108,14 +45108,14 @@ def sm83.relation.halted_shape
     core.sampled.nmi))
 
 /-- [ceres_core::sm83::relation::core_halted]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 400:0-402:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 395:0-397:1 -/
 def sm83.relation.core_halted
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.halted_shape core
   ok (b && (¬ core.sampled.int_pending))
 
 /-- [ceres_core::sm83::relation::core_halting]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 299:0-305:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 294:0-300:1 -/
 def sm83.relation.core_halting
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.after_fetch core
@@ -45123,13 +45123,13 @@ def sm83.relation.core_halting
     core.seq.entering)) && (core.seq.ime = core.seq.ime_state))
 
 /-- [ceres_core::sm83::relation::registers_agree]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 214:0-216:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 209:0-211:1 -/
 def sm83.relation.registers_agree
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   sm83.relation.registers_agree_at core cpu cpu.pc
 
 /-- [ceres_core::sm83::relation::in_halt]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 442:0-444:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 437:0-439:1 -/
 def sm83.relation.in_halt
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let b ← sm83.relation.core_halting core
@@ -45138,7 +45138,7 @@ def sm83.relation.in_halt
   ok ((b || b1) && b2)
 
 /-- [ceres_core::sm83::claim::halts]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 423:0-425:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 422:0-424:1 -/
 def sm83.claim.halts
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -45149,14 +45149,14 @@ def sm83.claim.halts
   ok ((b && b1) && b2)
 
 /-- [ceres_core::sm83::relation::core_waking]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 406:0-408:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 401:0-403:1 -/
 def sm83.relation.core_waking
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.halted_shape core
   ok (b && core.sampled.int_pending)
 
 /-- [ceres_core::sm83::relation::waking]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 448:0-450:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 443:0-445:1 -/
 def sm83.relation.waking
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) : Result Bool := do
   let b ← sm83.relation.core_waking core
@@ -45164,7 +45164,7 @@ def sm83.relation.waking
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 430:0-436:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 429:0-435:1 -/
 def sm83.claim.wakes
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -45178,7 +45178,7 @@ def sm83.claim.wakes
   ok ((((b && b1) && (net.core.ints.pending = i)) && (i2 = 0#u8)) && b2)
 
 /-- [ceres_core::sm83::relation::core_between]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 281:0-287:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 276:0-282:1 -/
 def sm83.relation.core_between
   (core : ceres_netlist.sm83.NetCore) (op : Std.U8) : Result Bool := do
   let b ← sm83.relation.after_fetch core
@@ -45188,7 +45188,7 @@ def sm83.relation.core_between
     b2))
 
 /-- [ceres_core::sm83::relation::boundary]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 412:0-414:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 407:0-409:1 -/
 def sm83.relation.boundary
   (core : ceres_netlist.sm83.NetCore) (cpu : sm83.Sm83) (op : Std.U8) :
   Result Bool
@@ -45198,7 +45198,7 @@ def sm83.relation.boundary
   ok (b && b1)
 
 /-- [ceres_core::sm83::claim::left]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 440:0-446:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 439:0-445:1 -/
 def sm83.claim.left
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (begun : sm83.Begin)
   (ie : Std.U8) (line : Std.U8) :
@@ -45213,7 +45213,7 @@ def sm83.claim.left
     ok (b && b1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::take_ime_toggle]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 219:4-226:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 218:4-225:5 -/
 def sm83.Sm83.take_ime_toggle
   (self : sm83.Sm83) : Result (Bool × sm83.Sm83) := do
   if self.ime_toggle
@@ -45221,7 +45221,7 @@ def sm83.Sm83.take_ime_toggle
   else ok (self.ime, self)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::choose]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 328:4-365:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 327:4-364:5 -/
 def sm83.Sm83.choose
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B)
   (interrupt_pending : Bool) :
@@ -45415,7 +45415,7 @@ def sm83.Sm83.choose
             bus2)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sample]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 304:4-324:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 303:4-323:5 -/
 def sm83.Sm83.sample
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (Bool × sm83.Sm83 × B)
@@ -45465,7 +45465,7 @@ def sm83.Sm83.sample
   else ok (interrupt_pending, { self with just_halted := false }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::begin]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 297:4-300:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 296:4-299:5 -/
 def sm83.Sm83.begin
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (sm83.Begin × sm83.Sm83 × B)
@@ -45551,7 +45551,7 @@ def sm83.instructions.Sm83.scf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::push]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 531:4-544:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 530:4-543:5 -/
 def sm83.Sm83.push
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (val : Std.U16) :
@@ -45636,7 +45636,7 @@ def sm83.instructions.Sm83.rla (self : sm83.Sm83) : Result sm83.Sm83 := do
   else ok { self with af := i6 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::pop]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 518:4-524:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 517:4-523:5 -/
 def sm83.Sm83.pop
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -45668,7 +45668,7 @@ def sm83.instructions.Sm83.reti
   ok ({ self1 with ime := true }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::satisfies_branch_condition]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 547:4-554:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 546:4-553:5 -/
 def sm83.Sm83.satisfies_branch_condition
   (self : sm83.Sm83) (op : Std.U8) : Result Bool := do
   let i ← op >>> 3#i32
@@ -45697,7 +45697,7 @@ def sm83.instructions.Sm83.ret_cc
   else ok (self, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 472:4-480:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 471:4-479:5 -/
 def sm83.Sm83.get_rr
   (self : sm83.Sm83) (pair : sm83.Pair) : Result Std.U16 := do
   match pair with
@@ -45741,7 +45741,7 @@ def sm83.instructions.Sm83.push_rr
   sm83.Sm83.push busBusInst self bus i
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 573:4-581:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 572:4-580:5 -/
 def sm83.Sm83.set_rr
   (self : sm83.Sm83) (pair : sm83.Pair) (val : Std.U16) :
   Result sm83.Sm83
@@ -45783,7 +45783,7 @@ def sm83.instructions.Sm83.ldh_dc_a
   busBusInst.write bus i1 i2
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 490:4-494:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 489:4-493:5 -/
 def sm83.Sm83.imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U8 × sm83.Sm83 × T0)
@@ -45812,7 +45812,7 @@ def sm83.with_high (pair : Std.U16) (val : Std.U8) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i, val ]))
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_a]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 556:4-558:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 555:4-557:5 -/
 def sm83.Sm83.set_a (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
   let i ← sm83.with_high self.af val
   ok { self with af := i }
@@ -45843,7 +45843,7 @@ def sm83.instructions.Sm83.ldh_a_da8
   ok (self2, bus2)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm16]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 483:4-487:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 482:4-486:5 -/
 def sm83.Sm83.imm16
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -45886,7 +45886,7 @@ def sm83.Reg8.from_op (op : Std.U8) : Result sm83.Reg8 := do
   | _ => ok sm83.Reg8.A
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 560:4-571:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 559:4-570:5 -/
 def sm83.Sm83.set_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) (val : Std.U8) :
@@ -45930,7 +45930,7 @@ def sm83.instructions.Sm83.ld_r_d8
   sm83.Sm83.set_r busBusInst self1 bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8_offset]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 498:4-500:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 497:4-499:5 -/
 def sm83.Sm83.imm8_offset
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -45942,7 +45942,7 @@ def sm83.Sm83.imm8_offset
   ok (i3, self1, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sp_plus_imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 504:4-515:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 503:4-514:5 -/
 def sm83.Sm83.sp_plus_imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -46097,7 +46097,7 @@ def sm83.instructions.Sm83.ld16_sp_hl
   ok ({ self with sp := self.hl }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 458:4-469:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 457:4-468:5 -/
 def sm83.Sm83.get_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) :
@@ -46133,7 +46133,7 @@ def sm83.instructions.Sm83.ld
   sm83.Sm83.set_r busBusInst self bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_relative]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 445:4-449:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 444:4-448:5 -/
 def sm83.Sm83.do_jump_relative
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -46171,7 +46171,7 @@ def sm83.instructions.Sm83.jp_hl (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with pc := self.hl }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_to_immediate]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 451:4-455:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 450:4-454:5 -/
 def sm83.Sm83.do_jump_to_immediate
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -46410,7 +46410,7 @@ def sm83.instructions.Sm83.ccf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_call]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 439:4-443:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 438:4-442:5 -/
 def sm83.Sm83.do_call
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -47087,7 +47087,7 @@ def sm83.instructions.Sm83.exec
           else sm83.instructions.Sm83.illegal busBusInst self bus
 
 /-- [ceres_core::sm83::claim::ceres_runs]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 451:0-462:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 450:0-461:1 -/
 def sm83.claim.ceres_runs
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -47112,7 +47112,7 @@ def sm83.claim.ceres_runs
   else ok (begun, cpu3, memory3)
 
 /-- [ceres_core::sm83::claim::counts]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 467:0-511:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 466:0-510:1 -/
 def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
   let low ← lift (op &&& 199#u8)
   let pair ← lift (op &&& 207#u8)
@@ -47156,7 +47156,7 @@ def sm83.claim.counts (op : Std.U8) : Result (Std.Usize × Std.Usize) := do
                   else ok (1#usize, 1#usize)
 
 /-- [ceres_core::sm83::claim::legal]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 765:0-770:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 764:0-769:1 -/
 def sm83.claim.legal (op : Std.U8) : Result Bool := do
   let b ←
     match op with
@@ -47176,7 +47176,7 @@ def sm83.claim.legal (op : Std.U8) : Result Bool := do
   ok (¬ b)
 
 /-- [ceres_core::sm83::claim::may_take]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 516:0-531:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 515:0-530:1 -/
 def sm83.claim.may_take
   (op : Std.U8) (cb : Std.U8) (count : Std.Usize) : Result Bool := do
   if op = 203#u8
@@ -47198,14 +47198,14 @@ def sm83.claim.may_take
     ok (b1 && ((count = a) || (count = b)))
 
 /-- [ceres_core::sm83::claim::could_take]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 534:0-540:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 533:0-539:1 -/
 def sm83.claim.could_take (op : Std.U8) (count : Std.Usize) : Result Bool := do
   if op = 203#u8
   then ok ((count >= 2#usize) && (count <= 4#usize))
   else sm83.claim.may_take op 0#u8 count
 
 /-- [ceres_core::sm83::claim::first_read]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 544:0-549:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 543:0-548:1 -/
 def sm83.claim.first_read (memory : sm83.claim.Recorder) : Result Std.U8 := do
   let a ← sm83.claim.access_at memory.trace 0#usize
   match a with
@@ -47214,7 +47214,7 @@ def sm83.claim.first_read (memory : sm83.claim.Recorder) : Result Std.U8 := do
   | sm83.relation.Access.Write _ _ => ok 0#u8
 
 /-- [ceres_core::sm83::claim::instruction_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 556:0-588:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 555:0-587:1 -/
 def sm83.claim.instruction_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) (mcycles : Std.Usize) :
@@ -47291,7 +47291,7 @@ def sm83.lowest_bit (queue : Std.U8) : Result Std.U8 := do
         else ok 4#u8
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::dispatch_interrupt]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 369:4-434:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 368:4-433:5 -/
 def sm83.Sm83.dispatch_interrupt
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (sm83.Sm83 × B)
@@ -47352,7 +47352,7 @@ def sm83.Sm83.dispatch_interrupt
     ok ({ self with ime := false, halt_bug := b, pc := 0#u16, sp := i3 }, bus9)
 
 /-- [ceres_core::sm83::claim::ceres_enters]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 593:0-597:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 592:0-596:1 -/
 def sm83.claim.ceres_enters
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -47364,11 +47364,11 @@ def sm83.claim.ceres_enters
   sm83.Sm83.begin sm83.claim.Recorder.Insts.Ceres_coreSm83BusBus cpu1 memory2
 
 /-- [ceres_core::sm83::claim::ENTRY]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 601:0-601:34 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 600:0-600:34 -/
 @[global_simps, irreducible] def sm83.claim.ENTRY : Std.Usize := 6#usize
 
 /-- [ceres_core::sm83::claim::entry_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 608:0-636:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 607:0-635:1 -/
 def sm83.claim.entry_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -47437,7 +47437,7 @@ def sm83.claim.entry_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::ceres_halted]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 640:0-648:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 639:0-647:1 -/
 def sm83.claim.ceres_halted
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result ((Bool × Bool) × sm83.Sm83 × sm83.claim.Recorder)
@@ -47456,7 +47456,7 @@ def sm83.claim.ceres_halted
     | sm83.Begin.Fetched _ => ok ((false, false), cpu2, memory2)
 
 /-- [ceres_core::sm83::claim::stays]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 652:0-654:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 651:0-653:1 -/
 def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   let i ← sm83.claim.Recorder.mid memory 0#usize
   let i1 ← sm83.claim.Recorder.line memory 0#usize
@@ -47465,7 +47465,7 @@ def sm83.claim.stays (memory : sm83.claim.Recorder) : Result Bool := do
   ok (i3 = 0#u8)
 
 /-- [ceres_core::sm83::claim::halted_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 659:0-679:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 658:0-678:1 -/
 def sm83.claim.halted_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -47507,7 +47507,7 @@ def sm83.claim.halted_agrees
       = 0#u8)) && halted) && same) && after)
 
 /-- [ceres_core::sm83::claim::ceres_wakes]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 683:0-689:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 682:0-688:1 -/
 def sm83.claim.ceres_wakes
   (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result (sm83.Begin × sm83.Sm83 × sm83.claim.Recorder)
@@ -47528,7 +47528,7 @@ def sm83.claim.ceres_wakes
   else ok (begun, cpu1, memory1)
 
 /-- [ceres_core::sm83::claim::wake_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 694:0-711:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 693:0-710:1 -/
 def sm83.claim.wake_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -47572,7 +47572,7 @@ def sm83.claim.wake_agrees
   else ok true
 
 /-- [ceres_core::sm83::relation::illegal_op]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 350:0-355:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 345:0-350:1 -/
 def sm83.relation.illegal_op (op : Std.U8) : Result Bool := do
   match op with
   | 211#uscalar => ok true
@@ -47589,7 +47589,7 @@ def sm83.relation.illegal_op (op : Std.U8) : Result Bool := do
   | _ => ok false
 
 /-- [ceres_core::sm83::relation::core_locked]:
-    Source: 'ceres-core/src/sm83/relation.rs', lines 361:0-397:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 356:0-392:1 -/
 def sm83.relation.core_locked
   (core : ceres_netlist.sm83.NetCore) : Result Bool := do
   let b ← sm83.relation.illegal_op core.seq.opcode
@@ -47610,7 +47610,7 @@ def sm83.relation.core_locked
     core.sampled.nmi))
 
 /-- [ceres_core::sm83::claim::locks]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 715:0-717:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 714:0-716:1 -/
 def sm83.claim.locks
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (ie : Std.U8) (line : Std.U8) :
   Result Bool
@@ -47621,7 +47621,7 @@ def sm83.claim.locks
   ok (((b && b1) && (ie = 0#u8)) && b2)
 
 /-- [ceres_core::sm83::claim::lock_begins_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 723:0-741:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 722:0-740:1 -/
 def sm83.claim.lock_begins_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) :
@@ -47666,7 +47666,7 @@ def sm83.claim.lock_begins_agrees
       = 0#u8)) && b3) && same) && b4)
 
 /-- [ceres_core::sm83::claim::locked_agrees]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 747:0-762:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 746:0-761:1 -/
 def sm83.claim.locked_agrees
   (net : sm83.relation.Net) (cpu : sm83.Sm83) (memory : sm83.claim.Recorder) :
   Result Bool
@@ -47704,7 +47704,7 @@ def sm83.claim.locked_agrees
   else ok true
 
 /-- [ceres_core::sm83::claim::twin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 773:0-792:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 772:0-791:1 -/
 def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok
     {
@@ -47717,12 +47717,12 @@ def sm83.claim.twin (cpu : sm83.Sm83) : Result sm83.Sm83 := do
     }
 
 /-- [ceres_core::sm83::claim::copy]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 795:0-814:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 794:0-813:1 -/
 def sm83.claim.copy (cpu : sm83.Sm83) : Result sm83.Sm83 := do
   ok cpu
 
 /-- [ceres_core::sm83::claim::same_cpu]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 817:0-835:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 816:0-834:1 -/
 def sm83.claim.same_cpu (a : sm83.Sm83) (b : sm83.Sm83) : Result Bool := do
   let prefetched ←
     match a.prefetched with
@@ -47739,7 +47739,7 @@ def sm83.claim.same_cpu (a : sm83.Sm83) (b : sm83.Sm83) : Result Bool := do
     (a.halt_bug = b.halt_bug)) && prefetched) && (a.is_halted = b.is_halted))
 
 /-- [ceres_core::sm83::claim::same_begin]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 838:0-844:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 837:0-843:1 -/
 def sm83.claim.same_begin (a : sm83.Begin) (b : sm83.Begin) : Result Bool := do
   match a with
   | sm83.Begin.Halted =>
@@ -47759,7 +47759,7 @@ def sm83.claim.same_begin (a : sm83.Begin) (b : sm83.Begin) : Result Bool := do
     | sm83.Begin.Fetched y => ok (x = y)
 
 /-- [ceres_core::sm83::claim::same_write]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 847:0-853:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 846:0-852:1 -/
 def sm83.claim.same_write
   (a : sm83.relation.Access) (b : sm83.relation.Access) : Result Bool := do
   match a with
@@ -47780,7 +47780,7 @@ def sm83.claim.same_write
     | sm83.relation.Access.Write b1 y => ok ((a1 = b1) && (x = y))
 
 /-- [ceres_core::sm83::claim::run_stage]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 867:0-877:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 866:0-876:1 -/
 def sm83.claim.run_stage
   (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) :
@@ -47801,7 +47801,7 @@ def sm83.claim.run_stage
     ok ((b, false), cpu1, memory1)
 
 /-- [ceres_core::sm83::claim::writes_lines_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 883:0-901:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 882:0-900:1 -/
 def sm83.claim.writes_lines_free
   (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) (lines : Array Std.U8 7#usize)
@@ -47817,7 +47817,7 @@ def sm83.claim.writes_lines_free
   sm83.claim.same_write a a1
 
 /-- [ceres_core::sm83::claim::last_line_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 912:0-945:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 911:0-944:1 -/
 def sm83.claim.last_line_free
   (run : sm83.claim.Run) (cpu : sm83.Sm83) (op : Std.U8)
   (memory : sm83.claim.Recorder) (line : Std.U8) (m : Std.Usize) :
@@ -47861,7 +47861,7 @@ def sm83.claim.last_line_free
     else ok true
 
 /-- [ceres_core::sm83::claim::reads_ahead_free]:
-    Source: 'ceres-core/src/sm83/claim.rs', lines 952:0-975:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 951:0-974:1 -/
 def sm83.claim.reads_ahead_free
   (cpu : sm83.Sm83) (op : Std.U8) (memory : sm83.claim.Recorder)
   (byte : Std.U8) (line : Std.U8) (mid : Std.U8) (m : Std.Usize) :
@@ -48363,7 +48363,7 @@ def timing.timer.Clock.impl.tima
   else ok self.tima
 
 /-- [ceres_core::timing::relation::ceres_access]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 94:0-122:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 89:0-117:1 -/
 def timing.relation.ceres_access
   {H : Type _} (timerTimerHostInst : timing.timer.TimerHost H)
   (clock : timing.timer.Clock) (host : H) (access : ceres_netlist.timer.Access)
@@ -48405,7 +48405,7 @@ def timing.relation.ceres_access
       ok (none, clock1, host)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop body 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 114:4-121:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 113:4-120:5 -/
 @[rust_loop_body]
 def timer_if.relation.ceres_m_cycle_joint_loop.body
   (if_access : ceres_netlist.interrupts.Access) (ack : Std.U8)
@@ -48435,7 +48435,7 @@ def timer_if.relation.ceres_m_cycle_joint_loop.body
   else ok (done (clock, i, i1, mid))
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]: loop 0:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 114:4-121:5 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 113:4-120:5 -/
 @[rust_loop]
 def timer_if.relation.ceres_m_cycle_joint_loop
   (clock : timing.timer.Clock) (i : Std.U16) (i1 : interrupts.Interrupts)
@@ -48450,7 +48450,7 @@ def timer_if.relation.ceres_m_cycle_joint_loop
     (clock, i, i1, mid, t)
 
 /-- [ceres_core::timer_if::relation::ceres_m_cycle_joint]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 99:0-123:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 98:0-122:1 -/
 def timer_if.relation.ceres_m_cycle_joint
   (clock : timing.timer.Clock) (host : timer_if.relation.JointHost)
   (timer_access : ceres_netlist.timer.Access)
@@ -48477,7 +48477,7 @@ def timer_if.relation.ceres_m_cycle_joint
     { serial_div_mask := i, ints := i1 })
 
 /-- [ceres_core::timing::relation::related]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 216:0-251:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 211:0-246:1 -/
 def timing.relation.related
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock) :
   Result Bool
@@ -48507,7 +48507,7 @@ def timing.relation.related
     net.write_tac)) && (¬ net.enable_race_counts)) && timer)
 
 /-- [ceres_core::timing::relation::same_clock]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 185:0-204:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 180:0-199:1 -/
 def timing.relation.same_clock
   (a : timing.timer.Clock) (b : timing.timer.Clock) : Result Bool := do
   let late_bit ←
@@ -48527,7 +48527,7 @@ def timing.relation.same_clock
     b.apu_delay)) && late_bit) && (a.apu_odd = b.apu_odd))
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::apu_m_cycle]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 90:4-90:43 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 85:4-85:43 -/
 def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_m_cycle
   (self : timing.relation.CheckHost) (c : timing.timer.Clock) :
   Result timing.relation.CheckHost
@@ -48535,7 +48535,7 @@ def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_m_cycle
   ok self
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::apu_delayed_envelope_tick]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 88:4-88:57 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 83:4-83:57 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_delayed_envelope_tick
   (self : timing.relation.CheckHost) (c : timing.timer.Clock) :
@@ -48544,14 +48544,14 @@ def
   ok self
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::apu_envelopes_armed]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 86:4-86:40 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 81:4-81:40 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_envelopes_armed
   (self : timing.relation.CheckHost) : Result timing.relation.CheckHost := do
   ok self
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::apu_frame_sequencer_step]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 84:4-84:56 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 79:4-79:56 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_frame_sequencer_step
   (self : timing.relation.CheckHost) (c : timing.timer.Clock) :
@@ -48560,7 +48560,7 @@ def
   ok self
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::serial_clock_edge]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 80:4-82:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 75:4-77:5 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.serial_clock_edge
   (self : timing.relation.CheckHost) : Result timing.relation.CheckHost := do
@@ -48568,14 +48568,14 @@ def
   ok { self with serial_edges := i }
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::serial_div_mask]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 76:4-78:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 71:4-73:5 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.serial_div_mask
   (self : timing.relation.CheckHost) : Result Std.U16 := do
   ok self.serial_div_mask
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::request_timer_interrupt]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 72:4-74:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 67:4-69:5 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.request_timer_interrupt
   (self : timing.relation.CheckHost) : Result timing.relation.CheckHost := do
@@ -48583,26 +48583,26 @@ def
   ok { self with timer_interrupts := i }
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::double_speed]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 68:4-70:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 63:4-65:5 -/
 def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.double_speed
   (self : timing.relation.CheckHost) : Result Bool := do
   ok false
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::is_cgb_mode]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 64:4-66:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 59:4-61:5 -/
 def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.is_cgb_mode
   (self : timing.relation.CheckHost) : Result Bool := do
   ok false
 
 /-- [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}::is_cgb_hardware]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 60:4-62:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 55:4-57:5 -/
 def
   timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.is_cgb_hardware
   (self : timing.relation.CheckHost) : Result Bool := do
   ok false
 
 /-- Trait implementation: [ceres_core::timing::relation::{impl ceres_core::timing::timer::TimerHost for ceres_core::timing::relation::CheckHost}]
-    Source: 'ceres-core/src/timing/relation.rs', lines 59:0-91:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 54:0-86:1 -/
 @[reducible]
 def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost :
   timing.timer.TimerHost timing.relation.CheckHost := {
@@ -48629,7 +48629,7 @@ def timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost :
 }
 
 /-- [ceres_core::timing::relation::ceres_t_cycle]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 154:0-173:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 149:0-168:1 -/
 def timing.relation.ceres_t_cycle
   (clock : timing.timer.Clock) (host : timing.relation.CheckHost) (t : Std.U8)
   (first : Option Std.U8) (twice : Bool) (start : Std.U32) :
@@ -48648,7 +48648,7 @@ def timing.relation.ceres_t_cycle
     | some _ => ok ((first, true, host1.serial_edges > start), clock1, host1)
 
 /-- [ceres_core::timing::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 130:0-149:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 125:0-144:1 -/
 def timing.relation.ceres_m_cycle
   (clock : timing.timer.Clock) (host : timing.relation.CheckHost)
   (access : ceres_netlist.timer.Access) :
@@ -48663,28 +48663,28 @@ def timing.relation.ceres_m_cycle
   let ((first, twice, edge), clock2, host2) ←
     timing.relation.ceres_t_cycle clock1 host1 0#u8 none false 0#u32
   let edges1 ← Array.update edges 0#usize edge
-  let ((first_1, twice_1, edge_1), clock3, host3) ←
+  let ((first1, twice1, edge1), clock3, host3) ←
     timing.relation.ceres_t_cycle clock2 host2 1#u8 first twice
       host2.serial_edges
-  let edges2 ← Array.update edges1 1#usize edge_1
-  let ((first_2, twice_2, edge_2), clock4, host4) ←
-    timing.relation.ceres_t_cycle clock3 host3 2#u8 first_1 twice_1
+  let edges2 ← Array.update edges1 1#usize edge1
+  let ((first2, twice2, edge2), clock4, host4) ←
+    timing.relation.ceres_t_cycle clock3 host3 2#u8 first1 twice1
       host3.serial_edges
-  let edges3 ← Array.update edges2 2#usize edge_2
-  let ((first_3, twice_3, edge_3), clock5, host5) ←
-    timing.relation.ceres_t_cycle clock4 host4 3#u8 first_2 twice_2
+  let edges3 ← Array.update edges2 2#usize edge2
+  let ((first3, twice3, edge3), clock5, host5) ←
+    timing.relation.ceres_t_cycle clock4 host4 3#u8 first2 twice2
       host4.serial_edges
-  let edges4 ← Array.update edges3 3#usize edge_3
-  ok ((read, first_3, twice_3, edges4), clock5, host5)
+  let edges4 ← Array.update edges3 3#usize edge3
+  ok ((read, first3, twice3, edges4), clock5, host5)
 
 /-- [ceres_core::timing::relation::{ceres_core::timing::relation::CheckHost}::new]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 50:4-56:5 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 45:4-51:5 -/
 def timing.relation.CheckHost.new
   (serial_div_mask : Std.U16) : Result timing.relation.CheckHost := do
   ok { serial_div_mask, timer_interrupts := 0#u32, serial_edges := 0#u32 }
 
 /-- [ceres_core::timer_if::relation::in_sequence]:
-    Source: 'ceres-core/src/timer_if/relation.rs', lines 133:0-175:1 -/
+    Source: 'ceres-core/src/timer_if/relation.rs', lines 131:0-173:1 -/
 def timer_if.relation.in_sequence
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock)
   (clock_joint : timing.timer.Clock) (ints : interrupts.Interrupts)
@@ -48720,7 +48720,7 @@ def timer_if.relation.in_sequence
       && b5) && b6))
 
 /-- [ceres_core::timing::relation::known_difference]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 254:0-287:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 249:0-282:1 -/
 def timing.relation.known_difference
   (net : ceres_netlist.timer.NetTimer) (access : ceres_netlist.timer.Access) :
   Result Bool
@@ -48767,7 +48767,7 @@ def timing.relation.known_difference
     && (tma = 255#u8)) && (b && (¬ b1)))))
 
 /-- [ceres_core::timing::relation::serial_edges_alike]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 297:0-312:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 292:0-307:1 -/
 def timing.relation.serial_edges_alike
   (net : ceres_netlist.timer.NetTimer) (access : ceres_netlist.timer.Access)
   (serial_div_mask : Std.U16) (bit_now : Bool) (bit_before : Bool)
@@ -48792,7 +48792,7 @@ def timing.relation.serial_edges_alike
     && ((¬ b1) || div_write)) && (b2 = b3)))
 
 /-- [ceres_core::timing::relation::step_agrees]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 320:0-380:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 315:0-375:1 -/
 def timing.relation.step_agrees
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock)
   (access : ceres_netlist.timer.Access) (serial_div_mask : Std.U16) :

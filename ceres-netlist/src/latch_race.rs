@@ -194,10 +194,6 @@ const fn min(a: u32, b: u32) -> u32 {
 /// The core's address and request in a phase, and the chip's state that
 /// decodes them.
 #[derive(Debug)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the requests' and pins' levels"
-)]
 pub struct LatchRace {
     /// The address and the decoder's request (`ctl_mreq`) as the phase
     /// before ended, and as this one ends, and what drives the new

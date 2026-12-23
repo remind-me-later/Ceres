@@ -21,11 +21,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::{Dma, DmaPhase, DmaStep};
 use ceres_netlist::{Phase, dma::NetDma};
 
@@ -88,7 +83,6 @@ pub(crate) const fn net_m_cycle(
 /// `Gb::run_dma`'s), with `runs_after_access`; and its phase after the
 /// step, with `runs` (the lookahead `Gb::advance` sets before the PPU's
 /// T-cycles).
-#[expect(clippy::struct_excessive_bools, reason = "what the M-cycle shows")]
 struct CeresOut {
     read: Option<u8>,
     written: Option<(u16, u8)>,

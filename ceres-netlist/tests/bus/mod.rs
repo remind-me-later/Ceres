@@ -18,7 +18,6 @@ use {
 pub const BUS_LINE_FIELDS: usize = 91;
 
 /// The bus side in a line of a trace.
-#[expect(clippy::struct_excessive_bools, reason = "the trace's levels")]
 pub struct BusLine {
     pub mreq: bool,
     pub read: bool,

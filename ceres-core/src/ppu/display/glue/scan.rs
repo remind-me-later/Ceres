@@ -48,10 +48,6 @@
     )
 )]
 #![expect(
-    clippy::needless_bitwise_bool,
-    reason = "written for Aeneas (Lean), as the glue is: a lazy && is a branch"
-)]
-#![expect(
     clippy::manual_range_contains,
     clippy::modulo_arithmetic,
     clippy::cast_lossless,

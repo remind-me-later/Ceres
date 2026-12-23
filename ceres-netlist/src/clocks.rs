@@ -50,10 +50,6 @@ impl Phase {
 /// core's enables and access, the test register's reset and the divider's
 /// last bit.
 #[derive(Clone, Copy)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the pins' and strobes' levels"
-)]
 pub struct ClockInputs {
     /// CK1, the crystal.
     pub ck1: bool,
@@ -77,10 +73,6 @@ pub struct ClockInputs {
 
 /// The netlist's clocks and resets, between edges of the crystal.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the netlist's latches and flip-flops"
-)]
 pub struct NetClocks {
     /// The chip's clock, as the last edge left it.
     pub clk: bool,
@@ -99,7 +91,6 @@ pub struct NetClocks {
 
 /// The clocks the other blocks take, decoded from the phase.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the clocks' levels")]
 pub struct ClockOutputs {
     /// High in A (and while the oscillator is stopped): the M-cycle starts.
     pub clk_1mhz: bool,

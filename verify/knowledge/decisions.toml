@@ -869,3 +869,30 @@ wrong place. A change of what ceres does still goes to the maintainer. The
 CGB's paths and the sound, which the proof does not cover, are held by the
 tests."""
 refs = ["decision:code_shaped_for_proofs", "document:doc/proof-plan.md"]
+
+[[decision]]
+id = "lints_earn_their_place"
+date = "2026-12-22"
+title = "A lint usually answered with an exception or a worse name goes"
+by = "the maintainer"
+context = """
+Clippy's findings fail the checks (`clippy_as_policy`), and more than 200
+exceptions answered them: 59 of `struct_excessive_bools`, on hardware whose
+state is one-bit flags, and 24 of `needless_bitwise_bool`, where `&` is
+meant. `shadow_unrelated` asked for names such as `first_1`."""
+options = [
+  "Every lint, with an exception wherever the code is right.",
+  "The lints whose findings are worth attention, still failing the checks.",
+]
+decision = """
+The second ("Please do", 2026-12-22): `struct_excessive_bools`,
+`needless_bitwise_bool`, `shadow_unrelated` and `else_if_without_else` are
+off, and `too_many_arguments` is excepted once a module in the proofs' code.
+The test for another: if it is usually answered with an exception or a worse
+name, it goes."""
+consequences = """
+A finding that is left is worth reading. The lints that catch mistakes stay
+(`unwrap_used`, `panic`, the casts'), and so does the rule that an exception
+gives its reason. The empty `else` blocks stay where they are: each has a
+comment that says what holds."""
+refs = ["decision:clippy_as_policy", "decision:lints_expected_in_place", "decision:proof_is_the_program"]

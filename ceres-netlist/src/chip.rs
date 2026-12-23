@@ -55,7 +55,6 @@ struct Lcdc {
 /// The chip's pins at an edge, and the world outside in the phase it
 /// starts.
 #[derive(Clone, Copy, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the pins' levels")]
 pub struct ChipInputs {
     /// The clock, the reset and the test pins as they are after the edge.
     pub ck1: bool,
@@ -110,10 +109,6 @@ impl ChipInputs {
 
 /// What the blocks take in a phase: the pins, and the core's outputs.
 #[derive(Clone, Copy)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the pins' and strobes' levels"
-)]
 struct PhaseInputs {
     /// The test pins, and the core's write strobe as it was at the edge.
     t1: bool,
@@ -155,7 +150,6 @@ pub struct ChipMemories {
 /// The chip's transcribed blocks, between edges of the crystal. VRAM, on
 /// the board, is the edge's to borrow.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' last levels")]
 pub struct NetChip {
     pub clocks: NetClocks,
     pub timer: NetTimer,
@@ -236,7 +230,6 @@ const fn first_of(first: Option<u8>, second: Option<u8>) -> Option<u8> {
 
 /// What a step does that the CPU and the other blocks see.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct ChipEvents {
     /// The interrupt requests that rose in the phase: the timer's, the STAT
     /// line's, VBlank's.

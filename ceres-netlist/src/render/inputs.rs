@@ -9,7 +9,6 @@ use super::*;
 
 /// What render takes in.
 #[derive(Clone, Copy, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the inputs' levels")]
 pub struct RenderInputs {
     /// The PPU's clock (the chip's).
     pub clk: bool,
@@ -141,7 +140,6 @@ flat_eq!(RenderInputs {
 /// The wires: render's concurrent statements, each a delta cycle behind
 /// what it is made of.
 #[derive(Clone, Copy, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's gates")]
 pub struct Wires {
     pub stop_mode3: bool,
     pub dot: bool,

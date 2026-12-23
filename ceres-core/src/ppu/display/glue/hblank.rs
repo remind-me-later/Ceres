@@ -33,11 +33,6 @@
         reason = "outside Kani, nothing runs the claims (Charon takes them)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "written for Aeneas (Lean), as the glue is: a lazy && is a branch"
-)]
-
 use {
     super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{

@@ -6,6 +6,38 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-22: A lint usually answered with an exception or a worse name goes
+
+**By:** the maintainer.
+
+**Context:** Clippy's findings fail the checks (`clippy_as_policy`), and more
+than 200 exceptions answered them: 59 of `struct_excessive_bools`, on hardware
+whose state is one-bit flags, and 24 of `needless_bitwise_bool`, where `&` is
+meant. `shadow_unrelated` asked for names such as `first_1`.
+
+**Options:**
+
+- Every lint, with an exception wherever the code is right.
+- The lints whose findings are worth attention, still failing the checks.
+
+**Decision:** The second ("Please do", 2026-12-22): `struct_excessive_bools`,
+`needless_bitwise_bool`, `shadow_unrelated` and `else_if_without_else` are
+off, and `too_many_arguments` is excepted once a module in the proofs' code.
+The test for another: if it is usually answered with an exception or a worse
+name, it goes.
+
+**Consequences:** A finding that is left is worth reading. The lints that
+catch mistakes stay (`unwrap_used`, `panic`, the casts'), and so does the rule
+that an exception gives its reason. The empty `else` blocks stay where they
+are: each has a comment that says what holds.
+
+**It changes or rests on:** [Clippy's findings fail the
+checks](#2026-12-14-clippys-findings-fail-the-checks), [Clippy's kept findings
+are expected where they are, with a
+reason](#2026-12-21-clippys-kept-findings-are-expected-where-they-are-with-a-reason),
+[The proof is the main program, and Ceres an artifact to keep
+readable](#2026-12-22-the-proof-is-the-main-program-and-ceres-an-artifact-to-keep-readable).
+
 ## 2026-12-22: The proof is the main program, and Ceres an artifact to keep readable
 
 **By:** the maintainer.

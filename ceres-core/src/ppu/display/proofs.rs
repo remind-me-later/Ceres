@@ -56,11 +56,6 @@
 //! `Mode3Abort`, which skips `mode3_done` and the next line's scan, so that
 //! the locks stay on): `dmg-lines-not-cut`.
 
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "relations for Kani: a lazy && or || is a branch for the solver"
-)]
-
 use {
     super::state::State,
     crate::{
@@ -71,10 +66,6 @@ use {
 };
 
 /// The CPU's locks: VRAM's read and write, OAM's read and write.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "one lock per memory and direction"
-)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Locks {
     vram_read: bool,

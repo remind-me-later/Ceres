@@ -25,3 +25,4 @@ missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 nursery = "warn"
 pedantic = "warn"
+struct_excessive_bools = { level = "allow", priority = 1 }

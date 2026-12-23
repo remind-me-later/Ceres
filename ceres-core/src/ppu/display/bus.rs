@@ -10,7 +10,6 @@ use {
 };
 
 /// What the PPU sees of the DMA and HDMA, and of STOP mode.
-#[expect(clippy::struct_excessive_bools, reason = "Independent bus states")]
 #[derive(Clone)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct PpuBus {
@@ -102,10 +101,6 @@ impl ReadOutputs {
 }
 
 /// CPU-visible access blocking, as the state machine has it (`locks.rs`).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "One lock per memory and direction"
-)]
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(crate) struct CpuAccess {

@@ -13,6 +13,11 @@
 //! first M-cycle to `boundary`, or to `entry_begins` where ceres
 //! dispatches.
 
+#![expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
+
 use std::collections::BTreeMap;
 use {
     super::{
@@ -623,7 +628,6 @@ fn touches(trace: &[Access], at: u16) -> bool {
 /// A step of ceres's, for the relations after its M-cycles: where it
 /// starts, ceres as its first M-cycle and as the step leaves it, and what
 /// it did.
-#[expect(clippy::struct_excessive_bools, reason = "what a step did")]
 struct Step {
     start: usize,
     first: Sm83,
@@ -936,7 +940,6 @@ pub(crate) fn fetch<B: Bus>(cpu: &mut Sm83, bus: &mut B) -> Option<(u16, u8)> {
 /// IF's lines in H, `int_before` the netlist's as the M-cycle ended and
 /// `line` ceres's, `ie` ceres's IE.
 #[cfg(test)]
-#[expect(clippy::too_many_arguments, reason = "the chip's state, taken apart")]
 pub(crate) fn begins_on_chip(
     mut core: NetCore,
     low_before: u8,

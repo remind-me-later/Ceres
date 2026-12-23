@@ -67,7 +67,7 @@ structure ceres_netlist.bus.NetBoard where
   cartridge : ceres_netlist.bus.Cartridge
 
 /-- [ceres_netlist::bus::BusInputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 254:0-254:20
+    Source: 'ceres-netlist/src/bus.rs', lines 253:0-253:20
     Name pattern: [ceres_netlist::bus::BusInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusInputs"]
@@ -94,7 +94,7 @@ structure ceres_netlist.bus.BusInputs where
   latch_glitch : Option Std.U16
 
 /-- [ceres_netlist::serial::NetSerial]
-    Source: 'ceres-netlist/src/serial.rs', lines 49:0-49:20
+    Source: 'ceres-netlist/src/serial.rs', lines 47:0-47:20
     Name pattern: [ceres_netlist::serial::NetSerial]
     Visibility: public -/
 @[rust_type "ceres_netlist::serial::NetSerial"]
@@ -110,7 +110,7 @@ structure ceres_netlist.serial.NetSerial where
   clock : Bool
 
 /-- [ceres_netlist::joypad::NetJoypad]
-    Source: 'ceres-netlist/src/joypad.rs', lines 44:0-44:20
+    Source: 'ceres-netlist/src/joypad.rs', lines 43:0-43:20
     Name pattern: [ceres_netlist::joypad::NetJoypad]
     Visibility: public -/
 @[rust_type "ceres_netlist::joypad::NetJoypad"]
@@ -122,7 +122,7 @@ structure ceres_netlist.joypad.NetJoypad where
   writing : Bool
 
 /-- [ceres_netlist::bus::Before]
-    Source: 'ceres-netlist/src/bus.rs', lines 314:0-314:17
+    Source: 'ceres-netlist/src/bus.rs', lines 313:0-313:17
     Name pattern: [ceres_netlist::bus::Before]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::Before"]
@@ -133,7 +133,7 @@ structure ceres_netlist.bus.Before where
   pins : ceres_netlist.bus.BusPins
 
 /-- [ceres_netlist::bus::NetBus]
-    Source: 'ceres-netlist/src/bus.rs', lines 292:0-292:17
+    Source: 'ceres-netlist/src/bus.rs', lines 291:0-291:17
     Name pattern: [ceres_netlist::bus::NetBus]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBus"]
@@ -148,7 +148,7 @@ structure ceres_netlist.bus.NetBus where
   before : ceres_netlist.bus.Before
 
 /-- [ceres_netlist::bus::BusOutputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 324:0-324:21
+    Source: 'ceres-netlist/src/bus.rs', lines 322:0-322:21
     Name pattern: [ceres_netlist::bus::BusOutputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusOutputs"]
@@ -165,7 +165,7 @@ structure ceres_netlist.bus.BusOutputs where
   sout : Bool
 
 /-- [ceres_netlist::serial::SerialInputs]
-    Source: 'ceres-netlist/src/serial.rs', lines 30:0-30:23
+    Source: 'ceres-netlist/src/serial.rs', lines 29:0-29:23
     Name pattern: [ceres_netlist::serial::SerialInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::serial::SerialInputs"]
@@ -180,7 +180,7 @@ structure ceres_netlist.serial.SerialInputs where
   sck : Bool
 
 /-- [ceres_netlist::joypad::JoyInputs]
-    Source: 'ceres-netlist/src/joypad.rs', lines 25:0-25:20
+    Source: 'ceres-netlist/src/joypad.rs', lines 24:0-24:20
     Name pattern: [ceres_netlist::joypad::JoyInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::joypad::JoyInputs"]
@@ -209,7 +209,7 @@ inductive ceres_netlist.clocks.Phase where
 | H : ceres_netlist.clocks.Phase
 
 /-- [ceres_netlist::dma::NetDma]
-    Source: 'ceres-netlist/src/dma.rs', lines 19:0-19:17
+    Source: 'ceres-netlist/src/dma.rs', lines 18:0-18:17
     Name pattern: [ceres_netlist::dma::NetDma]
     Visibility: public -/
 @[rust_type "ceres_netlist::dma::NetDma"]
@@ -261,7 +261,7 @@ structure ceres_netlist.lcd_control.NetLcdControl where
   lcdc : Std.U8
 
 /-- [ceres_netlist::lcd_timing::NetLcd]
-    Source: 'ceres-netlist/src/lcd_timing.rs', lines 36:0-36:17
+    Source: 'ceres-netlist/src/lcd_timing.rs', lines 35:0-35:17
     Name pattern: [ceres_netlist::lcd_timing::NetLcd]
     Visibility: public -/
 @[rust_type "ceres_netlist::lcd_timing::NetLcd"]
@@ -285,7 +285,7 @@ structure ceres_netlist.lcd_timing.NetLcd where
   stat_enable : Std.U8
 
 /-- [ceres_netlist::oam::OamInputs]
-    Source: 'ceres-netlist/src/oam.rs', lines 13:0-13:20
+    Source: 'ceres-netlist/src/oam.rs', lines 12:0-12:20
     Name pattern: [ceres_netlist::oam::OamInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::oam::OamInputs"]
@@ -299,7 +299,7 @@ structure ceres_netlist.oam.OamInputs where
   fetch_hold : Bool
 
 /-- [ceres_netlist::oam::NetOamLatches]
-    Source: 'ceres-netlist/src/oam.rs', lines 57:0-57:24
+    Source: 'ceres-netlist/src/oam.rs', lines 56:0-56:24
     Name pattern: [ceres_netlist::oam::NetOamLatches]
     Visibility: public -/
 @[rust_type "ceres_netlist::oam::NetOamLatches"]
@@ -308,7 +308,7 @@ structure ceres_netlist.oam.NetOamLatches where
   second : Std.U8
 
 /-- [ceres_netlist::oam_scan::Clocks]
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 26:0-26:17
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 25:0-25:17
     Name pattern: [ceres_netlist::oam_scan::Clocks]
     Visibility: public -/
 @[rust_type "ceres_netlist::oam_scan::Clocks"]
@@ -321,7 +321,7 @@ structure ceres_netlist.oam_scan.Clocks where
   ly : Std.U8
 
 /-- [ceres_netlist::oam_scan::NetScan]
-    Source: 'ceres-netlist/src/oam_scan.rs', lines 39:0-39:18
+    Source: 'ceres-netlist/src/oam_scan.rs', lines 37:0-37:18
     Name pattern: [ceres_netlist::oam_scan::NetScan]
     Visibility: public -/
 @[rust_type "ceres_netlist::oam_scan::NetScan"]
@@ -337,7 +337,7 @@ structure ceres_netlist.oam_scan.NetScan where
   count : Std.U8
 
 /-- [ceres_netlist::render_edge::EdgeInputs]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 72:0-72:21
+    Source: 'ceres-netlist/src/render_edge.rs', lines 71:0-71:21
     Name pattern: [ceres_netlist::render_edge::EdgeInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::EdgeInputs"]
@@ -357,7 +357,7 @@ structure ceres_netlist.render_edge.EdgeInputs where
   data : Std.U8
 
 /-- [ceres_netlist::render_edge::NetFetcher]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 119:0-119:21
+    Source: 'ceres-netlist/src/render_edge.rs', lines 117:0-117:21
     Name pattern: [ceres_netlist::render_edge::NetFetcher]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetFetcher"]
@@ -370,7 +370,7 @@ structure ceres_netlist.render_edge.NetFetcher where
   started : Bool
 
 /-- [ceres_netlist::render_edge::NetSpriteFetch]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 132:0-132:25
+    Source: 'ceres-netlist/src/render_edge.rs', lines 129:0-129:25
     Name pattern: [ceres_netlist::render_edge::NetSpriteFetch]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetSpriteFetch"]
@@ -385,7 +385,7 @@ structure ceres_netlist.render_edge.NetSpriteFetch where
   tyfo : Bool
 
 /-- [ceres_netlist::render_edge::NetPipeline]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 147:0-147:22
+    Source: 'ceres-netlist/src/render_edge.rs', lines 143:0-143:22
     Name pattern: [ceres_netlist::render_edge::NetPipeline]
     Visibility: public -/
 @[rust_type "ceres_netlist::render_edge::NetPipeline"]
@@ -419,7 +419,7 @@ structure ceres_netlist.render_edge.NetPipeline where
   inputs : ceres_netlist.render_edge.EdgeInputs
 
 /-- [ceres_netlist::render_edge::Wires]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 211:0-211:12
+    Source: 'ceres-netlist/src/render_edge.rs', lines 206:0-206:12
     Name pattern: [ceres_netlist::render_edge::Wires] -/
 @[rust_type "ceres_netlist::render_edge::Wires"]
 structure ceres_netlist.render_edge.Wires where
@@ -439,7 +439,7 @@ structure ceres_netlist.render_edge.Wires where
   wx_clk : Bool
 
 /-- [ceres_netlist::render_edge::Changes]
-    Source: 'ceres-netlist/src/render_edge.rs', lines 236:0-236:14
+    Source: 'ceres-netlist/src/render_edge.rs', lines 231:0-231:14
     Name pattern: [ceres_netlist::render_edge::Changes] -/
 @[rust_type "ceres_netlist::render_edge::Changes"]
 structure ceres_netlist.render_edge.Changes where
@@ -486,7 +486,7 @@ inductive ceres_netlist.serial.Access where
 | WriteSc : Std.U8 → ceres_netlist.serial.Access
 
 /-- [ceres_netlist::sm83::alu::Flags]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 16:0-16:16
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 15:0-15:16
     Name pattern: [ceres_netlist::sm83::alu::Flags]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::alu::Flags"]
@@ -497,7 +497,7 @@ structure ceres_netlist.sm83.alu.Flags where
   c : Bool
 
 /-- [ceres_netlist::sm83::alu::NetAlu]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 44:0-44:17
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 43:0-43:17
     Name pattern: [ceres_netlist::sm83::alu::NetAlu]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::alu::NetAlu"]
@@ -509,7 +509,7 @@ structure ceres_netlist.sm83.alu.NetAlu where
   z7_delayed : Bool
 
 /-- [ceres_netlist::sm83::alu::AluResult]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 57:0-57:20
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 56:0-56:20
     Name pattern: [ceres_netlist::sm83::alu::AluResult]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::alu::AluResult"]
@@ -519,7 +519,7 @@ structure ceres_netlist.sm83.alu.AluResult where
   new : ceres_netlist.sm83.alu.Flags
 
 /-- [ceres_netlist::sm83::alu::AluInputs]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 67:0-67:20
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 66:0-66:20
     Name pattern: [ceres_netlist::sm83::alu::AluInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::alu::AluInputs"]
@@ -533,7 +533,7 @@ structure ceres_netlist.sm83.alu.AluInputs where
   write_phase : Bool
 
 /-- [ceres_netlist::sm83::decoder::Steps]
-    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 85:0-85:16
+    Source: 'ceres-netlist/src/sm83/decoder.rs', lines 84:0-84:16
     Name pattern: [ceres_netlist::sm83::decoder::Steps]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::decoder::Steps"]
@@ -644,7 +644,7 @@ structure ceres_netlist.sm83.decoder.Steps where
   m7 : Bool
 
 /-- [ceres_netlist::sm83::control::Controls]
-    Source: 'ceres-netlist/src/sm83/control.rs', lines 19:0-19:19
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 18:0-18:19
     Name pattern: [ceres_netlist::sm83::control::Controls]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::control::Controls"]
@@ -754,42 +754,42 @@ structure ceres_netlist.sm83.control.Controls where
   stop : Bool
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#4}]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 182:16-182:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 181:16-181:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#4"]
 def ceres_netlist.sm83.alu.NetAlu.compute.closure_4 := Std.U8
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#3}]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 134:16-134:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 133:16-133:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#3"]
 def ceres_netlist.sm83.alu.NetAlu.compute.closure_3 := Std.U8
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#2}]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 116:19-116:29
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 115:19-115:29
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#2"]
 def ceres_netlist.sm83.alu.NetAlu.compute.closure_2 := Unit
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure#1}]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 94:16-94:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure#1"]
 def ceres_netlist.sm83.alu.NetAlu.compute.closure_1 := Std.U8
 
 /-- [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::{closure}]
-    Source: 'ceres-netlist/src/sm83/alu.rs', lines 93:16-93:26
+    Source: 'ceres-netlist/src/sm83/alu.rs', lines 92:16-92:26
     Name pattern: [ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::alu::{ceres_netlist::sm83::alu::NetAlu}::compute::closure"]
 def ceres_netlist.sm83.alu.NetAlu.compute.closure := Std.U8
 
 /-- [ceres_netlist::sm83::control::ControlInputs]
-    Source: 'ceres-netlist/src/sm83/control.rs', lines 131:0-131:24
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 129:0-129:24
     Name pattern: [ceres_netlist::sm83::control::ControlInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::control::ControlInputs"]
@@ -804,7 +804,7 @@ structure ceres_netlist.sm83.control.ControlInputs where
   z7_delayed : Bool
 
 /-- [ceres_netlist::sm83::control::control::{closure}]
-    Source: 'ceres-netlist/src/sm83/control.rs', lines 150:12-150:22
+    Source: 'ceres-netlist/src/sm83/control.rs', lines 148:12-148:22
     Name pattern: [ceres_netlist::sm83::control::control::closure] -/
 @[reducible, rust_type "ceres_netlist::sm83::control::control::closure"]
 def ceres_netlist.sm83.control.control.closure := Std.U8
@@ -867,7 +867,7 @@ structure ceres_netlist.sm83.interrupts.Selected where
   int_vector : Std.U8
 
 /-- [ceres_netlist::sm83::CoreInputs]
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 49:0-49:21
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 45:0-45:21
     Name pattern: [ceres_netlist::sm83::CoreInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::CoreInputs"]
@@ -889,7 +889,7 @@ structure ceres_netlist.sm83.CoreInputs where
   d : Std.U8
 
 /-- [ceres_netlist::sm83::HighByte]
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 86:0-86:17
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 82:0-82:17
     Name pattern: [ceres_netlist::sm83::HighByte]
     Visibility: public -/
 @[discriminant isize, rust_type "ceres_netlist::sm83::HighByte"]
@@ -901,7 +901,7 @@ inductive ceres_netlist.sm83.HighByte where
 | Released : ceres_netlist.sm83.HighByte
 
 /-- [ceres_netlist::sm83::CoreOutputs]
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 119:0-119:22
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 114:0-114:22
     Name pattern: [ceres_netlist::sm83::CoreOutputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::CoreOutputs"]
@@ -919,7 +919,7 @@ structure ceres_netlist.sm83.CoreOutputs where
   db : Std.U8
 
 /-- [ceres_netlist::sm83::sequencer::Sampled]
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 63:0-63:18
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 61:0-61:18
     Name pattern: [ceres_netlist::sm83::sequencer::Sampled]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::sequencer::Sampled"]
@@ -933,7 +933,7 @@ structure ceres_netlist.sm83.sequencer.Sampled where
   nmi : Bool
 
 /-- [ceres_netlist::sm83::sequencer::NetSequencer]
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 17:0-17:23
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 16:0-16:23
     Name pattern: [ceres_netlist::sm83::sequencer::NetSequencer]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::sequencer::NetSequencer"]
@@ -993,7 +993,7 @@ structure ceres_netlist.sm83.registers.NetRegisters where
   pcl : ceres_netlist.sm83.registers.Register
 
 /-- [ceres_netlist::sm83::NetCore]
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 140:0-140:18
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 135:0-135:18
     Name pattern: [ceres_netlist::sm83::NetCore]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::NetCore"]
@@ -1011,7 +1011,7 @@ structure ceres_netlist.sm83.NetCore where
   decoded : ceres_netlist.sm83.decoder.Steps
 
 /-- [ceres_netlist::sm83::sequencer::SequencerInputs]
-    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 77:0-77:26
+    Source: 'ceres-netlist/src/sm83/sequencer.rs', lines 74:0-74:26
     Name pattern: [ceres_netlist::sm83::sequencer::SequencerInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::sm83::sequencer::SequencerInputs"]
@@ -1055,7 +1055,7 @@ structure ceres_netlist.sm83.registers.Buses where
   db_pull : Std.U8
 
 /-- [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::{closure}]
-    Source: 'ceres-netlist/src/sm83/mod.rs', lines 333:19-333:29
+    Source: 'ceres-netlist/src/sm83/mod.rs', lines 328:19-328:29
     Name pattern: [ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure] -/
 @[reducible, rust_type
   "ceres_netlist::sm83::{ceres_netlist::sm83::NetCore}::evaluate::closure"]
@@ -1083,7 +1083,7 @@ inductive ceres_netlist.timer.Access where
 | Write : ceres_netlist.timer.Reg → Std.U8 → ceres_netlist.timer.Access
 
 /-- [ceres_netlist::timer::NetTimer]
-    Source: 'ceres-netlist/src/timer.rs', lines 51:0-51:19
+    Source: 'ceres-netlist/src/timer.rs', lines 50:0-50:19
     Name pattern: [ceres_netlist::timer::NetTimer]
     Visibility: public -/
 @[rust_type "ceres_netlist::timer::NetTimer"]
@@ -1176,7 +1176,7 @@ structure memory.dma.Dma where
 def memory.dma.Dma.write.closure := Std.U16
 
 /-- [ceres_core::memory::dma::relation::Access]
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 34:0-38:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 29:0-33:1 -/
 @[discriminant isize]
 inductive memory.dma.relation.Access where
 | None : memory.dma.relation.Access
@@ -1184,13 +1184,13 @@ inductive memory.dma.relation.Access where
 | Write : Std.U8 → memory.dma.relation.Access
 
 /-- [ceres_core::memory::dma::relation::CeresDma]
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 41:0-44:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 36:0-39:1 -/
 structure memory.dma.relation.CeresDma where
   dma : memory.dma.Dma
   last_copy : Option (Std.U16 × Std.U8)
 
 /-- [ceres_core::memory::dma::relation::CeresOut]
-    Source: 'ceres-core/src/memory/dma/relation.rs', lines 92:0-103:1 -/
+    Source: 'ceres-core/src/memory/dma/relation.rs', lines 86:0-97:1 -/
 structure memory.dma.relation.CeresOut where
   read : Option Std.U8
   written : Option (Std.U16 × Std.U8)
@@ -1209,7 +1209,7 @@ structure memory.hram.Hram where
   hram : Array Std.U8 127#usize
 
 /-- [ceres_core::memory::region::Region]
-    Source: 'ceres-core/src/memory/region.rs', lines 30:0-69:1 -/
+    Source: 'ceres-core/src/memory/region.rs', lines 25:0-64:1 -/
 @[discriminant isize]
 inductive memory.region.Region where
 | BootRom : memory.region.Region
@@ -1419,7 +1419,7 @@ structure ppu.display.fetcher.Fetcher where
   sel_glitch_data : Std.U8
 
 /-- [ceres_core::ppu::display::window::Window]
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 20:0-43:1 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 16:0-39:1 -/
 structure ppu.display.window.Window where
   line : Std.U8
   tile_x : Std.U8
@@ -1490,7 +1490,7 @@ structure ppu.display.Mode3Writes where
   tile_sel_glitch : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 130:0-143:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 126:0-139:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   mode3 : ppu.display.Mode3
@@ -1536,19 +1536,19 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 246:0-249:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 242:0-245:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::mode3_window::{closure}]
-    Source: 'ceres-core/src/ppu/display/window.rs', lines 273:44-273:92 -/
+    Source: 'ceres-core/src/ppu/display/window.rs', lines 269:44-269:92 -/
 def ppu.display.window.Mode3Run.mode3_window.closure :=
   ppu.display.fifo.Fifo × ppu.display.fetcher.FetcherStep ×
   ppu.display.fetcher.Fetcher
 
 /-- [ceres_core::ppu::display::bus::ReadOutputs]
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 85:0-93:1 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 84:0-92:1 -/
 structure ppu.display.bus.ReadOutputs where
   hdma_conflict : Option Std.U16
   dma_conflict : Option (Std.U16 × Bool)
@@ -1630,7 +1630,7 @@ def ppu.display.mode3.mode3.closure_1 (P : Type _) := Unit
 def ppu.display.mode3.mode3.closure (P : Type _) := Unit
 
 /-- [ceres_core::ppu::display::Mode3Events]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 169:0-185:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 165:0-181:1 -/
 structure ppu.display.Mode3Events where
   lcdc_landed_early : Bool
   abort_object_fetch : Bool
@@ -1639,7 +1639,7 @@ structure ppu.display.Mode3Events where
   wy_just_checked : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 264:0-272:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 260:0-268:1 -/
 structure ppu.display.background.relation.Hooks where
   reads : ppu.display.background.relation.Reads
   mixer_scx : Std.U8
@@ -1672,7 +1672,7 @@ structure ppu.display.background.relation.rest.Free where
   data : Std.U8
 
 /-- [ceres_core::ppu::display::bus::PpuBus]
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 16:0-50:1 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 15:0-49:1 -/
 structure ppu.display.bus.PpuBus where
   dma_phase : memory.dma.DmaPhase
   dma_runs : Bool
@@ -1694,7 +1694,7 @@ structure ppu.display.bus.PpuBus where
   cpu_idle : Bool
 
 /-- [ceres_core::ppu::display::bus::CpuAccess]
-    Source: 'ceres-core/src/ppu/display/bus.rs', lines 111:0-117:1 -/
+    Source: 'ceres-core/src/ppu/display/bus.rs', lines 106:0-112:1 -/
 structure ppu.display.bus.CpuAccess where
   oam_read_blocked : Bool
   oam_write_blocked : Bool
@@ -1752,7 +1752,7 @@ structure ppu.display.timing.PendingWrite where
   half_dots_left : Std.U8
 
 /-- [ceres_core::ppu::display::timing::LcdTiming]
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 162:0-196:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 158:0-192:1 -/
 structure ppu.display.timing.LcdTiming where
   phases : ppu.display.timing.Phases
   on : Bool
@@ -1811,7 +1811,7 @@ structure ppu.display.cgb_c.CgbC where
   scan_age : Option Std.U16
 
 /-- [ceres_core::ppu::display::Display]
-    Source: 'ceres-core/src/ppu/display/mod.rs', lines 196:0-241:1 -/
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 188:0-233:1 -/
 structure ppu.display.Display where
   half_dot : Bool
   line_clock : Std.I32
@@ -1948,7 +1948,7 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 143:0-152:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 139:0-148:1 -/
 structure ppu.display.glue.CpuRegisters where
   lcdc : Std.U8
   scy : Std.U8
@@ -1960,14 +1960,14 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 184:0-188:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 180:0-184:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 399:0-404:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 395:0-400:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8
@@ -1991,7 +1991,7 @@ structure ppu.display.objects.relation.LeadYs where
   y2 : Std.U8
 
 /-- [ceres_core::ppu::display::objects::relation::OamBus]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1037:0-1042:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1036:0-1041:1 -/
 structure ppu.display.objects.relation.OamBus where
   rd : Bool
   clk_t4 : Bool
@@ -1999,7 +1999,7 @@ structure ppu.display.objects.relation.OamBus where
   source : Option Std.U8
 
 /-- [ceres_core::ppu::display::objects::relation::OamArrays]
-    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1046:0-1051:1 -/
+    Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 1045:0-1050:1 -/
 structure ppu.display.objects.relation.OamArrays where
   y : Array Std.U8 40#usize
   x : Array Std.U8 40#usize
@@ -2007,7 +2007,7 @@ structure ppu.display.objects.relation.OamArrays where
   attr : Array Std.U8 40#usize
 
 /-- [ceres_core::ppu::display::timing::Delays]
-    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 369:0-376:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/mod.rs', lines 361:0-368:1 -/
 structure ppu.display.timing.Delays where
   stat_write : Std.U8
   lyc_write : Std.U8
@@ -2016,7 +2016,7 @@ structure ppu.display.timing.Delays where
   mode_read : Std.U8
 
 /-- [ceres_core::ppu::display::timing::relation::Access]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 60:0-68:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 55:0-63:1 -/
 @[discriminant isize]
 inductive ppu.display.timing.relation.Access where
 | None : ppu.display.timing.relation.Access
@@ -2028,7 +2028,7 @@ inductive ppu.display.timing.relation.Access where
 | WriteLcdc : Std.U8 → ppu.display.timing.relation.Access
 
 /-- [ceres_core::ppu::display::timing::relation::Net]
-    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 74:0-78:1 -/
+    Source: 'ceres-core/src/ppu/display/timing/relation.rs', lines 69:0-73:1 -/
 structure ppu.display.timing.relation.Net where
   lcd : ceres_netlist.lcd_timing.NetLcd
   control : ceres_netlist.lcd_control.NetLcdControl
@@ -2051,7 +2051,7 @@ structure serial.Port where
   sc : Std.U8
 
 /-- [ceres_core::sm83::Sm83]
-    Source: 'ceres-core/src/sm83/mod.rs', lines 140:0-159:1 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 139:0-158:1 -/
 structure sm83.Sm83 where
   af : Std.U16
   bc : Std.U16
@@ -2101,7 +2101,7 @@ structure sm83.bus.Bus (Self : Type _) where
   take_unhalt : Self → Result (Bool × Self)
 
 /-- [ceres_core::sm83::relation::Access]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 40:0-44:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 35:0-39:1 -/
 @[discriminant isize]
 inductive sm83.relation.Access where
 | Idle : sm83.relation.Access
@@ -2109,7 +2109,7 @@ inductive sm83.relation.Access where
 | Write : Std.U16 → Std.U8 → sm83.relation.Access
 
 /-- [ceres_core::sm83::claim::Recorder]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 90:0-108:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 89:0-107:1 -/
 structure sm83.claim.Recorder where
   bytes : Array Std.U8 7#usize
   trace : Array sm83.relation.Access 7#usize
@@ -2126,7 +2126,7 @@ structure sm83.claim.Recorder where
   clash : Bool
 
 /-- [ceres_core::sm83::relation::Net]
-    Source: 'ceres-core/src/sm83/relation.rs', lines 79:0-106:1 -/
+    Source: 'ceres-core/src/sm83/relation.rs', lines 74:0-101:1 -/
 structure sm83.relation.Net where
   core : ceres_netlist.sm83.NetCore
   low_before : Std.U8
@@ -2140,7 +2140,7 @@ structure sm83.relation.Net where
   kept : Std.U8
 
 /-- [ceres_core::sm83::claim::core_follows_from::{closure}]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 339:32-339:80 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 338:32-338:80 -/
 @[reducible]
 def sm83.claim.core_follows_from.closure := Std.U8
 
@@ -2176,7 +2176,7 @@ inductive sm83.Reg8 where
 | A : sm83.Reg8
 
 /-- [ceres_core::sm83::claim::Run]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 858:0-863:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 857:0-862:1 -/
 @[discriminant isize]
 inductive sm83.claim.Run where
 | Instr : sm83.claim.Run
@@ -2222,7 +2222,7 @@ structure timing.timer.TimerHost (Self : Type _) where
   apu_m_cycle : Self → timing.timer.Clock → Result Self
 
 /-- [ceres_core::timing::relation::CheckHost]
-    Source: 'ceres-core/src/timing/relation.rs', lines 43:0-47:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 38:0-42:1 -/
 structure timing.relation.CheckHost where
   serial_div_mask : Std.U16
   timer_interrupts : Std.U32

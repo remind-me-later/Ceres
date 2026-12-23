@@ -22,7 +22,6 @@ pub const SLOTS: u8 = 10;
 /// What the scan takes from the line timing in an edge: the dividers before
 /// and after it, and vclk and LY before it.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the clocks' levels")]
 pub struct Clocks {
     /// The edge is the chip clock's rise.
     pub rising: bool,
@@ -35,7 +34,6 @@ pub struct Clocks {
 
 /// The netlist's OAM scan, between edges of the chip's clock.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetScan {
     /// CATU, ANEL: the scan starts; the start, a half `wuvu` period later.
     pub start_scan: bool,

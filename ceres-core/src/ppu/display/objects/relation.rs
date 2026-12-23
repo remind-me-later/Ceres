@@ -36,6 +36,11 @@
 //!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
+
+#![expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 #![cfg_attr(
     not(any(kani, test)),
     expect(
@@ -43,11 +48,6 @@
         reason = "outside Kani and the tests, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::{
     super::background::relation::{
         before_start,
@@ -576,7 +576,6 @@ const fn same_scan(a: &NetScan, b: &NetScan) -> bool {
 /// index and the slots alike (it saves no sprite), the latches apart, and
 /// the store's edge `-6` after it, from any odd latches on either side
 /// (`odd`, `odd_mid`), the pipeline's X alike (`xs`).
-#[expect(clippy::too_many_arguments, reason = "the claim's inputs")]
 pub(crate) const fn first_dot_latches_only(
     count: u8,
     not_saving: bool,
@@ -1135,10 +1134,6 @@ pub(crate) const fn fetch_hold(pipe: &NetPipeline) -> bool {
 /// whether the CPU is on `FExx` with `rd` high, for the next edge. In the
 /// scan the latches are the scan's and the store's (`net`, `odd_after`).
 // @hw die: BOTA, AJEP XUJA ASYT BODE; CUFE XUJY AVER BYCU COTA
-#[expect(
-    clippy::too_many_arguments,
-    reason = "OAM's inputs, from the line's parts"
-)]
 pub(crate) const fn line_latches(
     net: &mut NetSide,
     odd: &mut NetOamLatches,
@@ -1350,7 +1345,6 @@ pub(crate) const fn store_starts(
 /// (`edge_xs`: empty at the line's start, `-6` to `-4`, the same after,
 /// `background::relation::rest::scan_keeps_xs`; any before), the store's
 /// edge (`store_edge`) leaves it as `store_at` has it at `h + 1`.
-#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
 #[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
 pub(crate) fn store_agrees(
     net: NetSide,
@@ -1389,7 +1383,6 @@ pub(crate) fn store_agrees(
 /// leaves: from the store as `store_at_dma` has it at `h` with the ghost
 /// `gx` of the X the scan's reads latched, the edge leaves it so at `h + 1`
 /// with the ghost a step on (`ghost_step`).
-#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
 #[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
 pub(crate) fn store_dma_agrees(
     net: NetSide,
@@ -1452,7 +1445,6 @@ const fn ghosts_alike(a: &[u8; 40], b: &[u8; 40], last: u8) -> bool {
 /// of the sprite at the scan's index) and ceres's read of sprite `j + 1`
 /// (hidden by `run_lo`, the X it holds, the read before's; else OAM's)
 /// leave them alike on sprites 0 to `j + 1`.
-#[expect(clippy::too_many_arguments, reason = "the window's blocks and inputs")]
 pub(crate) const fn ghosts_window_agree(
     net: NetSide,
     ceres: &CeresSide,
@@ -1540,7 +1532,6 @@ pub(crate) const fn ghosts_window_agree(
 /// The netlist's edge `h` with the store beside an OAM DMA, its ghost a
 /// step on (`store_dma_agrees`'s), OAM giving the X `oam_x` of the sprite
 /// at the scan's index.
-#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
 const fn ghost_edge(
     net: &mut NetSide,
     odd: &mut NetOamLatches,
@@ -1579,7 +1570,6 @@ const fn ceres_ghost_read(gx: [u8; 40], k: u8, hidden: bool, oam_x: &[u8; 40]) -
 /// (`held_x`), they are alike on sprites 0 to 2 at `5`, the store as
 /// `store_at_dma` has it there (the pipeline empties the slots' X at the
 /// line's start, `-6` to `-4`, as `store_dma_agrees` takes it).
-#[expect(clippy::too_many_arguments, reason = "the lead-in's blocks and inputs")]
 pub(crate) const fn ghosts_lead_in_agree(
     count: u8,
     not_saving: bool,
@@ -1638,7 +1628,6 @@ pub(crate) const fn ghosts_lead_in_agree(
 /// `store_at_dma` has it at the window's edge before, and the ghosts alike
 /// on all 40 sprites (ceres has read them), the netlist's tail leaves them
 /// so, the store as `store_at_dma` has it at `162`, where the scan ends.
-#[expect(clippy::too_many_arguments, reason = "the tail's blocks and inputs")]
 pub(crate) const fn ghosts_tail_agree(
     net: NetSide,
     ceres: &CeresSide,
@@ -1800,7 +1789,6 @@ const fn out_inputs(scan: &NetScan, h: i32, free: Free) -> EdgeInputs {
     expect(dead_code, reason = "only Kani runs line 0 and the LCD off")
 )]
 #[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
-#[expect(clippy::too_many_arguments, reason = "the edge's blocks and inputs")]
 pub(crate) fn first_agrees(
     net: NetSide,
     odd: NetOamLatches,

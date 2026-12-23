@@ -17,10 +17,6 @@ const OAM_SCAN_UNLOCK_INDEX: u8 = 37;
 /// `index` is the object search's index (only the OAM scan states read it),
 /// `cgb` the CGB model, `cgb_d` the CGB-D-or-later model and `double_speed`
 /// the speed the locks were set under.
-#[expect(
-    clippy::needless_bitwise_bool,
-    reason = "Bitwise operators on bools, as the Aeneas translation expects"
-)]
 pub(crate) const fn locks(
     state: State,
     index: u8,

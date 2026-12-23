@@ -57,10 +57,6 @@ use {
 
 /// A line of a trace: the model at the end of a phase (see `BLOCKS` in
 /// `hdl/board/gameboy_tb.vhd`).
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the trace's strobes and flip-flops"
-)]
 struct Line {
     phase: char,
     addr: u16,
@@ -112,10 +108,6 @@ struct ClockLine {
 
 /// The line timing in a line of a trace: its flip-flops (the LCD's pins'
 /// left out), and the clock, the LCD's reset and the modes it takes in.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the trace's clock, reset and modes"
-)]
 struct LcdLine {
     net: NetLcd,
     clk: bool,

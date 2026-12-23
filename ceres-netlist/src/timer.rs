@@ -47,7 +47,6 @@ pub enum Access {
 
 /// The netlist's divider and timer, between phases.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetTimer {
     /// The divider: M-cycles.
     pub count: u16,

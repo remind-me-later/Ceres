@@ -18,11 +18,6 @@
         reason = "outside Kani and the tests, only Charon reads the map (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::undecoded;
 
 /// A block of the address map.

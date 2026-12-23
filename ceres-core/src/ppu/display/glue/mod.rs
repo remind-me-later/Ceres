@@ -75,10 +75,6 @@
     )
 )]
 #![expect(
-    clippy::needless_bitwise_bool,
-    reason = "written for Aeneas (Lean), as `background::relation` is: a lazy && is a branch"
-)]
-#![expect(
     clippy::option_if_let_else,
     clippy::redundant_pattern_matching,
     reason = "Aeneas takes no closures, nor Option's methods"

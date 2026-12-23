@@ -135,7 +135,6 @@ const fn lowest_bit(queue: u8) -> u8 {
     }
 }
 
-#[expect(clippy::struct_excessive_bools, reason = "Independent CPU state flags")]
 #[derive(Default)]
 pub(crate) struct Sm83 {
     af: u16,

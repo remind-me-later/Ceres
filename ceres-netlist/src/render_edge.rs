@@ -68,7 +68,6 @@ const LCDC_OBJ_EN: u8 = 2;
 
 /// What the pipeline takes in: render's inputs, as an edge leaves them.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the inputs' levels")]
 pub struct EdgeInputs {
     /// The PPU's clock.
     pub clk: bool,
@@ -115,7 +114,6 @@ impl EdgeInputs {
 /// The background's fetcher: its count, LYZU, and the first fetch's NYKA,
 /// PORY, PYGO and POKY (`started`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetFetcher {
     pub count: u8,
     pub lyzu: bool,
@@ -128,7 +126,6 @@ pub struct NetFetcher {
 /// The sprite fetch: requested (SOBU, SUDA), its steps, TAKA (`busy`), and
 /// the steps' flip-flops TOBU, VONU, SEBA, TYFO.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetSpriteFetch {
     pub sobu: bool,
     pub suda: bool,
@@ -143,7 +140,6 @@ pub struct NetSpriteFetch {
 /// Render's background pipeline and sprite fetch: its flip-flops and
 /// latches, and its inputs, as the last edge left them.
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetPipeline {
     /// XYMU: mode 3. VOGA: its end, a clock later.
     pub mode3: bool,
@@ -207,7 +203,6 @@ impl Eq for EdgeInputs {}
 
 /// The pipeline's wires, from its flip-flops and latches and the inputs.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's gates")]
 struct Wires {
     stop_mode3: bool,
     dot: bool,

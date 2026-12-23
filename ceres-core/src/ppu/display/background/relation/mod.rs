@@ -63,10 +63,6 @@
     )
 )]
 #![expect(
-    clippy::needless_bitwise_bool,
-    reason = "written for Aeneas (Lean), as `timing::relation` is: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-#![expect(
     clippy::option_if_let_else,
     clippy::manual_range_contains,
     reason = "Aeneas takes neither closures nor ranges"

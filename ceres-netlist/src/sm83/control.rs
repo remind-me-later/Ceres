@@ -15,7 +15,6 @@ use super::decoder::Steps;
 
 /// The control lines.
 #[derive(Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the decoders' lines")]
 pub struct Controls {
     pub mreq: bool,
     pub mread: bool,
@@ -127,7 +126,6 @@ pub struct Controls {
 /// the phases, which of W and Z a read goes to, and Z's sign from the
 /// M-cycle before.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the decoders' inputs")]
 pub struct ControlInputs {
     pub op: u8,
     pub table_cb: bool,

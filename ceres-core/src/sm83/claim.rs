@@ -19,7 +19,6 @@
     )
 )]
 #![expect(
-    clippy::needless_bitwise_bool,
     clippy::trivially_copy_pass_by_ref,
     clippy::option_if_let_else,
     clippy::cast_sign_loss,

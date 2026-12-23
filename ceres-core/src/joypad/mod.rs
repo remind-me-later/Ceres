@@ -57,10 +57,6 @@ pub(crate) struct Matrix {
 
 /// The interrupt's level: a button pressed at the last A edge and three
 /// before.
-#[expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this: a lazy && is a branch (`joypad::relation`)"
-)]
 const fn interrupt_level(history: u8) -> bool {
     (history & 0x01 != 0) & (history & 0x08 != 0)
 }

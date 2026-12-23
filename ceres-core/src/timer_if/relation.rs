@@ -6,6 +6,11 @@
 //!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
+
+#![expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 #![cfg_attr(
     not(kani),
     expect(
@@ -13,11 +18,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use crate::{
     interrupts::{
         INT_MASK, Interrupts,
@@ -95,7 +95,6 @@ impl TimerHost for JointHost {
 /// which the line timing's M-cycle gives by T-cycle, and the serial port's, among them), the write
 /// and the acknowledge. The timer's read, IF's read, IF as the second
 /// T-cycle ends (H's end), and IF as the M-cycle ends.
-#[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
 pub(crate) fn ceres_m_cycle_joint(
     clock: &mut Clock,
     host: &mut JointHost,
@@ -129,7 +128,6 @@ pub(crate) fn ceres_m_cycle_joint(
 /// equal timers and equal IFs; unless the timer requests twice,
 /// which its step rules out. True for every argument (Kani's
 /// `ceres_timer_and_if_in_sequence`).
-#[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
 pub(crate) fn in_sequence(
     net: NetTimer,
     clock: Clock,

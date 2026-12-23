@@ -37,7 +37,6 @@ pub struct NetSweep {
 
 /// The sweep's concurrent statements, each a delta behind its inputs.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the wires' levels")]
 pub struct SweepWires {
     pub write_nr10: bool,
     pub no_sweep: bool,
@@ -127,7 +126,6 @@ impl NetSweep {
     /// One delta cycle into `next`: the processes on the signals as they
     /// are (`self`), with their edges against the delta before (`prev`);
     /// `square` is channel 1's square part, and `sw` its wires.
-    #[expect(clippy::too_many_arguments, reason = "the sweep's inputs")]
     pub const fn delta(
         &self,
         prev: &Self,

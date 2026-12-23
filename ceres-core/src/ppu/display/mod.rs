@@ -162,10 +162,6 @@ pub(super) struct Mode3Writes {
 /// fields apart, so their order is not kept.
 #[derive(Clone, Copy, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Independent writes, each a flag"
-)]
 pub(super) struct Mode3Events {
     /// The DMG's LCDC write landed its early bits
     /// (`Mode3Run::lcdc_landed_early`).
@@ -187,10 +183,6 @@ pub(super) struct Mode3Events {
 /// The rest of the display's state: what mode 3's hooks may change (the
 /// fetchers' reads, the object FIFO, the LCD's column) and what the line's
 /// timing keeps outside mode 3.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Independent flags of the line state"
-)]
 #[derive(Clone, Default)]
 #[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(super) struct Display {

@@ -41,6 +41,11 @@
 //!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
+
+#![expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 #![cfg_attr(
     not(kani),
     expect(
@@ -48,11 +53,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use alloc::vec;
 use {
     super::{
@@ -245,10 +245,6 @@ pub(crate) fn uniform_board(byte: u8) -> NetBoard {
 /// they were, a CPU read as F ends, the last phase whose data pins the read
 /// latches take, where no DMA has the pins, and the DMA's read as G ends; and
 /// the data pins then, the DMA's byte.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the phase's inputs, as Aeneas takes them"
-)]
 fn net_phase(
     net: &mut NetBus,
     board: &mut NetBoard,

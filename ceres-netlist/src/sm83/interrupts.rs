@@ -58,7 +58,6 @@ impl NetCoreInterrupts {
     /// IE takes the data bus; the requests are latched; the lowest is
     /// selected, and acknowledged in the entry's M-cycle 6.
     // @hw die: IRQ_PRIO (nand_a, nand_b, dist_nor, and, nand_c to nand_e)
-    #[expect(clippy::too_many_arguments, reason = "the logic's inputs")]
     pub fn settle(
         &mut self,
         s: &Steps,

@@ -81,7 +81,6 @@ impl Line {
 
 /// The decoder's lines that are on.
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the decoder's lines")]
 pub struct Steps {
     pub nop_or_stop: bool,
     pub halt: bool,

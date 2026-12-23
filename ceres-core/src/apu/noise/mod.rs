@@ -7,10 +7,6 @@ use super::{
     mixer::ChannelOutput, revision::Revision,
 };
 
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Independent hardware flags of the channel state machine"
-)]
 #[derive(Clone, Copy)]
 pub(super) struct Noise {
     out: ChannelOutput,

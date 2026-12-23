@@ -85,10 +85,6 @@ impl<T: Copy> Ff<T> {
 
 /// What the APU takes in after an edge of the chip's clock.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "the clocks' and strobes' levels"
-)]
 pub struct ApuInputs {
     /// The chip's clock and the clocks decoded from the phase, the write
     /// strobe among them, at the edge.

@@ -153,10 +153,6 @@ const CGB_E_PHASES: Phases = Phases {
     ..CGB_C_PHASES
 };
 
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Independent signals of the circuit"
-)]
 #[derive(Clone, Copy)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct LcdTiming {
@@ -223,10 +219,6 @@ impl LcdTiming {
     /// The clock is in a line of the frame: `h` a half dot of it, `line`
     /// one of the frame's.
     #[cfg(any(kani, feature = "verify"))]
-    #[expect(
-        clippy::needless_bitwise_bool,
-        reason = "written for Aeneas (Lean), as the glue is: a lazy && is a branch"
-    )]
     pub(super) const fn sound(&self) -> bool {
         (self.h >= 0) & (self.h < LINE_H) & (self.line <= LAST_LINE)
     }
@@ -401,10 +393,6 @@ const CGB_DOUBLE_SPEED_DELAYS: Delays = Delays {
 impl LcdTiming {
     /// STAT's mode as a read sees it; `pipeline` is the mode the drawing
     /// pipeline is in, which tells mode 3 from mode 0.
-    #[expect(
-        clippy::needless_bitwise_bool,
-        reason = "Aeneas (Lean) takes this (`relation`): a lazy || ending in a comparison comes out as a proposition, which Lean does not take as a bool"
-    )]
     const fn read_mode(&self, pipeline: u8) -> u8 {
         let p = &self.phases;
         let next_visible = (self.line < LAST_VISIBLE_LINE) | (self.line == LAST_LINE);

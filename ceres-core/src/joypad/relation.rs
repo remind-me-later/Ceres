@@ -20,11 +20,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::{Matrix, P1_ACTIONS_B, P1_DIRECTIONS_B};
 use crate::timing::relation::same_read;
 use ceres_netlist::joypad::{Access, NetJoypad};

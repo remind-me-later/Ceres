@@ -13,7 +13,6 @@ use super::{control::Controls, decoder::Steps};
 
 /// The sequencer's flip-flops and latches.
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's latches")]
 pub struct NetSequencer {
     /// The opcode, and what IR's master took while the core fetched.
     // @hw die: REG_IR (dff_cc_ee_q_x2_reg_bit), REG_IR_NOT_WE
@@ -59,7 +58,6 @@ pub struct NetSequencer {
 /// What the flip-flops clocked by `clk` take at its rise: the wires as the
 /// phase before left them.
 #[derive(Clone, Copy, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "the wires' levels")]
 pub struct Sampled {
     /// The next M-cycle, 7 when a condition failed or the core is idle.
     pub next_mcyc: u8,
@@ -73,7 +71,6 @@ pub struct Sampled {
 
 /// What the sequencer's latches take in a phase.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the inputs' levels")]
 pub struct SequencerInputs {
     pub clk: bool,
     pub data_phase: bool,

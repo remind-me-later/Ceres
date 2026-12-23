@@ -19,11 +19,6 @@
     not(any(kani, test)),
     expect(dead_code, reason = "only the proofs and the co-simulation run these")
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "a relation for Kani: a lazy && or || is a branch for the solver"
-)]
-
 use {
     super::Sm83,
     ceres_netlist::sm83::{CoreInputs, CoreOutputs, NetCore, Register},

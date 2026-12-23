@@ -26,7 +26,6 @@ pub enum Access {
 
 /// What the serial port takes in, in a phase.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct SerialInputs {
     pub reset2: bool,
     /// The CPU writes SB or SC in this phase.
@@ -45,7 +44,6 @@ pub struct SerialInputs {
 
 /// The serial port's flip-flops.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetSerial {
     pub sb: u8,
     pub transfer: bool,

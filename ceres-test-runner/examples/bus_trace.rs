@@ -253,7 +253,6 @@ fn power_on(rom: &Path, bootrom: Option<&Path>, model: Model) -> Result<Gb<Dummy
 }
 
 /// When to take a frame, a step at a time: see the module's doc.
-#[expect(clippy::struct_excessive_bools, reason = "the levels it follows")]
 struct FrameTaker {
     /// The LCD was on after the last step, STAT showed mode 1, a frame is
     /// under way (S started it), and the next frame is not taken.

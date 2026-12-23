@@ -9,7 +9,6 @@
 /// What OAM's latches take in after an edge (`hdl/rtl/oam.vhd`), while the
 /// CPU does not address OAM.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct OamInputs {
     /// The scan runs (`crate::oam_scan::NetScan::scanning`).
     pub scanning: bool,
@@ -74,7 +73,6 @@ impl NetOamLatches {
 }
 
 /// What OAM takes in (`hdl/rtl/oam.vhd`), after an edge.
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct NetOamInputs {
     /// The CPU's access: the address, its read and write strobes, the data
     /// bus, and the clocks' `clk_t4` (high in G and H).
@@ -107,7 +105,6 @@ pub struct NetOamInputs {
 /// OAM's wires: its concurrent statements, each a delta cycle behind what
 /// it is made of (`hdl/rtl/oam.vhd`).
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's gates")]
 pub struct OamWires {
     pub fexx: bool,
     pub free: bool,

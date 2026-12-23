@@ -232,7 +232,6 @@ impl Pictures {
 
 /// The LCD's pins as the chip drives them after a phase.
 #[derive(Clone, Copy, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the pins' levels")]
 struct LcdPins {
     cp: bool,
     st: bool,
@@ -361,7 +360,6 @@ impl Lcd {
 }
 
 /// Ceres from power-on, its accesses as `bus_trace` numbers them.
-#[expect(clippy::struct_excessive_bools, reason = "the frame taker's levels")]
 struct Ceres {
     gb: Gb<DummyAudioCallback>,
     /// `clock_units` of the first access.

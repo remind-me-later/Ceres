@@ -27,11 +27,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::timer::Clock;
 pub(crate) use super::timer::TimerHost;
 use crate::serial::CLOCK_BIT;
@@ -136,16 +131,16 @@ pub(crate) fn ceres_m_cycle(
     let mut edges = [false; 4];
     let (first, twice, edge) = ceres_t_cycle(clock, host, 0, None, false, 0);
     edges[0] = edge;
-    let before_1 = host.serial_edges;
-    let (first_1, twice_1, edge_1) = ceres_t_cycle(clock, host, 1, first, twice, before_1);
-    edges[1] = edge_1;
-    let before_2 = host.serial_edges;
-    let (first_2, twice_2, edge_2) = ceres_t_cycle(clock, host, 2, first_1, twice_1, before_2);
-    edges[2] = edge_2;
-    let before_3 = host.serial_edges;
-    let (first_3, twice_3, edge_3) = ceres_t_cycle(clock, host, 3, first_2, twice_2, before_3);
-    edges[3] = edge_3;
-    (read, first_3, twice_3, edges)
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 1, first, twice, start);
+    edges[1] = edge;
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 2, first, twice, start);
+    edges[2] = edge;
+    let start = host.serial_edges;
+    let (first, twice, edge) = ceres_t_cycle(clock, host, 3, first, twice, start);
+    edges[3] = edge;
+    (read, first, twice, edges)
 }
 
 /// T-cycle `t`: the T-cycle of the first interrupt so far, whether a

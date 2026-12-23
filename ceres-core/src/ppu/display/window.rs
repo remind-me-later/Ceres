@@ -11,10 +11,6 @@ use {
     crate::ppu::{LCDC_WIN_EN_B, Ppu},
 };
 
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "Independent trigger and glitch flags"
-)]
 #[derive(Clone)]
 #[cfg_attr(kani, derive(kani::Arbitrary, PartialEq))]
 pub(super) struct Window {

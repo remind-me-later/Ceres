@@ -87,7 +87,6 @@ impl NetSpriteStore {
 /// The netlist's render: its registers, flip-flops and latches, and its
 /// wires, as the last edge left them.
 #[derive(Clone, Copy, Default)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetRender {
     /// SCY, SCX, WY, WX, BGP, OBP0, OBP1: latches, open while the CPU writes.
     pub scy: u8,

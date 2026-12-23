@@ -17,6 +17,11 @@
 //!
 //! Written as Aeneas takes it, as ceres-netlist is (see its crate
 //! documentation).
+
+#![expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 #![cfg_attr(
     not(kani),
     expect(
@@ -24,11 +29,6 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-#![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this module: a lazy && or || is a branch, and its symbolic execution forks on every one"
-)]
-
 use super::{INT_LCD_B, INT_MASK, INT_SERIAL_B, Interrupts};
 use crate::serial::relation::same_rises;
 use crate::timing::relation::{same_interrupt, same_read};
@@ -189,7 +189,6 @@ pub(crate) fn ceres_step(
 /// serial port's alike on both sides gives the same read, the same flags as H ends and as it
 /// ends, and a related pair. True for every argument (Kani's
 /// `netlist_if_bisimulation`).
-#[expect(clippy::too_many_arguments, reason = "every input of the M-cycle")]
 pub(crate) fn step_agrees(
     mut net: NetIf,
     mut ints: Interrupts,

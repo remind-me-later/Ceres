@@ -250,7 +250,6 @@ pub struct BusPins {
 
 /// What the bus side takes in, in a phase: the CPU core's access, the
 /// clocks', OAM DMA's, the divider, the joypad's and the serial port's pins.
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct BusInputs {
     /// The core's address, its read and write, its memory request, and the
     /// chip's data bus.
@@ -320,7 +319,6 @@ pub struct Before {
 
 /// What a phase of the bus side gives the rest of the chip and the board.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct BusOutputs {
     pub pins: BusPins,
     /// Something drives the data pins (else they float, held by the

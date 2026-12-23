@@ -21,7 +21,6 @@ pub enum Access {
 
 /// What the joypad takes in, in a phase.
 #[derive(Clone, Copy)]
-#[expect(clippy::struct_excessive_bools, reason = "the strobes' levels")]
 pub struct JoyInputs {
     /// /RESET2: P1 and the history clear.
     pub reset2: bool,

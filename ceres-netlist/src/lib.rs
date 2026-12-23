@@ -24,8 +24,8 @@
     reason = "the workspace's release profile links with fat LTO, which inlines across crates"
 )]
 #![expect(
-    clippy::needless_bitwise_bool,
-    reason = "Aeneas (Lean) takes this crate: a lazy && or || is a branch, and its symbolic execution forks on every one"
+    clippy::too_many_arguments,
+    reason = "a block's edge takes every input it has"
 )]
 #![expect(
     clippy::needless_range_loop,

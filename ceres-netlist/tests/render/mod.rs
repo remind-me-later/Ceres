@@ -18,7 +18,6 @@ pub const OAM_LINE_FIELDS: usize = 79;
 
 /// Render in a line of a trace: its flip-flops and latches, what it takes
 /// in from the other blocks, and what it gives out.
-#[expect(clippy::struct_excessive_bools, reason = "the trace's levels")]
 pub struct RenderLine {
     pub net: NetRender,
     pub line_start: bool,
@@ -37,7 +36,6 @@ pub struct RenderLine {
 
 /// OAM and VRAM in a line of a trace, and the data pins and the CPU core's
 /// memory request outside VRAM, which they take in.
-#[expect(clippy::struct_excessive_bools, reason = "the trace's levels")]
 pub struct OamVramLine {
     pub d: u8,
     pub non_vram_mreq: bool,

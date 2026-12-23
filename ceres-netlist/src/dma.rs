@@ -15,7 +15,6 @@ use crate::Phase;
 
 /// The netlist's OAM DMA, between phases.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "the netlist's flip-flops")]
 pub struct NetDma {
     /// FF46: a latch, open while the CPU writes it.
     pub source: u8,
