@@ -707,9 +707,15 @@ from 463 s to 4. What an M-cycle writes shows at every address then, which the
 claim holds with. The netlist's own memories are as large as before, and
 mirror only if made smaller.
 
-The solver's setting is worth a measurement: on the 19 million clauses
+**Kissat's setting (2026-12-23): left as it is.** On the 19 million clauses
 Kissat's default took 209 s where its setting for unsatisfiable formulas
-(`kissat-unsat`) took 458, one run each.
+(`kissat-unsat`) took 458. On eight of the slowest proofs left, both run at
+once on each formula, they come out even: 940 s with the default and 954 with
+`kissat-unsat` in all, the default ahead on three and behind on five. The
+default is faster on `glue_machine_high` (87 s against 140),
+`glue_machine_wait` and `ceres_mode3_length_off`, slower on `netlist_scan_dma`
+(123 against 88) and `glue_scan_machine` (281 against 236). The better one of
+each would save a tenth, by one run each: not worth a choice per proof.
 
 ## 7. Step 4 in detail: mode 3's state in one struct
 
