@@ -7,7 +7,7 @@ open Aeneas Aeneas.Std Result
 The states and the checks of `ppu::display::glue` are the same of a PPU with
 another VRAM, another OAM and other OAM latches (`mem`); the scan's
 (`scan_at`, `tail_at`), which compare the latches, with those kept. So what
-changes these alone keeps them: the CPU's write to OAM (`OamFrame.lean`), its
+changes these alone keeps them: the CPU's write to OAM (`OamWrite.lean`), its
 read (`OamRead.lean`), a write to VRAM (`Sketch/DmgVramSet.lean`) and an OAM
 DMA's byte (`Sketch/DmgDma.lean`).
 -/

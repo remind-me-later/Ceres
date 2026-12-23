@@ -82,9 +82,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`Ppu::cpu_write_oam_area`): its lock off, the search's row not one the
   write's glitches take, it sets the byte alone (`write_plain`,
   `oam_byte_set`); its lock on, the search on no row, nothing
-  (`write_blocked`); and it keeps the glue's states (`write_keeps_of`).
-- `Ceres/Bisim/OamFrame.lean`: that write changes OAM alone (`write_same`,
-  through the OAM bug and the write's loops).
+  (`write_blocked`); and it keeps the glue's states (`write_keeps_of`), as
+  it changes OAM alone (`write_same`: the bug and the write are `Oam`'s own
+  functions, and hand on no more).
 - `Ceres/Bisim/MemFrame.lean`: the glue's states and checks are the same of a
   PPU with another VRAM, another OAM and other OAM latches (`mem`), but the
   scan's, which compare the latches: so a CPU's access of OAM, a write to

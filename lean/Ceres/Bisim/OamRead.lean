@@ -11,8 +11,8 @@ takes OAM's byte where its locks are off and no OAM DMA holds OAM, and
 latches the word read (`read_plain`, `read_keeps_of`), and takes FF
 otherwise. A read FF leaves the PPU as it was but
 where the OAM bug takes it: its write lock on, the search on a row of 8 or
-more (`trigger_oam_bug_read`); its read lock alone on, the search on row 0
-or 0xA0 (`oam_read_row_corruption`). `read_locked`, `read_write_locked`
+more (`corrupt_by_read`); its read lock alone on, the search on row 0
+or 0xA0 (`corrupt_row_by_read`). `read_locked`, `read_write_locked`
 and `read_dma` are the reads that leave it.
 -/
 
@@ -186,7 +186,7 @@ theorem read_locked {p : ppu.Ppu} {addr : U16} {dma : Bool} (hhi : addr.val < 65
   cases dma
   · simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw, hr,
       bind_ok, Bool.false_eq_true, ↓reduceIte, cgb_false hm]
-    unfold ppu.oam_bug.Ppu.oam_read_row_corruption
+    unfold ppu.oam_bug.Oam.corrupt_row_by_read ppu.oam_bug.Ppu.search
     have hge : ¬ (addr ≥ memory.UNUSABLE_START) := by
       have := unusable_lt hhi; scalar_tac
     simp only [hge, ↓reduceIte, lift, bind_ok, accessed_oam_row_eq]
@@ -202,21 +202,9 @@ theorem read_write_locked {p : ppu.Ppu} {addr : U16} {dma : Bool} (hm : p.core.m
     (hw : (locksOf p).oam_write_blocked = true)
     (hr : (rowOf p) = 255#u8 ∨ (rowOf p).val < 8) :
     ppu.oam_bug.Ppu.cpu_read_oam_area p addr dma = ok (255#u8, p) := by
-  have hrow : ppu.oam_bug.Ppu.bug_row p = ok none := by
-    unfold ppu.oam_bug.Ppu.bug_row
-    simp only [accessed_oam_row_eq, bind_ok]
-    have hno : ppu.oam_bug.NO_ROW = 255#u8 := by unfold ppu.oam_bug.NO_ROW; rfl
-    rw [hno]
-    rcases hr with h | h
-    · simp [h]
-    · have : ¬ ((rowOf p) ≥ 8#u8) := by scalar_tac
-      split <;> simp
-  unfold ppu.oam_bug.Ppu.cpu_read_oam_area ppu.oam_bug.Ppu.trigger_oam_bug_read
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw,
-    bind_ok, ↓reduceIte, cgb_false hm, Bool.false_eq_true, hrow]
-  simp only [ite_self]
-  unfold ppu.oam_bug.in_oam_range
-  split <;> simp
+  unfold ppu.oam_bug.Ppu.cpu_read_oam_area ppu.oam_bug.Ppu.search ppu.oam_bug.Oam.corrupt_by_read
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw, accessed_oam_row_eq,
+    bind_ok, ↓reduceIte, cgb_false hm, Bool.false_eq_true, oam_write.bug_row_none hr]
 
 /-- Its write lock off, an OAM DMA on: FF, the PPU kept. -/
 theorem read_dma {p : ppu.Ppu} {addr : U16} (hw : (locksOf p).oam_write_blocked = false) :

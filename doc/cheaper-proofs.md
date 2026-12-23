@@ -669,12 +669,21 @@ Comparing HRAM at one byte, any, as mode 3's objects are at one X, made
 **The CPU's OAM write in Lean (2026-12-23).** That a write to OAM keeps the
 glue's states was two harnesses' (`glue_oam_write_keeps_*`, 581 s, and 7.2
 GB each, with VRAM at power-on to fit). It is a theorem now: the write
-changes OAM alone (`OamFrame.lean`'s `write_same`), and the states do not read
+changes OAM alone (`OamWrite.lean`'s `write_same`), and the states do not read
 it. The mistake planted for the two harnesses (the write flips LCDC's object
 size) breaks that theorem instead, tried once on 2026-12-23. The CPU's OAM
 read went the same way (`glue_oam_read_keeps`): it changes OAM's latches
 alone, and its planted mistake breaks `OamRead.lean`. That the glue's states
 read none of these memories is said once, in `MemFrame.lean`.
+
+**OAM's own functions (2026-12-23).** That the write changes OAM alone took
+some 250 lines of Lean at first, down through the OAM bug's helpers and their
+loops, as each took the whole PPU by `&mut self`. They are `Oam`'s functions
+now, and take the model and the search's row by value (`Search`,
+`ppu/oam_bug.rs`): Aeneas gives them an OAM and takes one back, so the
+theorem is the PPU's entry point alone, a dozen lines. A bound kept behind a
+constructor would not help so: Kani takes any bits for a field, and Lean sees
+the plain field. What helps is what a type cannot say or reach.
 
 ## 7. Step 4 in detail: mode 3's state in one struct
 

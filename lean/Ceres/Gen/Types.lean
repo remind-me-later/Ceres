@@ -2044,6 +2044,12 @@ inductive ppu.oam_bug.Tertiary where
 | Two : ppu.oam_bug.Tertiary
 | Three : ppu.oam_bug.Tertiary
 
+/-- [ceres_core::ppu::oam_bug::Search]
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 133:0-136:1 -/
+structure ppu.oam_bug.Search where
+  model : Model
+  row : Std.U8
+
 /-- [ceres_core::serial::Port]
     Source: 'ceres-core/src/serial/mod.rs', lines 29:0-34:1 -/
 structure serial.Port where

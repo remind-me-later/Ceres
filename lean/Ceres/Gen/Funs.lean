@@ -32355,7 +32355,7 @@ def ppu.display.state.Ppu.hblank
 @[global_simps, irreducible] def ppu.oam.Oam.ENTRY_Y : Std.U16 := 0#u16
 
 /-- [ceres_core::ppu::oam_bug::unusable_index]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 474:0-482:1 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 494:0-502:1 -/
 def ppu.oam_bug.unusable_index
   (model : Model) (low : Std.U8) : Result (Option Std.Usize) := do
   match model with
@@ -32405,7 +32405,7 @@ def ppu.oam.Oam.impl.extra
   ok self.extra
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::read_unusable]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 232:4-241:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 408:4-417:5 -/
 def ppu.oam_bug.PpuCore.read_unusable
   (self : ppu.PpuCore) (addr : Std.U16) : Result Std.U8 := do
   let i ← lift (addr &&& 255#u16)
@@ -42731,13 +42731,6 @@ def ppu.oam.PpuCore.write_oam_by_dma
   let o ← ppu.oam.Oam.write self.oam addr val
   ppu.display.bus.PpuCore.set_dma_byte { self with oam := o } val
 
-/-- [ceres_core::ppu::oam_bug::in_oam_range]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 26:0-28:1 -/
-def ppu.oam_bug.in_oam_range (addr : Std.U16) : Result Bool := do
-  if memory.OAM_START <= addr
-  then ok (addr < memory.IO_START)
-  else ok false
-
 /-- [ceres_core::ppu::oam_bug::glitch]:
     Source: 'ceres-core/src/ppu/oam_bug.rs', lines 30:0-32:1 -/
 def ppu.oam_bug.glitch
@@ -42868,114 +42861,127 @@ def ppu.oam_bug.glitch_quaternary_read
   then ppu.oam_bug.glitch_quaternary_read_sgb2 a b c d e f g h
   else ppu.oam_bug.glitch_quaternary_read_dmg a b c d e f g h
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_byte]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 134:4-138:5 -/
-def ppu.oam_bug.PpuCore.oam_byte
-  (self : ppu.PpuCore) (index : Std.Usize) : Result Std.U8 := do
-  let bytes ← ppu.oam.Oam.impl.bytes self.oam
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam_bug::Search}::bug_row]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 141:4-147:5 -/
+def ppu.oam_bug.Search.bug_row
+  (self : ppu.oam_bug.Search) : Result (Option Std.Usize) := do
+  let b ← Model.is_cgb_hardware self.model
+  if b
+  then ok none
+  else
+    if self.row != ppu.oam_bug.NO_ROW
+    then
+      if self.row >= 8#u8
+      then
+        let i ← lift (core.convert.num.FromUsizeU8.from self.row)
+        ok (some i)
+      else ok none
+    else ok none
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::byte]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 154:4-158:5 -/
+def ppu.oam_bug.Oam.byte
+  (self : ppu.oam.Oam) (index : Std.Usize) : Result Std.U8 := do
+  let bytes ← ppu.oam.Oam.impl.bytes self
   let i := Slice.len bytes
   if index < i
   then Slice.index_usize bytes index
   else ok 0#u8
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::set_oam_byte]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 140:4-144:5 -/
-def ppu.oam_bug.PpuCore.set_oam_byte
-  (self : ppu.PpuCore) (index : Std.Usize) (value : Std.U8) :
-  Result ppu.PpuCore
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::set_byte]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 160:4-164:5 -/
+def ppu.oam_bug.Oam.set_byte
+  (self : ppu.oam.Oam) (index : Std.Usize) (value : Std.U8) :
+  Result ppu.oam.Oam
   := do
-  let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self.oam
+  let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
   let (o, get_mut_back) ←
     core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U8) s
       index
   match o with
-  | none =>
-    let s1 := get_mut_back none
-    let o1 := bytes_mut_back s1
-    ok { self with oam := o1 }
-  | some _ =>
-    let s1 := get_mut_back (some value)
-    let o1 := bytes_mut_back s1
-    ok { self with oam := o1 }
+  | none => let s1 := get_mut_back none
+            ok (bytes_mut_back s1)
+  | some _ => let s1 := get_mut_back (some value)
+              ok (bytes_mut_back s1)
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_word]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 146:4-148:5 -/
-def ppu.oam_bug.PpuCore.oam_word
-  (self : ppu.PpuCore) (index : Std.Usize) : Result Std.U16 := do
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::word]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 166:4-168:5 -/
+def ppu.oam_bug.Oam.word
+  (self : ppu.oam.Oam) (index : Std.Usize) : Result Std.U16 := do
   let i ← index * 2#usize
-  let i1 ← ppu.oam_bug.PpuCore.oam_byte self i
+  let i1 ← ppu.oam_bug.Oam.byte self i
   let i2 ← i + 1#usize
-  let i3 ← ppu.oam_bug.PpuCore.oam_byte self i2
+  let i3 ← ppu.oam_bug.Oam.byte self i2
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i1, i3 ]))
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::set_oam_word]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 150:4-154:5 -/
-def ppu.oam_bug.PpuCore.set_oam_word
-  (self : ppu.PpuCore) (index : Std.Usize) (value : Std.U16) :
-  Result ppu.PpuCore
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::set_word]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 170:4-174:5 -/
+def ppu.oam_bug.Oam.set_word
+  (self : ppu.oam.Oam) (index : Std.Usize) (value : Std.U16) :
+  Result ppu.oam.Oam
   := do
   let a ← lift (core.num.U16.to_le_bytes value)
   let lo ← Array.index_usize a 0#usize
   let hi ← Array.index_usize a 1#usize
   let i ← index * 2#usize
-  let self1 ← ppu.oam_bug.PpuCore.set_oam_byte self i lo
+  let self1 ← ppu.oam_bug.Oam.set_byte self i lo
   let i1 ← i + 1#usize
-  ppu.oam_bug.PpuCore.set_oam_byte self1 i1 hi
+  ppu.oam_bug.Oam.set_byte self1 i1 hi
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_bytes]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 160:8-163:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_bytes]: loop body 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 180:8-183:9 -/
 @[rust_loop_body]
-def ppu.oam_bug.PpuCore.copy_oam_bytes_loop.body
+def ppu.oam_bug.Oam.copy_bytes_loop.body
   (dst : Std.Usize) (src : Std.Usize) (iter : core.ops.range.Range Std.Usize)
-  (self : ppu.PpuCore) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.PpuCore)
-    ppu.PpuCore)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
   | none => ok (done self)
   | some i =>
-    let s ← ppu.oam.Oam.impl.bytes self.oam
+    let s ← ppu.oam.Oam.impl.bytes self
     let i1 ← src + i
     let byte ← Slice.index_usize s i1
-    let (s1, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self.oam
+    let (s1, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
     let i2 ← dst + i
     let s2 ← Slice.update s1 i2 byte
     let o1 := bytes_mut_back s2
-    ok (cont (iter1, { self with oam := o1 }))
+    ok (cont (iter1, o1))
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_bytes]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 160:8-163:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_bytes]: loop 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 180:8-183:9 -/
 @[rust_loop]
-def ppu.oam_bug.PpuCore.copy_oam_bytes_loop
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.PpuCore)
+def ppu.oam_bug.Oam.copy_bytes_loop
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
   (dst : Std.Usize) (src : Std.Usize) :
-  Result ppu.PpuCore
+  Result ppu.oam.Oam
   := do
   loop
-    (fun (iter1, self1) => ppu.oam_bug.PpuCore.copy_oam_bytes_loop.body dst src
-      iter1 self1)
+    (fun (iter1, self1) => ppu.oam_bug.Oam.copy_bytes_loop.body dst src iter1
+      self1)
     (iter, self)
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_bytes]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 159:4-164:5 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_bytes]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 179:4-184:5 -/
 @[reducible]
-def ppu.oam_bug.PpuCore.copy_oam_bytes
-  (self : ppu.PpuCore) (dst : Std.Usize) (src : Std.Usize) (len : Std.Usize) :
-  Result ppu.PpuCore
+def ppu.oam_bug.Oam.copy_bytes
+  (self : ppu.oam.Oam) (dst : Std.Usize) (src : Std.Usize) (len : Std.Usize) :
+  Result ppu.oam.Oam
   := do
-  ppu.oam_bug.PpuCore.copy_oam_bytes_loop { start := 0#usize, «end» := len }
-    self dst src
+  ppu.oam_bug.Oam.copy_bytes_loop { start := 0#usize, «end» := len } self dst
+    src
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_row]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 168:8-171:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_row]: loop body 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 188:8-191:9 -/
 @[rust_loop_body]
-def ppu.oam_bug.PpuCore.copy_oam_row_loop.body
+def ppu.oam_bug.Oam.copy_row_loop.body
   (dst : Std.Usize) (src : Std.Usize) (iter : core.ops.range.Range Std.Usize)
-  (self : ppu.PpuCore) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.PpuCore)
-    ppu.PpuCore)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
@@ -42983,386 +42989,294 @@ def ppu.oam_bug.PpuCore.copy_oam_row_loop.body
   | none => ok (done self)
   | some i =>
     let i1 ← src + i
-    let byte ← ppu.oam_bug.PpuCore.oam_byte self i1
+    let byte ← ppu.oam_bug.Oam.byte self i1
     let i2 ← dst + i
-    let self1 ← ppu.oam_bug.PpuCore.set_oam_byte self i2 byte
+    let self1 ← ppu.oam_bug.Oam.set_byte self i2 byte
     ok (cont (iter1, self1))
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_row]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 168:8-171:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_row]: loop 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 188:8-191:9 -/
 @[rust_loop]
-def ppu.oam_bug.PpuCore.copy_oam_row_loop
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.PpuCore)
+def ppu.oam_bug.Oam.copy_row_loop
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
   (dst : Std.Usize) (src : Std.Usize) :
-  Result ppu.PpuCore
+  Result ppu.oam.Oam
   := do
   loop
-    (fun (iter1, self1) => ppu.oam_bug.PpuCore.copy_oam_row_loop.body dst src
-      iter1 self1)
+    (fun (iter1, self1) => ppu.oam_bug.Oam.copy_row_loop.body dst src iter1
+      self1)
     (iter, self)
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::copy_oam_row]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 167:4-172:5 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::copy_row]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 187:4-192:5 -/
 @[reducible]
-def ppu.oam_bug.PpuCore.copy_oam_row
-  (self : ppu.PpuCore) (dst : Std.Usize) (src : Std.Usize) :
-  Result ppu.PpuCore
+def ppu.oam_bug.Oam.copy_row
+  (self : ppu.oam.Oam) (dst : Std.Usize) (src : Std.Usize) :
+  Result ppu.oam.Oam
   := do
-  ppu.oam_bug.PpuCore.copy_oam_row_loop
-    { start := 0#usize, «end» := 8#usize } self dst src
+  ppu.oam_bug.Oam.copy_row_loop { start := 0#usize, «end» := 8#usize } self
+    dst src
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_bug_secondary_read]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 174:4-186:5 -/
-def ppu.oam_bug.PpuCore.oam_bug_secondary_read
-  (self : ppu.PpuCore) (row : Std.Usize) : Result ppu.PpuCore := do
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::secondary_read]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 194:4-206:5 -/
+def ppu.oam_bug.Oam.secondary_read
+  (self : ppu.oam.Oam) (row : Std.Usize) : Result ppu.oam.Oam := do
   if row < 152#usize
   then
     let base ← row / 2#usize
     let i ← base - 8#usize
-    let i1 ← ppu.oam_bug.PpuCore.oam_word self i
+    let i1 ← ppu.oam_bug.Oam.word self i
     let i2 ← base - 4#usize
-    let i3 ← ppu.oam_bug.PpuCore.oam_word self i2
-    let i4 ← ppu.oam_bug.PpuCore.oam_word self base
+    let i3 ← ppu.oam_bug.Oam.word self i2
+    let i4 ← ppu.oam_bug.Oam.word self base
     let i5 ← base - 2#usize
-    let i6 ← ppu.oam_bug.PpuCore.oam_word self i5
+    let i6 ← ppu.oam_bug.Oam.word self i5
     let value ← ppu.oam_bug.glitch_read_secondary i1 i3 i4 i6
-    let self1 ← ppu.oam_bug.PpuCore.set_oam_word self i2 value
+    let self1 ← ppu.oam_bug.Oam.set_word self i2 value
     let i7 ← row - 16#usize
     let i8 ← row - 8#usize
-    ppu.oam_bug.PpuCore.copy_oam_row self1 i7 i8
+    ppu.oam_bug.Oam.copy_row self1 i7 i8
   else ok self
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_bug_quaternary_read]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 188:4-206:5 -/
-def ppu.oam_bug.PpuCore.oam_bug_quaternary_read
-  (self : ppu.PpuCore) (row : Std.Usize) (sgb2 : Bool) :
-  Result ppu.PpuCore
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::quaternary_read]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 208:4-226:5 -/
+def ppu.oam_bug.Oam.quaternary_read
+  (self : ppu.oam.Oam) (row : Std.Usize) (sgb2 : Bool) :
+  Result ppu.oam.Oam
   := do
   if row < 152#usize
   then
     let base ← row / 2#usize
-    let i ← ppu.oam_bug.PpuCore.oam_word self 0#usize
-    let i1 ← ppu.oam_bug.PpuCore.oam_word self base
+    let i ← ppu.oam_bug.Oam.word self 0#usize
+    let i1 ← ppu.oam_bug.Oam.word self base
     let i2 ← base - 2#usize
-    let i3 ← ppu.oam_bug.PpuCore.oam_word self i2
+    let i3 ← ppu.oam_bug.Oam.word self i2
     let i4 ← base - 3#usize
-    let i5 ← ppu.oam_bug.PpuCore.oam_word self i4
+    let i5 ← ppu.oam_bug.Oam.word self i4
     let i6 ← base - 4#usize
-    let i7 ← ppu.oam_bug.PpuCore.oam_word self i6
+    let i7 ← ppu.oam_bug.Oam.word self i6
     let i8 ← base - 7#usize
-    let i9 ← ppu.oam_bug.PpuCore.oam_word self i8
+    let i9 ← ppu.oam_bug.Oam.word self i8
     let i10 ← base - 8#usize
-    let i11 ← ppu.oam_bug.PpuCore.oam_word self i10
+    let i11 ← ppu.oam_bug.Oam.word self i10
     let i12 ← base - 16#usize
-    let i13 ← ppu.oam_bug.PpuCore.oam_word self i12
+    let i13 ← ppu.oam_bug.Oam.word self i12
     let value ←
       ppu.oam_bug.glitch_quaternary_read sgb2 i i1 i3 i5 i7 i9 i11 i13
-    let self1 ← ppu.oam_bug.PpuCore.set_oam_word self i6 value
+    let self1 ← ppu.oam_bug.Oam.set_word self i6 value
     let i14 ← row - 16#usize
     let i15 ← row - 8#usize
-    let self2 ← ppu.oam_bug.PpuCore.copy_oam_row self1 i14 i15
+    let self2 ← ppu.oam_bug.Oam.copy_row self1 i14 i15
     let i16 ← row - 32#usize
-    ppu.oam_bug.PpuCore.copy_oam_row self2 i16 i15
+    ppu.oam_bug.Oam.copy_row self2 i16 i15
   else ok self
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_bug_tertiary_read]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 208:4-223:5 -/
-def ppu.oam_bug.PpuCore.oam_bug_tertiary_read
-  (self : ppu.PpuCore) (row : Std.Usize) (op : ppu.oam_bug.Tertiary) :
-  Result ppu.PpuCore
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::tertiary_read]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 228:4-243:5 -/
+def ppu.oam_bug.Oam.tertiary_read
+  (self : ppu.oam.Oam) (row : Std.Usize) (op : ppu.oam_bug.Tertiary) :
+  Result ppu.oam.Oam
   := do
   if row < 152#usize
   then
     let base ← row / 2#usize
-    let i ← ppu.oam_bug.PpuCore.oam_word self base
+    let i ← ppu.oam_bug.Oam.word self base
     let i1 ← base - 2#usize
-    let i2 ← ppu.oam_bug.PpuCore.oam_word self i1
+    let i2 ← ppu.oam_bug.Oam.word self i1
     let i3 ← base - 4#usize
-    let i4 ← ppu.oam_bug.PpuCore.oam_word self i3
+    let i4 ← ppu.oam_bug.Oam.word self i3
     let i5 ← base - 8#usize
-    let i6 ← ppu.oam_bug.PpuCore.oam_word self i5
+    let i6 ← ppu.oam_bug.Oam.word self i5
     let i7 ← base - 16#usize
-    let i8 ← ppu.oam_bug.PpuCore.oam_word self i7
+    let i8 ← ppu.oam_bug.Oam.word self i7
     let value ← ppu.oam_bug.glitch_tertiary_read op i i2 i4 i6 i8
-    let self1 ← ppu.oam_bug.PpuCore.set_oam_word self i3 value
+    let self1 ← ppu.oam_bug.Oam.set_word self i3 value
     let i9 ← row - 16#usize
     let i10 ← row - 8#usize
-    let self2 ← ppu.oam_bug.PpuCore.copy_oam_row self1 i9 i10
+    let self2 ← ppu.oam_bug.Oam.copy_row self1 i9 i10
     let i11 ← row - 32#usize
-    ppu.oam_bug.PpuCore.copy_oam_row self2 i11 i10
+    ppu.oam_bug.Oam.copy_row self2 i11 i10
   else ok self
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::oam_word_pair]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 226:4-229:5 -/
-def ppu.oam_bug.PpuCore.oam_word_pair
-  (self : ppu.PpuCore) (first : Std.Usize) (second : Std.Usize)
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::set_word_pair]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 246:4-249:5 -/
+def ppu.oam_bug.Oam.set_word_pair
+  (self : ppu.oam.Oam) (first : Std.Usize) (second : Std.Usize)
   (value : Std.U16) :
-  Result ppu.PpuCore
+  Result ppu.oam.Oam
   := do
-  let self1 ← ppu.oam_bug.PpuCore.set_oam_word self first value
-  ppu.oam_bug.PpuCore.set_oam_word self1 second value
+  let self1 ← ppu.oam_bug.Oam.set_word self first value
+  ppu.oam_bug.Oam.set_word self1 second value
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::write_unusable]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 243:4-247:5 -/
-def ppu.oam_bug.PpuCore.write_unusable
-  (self : ppu.PpuCore) (addr : Std.U16) (val : Std.U8) :
-  Result ppu.PpuCore
-  := do
-  let i ← lift (addr &&& 255#u16)
-  let i1 ← lift (UScalar.cast .U8 i)
-  let o ← ppu.oam_bug.unusable_index self.model i1
-  match o with
-  | none => ok self
-  | some i2 =>
-    let (a, extra_mut_back) ← ppu.oam.Oam.extra_mut self.oam
-    let a1 ← Array.update a i2 val
-    let o1 := extra_mut_back a1
-    ok { self with oam := o1 }
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::bug_row]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 264:4-271:5 -/
-def ppu.oam_bug.Ppu.bug_row (self : ppu.Ppu) : Result (Option Std.Usize) := do
-  let row ← ppu.display.locks.Ppu.accessed_oam_row self
-  if row != ppu.oam_bug.NO_ROW
-  then
-    if row >= 8#u8
-    then let i ← lift (core.convert.num.FromUsizeU8.from row)
-         ok (some i)
-    else ok none
-  else ok none
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::trigger_oam_bug]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 289:8-292:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::corrupt_by_write]: loop body 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 260:8-263:9 -/
 @[rust_loop_body]
-def ppu.oam_bug.Ppu.trigger_oam_bug_loop.body
-  (row : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.Ppu) ppu.Ppu)
+def ppu.oam_bug.Oam.corrupt_by_write_loop.body
+  (row : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
   := do
   let (o, iter1) ←
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
   | none => ok (done self)
   | some i =>
-    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
     let i1 ← row - 8#usize
     let i2 ← i1 + i
-    let byte ← ppu.oam_bug.PpuCore.oam_byte pc i2
-    let (pc1, deref_mut_back) ←
-      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
+    let byte ← ppu.oam_bug.Oam.byte self i2
     let i3 ← row + i
-    let pc2 ← ppu.oam_bug.PpuCore.set_oam_byte pc1 i3 byte
-    let self1 := deref_mut_back pc2
+    let self1 ← ppu.oam_bug.Oam.set_byte self i3 byte
     ok (cont (iter1, self1))
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::trigger_oam_bug]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 289:8-292:9 -/
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::corrupt_by_write]: loop 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 260:8-263:9 -/
 @[rust_loop]
-def ppu.oam_bug.Ppu.trigger_oam_bug_loop
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (row : Std.Usize) :
-  Result ppu.Ppu
+def ppu.oam_bug.Oam.corrupt_by_write_loop
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
+  (row : Std.Usize) :
+  Result ppu.oam.Oam
   := do
   loop
-    (fun (iter1, self1) => ppu.oam_bug.Ppu.trigger_oam_bug_loop.body row iter1
+    (fun (iter1, self1) => ppu.oam_bug.Oam.corrupt_by_write_loop.body row iter1
       self1)
     (iter, self)
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::trigger_oam_bug]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 275:4-293:5 -/
-def ppu.oam_bug.Ppu.trigger_oam_bug
-  (self : ppu.Ppu) (addr : Std.U16) : Result ppu.Ppu := do
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-  let b ← ppu.display.PpuCore.is_cgb_hardware pc
-  if b
-  then ok self
-  else
-    let b1 ← ppu.oam_bug.in_oam_range addr
-    if b1
-    then
-      let o ← ppu.oam_bug.Ppu.bug_row self
-      match o with
-      | none => ok self
-      | some row =>
-        let base ← row / 2#usize
-        let i ← ppu.oam_bug.PpuCore.oam_word pc base
-        let i1 ← base - 4#usize
-        let i2 ← ppu.oam_bug.PpuCore.oam_word pc i1
-        let i3 ← base - 2#usize
-        let i4 ← ppu.oam_bug.PpuCore.oam_word pc i3
-        let value ← ppu.oam_bug.glitch i i2 i4
-        let (pc1, deref_mut_back) ←
-          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-        let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 base value
-        let self1 := deref_mut_back pc2
-        ppu.oam_bug.Ppu.trigger_oam_bug_loop
-          { start := 2#usize, «end» := 8#usize } self1 row
-    else ok self
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::corrupt_by_write]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 253:4-264:5 -/
+def ppu.oam_bug.Oam.corrupt_by_write
+  (self : ppu.oam.Oam) (search : ppu.oam_bug.Search) : Result ppu.oam.Oam := do
+  let o ← ppu.oam_bug.Search.bug_row search
+  match o with
+  | none => ok self
+  | some row =>
+    let base ← row / 2#usize
+    let i ← ppu.oam_bug.Oam.word self base
+    let i1 ← base - 4#usize
+    let i2 ← ppu.oam_bug.Oam.word self i1
+    let i3 ← base - 2#usize
+    let i4 ← ppu.oam_bug.Oam.word self i3
+    let value ← ppu.oam_bug.glitch i i2 i4
+    let self1 ← ppu.oam_bug.Oam.set_word self base value
+    ppu.oam_bug.Oam.corrupt_by_write_loop
+      { start := 2#usize, «end» := 8#usize } self1 row
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::trigger_oam_bug_read]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 296:4-339:5 -/
-def ppu.oam_bug.Ppu.trigger_oam_bug_read
-  (self : ppu.Ppu) (addr : Std.U16) : Result ppu.Ppu := do
-  let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-  let b ← ppu.display.PpuCore.is_cgb_hardware pc
-  if b
-  then ok self
-  else
-    let b1 ← ppu.oam_bug.in_oam_range addr
-    if b1
-    then
-      let o ← ppu.oam_bug.Ppu.bug_row self
-      match o with
-      | none => ok self
-      | some row =>
-        let i ← lift (row &&& 24#usize)
-        let self1 ←
-          if i = 16#usize
-          then
-            do
-            let (pc1, deref_mut_back) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-            let pc2 ← ppu.oam_bug.PpuCore.oam_bug_secondary_read pc1 row
-            ok (deref_mut_back pc2)
-          else
-            do
-            let i1 ← lift (row &&& 24#usize)
-            if i1 = 0#usize
-            then
-              let b2 ←
-                Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.Mgb
-              if b2
-              then
-                let (pc1, deref_mut_back) ←
-                  ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-                let pc2 ←
-                  ppu.oam_bug.PpuCore.oam_bug_tertiary_read pc1 row
-                    ppu.oam_bug.Tertiary.Three
-                ok (deref_mut_back pc2)
-              else
-                if row = 64#usize
-                then
-                  let sgb2 ←
-                    Model.Insts.CoreCmpPartialEqModel.eq pc.model Model.Sgb2
-                  let (pc1, deref_mut_back) ←
-                    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-                  let pc2 ←
-                    ppu.oam_bug.PpuCore.oam_bug_quaternary_read pc1 row sgb2
-                  ok (deref_mut_back pc2)
-                else
-                  let b3 ←
-                    core.cmp.PartialEq.ne.trait_default
-                      Model.Insts.CoreCmpPartialEqModel pc.model Model.Sgb2
-                  if b3
-                  then
-                    let op ←
-                      match row.val with
-                      | 32 => ok ppu.oam_bug.Tertiary.Two
-                      | 96 => ok ppu.oam_bug.Tertiary.Three
-                      | _ => ok ppu.oam_bug.Tertiary.One
-                    let (pc1, deref_mut_back) ←
-                      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-                    let pc2 ←
-                      ppu.oam_bug.PpuCore.oam_bug_tertiary_read pc1 row op
-                    ok (deref_mut_back pc2)
-                  else
-                    let (pc1, deref_mut_back) ←
-                      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-                    let pc2 ←
-                      ppu.oam_bug.PpuCore.oam_bug_tertiary_read pc1 row
-                        ppu.oam_bug.Tertiary.Two
-                    ok (deref_mut_back pc2)
-            else
-              let base ← row / 2#usize
-              let i2 ← ppu.oam_bug.PpuCore.oam_word pc base
-              let i3 ← base - 4#usize
-              let i4 ← ppu.oam_bug.PpuCore.oam_word pc i3
-              let i5 ← base - 2#usize
-              let i6 ← ppu.oam_bug.PpuCore.oam_word pc i5
-              let value ← ppu.oam_bug.glitch_read i2 i4 i6
-              let (pc1, deref_mut_back) ←
-                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-              let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i3 value
-              let self2 := deref_mut_back pc2
-              let (pc3, deref_mut_back1) ←
-                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
-              let pc4 ← ppu.oam_bug.PpuCore.set_oam_word pc3 base value
-              ok (deref_mut_back1 pc4)
-        let (pc1, deref_mut_back) ←
-          ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
-        let i1 ← row - 8#usize
-        let pc2 ← ppu.oam_bug.PpuCore.copy_oam_row pc1 row i1
-        if row = 128#usize
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::corrupt_by_read]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 267:4-303:5 -/
+def ppu.oam_bug.Oam.corrupt_by_read
+  (self : ppu.oam.Oam) (search : ppu.oam_bug.Search) : Result ppu.oam.Oam := do
+  let o ← ppu.oam_bug.Search.bug_row search
+  match o with
+  | none => ok self
+  | some row =>
+    let i ← lift (row &&& 24#usize)
+    let (self1, search1) ←
+      if i = 16#usize
+      then
+        do
+        let self2 ← ppu.oam_bug.Oam.secondary_read self row
+        ok (self2, search)
+      else
+        do
+        let i1 ← lift (row &&& 24#usize)
+        if i1 = 0#usize
         then
-          let self2 := deref_mut_back pc2
-          let (pc3, deref_mut_back1) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
-          let pc4 ← ppu.oam_bug.PpuCore.copy_oam_row pc3 0#usize row
-          ok (deref_mut_back1 pc4)
-        else
-          let self2 := deref_mut_back pc2
-          let pc3 ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self2
-          let b2 ← Model.Insts.CoreCmpPartialEqModel.eq pc3.model Model.Mgb
-          if b2
-          then
-            if row = 64#usize
+          let b ← Model.Insts.CoreCmpPartialEqModel.eq search.model Model.Mgb
+          let o1 ←
+            if b
             then
-              let (pc4, deref_mut_back1) ←
-                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
-              let pc5 ← ppu.oam_bug.PpuCore.copy_oam_row pc4 0#usize row
-              ok (deref_mut_back1 pc5)
-            else ok self2
-          else ok self2
-    else ok self
+              ppu.oam_bug.Oam.tertiary_read self row ppu.oam_bug.Tertiary.Three
+            else
+              if row = 64#usize
+              then
+                do
+                let sgb2 ←
+                  Model.Insts.CoreCmpPartialEqModel.eq search.model Model.Sgb2
+                ppu.oam_bug.Oam.quaternary_read self row sgb2
+              else
+                do
+                let b1 ←
+                  core.cmp.PartialEq.ne.trait_default
+                    Model.Insts.CoreCmpPartialEqModel search.model Model.Sgb2
+                if b1
+                then
+                  let op ←
+                    match row.val with
+                    | 32 => ok ppu.oam_bug.Tertiary.Two
+                    | 96 => ok ppu.oam_bug.Tertiary.Three
+                    | _ => ok ppu.oam_bug.Tertiary.One
+                  ppu.oam_bug.Oam.tertiary_read self row op
+                else
+                  ppu.oam_bug.Oam.tertiary_read self row
+                    ppu.oam_bug.Tertiary.Two
+          ok (o1, search)
+        else
+          let base ← row / 2#usize
+          let i2 ← ppu.oam_bug.Oam.word self base
+          let i3 ← base - 4#usize
+          let i4 ← ppu.oam_bug.Oam.word self i3
+          let i5 ← base - 2#usize
+          let i6 ← ppu.oam_bug.Oam.word self i5
+          let value ← ppu.oam_bug.glitch_read i2 i4 i6
+          let self2 ← ppu.oam_bug.Oam.set_word self i3 value
+          let self3 ← ppu.oam_bug.Oam.set_word self2 base value
+          ok (self3, search)
+    let i1 ← row - 8#usize
+    let self2 ← ppu.oam_bug.Oam.copy_row self1 row i1
+    if row = 128#usize
+    then ppu.oam_bug.Oam.copy_row self2 0#usize row
+    else
+      let b ← Model.Insts.CoreCmpPartialEqModel.eq search1.model Model.Mgb
+      if b
+      then
+        if row = 64#usize
+        then ppu.oam_bug.Oam.copy_row self2 0#usize row
+        else ok self2
+      else ok self2
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::oam_read_row_corruption]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 343:4-386:5 -/
-def ppu.oam_bug.Ppu.oam_read_row_corruption
-  (self : ppu.Ppu) (addr : Std.U16) : Result ppu.Ppu := do
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::corrupt_row_by_read]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 307:4-350:5 -/
+def ppu.oam_bug.Oam.corrupt_row_by_read
+  (self : ppu.oam.Oam) (addr : Std.U16) (search : ppu.oam_bug.Search) :
+  Result ppu.oam.Oam
+  := do
   if addr >= memory.UNUSABLE_START
   then ok self
   else
     let i ← lift (addr &&& 255#u16)
     let low ← lift (core.convert.num.FromUsizeU16.from i)
-    let i1 ← ppu.display.locks.Ppu.accessed_oam_row self
-    match i1 with
+    match search.row with
     | 0#uscalar =>
-      let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-      let i2 ← ppu.oam_bug.PpuCore.oam_word pc 0#usize
-      let i3 ← lift (low &&& 248#usize)
-      let i4 ← i3 >>> 1#i32
-      let i5 ← ppu.oam_bug.PpuCore.oam_word pc i4
-      let i6 ← low >>> 1#i32
-      let i7 ← ppu.oam_bug.PpuCore.oam_word pc i6
-      let value ← ppu.oam_bug.glitch_read i2 i5 i7
-      let (pc1, deref_mut_back) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-      let i8 ← lift (low &&& 248#usize)
-      let i9 ← i8 >>> 1#i32
-      let pc2 ← ppu.oam_bug.PpuCore.oam_word_pair pc1 0#usize i9 value
+      let i1 ← ppu.oam_bug.Oam.word self 0#usize
+      let i2 ← lift (low &&& 248#usize)
+      let i3 ← i2 >>> 1#i32
+      let i4 ← ppu.oam_bug.Oam.word self i3
+      let i5 ← low >>> 1#i32
+      let i6 ← ppu.oam_bug.Oam.word self i5
+      let value ← ppu.oam_bug.glitch_read i1 i4 i6
+      let i7 ← lift (low &&& 248#usize)
+      let i8 ← i7 >>> 1#i32
+      let self1 ← ppu.oam_bug.Oam.set_word_pair self 0#usize i8 value
       let base ← lift (low &&& 248#usize)
-      let self1 := deref_mut_back pc2
-      let (pc3, deref_mut_back1) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
-      let i10 ← base + 2#usize
-      let pc4 ← ppu.oam_bug.PpuCore.copy_oam_bytes pc3 2#usize i10 6#usize
-      ok (deref_mut_back1 pc4)
+      let i9 ← base + 2#usize
+      ppu.oam_bug.Oam.copy_bytes self1 2#usize i9 6#usize
     | 160#uscalar =>
-      let i2 ← lift (low &&& 7#usize)
-      let target ← lift (i2 ||| 152#usize)
-      let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-      let i3 ← 156#usize >>> 1#i32
-      let a ← ppu.oam_bug.PpuCore.oam_word pc i3
-      let i4 ← target >>> 1#i32
-      let b ← ppu.oam_bug.PpuCore.oam_word pc i4
-      let i5 ← lift (low &&& 248#usize)
-      let i6 ← i5 >>> 1#i32
-      let c ← ppu.oam_bug.PpuCore.oam_word pc i6
-      let i7 ← lift (low &&& 7#usize)
+      let i1 ← lift (low &&& 7#usize)
+      let target ← lift (i1 ||| 152#usize)
+      let i2 ← 156#usize >>> 1#i32
+      let a ← ppu.oam_bug.Oam.word self i2
+      let i3 ← target >>> 1#i32
+      let b ← ppu.oam_bug.Oam.word self i3
+      let i4 ← lift (low &&& 248#usize)
+      let i5 ← i4 >>> 1#i32
+      let c ← ppu.oam_bug.Oam.word self i5
+      let i6 ← lift (low &&& 7#usize)
       let self1 ←
-        match i7.val with
+        match i6.val with
         | 0 =>
           do
           let b1 ←
-            match pc.model with
+            match search.model with
             | Model.CgbE => ok false
             | Model.Cgb0 => ok false
             | Model.CgbA => ok false
@@ -43379,20 +43293,17 @@ def ppu.oam_bug.Ppu.oam_read_row_corruption
             if b1
             then
               do
-              let i8 ← lift (a &&& b)
-              let i9 ← lift (a &&& c)
-              let i10 ← lift (i8 ||| i9)
-              let i11 ← lift (b &&& c)
-              ok (i10 ||| i11)
+              let i7 ← lift (a &&& b)
+              let i8 ← lift (a &&& c)
+              let i9 ← lift (i7 ||| i8)
+              let i10 ← lift (b &&& c)
+              ok (i9 ||| i10)
             else ppu.oam_bug.glitch_read a b c
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i4 value
-          ok (deref_mut_back pc2)
+          ppu.oam_bug.Oam.set_word self i3 value
         | 1 =>
           do
           let b1 ←
-            match pc.model with
+            match search.model with
             | Model.CgbE => ok false
             | Model.Cgb0 => ok false
             | Model.CgbA => ok false
@@ -43409,62 +43320,278 @@ def ppu.oam_bug.Ppu.oam_read_row_corruption
             if b1
             then
               do
-              let i8 ← lift (a &&& b)
-              let i9 ← lift (a &&& c)
-              let i10 ← lift (i8 ||| i9)
-              let i11 ← lift (b &&& c)
-              ok (i10 ||| i11)
+              let i7 ← lift (a &&& b)
+              let i8 ← lift (a &&& c)
+              let i9 ← lift (i7 ||| i8)
+              let i10 ← lift (b &&& c)
+              ok (i9 ||| i10)
             else ppu.oam_bug.glitch_read a b c
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i4 value
-          ok (deref_mut_back pc2)
+          ppu.oam_bug.Oam.set_word self i3 value
         | 2 =>
           do
-          let i8 ← lift (low &&& 254#usize)
-          let i9 ← i8 >>> 1#i32
-          let c1 ← ppu.oam_bug.PpuCore.oam_word pc i9
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let i10 ← lift (a &&& b)
-          let i11 ← lift (a &&& c1)
-          let i12 ← lift (i10 ||| i11)
-          let i13 ← lift (b &&& c1)
-          let i14 ← lift (i12 ||| i13)
-          let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i4 i14
-          ok (deref_mut_back pc2)
+          let i7 ← lift (low &&& 254#usize)
+          let i8 ← i7 >>> 1#i32
+          let c1 ← ppu.oam_bug.Oam.word self i8
+          let i9 ← lift (a &&& b)
+          let i10 ← lift (a &&& c1)
+          let i11 ← lift (i9 ||| i10)
+          let i12 ← lift (b &&& c1)
+          let i13 ← lift (i11 ||| i12)
+          ppu.oam_bug.Oam.set_word self i3 i13
         | 3 =>
           do
-          let i8 ← lift (low &&& 254#usize)
-          let i9 ← i8 >>> 1#i32
-          let c1 ← ppu.oam_bug.PpuCore.oam_word pc i9
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let i10 ← lift (a &&& b)
-          let i11 ← lift (a &&& c1)
-          let i12 ← lift (i10 ||| i11)
-          let i13 ← lift (b &&& c1)
-          let i14 ← lift (i12 ||| i13)
-          let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i4 i14
-          ok (deref_mut_back pc2)
+          let i7 ← lift (low &&& 254#usize)
+          let i8 ← i7 >>> 1#i32
+          let c1 ← ppu.oam_bug.Oam.word self i8
+          let i9 ← lift (a &&& b)
+          let i10 ← lift (a &&& c1)
+          let i11 ← lift (i9 ||| i10)
+          let i12 ← lift (b &&& c1)
+          let i13 ← lift (i11 ||| i12)
+          ppu.oam_bug.Oam.set_word self i3 i13
         | 4 => ok self
         | 5 => ok self
         | _ =>
           do
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let i8 ← ppu.oam_bug.glitch_read a b c
-          let pc2 ← ppu.oam_bug.PpuCore.set_oam_word pc1 i4 i8
-          ok (deref_mut_back pc2)
-      let (pc1, deref_mut_back) ←
-        ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
-      let i8 ← lift (low &&& 248#usize)
-      let pc2 ← ppu.oam_bug.PpuCore.copy_oam_bytes pc1 i8 152#usize 8#usize
-      ok (deref_mut_back pc2)
+          let i7 ← ppu.oam_bug.glitch_read a b c
+          ppu.oam_bug.Oam.set_word self i3 i7
+      let i7 ← lift (low &&& 248#usize)
+      ppu.oam_bug.Oam.copy_bytes self1 i7 152#usize 8#usize
     | _ => ok self
 
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::write_unusable]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 399:4-403:5 -/
+def ppu.oam_bug.Oam.write_unusable
+  (self : ppu.oam.Oam) (model : Model) (addr : Std.U16) (val : Std.U8) :
+  Result ppu.oam.Oam
+  := do
+  let i ← lift (addr &&& 255#u16)
+  let i1 ← lift (UScalar.cast .U8 i)
+  let o ← ppu.oam_bug.unusable_index model i1
+  match o with
+  | none => ok self
+  | some i2 =>
+    let (a, extra_mut_back) ← ppu.oam.Oam.extra_mut self
+    let a1 ← Array.update a i2 val
+    ok (extra_mut_back a1)
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop body 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 366:16-377:17 -/
+@[rust_loop_body]
+def ppu.oam_bug.Oam.cpu_write_loop0.body
+  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done self)
+  | some i =>
+    let i1 ← lift (low &&& 248#usize)
+    let dst ← i1 + i
+    let i2 ← lift (i &&& 6#usize)
+    let i3 ← lift (low &&& 6#usize)
+    let value ←
+      if i2 = i3
+      then
+        do
+        let s ← ppu.oam.Oam.impl.bytes self
+        let i4 ← Slice.index_usize s dst
+        let a ← lift (core.convert.num.FromU16U8.from i4)
+        let i5 ← Slice.index_usize s 156#usize
+        let b ← lift (core.convert.num.FromU16U8.from i5)
+        let i6 ← 152#usize + i
+        let i7 ← Slice.index_usize s i6
+        let c ← lift (core.convert.num.FromU16U8.from i7)
+        let i8 ← ppu.oam_bug.glitch a b c
+        let a1 ← lift (core.num.U16.to_le_bytes i8)
+        Array.index_usize a1 0#usize
+      else
+        do
+        let s ← ppu.oam.Oam.impl.bytes self
+        let i4 ← 152#usize + i
+        Slice.index_usize s i4
+    let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
+    let s1 ← Slice.update s dst value
+    let o1 := bytes_mut_back s1
+    ok (cont (iter1, o1))
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop 0:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 366:16-377:17 -/
+@[rust_loop]
+def ppu.oam_bug.Oam.cpu_write_loop0
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
+  (low : Std.Usize) :
+  Result ppu.oam.Oam
+  := do
+  loop
+    (fun (iter1, self1) => ppu.oam_bug.Oam.cpu_write_loop0.body low iter1
+      self1)
+    (iter, self)
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop body 1:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 383:16-388:17 -/
+@[rust_loop_body]
+def ppu.oam_bug.Oam.cpu_write_loop1.body
+  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done self)
+  | some i =>
+    let s ← ppu.oam.Oam.impl.bytes self
+    let i1 ← Slice.index_usize s i
+    let a ← lift (core.convert.num.FromU16U8.from i1)
+    let i2 ← lift (low &&& 248#usize)
+    let i3 ← i2 + i
+    let i4 ← Slice.index_usize s i3
+    let b ← lift (core.convert.num.FromU16U8.from i4)
+    let i5 ← lift (low &&& 254#usize)
+    let i6 ← lift (i5 ||| i)
+    let i7 ← Slice.index_usize s i6
+    let c ← lift (core.convert.num.FromU16U8.from i7)
+    let i8 ← ppu.oam_bug.glitch a b c
+    let a1 ← lift (core.num.U16.to_le_bytes i8)
+    let i9 ← Array.index_usize a1 0#usize
+    let (s1, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
+    let s2 ← Slice.update s1 i i9
+    let o1 := bytes_mut_back s2
+    ok (cont (iter1, o1))
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop 1:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 383:16-388:17 -/
+@[rust_loop]
+def ppu.oam_bug.Oam.cpu_write_loop1
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
+  (low : Std.Usize) :
+  Result ppu.oam.Oam
+  := do
+  loop
+    (fun (iter1, self1) => ppu.oam_bug.Oam.cpu_write_loop1.body low iter1
+      self1)
+    (iter, self)
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop body 2:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 383:16-388:17 -/
+@[rust_loop_body]
+def ppu.oam_bug.Oam.cpu_write_loop2.body
+  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (self : ppu.oam.Oam) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.oam.Oam)
+    ppu.oam.Oam)
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done self)
+  | some i =>
+    let s ← ppu.oam.Oam.impl.bytes self
+    let i1 ← Slice.index_usize s i
+    let a ← lift (core.convert.num.FromU16U8.from i1)
+    let i2 ← lift (low &&& 248#usize)
+    let i3 ← i2 + i
+    let i4 ← Slice.index_usize s i3
+    let b ← lift (core.convert.num.FromU16U8.from i4)
+    let i5 ← lift (low &&& 254#usize)
+    let i6 ← lift (i5 ||| i)
+    let i7 ← Slice.index_usize s i6
+    let c ← lift (core.convert.num.FromU16U8.from i7)
+    let i8 ← ppu.oam_bug.glitch a b c
+    let a1 ← lift (core.num.U16.to_le_bytes i8)
+    let i9 ← Array.index_usize a1 0#usize
+    let (s1, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
+    let s2 ← Slice.update s1 i i9
+    let o1 := bytes_mut_back s2
+    ok (cont (iter1, o1))
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]: loop 2:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 383:16-388:17 -/
+@[rust_loop]
+def ppu.oam_bug.Oam.cpu_write_loop2
+  (iter : core.ops.range.Range Std.Usize) (self : ppu.oam.Oam)
+  (low : Std.Usize) :
+  Result ppu.oam.Oam
+  := do
+  loop
+    (fun (iter1, self1) => ppu.oam_bug.Oam.cpu_write_loop2.body low iter1
+      self1)
+    (iter, self)
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 353:4-397:5 -/
+def ppu.oam_bug.Oam.cpu_write
+  (self : ppu.oam.Oam) (addr : Std.U16) (val : Std.U8)
+  (search : ppu.oam_bug.Search) :
+  Result ppu.oam.Oam
+  := do
+  let b ← Model.is_cgb_hardware search.model
+  if b
+  then
+    if addr < memory.UNUSABLE_START
+    then ppu.oam.Oam.write self addr val
+    else ppu.oam_bug.Oam.write_unusable self search.model addr val
+  else
+    let i ← lift (addr &&& 255#u16)
+    let low ← lift (core.convert.num.FromUsizeU16.from i)
+    if addr < memory.UNUSABLE_START
+    then
+      if search.row = 160#u8
+      then
+        let self1 ←
+          ppu.oam_bug.Oam.cpu_write_loop0
+            { start := 0#usize, «end» := 8#usize } self low
+        let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self1
+        let (_, index_mut_back) ← Slice.index_mut_usize s low
+        if search.row = 0#u8
+        then
+          let s1 := index_mut_back val
+          let o := bytes_mut_back s1
+          let self2 ←
+            ppu.oam_bug.Oam.cpu_write_loop1
+              { start := 0#usize, «end» := 2#usize } o low
+          let base ← lift (low &&& 248#usize)
+          let i1 ← base + 2#usize
+          ppu.oam_bug.Oam.copy_bytes self2 2#usize i1 6#usize
+        else let s1 := index_mut_back val
+             ok (bytes_mut_back s1)
+      else
+        let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
+        let (_, index_mut_back) ← Slice.index_mut_usize s low
+        if search.row = 0#u8
+        then
+          let s1 := index_mut_back val
+          let o := bytes_mut_back s1
+          let self1 ←
+            ppu.oam_bug.Oam.cpu_write_loop2
+              { start := 0#usize, «end» := 2#usize } o low
+          let base ← lift (low &&& 248#usize)
+          let i1 ← base + 2#usize
+          ppu.oam_bug.Oam.copy_bytes self1 2#usize i1 6#usize
+        else let s1 := index_mut_back val
+             ok (bytes_mut_back s1)
+    else
+      if search.row = 0#u8
+      then
+        let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
+        let i1 ← lift (low &&& 7#usize)
+        let s1 ← Slice.update s i1 val
+        ok (bytes_mut_back s1)
+      else ok self
+
+/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::search]:
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 433:4-438:5 -/
+def ppu.oam_bug.Ppu.search (self : ppu.Ppu) : Result ppu.oam_bug.Search := do
+  let i ← ppu.display.locks.Ppu.accessed_oam_row self
+  ok { model := self.core.model, row := i }
+
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_read_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 389:4-415:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 449:4-477:5 -/
 def ppu.oam_bug.Ppu.cpu_read_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (dma_blocked : Bool) :
   Result (Std.U8 × ppu.Ppu)
@@ -43485,8 +43612,10 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
           if b1
           then ok (255#u8, self)
           else
-            let self1 ← ppu.oam_bug.Ppu.oam_read_row_corruption self addr
-            ok (255#u8, self1)
+            let search ← ppu.oam_bug.Ppu.search self
+            let o ←
+              ppu.oam_bug.Oam.corrupt_row_by_read self.core.oam addr search
+            ok (255#u8, { self with core := { self.core with oam := o } })
         else
           if addr < memory.UNUSABLE_START
           then
@@ -43506,8 +43635,9 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
           else let i ← ppu.oam_bug.PpuCore.read_unusable pc addr
                ok (i, self)
     else
-      let self1 ← ppu.oam_bug.Ppu.trigger_oam_bug_read self addr
-      ok (255#u8, self1)
+      let search ← ppu.oam_bug.Ppu.search self
+      let o ← ppu.oam_bug.Oam.corrupt_by_read self.core.oam search
+      ok (255#u8, { self with core := { self.core with oam := o } })
   else
     if dma_blocked
     then ok (255#u8, self)
@@ -43519,8 +43649,10 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
         if b
         then ok (255#u8, self)
         else
-          let self1 ← ppu.oam_bug.Ppu.oam_read_row_corruption self addr
-          ok (255#u8, self1)
+          let search ← ppu.oam_bug.Ppu.search self
+          let o ←
+            ppu.oam_bug.Oam.corrupt_row_by_read self.core.oam addr search
+          ok (255#u8, { self with core := { self.core with oam := o } })
       else
         if addr < memory.UNUSABLE_START
         then
@@ -43543,258 +43675,26 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
           let i ← ppu.oam_bug.PpuCore.read_unusable pc addr
           ok (i, self)
 
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 438:16-449:17 -/
-@[rust_loop_body]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body
-  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.Ppu) ppu.Ppu)
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done self)
-  | some i =>
-    let i1 ← lift (low &&& 248#usize)
-    let dst ← i1 + i
-    let i2 ← lift (i &&& 6#usize)
-    let i3 ← lift (low &&& 6#usize)
-    let value ←
-      if i2 = i3
-      then
-        do
-        let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-        let s ← ppu.oam.Oam.impl.bytes pc.oam
-        let i4 ← Slice.index_usize s dst
-        let a ← lift (core.convert.num.FromU16U8.from i4)
-        let s1 ← ppu.oam.Oam.impl.bytes pc.oam
-        let i5 ← Slice.index_usize s1 156#usize
-        let b ← lift (core.convert.num.FromU16U8.from i5)
-        let s2 ← ppu.oam.Oam.impl.bytes pc.oam
-        let i6 ← 152#usize + i
-        let i7 ← Slice.index_usize s2 i6
-        let c ← lift (core.convert.num.FromU16U8.from i7)
-        let i8 ← ppu.oam_bug.glitch a b c
-        let a1 ← lift (core.num.U16.to_le_bytes i8)
-        Array.index_usize a1 0#usize
-      else
-        do
-        let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-        let s ← ppu.oam.Oam.impl.bytes pc.oam
-        let i4 ← 152#usize + i
-        Slice.index_usize s i4
-    let (pc, deref_mut_back) ←
-      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-    let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc.oam
-    let s1 ← Slice.update s dst value
-    let o1 := bytes_mut_back s1
-    let p := deref_mut_back { pc with oam := o1 }
-    ok (cont (iter1, p))
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 0:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 438:16-449:17 -/
-@[rust_loop]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
-  Result ppu.Ppu
-  := do
-  loop
-    (fun (iter1, self1) => ppu.oam_bug.Ppu.cpu_write_oam_area_loop0.body low
-      iter1 self1)
-    (iter, self)
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
-@[rust_loop_body]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body
-  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.Ppu) ppu.Ppu)
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done self)
-  | some i =>
-    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-    let s ← ppu.oam.Oam.impl.bytes pc.oam
-    let i1 ← Slice.index_usize s i
-    let a ← lift (core.convert.num.FromU16U8.from i1)
-    let s1 ← ppu.oam.Oam.impl.bytes pc.oam
-    let i2 ← lift (low &&& 248#usize)
-    let i3 ← i2 + i
-    let i4 ← Slice.index_usize s1 i3
-    let b ← lift (core.convert.num.FromU16U8.from i4)
-    let s2 ← ppu.oam.Oam.impl.bytes pc.oam
-    let i5 ← lift (low &&& 254#usize)
-    let i6 ← lift (i5 ||| i)
-    let i7 ← Slice.index_usize s2 i6
-    let c ← lift (core.convert.num.FromU16U8.from i7)
-    let i8 ← ppu.oam_bug.glitch a b c
-    let a1 ← lift (core.num.U16.to_le_bytes i8)
-    let i9 ← Array.index_usize a1 0#usize
-    let (pc1, deref_mut_back) ←
-      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-    let (s3, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc1.oam
-    let s4 ← Slice.update s3 i i9
-    let o1 := bytes_mut_back s4
-    let p := deref_mut_back { pc1 with oam := o1 }
-    ok (cont (iter1, p))
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 1:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
-@[rust_loop]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
-  Result ppu.Ppu
-  := do
-  loop
-    (fun (iter1, self1) => ppu.oam_bug.Ppu.cpu_write_oam_area_loop1.body low
-      iter1 self1)
-    (iter, self)
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop body 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
-@[rust_loop_body]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body
-  (low : Std.Usize) (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) :
-  Result (ControlFlow ((core.ops.range.Range Std.Usize) × ppu.Ppu) ppu.Ppu)
-  := do
-  let (o, iter1) ←
-    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
-  match o with
-  | none => ok (done self)
-  | some i =>
-    let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-    let s ← ppu.oam.Oam.impl.bytes pc.oam
-    let i1 ← Slice.index_usize s i
-    let a ← lift (core.convert.num.FromU16U8.from i1)
-    let s1 ← ppu.oam.Oam.impl.bytes pc.oam
-    let i2 ← lift (low &&& 248#usize)
-    let i3 ← i2 + i
-    let i4 ← Slice.index_usize s1 i3
-    let b ← lift (core.convert.num.FromU16U8.from i4)
-    let s2 ← ppu.oam.Oam.impl.bytes pc.oam
-    let i5 ← lift (low &&& 254#usize)
-    let i6 ← lift (i5 ||| i)
-    let i7 ← Slice.index_usize s2 i6
-    let c ← lift (core.convert.num.FromU16U8.from i7)
-    let i8 ← ppu.oam_bug.glitch a b c
-    let a1 ← lift (core.num.U16.to_le_bytes i8)
-    let i9 ← Array.index_usize a1 0#usize
-    let (pc1, deref_mut_back) ←
-      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-    let (s3, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc1.oam
-    let s4 ← Slice.update s3 i i9
-    let o1 := bytes_mut_back s4
-    let p := deref_mut_back { pc1 with oam := o1 }
-    ok (cont (iter1, p))
-
-/-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]: loop 2:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 455:16-460:17 -/
-@[rust_loop]
-def ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
-  (iter : core.ops.range.Range Std.Usize) (self : ppu.Ppu) (low : Std.Usize) :
-  Result ppu.Ppu
-  := do
-  loop
-    (fun (iter1, self1) => ppu.oam_bug.Ppu.cpu_write_oam_area_loop2.body low
-      iter1 self1)
-    (iter, self)
-
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 418:4-469:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 480:4-489:5 -/
 def ppu.oam_bug.Ppu.cpu_write_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (val : Std.U8) (dma_blocked : Bool) :
   Result ppu.Ppu
   := do
+  let search ← ppu.oam_bug.Ppu.search self
   let ca ← ppu.display.locks.Ppu.cpu_locks self
   let b ←
     ppu.display.cgb_c.Ppu.cgb_c_oam_write_blocked self ca.oam_write_blocked
   if b
-  then ppu.oam_bug.Ppu.trigger_oam_bug self addr
+  then
+    let o ← ppu.oam_bug.Oam.corrupt_by_write self.core.oam search
+    ok { self with core := { self.core with oam := o } }
   else
     if dma_blocked
     then ok self
     else
-      let pc ← ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref self
-      let b1 ← ppu.display.PpuCore.is_cgb_hardware pc
-      if b1
-      then
-        if addr < memory.UNUSABLE_START
-        then
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let o ← ppu.oam.Oam.write pc1.oam addr val
-          ok (deref_mut_back { pc1 with oam := o })
-        else
-          let (pc1, deref_mut_back) ←
-            ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-          let pc2 ← ppu.oam_bug.PpuCore.write_unusable pc1 addr val
-          ok (deref_mut_back pc2)
-      else
-        let i ← lift (addr &&& 255#u16)
-        let low ← lift (core.convert.num.FromUsizeU16.from i)
-        if addr < memory.UNUSABLE_START
-        then
-          let i1 ← ppu.display.locks.Ppu.accessed_oam_row self
-          if i1 = 160#u8
-          then
-            let self1 ←
-              ppu.oam_bug.Ppu.cpu_write_oam_area_loop0
-                { start := 0#usize, «end» := 8#usize } self low
-            let (pc1, deref_mut_back) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self1
-            let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc1.oam
-            let s1 ← Slice.update s low val
-            let o := bytes_mut_back s1
-            let self2 := deref_mut_back { pc1 with oam := o }
-            let i2 ← ppu.display.locks.Ppu.accessed_oam_row self2
-            if i2 = 0#u8
-            then
-              let self3 ←
-                ppu.oam_bug.Ppu.cpu_write_oam_area_loop1
-                  { start := 0#usize, «end» := 2#usize } self2 low
-              let base ← lift (low &&& 248#usize)
-              let (pc2, deref_mut_back1) ←
-                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self3
-              let i3 ← base + 2#usize
-              let pc3 ←
-                ppu.oam_bug.PpuCore.copy_oam_bytes pc2 2#usize i3 6#usize
-              ok (deref_mut_back1 pc3)
-            else ok self2
-          else
-            let (pc1, deref_mut_back) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-            let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc1.oam
-            let s1 ← Slice.update s low val
-            let o := bytes_mut_back s1
-            let self1 := deref_mut_back { pc1 with oam := o }
-            let i2 ← ppu.display.locks.Ppu.accessed_oam_row self1
-            if i2 = 0#u8
-            then
-              let self2 ←
-                ppu.oam_bug.Ppu.cpu_write_oam_area_loop2
-                  { start := 0#usize, «end» := 2#usize } self1 low
-              let base ← lift (low &&& 248#usize)
-              let (pc2, deref_mut_back1) ←
-                ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self2
-              let i3 ← base + 2#usize
-              let pc3 ←
-                ppu.oam_bug.PpuCore.copy_oam_bytes pc2 2#usize i3 6#usize
-              ok (deref_mut_back1 pc3)
-            else ok self1
-        else
-          let i1 ← ppu.display.locks.Ppu.accessed_oam_row self
-          if i1 = 0#u8
-          then
-            let (pc1, deref_mut_back) ←
-              ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut self
-            let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut pc1.oam
-            let i2 ← lift (low &&& 7#usize)
-            let s1 ← Slice.update s i2 val
-            let o := bytes_mut_back s1
-            ok (deref_mut_back { pc1 with oam := o })
-          else ok self
+      let o ← ppu.oam_bug.Oam.cpu_write self.core.oam addr val search
+      ok { self with core := { self.core with oam := o } }
 
 /-- [ceres_core::ppu::vram::{ceres_core::ppu::vram::Vram}::read]:
     Source: 'ceres-core/src/ppu/vram.rs', lines 32:4-34:5 -/

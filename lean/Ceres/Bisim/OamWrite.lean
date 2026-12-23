@@ -1,6 +1,6 @@
 import Ceres.Bisim.Scan
 import Ceres.Bisim.Compose
-import Ceres.Bisim.OamFrame
+import Ceres.Bisim.Unbind
 import Ceres.Bisim.MemFrame
 import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
@@ -47,9 +47,10 @@ theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
     simp only [show (255#u16 : U16).val = 255 from rfl]
     rw [Nat.and_two_pow_sub_one_eq_mod _ 8]
     omega
-  unfold ppu.oam_bug.Ppu.cpu_write_oam_area
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw,
-    hblk, bind_ok, Bool.false_eq_true, ↓reduceIte, hcgb, lift]
+  have hcm : Model.is_cgb_hardware p.core.model = ok false := by simp [hm, Model.is_cgb_hardware]
+  unfold ppu.oam_bug.Ppu.cpu_write_oam_area ppu.oam_bug.Ppu.search ppu.oam_bug.Oam.cpu_write
+  simp only [cpu_locks_eq, hw, accessed_oam_row_eq,
+    hblk, bind_ok, Bool.false_eq_true, ↓reduceIte, hcm, lift]
   have hun : addr < memory.UNUSABLE_START := by
     have : memory.UNUSABLE_START = 65184#u16 := by unfold memory.UNUSABLE_START; rfl
     rw [this]
@@ -58,20 +59,31 @@ theorem write_plain {p : ppu.Ppu} {addr : U16} {v : U8}
     rw [core.convert.num.FromUsizeU16.from_val_eq, hlow]
   have hlen : (Array.to_slice p.core.oam.bytes).val.length = 160 := by
     simp [Array.to_slice]
-  have hup : (Array.to_slice p.core.oam.bytes).update
-      (core.convert.num.FromUsizeU16.from (addr &&& 255#u16)) v =
-      ok (.from ((Array.to_slice p.core.oam.bytes).val.set (addr.val - 65024) v)
-        (by simp only [List.length_set, hlen]; scalar_tac)) := by
-    unfold Slice.update
-    split
-    · rename_i h
-      simp only [List.getElem?_eq_none_iff, hidx, hlen] at h
-      omega
-    · simp only [hidx]
-  simp only [hun, ↓reduceIte, accessed_oam_row_eq, bind_ok, hrA,
-    ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut, ppu.oam.Oam.bytes_mut,
-    Array.to_slice_mut]
-  simp [lift, hup, hr0, setOam, setBytes, Array.from_slice, rowOf_core]
+  simp only [hun, ↓reduceIte, hrA, ppu.oam.Oam.bytes_mut, Array.to_slice_mut]
+  obtain ⟨⟨b, back⟩, hb, hs⟩ := ceres_core.scan.spec_ok_exists
+    (Slice.index_mut_usize_spec (Array.to_slice p.core.oam.bytes)
+      (core.convert.num.FromUsizeU16.from (addr &&& 255#u16))
+      (by simp only [Slice.length, hidx, hlen]; omega))
+  obtain ⟨-, rfl⟩ : _ ∧ back = _ := hs
+  simp only [lift, bind_ok, Aeneas.Std.uncurry_apply_pair, hb, hr0, ↓reduceIte]
+  have hset : (Slice.set (Array.to_slice p.core.oam.bytes)
+      (core.convert.num.FromUsizeU16.from (addr &&& 255#u16)) v).val =
+      p.core.oam.bytes.val.set (addr.val - 65024) v := by
+    rw [Slice.set_val_eq, hidx]; simp [Array.to_slice]
+  simp [setOam, setBytes, Array.from_slice, hset]
+
+/-- The OAM bug takes no row where the search is on none, or on row 0. -/
+theorem bug_row_none {m : Model} {row : U8} (hr : row = 255#u8 ∨ row.val < 8) :
+    ppu.oam_bug.Search.bug_row { model := m, row := row } = ok none := by
+  have hno : ppu.oam_bug.NO_ROW = 255#u8 := by unfold ppu.oam_bug.NO_ROW; rfl
+  have hc : ∃ b, Model.is_cgb_hardware m = ok b := by cases m <;> exact ⟨_, rfl⟩
+  obtain ⟨b, hb⟩ := hc
+  unfold ppu.oam_bug.Search.bug_row
+  simp only [hb, bind_ok, hno]
+  rcases hr with h | h
+  · cases b <;> simp [h]
+  · have : ¬ (row ≥ 8#u8) := by scalar_tac
+    cases b <;> simp [this]
 
 /-- The DMG's CPU write to OAM, its lock on, the search on no row of 8 or
 more (none, or row 0 before its first read): nothing changes. -/
@@ -84,20 +96,8 @@ theorem write_blocked {p : ppu.Ppu} {addr : U16} {v : U8} (hm : p.core.model = .
   have hblk : ppu.display.cgb_c.Ppu.cgb_c_oam_write_blocked p true = ok true := by
     simp [ppu.display.cgb_c.Ppu.cgb_c_oam_write_blocked, ppu.display.cgb_c.PpuCore.cgb_c_timing,
       hcgb]
-  have hrow : ppu.oam_bug.Ppu.bug_row p = ok none := by
-    unfold ppu.oam_bug.Ppu.bug_row
-    simp only [accessed_oam_row_eq, bind_ok]
-    have hno : ppu.oam_bug.NO_ROW = 255#u8 := by unfold ppu.oam_bug.NO_ROW; rfl
-    rw [hno]
-    rcases hr with h | h
-    · simp [h]
-    · have : ¬ ((rowOf p) ≥ 8#u8) := by scalar_tac
-      split <;> simp
-  unfold ppu.oam_bug.Ppu.cpu_write_oam_area ppu.oam_bug.Ppu.trigger_oam_bug
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, cpu_locks_eq, hw,
-    hblk, bind_ok, ↓reduceIte, hcgb, Bool.false_eq_true, hrow, ite_self]
-  unfold ppu.oam_bug.in_oam_range
-  split <;> simp
+  unfold ppu.oam_bug.Ppu.cpu_write_oam_area ppu.oam_bug.Ppu.search ppu.oam_bug.Oam.corrupt_by_write
+  simp only [cpu_locks_eq, hw, accessed_oam_row_eq, hblk, bind_ok, ↓reduceIte, bug_row_none hr]
 
 /-- OAM's byte `k` (of its 160) after the write: the byte written if it is
 the one, else as it was. -/
@@ -134,8 +134,21 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
     simp only [↓reduceIte, List.getElem?_set_self (by rw [hlen]; omega)]
   · simp only [hka, ↓reduceIte, List.getElem?_set_ne (Ne.symm hka)]
 
+/-- A CPU write to OAM changes OAM alone, as its type says: it hands on
+OAM, and no more of the PPU. -/
+theorem write_same {p p' : ppu.Ppu} {a : U16} {v : U8} {dma : Bool}
+    (h : ppu.oam_bug.Ppu.cpu_write_oam_area p a v dma = ok p') :
+    p' = mem_frame.mem p p.core.vram p'.core.oam p.core.d.oam_latches := by
+  unfold ppu.oam_bug.Ppu.cpu_write_oam_area at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  cases b <;> cases dma <;> simp only [Bool.false_eq_true, ↓reduceIte] at h
+  case false.true => cases Result.ok_injective h; rfl
+  all_goals (obtain ⟨_, -, h⟩ := bind_eq_ok h; cases Result.ok_injective h; rfl)
+
 /-- A CPU write to OAM keeps HBlank's, VBlank's, the LCD off's and line 0's
-states: it changes OAM alone (`OamFrame.lean`), which they do not read
+states: it changes OAM alone (`write_same`), which they do not read
 (`MemFrame.lean`). -/
 -- @assumes mapping-oam-write
 theorem write_keeps_of {p p' : ppu.Ppu} {a : U16} {v : U8}
@@ -144,7 +157,7 @@ theorem write_keeps_of {p p' : ppu.Ppu} {a : U16} {v : U8}
       ppu.display.glue.vblank.vblank_at p' = ppu.display.glue.vblank.vblank_at p ∧
       ppu.display.glue.lcd.off_at p' = ppu.display.glue.lcd.off_at p ∧
       ppu.display.glue.lcd.first_at p' = ppu.display.glue.lcd.first_at p := by
-  rw [show p' = oam_frame.so p p'.core.oam from oam_frame.write_same hw]
+  rw [write_same hw]
   open mem_frame in
   exact ⟨mem_hblank_at p _ _ _, mem_vblank_at p _ _ _, mem_off_at p _ _ _, mem_first_at p _ _ _⟩
 
