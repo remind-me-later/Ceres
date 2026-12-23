@@ -22,7 +22,7 @@ both of the line's dot's edges end. -/
 -- @assumes mode3-window-start
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem mode3_held_both (kani : ceres_core.mode3.KaniMode3Dot)
+theorem mode3_held_both (kani : ceres_core.mode3.Mode3Dot)
     (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     {n : NetLine} {l : ppu.display.background.relation.Mode3Loop} {i : LineIn}
     {j : ceres_core.mode3.CerIn}

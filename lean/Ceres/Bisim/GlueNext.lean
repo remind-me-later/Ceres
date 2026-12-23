@@ -37,6 +37,12 @@ theorem related_between {l net g}
   cases b
   · exact absurd (Result.ok_injective (h : ok false = ok true)) (by decide)
   unfold ppu.display.background.relation.related_but_pipeline at hb
+  obtain ⟨o, ho, -⟩ := bind_eq_ok hb
+  cases o
+  · simp [ho] at hb
+  clear hb
+  rename' ho => hb
+  unfold ppu.display.background.relation.related_but_objects at hb
   obtain ⟨s, -, hb⟩ := bind_eq_ok hb
   cases s
   · exact absurd (Result.ok_injective (hb : ok false = ok true)) (by decide)
@@ -49,7 +55,6 @@ theorem related_between {l net g}
   obtain ⟨b5, h5, hb⟩ := bind_eq_ok hb
   obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b7, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨b8, -, hb⟩ := bind_eq_ok hb
   simp only [Result.ok.injEq, Bool.and_eq_true] at hb
   rw [h5]
   simp [hb]

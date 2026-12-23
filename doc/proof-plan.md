@@ -1372,6 +1372,20 @@ harnesses add up to as much as before (25,916 s against 25,731 s), as the
 seconds depend on the core and on what runs beside. Time a change in
 pairs, old and new at once on cores of one kind.
 
+**The objects at one X (2026-12-23).** Nearly all of a dot of mode 3's cost
+was one part of its relation: that the netlist's sprite store and ceres's
+objects are as many at each X. Alone it took 540 s of an object's fetch
+(`netlist_mode3_dot_fetch_pushed`), all else together 12. It counts both
+sides at up to 21 Xs, before the dot and after. The dots' harnesses take one
+X, any, instead (`relation::step_agrees_at`), and before the dot the Xs it
+looks at: the netlist's pixel and the next. Lean makes it every X again:
+where neither side has an object both count none (`objects_agree_iff`), so
+the claim the line's proofs take, `Mode3Dot`, is a theorem now, from the
+harnesses' `KaniMode3DotAt`. The 31 harnesses of the dots and the window
+took 14,808 s, and take about 1,000. The case split
+(`netlist_mode3_dot_split`) covers the pairs related near any X, which are
+more than the related ones.
+
 ### 10.7 Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

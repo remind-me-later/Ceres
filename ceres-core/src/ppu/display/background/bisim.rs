@@ -20,7 +20,8 @@
 //! alone: the pixels the netlist drew past ceres's, whether they stood
 //! still, its fetcher's age in its tile, and the dots since ceres's push;
 //! the netlist's sprite fetch is locked to ceres's reads, and its store
-//! holds, X by X, the objects ceres has left (`relation::objects_agree`).
+//! holds, X by X, the objects ceres has left (`relation::objects_agree`; the
+//! dots' harnesses take one X, any: `relation::step_agrees_at`).
 //!
 //! `netlist_mode3_start` proves ceres's first dot of the loop (`Mode3Start`,
 //! `h = 163`) from the netlist's pipeline as it is at the end of the dot
@@ -111,8 +112,9 @@
 use {
     super::relation::{
         Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, expected, fetch_goes_on,
-        fetched_index, ids_held, latch_dot, latch_first_dot, latch_related, quiet, related,
-        related_but_pipeline, signed, start_agrees, start_before, step_agrees, writes,
+        fetched_index, ids_held, latch_dot, latch_first_dot, latch_related, quiet,
+        related_but_pipeline, related_near, related_near_but_pipeline, signed, start_agrees,
+        start_before, step_agrees_at, writes,
     },
     crate::ppu::display::{
         Mode3, Mode3Writes,
@@ -344,22 +346,30 @@ enum Window {
 /// dots after ceres's last object push if given, with the window where
 /// `window` has it.
 fn dot_from((state, since_push, window): (State, Option<u8>, Window)) {
-    let (mut l, mut net, g) = dot_pair(state, since_push, window);
-    let related = related_but_pipeline(&l, &net, g);
-    // Some pair is related, so the proof is not vacuous; the cases the
-    // pairs reach are `netlist_mode3_dot_covers`'s.
+    let (l, net, g) = dot_pair(state, since_push, window);
+    // The cases the pairs reach are `netlist_mode3_dot_covers`'s.
+    any_dot(l, net, g);
+}
+
+/// A dot from the pair, if it is `related_near` any one X: at that X, its
+/// objects stay as many on both sides (`relation::step_agrees_at`).
+fn any_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
+    let x: u8 = kani::any();
+    let related = related_near_but_pipeline(&l, &net, g, x);
+    // Some pair is related, so the proof is not vacuous.
     kani::cover!(related, "a related pair");
     if related {
         let rising = quiet_inputs(&l, true);
         let falling = quiet_inputs(&l, false);
-        assert!(step_agrees(
+        assert!(step_agrees_at(
             &mut l,
             &mut net,
             g,
             kani::any(),
             kani::any(),
             rising,
-            falling
+            falling,
+            x
         ));
     }
 }
@@ -1208,24 +1218,9 @@ fn netlist_mode3_inside_high() {
 /// the loop sleeps after a pixel, or has drawn the line, or (`object`)
 /// sleeps in an object's fetch there.
 fn window_dot((window, object): (Option<u8>, Option<State>)) {
-    let (mut l, mut net, g, _) = window_pair(window, object);
-    let related = related_but_pipeline(&l, &net, g);
-    // Some pair is related, so the proof is not vacuous; the cases the
-    // pairs reach are `netlist_mode3_window_covers`'s.
-    kani::cover!(related, "a related pair");
-    if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
-        assert!(step_agrees(
-            &mut l,
-            &mut net,
-            g,
-            kani::any(),
-            kani::any(),
-            rising,
-            falling
-        ));
-    }
+    let (l, net, g, _) = window_pair(window, object);
+    // The cases the pairs reach are `netlist_mode3_window_covers`'s.
+    any_dot(l, net, g);
 }
 
 /// The pairs `window_dot` takes, related or not, and whether ceres's loop
@@ -1427,12 +1422,12 @@ fn netlist_mode3_start() {
     ));
 }
 
-/// Every related pair is one the dot harnesses take: from any loop, netlist
-/// and ghost, `relation::related` holds only in the shapes they build
-/// (`any_loop`, `any_ghost`, `any_carried`), with the loop's sleep and window
+/// Every pair related near any X is one the dot harnesses take: from any
+/// loop, netlist and ghost, `relation::related_near` holds only in the
+/// shapes they build (`any_loop`, `any_ghost`, `any_carried`), with the loop's sleep and window
 /// one of `DOT_PAIRS`' or `WINDOW_PAIRS`', whose harnesses take each; and the
 /// inputs `relation::quiet` takes are `quiet_inputs`'. So together they prove
-/// a dot from every related pair, with any inputs (lean/'s `KaniMode3Dot`).
+/// a dot from every related pair, with any inputs (lean/'s `KaniMode3DotAt`).
 /// The same holds of the pairs `relation::start_before` takes and the
 /// start's harness (lean/'s `KaniMode3Start`).
 // @assumes transcription-render-edge
@@ -1452,7 +1447,7 @@ fn netlist_mode3_dot_split() {
     };
     let net = any_pipeline();
     let g = free_ghost();
-    if related(&l, &net, g) {
+    if related_near(&l, &net, g, kani::any()) {
         assert!(
             built(&l, g),
             "the loop and the ghost are `any_loop`'s and `any_ghost`'s"

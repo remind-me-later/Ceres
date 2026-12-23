@@ -67,7 +67,7 @@ turns away, `FedK`), or the line leaves the dot out. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
-theorem hC_ceres (kani : KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
+theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     (kR : KaniDrawnRests)
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
     (hr : Related net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerInv (m.cl c))

@@ -36,7 +36,7 @@ structure LineKani : Prop where
   scanEnded : ceres_core.rest.KaniScanEnded
   restEnd : ceres_core.rest.KaniRestEnd
   restHBlank : ceres_core.rest.KaniRestHBlank
-  mode3Dot : ceres_core.mode3.KaniMode3Dot
+  mode3DotAt : ceres_core.mode3.KaniMode3DotAt
   mode3Start : ceres_core.mode3.KaniMode3Start
   runs : ceres_core.mode3.KaniRuns
   glue : KaniGlue
@@ -61,5 +61,9 @@ structure LineKani : Prop where
   writeKeeps : ceres_core.oam_write.KaniWriteKeeps
   firstDot : ceres_core.scan.KaniFirstDot
   readKeeps : ceres_core.oam_read.KaniReadKeeps
+
+/-- A dot from every related pair, from the harnesses' at each X. -/
+theorem LineKani.mode3Dot (k : LineKani) : ceres_core.mode3.Mode3Dot :=
+  ceres_core.mode3.mode3_dot_of_at k.mode3DotAt
 
 end ceres_core.sketch.dmg.line

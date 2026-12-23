@@ -493,6 +493,11 @@ pub(crate) fn related(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
 /// latches, the sprite store, the window's flip-flops, the inputs), in the
 /// shapes it takes (`shaped`).
 pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+    related_but_objects(l, net, g) && objects_agree(l, net, g)
+}
+
+/// `related_but_pipeline` but for the objects (`objects_agree`).
+fn related_but_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     shaped(l, g)
         && (!net.inputs.clk
             & quiet(&net.inputs, l)
@@ -503,8 +508,29 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
             & (drawn(&l.sleep()) == (l.mode3.run.bg.position == PX_WIDTH))
             & !l.mode3.run.object_fetch_aborted
             & !l.mode3.run.objects_turned_on
-            & reachable(l, net.scx, g)
-            & objects_agree(l, net, g))
+            & reachable(l, net.scx, g))
+}
+
+/// `related`, its objects at `x` alone: a dot's end in `step_agrees_at`.
+fn related_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
+    related_but_objects(l, net, g)
+        && objects_agree_at(l, net, g, x)
+        && (*net == expected(l, net, g))
+}
+
+/// `related`, its objects at `x`, and at the netlist's pixel and the next,
+/// alone: where a dot looks for one.
+pub(crate) fn related_near(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
+    related_near_but_pipeline(l, net, g, x) && (*net == expected(l, net, g))
+}
+
+/// `related_near` but for the pipeline's own flip-flops, as
+/// `related_but_pipeline` is of `related`.
+pub(crate) fn related_near_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
+    related_but_objects(l, net, g)
+        && objects_agree_at(l, net, g, x)
+        && objects_agree_at(l, net, g, net.px)
+        && objects_agree_at(l, net, g, net.px.wrapping_add(1))
 }
 
 /// A dot from related states (the caller's to check), with the mixer's SCX
@@ -524,6 +550,38 @@ pub(crate) fn step_agrees(
     reads: Reads,
     rising: EdgeInputs,
     falling: EdgeInputs,
+) -> bool {
+    step_in(l, net, g, mixer_scx, reads, rising, falling, None)
+}
+
+/// `step_agrees`, the objects after the dot at `x` alone. From a pair
+/// `related_near` any `x`, it holds; so from a related one `step_agrees`
+/// does, as `x` is any (lean/'s `mode3_dot_of_at`).
+#[expect(clippy::too_many_arguments, reason = "`step_agrees`'s, and the X")]
+pub(crate) fn step_agrees_at(
+    l: &mut Mode3Loop,
+    net: &mut NetPipeline,
+    g: Ghost,
+    mixer_scx: u8,
+    reads: Reads,
+    rising: EdgeInputs,
+    falling: EdgeInputs,
+    x: u8,
+) -> bool {
+    step_in(l, net, g, mixer_scx, reads, rising, falling, Some(x))
+}
+
+/// `step_agrees`, or, given an X, `step_agrees_at` it.
+#[expect(clippy::too_many_arguments, reason = "`step_agrees`'s, and the X")]
+fn step_in(
+    l: &mut Mode3Loop,
+    net: &mut NetPipeline,
+    g: Ghost,
+    mixer_scx: u8,
+    reads: Reads,
+    rising: EdgeInputs,
+    falling: EdgeInputs,
+    at: Option<u8>,
 ) -> bool {
     if !(rising.clk
         & !falling.clk
@@ -551,7 +609,15 @@ pub(crate) fn step_agrees(
         held & !stopped_early
             & !net.stop_mode3()
             & net.mode3
-            & related(l, net, g.after(before, &l.sleep(), &l.mode3.run))
+            & related_in(l, net, g.after(before, &l.sleep(), &l.mode3.run), at)
+    }
+}
+
+/// `related`, or, given an X, `related_at` it.
+fn related_in(l: &Mode3Loop, net: &NetPipeline, g: Ghost, at: Option<u8>) -> bool {
+    match at {
+        None => related(l, net, g),
+        Some(x) => related_at(l, net, g, x),
     }
 }
 

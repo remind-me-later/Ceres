@@ -159,7 +159,7 @@ the readable model, which keeps its own names.
 - `unit`, `units` in ceres-core for *half dot*:
   323<!-- @figure kb.retire.half_dot -->;
 - `OAM search` for *scan*: 0<!-- @figure kb.retire.scan -->;
-- `sprite`, `sprites` for *object*: 546<!-- @figure kb.retire.object -->;
+- `sprite`, `sprites` for *object*: 547<!-- @figure kb.retire.object -->;
 - `CGB-C's unit`, `WY unit` for *block*: 6<!-- @figure kb.retire.block -->;
 - `parted`, `parting`, `diverge`, `diverges`, `diverged` for *agree,
   disagree*: 28<!-- @figure kb.retire.agree -->.

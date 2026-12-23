@@ -497,7 +497,7 @@ the next dot's first edge ends too. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 -- @assumes scan-outputs
-theorem mode3_frees (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
+theorem mode3_frees (kani : ceres_core.mode3.Mode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {l : ppu.display.background.relation.Mode3Loop} {i : LineIn}
     {j : ceres_core.mode3.CerIn} {r}
     (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
@@ -982,7 +982,7 @@ F and G end, its write lost; the LCD's line's step as it is. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 -- @assumes scan-outputs
-theorem held_step (kani : ceres_core.mode3.KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
+theorem held_step (kani : ceres_core.mode3.Mode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded)
     {l : NetLcdLine} {c : CerFull} {x : OamWr} {i : LcdIn} {j : CerLcdIn} {o l' p c'}
     (hr : RLcd .mode3 l c) (hb1 : c.ppu.pace.state ≠ .HBlankStart)

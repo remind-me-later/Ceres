@@ -209,8 +209,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   difference.
 - `Ceres/Bisim/Mode3.lean`: mode 3, a dot at a time
   (`ceres-core/src/ppu/display/background/relation`): Kani's dot harnesses
-  together (`KaniMode3Dot`) give `mode3_dot_steps`, the dot as a block, the
-  netlist's two edges against ceres's dot, from related states into related
+  together (`KaniMode3DotAt`, the objects at one X, any; `ObjectsAt.lean`
+  makes it all of them, `Mode3Dot`) give `mode3_dot_steps`, the dot as a
+  block, the netlist's two edges against ceres's dot, from related states into related
   ones or the line's end (ceres drawn, the netlist's mode 3 stopped at the
   dot's second edge); `netlist_mode3_start` (`KaniMode3Start`) gives
   `mode3_start_steps`, the loop's first dot as a block (the same netlist

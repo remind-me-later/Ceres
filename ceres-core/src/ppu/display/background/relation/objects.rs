@@ -91,25 +91,42 @@ pub(super) fn objects_agree(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool 
         return true;
     }
     // The object ceres pushed in this dot, still in the netlist's store.
-    let mut ok =
-        (g.since_push != 0) | (net_objects_at(net, net.px) == objects_at(l, net, g, net.px));
+    let mut ok = (g.since_push != 0) | same_at(l, net, g, net.px);
     let mut slot = 0;
     while slot < SLOTS {
-        if net_object(net, slot) {
-            ok &= net_objects_at(net, net.xs[slot]) == objects_at(l, net, g, net.xs[slot]);
-        }
+        ok &= slot_agrees(l, net, g, slot);
         slot += 1;
     }
-    let objs = &l.mode3.run.objs;
     let mut i = 0;
     while i < MAX_OBJECTS {
-        if (i < objs.count) && (objs.entries[i].x <= LAST_OBJECT_X) {
-            let x = objs.entries[i].x;
-            ok &= net_objects_at(net, x) == objects_at(l, net, g, x);
-        }
+        ok &= object_agrees(l, net, g, i);
         i += 1;
     }
     ok
+}
+
+/// `objects_agree` at the X of the store's `slot`, if it holds an object.
+fn slot_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost, slot: usize) -> bool {
+    !net_object(net, slot) || same_at(l, net, g, net.xs[slot])
+}
+
+/// `objects_agree` at the X of ceres's object `i`, if it is left.
+fn object_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost, i: usize) -> bool {
+    let objs = &l.mode3.run.objs;
+    !(i < objs.count && objs.entries[i].x <= LAST_OBJECT_X) || same_at(l, net, g, objs.entries[i].x)
+}
+
+/// As many objects at `x` on both sides.
+fn same_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
+    net_objects_at(net, x) == objects_at(l, net, g, x)
+}
+
+/// `objects_agree` at `x` alone. It holds at every `x` if and only if
+/// `objects_agree` does (lean/'s `objects_agree_iff`): the dot's harnesses
+/// take one, any, for the 21 that `objects_agree` looks at.
+pub(super) fn objects_agree_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
+    let looked_at = (x <= LAST_OBJECT_X) | (g.since_push == 0) & (x == net.px);
+    !(l.objects_enabled & looked_at) || same_at(l, net, g, x)
 }
 
 /// A slot of the store holds an object the netlist will still fetch.

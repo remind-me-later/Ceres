@@ -19,6 +19,7 @@ import Ceres.Bisim.Sm83
 import Ceres.Bisim.Sm83Ahead
 import Ceres.Bisim.Line
 import Ceres.Bisim.Feedback
+import Ceres.Bisim.ObjectsAt
 import Ceres.Bisim.Mode3
 import Ceres.Bisim.ScanDots
 import Ceres.Bisim.ScanDotsDma

@@ -1409,7 +1409,7 @@ line's (the lead-in not matching the mixer's SCX, `CerK`). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
-theorem m3_hC (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
+theorem m3_hC (kani : ceres_core.mode3.Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kR : KaniDrawnRests) {n : NetLine} {c : CerFull}
     (j : U8) {p t} (hr : RL .mode3 n c)
     (hc : ceres_core.mode3.cerStep c.loop (inC c j) = ok (p, t)) :
@@ -1465,7 +1465,7 @@ theorem kdot_m3 {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .mode
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue)
+    (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.Mode3Dot) (kG : KaniGlue)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kR : KaniDrawnRests) :
     Mode3InLine lineDot cerFullDot RDI KDot RL where
@@ -1548,7 +1548,7 @@ theorem kdotD_m3 {n : NetLine} {c : CerFull} {i : LineIn} {jd : U8 × ppu.displa
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
-theorem m3_hCD (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
+theorem m3_hCD (kani : ceres_core.mode3.Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kR : KaniDrawnRests) {n : NetLine} {c : CerFull}
     (jd : U8 × ppu.display.glue.dma.DmaSeen) {p t} (hr : RL .mode3 n c)
     (hc : ceres_core.mode3.cerStep c.loop (inCD c jd) = ok (p, t)) :
@@ -1589,7 +1589,7 @@ theorem m3_hCsD (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 noncomputable def mode3InLineD (kE : ceres_core.rest.KaniScanEnded)
-    (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.KaniMode3Dot) (kG : KaniGlue)
+    (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.Mode3Dot) (kG : KaniGlue)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kR : KaniDrawnRests) :
     Mode3InLine lineDot cerM3Beside RDIDm KDotD RL where
@@ -2201,7 +2201,7 @@ theorem line_phases (kStep : ceres_core.scan.KaniScanStep) (kLead : ceres_core.s
     (kF : ceres_core.rest.KaniScanFlags) (kX : ceres_core.rest.KaniScanKeepsXs)
     (kS : ceres_core.rest.KaniStoreEdge) (kE : ceres_core.rest.KaniScanEnded)
     (kEnd : ceres_core.rest.KaniRestEnd) (kH : ceres_core.rest.KaniRestHBlank)
-    (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
+    (kani : ceres_core.mode3.Mode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue) (kD : KaniDrawn)
     (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests) (kHB : KaniHBlank)
@@ -2267,7 +2267,7 @@ theorem dmg_agrees_line (kStep : ceres_core.scan.KaniScanStep)
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
     (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.KaniMode3Dot)
+    (kH : ceres_core.rest.KaniRestHBlank) (kani : ceres_core.mode3.Mode3Dot)
     (kStart : ceres_core.mode3.KaniMode3Start) (kR : ceres_core.mode3.KaniRuns) (kG : KaniGlue)
     (kD : KaniDrawn) (kL : ceres_core.mode3.KaniLength) (kFL : ceres_core.mode3.KaniFirstLength)
     (kRD : KaniDrawnRests)

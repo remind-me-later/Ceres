@@ -258,7 +258,7 @@ theorem idle_read_frees (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.
 OAM stays mode 3's as that edge ends: its mode 3 latch set
 (`mode3_dot`). -/
 -- @assumes scan-outputs
-theorem mode3_first_held (kani : ceres_core.mode3.KaniMode3Dot)
+theorem mode3_first_held (kani : ceres_core.mode3.Mode3Dot)
     (kE : ceres_core.rest.KaniScanEnded) {n : NetLine}
     {l : ppu.display.background.relation.Mode3Loop} {i : LineIn} {j : ceres_core.mode3.CerIn} {r}
     (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)

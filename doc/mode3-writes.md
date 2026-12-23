@@ -302,7 +302,7 @@ Following SCX:
   the palettes' (`rm_with`, `Sketch/DmgRegs.lean`), with no claim.
 - **Lean**: `netRegW` and `cerRegW` take bit 1 with the LCD on, `KReg`'s mask
   drops it (38 to 36), the guard's clause goes, and the mode 3 bundles
-  (`KaniMode3Dot`, `KaniMode3Start`) are restated.
+  (`KaniMode3DotAt`, `KaniMode3Start`) are restated.
 
 The window's three (bit 5, WY, WX) and the objects' size come after, each
 with an addendum here, from what the objects' enable teaches: the window

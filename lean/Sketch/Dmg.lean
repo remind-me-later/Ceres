@@ -404,7 +404,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     (`DmgMode3.lean`), on Kani's `netlist_mode3_start` through
     `mode3_start_steps`, into `mode3`.
   - `mode3`: plugged in, `mode3_phase` in `dmg_agrees_mode3`
-    (`DmgMode3.lean`): Kani's dot harnesses (`KaniMode3Dot`, every related
+    (`DmgMode3.lean`): Kani's dot harnesses (`KaniMode3DotAt`, every related
     pair: `netlist_mode3_dot_split`) through `mode3_dot_steps`, within
     their scope (`lead-in-objects`, `wx0-lead-in-matches` open; WX and
     LCDC's window and object bits held, the window off or WY matched, a

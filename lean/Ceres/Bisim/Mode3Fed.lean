@@ -70,7 +70,7 @@ line ended, the scan still ended. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 -- @assumes scan-outputs
-theorem mode3_fed_steps (kani : KaniMode3Dot) (kE : KaniScanEnded) :
+theorem mode3_fed_steps (kani : Mode3Dot) (kE : KaniScanEnded) :
     StepsInto netFed cerStep FedRel DotOut FedK
       (fun x l => Related x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val ≤ 901)
       (fun x l => (Related x.1 l ∨ Ended x.1 l) ∧ ScanIdle x.2) := by
@@ -104,7 +104,7 @@ is still set past the dot's second edge, the dot that stops mode 3 included
 -- @assumes mode3-end-background
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
-theorem mode3_fed_held (kani : KaniMode3Dot) {x : NetPipeline × (Line × (NetScan × I32))}
+theorem mode3_fed_held (kani : Mode3Dot) {x : NetPipeline × (Line × (NetScan × I32))}
     {l : Mode3Loop} {i : FedIn} {j : CerIn} {g}
     (hg : related l x.1 g = ok true) (hk : ¬ FedK x l i j) {o s}
     (hf : netFed x i = ok (o, s)) : s.1.mode3 = true := by

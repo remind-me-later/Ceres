@@ -566,7 +566,7 @@ scan feeds through, the line's dot ends mode 3 as the fed dot's stop says:
 where it rose, ceres had drawn the line (`DotOut`), and the latch is still
 set past the dot's first edge (`end_edges`). -/
 -- @assumes pipeline-rests
-theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.KaniMode3Dot)
+theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.Mode3Dot)
     {x : NetPipeline × (ppu.display.objects.relation.Line × (NetScan × I32))}
     {l : ppu.display.background.relation.Mode3Loop} {g} {i : ceres_core.mode3.FedIn}
     {j : ceres_core.mode3.CerIn} {o p t e s' q1}

@@ -1,4 +1,5 @@
 import Ceres.Bisim.Feedback
+import Ceres.Bisim.ObjectsAt
 import Ceres.Gen.Funs
 open Aeneas Aeneas.Std Result ceres_core.bisim
 
@@ -13,9 +14,11 @@ with any SCX in the mixer, any tiles the PPU's reads leave in the fetcher
 (`Reads`) and any edges the guard lets through (quiet inputs, the CPU's
 writes as `writes` has them, WX held, the lead-in's match) leaves the pair related, mode 3 going on in both; or, once ceres
 has drawn the line, the netlist's mode 3 stops at the dot's second edge.
-`KaniMode3Dot` is that claim, which the harnesses make in parts, one per
+`Mode3Dot` is that claim. The harnesses make it with the objects at one
+X, any, for those at every X (`KaniMode3DotAt`, `step_agrees_at`), from
+which it follows (`mode3_dot_of_at`). They make it in parts, one per
 sleep of ceres's loop and where the window is; `netlist_mode3_dot_split`
-checks that the parts take every related pair, with every input the guard
+checks that the parts take every such pair, with every input the guard
 lets through (each state the harnesses build free but for what `related`
 pins, and the shapes it requires, `relation::shaped`).
 
@@ -36,14 +39,107 @@ open ceres_core.ppu.display.background.relation
 open ceres_netlist.render_edge
 
 /-- What Kani's dot harnesses prove, together (`netlist_mode3_dot_split`:
-they take every related pair). -/
+they take every pair related near any X): a dot keeps the objects at `x` as
+many on both sides, and all else of the relation, if they are at `x` and where
+the dot looks for one. -/
 -- @kani ppu::display::background::bisim::netlist_mode3_dot_*
 -- @kani ppu::display::background::bisim::netlist_mode3_armed_*
 -- @kani ppu::display::background::bisim::netlist_mode3_inside_*
 -- @kani ppu::display::background::bisim::netlist_mode3_window_*
-def KaniMode3Dot : Prop :=
+def KaniMode3DotAt : Prop :=
+  ∀ l net g mixer reads rising falling x, related_near l net g x = ok true →
+    ∃ l' net', step_agrees_at l net g mixer reads rising falling x = ok (true, l', net')
+
+/-- A dot from every related pair keeps it related: the harnesses' claim at
+every X (`mode3_dot_of_at`). -/
+def Mode3Dot : Prop :=
   ∀ l net g mixer reads rising falling, related l net g = ok true →
     ∃ l' net', step_agrees l net g mixer reads rising falling = ok (true, l', net')
+
+/-- A related pair is related near every X. -/
+theorem near_of_related {l net g} (h : related l net g = ok true) (x : U8) :
+    related_near l net g x = ok true := by
+  unfold related at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b
+  · simp at h
+  unfold related_but_pipeline at hb
+  obtain ⟨c, hc, hb⟩ := bind_eq_ok hb
+  cases c
+  · simp at hb
+  simp only [↓reduceIte] at h hb
+  have ha := (objects_at.objects_agree_iff l net g).1 hb
+  simp only [related_near, related_near_but_pipeline, hc, ha, lift, bind_ok, ↓reduceIte, h]
+
+/-- Related at every X, a pair is related. -/
+theorem related_of_at {l net g} (h : ∀ x, related_at l net g x = ok true) :
+    related l net g = ok true := by
+  have parts : ∀ x, related_but_objects l net g = ok true ∧
+      objects.objects_agree_at l net g x = ok true ∧
+      (do let np ← pipeline.expected l net g
+          NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq net np) = ok true := by
+    intro x
+    have := h x
+    unfold related_at at this
+    obtain ⟨b, hb, this⟩ := bind_eq_ok this
+    cases b
+    · simp at this
+    obtain ⟨c, hc, this⟩ := bind_eq_ok this
+    cases c
+    · simp at this
+    exact ⟨hb, hc, this⟩
+  have ha := (objects_at.objects_agree_iff l net g).2 fun x => (parts x).2.1
+  obtain ⟨hb, -, he⟩ := parts 0#u8
+  simp only [related, related_but_pipeline, hb, ha, bind_ok, ↓reduceIte]
+  exact he
+
+/-- The dot's claim, from the harnesses' at each X: the dot is the same
+whatever the X. -/
+theorem mode3_dot_of_at (kani : KaniMode3DotAt) : Mode3Dot := by
+  intro l net g mixer reads rising falling hr
+  have k := fun x => kani l net g mixer reads rising falling x (near_of_related hr x)
+  unfold step_agrees_at step_in at k
+  unfold step_agrees step_in
+  obtain ⟨l', net', k0⟩ := k 0#u8
+  obtain ⟨b, hb, k0⟩ := bind_eq_ok k0
+  obtain ⟨b1, hb1, k0⟩ := bind_eq_ok k0
+  obtain ⟨b2, hb2, k0⟩ := bind_eq_ok k0
+  obtain ⟨b3, hb3, k0⟩ := bind_eq_ok k0
+  obtain ⟨b4, hb4, k0⟩ := bind_eq_ok k0
+  obtain ⟨b5, hb5, k0⟩ := bind_eq_ok k0
+  simp only [hb, hb1, hb2, hb3, hb4, hb5, bind_ok] at k ⊢
+  split at k0
+  swap
+  · next hg => rw [if_neg hg]; exact ⟨_, _, rfl⟩
+  next hg =>
+  simp only [hg, ↓reduceIte] at k ⊢
+  obtain ⟨p, hp, k0⟩ := bind_eq_ok k0
+  obtain ⟨d, hd, k0⟩ := bind_eq_ok k0
+  obtain ⟨before, hbf, k0⟩ := bind_eq_ok k0
+  obtain ⟨l1, hl1, k0⟩ := bind_eq_ok k0
+  obtain ⟨net1, hn1, k0⟩ := bind_eq_ok k0
+  obtain ⟨s, hs, k0⟩ := bind_eq_ok k0
+  obtain ⟨net2, hn2, k0⟩ := bind_eq_ok k0
+  simp only [hp, hd, hbf, hl1, hn1, hs, hn2, bind_ok] at k ⊢
+  cases d
+  · simp only [Bool.false_eq_true, ↓reduceIte] at k k0 ⊢
+    obtain ⟨b6, hb6, k0⟩ := bind_eq_ok k0
+    obtain ⟨p1, hp1, k0⟩ := bind_eq_ok k0
+    obtain ⟨g1, hg1, k0⟩ := bind_eq_ok k0
+    simp only [hb6, hp1, hg1, bind_ok, related_in] at k ⊢
+    have all : ∀ x, related_at l1 net2 g1 x = ok true := by
+      intro x
+      obtain ⟨_, _, kx⟩ := k x
+      obtain ⟨b7, hb7, kx⟩ := bind_eq_ok kx
+      simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at kx
+      rw [hb7, kx.1.2]
+    obtain ⟨b7, -, k0⟩ := bind_eq_ok k0
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at k0
+    refine ⟨l1, net2, ?_⟩
+    rw [related_of_at all, bind_ok]
+    simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, and_self, and_true]
+    exact k0.1.1
+  · exact k 0#u8
 
 /-- The inputs `step_agrees` takes a dot from (the others it passes over). -/
 def guard (l : Mode3Loop) (net : NetPipeline) (mixer : U8) (rising falling : EdgeInputs) :
@@ -109,7 +205,7 @@ clears it the edge after the stop). -/
 -- @assumes mode3-end-background
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
-theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
+theorem mode3_dot (kani : Mode3Dot) {l net g mixer reads rising falling}
     (hr : related l net g = ok true) (hg : guard l net mixer rising falling = ok true) :
     ∃ s1 s2 net' d l', netDot net rising falling = ok ((s1, s2), net') ∧
       cerDot l mixer reads = ok (d, l') ∧
@@ -117,7 +213,7 @@ theorem mode3_dot (kani : KaniMode3Dot) {l net g mixer reads rising falling}
         (d = false ∧ s1 = false ∧ s2 = false ∧ ∃ g', related l' net' g' = ok true)) ∧
       ∃ net1, NetPipeline.edge net rising = ok net1 ∧ net1.mode3 = true ∧ net'.mode3 = true := by
   obtain ⟨l', net', k⟩ := kani l net g mixer reads rising falling hr
-  unfold step_agrees at k
+  unfold step_agrees step_in at k
   unfold guard at hg
   obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
   obtain ⟨b1, hb1, hg⟩ := bind_eq_ok hg
@@ -168,7 +264,7 @@ first part. -/
 theorem guard_ok {l net g mixer reads rising falling v}
     (k : step_agrees l net g mixer reads rising falling = ok v) :
     ∃ b, guard l net mixer rising falling = ok b := by
-  unfold step_agrees at k
+  unfold step_agrees step_in at k
   obtain ⟨b, hb, k⟩ := bind_eq_ok k
   obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
   obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
@@ -244,7 +340,7 @@ or ends the line. -/
 -- @assumes mode3-end-background
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
-theorem mode3_dot_steps (kani : KaniMode3Dot) :
+theorem mode3_dot_steps (kani : Mode3Dot) :
     StepsInto netStep cerStep SameDot DotOut DotK Related
       (fun n c => Related n c ∨ Ended n c) := by
   rintro net l ⟨g, hr⟩ i ⟨⟨mixer, rising, falling⟩, reads⟩ hij

@@ -83,7 +83,7 @@ theorem latch_edge_named {s s' : Latching} {p : ceres_netlist.render_edge.NetPip
     simpa [ppu.oam.Oam.OBJECTS] using this, e.2⟩
 
 /-- The related pair a dot leaves, with the ghost it moves. -/
-theorem step_related (kani : ceres_core.mode3.KaniMode3Dot) {l net g mixer reads rising falling}
+theorem step_related (kani : ceres_core.mode3.Mode3Dot) {l net g mixer reads rising falling}
     (hr : ppu.display.background.relation.related l net g = ok true)
     (hg : ceres_core.mode3.guard l net mixer rising falling = ok true)
     {l' net1 net2 before g'}
@@ -95,7 +95,8 @@ theorem step_related (kani : ceres_core.mode3.KaniMode3Dot) {l net g mixer reads
       l'.mode3.run = ok g') :
     ppu.display.background.relation.related l' net2 g' = ok true := by
   obtain ⟨l2, n3, k⟩ := kani l net g mixer reads rising falling hr
-  unfold ppu.display.background.relation.step_agrees at k
+  unfold ppu.display.background.relation.step_agrees
+    ppu.display.background.relation.step_in at k
   unfold ceres_core.mode3.guard at hg
   obtain ⟨b0, hb0, hg⟩ := bind_eq_ok hg
   obtain ⟨b1, hb1, hg⟩ := bind_eq_ok hg
@@ -554,7 +555,7 @@ DMA, and ceres's line (`c1`). -/
 -- @assumes glue-stubs-cover-hooks
 -- @assumes mode3-hooks-keep-pace
 -- @assumes scan-outputs
-theorem latched3_step (kani : ceres_core.mode3.KaniMode3Dot)
+theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
     (kL3 : ceres_core.mode3.KaniMode3Latches) (kRuns : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded) (kG : KaniGlue) (kLen : ceres_core.mode3.KaniLength)
     {n n' : NetLine} {c : CerFull} {i : LineIn} {j : U8} {o : Bool} {os sf t}
@@ -911,7 +912,7 @@ theorem latch_related_drawn {l net s g} (h : latch_related l net s g = ok true)
 -- @assumes glue-memories-through-hooks
 -- @assumes mode3-hooks-keep-pace
 -- @assumes scan-outputs
-theorem latched3_end (kani : ceres_core.mode3.KaniMode3Dot)
+theorem latched3_end (kani : ceres_core.mode3.Mode3Dot)
     (kL3 : ceres_core.mode3.KaniMode3Latches) (kE : ceres_core.rest.KaniScanEnded)
     (kD : KaniDrawn) (kLen : ceres_core.mode3.KaniLength) (kR : KaniDrawnRests)
     {n n' : NetLine} {c : CerFull} {i : LineIn} {j : U8} {o : Bool} {e s' t}

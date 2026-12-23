@@ -191,7 +191,7 @@ line's dot is the fed dot, ending mode 3 where its stop rose. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 theorem mode3_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kani : ceres_core.mode3.KaniMode3Dot) {n : NetLine} {i : LineIn} {l g j o s p t}
+    (kani : ceres_core.mode3.Mode3Dot) {n : NetLine} {i : LineIn} {l g j o s p t}
     (hr : ppu.display.background.relation.related l n.pipe g = ok true)
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 901)

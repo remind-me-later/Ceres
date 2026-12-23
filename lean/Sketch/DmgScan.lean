@@ -229,7 +229,7 @@ theorem phases_with_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail 
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
     (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded)
-    (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
+    (kani : ceres_core.mode3.Mode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
     (hOther : ∀ k, k ≠ .scan → k ≠ .start → k ≠ .mode3 →
@@ -252,7 +252,7 @@ theorem dmg_agrees_scan (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail :
     (kRest : ceres_core.rest.KaniRestScan) (kF : ceres_core.rest.KaniScanFlags)
     (kX : ceres_core.rest.KaniScanKeepsXs) (kS : ceres_core.rest.KaniStoreEdge)
     (kE : ceres_core.rest.KaniScanEnded)
-    (kani : ceres_core.mode3.KaniMode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
+    (kani : ceres_core.mode3.Mode3Dot) (kStart : ceres_core.mode3.KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns)
     (ms : ScanInLine dotN dotC RDI KDot RL) (m : Mode3InLine dotN dotC RDI KDot RL)
     (hOther : ∀ k, k ≠ .scan → k ≠ .start → k ≠ .mode3 →

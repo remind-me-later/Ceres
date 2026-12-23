@@ -234,7 +234,7 @@ mode 3's states leaves the line in mode 3 or, the line drawn, in HBlank. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 -- @assumes dmg-lines-not-cut
-theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
+theorem mode3_phase (kani : Mode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded)
     (m : Mode3InLine dotN dotC RDI KDot RL) :
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .mode3)
@@ -268,7 +268,7 @@ theorem mode3_phase (kani : KaniMode3Dot) (kR : ceres_core.mode3.KaniRuns)
 /-- The outline's `hPhase` with mode 3's phases discharged: the other
 phases' claims (`hOther`) and how the line holds mode 3's blocks give it
 all. -/
-theorem phases_with_mode3 (kani : KaniMode3Dot) (kStart : KaniMode3Start)
+theorem phases_with_mode3 (kani : Mode3Dot) (kStart : KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded)
     (m : Mode3InLine dotN dotC RDI KDot RL)
@@ -289,7 +289,7 @@ theorem phases_with_mode3 (kani : KaniMode3Dot) (kStart : KaniMode3Start)
 /-- `dmg_agrees` with the line's mode 3 phases taken from Kani's harnesses
 (`phases_with_mode3`): the other phases' claims and how the line holds
 mode 3's blocks (`Mode3InLine`) stand for `hPhase`. -/
-theorem dmg_agrees_mode3 (kani : KaniMode3Dot) (kStart : KaniMode3Start)
+theorem dmg_agrees_mode3 (kani : Mode3Dot) (kStart : KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded)
     (m : Mode3InLine dotN dotC RDI KDot RL)
