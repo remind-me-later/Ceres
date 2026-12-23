@@ -287,7 +287,7 @@ open ceres_core.oam_write in
 the line's relation where writes get through: the LCD off's, line 0's,
 HBlank's and VBlank's. -/
 -- @assumes glue-memories-through-hooks
-theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull} {w : OamWr}
+theorem rlcd_write {k : Phase} {l : NetLcdLine} {c : CerFull} {w : OamWr}
     (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c)
     (hlo : 65024 ≤ w.1.val) (hhi : w.1.val < 65184)
     (hw : ppu.oam_bug.Ppu.cpu_write_oam_area c.ppu w.1 w.2 false =
@@ -297,7 +297,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
   obtain ⟨eL, eC, eD⟩ := setOam_line c.ppu (w.1.val - 65024) w.2
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, ⟨h1, h2, h3, h4⟩, hat, hline, hxy⟩ := hr
-    have hk' := (write_keeps_of kW hlo hhi hw (Or.inr (Or.inr (Or.inl hat)))).2.2.1
+    have hk' := (write_keeps_of hw).2.2.1
     have hoff : OffN (netWriteB l.blocks w) := by
       unfold OffN; rw [hs, hp, hl, hh]; exact ⟨h1, h2, h3, h4⟩
     have hline' : ppu.display.glue.scan.line_of (setOam c.ppu (w.1.val - 65024) w.2) =
@@ -306,7 +306,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
     simp only [RLcd, hon', netWrite_blocks]
     exact ⟨trivial, hoff, by rw [hk']; exact hat, hline', oamCopy_write hxy hlo hhi⟩
   · obtain ⟨hon, ⟨f1, f2, f3, ⟨hp0, hpv, hfs, hfp⟩, f5⟩, ⟨c1, hat, hdot, hline, hxy⟩⟩ := hr
-    have hk' := (write_keeps_of kW hlo hhi hw (Or.inr (Or.inr (Or.inr hat)))).2.2.2
+    have hk' := (write_keeps_of hw).2.2.2
     have hfn : FirstN (netWriteB l.blocks w) := by
       unfold FirstN; rw [hs, hh, hp, hl]; exact ⟨f1, f2, f3, ⟨hp0, hpv, hfs, hfp⟩, f5⟩
     have hfc : FirstC (netWriteB l.blocks w) { c with ppu := setOam c.ppu (w.1.val - 65024) w.2 } := by
@@ -318,7 +318,7 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
     simp only [RLcd, hon', netWrite_blocks]
     exact ⟨trivial, hfn, hfc⟩
   · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, hly, hL, hxy, hsc⟩⟩ := hr
-    have hk' := (write_keeps_of kW hlo hhi hw (Or.inl hat)).1
+    have hk' := (write_keeps_of hw).1
     have hio : idleOf (netWriteB l.blocks w) = idleOf l.blocks := by
       simp only [idleOf, hs, hh, hp, hl]
     have hon' : (netWrite l w).on = true := by rw [netWrite_on]; exact hon
@@ -335,8 +335,8 @@ theorem rlcd_write (kW : KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFu
         (l.blocks.line.ly.val = 153 ∧ 899 ≤ l.blocks.h.val ∧
           ppu.display.glue.hblank.hblank_at (setOam c.ppu (w.1.val - 65024) w.2) = ok true) := by
       rcases hat with e | ⟨e1, e2, e⟩
-      · exact Or.inl (by rw [(write_keeps_of kW hlo hhi hw (Or.inr (Or.inl e))).2.1]; exact e)
-      · exact Or.inr ⟨e1, e2, by rw [(write_keeps_of kW hlo hhi hw (Or.inl e)).1]; exact e⟩
+      · exact Or.inl (by rw [(write_keeps_of hw).2.1]; exact e)
+      · exact Or.inr ⟨e1, e2, by rw [(write_keeps_of hw).1]; exact e⟩
     have hon' : (netWrite l w).on = true := by rw [netWrite_on]; exact hon
     simp only [RLcd, hon', netWrite_blocks]
     refine ⟨trivial, by rw [hio]; exact hrest, by rw [hio]; exact hidle, ?_⟩
@@ -940,7 +940,7 @@ open ceres_core.oam_write in
 netlist's dot's first edge ends, the same byte set on both sides, then the
 LCD's line's step from the written pair. -/
 -- @assumes glue-memories-through-hooks
-theorem plain_step (kW : KaniWriteKeeps)
+theorem plain_step
     (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     {k : Phase} {l : NetLcdLine} {c : CerFull} {x : OamWr} {i : LcdIn} {j : CerLcdIn} {o l'}
@@ -955,7 +955,7 @@ theorem plain_step (kW : KaniWriteKeeps)
   have hr0 : (rowOf c.ppu) ≠ 0#u8 ∧ (rowOf c.ppu) ≠ 160#u8 :=
     ⟨fun e => hodd (Or.inl ⟨hunl, Or.inl e⟩), fun e => hodd (Or.inl ⟨hunl, Or.inr e⟩)⟩
   have hwr := write_plain (v := x.2) hlo hhi hm hunl hr0.1 hr0.2
-  have hr1 := rlcd_write kW hk hr hlo hhi hwr
+  have hr1 := rlcd_write hk hr hlo hhi hwr
   rcases hL k _ _ hr1 i j hij with h | ⟨o2, l2, p2, c2, hn2, hc2, ho2, hr2⟩
   · exact absurd h hK2
   obtain ⟨f2, hf⟩ := hfree
@@ -1100,7 +1100,7 @@ theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p =>
       obtain ⟨hld, -⟩ := plain_of_latched kc.scanEnded (Or.inl rfl) hr hb hp hn
       obtain ⟨f2, hf⟩ := idle_first_free kc.scanEnded kc.restEnd kc.restHBlank he hodd' (Or.inl
           hlo') hhi' hrest hld
-      exact plain_step kc.writeKeeps hL (Or.inr (Or.inr (Or.inl rfl))) hr hij
+      exact plain_step hL (Or.inr (Or.inr (Or.inl rfl))) hr hij
         (frame_model (hblank_at_frame hat)) (hblank_unlocked hr.2) hodd hlo hhi
         ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
     | vblank =>
@@ -1118,12 +1118,12 @@ theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p =>
         rcases hat with hat | ⟨-, -, hat⟩
         · exact frame_model (vblank_at_frame hat)
         · exact frame_model (hblank_at_frame hat)
-      exact plain_step kc.writeKeeps hL (Or.inr (Or.inr (Or.inr rfl))) hr hij hm
+      exact plain_step hL (Or.inr (Or.inr (Or.inr rfl))) hr hij hm
         (vblank_unlocked hr.2 (by omega)) hodd hlo hhi ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
     | off =>
       have hr0 := hr
       obtain ⟨hon', -, hat, -⟩ := hr0
-      exact plain_step kc.writeKeeps hL (Or.inl rfl) hr hij (off_model hat) (off_unlocked hat) hodd
+      exact plain_step hL (Or.inl rfl) hr hij (off_model hat) (off_unlocked hat) hodd
           hlo hhi
         ⟨true, by simp [netFrees, hon']⟩ hn hK2
     | first =>
@@ -1143,7 +1143,7 @@ theorem oam_phases (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p =>
       have hd77 := first_dot_le hd hs
       have hb : (i.1 && l.on) = true := by rw [hon, hon']; rfl
       obtain ⟨-, f2, -, hf⟩ := first_first_free kc.firstEdge (i := i.2) hfn (by omega)
-      exact plain_step kc.writeKeeps hL (Or.inr (Or.inl rfl)) hr hij (frame_model (first_at_frame
+      exact plain_step hL (Or.inr (Or.inl rfl)) hr hij (frame_model (first_at_frame
           hat))
         (first_unlocked hfn hfc hf1 hf2 hf3) hodd hlo hhi ⟨f2, by simp [netFrees, hb, hf]⟩ hn hK2
 

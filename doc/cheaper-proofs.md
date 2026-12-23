@@ -640,6 +640,39 @@ took 14,808 s, and take about 1,000. The case split
 (`netlist_mode3_dot_split`) covers the pairs related near any X, which are
 more than the related ones.
 
+**The covers apart from the step (2026-12-23).** CBMC decides each cover by
+a call of the solver on the harness's whole formula, the step's included,
+though most covers look only at the state before it. In seconds, one run
+each on a performance core:
+
+| Harness | All | Its covers | Its claim |
+|---|---|---|---|
+| `netlist_bus_side` | 757 | 595 | 157 |
+| `glue_machine_pixel` | 263 | 82 | 135 |
+| `glue_hblank_ly` | 59 | 30 | 17 |
+| `glue_line153_compare` | 74 | 38 | 20 |
+| `glue_scan_tail_153` | 190 | 39 | 135 |
+| `glue_scan_machine` | 190 | 18 | 162 |
+
+Without the step the bus side's ten take under a second together, and
+HBlank's eight states nine. So the glue's families and the bus side have
+harnesses of covers alone (`glue_*_covers`, `netlist_bus_side_covers`), from
+the same function that builds the start of the step's harnesses. What a step
+leaves (the line drawn, an object fetched) is still shown beside it, once or
+twice, not in all 11 `glue_machine_*`, which run one step with one set of
+stubs. Mode 3's latches and the CPU stay as they are: their covers take 2 to 5
+seconds.
+
+Comparing HRAM at one byte, any, as mode 3's objects are at one X, made
+`netlist_bus_side`'s claim slower: 456 s against 157.
+
+**The CPU's OAM write in Lean (2026-12-23).** That a write to OAM keeps the
+glue's states was two harnesses' (`glue_oam_write_keeps_*`, 581 s, and 7.2
+GB each, with VRAM at power-on to fit). It is a theorem now: the write
+changes OAM alone (`OamFrame.lean`'s `write_same`), and the states do not read
+it. The mistake planted for the two harnesses (the write flips LCDC's object
+size) breaks that theorem instead, tried once on 2026-12-23.
+
 ## 7. Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

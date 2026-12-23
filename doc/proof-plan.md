@@ -28,9 +28,9 @@ and says how each part would be done. Each part says what is done.
 | [10](#10-cheaper-proofs) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: [`cheaper-proofs.md`](cheaper-proofs.md)); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ([10.1](proof-plan.md#101-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 277<!-- @figure kb.kani.verified --> of
-277<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-77<!-- @figure kb.kani.caught --> of 77<!-- @figure kb.kani.faults --> caught.
+The Kani claims behind this: 283<!-- @figure kb.kani.verified --> of
+283<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
+75<!-- @figure kb.kani.caught --> of 75<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 
@@ -764,9 +764,10 @@ make a proof cheaper (`code_shaped_for_proofs`,
 
 What is left:
 
-- **The glue**, the dearest family since the dots of mode 3 take their
-  objects at one X (2026-12-23), and `netlist_bus_side`, the dearest
-  harness: each measured part by part before anything changes.
+- **The CPU's harnesses**: in the one measured (`netlist_sm83_jr_3`,
+  2026-12-23) 107 s of 124 go to unrolling the program, before any solver.
+- **The glue's claims themselves** (`glue_scan_machine`, `glue_machine_*`),
+  now that their covers are apart.
 - **The line's position kept once**, not in the state machine and in mode 3
   both: only once what it would save is measured.
 - **A witness for each verdict** (10.1), and what is left of the milestones

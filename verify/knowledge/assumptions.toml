@@ -340,7 +340,7 @@ evidence = "proved"
 [glue-memories-through-hooks]
 title = "ppu::display::glue's claims hold of any memories of the PPU: VRAM, OAM and the palettes, the CGB's among them (the frame buffers aside: vblank-present-frame)"
 evidence = "proved"
-how = "The glue's harnesses build their PPU with any_dmg, which takes VRAM's 16 KiB, OAM with its unusable area, BCP and OCP any, beside the DMG's palettes and the registers: each claim Kani proves holds whatever they hold, the claims that a part keeps OAM (keeps) among them. The OAM writes' two (glue_oam_write_keeps_timed and _rest) take VRAM at power-on (any_dmg_but_vram), the rest any: with VRAM any they went past Kani's memory, and Lean proves that neither the write nor the states it keeps read VRAM, nor does the write change it (lean/Ceres/Bisim/VramFrame.lean's sv_cpu_write_oam_area, sv_hblank_at and the rest), so OamWrite.lean's write_keeps_of holds of any VRAM. Until 2026-12-14 the memories were at power-on, but OAM in the scan's and HBlank's harnesses, and the claims stood on reading the code: only mode 3's hooks read the memories, and no code a dot runs writes OAM."
+how = "The glue's harnesses build their PPU with any_dmg, which takes VRAM's 16 KiB, OAM with its unusable area, BCP and OCP any, beside the DMG's palettes and the registers: each claim Kani proves holds whatever they hold, the claims that a part keeps OAM (keeps) among them. Until 2026-12-14 the memories were at power-on, but OAM in the scan's and HBlank's harnesses, and the claims stood on reading the code: only mode 3's hooks read the memories, and no code a dot runs writes OAM."
 rests_on = ["glue-stubs-cover-hooks"]
 
 [vblank-present-frame]

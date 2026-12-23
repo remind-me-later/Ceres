@@ -514,7 +514,7 @@ theorem off_parts {p : ppu.Ppu} (h : ppu.display.glue.lcd.off_at p = ok true) :
 /-- In VBlank and with the LCD off, the DMA's write on both sides keeps the
 relation (the CPU's write there sets the byte alone, `write_plain`). -/
 -- @assumes glue-memories-through-hooks
-theorem dma_write_rel (kW : ceres_core.oam_write.KaniWriteKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull} {w : OamWr}
+theorem dma_write_rel {k : Phase} {l : NetLcdLine} {c : CerFull} {w : OamWr}
     (hk : (k = .vblank ∧ vblank_at c.ppu = ok true) ∨ k = .off) (hr : RLcd k l c)
     (hlo : 65024 ≤ w.1.val) (hhi : w.1.val < 65184) :
     RLcd k (netWrite l w)
@@ -530,7 +530,7 @@ theorem dma_write_rel (kW : ceres_core.oam_write.KaniWriteKeeps) {k : Phase} {l 
     · have hat := hr.2.2.1
       obtain ⟨hs, hl⟩ := off_parts hat
       exact ⟨off_model hat, off_unlocked hat, row_none hl (by simp [hs, noRow])⟩
-  exact rlcd_write kW (by tauto) hr hlo hhi
+  exact rlcd_write (by tauto) hr hlo hhi
     (ceres_core.oam_write.write_plain hlo hhi hw.1 hw.2.1 (by rw [hw.2.2]; decide)
       (by rw [hw.2.2]; decide))
 
@@ -689,7 +689,7 @@ theorem dma_dot (kc : LineKani)
     intro k hk h
     cases w' with
     | none => exact h
-    | some v => exact dma_write_rel kc.writeKeeps hk h (hadr v hx).1 (hadr v hx).2
+    | some v => exact dma_write_rel hk h (hadr v hx).1 (hadr v hx).2
   have hon := rlcd_on hr
   cases hb : n.on
   · -- The LCD off.
@@ -875,7 +875,7 @@ theorem dma_dot_run (kc : LineKani)
     intro k hk h
     cases w' with
     | none => exact h
-    | some v => exact dma_write_rel kc.writeKeeps hk h (hadr v hx).1 (hadr v hx).2
+    | some v => exact dma_write_rel hk h (hadr v hx).1 (hadr v hx).2
   have hon := rlcd_on hr
   cases hb : n.on
   · -- The LCD off.

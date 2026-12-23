@@ -9,7 +9,7 @@ use {
     super::{
         Hram,
         region::{Region, region},
-        relation::{Access, CeresBus, Image, inputs, leaves, step_agrees, uniform_board},
+        relation::{Access, CeresBus, Image, inputs, leaves, related, step_agrees, uniform_board},
     },
     ceres_netlist::{
         Phase,
@@ -109,8 +109,26 @@ fn any_ceres() -> CeresBus {
 // filled by loops of 8 KiB.
 #[kani::unwind(8193)]
 fn netlist_bus_side() {
+    assert!(step_agrees(
+        any_net(),
+        any_ceres(),
+        kani::any(),
+        any_access(),
+        any_dma(),
+        any_dma(),
+        kani::any()
+    ));
+}
+
+/// The related pairs and the accesses `netlist_bus_side` takes: a harness of
+/// its own, without the M-cycle, as the covers took four fifths of its time.
+// @assumes transcription-bus
+#[kani::proof]
+#[kani::unwind(128)]
+fn netlist_bus_side_covers() {
     let net = any_net();
     let ceres = any_ceres();
+    kani::assume(related(&net, &ceres));
     let mapped = ceres.mapped();
     let access = any_access();
     let unmaps = matches!(access, Access::Write(0xFF50, val) if val & 1 != 0);
@@ -133,7 +151,7 @@ fn netlist_bus_side() {
     kani::cover!(reads_wram, "a read of work RAM or its echo leaves the chip");
     kani::cover!(writes_wram, "a write of work RAM leaves the chip");
     kani::cover!(reads_ram, "a read of the cartridge's RAM leaves the chip");
-    let (dma_before, dma_after) = (any_dma(), any_dma());
+    let dma_before = any_dma();
     kani::cover!(
         dma_before.is_some() & matches!(access, Access::Read(0xFF80..=0xFFFE)),
         "the DMA reads the board while the CPU reads HRAM"
@@ -146,15 +164,6 @@ fn netlist_bus_side() {
         matches!(dma_before, Some(0xFE00..=0xFFFF)),
         "the DMA reads past work RAM's echo"
     );
-    assert!(step_agrees(
-        net,
-        ceres,
-        kani::any(),
-        access,
-        dma_before,
-        dma_after,
-        kani::any()
-    ));
 }
 
 /// The netlist's block that drives the data bus in a read of `region`

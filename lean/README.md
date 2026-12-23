@@ -82,13 +82,12 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`Ppu::cpu_write_oam_area`): its lock off, the search's row not one the
   write's glitches take, it sets the byte alone (`write_plain`,
   `oam_byte_set`); its lock on, the search on no row, nothing
-  (`write_blocked`); and, on Kani's `glue_oam_write_keeps_*`, it keeps what
-  the glue takes of the PPU where writes land (`write_keeps_of`), of any
-  VRAM though Kani's PPU has VRAM at power-on (`VramFrame.lean`).
-- `Ceres/Bisim/VramFrame.lean`: what leaves VRAM out of ceres's PPU (`sv`,
-  the PPU with another `Vram`): the glue's states read none of it, and the
-  CPU's write to OAM neither reads it nor changes it
-  (`sv_cpu_write_oam_area`, through the OAM bug and the write's loops).
+  (`write_blocked`); and it keeps the glue's states (`write_keeps_of`).
+- `Ceres/Bisim/OamFrame.lean`: that write changes OAM alone (`write_same`,
+  through the OAM bug and the write's loops), which the glue's states do not
+  read (`so`, the PPU with another OAM).
+- `Ceres/Bisim/VramFrame.lean`: the glue's states read none of VRAM (`sv`,
+  the PPU with another `Vram`).
 - `Ceres/Bisim/OamRead.lean`: ceres's CPU read of OAM on the DMG
   (`Ppu::cpu_read_oam_area`): its locks off and no OAM DMA, OAM's byte, OAM's
   latches taking the word read (`read_plain`; on Kani's `glue_oam_read_keeps`
@@ -646,7 +645,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the state has them, `frame_locks`, `write_lock`) and OAM is free as the
   dot's first edge ends (`idle_first_free`, `first_first_free`), and the
   same byte set on both sides keeps the relation (`plain_step`:
-  `oamCopy_write`, `rlcd_write` on Kani's `glue_oam_write_keeps_*`); in mode
+  `oamCopy_write`, `rlcd_write`); in mode
   3, ceres's lock on (`mode3_locked`), the netlist's OAM held as E, F and
   G end (`mode3_frees`, on `step_agrees`'s mode 3 latch past the first
   edge), both lose it (`held_step`). The writes it leaves out (`WriteK`):

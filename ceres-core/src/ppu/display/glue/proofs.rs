@@ -30,7 +30,7 @@ use {
             lcd_off_from, lcd_on_agrees, lcd_on_from, off_at,
         },
         machine_agrees, machine_from,
-        oam::{read_keeps, write_keeps},
+        oam::read_keeps,
         scan::{
             ghost_at, ghost_starts, model_reads_oam, scan_at, scan_machine_agrees,
             scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
@@ -53,6 +53,17 @@ use {
         },
     },
 };
+
+/// A cover for each state a family's harnesses start from, with `$if`: in a
+/// harness of its own that builds the start as they do and takes no step.
+/// Beside the step each cover is a call of the solver on the whole step's
+/// formula, a third to a half of a harness's time; without it they take
+/// seconds together.
+macro_rules! cover_states {
+    ($if:expr, $state:expr, $($name:ident $what:literal),+ $(,)?) => {
+        $(kani::cover!($if & matches!($state, State::$name), $what);)+
+    };
+}
 
 /// A harness of the state machine's step, with mode 3's hooks stubbed
 /// (`super::hooks`, which checks that each stub can leave what its hook
@@ -77,20 +88,9 @@ macro_rules! hook_stubs {
 /// would otherwise run the other models' arms), with any memories: VRAM,
 /// OAM and the palettes, the CGB's among them.
 pub(super) fn any_dmg() -> Ppu {
-    let mut ppu = any_dmg_but_vram();
+    let mut ppu = Ppu::new(Model::DmgB);
     let vram: [u8; Vram::SIZE_CGB as usize] = kani::any();
     ppu.vram.bytes_mut().copy_from_slice(&vram);
-    ppu
-}
-
-/// `any_dmg`'s PPU with VRAM at power-on, for the OAM writes' harnesses:
-/// with VRAM's 16 KiB any too, they went past Kani's memory. Neither the
-/// write (`Ppu::cpu_write_oam_area`) nor the states it keeps read VRAM, nor
-/// does the write change it, which Lean proves (`VramFrame.lean`'s
-/// `sv_cpu_write_oam_area`, `sv_hblank_at` and the rest): `OamWrite.lean`'s
-/// `write_keeps_of` takes the claim to any VRAM.
-pub(super) fn any_dmg_but_vram() -> Ppu {
-    let mut ppu = Ppu::new(Model::DmgB);
     let oam: [u8; 0xA0] = kani::any();
     ppu.oam.bytes_mut().copy_from_slice(&oam);
     *ppu.oam.extra_mut() = kani::any();
@@ -140,33 +140,54 @@ fn glue_unit_start() {
     assert!(ok, "the unit changes the loop or a register");
 }
 
-/// The state machine's step from the loop in `state`, between two of its
-/// dots; `ends`: the line can end in the step (after a pixel, or in the
-/// window's start), and so must be seen to.
-fn machine_in(state: State, ends: bool) {
+/// The loop in `state`, between two of its dots.
+fn between_dots(state: State) -> Ppu {
     let mut ppu = any_dmg();
     // The pace sleeps a dot at a time in mode 3, the loop at `state`.
     ppu.pace.state = State::Mode3;
     ppu.pace.wait = 1;
     ppu.mode3.resume = state;
     kani::assume(machine_from(&ppu));
-    machine_holds(ppu, ends);
+    ppu
 }
 
-fn machine_holds(ppu: Ppu, ends: bool) {
-    let dma = any_seen();
-    kani::cover!(dma.runs, "beside an OAM DMA that runs");
-    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any(), dma);
-    let drawn = matches!(after.pace.state, State::HBlankStart);
-    if ends {
-        kani::cover!(drawn, "the line drawn");
-    }
-    kani::cover!(!drawn, "the line goes on");
-    kani::cover!(
-        matches!(after.mode3.resume, State::Mode3ObjectAttributes),
-        "an object fetched"
-    );
+/// The state machine's step from the loop in `state`, between two of its
+/// dots: the PPU it leaves.
+fn machine_in(state: State) -> Ppu {
+    machine_holds(between_dots(state))
+}
+
+/// The state machine's step, and the PPU it leaves. A cover of that PPU
+/// costs a call of the solver on the whole step's formula, so each is in the
+/// harnesses it takes the least in, and the others have none: all run the
+/// same step with the same stubs, from the states `glue_machine_covers` and
+/// `glue_machine_start_covers` show.
+fn machine_holds(ppu: Ppu) -> Ppu {
+    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any(), any_seen());
     assert!(ok, "the PPU's step is not the loop's");
+    after
+}
+
+/// The step drew the line.
+const fn drawn(after: &Ppu) -> bool {
+    matches!(after.pace.state, State::HBlankStart)
+}
+
+/// The states the `machine_in` harnesses start from (`between_dots`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_machine_covers() {
+    let ppu = between_dots(kani::any());
+    let beside = any_seen().runs;
+    cover_states!(beside, ppu.mode3.resume,
+        Mode3Pixel "after a pixel, beside an OAM DMA that runs",
+        Mode3ObjectWait "an object waits, beside an OAM DMA that runs",
+        Mode3ObjectFetch "an object's fetch, beside an OAM DMA that runs",
+        Mode3ObjectAttributes "an object's attributes, beside an OAM DMA that runs",
+        Mode3ObjectLow "an object's low byte, beside an OAM DMA that runs",
+        Mode3ObjectHigh "an object's high byte, beside an OAM DMA that runs",
+        Mode3WindowDelay "the window's delay, beside an OAM DMA that runs",
+    );
 }
 
 hook_stubs! {
@@ -179,7 +200,8 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_pixel() {
-        machine_in(State::Mode3Pixel, true);
+        let after = machine_in(State::Mode3Pixel);
+        kani::cover!(drawn(&after), "the line drawn");
     }
 }
 
@@ -193,7 +215,8 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_wait() {
-        machine_in(State::Mode3ObjectWait, false);
+        let after = machine_in(State::Mode3ObjectWait);
+        kani::cover!(!drawn(&after), "the line goes on");
     }
 }
 
@@ -207,7 +230,7 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_fetch() {
-        machine_in(State::Mode3ObjectFetch, false);
+        machine_in(State::Mode3ObjectFetch);
     }
 }
 
@@ -221,7 +244,7 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_attributes() {
-        machine_in(State::Mode3ObjectAttributes, false);
+        machine_in(State::Mode3ObjectAttributes);
     }
 }
 
@@ -235,7 +258,7 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_low() {
-        machine_in(State::Mode3ObjectLow, false);
+        machine_in(State::Mode3ObjectLow);
     }
 }
 
@@ -249,7 +272,7 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_high() {
-        machine_in(State::Mode3ObjectHigh, false);
+        machine_in(State::Mode3ObjectHigh);
     }
 }
 
@@ -263,15 +286,15 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_window() {
-        machine_in(State::Mode3WindowDelay, true);
+        let after = machine_in(State::Mode3WindowDelay);
+        kani::cover!(drawn(&after), "the line drawn");
     }
 }
 
-/// The state machine's step in the loop's first dot from `state` (the
-/// scan's last sleep, or line 0's last lock, `starts_loop`), WY matched in
-/// the frame or not (the window armed or off): split in two to fit Kani's
-/// memory.
-fn machine_start(state: State, wy_triggered: bool) {
+/// The loop's first dot from `state` (the scan's last sleep, or line 0's
+/// last lock, `starts_loop`), WY matched in the frame or not (the window
+/// armed or off).
+fn before_loop(state: State, wy_triggered: bool) -> Ppu {
     let mut ppu = any_dmg();
     // As `first_dot` takes them, but set: CBMC takes an assumed value for
     // no constant, and would run every state's arm of the state machine,
@@ -288,8 +311,30 @@ fn machine_start(state: State, wy_triggered: bool) {
     ppu.d.wy_match.triggered = wy_triggered;
     ppu.d.half_dot = true;
     kani::assume(machine_from(&ppu) & first_dot(&ppu));
-    // The first dot draws no line.
-    machine_holds(ppu, false);
+    ppu
+}
+
+/// The state machine's step in the loop's first dot, split in two by WY's
+/// match to fit Kani's memory. The first dot draws no line.
+fn machine_start(state: State, wy_triggered: bool) -> Ppu {
+    machine_holds(before_loop(state, wy_triggered))
+}
+
+/// The states the `machine_start` harnesses start from (`before_loop`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_machine_start_covers() {
+    let armed: bool = kani::any();
+    let ppu = before_loop(kani::any(), armed);
+    let beside = any_seen().runs;
+    cover_states!(beside & armed, ppu.pace.state,
+        Mode3Start "mode 3's start, the window armed, beside an OAM DMA that runs",
+        FirstLineVramLock "line 0's mode 3, the window armed, beside an OAM DMA that runs",
+    );
+    cover_states!(beside & !armed, ppu.pace.state,
+        Mode3Start "mode 3's start, the window off, beside an OAM DMA that runs",
+        FirstLineVramLock "line 0's mode 3, the window off, beside an OAM DMA that runs",
+    );
 }
 
 hook_stubs! {
@@ -302,7 +347,11 @@ hook_stubs! {
     #[kani::proof]
     #[kani::unwind(12)]
     fn glue_machine_start_off() {
-        machine_start(State::Mode3Start, false);
+        let after = machine_start(State::Mode3Start, false);
+        kani::cover!(
+            matches!(after.mode3.resume, State::Mode3ObjectAttributes),
+            "an object fetched"
+        );
     }
 }
 
@@ -464,8 +513,9 @@ fn scan_start_with(n: usize) {
     assert!(ok, "the state machine does not run");
 }
 
-/// The state machine's step in a dot of the scan, `n` sprites found.
-fn scan_machine_with(n: usize) {
+/// A read or a wait of the scan before the state machine's step, `n` sprites
+/// found: the PPU, the model and the half dot.
+fn before_scan_step(n: usize) -> (Ppu, CeresSide, i32) {
     let mut ppu = any_dmg();
     // Set: CBMC would otherwise run the state machine's other arms, and
     // the search's loops run to the count.
@@ -475,19 +525,39 @@ fn scan_machine_with(n: usize) {
     model.found = n;
     let h: i32 = kani::any();
     kani::assume(scan_machine_from(&ppu, &model, h));
-    kani::cover!(
-        (h & 3 == 1) & (ppu.mode3.run.objs.count == 9),
-        "a read with room for one more"
+    (ppu, model, h)
+}
+
+/// The state machine's step in a dot of the scan, `n` sprites found.
+fn scan_machine_with(n: usize) {
+    let (ppu, model, h) = before_scan_step(n);
+    let (ok, ..) = scan_machine_agrees(
+        ppu,
+        model,
+        h,
+        kani::any(),
+        kani::any(),
+        any_seen(),
+        kani::any(),
     );
-    let dma = any_seen();
-    kani::cover!(dma.runs & (h & 3 == 1), "a read an OAM DMA hides");
+    assert!(ok, "the search's step is not the model's");
+}
+
+/// The states `glue_scan_machine` starts from (`before_scan_step`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_machine_covers() {
+    let n = any_count();
+    let (ppu, model, h) = before_scan_step(n);
+    let reads = h & 3 == 1;
+    let hidden = any_seen().runs;
     let gx: [u8; 40] = kani::any();
+    kani::cover!(reads & (n == 9), "a read with room for one more");
+    kani::cover!(reads & hidden, "a read an OAM DMA hides");
     kani::cover!(
-        ghost_at(&ppu, &model, &gx) & dma.runs & (h & 3 == 1) & (n == 9),
+        ghost_at(&ppu, &model, &gx) & reads & hidden & (n == 9),
         "a read an OAM DMA hides, the ghost held, room for one more"
     );
-    let (ok, ..) = scan_machine_agrees(ppu, model, h, kani::any(), kani::any(), dma, gx);
-    assert!(ok, "the search's step is not the model's");
 }
 
 /// The rest of a dot of the scan, `n` sprites found.
@@ -557,40 +627,6 @@ fn glue_scan_ghost_starts() {
     assert!(ghost_starts(&ppu));
 }
 
-/// A CPU write to OAM keeps what the glue takes of the PPU where writes
-/// get through (`oam::write_keeps`), any write, the lock on or off: in
-/// HBlank and VBlank. With `glue_oam_write_keeps_rest`, of any PPU: one
-/// harness for both went past Kani's memory once the memories were any.
-/// VRAM is at power-on (`any_dmg_but_vram`), and Lean takes it any.
-// @discharges glue-memories-through-hooks
-#[kani::proof]
-#[kani::unwind(12)]
-fn glue_oam_write_keeps_timed() {
-    let ppu = any_dmg_but_vram();
-    kani::assume(hblank_at(&ppu) | vblank_at(&ppu));
-    let addr: u16 = kani::any();
-    kani::cover!(
-        hblank_at(&ppu) & !ppu.cpu_locks().oam_write_blocked & (addr >= 0xFE00) & (addr < 0xFEA0),
-        "a write in HBlank"
-    );
-    kani::cover!(vblank_at(&ppu), "a write in VBlank");
-    assert!(write_keeps(ppu, addr, kani::any()));
-}
-
-/// `glue_oam_write_keeps_timed`'s claim of the PPUs in neither HBlank nor
-/// VBlank: the LCD off, line 0, and the rest, where it holds at once.
-// @discharges glue-memories-through-hooks
-#[kani::proof]
-#[kani::unwind(12)]
-fn glue_oam_write_keeps_rest() {
-    let ppu = any_dmg_but_vram();
-    kani::assume(!(hblank_at(&ppu) | vblank_at(&ppu)));
-    let addr: u16 = kani::any();
-    kani::cover!(off_at(&ppu), "a write with the LCD off");
-    kani::cover!(first_at(&ppu), "a write on line 0");
-    assert!(write_keeps(ppu, addr, kani::any()));
-}
-
 /// A CPU read of OAM that gets through keeps what the glue takes of the PPU
 /// there (`oam::read_keeps`).
 // @discharges glue-memories-through-hooks
@@ -648,9 +684,9 @@ fn glue_scan_rest() {
     scan_rest_with(any_count());
 }
 
-/// A dot of the scan's end from `h`, the search's state there set (CBMC
-/// would otherwise run the state machine's other arms).
-fn tail_with(h: i32, state: State) {
+/// The scan's end at `h`, the search's state there set (CBMC would otherwise
+/// run the state machine's other arms).
+fn before_tail(h: i32, state: State) -> (Ppu, CeresSide) {
     let mut ppu = any_dmg();
     ppu.pace.state = state;
     let mut model = any_model();
@@ -658,15 +694,50 @@ fn tail_with(h: i32, state: State) {
     ppu.mode3.run.objs.count = n;
     model.found = n;
     kani::assume(tail_from(&ppu, &model, h));
-    kani::cover!(true, "a dot of the scan's end");
-    let dma = any_seen();
-    kani::cover!(dma.runs, "beside an OAM DMA that runs");
-    let gx: [u8; 40] = kani::any();
-    kani::cover!(ghost_at(&ppu, &model, &gx), "the ghost of the latched X");
-    let (ok, ..) = tail_agrees(ppu, model, h, kani::any(), kani::any(), dma, gx);
+    (ppu, model)
+}
+
+/// A dot of the scan's end from `h`.
+fn tail_with(h: i32, state: State) {
+    let (ppu, model) = before_tail(h, state);
+    let (ok, ..) = tail_agrees(
+        ppu,
+        model,
+        h,
+        kani::any(),
+        kani::any(),
+        any_seen(),
+        kani::any(),
+    );
     assert!(
         ok,
         "the scan's end is not the model's, or misses mode 3's start"
+    );
+}
+
+/// The states the `tail_with` harnesses start from (`before_tail`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_scan_tail_covers() {
+    let h: i32 = kani::any();
+    let (ppu, model) = before_tail(h, kani::any());
+    let gx: [u8; 40] = kani::any();
+    let held = any_seen().runs & ghost_at(&ppu, &model, &gx);
+    let state = ppu.pace.state;
+    cover_states!(held & (h == 153), state,
+        OamScanObject "the scan's last read, the ghost held, beside an OAM DMA that runs",
+    );
+    cover_states!(held & (h == 155), state,
+        Mode3PalettesLock "the scan's end at 155, the ghost held, beside an OAM DMA that runs",
+    );
+    cover_states!(held & (h == 157), state,
+        Mode3PalettesLock "the scan's end at 157, the ghost held, beside an OAM DMA that runs",
+    );
+    cover_states!(held & (h == 159), state,
+        Mode3PalettesLock "the scan's end at 159, the ghost held, beside an OAM DMA that runs",
+    );
+    cover_states!(held & (h == 161), state,
+        Mode3Start "the scan's end at 161, the ghost held, beside an OAM DMA that runs",
     );
 }
 
@@ -744,17 +815,37 @@ macro_rules! hblank_stubs {
     };
 }
 
-/// A dot from mode 3's end to the scan's first read, the state machine in
-/// `state` (set: CBMC would otherwise run its other arms).
-fn hblank_in(state: State) {
+/// Between mode 3's end and the scan's first read, the state machine in
+/// `state`.
+fn before_hblank(state: State) -> Ppu {
     let mut ppu = any_dmg();
+    // Set: CBMC would otherwise run the state machine's other arms.
     ppu.pace.state = state;
     kani::assume(hblank_from(&ppu));
-    kani::cover!(true, "a dot between mode 3 and the scan");
-    let dma = any_seen();
-    kani::cover!(dma.runs, "beside an OAM DMA that runs");
-    let (ok, _) = hblank_agrees(ppu, kani::any(), kani::any(), dma);
+    ppu
+}
+
+/// A dot from mode 3's end to the scan's first read.
+fn hblank_in(state: State) {
+    let (ok, _) = hblank_agrees(before_hblank(state), kani::any(), kani::any(), any_seen());
     assert!(ok, "the dot leaves another state");
+}
+
+/// The states the `hblank_in` harnesses start from (`before_hblank`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_hblank_covers() {
+    let ppu = before_hblank(kani::any());
+    cover_states!(any_seen().runs, ppu.pace.state,
+        HBlankHdma "HBlank's start, beside an OAM DMA that runs",
+        HBlankPalettesUnlock "HBlank's rest, beside an OAM DMA that runs",
+        LineEnd "the line's end, beside an OAM DMA that runs",
+        NextLine "the next line, beside an OAM DMA that runs",
+        LineOamWriteLock "the next line's OAM lock, beside an OAM DMA that runs",
+        LineLy "the next line's LY, beside an OAM DMA that runs",
+        OamScanStart "the scan's start, beside an OAM DMA that runs",
+        OamScanObject "the scan's first wait, beside an OAM DMA that runs",
+    );
 }
 
 hblank_stubs! {
@@ -881,17 +972,43 @@ fn any_seen() -> DmaSeen {
     }
 }
 
-/// A dot from the last visible line's end to line 0's start, the state
-/// machine in `state` (set: CBMC would otherwise run its other arms).
-fn vblank_in(state: State) {
+/// Between the last visible line's end and line 0's start, the state
+/// machine in `state`.
+fn before_vblank(state: State) -> Ppu {
     let mut ppu = any_dmg();
+    // Set: CBMC would otherwise run the state machine's other arms.
     ppu.pace.state = state;
     kani::assume(vblank_from(&ppu));
-    kani::cover!(true, "a dot of VBlank");
-    let dma = any_seen();
-    kani::cover!(dma.runs, "beside an OAM DMA that runs");
-    let (ok, _) = vblank_agrees(ppu, kani::any(), kani::any(), dma);
+    ppu
+}
+
+/// A dot from the last visible line's end to line 0's start.
+fn vblank_in(state: State) {
+    let (ok, _) = vblank_agrees(before_vblank(state), kani::any(), kani::any(), any_seen());
     assert!(ok, "the dot leaves another state");
+}
+
+/// The states the `vblank_in` harnesses start from (`before_vblank`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_vblank_covers() {
+    let ppu = before_vblank(kani::any());
+    cover_states!(any_seen().runs, ppu.pace.state,
+        HBlankHdma "line 143's HBlank, beside an OAM DMA that runs",
+        HBlankPalettesUnlock "line 143's rest, beside an OAM DMA that runs",
+        LineEnd "line 143's end, beside an OAM DMA that runs",
+        NextLine "VBlank's start, beside an OAM DMA that runs",
+        VBlankLy "a VBlank line's LY, beside an OAM DMA that runs",
+        VBlankLyCompare "a VBlank line's compare, beside an OAM DMA that runs",
+        VBlankLineRest "a VBlank line's rest, beside an OAM DMA that runs",
+        VBlankLineEnd "a VBlank line's end, beside an OAM DMA that runs",
+        Line153Ly "line 153's LY, beside an OAM DMA that runs",
+        Line153LyZero "line 153's LY at 0, beside an OAM DMA that runs",
+        Line153Compare "line 153's compare, beside an OAM DMA that runs",
+        Line153CompareZero "line 153's compare with 0, beside an OAM DMA that runs",
+        Line153LycGlitch "line 153's glitch, beside an OAM DMA that runs",
+        FrameEnd "the frame's end, beside an OAM DMA that runs",
+    );
 }
 
 vblank_stubs! {
@@ -1086,15 +1203,34 @@ macro_rules! first_stubs {
     };
 }
 
-/// A dot of line 0 after the LCD is turned on, short of mode 3's loop, the
-/// state machine in `state` (set: CBMC would otherwise run its other arms).
-fn first_in(state: State) {
+/// Line 0 after the LCD is turned on, short of mode 3's loop, the state
+/// machine in `state`.
+fn before_first(state: State) -> Ppu {
     let mut ppu = any_dmg();
+    // Set: CBMC would otherwise run the state machine's other arms.
     ppu.pace.state = state;
     kani::assume(first_from(&ppu));
-    kani::cover!(true, "a dot of line 0");
-    let (ok, _) = first_agrees(ppu, kani::any(), kani::any());
+    ppu
+}
+
+/// A dot of line 0 after the LCD is turned on, short of mode 3's loop.
+fn first_in(state: State) {
+    let (ok, _) = first_agrees(before_first(state), kani::any(), kani::any());
     assert!(ok, "the dot leaves another state");
+}
+
+/// The states the `first_in` harnesses start from (`before_first`).
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_first_covers() {
+    let ppu = before_first(kani::any());
+    cover_states!(true, ppu.pace.state,
+        FirstLine "line 0's first dot",
+        FirstLineOamLock "line 0's OAM lock",
+        FirstLineMode3 "line 0's mode 3 bits",
+        FirstLinePalettesLock "line 0's palettes' lock",
+        FirstLineVramLock "line 0's VRAM lock",
+    );
 }
 
 first_stubs! {

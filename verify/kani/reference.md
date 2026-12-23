@@ -99,7 +99,11 @@ cover CBMC cannot satisfy in a harness is a proof of its own there: in
 mode 3's dot harnesses the covers took about a third of the time, so they
 keep only "a related pair", and the cases their
 pairs reach are in harnesses of their own that build the pairs without the
-dot (`netlist_mode3_dot_covers`, `netlist_mode3_window_covers`). Both
+dot (`netlist_mode3_dot_covers`, `netlist_mode3_window_covers`). The glue's and
+the bus side's do the same (`glue_*_covers`, `netlist_bus_side_covers`): one
+function builds a family's start, for its harnesses and for its covers. A
+cover of what a step leaves stays beside the step, in as few harnesses as
+show it. Both
 `run` and `status` list any cover no harness satisfies as `uncovered`. Each
 harness's full results, the covers among them, are in the worktree's
 `result_output_dir/`.

@@ -58,7 +58,6 @@ structure LineKani : Prop where
   firstExcl : KaniFirstExcl
   firstEnter : KaniFirstEnter
   firstSideEnds : ceres_core.rest.KaniFirstSideEnds
-  writeKeeps : ceres_core.oam_write.KaniWriteKeeps
   firstDot : ceres_core.scan.KaniFirstDot
   readKeeps : ceres_core.oam_read.KaniReadKeeps
 
