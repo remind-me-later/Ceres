@@ -339,9 +339,9 @@ pattern.
   330 s a ROM on one thread at 300 frames; 16 jobs on this machine do about
   4 times one thread's work. The 64 took 86 minutes, all the free ROMs would
   take about 21 hours (`ceres-core/src/lockstep.rs`, "What it costs").
-- **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 87
-  harnesses (3.1 hours of solver time) and the glue's 66 (4.5 hours), with new
-  dot harnesses for the write (`results.tsv`).
+- **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 86
+  harnesses (1.2 hours of solver time) and the glue's 66 (2.2 hours), with new
+  dot harnesses for the write (`results.tsv`, on 2026-12-23).
 - **Lean**: `Ceres/Bisim/Mode3.lean` and `Mode3Fed.lean`, a lemma file as
   `DmgScx.lean`, `DmgRegsOff.lean`'s writes, `KReg`.
 - **Ceres**: the loop reads the enable through its hooks; its second count

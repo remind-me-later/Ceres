@@ -8,7 +8,7 @@
 //! `glossary`, `decisions` and `remains` print doc/glossary.md,
 //! doc/decisions.md and doc/what-remains.md as their sources (`terms.toml`,
 //! `decisions.toml`, `remains.toml`) write them; `plan` writes the plan's
-//! records (`plan.toml`) into their regions of doc/proof-plan.md, in place; `commits BASE
+//! records (`plan.toml`) into their regions of the documents, in place; `commits BASE
 //! [TIP]` prints the commits from BASE to TIP (HEAD) that break the commit
 //! convention, and fails if there are any.
 //!
@@ -54,13 +54,13 @@ fn main() {
         Some("plan") => {
             let found = plan::load(&root).expect("verify/knowledge/plan.toml");
             let names = remains::Names::read(&root).expect("the knowledge base and the sources");
-            let path = root.join(plan::DOCUMENT);
-            let mut text = fs::read_to_string(&path).expect("doc/proof-plan.md");
-            for (name, lines) in plan::regions(&found, &names) {
-                text = ceres_knowledge::text::with_region(&text, name, &lines)
-                    .unwrap_or_else(|| panic!("doc/proof-plan.md has no region {name}"));
+            for (document, name, lines) in plan::regions(&found, &names) {
+                let path = root.join(document);
+                let text = fs::read_to_string(&path).expect(document);
+                let text = ceres_knowledge::text::with_region(&text, name, &lines)
+                    .unwrap_or_else(|| panic!("{document} has no region {name}"));
+                fs::write(&path, text).expect(document);
             }
-            fs::write(&path, text).expect("doc/proof-plan.md");
         }
         Some("remains") => {
             let found = remains::load(&root).expect("verify/knowledge/remains.toml");

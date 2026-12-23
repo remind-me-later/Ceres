@@ -49,7 +49,7 @@ names = [
 
 [[group]]
 kind = "external"
-note = "The throwaway checkout beside the repository where the contract's prototype lives until step 8 (doc/proof-plan.md, 10.3)."
+note = "The throwaway checkout beside the repository where the contract's prototype lives until step 8 (doc/cheaper-proofs.md, section 3)."
 names = ["Ceres-contract"]
 
 [[group]]

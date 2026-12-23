@@ -1,8 +1,8 @@
 //! The plan's records, `verify/knowledge/plan.toml`.
 //!
-//! The state of each part and of part 10's steps, written into their
-//! regions of doc/proof-plan.md (the rest of which is prose, edited as
-//! such), and held to what they name.
+//! The state of each part, written into its region of doc/proof-plan.md, and
+//! part 10's steps, into theirs of doc/cheaper-proofs.md (the rest of both is
+//! prose, edited as such), and held to what they name.
 //!
 //! A part's row names a numbered heading of the plan, and links to it. Its
 //! text and the steps' name things as `{kind:name}`, as
@@ -18,15 +18,17 @@ use serde::Deserialize;
 
 use crate::remains::{Item, Names, item_problems, item_texts, list, resolve, text_problems, walk};
 
-/// The plan's document, whose regions the records write.
+/// The plan's document, whose status table the records write.
 pub const DOCUMENT: &str = "doc/proof-plan.md";
+/// The document whose list of part 10's steps they write.
+pub const STEPS_DOCUMENT: &str = "doc/cheaper-proofs.md";
 
 /// The plan's records.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Plan {
     pub part: Vec<Part>,
-    /// Part 10's steps (10.3), in order.
+    /// Part 10's steps, in order.
     pub step: Vec<Item>,
     /// The Kani harnesses whose verdicts wait for a step.
     #[serde(default)]
@@ -128,12 +130,12 @@ pub fn steps(plan: &Plan, names: &Names) -> String {
     out
 }
 
-/// The regions the records write, by name, with their lines.
+/// The regions the records write: the document, the region's name, its lines.
 #[must_use]
-pub fn regions(plan: &Plan, names: &Names) -> [(&'static str, String); 2] {
+pub fn regions(plan: &Plan, names: &Names) -> [(&'static str, &'static str, String); 2] {
     [
-        ("plan.status", status_table(plan, names)),
-        ("plan.steps", steps(plan, names)),
+        (DOCUMENT, "plan.status", status_table(plan, names)),
+        (STEPS_DOCUMENT, "plan.steps", steps(plan, names)),
     ]
 }
 

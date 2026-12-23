@@ -62,7 +62,7 @@ run side by side share the memory's bandwidth, which a SAT solver leans
 on, and each may take longer, its CPU time with its wall time. A harness's
 time also moves with its formula's layout: a change that leaves its logic
 alone (a struct's fields) can make it much slower or faster
-([proof-plan.md](../../doc/proof-plan.md), 10.6), so compare a change's
+([cheaper-proofs.md](../../doc/cheaper-proofs.md), section 6), so compare a change's
 cost over many harnesses, or on one run alone before and after.
 
 Each harness is pinned to a CPU as it starts (`taskset`), the first free

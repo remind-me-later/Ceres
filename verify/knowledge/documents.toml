@@ -41,6 +41,10 @@ type = "how-to"
 ["doc/address-map.md"]
 type = "explanation"
 
+["doc/cheaper-proofs.md"]
+type = "explanation"
+records = "what each step was measured to give, typed in: of commits gone by"
+
 ["doc/debugger.md"]
 type = "reference"
 

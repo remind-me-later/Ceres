@@ -124,6 +124,9 @@
 // Each Kani harness's state on these sources (kani.sh status): verified,
 // stale (run on others, or failed) or new; its path, and its name.
 .decl kani_status(state: symbol, path: symbol, name: symbol)
+// Each planted fault (verify/kani/faults), and its recorded verdict: caught,
+// another, or none.
+.decl kani_fault(fault: symbol, verdict: symbol)
 // Kani harnesses whose verdicts wait for a step of the proof plan
 // (plan.toml's `wait`): a prefix of their paths, and the step.
 .decl kani_wait(prefix: symbol, step: symbol)
@@ -194,6 +197,7 @@
 .input lean_meaning(IO=file, filename="lean_meaning.tsv")
 .input measure_lean(IO=file, filename="measure_lean.tsv")
 .input kani_status(IO=file, filename="kani_status.tsv")
+.input kani_fault(IO=file, filename="kani_fault.tsv")
 .input kani_wait(IO=file, filename="kani_wait.tsv")
 .input measure(IO=file, filename="measure.tsv")
 .input measure_figure(IO=file, filename="measure_figure.tsv")
@@ -630,6 +634,8 @@ top_assumption(a, e) :- root_rests(_, a, _), assumption(a, _, e, _).
 kb_count("top.assumptions", n) :- n = count : { top_assumption(_, _) }.
 kb_count(cat("top.", e), n) :- evidence_rank(e, _), n = count : { top_assumption(_, e) }.
 kb_count("assumptions.open", n) :- n = count : { assumption(_, _, "open", _) }.
+kb_count(cat("assumptions.", e), n) :-
+    evidence_rank(e, _), n = count : { assumption(_, _, e, _) }.
 kb_count("top.open_unreached", n) :-
     n = count : { assumption(a, _, "open", _), !top_assumption(a, _) }.
 kb_count("differences.shown", n) :- n = count : { difference_def(_, "difference") }.
@@ -639,6 +645,10 @@ kb_count("differences.unshown_top", n) :-
 kb_count("differences.composes", n) :- n = count : { difference_def(_, "composes") }.
 kb_count("lean.decls", n) :- n = count : { lean_decl(_, _, _) }.
 kb_count("lean.top_uses", n) :- n = count : { lean_decl(d, _, _), top_used(d) }.
+kb_count("kani.harnesses", n) :- n = count : { kani_status(_, _, _) }.
+kb_count("kani.verified", n) :- n = count : { kani_status("verified", _, _) }.
+kb_count("kani.faults", n) :- n = count : { kani_fault(_, _) }.
+kb_count("kani.caught", n) :- n = count : { kani_fault(_, "caught") }.
 kb_count("kani.claims", n) :- n = count : { kani_tagged(_) }.
 kb_count("decisions", n) :- n = count : { decision(_, _) }.
 kb_count(cat("races.", k), n) :- race(_, _, k, _), n = count : { race(_, _, k, _) }.

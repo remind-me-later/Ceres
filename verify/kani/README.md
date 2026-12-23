@@ -164,7 +164,7 @@ verify/kani/screen/check.py target/screen base=REV frame=REV2
 ```
 
 `screen/2026-12-21/` keeps the screen of the glue's frame claims
-(`doc/proof-plan.md` 10.3), without its logs and without a commit per
+(`doc/cheaper-proofs.md` section 3), without its logs and without a commit per
 row, which its rows came before. Base is 0c9e89bf. Frame is base with
 `if true { return true; }` at the top of the glue's `keeps`,
 `latches_are`, `latches_follow`, `same_registers` and `same_dma`; loop is

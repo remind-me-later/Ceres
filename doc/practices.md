@@ -59,7 +59,7 @@ itself before you change what this page says it draws from.
     ceres-knowledge --test documents`, which also checks the glossary and
     the decisions against their sources). It also marks the documents that
     still hold records typed in rather than computed:
-    3<!-- @figure kb.documents.records --> so far.
+    4<!-- @figure kb.documents.records --> so far.
   - Documents are written in plain language (ISO 24495-1): readers get what
     they need, can find it, can understand it and can use it.
   - Every relative link and anchor resolves, and a check computes it

@@ -19,7 +19,7 @@
 #   translate.sh translates  translate into a temporary folder, and compare
 #                            nothing: the sources translate, no function an
 #                            axiom (what verify/changed.sh runs while the
-#                            translation waits, doc/proof-plan.md, 10.3)
+#                            translation waits, doc/cheaper-proofs.md, section 3)
 #
 # CHARON and AENEAS name the two programs (default: charon and aeneas on
 # PATH): Charon at commit 5376a9cf and Aeneas at nightly-2026.11.26-69280e0,

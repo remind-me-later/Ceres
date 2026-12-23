@@ -132,7 +132,7 @@ consequences = """
 verify/kani/README.md ("Memory and the worktree") and AGENTS.md. Going past
 what `kani.sh budget` gives is asked first. A harness is split to fit the
 cap, not to be faster: merged harnesses solved faster than apart
-(doc/proof-plan.md 10.6)."""
+(doc/cheaper-proofs.md section 6)."""
 refs = ["document:verify/kani/README.md", "document:AGENTS.md", "decision:agents_go_on"]
 
 [[decision]]
@@ -424,8 +424,8 @@ to either. Agents committed past that known failure from then on, which
 was written nowhere until 2026-12-21. Behind it clippy finds five older
 errors in ceres-core's `verify` code (`glue/scan.rs`, `objects/relation.rs`,
 `sm83/claim.rs`, `timer_if/relation.rs`, `timing/relation.rs`), checked on
-2026-12-21. Both go with the next run of every harness (doc/proof-plan.md,
-10.3). Replaced on 2026-12-21 by `lints_expected_in_place`."""
+2026-12-21. Both go with the next run of every harness (doc/cheaper-proofs.md,
+section 3). Replaced on 2026-12-21 by `lints_expected_in_place`."""
 refs = ["decision:clippy_as_policy", "document:doc/proof-plan.md"]
 
 [[decision]]
@@ -462,7 +462,7 @@ title = "A line aborted in mode 3 locks as any mode 3 does, and VBlank unlocks"
 by = "the maintainer"
 context = """
 The CPU's locks on OAM, VRAM and the CGB palettes are to become a function
-of the state machine's state (doc/proof-plan.md, 10.3 step 2). One path
+of the state machine's state (doc/cheaper-proofs.md, section 3 step 2). One path
 breaks that: a line cut off at 456 dots, or one that ends long, starts the
 next line straight in mode 3, without the scan that sets the locks, so that
 mode 3 runs with whatever locks the line before left, all off after a long
@@ -507,7 +507,7 @@ harness again; updating nixpkgs moves every other tool too."""
 options = ["Update now.", "Wait for a run of every harness the work needs anyway."]
 decision = "Wait (\"Ok, lets skip updating for now\", 2026-12-20)."
 consequences = """
-verify/kani/README.md says what is pending; doc/proof-plan.md (10.3) takes
+verify/kani/README.md says what is pending; doc/cheaper-proofs.md (section 3) takes
 it into step 8's run, if it is one."""
 refs = ["document:verify/kani/README.md", "document:doc/proof-plan.md"]
 
@@ -522,7 +522,7 @@ for a glue that step 8 rewrites."""
 options = ["Mend the glue after each step.", "Take steps 5 to 7 together and leave the glue's proofs until step 8."]
 decision = "The second (\"Let's pause until step 8!\", 2026-12-21)."
 consequences = """
-doc/proof-plan.md 10.3: what each commit keeps meanwhile, and `hdl` not
+doc/cheaper-proofs.md section 3: what each commit keeps meanwhile, and `hdl` not
 merged while the glue is set aside."""
 refs = ["document:doc/proof-plan.md", "decision:code_shaped_for_proofs"]
 
@@ -539,7 +539,7 @@ options = ["Keep the frame claims in the glue.", "A contract on `dot`, proved on
 decision = """
 The contract, tried first in a prototype (\"Can you look into adding kani
 contracts to the harnesses?\", \"Please do\", 2026-12-21)."""
-consequences = "doc/proof-plan.md 10.3; the prototype's results decide step 8's form."
+consequences = "doc/cheaper-proofs.md section 3; the prototype's results decide step 8's form."
 refs = ["document:doc/proof-plan.md", "decision:glue_waits_for_step_8"]
 
 [[decision]]
@@ -558,7 +558,7 @@ decision = """
 The second (\"I wouldn't want anything that makes checking slower than you
 manually doing it\", 2026-12-21): the solver guard, a log digest for each
 verdict, and `kani.sh audit`; no DRAT proofs, no sampled reruns."""
-consequences = "doc/proof-plan.md 10.8; verify/agents/README.md."
+consequences = "doc/proof-plan.md 10.1; verify/agents/README.md."
 refs = ["document:doc/proof-plan.md", "document:verify/agents/README.md", "decision:small_models_for_separable_work"]
 
 [[decision]]
@@ -611,7 +611,7 @@ the week's reminder (dropped the same day, `rules_reviewed`) are the
 maintainer's choice, not measured (\"let's
 write down that they are not based on any measure\", 2026-12-21)."""
 consequences = """
-doc/proof-plan.md 10.3 and 10.9; verify/kani/README.md. The covers need a
+doc/cheaper-proofs.md section 3; doc/proof-plan.md 10.2; verify/kani/README.md. The covers need a
 mechanism first, built if a measurement shows it pays."""
 refs = ["document:doc/proof-plan.md", "document:verify/kani/README.md"]
 
@@ -697,8 +697,8 @@ consequences = """
 Clippy passes on every package, and `verify/changed.sh` with it. An
 `#[expect]` whose lint stops firing fails in its turn
 (`unfulfilled_lint_expectations`), so none outlives its reason. The fixes
-went with step 8's run of every harness, 2026-12-22 (doc/proof-plan.md,
-10.3)."""
+went with step 8's run of every harness, 2026-12-22 (doc/cheaper-proofs.md,
+section 3)."""
 refs = ["decision:keep_sacu_at", "decision:clippy_as_policy", "decision:rules_reviewed", "document:doc/proof-plan.md", "document:AGENTS.md"]
 
 [[decision]]
@@ -740,8 +740,8 @@ date = "2026-12-21"
 title = "One contract proof past the budget, another after steps 5 and 6"
 by = "the maintainer, on the agent's proposal"
 context = """
-The prototype of step 8's contract on mode 3's arm (doc/proof-plan.md,
-10.3) was killed for memory at the budget's cap, 10.8 GB, three times:
+The prototype of step 8's contract on mode 3's arm (doc/cheaper-proofs.md,
+section 3) was killed for memory at the budget's cap, 10.8 GB, three times:
 the whole contract, its `ensures` empty, and its `modifies` three whole
 structs. The arm under its `requires` as a plain harness took 3.1 GB, so
 Kani's checking of the frame takes the rest. The maintainer asked what
@@ -772,7 +772,7 @@ context = """
 A DMG line cut off in an object's fetch left the fetch's flag set into the
 next line, and a write clearing the objects' enable then cut short the
 state machine's sleep, HBlank's or VBlank's: SameBoy's behaviour, which
-ceres kept through step 7 (doc/proof-plan.md, 10.3). Step 5 makes the
+ceres kept through step 7 (doc/cheaper-proofs.md, section 3). Step 5 makes the
 abort an event mode 3 takes. The maintainer asked what the choice traded
 ("What is the tradeoff? A simpler proof vs a simpler Ceres?"), and whether
 SameBoy was kept for the CGB's quirks the netlist cannot give ("The only
@@ -837,7 +837,7 @@ The second (\"Please do\", 2026-12-22). It needs no assumption a stub
 would bring, and Lean keeps the form of `KaniGlue`."""
 consequences = """
 Takes the place of `step_8_by_contract`; `contract_proof_past_budget` has
-nothing left to measure. doc/proof-plan.md 10.6 says how the claims are
+nothing left to measure. doc/cheaper-proofs.md section 6 says how the claims are
 mended. The prototype stays in its throwaway checkout."""
 refs = ["document:doc/proof-plan.md", "decision:step_8_by_contract", "decision:contract_proof_past_budget"]
 

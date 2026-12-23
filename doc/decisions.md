@@ -88,9 +88,9 @@ had not fitted in 13.5 GB.
 stub would bring, and Lean keeps the form of `KaniGlue`.
 
 **Consequences:** Takes the place of `step_8_by_contract`;
-`contract_proof_past_budget` has nothing left to measure. doc/proof-plan.md
-10.6 says how the claims are mended. The prototype stays in its throwaway
-checkout.
+`contract_proof_past_budget` has nothing left to measure.
+doc/cheaper-proofs.md section 6 says how the claims are mended. The prototype
+stays in its throwaway checkout.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md), [Step
 8's glue goes through a Kani contract on mode 3's
@@ -133,12 +133,13 @@ model](#2026-12-04-work-that-stands-alone-goes-to-subagents-of-a-small-model).
 **Context:** A DMG line cut off in an object's fetch left the fetch's flag set
 into the next line, and a write clearing the objects' enable then cut short
 the state machine's sleep, HBlank's or VBlank's: SameBoy's behaviour, which
-ceres kept through step 7 (doc/proof-plan.md, 10.3). Step 5 makes the abort an
-event mode 3 takes. The maintainer asked what the choice traded ("What is the
-tradeoff? A simpler proof vs a simpler Ceres?"), and whether SameBoy was kept
-for the CGB's quirks the netlist cannot give ("The only reason I see to keep
-the sameboy behavior is it modelling cgb quirks that we can't now from the
-netlist, is that the case?"): it is not, the abort being the DMG's alone.
+ceres kept through step 7 (doc/cheaper-proofs.md, section 3). Step 5 makes the
+abort an event mode 3 takes. The maintainer asked what the choice traded
+("What is the tradeoff? A simpler proof vs a simpler Ceres?"), and whether
+SameBoy was kept for the CGB's quirks the netlist cannot give ("The only
+reason I see to keep the sameboy behavior is it modelling cgb quirks that we
+can't now from the netlist, is that the case?"): it is not, the abort being
+the DMG's alone.
 
 **Options:**
 
@@ -165,12 +166,12 @@ cheaper](#2026-12-19-ceress-code-may-change-to-make-the-proofs-cheaper),
 **By:** the maintainer, on the agent's proposal.
 
 **Context:** The prototype of step 8's contract on mode 3's arm
-(doc/proof-plan.md, 10.3) was killed for memory at the budget's cap, 10.8 GB,
-three times: the whole contract, its `ensures` empty, and its `modifies` three
-whole structs. The arm under its `requires` as a plain harness took 3.1 GB, so
-Kani's checking of the frame takes the rest. The maintainer asked what took
-the memory ("Please look into what is eating the memory"), then chose among
-the options.
+(doc/cheaper-proofs.md, section 3) was killed for memory at the budget's cap,
+10.8 GB, three times: the whole contract, its `ensures` empty, and its
+`modifies` three whole structs. The arm under its `requires` as a plain
+harness took 3.1 GB, so Kani's checking of the frame takes the rest. The
+maintainer asked what took the memory ("Please look into what is eating the
+memory"), then chose among the options.
 
 **Options:**
 
@@ -257,7 +258,8 @@ before and after.
 **Consequences:** Clippy passes on every package, and `verify/changed.sh` with
 it. An `#[expect]` whose lint stops firing fails in its turn
 (`unfulfilled_lint_expectations`), so none outlives its reason. The fixes went
-with step 8's run of every harness, 2026-12-22 (doc/proof-plan.md, 10.3).
+with step 8's run of every harness, 2026-12-22 (doc/cheaper-proofs.md, section
+3).
 
 **It changes or rests on:** [NetChip's shadowed `sacu_at` stays until a run of
 every
@@ -372,8 +374,9 @@ week's reminder (dropped the same day, `rules_reviewed`) are the maintainer's
 choice, not measured ("let's write down that they are not based on any
 measure", 2026-12-21).
 
-**Consequences:** doc/proof-plan.md 10.3 and 10.9; verify/kani/README.md. The
-covers need a mechanism first, built if a measurement shows it pays.
+**Consequences:** doc/cheaper-proofs.md section 3; doc/proof-plan.md 10.2;
+verify/kani/README.md. The covers need a mechanism first, built if a
+measurement shows it pays.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
 [verify/kani/README.md](../verify/kani/README.md).
@@ -447,7 +450,7 @@ cost.
 than you manually doing it", 2026-12-21): the solver guard, a log digest for
 each verdict, and `kani.sh audit`; no DRAT proofs, no sampled reruns.
 
-**Consequences:** doc/proof-plan.md 10.8; verify/agents/README.md.
+**Consequences:** doc/proof-plan.md 10.1; verify/agents/README.md.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
 [verify/agents/README.md](../verify/agents/README.md), [Work that stands alone
@@ -470,8 +473,8 @@ the function by its contract where it is called.
 **Decision:** The contract, tried first in a prototype ("Can you look into
 adding kani contracts to the harnesses?", "Please do", 2026-12-21).
 
-**Consequences:** doc/proof-plan.md 10.3; the prototype's results decide step
-8's form.
+**Consequences:** doc/cheaper-proofs.md section 3; the prototype's results
+decide step 8's form.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md), [Part
 10's steps 5 to 7 at once, the glue at step
@@ -491,8 +494,8 @@ proofs, for a glue that step 8 rewrites.
 
 **Decision:** The second ("Let's pause until step 8!", 2026-12-21).
 
-**Consequences:** doc/proof-plan.md 10.3: what each commit keeps meanwhile,
-and `hdl` not merged while the glue is set aside.
+**Consequences:** doc/cheaper-proofs.md section 3: what each commit keeps
+meanwhile, and `hdl` not merged while the glue is set aside.
 
 **It changes or rests on:** [doc/proof-plan.md](../doc/proof-plan.md),
 [Ceres's code may change to make the proofs
@@ -514,7 +517,7 @@ every harness again; updating nixpkgs moves every other tool too.
 **Decision:** Wait ("Ok, lets skip updating for now", 2026-12-20).
 
 **Consequences:** verify/kani/README.md says what is pending;
-doc/proof-plan.md (10.3) takes it into step 8's run, if it is one.
+doc/cheaper-proofs.md (section 3) takes it into step 8's run, if it is one.
 
 **It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md),
 [doc/proof-plan.md](../doc/proof-plan.md).
@@ -544,10 +547,10 @@ proves, and their hashes, do not move with it (Cargo.toml says why).
 **By:** the maintainer.
 
 **Context:** The CPU's locks on OAM, VRAM and the CGB palettes are to become a
-function of the state machine's state (doc/proof-plan.md, 10.3 step 2). One
-path breaks that: a line cut off at 456 dots, or one that ends long, starts
-the next line straight in mode 3, without the scan that sets the locks, so
-that mode 3 runs with whatever locks the line before left, all off after a
+function of the state machine's state (doc/cheaper-proofs.md, section 3 step
+2). One path breaks that: a line cut off at 456 dots, or one that ends long,
+starts the next line straight in mode 3, without the scan that sets the locks,
+so that mode 3 runs with whatever locks the line before left, all off after a
 long line's HBlank; cut on line 143, mode 3's locks stay on through VBlank.
 Ceres follows SameBoy there, whose code says the timing of that path is almost
 completely untested; there is no CGB netlist, and on the DMG the lines the
@@ -618,8 +621,8 @@ any change to either. Agents committed past that known failure from then on,
 which was written nowhere until 2026-12-21. Behind it clippy finds five older
 errors in ceres-core's `verify` code (`glue/scan.rs`, `objects/relation.rs`,
 `sm83/claim.rs`, `timer_if/relation.rs`, `timing/relation.rs`), checked on
-2026-12-21. Both go with the next run of every harness (doc/proof-plan.md,
-10.3). Replaced on 2026-12-21 by `lints_expected_in_place`.
+2026-12-21. Both go with the next run of every harness (doc/cheaper-proofs.md,
+section 3). Replaced on 2026-12-21 by `lints_expected_in_place`.
 
 **It changes or rests on:** [Clippy's findings fail the
 checks](#2026-12-14-clippys-findings-fail-the-checks),
@@ -959,7 +962,7 @@ started again once with lower counts, if they fit.
 **Consequences:** verify/kani/README.md ("Memory and the worktree") and
 AGENTS.md. Going past what `kani.sh budget` gives is asked first. A harness is
 split to fit the cap, not to be faster: merged harnesses solved faster than
-apart (doc/proof-plan.md 10.6).
+apart (doc/cheaper-proofs.md section 6).
 
 **It changes or rests on:** [verify/kani/README.md](../verify/kani/README.md),
 [AGENTS.md](../AGENTS.md), [An agent goes on with the work as long as it

@@ -81,15 +81,16 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-277 Kani harnesses, all verified on the current sources (2026-12-22), and
-the Lean proofs on the translation of the same sources. All 77
-planted faults are caught on them (2026-12-22);
+277<!-- @figure kb.kani.harnesses --> Kani harnesses,
+277<!-- @figure kb.kani.verified --> of them verified on the current sources, and
+the Lean proofs on the translation of the same sources. Of
+77<!-- @figure kb.kani.faults --> planted faults, 77<!-- @figure kb.kani.caught --> are caught;
 '''
 
 [[section.part.item]]
 text = '''
-the knowledge base's assumptions: 48 proved, 34 measured, 11 replayed, 4
-typed, 3 facts and 19 open;
+the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved --> proved, 34<!-- @figure kb.assumptions.measured --> measured, 11<!-- @figure kb.assumptions.replayed --> replayed, 4<!-- @figure kb.assumptions.typed --> typed, 3<!-- @figure kb.assumptions.fact --> facts
+and 19<!-- @figure kb.assumptions.open --> open;
 '''
 
 [[section.part.item]]
@@ -704,22 +705,10 @@ text = '''
 After steps 1 to 4, what is left for the whole DMG is the pixels, the APU,
 the line's known differences and the composition's assumptions.
 
-Beside the order, under way since 2026-12-19: the proofs made cheaper
-({section:doc/proof-plan.md#10|`proof-plan.md`, part 10}), mode 3 owning its state so the glue's frame
-claims can go. Its steps 1 to 7 are done (WY's match in one struct, the
-CPU's locks as a function of the state, the timing outside mode 3 as a
-table, mode 3's loop state and fetcher in a {rust:Mode3} of their own, the
-CPU's writes as events, the reads' writes as outputs, and mode 3 counting
-its own dots). Step 8 is done: the glue's harnesses and Lean proofs are mended,
-every harness is verified and every planted fault caught. The part
-changes what ceres does in two places, an aborted line's locks
+Beside the order, the proofs made cheaper ({section:doc/proof-plan.md#10|`proof-plan.md`, part 10}).
+Its eight steps are done: mode 3 owns its state
+({file:doc/cheaper-proofs.md|`cheaper-proofs.md`} is their record). They
+changed what ceres does in two places, an aborted line's locks
 ({decision:aborted_lines_lock_as_mode3}) and the DMG's abort of an object's
 fetch after a cut-off line ({decision:dmg_cut_line_abort_drops}), and no claim.
-
-Before step 5 ({section:doc/proof-plan.md#10.3|10.3}): the glue's frame claims are worth about a
-twentieth of its time, measured by the size of its formulas
-({file:verify/kani/screen/}, 2026-12-21). A contract on mode 3's
-{rust:dot} was to spare the glue's harnesses the loop; with the loop and
-the state machine's as straight code they take a fifth of the time, and it
-was dropped ({decision:step_8_without_the_contract}).
 '''

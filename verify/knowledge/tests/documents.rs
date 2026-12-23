@@ -93,12 +93,12 @@ fn plan_is_its_source() {
     let names = remains::Names::read(&root).expect("the knowledge base and the sources");
     let problems = plan::problems(&found, &names);
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
-    let there = fs::read_to_string(root.join(plan::DOCUMENT)).expect("doc/proof-plan.md");
-    for (name, lines) in plan::regions(&found, &names) {
+    for (document, name, lines) in plan::regions(&found, &names) {
+        let there = fs::read_to_string(root.join(document)).expect(document);
         let found = region(&there, name).unwrap_or_else(|| panic!("no region {name}"));
         assert!(
             without_figures(&lines) == without_figures(found),
-            "doc/proof-plan.md's region {name} is not what verify/knowledge/plan.toml \
+            "{document}'s region {name} is not what verify/knowledge/plan.toml \
              writes: cargo run -p ceres-knowledge -- plan"
         );
     }

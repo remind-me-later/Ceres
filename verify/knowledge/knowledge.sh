@@ -92,6 +92,12 @@ build() {
 	"$ROOT/verify/kani/kani.sh" status |
 		awk -v OFS='\t' '$1 ~ /^(verified|stale|new)$/ { n = $2; sub(/.*::/, "", n); print $1, $2, n }' \
 			>"$TABLES/kani_status.tsv"
+	# Each planted fault, with its recorded verdict (none if it has not run).
+	for patch in "$ROOT"/verify/kani/faults/*.patch; do basename "$patch" .patch; done |
+		awk -F '\t' -v OFS='\t' '
+			NR == FNR { if (sub(/^fault\//, "", $1)) verdict[$1] = $3; next }
+			{ print $1, ($1 in verdict) ? verdict[$1] : "none" }' \
+			"$ROOT/verify/kani/results.tsv" - >"$TABLES/kani_fault.tsv"
 	# shellcheck disable=SC2086 # one model a line
 	printf '%s\n' $MODELS >"$TABLES/tree_model.tsv"
 }

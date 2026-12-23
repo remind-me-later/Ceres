@@ -138,7 +138,8 @@ so a proof's change leaves it), the record keeps the meanings it was made
 with, and `measure-copies-changed` names one that changed, went or came
 since (`knowledge.sh measure-copies` lists them now). The figures also
 come from the knowledge base's own counts (`kb`: the known differences by
-kind, the top theorem's assumptions by evidence, the declarations it
+kind, the assumptions by evidence, all and the top theorem's, Kani's
+harnesses and planted faults with their verdicts, the declarations it
 uses, the uses left of each word the glossary retires, the decisions, the
 documents that still hold records typed in), never stale. `knowledge.sh
 known-figures` lists them all, and `knowledge.sh figures` writes each
@@ -172,7 +173,8 @@ ceres-knowledge holds the documents to them (its test `documents`):
   them there too;
 - `plan.toml`, the plan's records: each part's state (its status table)
   and part 10's steps, which `cargo run -p ceres-knowledge -- plan` writes
-  into their regions of doc/proof-plan.md, in place (between
+  into their regions of doc/proof-plan.md and doc/cheaper-proofs.md, in
+  place (between
   `<!-- @generated plan.NAME: ... -->` and `<!-- @end plan.NAME -->`; the
   rest of the plan is prose). A part's row names a numbered heading of the
   plan and links to it, and its text and the steps name what they cite as

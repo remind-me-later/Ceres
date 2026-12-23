@@ -1,5 +1,6 @@
 # The plan's records: the state of each part, and part 10's steps. They are
-# written into their regions of doc/proof-plan.md (between
+# written into their regions of doc/proof-plan.md, and the steps into
+# doc/cheaper-proofs.md's (between
 # `<!-- @generated plan.NAME ... -->` and `<!-- @end plan.NAME -->`) by
 # `cargo run -p ceres-knowledge -- plan`, and the test `plan_is_its_source`
 # checks them and what they name (`ceres_knowledge::plan`). The rest of the
@@ -104,7 +105,7 @@ text = ""
 number = "10"
 title = "cheaper proofs"
 status = "under-way"
-text = "(designed 2026-12-19): mode 3 owns its state; steps 1 to 8 done (2026-12-19 to 2026-12-22; {section:doc/proof-plan.md#10.3|10.3}, {section:doc/proof-plan.md#10.7|10.7}); a witness for Kani's verdicts planned ({section:doc/proof-plan.md#10.8|10.8})"
+text = "(designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: {file:doc/cheaper-proofs.md|`cheaper-proofs.md`}); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ({section:doc/proof-plan.md#10.1|10.1})"
 
 [[step]]
 id = "wy-match"
@@ -189,7 +190,7 @@ text = '''
 the fetcher, `obj_fetch`, `oam_fifo` and
 `oam_latches` leave {rust:Display}; {rust:Pace} keeps the state machine's `state`,
 `wait` and `cfl`. Done (2026-12-20) in two commits, the fetcher alone
-leaving {rust:Display}; {section:doc/proof-plan.md#10.7|10.7} says what was done and why.
+leaving {rust:Display}; {section:doc/cheaper-proofs.md#7|section 7} says what was done and why.
 '''
 
 [[step]]
@@ -197,7 +198,7 @@ id = "write-events"
 status = "done"
 lead = "Events for the CPU's writes:"
 text = '''
-the seven writes of {section:doc/proof-plan.md#10.1|10.1} become events
+the seven writes of {section:doc/cheaper-proofs.md#1|section 1} become events
 that {rust:dot} takes. A write now lands within a half dot, where the CPU
 makes it, and each event must land exactly as it does. One that cannot
 is a change of behaviour, and goes to the maintainer. Done (2026-12-21)
@@ -240,7 +241,7 @@ rewrite it, run Kani, translate again (Aeneas) and put
 redo {file:lean/Ceres/Bisim/GlueDot.lean|`GlueDot.lean`} and {file:lean/Ceres/Bisim/GlueNext.lean|`GlueNext.lean`}: the largest piece of work in
 this part. Done (2026-12-22): all 277 harnesses are verified, the
 translation is the sources', the top theorem builds on it, and all 77
-planted faults are caught (a milestone, {section:doc/proof-plan.md#10.9|10.9}). The
-cheaper runs were tried ({section:doc/proof-plan.md#10.6|10.6}), and what waited for a run of every
+planted faults are caught (a milestone, {section:doc/proof-plan.md#10.2|the plan's 10.2}). The
+cheaper runs were tried ({section:doc/cheaper-proofs.md#6|section 6}), and what waited for a run of every
 harness went with the last one.
 '''
