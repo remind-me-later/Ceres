@@ -269,6 +269,18 @@ fn core_locked_any(cpu: &Sm83) -> NetCore {
 /// ceres's run: the solver would run the core for every count it cannot
 /// rule out.)
 fn instruction_agrees(in_class: impl Fn(u8, u8) -> bool, counts: &[usize], mcycles: usize) {
+    instruction_agrees_halting(in_class, counts, mcycles, false);
+}
+
+/// The same, of a class whose instructions halt the core (`halts`), or do
+/// not. (The class says which, as it says its counts: the solver would run
+/// the phases of a core that may halt for every opcode it cannot rule out.)
+fn instruction_agrees_halting(
+    in_class: impl Fn(u8, u8) -> bool,
+    counts: &[usize],
+    mcycles: usize,
+    halts: bool,
+) {
     let op: u8 = kani::any();
     let bytes: [u8; MCYCLES] = kani::any();
     kani::assume(in_class(op, bytes[0]));
@@ -304,8 +316,9 @@ fn instruction_agrees(in_class: impl Fn(u8, u8) -> bool, counts: &[usize], mcycl
         (0..=MCYCLES).all(|m| claim::may_take(op, bytes[0], m) == counts.contains(&m)),
         "the claim has the class's counts"
     );
+    assert!(halts == (op == HALT), "the class halts as it says");
     assert!(
-        claim::instruction_agrees(net, cpu, op, memory, mcycles),
+        claim::instruction_agrees(net, cpu, op, memory, mcycles, halts),
         "the instruction agrees"
     );
 }

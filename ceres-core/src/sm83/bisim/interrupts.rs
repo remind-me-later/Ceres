@@ -65,7 +65,7 @@ fn netlist_sm83_interrupt_entry() {
 #[kani::proof]
 #[kani::unwind(9)]
 fn netlist_sm83_halt() {
-    instruction_agrees(|op, _| op == HALT, &[1], 1);
+    instruction_agrees_halting(|op, _| op == HALT, &[1], 1, true);
 }
 
 /// A halted M-cycle (`claim::halted_agrees`), the core halting (`halted`

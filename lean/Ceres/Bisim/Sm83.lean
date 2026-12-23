@@ -1,5 +1,6 @@
 import Ceres.Bisim.Feedback
 import Ceres.Bisim.Scan
+import Ceres.Bisim.MayHalt
 open Aeneas Aeneas.Std Result ControlFlow Error
 
 /-!
@@ -43,12 +44,13 @@ structure CpuIn where
 /-! ### The claims -/
 
 /-- What Kani's harnesses prove, a class of instructions and an M-cycle count
-each: on a memory as it starts (`Recorder.new`), whatever it gives. -/
+each: on a memory as it starts (`Recorder.new`), whatever it gives. HALT alone
+(0x76) may halt the core. -/
 -- @kani sm83::bisim::instructions::netlist_sm83_*
 def KaniInstruction : Prop :=
   ∀ (net : Net) (cpu : Cpu) op bytes lines mids before ie peeked mcycles mem,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
-    sm83.claim.instruction_agrees net cpu op mem mcycles = ok true
+    sm83.claim.instruction_agrees net cpu op mem mcycles (decide (op = 118#u8)) = ok true
 
 /-- What `ceres_sm83_reads_ahead_free` proves. -/
 -- @kani sm83::bisim::instructions::ceres_sm83_reads_ahead_free
@@ -531,10 +533,11 @@ theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
   obtain ⟨b3, hb3, kk⟩ := bind_eq_ok kk
   have kk1 : (if (m1.clash || (m1.acked != 0#u8) || decide (¬ (b3 = true))) = true then ok false else
       (if (m1.count != m0) = true then ok true else do
-          let (same, net1) ← sm83.claim.core_follows net (quiet (memOf c is) m1) m0
+          let (same, net1) ← sm83.claim.core_follows
+            { net with may_halt := decide (c.op = 118#u8) } (quiet (memOf c is) m1) m0
           let i1 ← m0 - 1#usize
           let line ← sm83.claim.Recorder.line (quiet (memOf c is) m1) i1
-          let b5 ← sm83.claim.left net1 cpu1 begun m1.ie line
+          let b5 ← sm83.claim.left { net1 with may_halt := true } cpu1 begun m1.ie line
           ok (same && b5))) = ok true := kk
   clear kk
   split at kk1
@@ -551,7 +554,9 @@ theorem claim_parts (k : KaniInstruction) {net : Net} {c : CerCpu} {m0 : Usize}
   obtain ⟨rel, hrel, kk1⟩ := bind_eq_ok kk1
   simp only [Result.ok.injEq, Bool.and_eq_true] at kk1
   obtain ⟨rfl, rfl⟩ := kk1
-  exact ⟨net1, i1, ln, hfol, hi1, hln1, hrel⟩
+  have hfol := may_halt.follows_allow hfol
+  rw [may_halt.allow_forbid (may_halt.ready_may_halt hrd)] at hfol
+  exact ⟨may_halt.allow net1, i1, ln, hfol, hi1, hln1, hrel⟩
 
 /-- One of the core's M-cycles against ceres's, whatever it acknowledges. -/
 theorem core_last {net E : Net} {mem : Rec} {m k : Usize} {i : CpuIn} (hk : k.val = m.val + 1)
@@ -860,6 +865,13 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
   have h' := Result.ok_injective kk
   simp only [Bool.and_eq_true] at h'
   obtain ⟨⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h'
+  -- The core must not halt in them: one that may runs the same.
+  replace h1 := may_halt.follows_from_allow h1
+  rw [may_halt.allow_forbid (may_halt.enters_may_halt hh)] at h1
+  replace h2 := may_halt.follows_from_allow h2
+  replace h3 := may_halt.follows_from_allow h3
+  replace h4 := may_halt.follows_from_allow h4
+  replace h5 := may_halt.follows_from_allow h5
   have hi2' : i2 = 5#usize := by
     obtain ⟨z, hz, hzv⟩ := ceres_core.scan.spec_ok_exists
       (UScalar.sub_spec (x := 6#usize) (y := 1#usize) (by scalar_tac))
@@ -905,8 +917,9 @@ theorem entry_full (k : KaniEntry) {net : Net} {c : CerCpu} {f x1 x2 x3 x4 x5 : 
     have := Result.ok_injective hv
     simp only [Bool.and_eq_true] at this
     obtain ⟨rfl, rfl⟩ := this
-    exact ⟨a1, a2, a3, a4, a5, N1, N2, N3, N4, N5, op', ha1, hn1, hk1, ha2, hn2, hk2, ha3, hn3,
-      hk3, ha4, hn4, hk4, ha5, hn5, hk5, rfl, h5', h6'⟩
+    exact ⟨a1, a2, a3, a4, a5, may_halt.allow N1, may_halt.allow N2, may_halt.allow N3,
+      may_halt.allow N4, may_halt.allow N5, op', ha1, hn1, hk1, ha2, hn2, hk2, ha3, hn3, hk3,
+      ha4, hn4, hk4, ha5, hn5, hk5, rfl, h5', h6'⟩
 
 /-! ### The step -/
 

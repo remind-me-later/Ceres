@@ -685,6 +685,19 @@ theorem is the PPU's entry point alone, a dozen lines. A bound kept behind a
 constructor would not help so: Kani takes any bits for a field, and Lean sees
 the plain field. What helps is what a type cannot say or reach.
 
+**The core's clocks kept running (2026-12-23).** The CPU's proofs are symbolic
+execution, not solving: 107 s of `netlist_sm83_jr_3`'s 124, for 35 evaluations
+of the core in three M-cycles. The M-cycle passes over the phases whose clocks
+repeat (`repeats_clocks`), but only while the clocks run, which CBMC could not
+tell: every proof let the core halt. Of the instructions' and the interrupt
+entry's, only HALT's does now. For the others each phase asserts that the core
+keeps its clocks running, and Lean takes such a run for one that may halt
+(`MayHalt.lean`). Timed in pairs: that harness 103 s to 69,
+`netlist_sm83_nop_jp_hl_di_ei`, of one M-cycle, the same 50. The adder's,
+shifter's and incrementer's loops as arithmetic on whole bytes would take 13 s
+more off the first, but `ceres-netlist` would no longer show the chip's gates
+bit by bit: not done.
+
 ## 7. Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

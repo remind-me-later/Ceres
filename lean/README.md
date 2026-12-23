@@ -367,6 +367,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   from `FrameEnd`'s run, line 0's start as HBlank's glue has it
   (`vblank_dot`), the line stepped at `896`; and the same beside any OAM
   DMA the PPU sees (`vblank_beside`).
+- `Ceres/Bisim/MayHalt.lean`: the core run with its clocks kept running
+  (`Net::may_halt` clear, as Kani takes an interrupt's entry and every
+  instruction but HALT) runs the same where it may halt (`follows_allow`).
 - `Ceres/Bisim/Sm83.lean`: the SM83, an M-cycle at a time
   (`doc/sm83-driver.md`): ceres's `exec` and `begin` against the core's
   M-cycle, on Kani's `netlist_sm83_*` (`KaniInstruction`,

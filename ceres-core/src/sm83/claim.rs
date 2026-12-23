@@ -550,14 +550,18 @@ const fn first_read(memory: &Recorder) -> u8 {
 /// An instruction `op`, from every related pair whose run takes `mcycles`
 /// M-cycles: the accesses agree, and the pair is related again, at the next
 /// instruction (`boundary` and `ready`) or where an interrupt's entry begins
-/// (`entry_from`); and ceres takes one of the instruction's counts. True for
-/// every argument where no access reaches IF (the IF block's).
+/// (`entry_from`); and ceres takes one of the instruction's counts. `halts`:
+/// the instruction may halt the core (HALT alone); of any other the core must
+/// keep its clocks running (`Net::may_halt`), which the proofs then fold.
+/// True for every argument where no access reaches IF (the IF block's) and
+/// `halts` is the instruction's.
 pub(super) fn instruction_agrees(
     net: Net,
     cpu: Sm83,
     op: u8,
     memory: Recorder,
     mcycles: usize,
+    halts: bool,
 ) -> bool {
     let mut net = net;
     let mut cpu = cpu;
@@ -581,7 +585,9 @@ pub(super) fn instruction_agrees(
     if memory.count != mcycles {
         return true;
     }
+    net.may_halt = halts;
     let same = core_follows(&mut net, &memory, mcycles);
+    net.may_halt = true;
     let line = memory.line(mcycles - 1);
     same & left(&net, &cpu, &begun, memory.ie, line)
 }
@@ -618,12 +624,14 @@ pub(super) fn entry_agrees(net: Net, cpu: Sm83, memory: Recorder) -> bool {
         return false;
     }
     // An M-cycle at a time: the acknowledge comes in the fifth, and takes its
-    // request off the lines from the next.
+    // request off the lines from the next. The core keeps its clocks running.
+    net.may_halt = false;
     let first = core_follows_from(&mut net, &memory, 1, 2);
     let second = core_follows_from(&mut net, &memory, 2, 3);
     let third = core_follows_from(&mut net, &memory, 3, 4);
     let fourth = core_follows_from(&mut net, &memory, 4, 5);
     let last = core_follows_from(&mut net, &memory, 5, ENTRY);
+    net.may_halt = true;
     let line = memory.line(ENTRY - 1);
     let vector = match begun {
         Begin::Fetched(opcode) => {
