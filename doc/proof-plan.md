@@ -1356,6 +1356,22 @@ with an aborted fetch, and the abort is set in mode 3 alone.
 harness's loops by what is unrolled inside them, which is how mode 3's
 was found.
 
+**A second count only after a write (2026-12-23).** The netlist's pixel
+counter counts twice in a dot of ceres's loop only after LCDC turns the
+objects on, or aborts a fetch the dot before decided. The loop now knows
+it (`Mode3Run::objects_turned_on`), so in every other dot the proofs skip
+the second and third counts. The 17 costliest harnesses of mode 3 and the
+glue, old and new at once on P cores: 8,106 s to 6,912 s, 15% less. After
+a pixel or in the window's start it is 17 to 49%; in an object's fetch
+from 11% more to 8% less, whose cost is the relation's. Ceres is as fast
+(140.4 s against 140.9 s). The flag is set by LCDC's write itself: passed
+with `Mode3Events`, which every dot takes, it cost ceres 2%.
+
+A run's recorded seconds do not show such a change: this run's 149 changed
+harnesses add up to as much as before (25,916 s against 25,731 s), as the
+seconds depend on the core and on what runs beside. Time a change in
+pairs, old and new at once on cores of one kind.
+
 ### 10.7 Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

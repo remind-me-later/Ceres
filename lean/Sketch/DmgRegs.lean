@@ -397,6 +397,15 @@ theorem write_lcdc_alike (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     simp only [eq', Bind.bind, Aeneas.Std.bind_ok, lift, ppu.LCDC_OBJ_EN_B, hq, bobj]
     cases hw <;> simp only [Bool.false_eq_true, if_false, if_true]
     split_ifs <;> simp_all
+  have note : ∀ q : ppu.Ppu, q.core.lcdc = p.core.lcdc → q.core.model = p.core.model →
+      ppu.display.objects.Ppu.note_objects_turned_on q val = ok q := by
+    intro q hq hm
+    have eq' : ppu.display.PpuCore.is_cgb_hardware q.core = ok hw := by
+      rw [← ehw]; unfold ppu.display.PpuCore.is_cgb_hardware; rw [hm]
+    unfold ppu.display.objects.Ppu.note_objects_turned_on
+    simp only [eq', Bind.bind, Aeneas.Std.bind_ok, lift, ppu.LCDC_OBJ_EN_B, hq, bobj]
+    cases hw <;> simp only [Bool.false_eq_true, if_false, if_true]
+    split_ifs <;> simp_all
   refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, val,
     if p.core.d.cgb_c.lcdc_tracked then p.core.d.cgb_c else
       { p.core.d.cgb_c with lcdc := ⟨val, Array.make 4#usize [none, none, none, none]⟩ },
@@ -410,7 +419,7 @@ theorem write_lcdc_alike (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     by_cases hon : p.core.lcdc.val &&& 128 = 0 <;>
     by_cases hw2 : p.core.lcdc.val &&& 32 = 0 <;>
     cases hw <;>
-    simp [lift, Aeneas.Std.bind_ok, ht, hon, hw2, bon, bwin, ehw, em, abort, ppu.LCDC_ON_B,
+    simp [lift, Aeneas.Std.bind_ok, ht, hon, hw2, bon, bwin, ehw, em, abort, note, ppu.LCDC_ON_B,
       ppu.LCDC_WIN_EN_B, ppu.LCDC_OBJ_SIZE_B, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
       ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked, ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc,

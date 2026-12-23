@@ -145,11 +145,22 @@ theorem abort_idle (q : ppu.Ppu) (val : U8) (hf : q.mode3.run.fetching_object = 
   simp only [Aeneas.Std.bind_ok, lift, hf, ehw]
   split_ifs <;> simp_all
 
+/-- Out of mode 3, a write of LCDC turns no objects on for its loop. -/
+theorem note_idle (q : ppu.Ppu) (val : U8) (hs : q.pace.state = .LcdOn) :
+    ppu.display.objects.Ppu.note_objects_turned_on q val = ok q := by
+  obtain ⟨hw, ehw⟩ : ∃ b, ppu.display.PpuCore.is_cgb_hardware q.core = ok b := by
+    unfold ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
+    cases q.core.model <;> exact ⟨_, rfl⟩
+  unfold ppu.display.objects.Ppu.note_objects_turned_on
+  simp only [Aeneas.Std.bind_ok, lift, hs, ehw]
+  split_ifs <;> simp_all [← hs]
+
 /-- A DMG's write of LCDC with the LCD off and left off, fetching no object,
 changes only what `Held` holds. -/
 theorem write_lcdc_off (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     (hoff : p.core.lcdc &&& 128#u8 = 0#u8) (h7 : val &&& 128#u8 = 0#u8)
-    (hf : p.mode3.run.fetching_object = false) (hm : p.core.model = .DmgB) :
+    (hs : p.pace.state = .LcdOn) (hf : p.mode3.run.fetching_object = false)
+    (hm : p.core.model = .DmgB) :
     ∃ w : Held, w.lcdc = val ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
       w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
       ppu.Ppu.write_lcdc p val ints = ok (ppuWith p w, ints) := by
@@ -169,7 +180,7 @@ theorem write_lcdc_off (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     have := congrArg UScalar.val h7; simpa using this
   unfold ppu.Ppu.write_lcdc
   cases ht : p.core.d.cgb_c.lcdc_tracked <;>
-    simp [lift, Aeneas.Std.bind_ok, ht, hoff', h7', em, abort_idle, hf, ppu.LCDC_ON_B,
+    simp [lift, Aeneas.Std.bind_ok, ht, hoff', h7', em, abort_idle, note_idle, hs, hf, ppu.LCDC_ON_B,
       ppu.LCDC_WIN_EN_B, ppu.LCDC_OBJ_SIZE_B, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
       ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
       ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked, ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc,
@@ -338,7 +349,7 @@ theorem cer_off_write (c : CerFull) (a : U16) (v : U8)
     ∃ w wy wx, cerOffW c a v = ok { c with ppu := ppuOff c.ppu w wy wx } ∧
       w.lcdc &&& 128#u8 = c.ppu.core.lcdc &&& 128#u8 ∧
       heldRegs (cerRegs c.ppu) w wy wx = regsW (cerRegs c.ppu) a v := by
-  obtain ⟨-, -, hf, ht, hm⟩ := off_at_parts hat
+  obtain ⟨hs, -, hf, ht, hm⟩ := off_at_parts hat
   have hoff : c.ppu.core.lcdc &&& 128#u8 = 0#u8 := by
     have := off_at_lcd hat
     simpa [ceres_core.glue.lcdOn, ppu.LCDC_ON_B] using this
@@ -348,7 +359,7 @@ theorem cer_off_write (c : CerFull) (a : U16) (v : U8)
       apply U8.bv_eq_imp_eq
       simp only [UScalar.bv_and, UScalar.bv_or]
       exact bits_on _ _
-    obtain ⟨w, hw, h1, h2, h3, h4, hwr⟩ := write_lcdc_off c.ppu _ ceres_core.glue.noInts hoff h7 hf hm
+    obtain ⟨w, hw, h1, h2, h3, h4, hwr⟩ := write_lcdc_off c.ppu _ ceres_core.glue.noInts hoff h7 hs hf hm
     refine ⟨w, c.ppu.core.wy, c.ppu.core.wx, ?_, by rw [hw, h7, hoff], ?_⟩
     · simp only [cerOffW, h40, ↓reduceIte, hwr, bind_ok]
       rfl

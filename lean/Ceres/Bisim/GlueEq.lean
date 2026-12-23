@@ -189,7 +189,7 @@ theorem same_mode3_eq {a b : ppu.display.Mode3}
   obtain ⟨b4, h4, h⟩ := bind_eq_ok h
   obtain ⟨b5, h5, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hf⟩, ho⟩, hj⟩, rfl⟩, ⟨rfl, rfl⟩, hw⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨rfl, rfl⟩, hf⟩, ho⟩, hj⟩, ht⟩, rfl⟩, ⟨rfl, rfl⟩, hw⟩ := h
   have := fetcher_eq h1
   have := state_eq h2
   have := background_eq h3

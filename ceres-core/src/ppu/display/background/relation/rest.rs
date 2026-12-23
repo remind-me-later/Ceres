@@ -366,6 +366,7 @@ pub(crate) fn drawn_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
         & !bg.insert_blank
         & bg.fifo.sound()
         & !l.mode3.run.object_fetch_aborted
+        & !l.mode3.run.objects_turned_on
         & !l.mode3.run.window.being_fetched
 }
 

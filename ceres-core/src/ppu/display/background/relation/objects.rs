@@ -12,6 +12,7 @@ pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
     let rest = Ghost::at_rest(&l.mode3.run.bg);
     (net.fetched == 0)
         & !l.mode3.run.object_fetch_aborted
+        & !l.mode3.run.objects_turned_on
         & objects_ok(l, rest)
         & (!l.objects_enabled | objects_agree(l, net, rest))
 }

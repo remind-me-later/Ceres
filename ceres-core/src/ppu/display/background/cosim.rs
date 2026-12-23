@@ -1116,6 +1116,7 @@ impl Walk {
         if early {
             l.mode3.run.lcdc_landed_early();
         }
+        self.l.mode3.run.objects_turned_on |= on && !self.l.objects_enabled;
         self.l.objects_enabled = on;
     }
 

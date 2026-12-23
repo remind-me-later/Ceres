@@ -127,6 +127,7 @@ pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
         & !dmg.d.mode3_writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !run.object_fetch_aborted
+        & !run.objects_turned_on
         & (w.tile_x <= 0x1F)
         & ((dmg.lcdc & LCDC_WIN_EN_B == 0) | (dmg.wx <= LAST_WX))
         & run.bg.fifo.sound()

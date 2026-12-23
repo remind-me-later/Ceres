@@ -325,6 +325,7 @@ fn rests(ppu: &Ppu) -> bool {
         & !bg.insert_blank
         & bg.fifo.sound()
         & !run.object_fetch_aborted
+        & !run.objects_turned_on
         & between_lines(
             pace.state,
             pace.wait,
@@ -451,6 +452,7 @@ fn background_rests_between_lines() {
     ppu.pace.cfl = kani::any();
     ppu.pace.scan_index = kani::any();
     ppu.mode3.run.object_fetch_aborted = kani::any();
+    ppu.mode3.run.objects_turned_on = kani::any();
     ppu.d.half_dot = kani::any();
     kani::assume(rests(&ppu) & !loop_starts(&ppu));
     kani::cover!(matches!(ppu.pace.state, State::HBlankStart), "mode 3 ended");
@@ -491,6 +493,7 @@ fn window_rests_between_lines() {
     ppu.pace.cfl = kani::any();
     ppu.pace.scan_index = kani::any();
     ppu.mode3.run.object_fetch_aborted = kani::any();
+    ppu.mode3.run.objects_turned_on = kani::any();
     ppu.mode3.run.window = kani::any();
     ppu.wy = kani::any();
     ppu.d.ly_for_comparison = kani::any();

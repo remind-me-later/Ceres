@@ -39,7 +39,7 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
   unfold ppu.display.background.relation.objects.starting_objects at hb8
   iterate 3 obtain ⟨_, -, hb8⟩ := bind_eq_ok hb8
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb8
-  exact hb8.1.1.1
+  exact hb8.1.1.1.1
 
 /-- The loop the PPU holds has its sprite search. -/
 theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.mode3.run.objs = q.mode3.run.objs := by

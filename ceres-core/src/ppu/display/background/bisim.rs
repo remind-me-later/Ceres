@@ -301,6 +301,7 @@ fn any_loop() -> Mode3Loop {
     let run = &mut mode3.run;
     kani::assume((run.objs.count <= run.objs.found) & (run.objs.found <= 10) & run.bg.fifo.sound());
     run.object_fetch_aborted = false;
+    run.objects_turned_on = false;
     let w = &mut run.window;
     w.started_after_line = false;
     w.wx_166_interrupt_glitch = false;
@@ -1498,6 +1499,7 @@ fn built(l: &Mode3Loop, g: Ghost) -> bool {
         & (objs.found <= 10)
         & l.mode3.run.bg.fifo.sound()
         & !l.mode3.run.object_fetch_aborted
+        & !l.mode3.run.objects_turned_on
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
         & !l.writes.window_enable_pending

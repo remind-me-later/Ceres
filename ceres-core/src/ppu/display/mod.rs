@@ -135,6 +135,9 @@ pub(super) struct Mode3Run {
     /// aborts before the next dot never held the netlist's pixel counter,
     /// which the loop catches up (`mode3::mode3`).
     object_just_decided: bool,
+    /// The DMG's objects' enable was set since the loop last ran: the pixel
+    /// counter can count twice in the dot (`mode3::mode3`).
+    objects_turned_on: bool,
     window: Window,
 }
 

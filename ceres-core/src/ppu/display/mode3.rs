@@ -145,11 +145,17 @@ pub(super) fn mode3<P: Mode3Ppu>(
     // again before its fetcher steps). An abort of a fetch the last dot
     // decided: the netlist's counter never stopped for it.
     // @fact objects-enable-written-in-a-dot
+    let catch_up = m.run.object_fetch_aborted && m.run.object_just_decided;
+    // Only after such an abort, or once the objects are turned on, does the
+    // counter count again in the dot.
+    let can_count_again = catch_up | m.run.objects_turned_on;
     let mut dot = Dot {
-        catch_up: m.run.object_fetch_aborted && m.run.object_just_decided,
+        catch_up,
+        can_count_again,
         stepped: false,
     };
     m.run.object_just_decided = false;
+    m.run.objects_turned_on = false;
     let mut step = match resume {
         State::Mode3WindowDelay => {
             m.run.mode3_window_activated();
@@ -234,6 +240,11 @@ pub(super) fn mode3<P: Mode3Ppu>(
     if let Some(flow) = count(p, m, out, &mut dot, step) {
         return flow;
     }
+    // Never taken, as `count` asks for no second count then: it spares the
+    // proofs the counts below in every other dot.
+    if !can_count_again {
+        return Mode3Flow::Slept;
+    }
     // The catch-up's count. After an aborted fetch, whose count does not
     // look for objects, it can pass that object, and a third count follows.
     // The second and third look for objects before their pixel, so the third
@@ -251,6 +262,8 @@ pub(super) fn mode3<P: Mode3Ppu>(
 struct Dot {
     /// The counter counts again in the dot (`mode3`).
     catch_up: bool,
+    /// A write since the last dot can make it (`mode3`).
+    can_count_again: bool,
     /// The fetcher has stepped in this dot.
     stepped: bool,
 }
@@ -302,7 +315,13 @@ fn count<P: Mode3Ppu>(
         // on the DMG the netlist's match rose at it within the
         // dot, its counter counted, the match fell, and it
         // counted again.
-        dot.catch_up |= passed && enabled && !p.cgb_hardware();
+        // Not in the proofs' builds, which run the loop from any state.
+        #[cfg(any(test, not(any(kani, feature = "verify"))))]
+        debug_assert!(
+            dot.can_count_again || !(passed && enabled) || p.cgb_hardware(),
+            "an object passed with the objects on"
+        );
+        dot.catch_up |= dot.can_count_again && passed && enabled && !p.cgb_hardware();
     }
     let enabled = p.objects_enabled();
     let scx = p.mixer_scx();
@@ -480,6 +499,7 @@ impl Mode3Ppu for PpuCore {
 impl Ppu {
     pub(super) fn mode3_start(&mut self) {
         self.mode3.start_loop();
+        self.mode3.run.objects_turned_on = false;
         self.mode3.run.window.no_pixel_insertion_glitch = false;
         self.mode3.run.bg.start();
         self.d.oam_fifo.clear();

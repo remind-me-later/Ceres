@@ -502,6 +502,7 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
             & between_dots(&l.sleep())
             & (drawn(&l.sleep()) == (l.mode3.run.bg.position == PX_WIDTH))
             & !l.mode3.run.object_fetch_aborted
+            & !l.mode3.run.objects_turned_on
             & reachable(l, net.scx, g)
             & objects_agree(l, net, g))
 }

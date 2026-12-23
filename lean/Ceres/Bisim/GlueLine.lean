@@ -327,7 +327,7 @@ theorem drawn_flags (k : KaniDrawnRests) {l : Mode3Loop} {net g}
   obtain ⟨i, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at h
-  obtain ⟨⟨⟨⟨-, hib⟩, -⟩, -⟩, hbf⟩ := h
+  obtain ⟨⟨⟨⟨⟨-, hib⟩, -⟩, -⟩, -⟩, hbf⟩ := h
   refine ⟨?_, by simpa using hbf⟩
   rw [← bg_clone_blank hbg, ← end_line_blank hb1]
   simpa using hib

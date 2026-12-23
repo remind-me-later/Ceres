@@ -345,6 +345,7 @@ fn same_mode3(a: &Mode3, b: &Mode3) -> bool {
         & (a.fetching_object == b.fetching_object)
         & (a.object_fetch_aborted == b.object_fetch_aborted)
         & (a.object_just_decided == b.object_just_decided)
+        & (a.objects_turned_on == b.objects_turned_on)
         & same_window(&a.window, &b.window)
         & fetcher
 }
@@ -498,6 +499,7 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         // Set on line 153 alone, and cleared in the unit after.
         & !dmg.d.line153_compare_pending
         & !run.object_fetch_aborted
+        & !run.objects_turned_on
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
         & !dmg.d.mode3_writes.window_enable_pending
