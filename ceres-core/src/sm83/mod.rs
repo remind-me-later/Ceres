@@ -135,13 +135,25 @@ const fn lowest_bit(queue: u8) -> u8 {
     }
 }
 
+/// Whether the CPU is halted.
+#[derive(Clone, Copy, Default)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+enum Halted {
+    #[default]
+    No,
+    /// Halted, its first halted step still to come: that step samples the
+    /// interrupt lines at its start on every model.
+    Begins,
+    /// Halted, past that step.
+    Yes,
+}
+
 #[derive(Default)]
 pub(crate) struct Sm83 {
     af: u16,
     bc: u16,
     de: u16,
     ime_toggle: bool,
-    just_halted: bool,
     hl: u16,
     ime: bool,
     halt_bug: bool,
@@ -149,7 +161,7 @@ pub(crate) struct Sm83 {
     /// as read then, whatever the memory holds by the time it runs. An
     /// interrupt's dispatch drops it.
     prefetched: Option<u8>,
-    is_halted: bool,
+    halted: Halted,
     #[cfg(feature = "debug")]
     has_executed_illegal_opcode: bool,
     #[cfg(feature = "debug")]
@@ -185,7 +197,7 @@ impl Sm83 {
     }
 
     pub(crate) const fn is_halted(&self) -> bool {
-        self.is_halted
+        !matches!(self.halted, Halted::No)
     }
 
     pub(crate) const fn ime(&self) -> bool {
@@ -227,7 +239,7 @@ impl Sm83 {
 
     /// Halts or wakes the CPU (a state load).
     pub(crate) const fn set_halted(&mut self, halted: bool) {
-        self.is_halted = halted;
+        self.halted = if halted { Halted::Yes } else { Halted::No };
     }
 
     /// Set the program counter.
@@ -302,24 +314,23 @@ impl Sm83 {
     /// The interrupt lines, sampled: while halted, the halted step's time
     /// passes around the sample.
     fn sample<B: Bus>(&mut self, bus: &mut B) -> bool {
-        let cgb = bus.is_cgb_hardware();
+        if !self.is_halted() {
+            return bus.interrupts_pending();
+        }
 
         // While halted, DMG samples the interrupt lines two dots into each
         // 4-dot step; CGB (and the first step after HALT) samples at the start.
-        if self.is_halted && !cgb && !self.just_halted {
+        let late = matches!(self.halted, Halted::Yes) && !bus.is_cgb_hardware();
+        if late {
             bus.advance(2);
         }
-
         let interrupt_pending = bus.interrupts_pending();
-
-        if self.is_halted {
-            bus.advance(if cgb || self.just_halted { 4 } else { 2 });
-            if bus.take_unhalt() {
-                self.is_halted = false;
-                bus.set_halted(false);
-            }
+        bus.advance(if late { 2 } else { 4 });
+        self.halted = Halted::Yes;
+        if bus.take_unhalt() {
+            self.halted = Halted::No;
+            bus.set_halted(false);
         }
-        self.just_halted = false;
         interrupt_pending
     }
 
@@ -328,17 +339,17 @@ impl Sm83 {
     fn choose<B: Bus>(&mut self, bus: &mut B, interrupt_pending: bool) -> Begin {
         let effective_ime = self.take_ime_toggle();
 
-        if self.is_halted && interrupt_pending && (!effective_ime || self.halt_bug) {
+        if self.is_halted() && interrupt_pending && (!effective_ime || self.halt_bug) {
             // Wake up from HALT without calling the interrupt code. With the
             // IME set, the opcode HALT prefetched for a transfer runs before
             // the interrupt is dispatched (gambatte's `setMinIntTime`).
-            self.is_halted = false;
+            self.halted = Halted::No;
             bus.wake_from_stop();
             bus.dma_run(true);
         } else if effective_ime && interrupt_pending {
             // Only a wake-up from HALT gives the OAM DMA its extra step.
-            let woke = self.is_halted;
-            self.is_halted = false;
+            let woke = self.is_halted();
+            self.halted = Halted::No;
             bus.wake_from_stop();
             bus.dma_run(woke);
             // The opcode STOP read ahead at a speed switch does not run: PC is
@@ -350,7 +361,7 @@ impl Sm83 {
             // Nothing to wake up for or to dispatch.
         }
 
-        if self.is_halted {
+        if self.is_halted() {
             return Begin::Halted;
         }
         let fetched = bus.read(self.pc);

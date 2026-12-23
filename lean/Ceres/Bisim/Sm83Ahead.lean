@@ -53,11 +53,11 @@ theorem same_begin_eq {a b : sm83.Begin} (h : sm83.claim.same_begin a b = ok tru
 
 theorem same_cpu_eq {a b : Cpu} (h : sm83.claim.same_cpu a b = ok true) : a = b := by
   cases a with
-  | mk af bc de it jh hl ime hb p ih pc sp =>
+  | mk af bc de it hl ime hb p hd pc sp =>
   cases b with
-  | mk af' bc' de' it' jh' hl' ime' hb' p' ih' pc' sp' =>
+  | mk af' bc' de' it' hl' ime' hb' p' hd' pc' sp' =>
   unfold sm83.claim.same_cpu at h
-  cases p <;> cases p' <;> simp_all
+  cases p <;> cases p' <;> cases hd <;> cases hd' <;> simp_all
 
 theorem copy_eq (cpu : Cpu) : sm83.claim.copy cpu = ok cpu := rfl
 

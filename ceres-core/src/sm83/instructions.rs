@@ -2,7 +2,7 @@
 
 use crate::memory::{IO_START, P1, io_addr};
 
-use super::{Bus, CF, HF, NF, Pair, Sm83, ZF, low};
+use super::{Bus, CF, HF, Halted, NF, Pair, Sm83, ZF, low};
 
 // Instructions. In the names, r is an 8-bit register or (HL) (see
 // `operand`) and rr a pair, dhl is (HL), d8 and d16 are immediates, a8 and
@@ -260,7 +260,7 @@ impl Sm83 {
             // PC does not move past the next fetch. With the IME set, that
             // fetch is the dispatch's: it reads the opcode after the HALT and
             // returns to the HALT.
-            self.is_halted = false;
+            self.halted = Halted::No;
             self.halt_bug = true;
         } else {
             // A transfer requested during the HALT's fetch has the next
@@ -271,15 +271,14 @@ impl Sm83 {
                 bus.note_halt_prefetch();
             }
             bus.dma_finish_before_halt();
-            self.is_halted = true;
+            self.halted = Halted::Begins;
             bus.set_halted(true);
         }
-        self.just_halted = true;
     }
 
     fn illegal(&mut self, bus: &mut impl Bus) {
         bus.clear_ie();
-        self.is_halted = true;
+        self.halted = Halted::Yes;
         bus.set_halted(true);
         #[cfg(feature = "debug")]
         {
@@ -579,8 +578,7 @@ impl Sm83 {
                 bus.clear_speed_switch_halt();
             } else {
                 bus.dma_run(false);
-                self.is_halted = true;
-                self.just_halted = true;
+                self.halted = Halted::Begins;
                 bus.set_halted(true);
                 if speed_switch {
                     // A transfer requested before the CPU stopped goes on

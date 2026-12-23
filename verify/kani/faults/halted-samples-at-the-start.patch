@@ -3,20 +3,17 @@
 # harness: netlist_sm83_halted
 --- a/ceres-core/src/sm83/mod.rs
 +++ b/ceres-core/src/sm83/mod.rs
-@@ -288,14 +288,12 @@
+@@ -320,12 +320,8 @@ impl Sm83 {
  
          // While halted, DMG samples the interrupt lines two dots into each
          // 4-dot step; CGB (and the first step after HALT) samples at the start.
--        if self.is_halted && !cgb && !self.just_halted {
+-        let late = matches!(self.halted, Halted::Yes) && !bus.is_cgb_hardware();
+-        if late {
 -            bus.advance(2);
 -        }
-+
- 
          let interrupt_pending = bus.interrupts_pending();
- 
-         if self.is_halted {
--            bus.advance(if cgb || self.just_halted { 4 } else { 2 });
-+            bus.advance(4);
-             if bus.take_unhalt() {
-                 self.is_halted = false;
-                 bus.set_halted(false);
+-        bus.advance(if late { 2 } else { 4 });
++        bus.advance(4);
+         self.halted = Halted::Yes;
+         if bus.take_unhalt() {
+             self.halted = Halted::No;

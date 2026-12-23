@@ -496,14 +496,13 @@ fn every_cpu() -> Sm83 {
         pc: kani::any(),
         ime: kani::any(),
         ime_toggle: kani::any(),
-        just_halted: kani::any(),
         halt_bug: kani::any(),
         prefetched: if prefetched.0 {
             Some(prefetched.1)
         } else {
             None
         },
-        is_halted: kani::any(),
+        halted: kani::any(),
         ..Sm83::default()
     }
 }

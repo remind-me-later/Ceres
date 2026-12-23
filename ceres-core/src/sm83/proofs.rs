@@ -454,7 +454,7 @@ fn any_opcode_keeps_f_low_nibble_zero() {
         ime: kani::any(),
         ime_toggle: kani::any(),
         halt_bug: kani::any(),
-        is_halted: kani::any(),
+        halted: kani::any(),
         ..any_cpu()
     };
     let mut bus = AnyBus::new();

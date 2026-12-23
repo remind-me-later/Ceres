@@ -1,13 +1,11 @@
 # HALT with a request pending has no bug: PC moves past the next fetch.
 # harness: netlist_sm83_halt
-diff --git a/ceres-core/src/sm83/instructions.rs b/ceres-core/src/sm83/instructions.rs
-index 7f2f421a..7ca9d5fc 100644
 --- a/ceres-core/src/sm83/instructions.rs
 +++ b/ceres-core/src/sm83/instructions.rs
 @@ -261,7 +261,7 @@ impl Sm83 {
              // fetch is the dispatch's: it reads the opcode after the HALT and
              // returns to the HALT.
-             self.is_halted = false;
+             self.halted = Halted::No;
 -            self.halt_bug = true;
 +            self.halt_bug = false;
          } else {

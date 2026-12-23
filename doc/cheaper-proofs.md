@@ -717,6 +717,14 @@ default is faster on `glue_machine_high` (87 s against 140),
 (123 against 88) and `glue_scan_machine` (281 against 236). The better one of
 each would save a tenth, by one run each: not worth a choice per proof.
 
+**Whether the CPU is halted, in one enum (2026-12-23).** The CPU kept two flags,
+halted and just halted, of which the second counted only with the first. They
+are one enum now (`Halted`: no, its first step to come, past it), so the state
+that means nothing cannot be written. The HALT bug and the opcode read ahead
+stay fields of their own: over the test ROMs a halted CPU has each with and
+without the other. This is for reading, not for speed: ceres takes 0.4 % longer
+in 20 pairs of runs, which is within their spread.
+
 ## 7. Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

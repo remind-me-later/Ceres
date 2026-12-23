@@ -31,7 +31,7 @@
 
 use {
     super::{
-        Begin, Bus, Sm83,
+        Begin, Bus, Halted, Sm83,
         claim::{self, MCYCLES, Recorder, settled_in},
         relation::{Net, PHASES, boundary, entry_from, in_halt, inputs, waking},
     },

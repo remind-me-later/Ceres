@@ -2058,19 +2058,26 @@ structure serial.Port where
   sb : Std.U8
   sc : Std.U8
 
+/-- [ceres_core::sm83::Halted]
+    Source: 'ceres-core/src/sm83/mod.rs', lines 141:0-149:1 -/
+@[discriminant isize]
+inductive sm83.Halted where
+| No : sm83.Halted
+| Begins : sm83.Halted
+| Yes : sm83.Halted
+
 /-- [ceres_core::sm83::Sm83]
-    Source: 'ceres-core/src/sm83/mod.rs', lines 139:0-159:1 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 152:0-171:1 -/
 structure sm83.Sm83 where
   af : Std.U16
   bc : Std.U16
   de : Std.U16
   ime_toggle : Bool
-  just_halted : Bool
   hl : Std.U16
   ime : Bool
   halt_bug : Bool
   prefetched : Option Std.U8
-  is_halted : Bool
+  halted : sm83.Halted
   pc : Std.U16
   sp : Std.U16
 
@@ -2184,7 +2191,7 @@ inductive sm83.Reg8 where
 | A : sm83.Reg8
 
 /-- [ceres_core::sm83::claim::Run]
-    Source: 'ceres-core/src/sm83/claim.rs', lines 865:0-870:1 -/
+    Source: 'ceres-core/src/sm83/claim.rs', lines 860:0-865:1 -/
 @[discriminant isize]
 inductive sm83.claim.Run where
 | Instr : sm83.claim.Run

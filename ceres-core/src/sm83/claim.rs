@@ -26,7 +26,7 @@
 )]
 
 use super::{
-    Begin, Bus, Sm83,
+    Begin, Bus, Halted, Sm83,
     relation::{
         Access, Net, PHASES, boundary, core_locked, entry_from, illegal_op, in_halt, inputs, waking,
     },
@@ -352,11 +352,7 @@ pub(super) fn core_follows_from(
 /// Ceres from where an instruction begins: not halted, nothing left from a
 /// HALT or an opcode read ahead, F's low nibble clear.
 pub(super) const fn running(cpu: &Sm83) -> bool {
-    (cpu.af << 12 == 0)
-        & !cpu.is_halted
-        & !cpu.just_halted
-        & !cpu.halt_bug
-        & cpu.prefetched.is_none()
+    (cpu.af << 12 == 0) & !cpu.is_halted() & !cpu.halt_bug & cpu.prefetched.is_none()
 }
 
 /// The core's decoded steps are those of the inputs they are kept for (the
@@ -400,8 +396,7 @@ pub(super) fn ready(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
 pub(super) fn enters(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
     entry_from(&net.core, cpu)
         & (cpu.af << 12 == 0)
-        & !cpu.is_halted
-        & !cpu.just_halted
+        & !cpu.is_halted()
         & !cpu.ime_toggle
         & cpu.prefetched.is_none()
         & core_ready(net, ie, line)
@@ -411,8 +406,7 @@ pub(super) fn enters(net: &Net, cpu: &Sm83, ie: u8, line: u8) -> bool {
 /// EI's toggle taken, no HALT bug, no opcode read ahead.
 pub(super) const fn halted_after(cpu: &Sm83) -> bool {
     (cpu.af << 12 == 0)
-        & cpu.is_halted
-        & !cpu.just_halted
+        & matches!(cpu.halted, Halted::Yes)
         & !cpu.ime_toggle
         & !cpu.halt_bug
         & cpu.prefetched.is_none()
@@ -787,10 +781,9 @@ const fn twin(cpu: &Sm83) -> Sm83 {
         pc: cpu.pc,
         ime: cpu.ime,
         ime_toggle: cpu.ime_toggle,
-        just_halted: false,
         halt_bug: false,
         prefetched: None,
-        is_halted: false,
+        halted: Halted::No,
         #[cfg(feature = "debug")]
         has_executed_illegal_opcode: false,
         #[cfg(feature = "debug")]
@@ -809,10 +802,9 @@ const fn copy(cpu: &Sm83) -> Sm83 {
         pc: cpu.pc,
         ime: cpu.ime,
         ime_toggle: cpu.ime_toggle,
-        just_halted: cpu.just_halted,
         halt_bug: cpu.halt_bug,
         prefetched: cpu.prefetched,
-        is_halted: cpu.is_halted,
+        halted: cpu.halted,
         #[cfg(feature = "debug")]
         has_executed_illegal_opcode: cpu.has_executed_illegal_opcode,
         #[cfg(feature = "debug")]
@@ -827,6 +819,10 @@ const fn same_cpu(a: &Sm83, b: &Sm83) -> bool {
         (Some(x), Some(y)) => x == y,
         _ => false,
     };
+    let halted = matches!(
+        (a.halted, b.halted),
+        (Halted::No, Halted::No) | (Halted::Begins, Halted::Begins) | (Halted::Yes, Halted::Yes)
+    );
     (a.af == b.af)
         & (a.bc == b.bc)
         & (a.de == b.de)
@@ -835,10 +831,9 @@ const fn same_cpu(a: &Sm83, b: &Sm83) -> bool {
         & (a.pc == b.pc)
         & (a.ime == b.ime)
         & (a.ime_toggle == b.ime_toggle)
-        & (a.just_halted == b.just_halted)
         & (a.halt_bug == b.halt_bug)
         & prefetched
-        & (a.is_halted == b.is_halted)
+        & halted
 }
 
 /// Two choices of `Sm83::begin` alike.

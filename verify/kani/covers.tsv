@@ -291,56 +291,56 @@ serial::bisim::netlist_serial	a017e9cdf08fd1c8	serial::relation::step_agrees	SC 
 serial::bisim::netlist_serial	a017e9cdf08fd1c8	serial::relation::step_agrees	SC written, the half clock cleared	SATISFIED
 serial::bisim::netlist_serial	a017e9cdf08fd1c8	serial::relation::step_agrees	a read of SC	SATISFIED
 serial::bisim::netlist_serial	a017e9cdf08fd1c8	serial::relation::step_agrees	the eighth bit's interrupt	SATISFIED
-sm83::bisim::instructions::ceres_sm83_last_line_free	a8259b353aa1d370	sm83::bisim::instructions::ceres_sm83_last_line_free	another line in a later M-cycle	SATISFIED
-sm83::bisim::instructions::ceres_sm83_reads_ahead_free	4680dd75cb384852	sm83::bisim::instructions::ceres_sm83_reads_ahead_free	another byte in an M-cycle	SATISFIED
-sm83::bisim::instructions::ceres_sm83_writes_lines_free	98a3edd9968a3479	sm83::bisim::instructions::ceres_sm83_writes_lines_free	other lines and another before	SATISFIED
-sm83::bisim::instructions::netlist_sm83_a_and_flags	d7deca22c4d783ac	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:70:24: 70:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_add_hl_rr	6a87b9434825e23f	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:154:24: 154:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_add_sp_e	daf73646a66a3252	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:406:24: 406:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_alu_a_d8	bb90579749d5d76a	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:94:24: 94:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_alu_a_hl	ea5eda78c48172f1	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:130:24: 130:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_alu_a_r	7a44c161c59f77f2	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:17:24: 17:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_call_3	490410c20da05169	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:310:24: 310:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_call_6	63e539e90889a7d8	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:458:24: 458:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_cb_bit_hl	cebb0580f5f77e92	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:334:24: 334:32}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_cb_hl	50bab47cce42bea5	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:419:9: 419:17}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_cb_r	c44dc39d9e7f02d1	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:322:24: 322:32}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_hl_mem	c8718c94e26417be	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:214:24: 214:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_inc_dec_r	4a9817e140a17bd9	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:58:24: 58:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_inc_dec_rr	ed4fc26fb189ffbe	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:142:24: 142:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_jp_3	3616b9356e975e09	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:298:24: 298:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_jp_4	88fa1f510940b14c	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:346:24: 346:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_jr_2	1733cebe718e6bbc	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:262:24: 262:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_jr_3	59470940bddf759a	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:274:24: 274:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_a16_a	6430ce8bb001a192	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:394:24: 394:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_a16_sp	e312270d5b133fa3	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:434:24: 434:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_hl_r	53b9d5639dff3f62	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:118:24: 118:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_hl_sp_e	aa88b99168225ff5	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:250:24: 250:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_indirect_a	1d9046c9538155ac	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:166:24: 166:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_r_d8	26973f927d9d7dcb	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:30:24: 30:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_r_hl	719abc4397ab46a2	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:106:24: 106:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_r_r	07caad3258d9c5c8	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:43:9: 43:16}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_rr_d16	bb4b7f7e4e2264f6	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:202:24: 202:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ld_sp_hl	513c0e306b89ef63	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:190:24: 190:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ldh_a8	cc365cccde31a81f	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:238:24: 238:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ldh_c	af481d3bde81200a	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:178:24: 178:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_nop_jp_hl_di_ei	aa640cd70350bb14	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:82:24: 82:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_pop	5ea1360747eb436e	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:226:24: 226:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_push	10193140b422d750	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:358:24: 358:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ret_cc_2	43b985a2b594f267	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:286:24: 286:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ret_cc_5	4893b984e8d8927c	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:446:24: 446:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_ret_reti	1ff4d5bfa9ce852d	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:382:24: 382:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::instructions::netlist_sm83_rst	cd517e00e0877337	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:370:24: 370:31}>	an instruction of the class begins	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_halt	5af43c0a422fdec3	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/interrupts.rs:68:32: 68:39}>	an instruction of the class begins	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_halted	9efb0840462d3746	sm83::bisim::interrupts::halted_mcycle	a request in the halted M-cycle	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_halted	9efb0840462d3746	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_halted_from_halt	dae375710d850086	sm83::bisim::interrupts::halted_mcycle	a request in the halted M-cycle	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_halted_from_halt	dae375710d850086	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_interrupt_entry	47decb75ad52ae64	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_lock_begins	2044b731317c40e5	sm83::bisim::interrupts::netlist_sm83_lock_begins	an illegal opcode begins	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_locked	c153005f2540fa69	sm83::bisim::interrupts::netlist_sm83_locked	a request in the locked M-cycle	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_locked	c153005f2540fa69	sm83::bisim::interrupts::netlist_sm83_locked	both are locked	SATISFIED
-sm83::bisim::interrupts::netlist_sm83_wake	81c133ad3817f394	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
+sm83::bisim::instructions::ceres_sm83_last_line_free	a0b4a820c1a8974a	sm83::bisim::instructions::ceres_sm83_last_line_free	another line in a later M-cycle	SATISFIED
+sm83::bisim::instructions::ceres_sm83_reads_ahead_free	9229f24deb33cad5	sm83::bisim::instructions::ceres_sm83_reads_ahead_free	another byte in an M-cycle	SATISFIED
+sm83::bisim::instructions::ceres_sm83_writes_lines_free	f1a5a68a33c9d35e	sm83::bisim::instructions::ceres_sm83_writes_lines_free	other lines and another before	SATISFIED
+sm83::bisim::instructions::netlist_sm83_a_and_flags	ba8aaba0f036ac95	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:70:24: 70:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_add_hl_rr	c080ae648256b4fe	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:154:24: 154:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_add_sp_e	a5d80096083832c4	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:406:24: 406:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_alu_a_d8	375f2f038ee34251	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:94:24: 94:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_alu_a_hl	a5f9fe984f335e37	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:130:24: 130:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_alu_a_r	065e8ca08c1d72df	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:17:24: 17:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_call_3	52d4651ba53fd5e9	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:310:24: 310:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_call_6	23bd30156f6241d9	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:458:24: 458:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_cb_bit_hl	58d711a3d567844f	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:334:24: 334:32}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_cb_hl	6baa2f8bbd9b94ec	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:419:9: 419:17}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_cb_r	3792cf530c1868df	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:322:24: 322:32}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_hl_mem	bb2130fa9fe854b3	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:214:24: 214:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_inc_dec_r	0d848250e7122e16	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:58:24: 58:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_inc_dec_rr	fbf0c7775bad38ea	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:142:24: 142:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_jp_3	1378782151cabe24	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:298:24: 298:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_jp_4	368c2fef4de8ecad	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:346:24: 346:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_jr_2	ba07bc70cc5fac0d	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:262:24: 262:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_jr_3	e0a911976eb9b6c2	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:274:24: 274:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_a16_a	8239c757842acf90	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:394:24: 394:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_a16_sp	0a1f4644ec3b9eb2	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:434:24: 434:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_hl_r	fa30692b771dac5b	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:118:24: 118:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_hl_sp_e	4af753c60efcc135	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:250:24: 250:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_indirect_a	1c8b579cb48463cc	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:166:24: 166:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_r_d8	19d95bfd565ecddc	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:30:24: 30:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_r_hl	ddfb30dc63c0cdfa	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:106:24: 106:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_r_r	b9a41c7f2c936538	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:43:9: 43:16}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_rr_d16	ccafa62bfaf77a09	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:202:24: 202:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ld_sp_hl	5baf4da888bf4bf6	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:190:24: 190:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ldh_a8	6f1e8c4f98037dfd	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:238:24: 238:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ldh_c	d1d4f6dcaa4065a8	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:178:24: 178:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_nop_jp_hl_di_ei	b3b84a6022463897	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:82:24: 82:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_pop	97b648398ee2a65c	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:226:24: 226:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_push	033affc8ecfdcaed	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:358:24: 358:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ret_cc_2	d2f843d7e74644c6	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:286:24: 286:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ret_cc_5	7b289ee45c08d6c2	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:446:24: 446:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_ret_reti	26888ea9bdc62e0d	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:382:24: 382:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::instructions::netlist_sm83_rst	2355fbda4b109e37	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/instructions.rs:370:24: 370:31}>	an instruction of the class begins	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_halt	8968e359b93055a9	sm83::bisim::instruction_agrees_halting::<{closure@ceres-core/src/sm83/bisim/interrupts.rs:68:32: 68:39}>	an instruction of the class begins	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_halted	a160721fe6490812	sm83::bisim::interrupts::halted_mcycle	a request in the halted M-cycle	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_halted	a160721fe6490812	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_halted_from_halt	7f392f9da1727476	sm83::bisim::interrupts::halted_mcycle	a request in the halted M-cycle	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_halted_from_halt	7f392f9da1727476	sm83::bisim::interrupts::halted_mcycle	both are halted	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_interrupt_entry	cca186d10c7025c4	sm83::bisim::interrupts::netlist_sm83_interrupt_entry	an interrupt's entry begins	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_lock_begins	50f98e5b0b4cc1fa	sm83::bisim::interrupts::netlist_sm83_lock_begins	an illegal opcode begins	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_locked	6104d65940d77083	sm83::bisim::interrupts::netlist_sm83_locked	a request in the locked M-cycle	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_locked	6104d65940d77083	sm83::bisim::interrupts::netlist_sm83_locked	both are locked	SATISFIED
+sm83::bisim::interrupts::netlist_sm83_wake	2eee06b4940aaa8a	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
 timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
 timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
 timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED

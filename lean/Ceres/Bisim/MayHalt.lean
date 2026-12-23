@@ -275,6 +275,7 @@ theorem enters_may_halt {n : Net} {cpu : sm83.Sm83} {ie line : U8}
   unfold sm83.claim.enters at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, h1, h⟩ := bind_eq_ok h
   have h := Result.ok_injective h
   simp only [Bool.and_eq_true] at h

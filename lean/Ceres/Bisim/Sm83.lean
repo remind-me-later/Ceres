@@ -946,11 +946,15 @@ theorem twin_eq {cpu : Cpu} (h : sm83.claim.running cpu = ok true) :
     sm83.claim.twin cpu = ok cpu := by
   unfold sm83.claim.running at h
   obtain ⟨i, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
   have h' := Result.ok_injective h
   simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at h'
-  obtain ⟨⟨⟨⟨-, h1⟩, h2⟩, h3⟩, h4⟩ := h'
+  obtain ⟨⟨⟨-, h1⟩, h2⟩, h3⟩ := h'
+  have hh : cpu.halted = sm83.Halted.No := by
+    unfold sm83.Sm83.is_halted at hb
+    cases hc : cpu.halted <;> simp_all
   cases cpu
-  simp only at h1 h2 h3 h4
+  simp only at h2 h3 hh
   unfold sm83.claim.twin
   simp_all
 

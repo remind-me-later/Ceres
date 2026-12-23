@@ -74,7 +74,7 @@ fn halted_mcycle(halted: bool) {
     let mut memory = any_memory();
     let mut cpu = any_cpu();
     // Halted: EI's toggle was taken by the step that fetched HALT.
-    cpu.is_halted = true;
+    cpu.halted = Halted::Yes;
     cpu.ime_toggle = false;
     let net = net_of(core_in_halt_any(&cpu, halted), memory.line_before());
     memory.ie = net.core.ints.ie;
@@ -134,7 +134,7 @@ fn netlist_sm83_wake() {
     let mut memory = any_memory();
     let mut cpu = any_cpu();
     // Halted: EI's toggle was taken by the step that fetched HALT.
-    cpu.is_halted = true;
+    cpu.halted = Halted::Yes;
     cpu.ime_toggle = false;
     let mut core = core_in_halt_any(&cpu, true);
     core.ints.pending = kani::any();
@@ -195,7 +195,7 @@ fn netlist_sm83_lock_begins() {
 fn netlist_sm83_locked() {
     let mut memory = any_memory();
     let mut cpu = any_cpu();
-    cpu.is_halted = true;
+    cpu.halted = Halted::Yes;
     cpu.ime_toggle = false;
     let net = net_of(core_locked_any(&cpu), memory.line_before());
     memory.ie = 0;
