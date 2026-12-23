@@ -174,8 +174,9 @@ impl Cartridge {
             Mbc::None => {}
         }
         let (_, _, ram_offset, ram_selected) = self.decode(a, true, cs_n, false);
-        if self.has_ram & ram_selected & (ram_offset < self.ram.len()) {
-            self.ram[ram_offset] = d;
+        if self.has_ram & ram_selected & (self.ram.len() > 0) {
+            let offset = ram_offset % self.ram.len();
+            self.ram[offset] = d;
         }
     }
 
@@ -187,8 +188,9 @@ impl Cartridge {
             self.decode(pins.a, pins.rd_n, pins.cs_n, reset);
         let reads = !pins.rd_n;
         if self.has_ram & ram_selected & reads & pins.wr_n {
-            if ram_offset < self.ram.len() {
-                Some(self.ram[ram_offset])
+            if self.ram.len() > 0 {
+                // As the ROM's: a smaller RAM mirrors.
+                Some(self.ram[ram_offset % self.ram.len()])
             } else {
                 None
             }
@@ -203,6 +205,8 @@ impl Cartridge {
 }
 
 /// The board: its work RAM (C000 to DFFF, and its echo) and its cartridge.
+/// Work RAM is 8 KiB; a smaller one mirrors, as the proofs' of one byte does
+/// (ceres-core's `uniform_board`).
 pub struct NetBoard {
     pub work_ram: Vec<u8>,
     pub cartridge: Cartridge,
@@ -222,7 +226,7 @@ impl NetBoard {
     #[must_use]
     pub fn drive(&self, pins: &BusPins, reset: bool) -> Option<u8> {
         if !pins.cs_n & (pins.a & 0x4000 != 0) & !pins.rd_n & pins.wr_n {
-            Some(self.work_ram[usize::from(pins.a & 0x1FFF)])
+            Some(self.work_ram[usize::from(pins.a & 0x1FFF) % self.work_ram.len()])
         } else {
             self.cartridge.read(pins, reset)
         }
@@ -232,7 +236,8 @@ impl NetBoard {
     /// cartridge sees the write.
     pub fn write(&mut self, pins: &BusPins) {
         if !pins.cs_n & (pins.a & 0x4000 != 0) {
-            self.work_ram[usize::from(pins.a & 0x1FFF)] = pins.d;
+            let offset = usize::from(pins.a & 0x1FFF) % self.work_ram.len();
+            self.work_ram[offset] = pins.d;
         }
         self.cartridge.write(pins.a, pins.d, pins.cs_n);
     }

@@ -698,6 +698,19 @@ shifter's and incrementer's loops as arithmetic on whole bytes would take 13 s
 more off the first, but `ceres-netlist` would no longer show the chip's gates
 bit by bit: not done.
 
+**The board's memories of one byte (2026-12-23).** The bus side's proofs take
+a board that answers every read with one byte, any (`uniform_board`), and held
+it in two memories of 8 KiB, work RAM and the cartridge's: 19 million clauses
+of `netlist_bus_side`, which are 330 thousand with memories of one byte that
+every address reads and writes, as the ROM already was. Alone, the claim went
+from 463 s to 4. What an M-cycle writes shows at every address then, which the
+claim holds with. The netlist's own memories are as large as before, and
+mirror only if made smaller.
+
+The solver's setting is worth a measurement: on the 19 million clauses
+Kissat's default took 209 s where its setting for unsatisfiable formulas
+(`kissat-unsat`) took 458, one run each.
+
 ## 7. Step 4 in detail: mode 3's state in one struct
 
 Step 4 moves state and nothing else: each dot does the same work on the

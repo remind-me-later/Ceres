@@ -105,9 +105,8 @@ fn any_ceres() -> CeresBus {
 // @assumes mapping-dma-external-read
 // @discharges bus-side-step-agrees
 #[kani::proof]
-// The comparisons of HRAM are loops of 127 bytes; the board's memories are
-// filled by loops of 8 KiB.
-#[kani::unwind(8193)]
+// The comparisons of HRAM are loops of 127 bytes.
+#[kani::unwind(128)]
 fn netlist_bus_side() {
     assert!(step_agrees(
         any_net(),
@@ -210,8 +209,7 @@ const fn driver(region: Region) -> Option<Driver> {
 // @assumes transcription-dma
 // @discharges netlist-drives-by-region
 #[kani::proof]
-// The board's memories are filled by loops of 8 KiB.
-#[kani::unwind(8193)]
+#[kani::unwind(128)]
 fn netlist_drives_by_region() {
     let addr: u16 = kani::any();
     let mut bus = any_net();

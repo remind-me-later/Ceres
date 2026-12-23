@@ -46,7 +46,7 @@ structure ceres_netlist.bus.Cartridge where
   mode : Bool
 
 /-- [ceres_netlist::bus::BusPins]
-    Source: 'ceres-netlist/src/bus.rs', lines 243:0-243:18
+    Source: 'ceres-netlist/src/bus.rs', lines 248:0-248:18
     Name pattern: [ceres_netlist::bus::BusPins]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusPins"]
@@ -58,7 +58,7 @@ structure ceres_netlist.bus.BusPins where
   cs_n : Bool
 
 /-- [ceres_netlist::bus::NetBoard]
-    Source: 'ceres-netlist/src/bus.rs', lines 206:0-206:19
+    Source: 'ceres-netlist/src/bus.rs', lines 210:0-210:19
     Name pattern: [ceres_netlist::bus::NetBoard]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBoard"]
@@ -67,7 +67,7 @@ structure ceres_netlist.bus.NetBoard where
   cartridge : ceres_netlist.bus.Cartridge
 
 /-- [ceres_netlist::bus::BusInputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 253:0-253:20
+    Source: 'ceres-netlist/src/bus.rs', lines 258:0-258:20
     Name pattern: [ceres_netlist::bus::BusInputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusInputs"]
@@ -122,7 +122,7 @@ structure ceres_netlist.joypad.NetJoypad where
   writing : Bool
 
 /-- [ceres_netlist::bus::Before]
-    Source: 'ceres-netlist/src/bus.rs', lines 313:0-313:17
+    Source: 'ceres-netlist/src/bus.rs', lines 318:0-318:17
     Name pattern: [ceres_netlist::bus::Before]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::Before"]
@@ -133,7 +133,7 @@ structure ceres_netlist.bus.Before where
   pins : ceres_netlist.bus.BusPins
 
 /-- [ceres_netlist::bus::NetBus]
-    Source: 'ceres-netlist/src/bus.rs', lines 291:0-291:17
+    Source: 'ceres-netlist/src/bus.rs', lines 296:0-296:17
     Name pattern: [ceres_netlist::bus::NetBus]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::NetBus"]
@@ -148,7 +148,7 @@ structure ceres_netlist.bus.NetBus where
   before : ceres_netlist.bus.Before
 
 /-- [ceres_netlist::bus::BusOutputs]
-    Source: 'ceres-netlist/src/bus.rs', lines 322:0-322:21
+    Source: 'ceres-netlist/src/bus.rs', lines 327:0-327:21
     Name pattern: [ceres_netlist::bus::BusOutputs]
     Visibility: public -/
 @[rust_type "ceres_netlist::bus::BusOutputs"]

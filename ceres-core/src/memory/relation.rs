@@ -221,14 +221,15 @@ const fn addressed(pins: BusPins) -> bool {
 }
 
 /// A board whose devices answer every read with `byte`: what the chip takes
-/// of a read is what the board drives (`step_agrees`), whatever it is.
+/// of a read is what the board drives (`step_agrees`), whatever it is. Its
+/// memories are of one byte, which every address reads and writes: two of
+/// 8 KiB were nearly all of the formula.
 pub(crate) fn uniform_board(byte: u8) -> NetBoard {
     NetBoard {
-        work_ram: vec![byte; 0x2000],
+        work_ram: vec![byte; 1],
         cartridge: Cartridge {
-            // A ROM of one byte: its reads wrap.
             rom: vec![byte; 1],
-            ram: vec![byte; 0x2000],
+            ram: vec![byte; 1],
             mbc: Mbc::None,
             has_ram: true,
             enabled: false,

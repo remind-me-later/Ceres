@@ -187,11 +187,13 @@ def ceres_netlist.bus.Cartridge.write
           mbc := m, enabled := b, rom_bank := i, ram_bank := i1, mode := b1
       } a true cs_n false
   let i2 := alloc.vec.Vec.len self.ram
-  if (self.has_ram && ram_selected) && (ram_offset < i2)
+  if (self.has_ram && ram_selected) && (i2 > 0#usize)
   then
+    let i3 := alloc.vec.Vec.len self.ram
+    let offset ← ram_offset % i3
     let (_, index_mut_back) ←
       alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-        self.ram ram_offset
+        self.ram offset
     let v := index_mut_back d
     ok
       {
@@ -213,7 +215,7 @@ def ceres_netlist.bus.Cartridge.write
       }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]:
-    Source: 'ceres-netlist/src/bus.rs', lines 185:4-185:65
+    Source: 'ceres-netlist/src/bus.rs', lines 186:4-186:65
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::Cartridge}::read"]
@@ -227,12 +229,14 @@ def ceres_netlist.bus.Cartridge.read
   if ((self.has_ram && ram_selected) && (¬ pins.rd_n)) && pins.wr_n
   then
     let i := alloc.vec.Vec.len self.ram
-    if ram_offset < i
+    if i > 0#usize
     then
-      let i1 ←
+      let i1 := alloc.vec.Vec.len self.ram
+      let i2 ← ram_offset % i1
+      let i3 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-          self.ram ram_offset
-      ok (some i1)
+          self.ram i2
+      ok (some i3)
     else ok none
   else
     let i := alloc.vec.Vec.len self.rom
@@ -247,7 +251,7 @@ def ceres_netlist.bus.Cartridge.read
     else ok none
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]:
-    Source: 'ceres-netlist/src/bus.rs', lines 223:4-223:66
+    Source: 'ceres-netlist/src/bus.rs', lines 227:4-227:66
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::drive"]
@@ -261,14 +265,16 @@ def ceres_netlist.bus.NetBoard.drive
   then
     let i1 ← lift (pins.a &&& 8191#u16)
     let i2 ← lift (core.convert.num.FromUsizeU16.from i1)
-    let i3 ←
+    let i3 := alloc.vec.Vec.len self.work_ram
+    let i4 ← i2 % i3
+    let i5 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
-        self.work_ram i2
-    ok (some i3)
+        self.work_ram i4
+    ok (some i5)
   else ceres_netlist.bus.Cartridge.read self.cartridge pins reset
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]:
-    Source: 'ceres-netlist/src/bus.rs', lines 233:4-233:43
+    Source: 'ceres-netlist/src/bus.rs', lines 237:4-237:43
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBoard}::write"]
@@ -283,9 +289,11 @@ def ceres_netlist.bus.NetBoard.write
       do
       let i1 ← lift (pins.a &&& 8191#u16)
       let i2 ← lift (core.convert.num.FromUsizeU16.from i1)
+      let i3 := alloc.vec.Vec.len self.work_ram
+      let offset ← i2 % i3
       let (_, index_mut_back) ←
         alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U8)
-          self.work_ram i2
+          self.work_ram offset
       let v := index_mut_back pins.d
       ok { self with work_ram := v }
     else ok self
@@ -510,7 +518,7 @@ def ceres_netlist.joypad.NetJoypad.phase
     ok { self with p1 := i1, read := i2, history := i3, writing := i.write_p1 }
 
 /-- [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]:
-    Source: 'ceres-netlist/src/bus.rs', lines 369:4-369:95
+    Source: 'ceres-netlist/src/bus.rs', lines 374:4-374:95
     Name pattern: [ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase]
     Visibility: public -/
 @[rust_fun "ceres_netlist::bus::{ceres_netlist::bus::NetBus}::phase"]
@@ -17781,17 +17789,16 @@ def memory.relation.addressed
   ok ((i = 0#u16) || (¬ pins.cs_n))
 
 /-- [ceres_core::memory::relation::uniform_board]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 225:0-240:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 227:0-241:1 -/
 def memory.relation.uniform_board
   (byte : Std.U8) : Result ceres_netlist.bus.NetBoard := do
-  let v ← alloc.vec.from_elem_global core.clone.CloneU8 byte 8192#usize
-  let v1 ← alloc.vec.from_elem_global core.clone.CloneU8 byte 1#usize
+  let v ← alloc.vec.from_elem_global core.clone.CloneU8 byte 1#usize
   ok
     {
       work_ram := v,
       cartridge :=
         {
-          rom := v1,
+          rom := v,
           ram := v,
           mbc := ceres_netlist.bus.Mbc.None,
           has_ram := true,
@@ -17803,7 +17810,7 @@ def memory.relation.uniform_board
     }
 
 /-- [ceres_core::memory::relation::net_phase]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 248:0-276:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 249:0-277:1 -/
 def memory.relation.net_phase
   (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
   (phase : ceres_netlist.clocks.Phase) (access : memory.relation.Access)
@@ -17863,7 +17870,7 @@ def memory.relation.net_phase
   ok ((i, op3, out.pins.d), net1, board1)
 
 /-- [ceres_core::memory::relation::net_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 282:0-313:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 283:0-314:1 -/
 def memory.relation.net_m_cycle
   (net : ceres_netlist.bus.NetBus) (board : ceres_netlist.bus.NetBoard)
   (access : memory.relation.Access) (dma_before : Option Std.U16)
@@ -17902,7 +17909,7 @@ def memory.relation.net_m_cycle
   | memory.relation.Access.Write _ _ => ok ((none, op7, pins), net8, board8)
 
 /-- [ceres_core::memory::relation::net_bus]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 318:0-328:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 319:0-329:1 -/
 def memory.relation.net_bus
   (net : ceres_netlist.bus.NetBus) (access : memory.relation.Access)
   (dma_before : Option Std.U16) (dma_after : Option Std.U16)
@@ -17916,7 +17923,7 @@ def memory.relation.net_bus
   ok ((read, op), net1)
 
 /-- [ceres_core::memory::relation::ceres_op]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 335:0-341:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 336:0-342:1 -/
 def memory.relation.ceres_op
   (access : memory.relation.Access) (mapped : Bool) (dma : Option Std.U16) :
   Result memory.relation.BoardOp
@@ -17928,7 +17935,7 @@ def memory.relation.ceres_op
     memory.relation.then_op cpu (memory.relation.BoardOp.Read addr)
 
 /-- [ceres_core::memory::relation::dma_conflict]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 346:0-352:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 347:0-353:1 -/
 def memory.relation.dma_conflict
   (access : memory.relation.Access) (mapped : Bool) (dma : Option Std.U16) :
   Result Bool
@@ -17944,7 +17951,7 @@ def memory.relation.dma_conflict
   ok (cpu && b)
 
 /-- [ceres_core::memory::relation::ceres_m_cycle]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 357:0-379:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 358:0-380:1 -/
 def memory.relation.ceres_m_cycle
   (ceres : memory.relation.CeresBus) (access : memory.relation.Access)
   (image : Array Std.U8 256#usize) :
@@ -18012,7 +18019,7 @@ def memory.relation.ceres_m_cycle
       else ok (none, ceres)
 
 /-- [ceres_core::memory::relation::same_read]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 382:0-388:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 383:0-389:1 -/
 def memory.relation.same_read
   (a : Option Std.U8) (b : Option Std.U8) : Result Bool := do
   match a with
@@ -18024,7 +18031,7 @@ def memory.relation.same_read
               | some y => ok (x = y)
 
 /-- [ceres_core::memory::relation::same_hram]: loop body 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 395:4-398:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 396:4-399:5 -/
 @[rust_loop_body]
 def memory.relation.same_hram_loop.body
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -18040,7 +18047,7 @@ def memory.relation.same_hram_loop.body
   else ok (done same)
 
 /-- [ceres_core::memory::relation::same_hram]: loop 0:
-    Source: 'ceres-core/src/memory/relation.rs', lines 395:4-398:5 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 396:4-399:5 -/
 @[rust_loop]
 def memory.relation.same_hram_loop
   (net : Array Std.U8 127#usize) (ceres : Array Std.U8 127#usize) (same : Bool)
@@ -18052,14 +18059,14 @@ def memory.relation.same_hram_loop
     (same, i)
 
 /-- [ceres_core::memory::relation::same_hram]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 391:0-400:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 392:0-401:1 -/
 def memory.relation.same_hram
   (net : Array Std.U8 127#usize) (ceres : memory.hram.Hram) : Result Bool := do
   let ceres1 ← memory.hram.Hram.impl.hram ceres
   memory.relation.same_hram_loop net ceres1 true 0#usize
 
 /-- [ceres_core::memory::relation::related]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 406:0-414:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 407:0-415:1 -/
 def memory.relation.related
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus) :
   Result Bool
@@ -18069,7 +18076,7 @@ def memory.relation.related
     net.before.pins.wr_n) && (net.serial.count < 16#u8))
 
 /-- [ceres_core::memory::relation::step_agrees]:
-    Source: 'ceres-core/src/memory/relation.rs', lines 425:0-457:1 -/
+    Source: 'ceres-core/src/memory/relation.rs', lines 426:0-458:1 -/
 def memory.relation.step_agrees
   (net : ceres_netlist.bus.NetBus) (ceres : memory.relation.CeresBus)
   (image : Array Std.U8 256#usize) (access : memory.relation.Access)
