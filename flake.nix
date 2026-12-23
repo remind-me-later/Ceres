@@ -163,6 +163,8 @@
           rumdl
           tombi
           shellcheck
+          # The paper on the proof (doc/paper/; verify/changed.sh compiles it).
+          typst
         ];
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;

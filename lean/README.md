@@ -377,8 +377,9 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   instruction began and what its M-cycles gave since, its next access found by
   running `exec` on those (`cerCpu`); `cpu_steps`, through every
   instruction but STOP and the opcodes that are none, HALT, the wake from it
-  and interrupts' entries. It is not in the whole DMG's
-  theorem yet.
+  and interrupts' entries. The whole DMG's
+  theorem takes it as its driver (`Sketch/DmgCpu.lean`,
+  `dmg_agrees_cpu_map`).
 - `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
   Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
   `glue_lcd_off`, `KaniLcdOff`): from the frame the glue takes, the CPU's

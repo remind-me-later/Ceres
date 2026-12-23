@@ -38,7 +38,9 @@
 #                      (its test names: a rename anywhere can strand
 #                      one); the commit messages from BASE to HEAD
 #                      (ceres-knowledge commits); verify/knowledge/
-#                      knowledge.sh check (builds Lean)
+#                      knowledge.sh check (builds Lean); the paper
+#                      compiles (doc/paper/: it takes names, figures and
+#                      code from the sources)
 # Logs are in target/changed/.
 set -eu
 
@@ -190,6 +192,7 @@ run documents cargo test -q --package ceres-knowledge --test documents
 run names cargo test -q --package ceres-knowledge --test names
 run commits cargo run -q --package ceres-knowledge -- commits "$BASE"
 run knowledge verify/knowledge/knowledge.sh check
+run paper typst compile --root . --ignore-system-fonts doc/paper/ceres.typ "$OUT/paper.pdf"
 
 if [ -s "$OUT/todo" ]; then
 	echo "left to do:"

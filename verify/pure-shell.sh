@@ -24,7 +24,7 @@ timeout touch tr uniq wc xargs
 cargo rustup cc g++ make pkg-config curl unzip git rgbasm rgbfix rgblink
 iverilog vvp nvc souffle kissat python3
 elan lake lean charon aeneas
-cargo-nextest cargo-llvm-cov cargo-deny rumdl tombi shellcheck"
+cargo-nextest cargo-llvm-cov cargo-deny rumdl tombi shellcheck typst"
 # Installed in CARGO_HOME by `cargo install` (Kani).
 HOME_BIN="cargo-kani kani"
 # The host's, and allowed to be missing: kani.sh's memory cap, which stops

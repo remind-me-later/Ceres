@@ -121,6 +121,8 @@ upstream.
 - [Verification](doc/verification.md): how the oracle, the readable model,
   the transcriptions, the co-simulations, the Kani proofs and the Lean proofs
   fit together.
+- [The paper](doc/paper/ceres.typ): the proof explained to a reader new to it
+  (a draft, in Typst; its first lines say how to compile it).
 - [Facts](verify/knowledge/facts.toml): what is known about the hardware
   where the evidence is missing or contradictory, where ceres departs from
   the DMG-CPU B's netlist, or where a race decides, and what each rests on.
