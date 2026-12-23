@@ -113,8 +113,6 @@ pub(crate) mod lcd;
 
 pub(crate) mod dma;
 
-pub(crate) mod oam;
-
 pub(crate) mod vblank;
 
 use dma::{DmaSeen, from_vram, put_dma, same_dma, seen_dma};

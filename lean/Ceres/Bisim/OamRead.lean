@@ -1,4 +1,5 @@
 import Ceres.Bisim.OamWrite
+import Ceres.Bisim.MemFrame
 import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
@@ -137,75 +138,19 @@ theorem latch_cpu_read_ok (p : ppu.Ppu) {addr : U16} (hlo : 65024 ≤ addr.val)
   unfold ppu.display.objects.PpuCore.latch_cpu_read
   simp only [lift, bind_ok, hy, hx, latched]
 
-/-- What Kani's `glue_oam_read_keeps` proves. -/
--- @kani ppu::display::glue::proofs::glue_oam_read_keeps
-def KaniReadKeeps : Prop := ∀ p a, ppu.display.glue.oam.read_keeps p a = ok true
-
-/-- A CPU read of OAM that gets through, from HBlank's, VBlank's, the LCD
-off's or line 0's states, keeps them, line 0's dot and the line drawn
-(`glue::oam::read_keeps`). -/
--- @assumes glue-memories-through-hooks
-theorem read_keeps_of (k : KaniReadKeeps) {p : ppu.Ppu} {a : U16} {y x : U8}
-    (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
-    (hl : ppu.display.objects.PpuCore.latch_cpu_read p.core a = ok (latched p y x).core)
-    (hany : ppu.display.glue.hblank.hblank_at p = ok true ∨
-      ppu.display.glue.vblank.vblank_at p = ok true ∨ ppu.display.glue.lcd.off_at p = ok true ∨
-      ppu.display.glue.lcd.first_at p = ok true) :
+/-- A CPU read of OAM that gets through keeps HBlank's, VBlank's, the LCD
+off's and line 0's states, line 0's dot and the line drawn: it changes OAM's
+latches alone, which they do not read (`MemFrame.lean`). -/
+theorem read_keeps_of (p : ppu.Ppu) (y x : U8) :
     ppu.display.glue.hblank.hblank_at (latched p y x) = ppu.display.glue.hblank.hblank_at p ∧
       ppu.display.glue.vblank.vblank_at (latched p y x) = ppu.display.glue.vblank.vblank_at p ∧
       ppu.display.glue.lcd.off_at (latched p y x) = ppu.display.glue.lcd.off_at p ∧
       ppu.display.glue.lcd.first_at (latched p y x) = ppu.display.glue.lcd.first_at p ∧
-      (∀ d, ppu.display.glue.lcd.first_dot_of p = ok d →
-        ppu.display.glue.lcd.first_dot_of (latched p y x) = ok d) ∧
-      (∀ L, ppu.display.glue.scan.line_of p = ok L →
-        ppu.display.glue.scan.line_of (latched p y x) = ok L) := by
-  have h := k p a
-  unfold ppu.display.glue.oam.read_keeps at h
-  have hr : ((a >= 65024#u16) && (a < 65184#u16)) = true := by
-    simp only [Bool.and_eq_true, decide_eq_true_eq]
-    constructor <;> scalar_tac
-  simp only [hr, ↓reduceIte] at h
-  obtain ⟨hb, hhb, h⟩ := bind_eq_ok h
-  obtain ⟨vb, hvb, h⟩ := bind_eq_ok h
-  obtain ⟨ob, hob, h⟩ := bind_eq_ok h
-  obtain ⟨fb, hfb, h⟩ := bind_eq_ok h
-  have hif : (((hb || vb) || ob) || fb) = true := by
-    rcases hany with e | e | e | e
-    · rw [hhb] at e; cases Result.ok_injective e; simp
-    · rw [hvb] at e; cases Result.ok_injective e; simp
-    · rw [hob] at e; cases Result.ok_injective e; simp
-    · rw [hfb] at e; cases Result.ok_injective e; simp
-  simp only [hif, ↓reduceIte] at h
-  obtain ⟨dot, hdot, h⟩ := bind_eq_ok h
-  obtain ⟨line, hline, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut, bind_ok] at h
-  try simp only [Aeneas.Std.uncurry_apply_pair] at h
-  rw [hl] at h
-  have e : ({ p with core := (latched p y x).core } : ppu.Ppu) = latched p y x := rfl
-  simp only [bind_ok, e] at h
-  obtain ⟨now, hnow, h⟩ := bind_eq_ok h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨b, hb', h⟩ := bind_eq_ok h
-  obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
-  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
-  obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
-  obtain ⟨i, hi, h⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨e0, e1⟩, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩, -⟩ := h
-  subst e0 e1 e2 e3 e4
-  refine ⟨by rw [hb', hhb], by rw [hb1, hvb], by rw [hb2, hob], by rw [hb3, hfb], ?_, ?_⟩
-  · intro d hd
-    rw [hdot] at hd; rw [hi]; exact hd
-  · intro L hL
-    rw [hline] at hL
-    cases Result.ok_injective hL
-    rw [hnow]
-    obtain ⟨ly, tall⟩ := now
-    obtain ⟨ly', tall'⟩ := line
-    simp only at e5 e6
-    subst e5 e6
-    rfl
+      ppu.display.glue.lcd.first_dot_of (latched p y x) = ppu.display.glue.lcd.first_dot_of p ∧
+      ppu.display.glue.scan.line_of (latched p y x) = ppu.display.glue.scan.line_of p := by
+  open mem_frame in
+  exact ⟨mem_hblank_at p _ _ _, mem_vblank_at p _ _ _, mem_off_at p _ _ _, mem_first_at p _ _ _,
+    mem_first_dot_of p _ _ _, mem_line_of p _ _ _⟩
 
 /-- The DMG's CPU read of OAM's byte `addr - FE00`, its locks off, no OAM
 DMA: OAM's byte, the PPU kept but for OAM's latches, which hold the word

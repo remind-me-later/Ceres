@@ -59,7 +59,6 @@ structure LineKani : Prop where
   firstEnter : KaniFirstEnter
   firstSideEnds : ceres_core.rest.KaniFirstSideEnds
   firstDot : ceres_core.scan.KaniFirstDot
-  readKeeps : ceres_core.oam_read.KaniReadKeeps
 
 /-- A dot from every related pair, from the harnesses' at each X. -/
 theorem LineKani.mode3Dot (k : LineKani) : ceres_core.mode3.Mode3Dot :=

@@ -1,6 +1,7 @@
 import Ceres.Bisim.Scan
 import Ceres.Bisim.Compose
 import Ceres.Bisim.OamFrame
+import Ceres.Bisim.MemFrame
 import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
 
@@ -134,7 +135,8 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
   · simp only [hka, ↓reduceIte, List.getElem?_set_ne (Ne.symm hka)]
 
 /-- A CPU write to OAM keeps HBlank's, VBlank's, the LCD off's and line 0's
-states: it changes OAM alone, which they do not read (`OamFrame.lean`). -/
+states: it changes OAM alone (`OamFrame.lean`), which they do not read
+(`MemFrame.lean`). -/
 -- @assumes mapping-oam-write
 theorem write_keeps_of {p p' : ppu.Ppu} {a : U16} {v : U8}
     (hw : ppu.oam_bug.Ppu.cpu_write_oam_area p a v false = ok p') :
@@ -142,9 +144,8 @@ theorem write_keeps_of {p p' : ppu.Ppu} {a : U16} {v : U8}
       ppu.display.glue.vblank.vblank_at p' = ppu.display.glue.vblank.vblank_at p ∧
       ppu.display.glue.lcd.off_at p' = ppu.display.glue.lcd.off_at p ∧
       ppu.display.glue.lcd.first_at p' = ppu.display.glue.lcd.first_at p := by
-  open oam_frame in
-  rw [show p' = so p p'.core.oam from write_same hw]
-  open oam_frame in
-  exact ⟨so_hblank_at p _, so_vblank_at p _, so_off_at p _, so_first_at p _⟩
+  rw [show p' = oam_frame.so p p'.core.oam from oam_frame.write_same hw]
+  open mem_frame in
+  exact ⟨mem_hblank_at p _ _ _, mem_vblank_at p _ _ _, mem_off_at p _ _ _, mem_first_at p _ _ _⟩
 
 end ceres_core.oam_write

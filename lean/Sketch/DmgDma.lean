@@ -301,13 +301,8 @@ open ceres_core.oam_write (setOam setBytes) in
 /-- A plain write of OAM's byte keeps HBlank's glue: `hblank_at` reads no
 byte of OAM. -/
 theorem setOam_hblank_at (p : ppu.Ppu) (k : Nat) (v : U8) :
-    hblank_at (setOam p k v) = hblank_at p := by
-  simp only [hblank_at, ppu.display.glue.hblank.hblank_line_at,
-    ppu.display.glue.scan.scan_frame, ppu.display.glue.scan.frame_ok,
-    ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.hblank.run_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
-  rfl
+    hblank_at (setOam p k v) = hblank_at p :=
+  ceres_core.mem_frame.mem_hblank_at p _ _ _
 
 open ceres_core.oam_write (setOam) in
 /-- In HBlank the DMA's write on both sides, OAM's byte set alone (whatever
@@ -334,43 +329,23 @@ open ceres_core.oam_write (setOam) in
 /-- A plain write of OAM's byte keeps mode 3's glue: none of these reads
 a byte of OAM. -/
 theorem setOam_loop_of (p : ppu.Ppu) (k : Nat) (v : U8) :
-    ppu.display.glue.loop_of (setOam p k v) = ppu.display.glue.loop_of p := by
-  simp only [ppu.display.glue.loop_of, ppu.display.glue.mode3_of, ppu.display.glue.copy_pace,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled]
-  rfl
+    ppu.display.glue.loop_of (setOam p k v) = ppu.display.glue.loop_of p :=
+  ceres_core.mem_frame.mem_loop_of p _ _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_registers (p : ppu.Ppu) (k : Nat) (v : U8) :
-    ppu.display.glue.registers (setOam p k v) = ppu.display.glue.registers p := by
-  simp only [ppu.display.glue.registers, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    setOam, bind_ok]
+    ppu.display.glue.registers (setOam p k v) = ppu.display.glue.registers p :=
+  ceres_core.mem_frame.mem_registers p _ _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_first_dot (p : ppu.Ppu) (k : Nat) (v : U8) :
-    ppu.display.glue.first_dot (setOam p k v) = ppu.display.glue.first_dot p := by
-  simp only [ppu.display.glue.first_dot, ppu.display.glue.mode3_of,
-    ppu.display.glue.starts_loop, ppu.display.pos,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, setOam]
-  rfl
+    ppu.display.glue.first_dot (setOam p k v) = ppu.display.glue.first_dot p :=
+  ceres_core.mem_frame.mem_first_dot p _ _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_dot_done (p : ppu.Ppu) (k : Nat) (v : U8) :
-    ppu.display.glue.dot_done (setOam p k v) = ppu.display.glue.dot_done p := by
-  simp only [ppu.display.glue.dot_done, ppu.display.glue.in_frame, ppu.display.glue.clock_at,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.oam_locks_at,
-    ppu.display.glue.clock_lead,
-    ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_ready,
-    ppu.display.glue.rests_in_loop, ppu.display.glue.first_dot, ppu.display.glue.mode3_of,
-    ppu.display.glue.loop_of,
-    ppu.display.glue.copy_pace,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
-  rfl
+    ppu.display.glue.dot_done (setOam p k v) = ppu.display.glue.dot_done p :=
+  ceres_core.mem_frame.mem_dot_done p _ _ _
 
 section
 open ceres_core.oam_write (setOam)

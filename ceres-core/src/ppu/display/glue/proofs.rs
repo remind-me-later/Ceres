@@ -24,20 +24,19 @@ use {
         dma::DmaSeen,
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
-        hblank::{hblank_agrees, hblank_at, hblank_from, model_start},
+        hblank::{hblank_agrees, hblank_from, model_start},
         lcd::{
-            first_agrees, first_at, first_enters, first_excludes, first_from, lcd_off_agrees,
-            lcd_off_from, lcd_on_agrees, lcd_on_from, off_at,
+            first_agrees, first_enters, first_excludes, first_from, lcd_off_agrees, lcd_off_from,
+            lcd_on_agrees, lcd_on_from,
         },
         machine_agrees, machine_from,
-        oam::read_keeps,
         scan::{
             ghost_at, ghost_starts, model_reads_oam, scan_at, scan_machine_agrees,
             scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
             scan_start_from, tail_agrees, tail_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
-        vblank::{vblank_agrees, vblank_at, vblank_from},
+        vblank::{vblank_agrees, vblank_from},
     },
     crate::{
         CgbMode, Model,
@@ -625,24 +624,6 @@ fn glue_scan_ghost_starts() {
         "the scan's first dot"
     );
     assert!(ghost_starts(&ppu));
-}
-
-/// A CPU read of OAM that gets through keeps what the glue takes of the PPU
-/// there (`oam::read_keeps`).
-// @discharges glue-memories-through-hooks
-#[kani::proof]
-#[kani::unwind(12)]
-fn glue_oam_read_keeps() {
-    let ppu = any_dmg();
-    let addr: u16 = kani::any();
-    kani::cover!(
-        hblank_at(&ppu) & (addr >= 0xFE00) & (addr < 0xFEA0),
-        "a read in HBlank"
-    );
-    kani::cover!(vblank_at(&ppu), "a read in VBlank");
-    kani::cover!(off_at(&ppu), "a read with the LCD off");
-    kani::cover!(first_at(&ppu), "a read on line 0");
-    assert!(read_keeps(ppu, addr));
 }
 
 /// What the scan's step must not reach: mode 3's loop and end, HBlank,

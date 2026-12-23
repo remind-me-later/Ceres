@@ -84,14 +84,15 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   `oam_byte_set`); its lock on, the search on no row, nothing
   (`write_blocked`); and it keeps the glue's states (`write_keeps_of`).
 - `Ceres/Bisim/OamFrame.lean`: that write changes OAM alone (`write_same`,
-  through the OAM bug and the write's loops), which the glue's states do not
-  read (`so`, the PPU with another OAM).
-- `Ceres/Bisim/VramFrame.lean`: the glue's states read none of VRAM (`sv`,
-  the PPU with another `Vram`).
+  through the OAM bug and the write's loops).
+- `Ceres/Bisim/MemFrame.lean`: the glue's states and checks are the same of a
+  PPU with another VRAM, another OAM and other OAM latches (`mem`), but the
+  scan's, which compare the latches: so a CPU's access of OAM, a write to
+  VRAM and an OAM DMA's byte keep them.
 - `Ceres/Bisim/OamRead.lean`: ceres's CPU read of OAM on the DMG
   (`Ppu::cpu_read_oam_area`): its locks off and no OAM DMA, OAM's byte, OAM's
-  latches taking the word read (`read_plain`; on Kani's `glue_oam_read_keeps`
-  that keeps what the line's glue takes of the PPU, `read_keeps_of`);
+  latches taking the word read (`read_plain`), which keeps the
+  glue's states (`read_keeps_of`);
   FF and the PPU kept with its read lock alone on
   and the search off rows 0 and 0xA0 (`read_locked`), with its write lock on
   and the search on no row (`read_write_locked`), or with an OAM DMA on

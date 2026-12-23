@@ -1467,24 +1467,14 @@ open ceres_core.oam_write (setOam) in
 a byte of OAM. -/
 theorem setOam_scan_at (p : ppu.Ppu) (k : Nat) (v : U8)
     (c : ppu.display.objects.relation.CeresSide) (h : I32) :
-    ppu.display.glue.scan.scan_at (setOam p k v) c h = ppu.display.glue.scan.scan_at p c h := by
-  simp only [ppu.display.glue.scan.scan_at, ppu.display.glue.scan.scan_frame,
-    ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.scan_pace,
-    ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
-  rfl
+    ppu.display.glue.scan.scan_at (setOam p k v) c h = ppu.display.glue.scan.scan_at p c h :=
+  ceres_core.mem_frame.mem_scan_at p _ _ c h
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_tail_at (p : ppu.Ppu) (k : Nat) (v : U8)
     (c : ppu.display.objects.relation.CeresSide) (h : I32) :
-    ppu.display.glue.scan.tail_at (setOam p k v) c h = ppu.display.glue.scan.tail_at p c h := by
-  simp only [ppu.display.glue.scan.tail_at, ppu.display.glue.scan.scan_frame,
-    ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.tail_pace,
-    ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, setOam, bind_ok]
-  rfl
+    ppu.display.glue.scan.tail_at (setOam p k v) c h = ppu.display.glue.scan.tail_at p c h :=
+  ceres_core.mem_frame.mem_tail_at p _ _ c h
 
 open ceres_core.oam_write (setOam) in
 /-- The DMA's write on both sides keeps the scan's ceres state. -/

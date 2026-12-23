@@ -1,6 +1,6 @@
 import Sketch.DmgVram
 import Sketch.DmgScanDma
-import Ceres.Bisim.VramFrame
+import Ceres.Bisim.MemFrame
 
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
@@ -12,80 +12,72 @@ open ceres_core.ppu.display.glue.scan (line_of)
 # What a VRAM write leaves of ceres's PPU
 
 A write of VRAM sets bytes of `core.vram` and nothing else; the glue's checks
-read none of them. Each lemma is `setOam`'s, for a PPU with another `Vram`.
+read none of them (`MemFrame.lean`).
 -/
 
 namespace ceres_core.sketch.dmg.line
 
-export ceres_core.vram_frame (sv sv_pace sv_frame_ok sv_hblank_line_at sv_hblank_at sv_vblank_at
-  sv_first_at sv_dmg_frame sv_line_ready sv_oam_locks_at sv_with_pace sv_off_at)
+open ceres_core.mem_frame
+
+/-- The PPU with its VRAM replaced. -/
+def sv (p : ppu.Ppu) (v : ppu.vram.Vram) : ppu.Ppu := { p with core := { p.core with vram := v } }
+
+theorem sv_pace (p : ppu.Ppu) (v) :
+    (sv p v).pace = p.pace :=
+  mem_pace p _ _ _
+
+theorem sv_hblank_at (p : ppu.Ppu) (v) :
+    ppu.display.glue.hblank.hblank_at (sv p v) = ppu.display.glue.hblank.hblank_at p :=
+  mem_hblank_at p _ _ _
+
+theorem sv_vblank_at (p : ppu.Ppu) (v) :
+    ppu.display.glue.vblank.vblank_at (sv p v) = ppu.display.glue.vblank.vblank_at p :=
+  mem_vblank_at p _ _ _
+
+theorem sv_first_at (p : ppu.Ppu) (v) :
+    ppu.display.glue.lcd.first_at (sv p v) = ppu.display.glue.lcd.first_at p :=
+  mem_first_at p _ _ _
+
+theorem sv_off_at (p : ppu.Ppu) (v) :
+    ppu.display.glue.lcd.off_at (sv p v) = ppu.display.glue.lcd.off_at p :=
+  mem_off_at p _ _ _
 
 theorem sv_line_of (p : ppu.Ppu) (v) :
-    ppu.display.glue.scan.line_of (sv p v) = ppu.display.glue.scan.line_of p := by
-  unfold ppu.display.glue.scan.line_of
-  simp [sv, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
+    ppu.display.glue.scan.line_of (sv p v) = ppu.display.glue.scan.line_of p :=
+  mem_line_of p _ _ _
 
 theorem sv_lineClock (p : ppu.Ppu) (v) :
     ceres_core.glue.lineClock (sv p v) = ceres_core.glue.lineClock p := rfl
 
 theorem sv_first_dot_of (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.first_dot_of (sv p v) = ppu.display.glue.lcd.first_dot_of p := rfl
+    ppu.display.glue.lcd.first_dot_of (sv p v) = ppu.display.glue.lcd.first_dot_of p :=
+  mem_first_dot_of p _ _ _
 
 theorem sv_loop_of (p : ppu.Ppu) (v) :
-    ppu.display.glue.loop_of (sv p v) = ppu.display.glue.loop_of p := by
-  simp only [ppu.display.glue.loop_of, ppu.display.glue.mode3_of, ppu.display.glue.copy_pace,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled]
-  rfl
+    ppu.display.glue.loop_of (sv p v) = ppu.display.glue.loop_of p :=
+  mem_loop_of p _ _ _
 
 theorem sv_registers (p : ppu.Ppu) (v) :
-    ppu.display.glue.registers (sv p v) = ppu.display.glue.registers p := by
-  simp only [ppu.display.glue.registers, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    sv, bind_ok]
+    ppu.display.glue.registers (sv p v) = ppu.display.glue.registers p :=
+  mem_registers p _ _ _
 
 theorem sv_first_dot (p : ppu.Ppu) (v) :
-    ppu.display.glue.first_dot (sv p v) = ppu.display.glue.first_dot p := by
-  simp only [ppu.display.glue.first_dot, ppu.display.glue.mode3_of,
-    ppu.display.glue.starts_loop, ppu.display.pos,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, sv]
-  rfl
+    ppu.display.glue.first_dot (sv p v) = ppu.display.glue.first_dot p :=
+  mem_first_dot p _ _ _
 
 theorem sv_dot_done (p : ppu.Ppu) (v) :
-    ppu.display.glue.dot_done (sv p v) = ppu.display.glue.dot_done p := by
-  simp only [ppu.display.glue.dot_done, ppu.display.glue.in_frame, ppu.display.glue.clock_at,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.display.glue.clock_lead,
-    ppu.display.glue.lead_fits, ppu.display.glue.object_ready, ppu.display.glue.loop_ready,
-    ppu.display.glue.rests_in_loop, ppu.display.glue.first_dot,
-    ppu.display.glue.loop_of,
-    ppu.display.glue.copy_pace,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
+    ppu.display.glue.dot_done (sv p v) = ppu.display.glue.dot_done p :=
+  mem_dot_done p _ _ _
 
 theorem sv_scan_at (p : ppu.Ppu) (v)
     (c : ppu.display.objects.relation.CeresSide) (h : I32) :
-    ppu.display.glue.scan.scan_at (sv p v) c h = ppu.display.glue.scan.scan_at p c h := by
-  simp only [ppu.display.glue.scan.scan_at, ppu.display.glue.scan.scan_frame,
-    ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.scan_pace,
-    ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
+    ppu.display.glue.scan.scan_at (sv p v) c h = ppu.display.glue.scan.scan_at p c h :=
+  mem_scan_at p _ _ c h
 
 theorem sv_tail_at (p : ppu.Ppu) (v)
     (c : ppu.display.objects.relation.CeresSide) (h : I32) :
-    ppu.display.glue.scan.tail_at (sv p v) c h = ppu.display.glue.scan.tail_at p c h := by
-  simp only [ppu.display.glue.scan.tail_at, ppu.display.glue.scan.scan_frame,
-    ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.tail_pace,
-    ppu.display.glue.scan.timing_at, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, sv, bind_ok]
-  rfl
+    ppu.display.glue.scan.tail_at (sv p v) c h = ppu.display.glue.scan.tail_at p c h :=
+  mem_tail_at p _ _ c h
 
 /-- Ceres's state with its PPU's VRAM replaced. -/
 def svC (c : CerFull) (v : ppu.vram.Vram) : CerFull := { c with ppu := sv c.ppu v }
@@ -124,7 +116,6 @@ theorem scanPpu_sv {c : CerFull} {v} (h : ScanPpu c) : ScanPpu (svC c v) := by
       ppu.display.glue.scan.mode3_start_at c.ppu c.model := by
     simp only [ppu.display.glue.scan.mode3_start_at, sv_tail_at, sv_dot_done,
       sv_first_dot, sv_pace]
-    rfl
   unfold ScanPpu svC
   dsimp only
   rw [sv_hblank_at, sv_lineClock, h1, h2, sv_scan_at, sv_loop_of, sv_model_start]

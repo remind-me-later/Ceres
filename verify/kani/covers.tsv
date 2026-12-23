@@ -194,10 +194,6 @@ ppu::display::glue::proofs::glue_machine_start_covers	3a25f3b09f1bead5	ppu::disp
 ppu::display::glue::proofs::glue_machine_start_off	fd58ef58f7256bb3	ppu::display::glue::proofs::glue_machine_start_off	an object fetched	SATISFIED
 ppu::display::glue::proofs::glue_machine_wait	433e89be494fbf3c	ppu::display::glue::proofs::glue_machine_wait	the line goes on	SATISFIED
 ppu::display::glue::proofs::glue_machine_window	a559442309dc6d7f	ppu::display::glue::proofs::glue_machine_window	the line drawn	SATISFIED
-ppu::display::glue::proofs::glue_oam_read_keeps	712f653378c12a31	ppu::display::glue::proofs::glue_oam_read_keeps	a read in HBlank	SATISFIED
-ppu::display::glue::proofs::glue_oam_read_keeps	712f653378c12a31	ppu::display::glue::proofs::glue_oam_read_keeps	a read in VBlank	SATISFIED
-ppu::display::glue::proofs::glue_oam_read_keeps	712f653378c12a31	ppu::display::glue::proofs::glue_oam_read_keeps	a read on line 0	SATISFIED
-ppu::display::glue::proofs::glue_oam_read_keeps	712f653378c12a31	ppu::display::glue::proofs::glue_oam_read_keeps	a read with the LCD off	SATISFIED
 ppu::display::glue::proofs::glue_scan_ghost_starts	2dc536297a6e9e63	ppu::display::glue::proofs::glue_scan_ghost_starts	the scan's first dot	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	4eaccd6ac11ad6aa	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	4eaccd6ac11ad6aa	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides, the ghost held, room for one more	SATISFIED

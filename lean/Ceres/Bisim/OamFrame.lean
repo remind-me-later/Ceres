@@ -6,10 +6,9 @@ open Aeneas Aeneas.Std Result
 # The CPU's write to OAM changes OAM alone
 
 `Ppu::cpu_write_oam_area`, the OAM bug's corruption with it, leaves a PPU
-that differs in OAM alone (`write_same`), and the glue's states read none of
-OAM's bytes (`so_hblank_at` and the rest): so a write keeps them
-(`OamWrite.lean`'s `write_keeps_of`), whatever the PPU, with no claim of
-Kani's.
+that differs in OAM alone (`write_same`). The glue's states read none of it
+(`MemFrame.lean`), so a write keeps them (`OamWrite.lean`'s
+`write_keeps_of`), whatever the PPU, with no claim of Kani's.
 -/
 
 namespace ceres_core.oam_frame
@@ -36,83 +35,6 @@ theorem SameCore.trans {p q r : ppu.PpuCore} (h : SameCore p q) (k : SameCore q 
 theorem SameCore.same {p : ppu.Ppu} {c : ppu.PpuCore} (h : SameCore p.core c) :
     Same p { p with core := c } := by
   unfold SameCore at h; unfold Same so; rw [h]
-
-/-! ## The glue's states read none of it -/
-
-theorem so_pace (p : ppu.Ppu) (v) : (so p v).pace = p.pace := rfl
-
-theorem so_mode3_of (p : ppu.Ppu) (v) :
-    ppu.display.glue.mode3_of (so p v) = ppu.display.glue.mode3_of p := by
-  simp only [ppu.display.glue.mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, so, bind_ok]
-
-theorem so_frame_ok (p : ppu.Ppu) (v) :
-    ppu.display.glue.scan.frame_ok (so p v) = ppu.display.glue.scan.frame_ok p := by
-  simp only [ppu.display.glue.scan.frame_ok, ppu.display.glue.scan.line_ready,
-    ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of, ppu.display.glue.oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, so, bind_ok]
-  rfl
-
-theorem so_hblank_line_at (p : ppu.Ppu) (v) (n : U8) :
-    ppu.display.glue.hblank.hblank_line_at (so p v) n =
-      ppu.display.glue.hblank.hblank_line_at p n := by
-  simp only [ppu.display.glue.hblank.hblank_line_at,
-    ppu.display.glue.scan.scan_frame, ppu.display.glue.scan.frame_ok,
-    ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.hblank.run_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, so, bind_ok]
-  rfl
-
-theorem so_hblank_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.hblank.hblank_at (so p v) = ppu.display.glue.hblank.hblank_at p := by
-  simp only [ppu.display.glue.hblank.hblank_at, ppu.display.glue.hblank.hblank_line_at,
-    ppu.display.glue.scan.scan_frame, ppu.display.glue.scan.frame_ok,
-    ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready, ppu.display.glue.mode3_of,
-    ppu.display.glue.oam_locks_at, ppu.display.glue.hblank.run_at, ppu.display.glue.line_clock,
-    ppu.display.glue.clock_lead, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, so, bind_ok]
-  rfl
-
-theorem so_vblank_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.vblank.vblank_at (so p v) = ppu.display.glue.vblank.vblank_at p := by
-  unfold ppu.display.glue.vblank.vblank_at
-  simp only [so_frame_ok, so_hblank_line_at, so_pace, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    bind_ok]
-  rfl
-
-theorem so_first_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.first_at (so p v) = ppu.display.glue.lcd.first_at p := by
-  unfold ppu.display.glue.lcd.first_at
-  simp only [so_frame_ok, so_mode3_of, so_pace,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-  rfl
-
-theorem so_dmg_frame (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.dmg_frame (so p v) = ppu.display.glue.lcd.dmg_frame p := by
-  simp only [ppu.display.glue.lcd.dmg_frame, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    so, bind_ok]
-
-theorem so_line_ready (p : ppu.Ppu) (v) :
-    ppu.display.glue.scan.line_ready (so p v) = ppu.display.glue.scan.line_ready p := by
-  simp only [ppu.display.glue.scan.line_ready, ppu.display.glue.scan.ended_ready,
-    ppu.display.glue.mode3_of,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, so, bind_ok]
-
-theorem so_oam_locks_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.oam_locks_at (so p v) = ppu.display.glue.oam_locks_at p := by
-  simp only [ppu.display.glue.oam_locks_at, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    so, bind_ok]
-  rfl
-
-theorem so_with_pace (p : ppu.Ppu) (v) (q : ppu.display.Pace) :
-    ({ so p v with pace := q } : ppu.Ppu) = so { p with pace := q } v := rfl
-
-theorem so_off_at (p : ppu.Ppu) (v) :
-    ppu.display.glue.lcd.off_at (so p v) = ppu.display.glue.lcd.off_at p := by
-  unfold ppu.display.glue.lcd.off_at
-  simp only [so_dmg_frame, so_mode3_of, so_pace, so_with_pace, so_line_ready, so_oam_locks_at,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-  rfl
-
-/-! ## The write -/
 
 /-- `next` of a `Usize` range: at its end nothing, else the range past its start. -/
 theorem next_cases {it it1 : core.ops.range.Range Usize} {o : Option Usize}

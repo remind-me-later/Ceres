@@ -671,7 +671,10 @@ glue's states was two harnesses' (`glue_oam_write_keeps_*`, 581 s, and 7.2
 GB each, with VRAM at power-on to fit). It is a theorem now: the write
 changes OAM alone (`OamFrame.lean`'s `write_same`), and the states do not read
 it. The mistake planted for the two harnesses (the write flips LCDC's object
-size) breaks that theorem instead, tried once on 2026-12-23.
+size) breaks that theorem instead, tried once on 2026-12-23. The CPU's OAM
+read went the same way (`glue_oam_read_keeps`): it changes OAM's latches
+alone, and its planted mistake breaks `OamRead.lean`. That the glue's states
+read none of these memories is said once, in `MemFrame.lean`.
 
 ## 7. Step 4 in detail: mode 3's state in one struct
 

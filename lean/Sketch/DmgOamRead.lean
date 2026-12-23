@@ -26,7 +26,7 @@ with ceres's locks off, where ceres's DMG reads 00 (`unusable-area-reads`).
 -/
 
 namespace ceres_core.sketch.dmg.line
-open ceres_core.oam_read (latched KaniReadKeeps read_keeps_of)
+open ceres_core.oam_read (latched read_keeps_of)
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
@@ -416,10 +416,8 @@ theorem cerDDot_plain {c : CerFull} {y : CerDIn} (hd : y.1 = none) (hw : y.2.1 =
 /-- A CPU read of OAM that gets through keeps the line's relation where
 reads get through: the LCD off's, line 0's, HBlank's and VBlank's. -/
 -- @assumes glue-memories-through-hooks
-theorem rlcd_read (kR : KaniReadKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull} {a : U16}
-    {y x : U8} (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c)
-    (hlo : 65024 ≤ a.val) (hhi : a.val < 65184)
-    (hl : ppu.display.objects.PpuCore.latch_cpu_read c.ppu.core a = ok (latched c.ppu y x).core) :
+theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
+    {y x : U8} (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c) :
     RLcd k l { c with ppu := latched c.ppu y x } := by
   have hcopy : ∀ n, OamCopy c.ppu n → OamCopy (latched c.ppu y x) n :=
     fun n h => h.kept (fun _ => ⟨by
@@ -428,29 +426,18 @@ theorem rlcd_read (kR : KaniReadKeeps) {k : Phase} {l : NetLcdLine} {c : CerFull
       simp only [ppu.display.glue.cpu_registers_of,
         ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
       rfl⟩)
+  obtain ⟨eh, ev, eo, ef, ed, el⟩ := read_keeps_of c.ppu y x
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr
-    obtain ⟨-, -, e, -, -, el⟩ :=
-      read_keeps_of kR hlo hhi hl (Or.inr (Or.inr (Or.inl hat)))
-    exact ⟨hon, hoff, by rw [e]; exact hat, el _ hline, hcopy _ hxy⟩
+    exact ⟨hon, hoff, by rw [eo]; exact hat, by rw [el]; exact hline, hcopy _ hxy⟩
   · obtain ⟨hon, hfn, ⟨c1, hat, ⟨d, hdo, hdv⟩, hline, hxy⟩⟩ := hr
-    obtain ⟨-, -, -, e, ed, el⟩ :=
-      read_keeps_of kR hlo hhi hl (Or.inr (Or.inr (Or.inr hat)))
-    exact ⟨hon, hfn, c1, by rw [e]; exact hat, ⟨d, ed _ hdo, hdv⟩, el _ hline, hcopy _ hxy⟩
+    exact ⟨hon, hfn, c1, by rw [ef]; exact hat, ⟨d, by rw [ed]; exact hdo, hdv⟩,
+      by rw [el]; exact hline, hcopy _ hxy⟩
   · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, hly, ⟨L, hL, hL'⟩, hxy, hsc⟩⟩ := hr
-    obtain ⟨e, -, -, -, -, el⟩ := read_keeps_of kR hlo hhi hl (Or.inl hat)
-    exact ⟨hon, hrest, hidle, c1, by rw [e]; exact hat, hclk, hly, ⟨L, el _ hL, hL'⟩,
+    exact ⟨hon, hrest, hidle, c1, by rw [eh]; exact hat, hclk, hly, ⟨L, by rw [el]; exact hL, hL'⟩,
       hcopy _ hxy, hsc⟩
   · obtain ⟨hon, hrest, hidle, ⟨c1, hat, hclk, ⟨L, hL, hL'⟩, hxy, hsc⟩⟩ := hr
-    have hany : ppu.display.glue.hblank.hblank_at c.ppu = ok true ∨
-        ppu.display.glue.vblank.vblank_at c.ppu = ok true ∨
-        ppu.display.glue.lcd.off_at c.ppu = ok true ∨
-        ppu.display.glue.lcd.first_at c.ppu = ok true := by
-      rcases hat with e | ⟨-, -, e⟩
-      · exact Or.inr (Or.inl e)
-      · exact Or.inl e
-    obtain ⟨eh, ev, -, -, -, el⟩ := read_keeps_of kR hlo hhi hl hany
-    refine ⟨hon, hrest, hidle, c1, ?_, hclk, ⟨L, el _ hL, hL'⟩, hcopy _ hxy, hsc⟩
+    refine ⟨hon, hrest, hidle, c1, ?_, hclk, ⟨L, by rw [el]; exact hL, hL'⟩, hcopy _ hxy, hsc⟩
     rcases hat with e | ⟨e1, e2, e⟩
     · exact Or.inl (by rw [ev]; exact e)
     · exact Or.inr ⟨e1, e2, by rw [eh]; exact e⟩
@@ -460,7 +447,7 @@ line related: OAM's latches take the word where it gets through. -/
 -- @assumes mapping-oam-read
 -- @assumes glue-memories-through-hooks
 theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge)
-    (kR : KaniReadKeeps) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16}
+    {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16}
     (hr : RMk l c) (hxy : RMc x y) (hlo : 65024 ≤ a.val) (hR : ¬ ReadK c x a) :
     ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
@@ -517,7 +504,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       exact ceres_core.oam_read.oam_read_ok _ _
         (by rw [ceres_core.oam_read.low_byte hlo hun]; omega)
     refine ⟨b, { c with ppu := latched c.ppu y' x' }, ?_,
-      ⟨k, rlcd_read kR hk hrk hlo hun hl⟩, hal⟩
+      ⟨k, rlcd_read hk hrk⟩, hal⟩
     unfold cerRead
     rw [hy0]
     simp only [Option.isSome_none]
@@ -640,7 +627,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     obtain ⟨y', x', hl, hp⟩ :=
       ceres_core.oam_read.read_plain (p := c.ppu) hlo (hun hrb hwb) hm hwb hrb
     refine ⟨{ c with ppu := latched c.ppu y' x' }, ?_,
-      ⟨k, rlcd_read kc.readKeeps hk hrk hlo (hun hrb hwb) hl⟩, hal⟩
+      ⟨k, rlcd_read hk hrk⟩, hal⟩
     unfold cerRead
     rw [hy0']
     simp only [Option.isSome_none]
@@ -852,7 +839,7 @@ theorem mr_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) 
     obtain ⟨hlo, -, hw⟩ := hadr a hx
     by_cases hK : ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1
     · exact Or.inl (Or.inr ⟨a, hx, Or.inr (Or.inr hK)⟩)
-    obtain ⟨b, c0, hcb, hr0⟩ := cer_read_rel kc.firstExcl kc.firstEdge kc.readKeeps hrk hm hlo hR
+    obtain ⟨b, c0, hcb, hr0⟩ := cer_read_rel kc.firstExcl kc.firstEdge hrk hm hlo hR
     rcases m_steps kc.scanEnded hP hD hDS l c0 hr0.rm x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc,
         ho, hr'⟩
     · exact absurd ⟨b, c0, hcb, hk⟩ hK
