@@ -595,6 +595,17 @@ tests = [
 open = ["doc/hardware-tests.md#a-stat-write-at-the-vblank-latch"]
 needs = ["flash-cart", "cgb-c", "cgb-e"]
 
+[cgb-interrupt-after-stop-prefetch]
+title = "The opcode STOP read ahead at a speed switch, when an interrupt ends the wait"
+models = ["cgb"]
+netlist = "none"
+hardware = "none"
+emulators = "disagree"
+tests = []
+open = ["doc/hardware-tests.md#an-interrupt-that-ends-a-speed-switchs-wait"]
+needs = ["flash-cart", "cgb-c", "cgb-e"]
+note = "Gambatte does what ceres does. SameBoy too runs the handler's own first instruction, but skips the opcode after the return."
+
 [cgb-c-against-cgb-e]
 title = "Line 153's LY reset, the end of mode 1 and the LY = LYC flag, CGB-C against CGB-E"
 models = ["cgb-c", "cgb-e"]

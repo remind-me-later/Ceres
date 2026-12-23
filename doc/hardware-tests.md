@@ -667,6 +667,25 @@ the choices those tests leave open.
 - **Ceres today:** evaluated together on the CGB.
 - **Outcomes:** whether either combination raises the interrupt.
 
+### An interrupt that ends a speed switch's wait
+
+- **Measure:** request an HBlank transfer as `STOP` switches the speed, so
+  that the CPU reads the opcode after it ahead, and let an interrupt end the
+  wait. The handler's first instruction and that opcode have to change A in
+  ways that tell which ran, and in what order.
+- **Why the tests don't decide:** gambatte's `hdma_late_m3speedchange` and
+  `hdma_transition_speedchange` ROMs have the opcode read ahead, and none
+  takes an interrupt before it runs. Gambatte drops it, "presumably
+  unconditional on hw" in its source; SameBoy skips it as `STOP`'s second
+  byte, transfer or not.
+- **Ceres today:** as Gambatte: the handler's first instruction runs, and the
+  opcode is read again after the return.
+- **Outcomes:** the patched ROM of
+  `gambatte_interrupt_drops_the_opcode_stop_read_ahead`
+  (`ceres-test-runner/tests/gambatte.rs`) shows C5 if the opcode is dropped
+  and read again, C4 if it never runs, and 65 if it runs in place of the
+  handler's first instruction.
+
 ### What differs between the CGB-C and the CGB-E
 
 - **Measure:** run the ROMs of the entries above on both revisions, and in

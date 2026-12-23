@@ -9,7 +9,10 @@
 //! spreads them over the cores: nextest runs every shard in its own process,
 //! which also keeps threads from fighting over the coverage counters.
 
-use ceres_test_runner::gambatte::{jobs, run_rom};
+use {
+    ceres_test_runner::gambatte::{jobs, roms_dir, run_rom},
+    std::{fs, path::Path},
+};
 
 /// Runs the ROMs of the shard `shard` of `shards` (those whose place in the
 /// sorted list of ROMs is `shard` modulo `shards`, so that every shard has
@@ -79,4 +82,43 @@ fn gambatte_roms_found() {
     let cgb = jobs(true).len();
     assert!(dmg >= 1600, "only {dmg} DMG ROMs with an expected result");
     assert!(cgb >= 3000, "only {cgb} CGB ROMs with an expected result");
+}
+
+/// An interrupt that ends the wait of a speed switch drops the opcode STOP
+/// read ahead for a pending HBlank transfer: the handler's own first opcode
+/// runs, and the one read ahead after the return.
+///
+/// No ROM takes an interrupt there, so this patches one that has the opcode
+/// (`inc a`, with A at 0x31) read ahead, and lets VBlank's handler double A
+/// twice. The result is what Gambatte shows for the patched ROM; no console has
+/// run it (`doc/hardware-tests.md`).
+#[test]
+fn gambatte_interrupt_drops_the_opcode_stop_read_ahead() {
+    const ROM: &str = "dma/hdma_late_m3speedchange_inc_scx1_2_cgb04c_out02.gbc";
+    // 31 doubled twice, then incremented. With the opcode also run in place of
+    // the handler's first it is 65, and 32 with no interrupt taken.
+    const EXPECTED: &str = "C5";
+
+    let mut rom = fs::read(roms_dir().join(ROM)).expect("the ROM is there");
+    let mut replace = |at: usize, old: &[u8], new: &[u8]| {
+        let bytes = &mut rom[at..at + old.len()];
+        assert_eq!(bytes, old, "the ROM at {at:04X}");
+        bytes.copy_from_slice(new);
+    };
+    // VBlank's handler: add a, a; add a, a; reti.
+    replace(0x40, &[0; 3], &[0x87, 0x87, 0xD9]);
+    // ei, among the nops before the switch.
+    replace(0x1010, &[0x00], &[0xFB]);
+    // ld a, 30; ldff(00), a; xor a, a; ldff(ff), a; inc a; ldff(4d), a
+    // becomes A at 31 in P1, IE (VBlank and more) and KEY1 (the switch).
+    replace(
+        0x1025,
+        &[0x3E, 0x30, 0xE0, 0x00, 0xAF, 0xE0, 0xFF, 0x3C, 0xE0, 0x4D],
+        &[0x3E, 0x31, 0xE0, 0x00, 0x00, 0xE0, 0xFF, 0x00, 0xE0, 0x4D],
+    );
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("interrupt_drops_prefetch.gbc");
+    fs::write(&path, &rom).expect("the patched ROM is written");
+
+    let shown = run_rom(&path, true, EXPECTED, false).expect("the patched ROM loads");
+    assert_eq!(shown.text, EXPECTED);
 }

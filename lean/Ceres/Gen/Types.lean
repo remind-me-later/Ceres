@@ -2059,7 +2059,7 @@ structure serial.Port where
   sc : Std.U8
 
 /-- [ceres_core::sm83::Sm83]
-    Source: 'ceres-core/src/sm83/mod.rs', lines 139:0-158:1 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 139:0-159:1 -/
 structure sm83.Sm83 where
   af : Std.U16
   bc : Std.U16

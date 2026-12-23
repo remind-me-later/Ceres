@@ -44119,7 +44119,7 @@ def sm83.high (pair : Std.U16) : Result Std.U8 := do
   Array.index_usize a 1#usize
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::a]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 166:4-168:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 167:4-169:5 -/
 def sm83.Sm83.a (self : sm83.Sm83) : Result Std.U8 := do
   sm83.high self.af
 
@@ -45326,7 +45326,7 @@ def sm83.claim.left
     ok (b && b1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::take_ime_toggle]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 218:4-225:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 219:4-226:5 -/
 def sm83.Sm83.take_ime_toggle
   (self : sm83.Sm83) : Result (Bool × sm83.Sm83) := do
   if self.ime_toggle
@@ -45334,7 +45334,7 @@ def sm83.Sm83.take_ime_toggle
   else ok (self.ime, self)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::choose]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 327:4-364:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 328:4-369:5 -/
 def sm83.Sm83.choose
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B)
   (interrupt_pending : Bool) :
@@ -45379,7 +45379,8 @@ def sm83.Sm83.choose
             then
               let bus1 ← busBusInst.wake_from_stop bus
               let bus2 ← busBusInst.dma_run bus1 self1.is_halted
-              ok (sm83.Begin.Dispatch, { self1 with is_halted := false }, bus2)
+              ok (sm83.Begin.Dispatch,
+                { self1 with prefetched := none, is_halted := false }, bus2)
             else
               if self1.is_halted
               then ok (sm83.Begin.Halted, self1, bus)
@@ -45446,7 +45447,8 @@ def sm83.Sm83.choose
         then
           let bus1 ← busBusInst.wake_from_stop bus
           let bus2 ← busBusInst.dma_run bus1 self1.is_halted
-          ok (sm83.Begin.Dispatch, { self1 with is_halted := false }, bus2)
+          ok (sm83.Begin.Dispatch,
+            { self1 with prefetched := none, is_halted := false }, bus2)
         else
           if self1.is_halted
           then ok (sm83.Begin.Halted, self1, bus)
@@ -45490,7 +45492,7 @@ def sm83.Sm83.choose
       then
         let bus1 ← busBusInst.wake_from_stop bus
         let bus2 ← busBusInst.dma_run bus1 self1.is_halted
-        ok (sm83.Begin.Dispatch, self1, bus2)
+        ok (sm83.Begin.Dispatch, { self1 with prefetched := none }, bus2)
       else
         if self1.is_halted
         then ok (sm83.Begin.Halted, self1, bus)
@@ -45528,7 +45530,7 @@ def sm83.Sm83.choose
             bus2)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sample]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 303:4-323:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 304:4-324:5 -/
 def sm83.Sm83.sample
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (Bool × sm83.Sm83 × B)
@@ -45578,7 +45580,7 @@ def sm83.Sm83.sample
   else ok (interrupt_pending, { self with just_halted := false }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::begin]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 296:4-299:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 297:4-300:5 -/
 def sm83.Sm83.begin
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (sm83.Begin × sm83.Sm83 × B)
@@ -45664,7 +45666,7 @@ def sm83.instructions.Sm83.scf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::push]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 530:4-543:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 535:4-548:5 -/
 def sm83.Sm83.push
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (val : Std.U16) :
@@ -45749,7 +45751,7 @@ def sm83.instructions.Sm83.rla (self : sm83.Sm83) : Result sm83.Sm83 := do
   else ok { self with af := i6 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::pop]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 517:4-523:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 522:4-528:5 -/
 def sm83.Sm83.pop
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -45781,7 +45783,7 @@ def sm83.instructions.Sm83.reti
   ok ({ self1 with ime := true }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::satisfies_branch_condition]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 546:4-553:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 551:4-558:5 -/
 def sm83.Sm83.satisfies_branch_condition
   (self : sm83.Sm83) (op : Std.U8) : Result Bool := do
   let i ← op >>> 3#i32
@@ -45810,7 +45812,7 @@ def sm83.instructions.Sm83.ret_cc
   else ok (self, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 471:4-479:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 476:4-484:5 -/
 def sm83.Sm83.get_rr
   (self : sm83.Sm83) (pair : sm83.Pair) : Result Std.U16 := do
   match pair with
@@ -45854,7 +45856,7 @@ def sm83.instructions.Sm83.push_rr
   sm83.Sm83.push busBusInst self bus i
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_rr]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 572:4-580:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 577:4-585:5 -/
 def sm83.Sm83.set_rr
   (self : sm83.Sm83) (pair : sm83.Pair) (val : Std.U16) :
   Result sm83.Sm83
@@ -45896,7 +45898,7 @@ def sm83.instructions.Sm83.ldh_dc_a
   busBusInst.write bus i1 i2
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 489:4-493:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 494:4-498:5 -/
 def sm83.Sm83.imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U8 × sm83.Sm83 × T0)
@@ -45925,7 +45927,7 @@ def sm83.with_high (pair : Std.U16) (val : Std.U8) : Result Std.U16 := do
   ok (core.num.U16.from_le_bytes (Array.make 2#usize [ i, val ]))
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_a]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 555:4-557:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 560:4-562:5 -/
 def sm83.Sm83.set_a (self : sm83.Sm83) (val : Std.U8) : Result sm83.Sm83 := do
   let i ← sm83.with_high self.af val
   ok { self with af := i }
@@ -45956,7 +45958,7 @@ def sm83.instructions.Sm83.ldh_a_da8
   ok (self2, bus2)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm16]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 482:4-486:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 487:4-491:5 -/
 def sm83.Sm83.imm16
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -45999,7 +46001,7 @@ def sm83.Reg8.from_op (op : Std.U8) : Result sm83.Reg8 := do
   | _ => ok sm83.Reg8.A
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::set_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 559:4-570:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 564:4-575:5 -/
 def sm83.Sm83.set_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) (val : Std.U8) :
@@ -46043,7 +46045,7 @@ def sm83.instructions.Sm83.ld_r_d8
   sm83.Sm83.set_r busBusInst self1 bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::imm8_offset]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 497:4-499:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 502:4-504:5 -/
 def sm83.Sm83.imm8_offset
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -46055,7 +46057,7 @@ def sm83.Sm83.imm8_offset
   ok (i3, self1, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::sp_plus_imm8]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 503:4-514:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 508:4-519:5 -/
 def sm83.Sm83.sp_plus_imm8
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (Std.U16 × sm83.Sm83 × T0)
@@ -46210,7 +46212,7 @@ def sm83.instructions.Sm83.ld16_sp_hl
   ok ({ self with sp := self.hl }, bus1)
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::get_r]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 457:4-468:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 462:4-473:5 -/
 def sm83.Sm83.get_r
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0)
   (op : Std.U8) :
@@ -46246,7 +46248,7 @@ def sm83.instructions.Sm83.ld
   sm83.Sm83.set_r busBusInst self bus1 i val
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_relative]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 444:4-448:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 449:4-453:5 -/
 def sm83.Sm83.do_jump_relative
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -46284,7 +46286,7 @@ def sm83.instructions.Sm83.jp_hl (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with pc := self.hl }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_jump_to_immediate]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 450:4-454:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 455:4-459:5 -/
 def sm83.Sm83.do_jump_to_immediate
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -46523,7 +46525,7 @@ def sm83.instructions.Sm83.ccf (self : sm83.Sm83) : Result sm83.Sm83 := do
   ok { self with af := i3 }
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::do_call]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 438:4-442:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 443:4-447:5 -/
 def sm83.Sm83.do_call
   {T0 : Type _} (busBusInst : sm83.bus.Bus T0) (self : sm83.Sm83) (bus : T0) :
   Result (sm83.Sm83 × T0)
@@ -47406,7 +47408,7 @@ def sm83.lowest_bit (queue : Std.U8) : Result Std.U8 := do
         else ok 4#u8
 
 /-- [ceres_core::sm83::{ceres_core::sm83::Sm83}::dispatch_interrupt]:
-    Source: 'ceres-core/src/sm83/mod.rs', lines 368:4-433:5 -/
+    Source: 'ceres-core/src/sm83/mod.rs', lines 373:4-438:5 -/
 def sm83.Sm83.dispatch_interrupt
   {B : Type _} (busBusInst : sm83.bus.Bus B) (self : sm83.Sm83) (bus : B) :
   Result (sm83.Sm83 × B)

@@ -146,7 +146,8 @@ pub(crate) struct Sm83 {
     ime: bool,
     halt_bug: bool,
     /// An opcode HALT or STOP read ahead for a pending transfer: it runs
-    /// as read then, whatever the memory holds by the time it runs.
+    /// as read then, whatever the memory holds by the time it runs. An
+    /// interrupt's dispatch drops it.
     prefetched: Option<u8>,
     is_halted: bool,
     #[cfg(feature = "debug")]
@@ -340,6 +341,10 @@ impl Sm83 {
             self.is_halted = false;
             bus.wake_from_stop();
             bus.dma_run(woke);
+            // The opcode STOP read ahead at a speed switch does not run: PC is
+            // still on it, so it runs on return (gambatte's `interrupt`).
+            // @fact cgb-interrupt-after-stop-prefetch
+            self.prefetched = None;
             return Begin::Dispatch;
         } else {
             // Nothing to wake up for or to dispatch.
