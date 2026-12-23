@@ -45,8 +45,8 @@ dot, the window off or armed; `machine_from` takes those and no other). -/
 def KaniGlue : Prop :=
   (∀ ppu ints k dma, unit_start_from ppu = ok true →
     ∃ p, unit_start_agrees ppu ints k dma = ok (true, p)) ∧
-  (∀ ppu ints k dma, machine_from ppu = ok true →
-    ∃ p, machine_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu vram ints k dma, machine_from ppu = ok true →
+    ∃ p, machine_agrees ppu vram ints k dma = ok (true, p)) ∧
   (∀ ppu ints k dma, unit_rest_from ppu = ok true →
     ∃ p, unit_rest_agrees ppu ints k dma = ok (true, p))
 
@@ -59,9 +59,9 @@ theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok t
 /-- The state machine's step against the loop's dot. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
-theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (ints k dma) :
-    ∃ p, machine_agrees ppu ints k dma = ok (true, p) :=
-  kani.2.1 ppu ints k dma h
+theorem machine_holds (kani : KaniGlue) {ppu} (h : machine_from ppu = ok true) (vram ints k dma) :
+    ∃ p, machine_agrees ppu vram ints k dma = ok (true, p) :=
+  kani.2.1 ppu vram ints k dma h
 
 /-- The dot's rest, after the state machine. -/
 -- @assumes glue-memories-through-hooks
@@ -78,8 +78,8 @@ runs no state machine. -/
 def KaniDrawn : Prop :=
   (∀ ppu ints k dma, drawn_from ppu = ok true →
     ∃ p, drawn_start_agrees ppu ints k dma = ok (true, p)) ∧
-  (∀ ppu ints k dma, drawn_machine_from ppu = ok true →
-    ∃ p, drawn_machine_agrees ppu ints k dma = ok (true, p)) ∧
+  (∀ ppu vram ints k dma, drawn_machine_from ppu = ok true →
+    ∃ p, drawn_machine_agrees ppu vram ints k dma = ok (true, p)) ∧
   (∀ ppu ints k dma, drawn_rest_from ppu = ok true →
     ∃ p, drawn_rest_agrees ppu ints k dma = ok (true, p))
 

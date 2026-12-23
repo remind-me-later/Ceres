@@ -23,11 +23,13 @@ open ceres_core.ppu.display.glue
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
+variable {vram : ppu.vram.Vram}
+
 /-- The PPU's dot: two units of the display, as `tick_t_cycle` runs them. -/
-def ppuDot (p : ppu.Ppu) (ints : interrupts.Interrupts) :
+def ppuDot (vram : ppu.vram.Vram) (p : ppu.Ppu) (ints : interrupts.Interrupts) :
     Result (ppu.Ppu × interrupts.Interrupts) := do
-  let (p1, i1) ← ppu.display.Ppu.run_display p ints
-  ppu.display.Ppu.run_display p1 i1
+  let (p1, i1) ← ppu.display.Ppu.run_display p vram ints
+  ppu.display.Ppu.run_display p1 vram i1
 
 /-- Where `on_line` holds, the PPU draws that line. -/
 theorem on_line_eq {c : ppu.Ppu} {L : ppu.display.objects.relation.Line}
@@ -207,9 +209,9 @@ DMA `d`, not one from VRAM: what the PPU saw before put back, the PPU's step
 leaves the loop the loop's dot leaves, the registers as they were, and what
 the dot's rest takes, the line drawn as it was. -/
 theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
-    (h : machine_agrees c1 ints k d = ok (true, c2)) (hv : dma.from_vram d = ok false) :
+    (h : machine_agrees c1 vram ints k d = ok (true, c2)) (hv : dma.from_vram d = ok false) :
     ∃ q2 i2 l regs first reads l',
-      ppu.display.state.Ppu.step_state_machine (putDma c1 d) ints = ok (q2, i2) ∧
+      ppu.display.state.Ppu.step_state_machine (putDma c1 d) vram ints = ok (q2, i2) ∧
       seenDma q2 = d ∧ c2 = putDma q2 (seenDma c1) ∧
       loop_of c1 = ok l ∧ registers c1 = ok regs ∧ MachineReads c1 c2 reads ∧
       (first = true ↔ (c1.pace.state = .Mode3Start ∨ c1.pace.state = .FirstLineVramLock)) ∧
@@ -344,7 +346,7 @@ theorem loop_of_parts {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
-  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered,
+  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered,
     Result.ok.injEq] at hb2
   simp only [copy_pace, Result.ok.injEq] at hp
   subst hp hb2
@@ -478,31 +480,32 @@ theorem loop_of_pace {c : ppu.Ppu} {l} (h : loop_of c = ok l) :
 
 /-- WY matched in the PPU's dot from `c` beside the DMA `d`: in its first
 unit, or in its rest (the window armed in mode 3, `window-armed-in-mode3`). -/
-def WyMatchedD (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts) : Prop :=
+def WyMatchedD (vram : ppu.vram.Vram) (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts) :
+    Prop :=
   (∃ c1 i1, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
     c1.core.d.wy_match.triggered ≠ c.core.d.wy_match.triggered) ∨
   (∃ c1 i1 c2 i2 c2a c2b i3 c3, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
-    ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧
+    ppu.display.state.Ppu.step_state_machine c1 vram i1 = ok (c2, i2) ∧
     ppu.display.Ppu.unit_end c2 = ok c2a ∧
     ppu.display.Ppu.unit_start c2a i2 = ok (false, c2b, i3) ∧
     ppu.display.Ppu.unit_end c2b = ok c3 ∧
     c3.core.d.wy_match.triggered ≠ c2.core.d.wy_match.triggered)
 
 /-- WY matched in the PPU's dot from `c` (`WyMatchedD`, the DMA as it is). -/
-def WyMatched (c : ppu.Ppu) (ints : interrupts.Interrupts) : Prop :=
-  WyMatchedD c (seenDma c) ints
+def WyMatched (vram : ppu.vram.Vram) (c : ppu.Ppu) (ints : interrupts.Interrupts) : Prop :=
+  WyMatchedD vram c (seenDma c) ints
 
 /-- The reads the PPU's state machine makes in its dot from `c` beside the
 DMA `d`. -/
-def DotReadsD (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts)
+def DotReadsD (vram : ppu.vram.Vram) (c : ppu.Ppu) (d : DmaSeen) (ints : interrupts.Interrupts)
     (reads : ppu.display.background.relation.Reads) : Prop :=
   ∃ c1 i1 c2 i2, ppu.display.Ppu.unit_start (putDma c d) ints = ok (true, c1, i1) ∧
-    ppu.display.state.Ppu.step_state_machine c1 i1 = ok (c2, i2) ∧ MachineReads c1 c2 reads
+    ppu.display.state.Ppu.step_state_machine c1 vram i1 = ok (c2, i2) ∧ MachineReads c1 c2 reads
 
 /-- The reads the PPU's state machine makes in its dot from `c`. -/
-def DotReads (c : ppu.Ppu) (ints : interrupts.Interrupts)
+def DotReads (vram : ppu.vram.Vram) (c : ppu.Ppu) (ints : interrupts.Interrupts)
     (reads : ppu.display.background.relation.Reads) : Prop :=
-  DotReadsD c (seenDma c) ints reads
+  DotReadsD vram c (seenDma c) ints reads
 
 /-- In the glue's frame there is no OAM DMA. -/
 theorem in_frame_idle {p : ppu.Ppu} (h : in_frame p = ok true) :
@@ -606,18 +609,18 @@ the line drawn and OAM's byte `k` as they were. -/
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k)
     (d : DmaSeen) (hv : dma.from_vram d = ok false) :
-    WyMatchedD c d ints ∨
-    ∃ q c' ints' l regs first reads l', ppuDot (putDma c d) ints = ok (q, ints') ∧
+    WyMatchedD vram c d ints ∨
+    ∃ q c' ints' l regs first reads l', ppuDot vram (putDma c d) ints = ok (q, ints') ∧
       seenDma q = d ∧ c' = putDma q (seenDma c) ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
-      DotReadsD c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      DotReadsD vram c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
   obtain ⟨c1, h1⟩ := unit_start_holds kani h ints k d
   obtain ⟨q1, i1, hu1, hs1, rfl, hk1, hn1l, hn1k, -⟩ := unit_start_parts h1
   rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hl1, hr1, hm1⟩
   · exact Or.inl (Or.inl ⟨q1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
-  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 k d
+  obtain ⟨c2, h2⟩ := machine_holds kani hm1 vram i1 k d
   obtain ⟨q2, i2, l, regs, first, reads, l', hst, hs2, rfl, hl, hr, hrd, hf, hld, hl2, hr2, hrf,
     hn2l, hn2k, -⟩ := machine_parts h2 hv
   have hq1 : putDma (putDma q1 (seenDma c)) d = q1 := by rw [putDma_put, ← hs1, putDma_seen]
@@ -649,8 +652,8 @@ PPU after that step; `c'`, after the dot, holds its loop and its latches. -/
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints)
     (d : DmaSeen) (hv : dma.from_vram d = ok false) :
-    WyMatchedD c d ints ∨
-    ∃ qd ints' q lt, ppuDot (putDma c d) ints = ok (qd, ints') ∧
+    WyMatchedD vram c d ints ∨
+    ∃ qd ints' q lt, ppuDot vram (putDma c d) ints = ok (qd, ints') ∧
       ppu.display.glue.latches_of c = ok lt ∧ ppu.display.glue.latches_follow q lt = ok true ∧
       ppu.display.glue.latches_of (putDma qd (seenDma c)) = ppu.display.glue.latches_of q ∧
       loop_of (putDma qd (seenDma c)) = loop_of (putDma q (seenDma c)) ∧
@@ -659,7 +662,7 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
   obtain ⟨q1, i1, hu1, hs1, rfl, hk1, -, -, hlt1⟩ := unit_start_parts h1
   rcases hk1 with ⟨l0, hl0, hw⟩ | ⟨hlp, -, hm1⟩
   · exact Or.inl (Or.inl ⟨q1, i1, hu1, (loop_of_pace hl0).2 ▸ hw⟩)
-  obtain ⟨c2, h2⟩ := machine_holds kani hm1 i1 0#u8 d
+  obtain ⟨c2, h2⟩ := machine_holds kani hm1 vram i1 0#u8 d
   obtain ⟨q2, i2, l, regs, first, reads, l', hst, hs2, rfl, -, -, -, -, -, -, -, hrf, -, -, lt,
     hlt, hfo, hlt2⟩ := machine_parts h2 hv
   have hq1 : putDma (putDma q1 (seenDma c)) d = q1 := by rw [putDma_put, ← hs1, putDma_seen]
@@ -684,7 +687,7 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
     obtain ⟨rfl, rfl⟩ := hu1'
     rcases hk1' with ⟨l0, hl0, hw⟩ | ⟨-, -, hm1'⟩
     · exact absurd (loop_of_pace (hlp.trans hl0)).2.symm hw
-    obtain ⟨c2', h2'⟩ := machine_holds kani hm1' i1 k d
+    obtain ⟨c2', h2'⟩ := machine_holds kani hm1' vram i1 k d
     obtain ⟨q2', i2', -, -, -, -, -, hst', -, rfl, -, -, -, -, -, -, -, -, -, hk2, -⟩ :=
       machine_parts h2' hv
     rw [hq1, hst] at hst'
@@ -706,10 +709,10 @@ which in the loop is none). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints k) :
-    WyMatched c ints ∨
-    ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
+    WyMatched vram c ints ∨
+    ∃ c' ints' l regs first reads l', ppuDot vram c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
-      DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      DotReads vram c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
   rcases ppu_dot_beside_at kani h ints k (seenDma c) (from_vram_idle (unit_start_idle h)) with
@@ -726,14 +729,14 @@ theorem ppu_dot_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_beside (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints)
     (d : DmaSeen) (hv : dma.from_vram d = ok false) :
-    WyMatchedD c d ints ∨
-    ∃ q c' ints' l regs first reads l', ppuDot (putDma c d) ints = ok (q, ints') ∧
+    WyMatchedD vram c d ints ∨
+    ∃ q c' ints' l regs first reads l', ppuDot vram (putDma c d) ints = ok (q, ints') ∧
       seenDma q = d ∧ c' = putDma q (seenDma c) ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
-      DotReadsD c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      DotReadsD vram c d ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' := by
-  by_cases hw : WyMatchedD c d ints
+  by_cases hw : WyMatchedD vram c d ints
   · exact Or.inl hw
   rcases ppu_dot_beside_at kani h ints 0#u8 d hv with hw' | ⟨q, c', ints', l, regs, first, reads, l',
     hd, hs, hc', hl, hr, hf, hrd, hld, hl', hr', hdd, hn, -⟩
@@ -754,13 +757,13 @@ the line drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
-    WyMatched c ints ∨
-    ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
+    WyMatched vram c ints ∨
+    ∃ c' ints' l regs first reads l', ppuDot vram c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
-      DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      DotReads vram c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ dot_done c' = ok true ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' := by
-  by_cases hw : WyMatched c ints
+  by_cases hw : WyMatched vram c ints
   · exact Or.inl hw
   rcases ppu_dot_at kani h ints 0#u8 with hw' | ⟨c', ints', l, regs, first, reads, l', hd, hl, hr,
     hf, hrd, hld, hl', hr', hdd, hn, -⟩

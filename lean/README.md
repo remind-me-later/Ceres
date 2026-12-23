@@ -535,9 +535,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   fewer takes them one by one. The claims outside the bundles stay apart: the
   latch layer's (`KaniMode3Latches` and the like), which the top theorem does
   not take, and the scan's beside a DMA, one by one below `KaniDmaScan`. So
-  do the measured mappings and the typed assumptions (`StartMap`,
-  `FirstStartMap`, `hKeepsVram`), each a hypothesis of its own, so a
-  theorem's open assumptions show in its statement.
+  do the measured mappings (`StartMap`, `FirstStartMap`), each a hypothesis
+  of its own, so a theorem's open assumptions show in its statement.
 - `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
   dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
   holds whether its LCD is on (`NetLcdLine`), its plain dot (`netLcdDotP`)
@@ -727,15 +726,16 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `DmgRegs.lean`; with the LCD off, LCDC's other bits, WY and WX too, before
   its dots, so the write turning the LCD on carries them into its first dot,
   `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
-- `Sketch/DmgVram.lean`, `DmgVramSet.lean`, `DmgVramWrite.lean`,
+- `Sketch/DmgVram.lean`, `DmgVramWrite.lean`,
   `DmgVramScan.lean`, `DmgVramStart.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM
   reads and writes in the
   line (`mapping-vram-access`, measured: a write lands if mode 3's latch is
   low as E, F or G ends, a read takes VRAM's byte if it is low as H ends; ceres
   reads and writes at the M-cycle's start under its locks, `vram_lock`). VRAM
   is a page of the netlist's line (`NetLine.vram`) and `VramCopy` ties it to
-  ceres's. The write is a state change on both sides before the M-cycle (the
-  line's edges read no VRAM), so the relation survives it (`rm_sv`, `sv_*`);
+  ceres's, which its PPU's dots take as `&Vram` and so keep (`cerM_vram`). The
+  write is a state change on both sides before the M-cycle (the
+  line's edges read no VRAM), so the relation survives it (`rm_withVrams`);
   the open-lock phases agree (`vram_read_agrees`, `vram_write_agrees`: LCD off,
   line 0 before its OAM lock, HBlank, VBlank), the scan's (ceres's read lock
   from sprite 38's step against mode 3's latch from the edge 154, at the
@@ -745,9 +745,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `mode3_held_both`), with the scan's last E (161) beside them (`HeldV`:
   `Sketch/DmgVramStart.lean`, the latch through mode 3's first dot from
   `start_agrees`, `start_held_both`, `scan_last_held`). `sv_steps` wraps
-  `s_steps` with them (`netSV`, `cerSV`, `KeepsVram`, the assumption
-  `ppu-keeps-vram`); left out (`AccK0`, ceres's part `CerKV`): mode 3's last
-  dot, line 0 from its mode 3 step, an OAM DMA in the M-cycle.
+  `s_steps` with them (`netSV`, `cerSV`); left out (`AccK0`, ceres's part
+  `CerKV`): mode 3's last dot, line 0 from its mode 3 step, an OAM DMA in the
+  M-cycle.
 - `Sketch/DmgNotK.lean`: where the line is *no* known difference: HBlank,
   VBlank and the LCD off, with no OAM write and no DMA (`rest_not_kddot`,
   `rest_not_cerKV`). A known difference that holds everywhere leaves every

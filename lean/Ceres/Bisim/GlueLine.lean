@@ -30,6 +30,8 @@ open ceres_core.bisim (bind_eq_ok)
 open ceres_core.mode3 (slept sleep_eq slept_pace)
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
+variable {vram : ppu.vram.Vram}
+
 /-- The PPU with the mixer's SCX the dot's. -/
 def withMixer (p : ppu.Ppu) (m : U8) : ppu.Ppu :=
   { p with core := { p.core with mixer_scx := m } }
@@ -67,17 +69,17 @@ theorem ended_ready_mixer (p : ppu.Ppu) (m : U8) :
 /-- The loop the PPU holds, with the mixer's SCX the dot's. -/
 theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
     loop_of (withMixer p m) = ok { l with mixer_scx := m } := by
-  have e1 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled
+  have e1 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
       (withMixer p m).core =
-      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled p.core := rfl
-  have e2 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled p.core := rfl
+  have e2 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled
       (withMixer p m).core =
-      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled p.core := rfl
-  have e3 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx (withMixer p m).core =
-      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wx p.core := rfl
-  have e4 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled p.core := rfl
+  have e3 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx (withMixer p m).core =
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx p.core := rfl
+  have e4 : ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered
       (withMixer p m).core =
-      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.wy_triggered p.core := rfl
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered p.core := rfl
   unfold loop_of at h ⊢
   rw [e1, e2, e3, e4, mode3_mixer]
   obtain ⟨pace, hp, h⟩ := bind_eq_ok h
@@ -90,13 +92,13 @@ theorem loop_of_mixer {p : ppu.Ppu} {l} (h : loop_of p = ok l) (m : U8) :
   obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
   subst hpc
-  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
+  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx,
     Result.ok.injEq] at hi
   subst hi
   simp only [Result.ok.injEq] at h
   subst h
   simp [withMixer, hp, hm3, hb, hb1, hi1, hb2, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx]
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx]
 
 /-- The mixer's SCX is no part of the PPU in the line. -/
 theorem in_frame_mixer {p : ppu.Ppu} {l} (hl : loop_of p = ok l) (m : U8) :
@@ -196,19 +198,21 @@ theorem finish_sleep {l l' : Mode3Loop} {line} (h : finish l line = ok l') :
     exact line_done_sleep h
 
 /-- The reads the PPU's state machine makes in its dot from `p`. -/
-def dotReads (p : ppu.Ppu) (ints : interrupts.Interrupts) : Result Reads := do
+def dotReads (vram : ppu.vram.Vram) (p : ppu.Ppu) (ints : interrupts.Interrupts) :
+    Result Reads := do
   let (_, p1, i1) ← ppu.display.Ppu.unit_start p ints
   let before ← mode3_of p1
-  let (p2, _) ← ppu.display.state.Ppu.step_state_machine p1 i1
+  let (p2, _) ← ppu.display.state.Ppu.step_state_machine p1 vram i1
   reads_of before.fetcher p2.mode3.fetcher
 
 /-- The same beside the DMA `d`: the reads of the dot from `putDma p d`. -/
-theorem dotReadsD_of {p d ints reads} (h : DotReadsD p d ints reads) :
-    dotReads (putDma p d) ints = ok reads := by
+theorem dotReadsD_of {p d ints reads} (h : DotReadsD vram p d ints reads) :
+    dotReads vram (putDma p d) ints = ok reads := by
   obtain ⟨c1, i1, c2, i2, h1, hst, before, hb, hr⟩ := h
   simp [dotReads, h1, hb, hst, hr]
 
-theorem dotReads_of {p ints reads} (h : DotReads p ints reads) : dotReads p ints = ok reads := by
+theorem dotReads_of {p ints reads} (h : DotReads vram p ints reads) :
+    dotReads vram p ints = ok reads := by
   have := dotReadsD_of h
   rwa [putDma_seen] at this
 
@@ -339,17 +343,18 @@ structure CerLine where
   ppu : ppu.Ppu
   loop : Mode3Loop
   restarts : U8
+  vram : ceres_core.ppu.vram.Vram
 
 /-- The interrupts the PPU's dot takes: any, as it only requests them. -/
 def noInts : interrupts.Interrupts := ⟨0#u8, 0#u8⟩
 
 /-- The reads the PPU makes in its dot from `p` (or, should it fail, any). -/
-noncomputable def readsOr (p : ppu.Ppu) : Reads :=
+noncomputable def readsOr (vram : ppu.vram.Vram) (p : ppu.Ppu) : Reads :=
   haveI := Classical.propDecidable
-  if h : ∃ r, dotReads p noInts = ok r then h.choose else ⟨p.mode3.fetcher, p.mode3.fetcher⟩
+  if h : ∃ r, dotReads vram p noInts = ok r then h.choose else ⟨p.mode3.fetcher, p.mode3.fetcher⟩
 
-theorem readsOr_eq {p : ppu.Ppu} {r} (h : dotReads p noInts = ok r) : readsOr p = r := by
-  have he : ∃ r, dotReads p noInts = ok r := ⟨r, h⟩
+theorem readsOr_eq {p : ppu.Ppu} {r} (h : dotReads vram p noInts = ok r) : readsOr vram p = r := by
+  have he : ∃ r, dotReads vram p noInts = ok r := ⟨r, h⟩
   unfold readsOr
   rw [dite_eq_left_of_eq_true (eq_true he)]
   exact Result.ok_injective (he.choose_spec.symm.trans h)
@@ -360,7 +365,7 @@ open ceres_core.mode3 (DotIn CerIn cerStep KaniLength KaniFirstLength)
 input, and the reads the PPU makes in it, its mixer's SCX the dot's, the
 PPU seeing `d`. -/
 noncomputable def cerInD (c : CerLine) (i : DotIn) (d : DmaSeen) : CerIn :=
-  (i, readsOr (putDma (withMixer c.ppu i.1) d))
+  (i, readsOr c.vram (putDma (withMixer c.ppu i.1) d))
 
 /-- What the line gives the mode 3 loop's dot (`cerInD`, the DMA as it is). -/
 noncomputable def cerIn (c : CerLine) (i : DotIn) : CerIn := cerInD c i (seenDma c.ppu)
@@ -386,10 +391,10 @@ was drawn. -/
 noncomputable def cerLineDotD (c : CerLine) (i : DotIn) (dm : DmaSeen) :
     Result (Bool × CerLine) := do
   let (d, l') ← loopStep c.loop (cerInD c i dm)
-  let (q, _) ← ppuDot (putDma (withMixer c.ppu i.1) dm) noInts
+  let (q, _) ← ppuDot c.vram (putDma (withMixer c.ppu i.1) dm) noInts
   let r' ← if d || isStart c.loop then ok c.restarts
     else ceres_core.mode3.restartsAfter c.loop l' c.restarts
-  ok (d, ⟨putDma q (seenDma c.ppu), l', r'⟩)
+  ok (d, ⟨putDma q (seenDma c.ppu), l', r', c.vram⟩)
 
 /-- Ceres's dot in the line (`cerLineDotD`, the DMA as it is). -/
 noncomputable def cerLineDot (c : CerLine) (i : DotIn) : Result (Bool × CerLine) :=
@@ -410,7 +415,7 @@ mode 3, `window-armed-in-mode3`), or it restarted the lead-in an eighth
 time (`lead-in-restarts-few`). -/
 -- @difference-unshown
 def CerKD (c : CerLine) (i : DotIn) (dm : DmaSeen) : Prop :=
-  WyMatchedD (withMixer c.ppu i.1) dm noInts ∨
+  WyMatchedD c.vram (withMixer c.ppu i.1) dm noInts ∨
   ∃ d l' r', cerStep c.loop (cerInD c i dm) = ok (d, l') ∧
     ceres_core.mode3.restartsAfter c.loop l' c.restarts = ok r' ∧ 7 < r'.val
 
@@ -519,9 +524,10 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
         (by simp only [withMixer]; rw [← hc1, hc2]; exact hcut)
         (by simp only [withMixer]; rw [← hib2, hib1, hib0])
         (by simp only [withMixer]; rw [← hbf2, hbf1, hbf0])
-    obtain ⟨q, c', ints', hdot, -, hc', hhb, hln, hok, -, htk⟩ := drawn_dot_beside kD hdf noInts dm
+    obtain ⟨q, c', ints', hdot, -, hc', hhb, hln, hok, -, htk⟩ := drawn_dot_beside
+      (vram := c.vram) kD hdf noInts dm
     right
-    refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts⟩, ?_, rfl, by simp,
+    refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts, c.vram⟩, ?_, rfl, by simp,
       hln.trans (line_of_mixer _ _), (oam_mixer _ _).trans hok, by simp, fun _ => ⟨hhb, htk⟩⟩
     unfold cerLineDotD
     rw [hstep, hs0]
@@ -542,7 +548,8 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     have hstart := next_dot hdP hLP hloop ceres_core.mode3.longest_line
       (ceres_core.mode3.budget_nonneg hw)
       (ceres_core.mode3.le_longest hcut)
-    rcases ppu_dot_beside kani hstart noInts dm hv with hwy | ⟨q, c', ints', l, regs', first, reads, l',
+    rcases ppu_dot_beside (vram := c.vram) kani hstart noInts dm hv with
+      hwy | ⟨q, c', ints', l, regs', first, reads, l',
       hdot, -, hc', hl, -, hf, hrd, hld, hl', hr'', hdd'⟩
     · exact Or.inl (Or.inl hwy)
     rw [hLP] at hl
@@ -558,7 +565,7 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
         rw [slept_pace (by rcases hh with h | h <;> simp [h])] at hloop'
         exact absurd hh (in_loop_not_start hloop')
     subst hfirst
-    have hreads : (cerInD c i dm).2 = reads := readsOr_eq (dotReadsD_of hrd)
+    have hreads : (cerInD c i dm).2 = reads := readsOr_eq (dotReadsD_of (vram := c.vram) hrd)
     rw [hreads] at hl1
     rw [loop_dot_finish] at hld
     obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
@@ -567,7 +574,8 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     obtain ⟨r', hra, -, hw', hck⟩ := ceres_core.mode3.dot_budget kL hr hm hw (by omega) hd hl1
     by_cases h8 : r'.val ≤ 7
     · right
-      refine ⟨⟨c', l1, r'⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hw', h8⟩,
+      refine ⟨⟨c', l1, r', c.vram⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩,
+        hw', h8⟩,
         hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, fun _ => hck,
         fun h => absurd h (by decide)⟩
       unfold cerLineDotD
@@ -679,14 +687,15 @@ theorem cer_line_start_beside (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFir
     rcases hst with h | h <;> simp [isStart, hs1, h]
   have hstep : loopStep c.loop (cerInD c i dm) = ceres_core.mode3.cerStart c.loop (cerInD c i dm) := by
     simp [loopStep, hns]
-  rcases ppu_dot_beside kani hstart noInts dm hv with hwy | ⟨q, c', ints', l, regs', first, reads, l',
+  rcases ppu_dot_beside (vram := c.vram) kani hstart noInts dm hv with
+    hwy | ⟨q, c', ints', l, regs', first, reads, l',
     hdot, -, hc', hl, -, hf, hrd, hld, hl', hr'', hdd'⟩
   · exact Or.inl (Or.inl hwy)
   rw [hLP] at hl
   obtain rfl := Result.ok_injective hl.symm
   have hfirst : first = true := hf.2 hst
   subst hfirst
-  have hreads : (cerInD c i dm).2 = reads := readsOr_eq (dotReadsD_of hrd)
+  have hreads : (cerInD c i dm).2 = reads := readsOr_eq (dotReadsD_of (vram := c.vram) hrd)
   rw [hreads] at hl1
   rw [loop_dot_first] at hld
   obtain ⟨t1, ht1, hfin'⟩ := bind_eq_ok hld
@@ -702,7 +711,7 @@ theorem cer_line_start_beside (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFir
     · obtain ⟨hw', hck⟩ := ceres_core.mode3.first_start_budget kFL hsb (hsl ▸ hc) hl1
       exact ⟨hr0 ▸ hw', by rw [hr0]; decide, by rw [hc]; exact hck⟩
   right
-  refine ⟨⟨c', l1, c.restarts⟩, ?_, rfl,
+  refine ⟨⟨c', l1, c.restarts, c.vram⟩, ?_, rfl,
     ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hbud.1, hbud.2.1⟩,
     hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, hbud.2.2⟩
   unfold cerLineDotD

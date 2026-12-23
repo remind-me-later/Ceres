@@ -3,12 +3,12 @@
 diff --git a/ceres-core/src/ppu/display/bus.rs b/ceres-core/src/ppu/display/bus.rs
 --- a/ceres-core/src/ppu/display/bus.rs
 +++ b/ceres-core/src/ppu/display/bus.rs
-@@ -129,11 +129,14 @@
+@@ -124,11 +124,14 @@ impl PpuCore {
      /// The PPU's VRAM read (SameBoy's `vram_read`): blocked in STOP mode, and
      /// it fights the HDMA and an OAM DMA that reads VRAM for the bus. What
      /// the fights write goes to `out` (`ReadOutputs`), which it reads too.
--    pub(super) fn vram_read(&self, address: u16, out: &mut ReadOutputs) -> u8 {
-+    pub(super) fn vram_read(&mut self, address: u16, out: &mut ReadOutputs) -> u8 {
+-    pub(super) fn vram_read(&self, vram: &Vram, address: u16, out: &mut ReadOutputs) -> u8 {
++    pub(super) fn vram_read(&mut self, vram: &Vram, address: u16, out: &mut ReadOutputs) -> u8 {
          if self.d.bus.vram_ppu_blocked {
              return 0xFF;
          }
@@ -22,36 +22,37 @@ diff --git a/ceres-core/src/ppu/display/bus.rs b/ceres-core/src/ppu/display/bus.
 diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/fetcher.rs
 --- a/ceres-core/src/ppu/display/fetcher.rs
 +++ b/ceres-core/src/ppu/display/fetcher.rs
-@@ -170,7 +170,7 @@
- 
+@@ -171,7 +171,7 @@ impl PpuCore {
      /// The fetcher's read of this dot (mode 3's loop steps it after,
      /// `Background::advance`).
--    pub(super) fn read_tile(&self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-+    pub(super) fn read_tile(&mut self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-         match run.bg.step {
-             FetcherStep::GetTileT1 => {
-                 let y = self.fetcher_y_value(run);
+     pub(super) fn read_tile(
+-        &self,
++        &mut self,
+         vram: &Vram,
+         run: &Mode3Run,
+         fetcher: &mut Fetcher,
 diff --git a/ceres-core/src/ppu/display/glue/hooks.rs b/ceres-core/src/ppu/display/glue/hooks.rs
 --- a/ceres-core/src/ppu/display/glue/hooks.rs
 +++ b/ceres-core/src/ppu/display/glue/hooks.rs
-@@ -39,14 +39,14 @@
+@@ -40,7 +40,7 @@ fn beside_vram_dma(core: &PpuCore) -> bool {
  
  /// VRAM's byte (`PpuCore::vram_read`): any at each read, and any of what
  /// the read leaves for the PPU to write after the dot (`ReadOutputs`).
--pub(super) fn any_byte(core: &PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
-+pub(super) fn any_byte(core: &mut PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
+-pub(super) fn any_byte(core: &PpuCore, _: &Vram, _: u16, out: &mut ReadOutputs) -> u8 {
++pub(super) fn any_byte(core: &mut PpuCore, _: &Vram, _: u16, out: &mut ReadOutputs) -> u8 {
      any_outputs(core, out);
      kani::any()
  }
- 
+@@ -48,7 +48,7 @@ pub(super) fn any_byte(core: &PpuCore, _: &Vram, _: u16, out: &mut ReadOutputs)
  /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
  /// what its VRAM reads leave for the PPU to write.
--pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-+pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-     *fetcher = kani::any();
-     any_outputs(core, out);
- }
-@@ -199,7 +199,7 @@
+ pub(super) fn any_read(
+-    core: &PpuCore,
++    core: &mut PpuCore,
+     _: &Vram,
+     _: &Mode3Run,
+     fetcher: &mut Fetcher,
+@@ -203,7 +203,7 @@ fn any_core() -> (PpuCore, Mode3Run) {
  #[kani::proof]
  #[kani::unwind(161)]
  fn hook_vram_read() {

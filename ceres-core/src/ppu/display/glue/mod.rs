@@ -96,7 +96,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_ON_B, LCDC_WIN_EN_B, Oam, Ppu},
+        ppu::{LCDC_ON_B, LCDC_WIN_EN_B, Oam, Ppu, Vram},
     },
 };
 
@@ -669,6 +669,7 @@ pub(crate) fn loop_dot(mut l: Mode3Loop, first: bool, reads: Reads, line: u8) ->
 /// write OAM.
 pub(crate) fn machine_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     mut ints: Interrupts,
     k: u8,
     dma: DmaSeen,
@@ -685,7 +686,7 @@ pub(crate) fn machine_agrees(
     let first = starts_loop(dmg.pace.state);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
-    dmg.step_state_machine(&mut ints);
+    dmg.step_state_machine(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     let follow = latches_follow(&dmg, latched);
     put_dma(&mut dmg, held);
@@ -824,6 +825,7 @@ pub(crate) fn drawn_machine_from(dmg: &Ppu) -> bool {
 /// timing's clock where it was.
 pub(crate) fn drawn_machine_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     mut ints: Interrupts,
     k: u8,
     dma: DmaSeen,
@@ -833,7 +835,7 @@ pub(crate) fn drawn_machine_agrees(
     let clock = line_clock(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
-    dmg.step_state_machine(&mut ints);
+    dmg.step_state_machine(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     (

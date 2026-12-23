@@ -157,7 +157,7 @@ prose or a part of an identifier; some of the documents' may name a block of
 the readable model, which keeps its own names.
 
 - `unit`, `units` in ceres-core for *half dot*:
-  323<!-- @figure kb.retire.half_dot -->;
+  319<!-- @figure kb.retire.half_dot -->;
 - `OAM search` for *scan*: 0<!-- @figure kb.retire.scan -->;
 - `sprite`, `sprites` for *object*: 548<!-- @figure kb.retire.object -->;
 - `CGB-C's unit`, `WY unit` for *block*: 6<!-- @figure kb.retire.block -->;

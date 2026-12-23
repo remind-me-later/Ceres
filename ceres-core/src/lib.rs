@@ -50,7 +50,7 @@ pub use ppu::{PpuEvent, PpuEventKind};
 use serial::Serial;
 use {
     apu::{Apu, PostBoot},
-    ppu::Ppu,
+    ppu::{Ppu, Vram},
 };
 pub use {
     apu::{AudioCallback, Sample},
@@ -88,6 +88,7 @@ pub struct Gb<A: AudioCallback> {
     speed_switch: SpeedSwitch,
     model: Model,
     ppu: Ppu,
+    vram: Vram,
     serial: Serial,
     wram: Wram,
     /// Bus time deferred by the CPU but not yet consumed by the machine
@@ -311,7 +312,7 @@ impl<A: AudioCallback> Gb<A> {
             _ if cgb_cart => (144, 173),
             _ => (148, 361),
         };
-        self.ppu.set_position(line, dot);
+        self.ppu.set_position(&self.vram, line, dot);
         if self.model.is_cgb_hardware() {
             // Auto-increment on, at the index the boot ROM stopped at.
             self.write_mem(io_addr(BCPS), 0xC8);
@@ -424,6 +425,7 @@ impl<A: AudioCallback> Gb<A> {
             speed_switch: SpeedSwitch::default(),
             model,
             ppu: Ppu::new(model),
+            vram: Vram::default(),
             serial: Serial::default(),
             wram: Wram::power_on(model.is_cgb_hardware()),
             time_deferred: 0,
@@ -498,6 +500,7 @@ impl<A: AudioCallback> Gb<A> {
         self.speed_switch = SpeedSwitch::default();
         self.time_deferred = 0;
         self.ppu = Ppu::new(self.model);
+        self.vram = Vram::default();
         self.serial = Serial::default();
         self.bootrom.enable();
     }

@@ -104,7 +104,7 @@ in the bus side's slot, after the line (`hSide`). -/
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
 theorem dmg_agrees_parts (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
-    (kDS : KaniDmaScan) (hKeepsVram : KeepsVram) (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
+    (kDS : KaniDmaScan) (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccF (lineN a) (lineC b))
     (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
@@ -145,7 +145,7 @@ theorem dmg_agrees_parts (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
     (lcd_phases_first kc hStart hFirstStart)
   have hP := svf_steps <| svd_steps <| sv_steps (s_steps (oam_phases hLL hL kc) (fun _ _ _ _ _ _ hr hi hx hK =>
       ⟨dma_dot kc hL hr hi hx hK,
-        dma_dot_run kc hL hr hi hx hK⟩) (dscan_step kDS kc) kc) hKeepsVram kc
+        dma_dot_run kc hL hr hi hx hK⟩) (dscan_step kDS kc) kc) kc
   have hPer := hPer.comap
     (fun x : (AccN × Ahead) × List (List Bool) => (x.1.1, x.2))
     (fun y : (AccC × Ahead) × List (List Bool) => (y.1.1, y.2))

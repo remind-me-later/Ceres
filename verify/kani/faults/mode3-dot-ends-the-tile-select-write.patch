@@ -3,9 +3,9 @@
 diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
 --- a/ceres-core/src/ppu/display/state.rs
 +++ b/ceres-core/src/ppu/display/state.rs
-@@ -156,6 +156,7 @@
+@@ -157,6 +157,7 @@ impl Ppu {
                  let mut out = ReadOutputs::NONE;
-                 let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
+                 let flow = mode3::dot(&mut self.core, vram, &mut self.mode3, events, &mut out);
                  self.core.apply_reads(out);
 +                self.d.mode3_writes_mut().tile_sel_glitch = false;
                  match flow {

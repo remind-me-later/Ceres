@@ -28,6 +28,8 @@ open ceres_core.bisim (bind_eq_ok)
 open ceres_core.mode3 (Related slept sleep_eq slept_pace)
 open ceres_core.ppu.display.glue.dma (DmaSeen)
 
+variable {vram : ppu.vram.Vram}
+
 /-- Mode 3's relation holds the loop between two of its dots. -/
 theorem related_between {l net g}
     (h : ppu.display.background.relation.related l net g = ok true) :
@@ -294,10 +296,10 @@ longest. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints) :
-    WyMatched c ints ∨
-    ∃ c' ints' l regs first reads l', ppuDot c ints = ok (c', ints') ∧ loop_of c = ok l ∧
+    WyMatched vram c ints ∨
+    ∃ c' ints' l regs first reads l', ppuDot vram c ints = ok (c', ints') ∧ loop_of c = ok l ∧
       registers c = ok regs ∧ (first = true ↔ (c.pace.state = .Mode3Start ∨ c.pace.state = .FirstLineVramLock)) ∧
-      DotReads c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
+      DotReads vram c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ scan.line_of c' = scan.line_of c ∧
       OamKept c c' ∧
       ∀ net L, Related net l' → (slept l').state ≠ .HBlankStart → LONGEST_LINE = ok L →
@@ -365,7 +367,7 @@ were, and the line's clock (`lineClock`) two half dots on. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints k)
     (d : DmaSeen) :
-    ∃ q c' ints', ppuDot (putDma c d) ints = ok (q, ints') ∧ seenDma q = d ∧
+    ∃ q c' ints', ppuDot vram (putDma c d) ints = ok (q, ints') ∧ seenDma q = d ∧
       c' = putDma q (seenDma c) ∧
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
@@ -404,7 +406,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
   obtain ⟨⟨⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, -⟩, rfl⟩, -⟩ := h1
   have hs1 := same_dma_eq hleft
-  obtain ⟨c2, h2⟩ := kD.2.1 _ i1 k d hb2
+  obtain ⟨c2, h2⟩ := kD.2.1 _ vram i1 k d hb2
   unfold drawn_machine_agrees at h2
   obtain ⟨was2, hwas2, h2⟩ := bind_eq_ok h2
   obtain ⟨lt2, hlt2, h2⟩ := bind_eq_ok h2
@@ -518,7 +520,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
 /-- The same with the DMA as it is (`drawn_dot_beside_at`). -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints k) :
-    ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
+    ∃ c' ints', ppuDot vram c ints = ok (c', ints') ∧
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
@@ -534,7 +536,7 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
 drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints) :
-    ∃ c' ints', ppuDot c ints = ok (c', ints') ∧
+    ∃ c' ints', ppuDot vram c ints = ok (c', ints') ∧
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
@@ -549,7 +551,7 @@ theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (i
 -- @assumes glue-memories-through-hooks
 theorem drawn_dot_beside (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (ints)
     (d : DmaSeen) :
-    ∃ q c' ints', ppuDot (putDma c d) ints = ok (q, ints') ∧ seenDma q = d ∧
+    ∃ q c' ints', ppuDot vram (putDma c d) ints = ok (q, ints') ∧ seenDma q = d ∧
       c' = putDma q (seenDma c) ∧
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧

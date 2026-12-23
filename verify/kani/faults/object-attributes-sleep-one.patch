@@ -3,9 +3,9 @@
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -178,7 +178,7 @@
+@@ -190,7 +190,7 @@ pub(super) fn mode3<P: Mode3Ppu>(
          Step::ReadObjectAttributes => {
-             advance_fetcher(p, m, out);
+             advance_fetcher(p, vram, m, out);
              p.read_object_attributes(&m.run, out);
 -            m.sleep(State::Mode3ObjectAttributes, 2);
 +            m.sleep(State::Mode3ObjectAttributes, 1);

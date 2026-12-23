@@ -28,14 +28,16 @@ open ceres_core.ppu.display.glue (oam_byte)
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 
+variable {vram : ppu.vram.Vram}
+
 /-- What Kani's harnesses of the dots from the last visible line's end to
 line 0's start prove. -/
 -- @kani ppu::display::glue::proofs::glue_vblank_*
 -- @kani ppu::display::glue::proofs::glue_line153_*
 -- @kani ppu::display::glue::proofs::glue_frame_end
 def KaniVBlank : Prop :=
-  ∀ ppu ints n dma, vblank_from ppu = ok true →
-    ∃ p, vblank_agrees ppu ints n dma = ok (true, p)
+  ∀ ppu vram ints n dma, vblank_from ppu = ok true →
+    ∃ p, vblank_agrees ppu vram ints n dma = ok (true, p)
 
 /-- An `I32` difference with its value known. -/
 theorem i32_sub_eq {x y z : I32} (hz : z.val = x.val - y.val) : x - y = ok z := by
@@ -228,7 +230,7 @@ the next (0 after 153) where the dot from `896` ran its step. -/
 -- @assumes vblank-present-frame
 theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints n)
     (dma : ppu.display.glue.dma.DmaSeen) :
-    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ q ints', ppuDot vram (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
     ∃ p', p' = putDma q (seenDma p) ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
@@ -239,7 +241,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
-  obtain ⟨_, hk⟩ := k p ints n dma (by unfold vblank_from; exact h)
+  obtain ⟨_, hk⟩ := k p vram ints n dma (by unfold vblank_from; exact h)
   unfold vblank_agrees at hk
   obtain ⟨⟨s, fe⟩, hm, hk⟩ := bind_eq_ok hk
   have hs : s = p.pace.state ∧ (fe = true ↔ p.pace.state = .FrameEnd) := by
@@ -335,7 +337,7 @@ glue has it (`vblank_beside_at`, the DMA as it is). -/
 -- @assumes glue-memories-through-hooks
 -- @assumes vblank-present-frame
 theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints n) :
-    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+    ∃ p' ints', ppuDot vram p ints = ok (p', ints') ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
@@ -356,7 +358,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
 -- @assumes glue-memories-through-hooks
 -- @assumes vblank-present-frame
 theorem vblank_dot (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints) :
-    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+    ∃ p' ints', ppuDot vram p ints = ok (p', ints') ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧
       lineClock p' = (lineClock p + 2) % 912 ∧
@@ -381,7 +383,7 @@ the DMA left as it was, and, what the PPU saw before put back, all that
 -- @assumes vblank-present-frame
 theorem vblank_beside (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (ints)
     (dma : ppu.display.glue.dma.DmaSeen) :
-    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ q ints', ppuDot vram (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
     ∃ p', p' = putDma q (seenDma p) ∧
       ((p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
         (¬ (p.pace.state = .FrameEnd ∧ p.pace.wait = 1#i32) ∧ vblank_at p' = ok true)) ∧

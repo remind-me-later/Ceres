@@ -43,6 +43,7 @@ structure CerFull where
   restarts : U8
   model : CeresSide
   mh : I32
+  vram : ceres_core.ppu.vram.Vram
 
 /-- The line's next half dot: two on, past the line's end (`905`) the next
 line's first (`-7`). -/
@@ -93,7 +94,7 @@ theorem loopOr_eq {p : ppu.Ppu} {l l' : Mode3Loop} (h : loop_of p = ok l') : loo
   exact Result.ok_injective (he.choose_spec.symm.trans h)
 
 /-- Ceres's line in mode 3. -/
-def toLine (c : CerFull) : CerLine := ⟨c.ppu, c.loop, c.restarts⟩
+def toLine (c : CerFull) : CerLine := ⟨c.ppu, c.loop, c.restarts, c.vram⟩
 
 /-- Mode 3's dot input from the line's: the mixer's SCX (the edges any: the
 netlist's, which ceres's dot does not read). -/
@@ -113,14 +114,15 @@ def cerModel (c : CerFull) : Result CeresSide :=
 noncomputable def cerFullDot (c : CerFull) (j : U8) : Result (Bool × CerFull) :=
   if inScan c.mh && decide (c.ppu.core.d.current_line.val < 144) then do
     let m ← cerModel c
-    let (p', _) ← ppuDot c.ppu noInts
-    let c' : CerFull := ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩
+    let (p', _) ← ppuDot c.vram c.ppu noInts
+    let c' : CerFull := ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩
     ok (false, c')
   else if m3State c.ppu.pace.state then do
     let (d, l) ← cerLineDot (toLine c) (dotIn j)
-    ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh })
+    ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
+                    vram := l.vram })
   else do
-    let (p', _) ← ppuDot c.ppu noInts
+    let (p', _) ← ppuDot c.vram c.ppu noInts
     let m ← ppu.display.glue.hblank.model_start p'
     ok (false, { c with ppu := p', model := m, mh := nextHOr c.mh })
 
@@ -128,7 +130,8 @@ noncomputable def cerFullDot (c : CerFull) (j : U8) : Result (Bool × CerFull) :
 3's states, the line's dot is ceres's line's. -/
 noncomputable def cerMode3 : CerMode3 cerFullDot where
   cl := toLine
-  put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh }
+  put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
+                      vram := l.vram }
   inD := dotIn
   dm c _ := ceres_core.glue.seenDma c.ppu
   M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
@@ -143,12 +146,14 @@ ceres's line's, the PPU seeing the DMA and what it saw before put back. -/
 noncomputable def cerM3Beside (c : CerFull) (jd : U8 × ppu.display.glue.dma.DmaSeen) :
     Result (Bool × CerFull) := do
   let (d, l) ← cerLineDotD (toLine c) (dotIn jd.1) jd.2
-  ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh })
+  ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
+                  vram := l.vram })
 
 /-- Ceres's line in mode 3 beside a DMA: as `cerMode3`, its dot `cerM3Beside`. -/
 noncomputable def cerMode3D : CerMode3 cerM3Beside where
   cl := toLine
-  put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh }
+  put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
+                      vram := l.vram }
   inD jd := dotIn jd.1
   dm _ jd := jd.2
   M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
@@ -179,7 +184,7 @@ PPU's dot (`hblank_dot`), the model where the next scan starts from. -/
 -- @assumes glue-memories-through-hooks
 theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = false)
     (hb : hblank_at c.ppu = ok true) :
-    ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧
+    ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
       cerFullDot c j = ok (false, { c with ppu := p', model := modelStart p', mh := nextHOr c.mh }) ∧
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
@@ -193,7 +198,7 @@ theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = f
         ppu.display.glue.hblank.ends_line c.ppu.pace.state = ok e ∧
         ppu.display.glue.hblank.ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot k hb noInts
+  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot (vram := c.vram) k hb noInts
   have hm3 := hblank_not_m3 hb
   refine ⟨p', ints', hd, ?_, ?_, htk, hlat.1, hok, hline⟩
   · unfold cerFullDot
@@ -209,7 +214,8 @@ theorem cer_hblank (k : KaniHBlank) {c : CerFull} (j : U8) (hs : inScan c.mh = f
 open ceres_core.ppu.display.glue.scan (scan_at tail_at tail_from model_dot mode3_start_at)
 
 /-- A PPU dot that goes through has run its first unit. -/
-theorem ppuDot_unit_start {p p' : ppu.Ppu} {ints ints'} (h : ppuDot p ints = ok (p', ints')) :
+theorem ppuDot_unit_start {vram} {p p' : ppu.Ppu} {ints ints'}
+    (h : ppuDot vram p ints = ok (p', ints')) :
     ∃ r p1 i1, ppu.display.Ppu.unit_start p ints = ok (r, p1, i1) := by
   unfold ppuDot ppu.display.Ppu.run_display at h
   obtain ⟨⟨q, iq⟩, hq, -⟩ := bind_eq_ok h
@@ -235,9 +241,9 @@ PPU (`hblank_dot`), the model, which reads nothing, as it was. -/
 -- @assumes glue-memories-through-hooks
 theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -7 ∨ c.mh.val = -5)
     (hb : hblank_at c.ppu = ok true) :
-    ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧
+    ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
       cerModel c = ok c.model ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, c.model, nextHOr c.mh⟩) ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, c.model, nextHOr c.mh, c.vram⟩) ∧
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
         (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
@@ -250,7 +256,7 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
         ppu.display.glue.hblank.ends_line c.ppu.pace.state = ok e ∧
         ppu.display.glue.hblank.ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot k hb noInts
+  obtain ⟨p', ints', hd, hcase, htk, hlat, hok, hline⟩ := hblank_dot (vram := c.vram) k hb noInts
   obtain ⟨r, p1, i1, hu⟩ := ppuDot_unit_start hd
   have hs : inScan c.mh = true := by
     simp only [inScan, decide_eq_true_eq]
@@ -281,8 +287,8 @@ unit, into the next dot's start, the line drawn and OAM as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
     (hh : -3 ≤ c.mh.val ∧ c.mh.val ≤ 151) (hsa : scan_at c.ppu c.model c.mh = ok true) :
-    ∃ m p' ints', cerModel c = ok m ∧ ppuDot c.ppu noInts = ok (p', ints') ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) ∧
+    ∃ m p' ints', cerModel c = ok m ∧ ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) ∧
       scan_at p' m (nextHOr c.mh) = ok true ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
       OamKept c.ppu p' ∧
@@ -294,7 +300,7 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
           ∃ gx', ppu.display.glue.scan.ghost_dot p1 c.model gx c.mh = ok gx' ∧
             ppu.display.glue.scan.ghost_at p' m gx' = ok true := by
   obtain ⟨p1, i1, m, h2, p', ints', -, hu, hm, -, hh2, hd, hsa', hl1, hl', hok1, hok', -⟩ :=
-    scan_dot k (scan_next hsa hh.2) noInts (Std.Array.repeat 40#usize 0#u8)
+    scan_dot (vram := c.vram) k (scan_next hsa hh.2) noInts (Std.Array.repeat 40#usize 0#u8)
   have hv := ceres_core.mode3.i32_add_val hh2
   have hn : nextHOr c.mh = h2 := nextHOr_of hh2 (by simp at hv; omega)
   have hs : inScan c.mh = true := by
@@ -309,7 +315,7 @@ theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
     simp [hs, hvis, hmodel, hd]
   · intro gx hg
     obtain ⟨q1, j1, m', h2', q', j', gx', hu', hm', hg', -, hd', -, -, -, -, -, hgh⟩ :=
-      scan_dot k (scan_next hsa hh.2) noInts gx
+      scan_dot (vram := c.vram) k (scan_next hsa hh.2) noInts gx
     rw [hu] at hu'
     obtain ⟨rfl, rfl⟩ : p1 = q1 ∧ i1 = j1 := by simp_all
     rw [hm] at hm'
@@ -325,8 +331,8 @@ tail's next dot or mode 3's start, the line drawn and OAM as they were. -/
 theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     (hh : 153 ≤ c.mh.val ∧ c.mh.val ≤ 161) (ht : tail_from c.ppu c.model c.mh = ok true) :
     ∃ m p' ints', cerModel c = ok m ∧ model_dot c.ppu c.model c.mh = ok m ∧
-      ppuDot c.ppu noInts = ok (p', ints') ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) ∧
+      ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) ∧
       ((c.mh = 161#i32 ∧ mode3_start_at p' m = ok true) ∨
         (c.mh ≠ 161#i32 ∧ tail_at p' m (nextHOr c.mh) = ok true)) ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
@@ -335,7 +341,7 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
         ∃ gx', ppu.display.glue.scan.ghost_dot c.ppu c.model gx c.mh = ok gx' ∧
           ppu.display.glue.scan.ghost_at p' m gx' = ok true := by
   obtain ⟨m, p', ints', -, hm, -, hd, hcase, hl', hok', -⟩ :=
-    ceres_core.glue.tail_dot k ht noInts (Std.Array.repeat 40#usize 0#u8)
+    ceres_core.glue.tail_dot (vram := c.vram) k ht noInts (Std.Array.repeat 40#usize 0#u8)
   have hs : inScan c.mh = true := by
     simp only [inScan, decide_eq_true_eq]
     omega
@@ -347,7 +353,8 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
   refine ⟨m, p', ints', hmodel, hm, hd, ?_, ?_, hl', hok', ?_⟩
   rotate_right
   · intro gx hg
-    obtain ⟨m', q', j', gx', hm', hg', hd', -, -, -, hgh⟩ := ceres_core.glue.tail_dot k ht noInts gx
+    obtain ⟨m', q', j', gx', hm', hg', hd', -, -, -, hgh⟩ := ceres_core.glue.tail_dot
+      (vram := c.vram) k ht noInts gx
     rw [hm] at hm'
     obtain rfl := Result.ok_injective hm'
     rw [hd] at hd'
@@ -377,7 +384,7 @@ next scan starts from. -/
 theorem cer_vblank (k : KaniVBlank) {c : CerFull} (j : U8)
     (hs : (inScan c.mh && decide (c.ppu.core.d.current_line.val < 144)) = false)
     (hv : ppu.display.glue.vblank.vblank_at c.ppu = ok true) :
-    ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧
+    ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
       cerFullDot c j =
         ok (false, { c with ppu := p', model := modelStart p', mh := nextHOr c.mh }) ∧
       ((c.ppu.pace.state = .FrameEnd ∧ c.ppu.pace.wait = 1#i32 ∧ hblank_at p' = ok true) ∨
@@ -389,7 +396,7 @@ theorem cer_vblank (k : KaniVBlank) {c : CerFull} (j : U8)
         ppu.display.glue.scan.line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if ceres_core.glue.lineClock c.ppu = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
-  obtain ⟨p', ints', hd, hcase, htk, -, hok, hline⟩ := vblank_dot k hv noInts
+  obtain ⟨p', ints', hd, hcase, htk, -, hok, hline⟩ := vblank_dot (vram := c.vram) k hv noInts
   have hm3 := vblank_not_m3 hv
   refine ⟨p', ints', hd, ?_, hcase, htk, hok, hline⟩
   unfold cerFullDot

@@ -47,7 +47,7 @@ theorem rlcd_off_h {k : Phase} {l : NetLcdLine} {c : CerFull} (h : RLcd k l c)
 what it saw before is put back after the dot (the machine sets it again
 before the next). -/
 noncomputable def cerBeside (c : CerFull) (d : DmaSeen) : Result (Bool × CerFull) := do
-  let (q, _) ← ppuDot (putDma c.ppu d) noInts
+  let (q, _) ← ppuDot c.vram (putDma c.ppu d) noInts
   let p' := putDma q (seenDma c.ppu)
   ok (false, { c with ppu := p', model := modelStart p', mh := nextHOr c.mh })
 
@@ -152,7 +152,7 @@ theorem vb_beside (kc : LineKani) {n : NetLine} {c : CerFull} (i : LineIn) (d : 
         · exact Or.inl h) hr1
   subst hk
   obtain ⟨q, i2, hq, -, p2, hp2, hcase2, hclk2, -, hok2, L2, L2', hL2, hL2', ht2, hl2⟩ :=
-    vblank_beside kc.vblank hv noInts d
+    vblank_beside (vram := c.vram) kc.vblank hv noInts d
   refine ⟨n', { c with ppu := p2, model := modelStart p2, mh := nextHOr c.mh }, hn,
     by simp [cerBeside, hq, hp2], rl_vblank_swap hr1 rfl ?_ (hclk2.trans hclk1.symm) ?_
       fun k => ⟨(hok2 k).1.trans (hok1 k).1.symm, (hok2 k).2.trans (hok1 k).2.symm⟩⟩
@@ -206,7 +206,8 @@ theorem hb_beside_after (kHB : KaniHBlank) {n : NetLine} {c : CerFull} (d : DmaS
     (hr : RL .hblank n c) :
     ∃ p', cerBeside c d = ok (false, hbNext c p') ∧ HbAfter c p' := by
   obtain ⟨-, -, -, hb, -⟩ := hr
-  obtain ⟨q, i', hq, -, p', rfl, hcase, htk, -, hok, hline⟩ := hblank_beside kHB hb noInts d
+  obtain ⟨q, i', hq, -, p', rfl, hcase, htk, -, hok, hline⟩ := hblank_beside
+    (vram := c.vram) kHB hb noInts d
   refine ⟨_, by simp [cerBeside, hq, hbNext], fun hs => ?_, htk, hok, hline⟩
   rcases hcase with ⟨hs', -⟩ | ⟨-, hb'⟩
   · exact absurd hs' hs
@@ -302,7 +303,7 @@ open ceres_core.oam_write (setOam setBytes) in
 byte of OAM. -/
 theorem setOam_hblank_at (p : ppu.Ppu) (k : Nat) (v : U8) :
     hblank_at (setOam p k v) = hblank_at p :=
-  ceres_core.mem_frame.mem_hblank_at p _ _ _
+  ceres_core.mem_frame.mem_hblank_at p _ _
 
 open ceres_core.oam_write (setOam) in
 /-- In HBlank the DMA's write on both sides, OAM's byte set alone (whatever
@@ -330,22 +331,22 @@ open ceres_core.oam_write (setOam) in
 a byte of OAM. -/
 theorem setOam_loop_of (p : ppu.Ppu) (k : Nat) (v : U8) :
     ppu.display.glue.loop_of (setOam p k v) = ppu.display.glue.loop_of p :=
-  ceres_core.mem_frame.mem_loop_of p _ _ _
+  ceres_core.mem_frame.mem_loop_of p _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_registers (p : ppu.Ppu) (k : Nat) (v : U8) :
     ppu.display.glue.registers (setOam p k v) = ppu.display.glue.registers p :=
-  ceres_core.mem_frame.mem_registers p _ _ _
+  ceres_core.mem_frame.mem_registers p _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_first_dot (p : ppu.Ppu) (k : Nat) (v : U8) :
     ppu.display.glue.first_dot (setOam p k v) = ppu.display.glue.first_dot p :=
-  ceres_core.mem_frame.mem_first_dot p _ _ _
+  ceres_core.mem_frame.mem_first_dot p _ _
 
 open ceres_core.oam_write (setOam) in
 theorem setOam_dot_done (p : ppu.Ppu) (k : Nat) (v : U8) :
     ppu.display.glue.dot_done (setOam p k v) = ppu.display.glue.dot_done p :=
-  ceres_core.mem_frame.mem_dot_done p _ _ _
+  ceres_core.mem_frame.mem_dot_done p _ _
 
 section
 open ceres_core.oam_write (setOam)
@@ -408,7 +409,8 @@ end
 `Mode3Start`. -/
 theorem mode3_start_state {p : ppu.Ppu} {c : ppu.display.objects.relation.CeresSide}
     (h : ppu.display.glue.scan.mode3_start_at p c = ok true) : m3State p.pace.state = true := by
-  obtain ⟨l, -, hinv⟩ := mode3_start_inv h
+  obtain ⟨l, -, hinv⟩ := mode3_start_inv
+    (vram := ⟨Std.Array.repeat 16384#usize 0#u8, false⟩) h
   rcases hinv.2.2.2 with ⟨-, -, hst⟩ | ⟨-, -, hst⟩
   · have e : p.pace.state = .Mode3Start := hst
     simp [m3State, e]
@@ -548,9 +550,9 @@ noncomputable def cerModelD (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
 noncomputable def cerScanBeside (c : CerFull) (d : ppu.display.glue.dma.DmaSeen) :
     Result (Bool × CerFull) := do
   let m ← cerModelD c d
-  let (q, _) ← ppuDot (putDma c.ppu d) noInts
+  let (q, _) ← ppuDot c.vram (putDma c.ppu d) noInts
   let p' := putDma q (seenDma c.ppu)
-  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩)
+  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩)
 
 /-- Ceres's: the DMA's write, then the PPU's dot as it sees the DMA (in a
 visible line's scan the scan's model beside it, `cerScanBeside`, as

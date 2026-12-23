@@ -300,10 +300,9 @@ rests_on = ["readable-model-is-dmg-sim", "mapping-half-dot", "mapping-mode3-end"
 facts = ["oam-read-as-mode-3-ends", "unusable-area-reads"]
 
 [ppu-keeps-vram]
-title = "Ceres's DMG PPU writes no byte of VRAM: its dots, its registers' writes and its OAM reads and writes leave VRAM, and the bank the CPU sees, as they were; the CPU's write to VRAM (`write_vram`) changes it, and HDMA and VBK, which a DMG has no use of"
-evidence = "measured"
-how = "Read off the code: VRAM's bytes are written by `Vram::write` (from `Ppu::write_vram`), `Vram::write_hdma` (the CGB's HDMA, `memory::hdma`), `Vram::write_vbk` (the CGB's VBK, `memory::write`) and `bytes_mut` (the debugger's), none of which `run_display`, the registers' writes or the OAM's accesses call; the glue's harnesses take any VRAM (glue-memories-through-hooks), but claim nothing of its bytes. Measured: ceres-core's ppu::display::proofs::tests::the_ppu_keeps_vram fills VRAM with random bytes and runs two frames (3 times 70,224 units) for 26 values of LCDC, writing SCY, BGP, WX, WY and LCDC, and turning the LCD off and on, along each: VRAM's 16 KiB are unchanged."
-rests_on = ["glue-memories-through-hooks"]
+title = "Ceres's PPU writes no byte of VRAM: its dots, its registers' writes and its OAM reads and writes leave VRAM, and the bank the CPU sees, as they were"
+evidence = "typed"
+how = "VRAM is not the PPU's: the machine holds it beside the PPU (`Gb::vram`), whose dots (`Ppu::tick_t_cycle` and what it calls) take it as `&Vram`, and whose registers' writes and OAM's accesses do not take it at all. In Lean the translated dots give no VRAM back, so an M-cycle leaves the one it had (cerM_vram, cerRegW_vram and cerRead_vram in lean/Sketch/DmgVram.lean). Until 2026-12-23 the PPU held VRAM, and this was measured by a unit test over random VRAM and a hypothesis of the top theorem."
 
 [mode3-end-background]
 title = "On a line where the window is idle, but line 0 after the LCD is turned on, render's mode 0 rises a half dot after ceres's pixel pipeline ends mode 3 (HBlankStart, the dot after its position reaches 160), whatever SCX is and whenever the CPU writes it, with any objects while LCDC's object bit holds, but as lead-in-objects leaves out"
@@ -338,9 +337,9 @@ title = "On the DMG, a dot of ceres's PPU in mode 3 (two units of run_display: t
 evidence = "proved"
 
 [glue-memories-through-hooks]
-title = "ppu::display::glue's claims hold of any memories of the PPU: VRAM, OAM and the palettes, the CGB's among them (the frame buffers aside: vblank-present-frame)"
+title = "ppu::display::glue's claims hold of any memories: VRAM beside the PPU, and the PPU's OAM and palettes, the CGB's among them (the frame buffers aside: vblank-present-frame)"
 evidence = "proved"
-how = "The glue's harnesses build their PPU with any_dmg, which takes VRAM's 16 KiB, OAM with its unusable area, BCP and OCP any, beside the DMG's palettes and the registers: each claim Kani proves holds whatever they hold, the claims that a part keeps OAM (keeps) among them. Until 2026-12-14 the memories were at power-on, but OAM in the scan's and HBlank's harnesses, and the claims stood on reading the code: only mode 3's hooks read the memories, and no code a dot runs writes OAM."
+how = "The glue's harnesses build their PPU with any_dmg, which takes OAM with its unusable area, BCP and OCP any, beside the DMG's palettes and the registers, and the claims that read VRAM take any, its 16 KiB and the CPU's bank: each claim Kani proves holds whatever they hold, the claims that a part keeps OAM (keeps) among them. Until 2026-12-14 the memories were at power-on, but OAM in the scan's and HBlank's harnesses, and the claims stood on reading the code: only mode 3's hooks read the memories, and no code a dot runs writes OAM."
 rests_on = ["glue-stubs-cover-hooks"]
 
 [vblank-present-frame]

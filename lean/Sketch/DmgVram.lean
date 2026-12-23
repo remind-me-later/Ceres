@@ -154,22 +154,124 @@ theorem netM_vram {l : NetLcdLine} {x : McIn} {os l'} (h : netM l x = ok (os, l'
 
 /-! ### VRAM in the relation -/
 
-open ceres_core.bisim (VramCopy KeepsVramBy vramCopy_step)
+open ceres_core.bisim (VramCopy)
 
-/-- What ceres's PPU leaves of VRAM (`ppu-keeps-vram`): its M-cycle's dots, a
-register's write and an OAM read keep it. -/
-structure KeepsVram : Prop where
-  cycle : KeepsVramBy cerM (·.ppu)
-  regs : ∀ (c : CerFull) (w : Option (U16 × U8)) (c' : CerFull),
-    cerRegW c w = ok c' → c'.ppu.core.vram = c.ppu.core.vram
-  read : ∀ (c : CerFull) (y : CerMcIn) (a : U16) (b : U8) (c' : CerFull),
-    cerRead c y a = ok (b, c') → c'.ppu.core.vram = c.ppu.core.vram
+/-- The state a run leaves is the one it was given back as. -/
+theorem vram_of_ok {x y : CerFull} {v} (h : ok x = ok y) (hx : x.vram = v) : y.vram = v :=
+  Result.ok_injective h ▸ hx
+
+theorem vram_of_ok_pair {α : Type} {a b : α} {x y : CerFull} {v} (h : ok (a, x) = ok (b, y))
+    (hx : x.vram = v) : y.vram = v :=
+  (Prod.mk.inj (Result.ok_injective h)).2 ▸ hx
+
+/-- Takes a step's run `h` apart, at each choice and each part, down to the state
+it leaves, whose VRAM is the one before. -/
+local macro "keeps_vram " h:ident : tactic =>
+  `(tactic| repeat' first
+    | (with_reducible replace $h:ident := bind_eq_ok $h:ident
+       obtain ⟨_, -, $h:ident⟩ := $h:ident)
+    | split at $h:ident
+    | exact vram_of_ok_pair $h:ident rfl
+    | exact vram_of_ok $h:ident rfl
+    | dsimp only at $h:ident)
+
+/-! Ceres's PPU writes no VRAM: its dots, a register's write and an OAM read
+take none of it but `&Vram`, so the state each leaves holds the VRAM before. -/
+
+theorem cerLineDotD_vram {c c' : ceres_core.glue.CerLine} {i d o}
+    (h : ceres_core.glue.cerLineDotD c i d = ok (o, c')) : c'.vram = c.vram := by
+  unfold ceres_core.glue.cerLineDotD at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  rfl
+
+theorem cerM3Beside_vram {c c' : CerFull} {jd o} (h : cerM3Beside c jd = ok (o, c')) :
+    c'.vram = c.vram := by
+  unfold cerM3Beside at h
+  obtain ⟨⟨_, l⟩, hl, h⟩ := bind_eq_ok h
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+  exact cerLineDotD_vram hl
+
+theorem cerFullDot_vram {c c' : CerFull} {j o} (h : cerFullDot c j = ok (o, c')) :
+    c'.vram = c.vram := by
+  unfold cerFullDot at h
+  split_ifs at h
+  · keeps_vram h
+  · obtain ⟨⟨_, l⟩, hl, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    exact cerLineDotD_vram hl
+  · keeps_vram h
+
+theorem cerLcdDot_vram {c c' : CerFull} {i o} (h : cerLcdDot c i = ok (o, c')) :
+    c'.vram = c.vram := by
+  unfold cerLcdDot at h
+  split_ifs at h
+  · keeps_vram h
+  · exact cerFullDot_vram h
+  all_goals keeps_vram h
+
+theorem cerWDot_vram {c c' : CerFull} {x o} (h : cerWDot c x = ok (o, c')) :
+    c'.vram = c.vram := by
+  unfold cerWDot at h
+  obtain ⟨c1, h1, h⟩ := bind_eq_ok h
+  rw [cerLcdDot_vram h]
+  keeps_vram h1
+
+theorem cerPut_vram (c : CerFull) (w) : (cerPut c w).vram = c.vram := by
+  cases w <;> rfl
+
+theorem cerDDot_vram {c c' : CerFull} {y o} (h : cerDDot c y = ok (o, c')) :
+    c'.vram = c.vram := by
+  unfold cerDDot at h
+  split at h
+  · exact cerWDot_vram h
+  · rename_i w _
+    rw [← cerPut_vram c w]
+    split_ifs at h
+    · unfold cerScanBeside at h
+      keeps_vram h
+    · exact cerM3Beside_vram h
+    · unfold cerBeside at h
+      keeps_vram h
+    · keeps_vram h
+
+/-- An M-cycle's dots keep VRAM. -/
+theorem cerM_vram {c c' : CerFull} {y os} (h : cerM c y = ok (os, c')) : c'.vram = c.vram := by
+  unfold cerM at h
+  generalize mDotsC (lcdOn c.ppu) y = is at h
+  induction is generalizing c os with
+  | nil =>
+    unfold iterate at h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    rfl
+  | cons i is ih =>
+    unfold iterate at h
+    obtain ⟨⟨o, s'⟩, hs, h⟩ := bind_eq_ok h
+    obtain ⟨⟨os', s''⟩, hr, h⟩ := bind_eq_ok h
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    rw [ih hr]
+    exact cerDDot_vram hs
+
+/-- So does a register's write. -/
+theorem cerRegW_vram {c c' : CerFull} {w} (h : cerRegW c w = ok c') : c'.vram = c.vram := by
+  unfold cerRegW cerRegOn cerOffW at h
+  keeps_vram h
+
+/-- And an OAM read. -/
+theorem cerRead_vram {c c' : CerFull} {y a b} (h : cerRead c y a = ok (b, c')) :
+    c'.vram = c.vram := by
+  unfold cerRead at h
+  keeps_vram h
 
 /-- An M-cycle that writes no VRAM keeps the line's relation to it. -/
-theorem vramCopy_cycle (K : KeepsVram) {l l' : NetLcdLine} {c c' : CerFull} {x : McIn}
-    {y : CerMcIn} {os ps} (h : VramCopy c.ppu l.blocks) (hn : netM l x = ok (os, l'))
-    (hc : cerM c y = ok (ps, c')) : VramCopy c'.ppu l'.blocks :=
-  vramCopy_step K.cycle h hc (netM_vram hn)
+theorem vramCopy_cycle {l l' : NetLcdLine} {c c' : CerFull} {x : McIn}
+    {y : CerMcIn} {os ps} (h : VramCopy c.vram l.blocks) (hn : netM l x = ok (os, l'))
+    (hc : cerM c y = ok (ps, c')) : VramCopy c'.vram l'.blocks := by
+  unfold VramCopy at *
+  rw [cerM_vram hc, netM_vram hn]
+  exact h
 
 /-! ### Ceres's read of VRAM -/
 
@@ -262,7 +364,7 @@ def netVramRead (l : NetLcdLine) (x : McIn) (a : U16) : Result U8 := do
 
 /-- Ceres's: `read_vram` at the first dot's start. -/
 noncomputable def cerVramRead (c : CerFull) (a : U16) : Result U8 :=
-  ppu.vram.Ppu.read_vram c.ppu a
+  ppu.vram.Ppu.read_vram c.ppu c.vram a
 
 /-- Where mode 3 is low as the second dot ends and ceres's read lock is off,
 the two sides read the same byte. -/
@@ -270,7 +372,7 @@ theorem vram_read_through {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16}
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))
     (hf : netFrees l1 (l.on, x.dots 1) = ok (true, true))
     (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_read_blocked = false)
-    (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
+    (hv : VramCopy c.vram l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   refine ⟨l.blocks.vram (a.val - 32768), ?_, ?_⟩
   · unfold netVramRead
@@ -302,13 +404,22 @@ theorem rmk_withVram {l : NetLcdLine} {c : CerFull} (f : Nat → U8) (h : RMk l 
   obtain ⟨⟨k, hk⟩, ha⟩ := h
   exact ⟨⟨k, by cases k <;> exact hk⟩, ha⟩
 
+/-- A write of VRAM on ceres's side and any other VRAM page on the netlist's
+keeps the line's relation at the M-cycle's start: none of it reads a byte of
+VRAM. -/
+theorem rm_withVrams {l : NetLcdLine} {c : CerFull} (m : ppu.vram.Vram) (f : Nat → U8)
+    (h : RM l c) : RM (withVram l f) { c with vram := m } := by
+  obtain ⟨⟨k, hk⟩ | hd, ha⟩ := h
+  · exact ⟨Or.inl ⟨k, by cases k <;> exact hk⟩, ha⟩
+  · exact ⟨Or.inr hd, ha⟩
+
 /-- Where both sides set the same byte of VRAM, the copy relation holds. -/
-theorem vramCopy_write {p : ppu.Ppu} {n : NetLine} {q : ppu.PpuCore} {i : Nat} {v : U8}
-    (hv : VramCopy p n) (hq : q.vram.vbk = false)
-    (hb : ∀ a, q.vram.bytes.val[a]! = if a = i then v else p.core.vram.bytes.val[a]!) :
-    VramCopy { p with core := q } { n with vram := Function.update n.vram i v } := by
+theorem vramCopy_write {m q : ppu.vram.Vram} {n : NetLine} {i : Nat} {v : U8}
+    (hv : VramCopy m n) (hq : q.vbk = false)
+    (hb : ∀ a, q.bytes.val[a]! = if a = i then v else m.bytes.val[a]!) :
+    VramCopy q { n with vram := Function.update n.vram i v } := by
   refine ⟨hq, fun a ha => ?_⟩
-  show q.vram.bytes.val[a]! = Function.update n.vram i v a
+  show q.bytes.val[a]! = Function.update n.vram i v a
   rw [hb a]
   by_cases h : a = i
   · simp [h]

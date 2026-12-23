@@ -376,7 +376,7 @@ theorem vram_read_low {l l1 : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {o0
     (h0 : netDDotR l (x.dma 0, (x.write, (l.on, x.dots 0))) = ok (o0, l1))
     (hf : netMode3 l1 (l.on, x.dots 1) = ok (m1, false))
     (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_read_blocked = false)
-    (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
+    (hv : VramCopy c.vram l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   refine ⟨l.blocks.vram (a.val - 32768), ?_, ?_⟩
   · unfold netVramRead
@@ -420,7 +420,7 @@ they and mode 3's latch move together. -/
 -- @assumes pipeline-rests
 theorem vram_read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16}
     {os l'} (hr : RMk l c) (hw : x.write = none) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
-    (hn : netM l x = ok (os, l')) (hv : VramCopy c.ppu l.blocks) (hR : ¬ ReadKV l c x) :
+    (hn : netM l x = ok (os, l')) (hv : VramCopy c.vram l.blocks) (hR : ¬ ReadKV l c x) :
     ∃ b, netVramRead l x a = ok b ∧ cerVramRead c a = ok b := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   have hwm : ¬ CerKV c := fun h => hR (Or.inl h)
@@ -558,9 +558,9 @@ scan's, where ceres's write lock is off and mode 3's latch low as E ends. -/
 -- @assumes store-saves-x
 theorem vram_write_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16}
     {v : U8} (hr : RMk l c) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960)
-    (hv : VramCopy c.ppu l.blocks) (hR : ¬ WriteKV l c x) :
+    (hv : VramCopy c.vram l.blocks) (hR : ¬ WriteKV l c x) :
     ∃ l0 c0, netVramWriteS l x a v = ok l0 ∧ cerVramWriteS c a v = ok c0 ∧ RM l0 c0 ∧
-      VramCopy c0.ppu l0.blocks := by
+      VramCopy c0.vram l0.blocks := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   have hwm : ¬ CerKV c := fun h => hR (Or.inl h)
   have hm : c.ppu.core.model = .DmgB := by

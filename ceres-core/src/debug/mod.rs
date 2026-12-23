@@ -282,7 +282,7 @@ impl<A: AudioCallback> Gb<A> {
     #[inline]
     pub fn peek_mem(&self, addr: u16) -> u8 {
         match addr {
-            0x8000..=0x9FFF => self.ppu.vram().read(addr),
+            0x8000..=0x9FFF => self.vram.read(addr),
             0xFE00..=0xFE9F => self.ppu.oam().read(addr),
             _ => self.read_mem(addr),
         }
@@ -295,7 +295,7 @@ impl<A: AudioCallback> Gb<A> {
     pub fn poke_mem(&mut self, addr: u16, val: u8) {
         match addr {
             0x0000..=0x7FFF => self.cart.patch_rom(addr, val),
-            0x8000..=0x9FFF => self.ppu.vram_mut().write(addr, val),
+            0x8000..=0x9FFF => self.vram.write(addr, val),
             0xFE00..=0xFE9F => self.ppu.oam_mut().write(addr, val),
             _ => self.write_mem(addr, val),
         }
@@ -363,7 +363,7 @@ impl<A: AudioCallback> Gb<A> {
     #[must_use]
     #[inline]
     pub const fn vram_bank(&self) -> u8 {
-        self.ppu.core().vram().bank()
+        self.vram.bank()
     }
 
     /// The cartridge RAM bank mapped at 0xA000-0xBFFF.
@@ -378,7 +378,7 @@ impl<A: AudioCallback> Gb<A> {
     #[must_use]
     #[inline]
     pub const fn read_vram_direct(&self, addr: u16) -> u8 {
-        self.ppu.core().vram().read(addr)
+        self.vram.read(addr)
     }
 
     /// The printable bytes sent through the serial port (Blargg's tests print

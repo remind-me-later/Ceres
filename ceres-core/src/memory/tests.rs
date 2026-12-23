@@ -139,7 +139,7 @@ fn read_of(gb: &crate::Gb<Silent>, region: Region, addr: u16) -> Option<u8> {
             0xA000..=0xBFFF => gb.cart.read_ram(addr),
             _ => return None,
         },
-        Region::Vram if addr >> 13 == 4 => gb.ppu.read_vram(addr),
+        Region::Vram if addr >> 13 == 4 => gb.ppu.read_vram(&gb.vram, addr),
         Region::WorkRam => match addr {
             0xC000..=0xCFFF | 0xE000..=0xEFFF => gb.wram.read_wram_lo(addr),
             0xD000..=0xDFFF | 0xF000..=0xFDFF => gb.wram.read_wram_hi(addr),
@@ -193,7 +193,7 @@ fn read_of(gb: &crate::Gb<Silent>, region: Region, addr: u16) -> Option<u8> {
 fn memories(gb: &crate::Gb<Silent>) -> [(Region, Vec<u8>); 6] {
     [
         (Region::WorkRam, gb.wram.wram().to_vec()),
-        (Region::Vram, gb.ppu.vram().bytes().to_vec()),
+        (Region::Vram, gb.vram.bytes().to_vec()),
         (Region::Cartridge, gb.cart.ram().to_vec()),
         (Region::Oam, gb.ppu.oam().bytes().to_vec()),
         (Region::Hram, gb.hram.hram().to_vec()),

@@ -324,7 +324,7 @@ into the hook. The relation's hooks stub the reads and drop the outputs;
 the glue's stubs give any outputs, and its two checks of the VRAM read's
 stubs (`hook_vram_read`, `hook_read_tile`) check now that the read leaves
 the PPU as it was. Rust's types say so already, so the two faults planted
-for them (`hook-vram-read-writes-scx`, `hook-read-tile-writes-vram`) make
+for them (`hook-vram-read-writes-scx`, `hook-read-tile-writes-scy`) make
 the read take the PPU by `&mut` again before it writes: without that they
 do not compile.
 
@@ -724,6 +724,19 @@ that means nothing cannot be written. The HALT bug and the opcode read ahead
 stay fields of their own: over the test ROMs a halted CPU has each with and
 without the other. This is for reading, not for speed: ceres takes 0.4 % longer
 in 20 pairs of runs, which is within their spread.
+
+**VRAM beside the PPU (2026-12-23).** That ceres's PPU writes no VRAM was
+measured by a unit test and a hypothesis of the top theorem. The machine holds
+VRAM itself now, and the PPU's dots take it as `&Vram`, so the compiler shows
+it: the hypothesis is gone, and with it the 217 lines of Lean that showed that
+the line's relation reads no VRAM inside the PPU. Two planted faults that had
+the PPU write VRAM no longer compile; two others took their places
+(`hook-read-tile-writes-scy`, `machine-reads-vram`). Ceres's speed: the
+default build takes 4.6 % longer on Blargg's ROMs (20 pairs of runs) and about
+5 % more cycles on Mealybug's. That is where the compiler places the code, not
+the reference: with blocks aligned to 32 bytes in both versions it is 3 to 4 %
+slower, to 16 bytes 2 to 3 % faster, and the old version alone moves 6 %
+between the two.
 
 ## 7. Step 4 in detail: mode 3's state in one struct
 

@@ -536,9 +536,12 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         simp only [off_at_lcd hat, Bool.false_eq_true, ↓reduceIte] at hcf
         split at hcf
         · have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
-          obtain ⟨p1, i1, p2, i2, hw, hdot, -, -, -, hlat, -⟩ := lcd_on_dot kc.lcdOn hfrom
+          obtain ⟨p1, i1, p2, i2, hw, hdot, -, -, -, hlat, -⟩ := lcd_on_dot
+            (vram := c.vram) kc.lcdOn hfrom
           rw [hw, bind_ok] at hcf
-          change (do let (p', _) ← ppuDot p1 i1; ok (false, { c with ppu := p', mh := firstH })) = ok (_, c') at hcf
+          change (do
+              let (p', _) ← ppuDot c.vram p1 i1
+              ok (false, { c with ppu := p', mh := firstH })) = ok (_, c') at hcf
           rw [hdot, bind_ok] at hcf
           obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)
           exact hlat
@@ -614,10 +617,10 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       obtain ⟨hmh, hfa, ⟨d, hdo, hdv, hd83⟩, hline, hxs⟩ := hfc
       have h165 : n.blocks.h.val ≤ 165 := by omega
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
-      obtain ⟨p', i', hdot, hfa', hdo', -, hlat, -⟩ := first_dot_step kc.first hff
+      obtain ⟨p', i', hdot, hfa', hdo', -, hlat, -⟩ := first_dot_step (vram := c.vram) kc.first hff
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hcer : cerLcdDot c j =
-          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh⟩) := by
+          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩) := by
         simp [cerLcdDot, hlcd, hj, hff, hdot]
       rw [hcer] at hcf
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)

@@ -614,16 +614,16 @@ theorem rest_facts (kHB : KaniHBlank) (kV : KaniVBlank) {k : Phase}
     (hk : k = .hblank ∨ k = .vblank) {n : NetLine} {c c' : CerFull} {j : U8} {p : Bool}
     (hr : RL k n c) (hcf : cerFullDot c j = ok (p, c')) :
     n.h.val % 2 = 1 ∧ ceres_core.rest.HRest n.pipe ∧
-      ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧ c'.ppu = p' ∧
+      ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧ c'.ppu = p' ∧
         p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = c.ppu.core.d.oam_latches.x := by
   have hblank : hblank_at c.ppu = ok true → inScan c.mh = false →
-      ∃ p' ints', ppuDot c.ppu noInts = ok (p', ints') ∧ c'.ppu = p' ∧
+      ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧ c'.ppu = p' ∧
         p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = c.ppu.core.d.oam_latches.x := by
     intro hb hin
     obtain ⟨p', ints', hd1, hdot, -⟩ := cer_hblank kHB j hin hb
-    obtain ⟨p2, i2, hd2, -, -, hlat, -⟩ := hblank_dot kHB hb noInts
+    obtain ⟨p2, i2, hd2, -, -, hlat, -⟩ := hblank_dot (vram := c.vram) kHB hb noInts
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hd1.symm.trans hd2))
     rw [hdot] at hcf
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)
@@ -642,7 +642,7 @@ theorem rest_facts (kHB : KaniHBlank) (kV : KaniVBlank) {k : Phase}
     rcases hvi with hv | ⟨h153, h899, hb⟩
     · obtain ⟨p', ints', hd1, hdot, -⟩ :=
         cer_vblank kV j (vb_guard hs hmh hL hLy) hv
-      obtain ⟨p2, i2, hd2, -, -, hlat, -⟩ := vblank_dot kV hv noInts
+      obtain ⟨p2, i2, hd2, -, -, hlat, -⟩ := vblank_dot (vram := c.vram) kV hv noInts
       obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hd1.symm.trans hd2))
       rw [hdot] at hcf
       obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)

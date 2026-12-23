@@ -1,6 +1,8 @@
-use crate::ppu::{Ppu, PpuCore};
+use crate::ppu::Ppu;
 
-#[cfg_attr(kani, derive(Clone))]
+/// Video RAM, both its banks. The machine holds it beside the PPU (`Gb`), whose
+/// dots take it as `&Vram`: they cannot write it.
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 pub(crate) struct Vram {
     bytes: [u8; Self::SIZE_CGB as usize],
     vbk: bool,
@@ -73,29 +75,20 @@ impl Vram {
     }
 }
 
-impl PpuCore {
-    pub(crate) const fn vram(&self) -> &Vram {
-        &self.vram
-    }
-
-    pub(crate) const fn vram_mut(&mut self) -> &mut Vram {
-        &mut self.vram
-    }
-}
-
+/// The CPU's accesses, under the PPU's locks.
 impl Ppu {
     #[must_use]
-    pub(crate) const fn read_vram(&self, addr: u16) -> u8 {
+    pub(crate) const fn read_vram(&self, vram: &Vram, addr: u16) -> u8 {
         if self.vram_read_blocked() {
             0xFF
         } else {
-            self.core.vram.read(addr)
+            vram.read(addr)
         }
     }
 
-    pub(crate) const fn write_vram(&mut self, addr: u16, val: u8) {
+    pub(crate) const fn write_vram(&self, vram: &mut Vram, addr: u16, val: u8) {
         if !self.vram_write_blocked() {
-            self.core.vram.write(addr, val);
+            vram.write(addr, val);
         }
     }
 }

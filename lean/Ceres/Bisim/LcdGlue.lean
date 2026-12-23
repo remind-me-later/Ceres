@@ -39,6 +39,8 @@ open ceres_core.ppu.display.glue (in_frame dot_done)
 open ceres_core.ppu.display.objects.relation (CeresSide)
 open ceres_core.bisim (bind_eq_ok)
 
+variable {vram : ppu.vram.Vram}
+
 /-- What Kani's `glue_lcd_off` proves. -/
 -- @kani ppu::display::glue::proofs::glue_lcd_off
 def KaniLcdOff : Prop :=
@@ -117,7 +119,7 @@ theorem vblank_at_frame {p : ppu.Ppu} (h : vblank_at p = ok true) : frame_ok p =
 /-- What Kani's `glue_lcd_on` proves. -/
 -- @kani ppu::display::glue::proofs::glue_lcd_on
 def KaniLcdOn : Prop :=
-  ∀ ppu ints k, lcd_on_from ppu = ok true → ∃ p, lcd_on_agrees ppu ints k = ok (true, p)
+  ∀ ppu vram ints k, lcd_on_from ppu = ok true → ∃ p, lcd_on_agrees ppu vram ints k = ok (true, p)
 
 /-- What Kani's `glue_first_*` prove. -/
 -- @kani ppu::display::glue::proofs::glue_first_line
@@ -126,7 +128,7 @@ def KaniLcdOn : Prop :=
 -- @kani ppu::display::glue::proofs::glue_first_palettes_lock
 -- @kani ppu::display::glue::proofs::glue_first_vram_lock
 def KaniFirst : Prop :=
-  ∀ ppu ints k, first_from ppu = ok true → ∃ p, first_agrees ppu ints k = ok (true, p)
+  ∀ ppu vram ints k, first_from ppu = ok true → ∃ p, first_agrees ppu vram ints k = ok (true, p)
 
 /-- Latches that are what `latches_of` had them are read the same. -/
 theorem latches_of_are {p q : ppu.Ppu} {l} (h : ppu.display.glue.latches_of p = ok l)
@@ -183,10 +185,10 @@ latches as they were. -/
 -- @assumes mapping-lcd-switch-dot
 theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
     ∃ p1 i1 p2 i2, ppu.Ppu.write_lcdc p (p.core.lcdc ||| ppu.LCDC_ON_B) noInts = ok (p1, i1) ∧
-      ppuDot p1 i1 = ok (p2, i2) ∧ first_at p2 = ok true ∧ first_dot_of p2 = ok 1#i32 ∧
+      ppuDot vram p1 i1 = ok (p2, i2) ∧ first_at p2 = ok true ∧ first_dot_of p2 = ok 1#i32 ∧
       OamKept p p2 ∧ ppu.display.glue.latches_of p2 = ppu.display.glue.latches_of p ∧
       line_of p2 = line_of p := by
-  obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
+  obtain ⟨p0, h0⟩ := k p vram noInts 0#u8 h
   unfold lcd_on_agrees at h0
   obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
   obtain ⟨lat, hlat, h0⟩ := bind_eq_ok h0
@@ -200,10 +202,10 @@ theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
   obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
   obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h0
-  have hdot : ppuDot p1 i1 = ok (p3, i3) := by simp [ppuDot, hr1, hr2]
+  have hdot : ppuDot vram p1 i1 = ok (p3, i3) := by simp [ppuDot, hr1, hr2]
   refine ⟨p1, i1, p3, i3, hw, hdot, hb, hd, fun k' => ?_, latches_of_are hlat hb2,
     (keeps_of hwas hb1).1⟩
-  obtain ⟨q, hq⟩ := k p noInts k' h
+  obtain ⟨q, hq⟩ := k p vram noInts k' h
   unfold lcd_on_agrees at hq
   obtain ⟨was', hwas', hq⟩ := bind_eq_ok hq
   obtain ⟨_, -, hq⟩ := bind_eq_ok hq
@@ -229,11 +231,11 @@ theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
 next dot's start, the line drawn, OAM and its latches as they were. -/
 -- @assumes glue-memories-through-hooks
 theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true) :
-    ∃ p' i', ppuDot p noInts = ok (p', i') ∧ first_at p' = ok true ∧
+    ∃ p' i', ppuDot vram p noInts = ok (p', i') ∧ first_at p' = ok true ∧
       (∀ d, first_dot_of p = ok d → ∃ d', d'.val = d.val + 1 ∧ first_dot_of p' = ok d') ∧
       OamKept p p' ∧ ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧
       line_of p' = line_of p := by
-  obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
+  obtain ⟨p0, h0⟩ := k p vram noInts 0#u8 h
   unfold first_agrees at h0
   obtain ⟨d0, hd0, h0⟩ := bind_eq_ok h0
   obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
@@ -247,13 +249,13 @@ theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true
   obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
   obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h0
-  have hdot : ppuDot p noInts = ok (p2, i2) := by simp [ppuDot, hr1, hr2]
+  have hdot : ppuDot vram p noInts = ok (p2, i2) := by simp [ppuDot, hr1, hr2]
   refine ⟨p2, i2, hdot, hb, fun e he => ?_, fun k' => ?_, latches_of_are hlat hb2,
     (keeps_of hwas hb1).1⟩
   · rw [hd0] at he
     obtain rfl := Result.ok_injective he
     exact ⟨_, by simpa using ceres_core.mode3.i32_add_val hd1, hd⟩
-  · obtain ⟨q, hq⟩ := k p noInts k' h
+  · obtain ⟨q, hq⟩ := k p vram noInts k' h
     unfold first_agrees at hq
     obtain ⟨_, -, hq⟩ := bind_eq_ok hq
     obtain ⟨was', hwas', hq⟩ := bind_eq_ok hq

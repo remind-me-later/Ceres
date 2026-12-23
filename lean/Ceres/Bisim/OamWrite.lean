@@ -138,7 +138,7 @@ theorem oam_byte_set {p : ppu.Ppu} {a : Nat} (ha : a < 160) (v : U8) (k : U8) :
 OAM, and no more of the PPU. -/
 theorem write_same {p p' : ppu.Ppu} {a : U16} {v : U8} {dma : Bool}
     (h : ppu.oam_bug.Ppu.cpu_write_oam_area p a v dma = ok p') :
-    p' = mem_frame.mem p p.core.vram p'.core.oam p.core.d.oam_latches := by
+    p' = mem_frame.mem p p'.core.oam p.core.d.oam_latches := by
   unfold ppu.oam_bug.Ppu.cpu_write_oam_area at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -159,6 +159,6 @@ theorem write_keeps_of {p p' : ppu.Ppu} {a : U16} {v : U8}
       ppu.display.glue.lcd.first_at p' = ppu.display.glue.lcd.first_at p := by
   rw [write_same hw]
   open mem_frame in
-  exact ⟨mem_hblank_at p _ _ _, mem_vblank_at p _ _ _, mem_off_at p _ _ _, mem_first_at p _ _ _⟩
+  exact ⟨mem_hblank_at p _ _, mem_vblank_at p _ _, mem_off_at p _ _, mem_first_at p _ _⟩
 
 end ceres_core.oam_write

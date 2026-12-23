@@ -89,7 +89,7 @@ the Lean proofs on the translation of the same sources. Of
 
 [[section.part.item]]
 text = '''
-the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved --> proved, 34<!-- @figure kb.assumptions.measured --> measured, 11<!-- @figure kb.assumptions.replayed --> replayed, 4<!-- @figure kb.assumptions.typed --> typed, 3<!-- @figure kb.assumptions.fact --> facts
+the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved --> proved, 33<!-- @figure kb.assumptions.measured --> measured, 11<!-- @figure kb.assumptions.replayed --> replayed, 5<!-- @figure kb.assumptions.typed --> typed, 3<!-- @figure kb.assumptions.fact --> facts
 and 19<!-- @figure kb.assumptions.open --> open;
 '''
 
@@ -109,16 +109,6 @@ title = "1. Blocks with no claim (the theorem's hypotheses)"
 
 [[section.part]]
 text = "Each hypothesis, what it stands for, and what would discharge it:"
-
-[[section.part.item]]
-id = "keeps-vram-hypothesis"
-status = "open"
-lead = "{lean:KeepsVram} (`hKeepsVram`):"
-text = '''
-ceres's dots keep VRAM ({assumption:ppu-keeps-vram}, measured by a unit
-test over random VRAM); a claim over {rust:run_display} would discharge it,
-if wanted.
-'''
 
 [[section.part.item]]
 id = "apu-hypothesis"

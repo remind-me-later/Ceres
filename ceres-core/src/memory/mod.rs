@@ -202,7 +202,7 @@ impl<A: AudioCallback> Gb<A> {
             WY => self.ppu.read_wy(),
             WX => self.ppu.read_wx(),
             KEY1 if matches!(self.cgb_mode, CgbMode::Cgb) => self.key1.read(),
-            VBK if self.model.is_cgb_hardware() => self.ppu.vram().read_vbk(),
+            VBK if self.model.is_cgb_hardware() => self.vram.read_vbk(),
             HDMA5 if matches!(self.cgb_mode, CgbMode::Cgb) => self.hdma.read_hdma5(),
             BCPS if self.model.is_cgb_hardware() => self.ppu.bcp().spec(),
             BCPD if matches!(self.cgb_mode, CgbMode::Cgb) => {
@@ -268,7 +268,7 @@ impl<A: AudioCallback> Gb<A> {
             0x0000..=0x00FF => self.read_boot_or_cart(addr),
             0x0200..=0x08FF if self.model.is_cgb_hardware() => self.read_boot_or_cart(addr),
             0x0100..=0x7FFF => self.read_cart_rom(addr),
-            0x8000..=0x9FFF => self.ppu.read_vram(addr),
+            0x8000..=0x9FFF => self.ppu.read_vram(&self.vram, addr),
             0xA000..=0xBFFF => self.cart.read_ram(addr),
             0xC000..=0xCFFF | 0xE000..=0xEFFF => self.wram.read_wram_lo(addr),
             0xD000..=0xDFFF | 0xF000..=0xFDFF => self.wram.read_wram_hi(addr),
@@ -335,7 +335,7 @@ impl<A: AudioCallback> Gb<A> {
                 }
             }
             BANK => self.bootrom.write_bank(val),
-            VBK if matches!(self.cgb_mode, CgbMode::Cgb) => self.ppu.vram_mut().write_vbk(val),
+            VBK if matches!(self.cgb_mode, CgbMode::Cgb) => self.vram.write_vbk(val),
             KEY1 if matches!(self.cgb_mode, CgbMode::Cgb) => self.key1.write(val),
             HDMA1 if matches!(self.cgb_mode, CgbMode::Cgb) => self.hdma.write_hdma1(val),
             HDMA2 if matches!(self.cgb_mode, CgbMode::Cgb) => self.hdma.write_hdma2(val),
@@ -408,7 +408,7 @@ impl<A: AudioCallback> Gb<A> {
             0x8000..=0x9FFF => {
                 #[cfg(feature = "debug")]
                 self.ppu.trace_vram_write(addr, val);
-                self.ppu.write_vram(addr, val);
+                self.ppu.write_vram(&mut self.vram, addr, val);
             }
             0xA000..=0xBFFF => self.cart.write_ram(addr, val),
             0xC000..=0xCFFF | 0xE000..=0xEFFF => self.wram.write_wram_lo(addr, val),

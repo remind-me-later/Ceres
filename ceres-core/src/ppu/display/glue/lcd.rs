@@ -30,7 +30,7 @@ use {
         interrupts::Interrupts,
         memory::DmaPhase,
         ppu::{
-            LCDC_ON_B, Ppu,
+            LCDC_ON_B, Ppu, Vram,
             display::{MODE2_LENGTH, State, objects::relation::Line},
         },
     },
@@ -174,12 +174,12 @@ pub(crate) fn first_from(dmg: &Ppu) -> bool {
 /// A dot of line 0 before mode 3's loop, the PPU's two units
 /// (`run_display`): it leaves the next dot's start, the line drawn, OAM and
 /// its latches as they were.
-pub(crate) fn first_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn first_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let dot = first_dot_of(&dmg);
     let was = kept_of(&dmg, k);
     let latches = latches_of(&dmg);
-    dmg.run_display(&mut ints);
-    dmg.run_display(&mut ints);
+    dmg.run_display(vram, &mut ints);
+    dmg.run_display(vram, &mut ints);
     let ok = first_at(&dmg)
         & (first_dot_of(&dmg) == dot + 1)
         & keeps(&dmg, was, k)
@@ -212,12 +212,12 @@ pub(crate) fn lcd_on_from(dmg: &Ppu) -> bool {
 /// dot, leaves line 0's first dot's start after the write's (`first_at`,
 /// dot 1), the line drawn (line 0, LCDC's object size), OAM and its latches
 /// as they were.
-pub(crate) fn lcd_on_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn lcd_on_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
     let latches = latches_of(&dmg);
     dmg.write_lcdc(dmg.lcdc | LCDC_ON_B, &mut ints);
-    dmg.run_display(&mut ints);
-    dmg.run_display(&mut ints);
+    dmg.run_display(vram, &mut ints);
+    dmg.run_display(vram, &mut ints);
     let ok = first_at(&dmg)
         & (first_dot_of(&dmg) == 1)
         & keeps(&dmg, was, k)

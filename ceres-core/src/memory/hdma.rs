@@ -265,13 +265,13 @@ impl<A: AudioCallback> Gb<A> {
             if let Some(conflict) = self.ppu.take_hdma_conflict_addr() {
                 if self.model == Model::CgbE || self.key1.is_enabled() {
                     let addr = self.hdma.dst & conflict & 0x1FFF;
-                    self.ppu.vram_mut().write_hdma(addr, byte, mirror);
+                    self.vram.write_hdma(addr, byte, mirror);
                 }
                 self.hdma.dst = self.hdma.dst.wrapping_add(1);
             } else {
                 let addr = self.hdma.dst & 0x1FFF;
                 self.hdma.dst = self.hdma.dst.wrapping_add(1);
-                self.ppu.vram_mut().write_hdma(addr, byte, mirror);
+                self.vram.write_hdma(addr, byte, mirror);
             }
 
             if self.hdma.dst & (HDMA_BLOCK_SIZE - 1) == 0

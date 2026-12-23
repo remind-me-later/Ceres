@@ -149,8 +149,8 @@ theorem read_keeps_of (p : ppu.Ppu) (y x : U8) :
       ppu.display.glue.lcd.first_dot_of (latched p y x) = ppu.display.glue.lcd.first_dot_of p ∧
       ppu.display.glue.scan.line_of (latched p y x) = ppu.display.glue.scan.line_of p := by
   open mem_frame in
-  exact ⟨mem_hblank_at p _ _ _, mem_vblank_at p _ _ _, mem_off_at p _ _ _, mem_first_at p _ _ _,
-    mem_first_dot_of p _ _ _, mem_line_of p _ _ _⟩
+  exact ⟨mem_hblank_at p _ _, mem_vblank_at p _ _, mem_off_at p _ _, mem_first_at p _ _,
+    mem_first_dot_of p _ _, mem_line_of p _ _⟩
 
 /-- The DMG's CPU read of OAM's byte `addr - FE00`, its locks off, no OAM
 DMA: OAM's byte, the PPU kept but for OAM's latches, which hold the word

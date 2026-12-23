@@ -5,7 +5,7 @@ use {
     super::{VRAM_BANK1, VRAM_OFFSET_MASK},
     crate::{
         memory::{DmaPhase, VRAM_START},
-        ppu::{Ppu, PpuCore},
+        ppu::{Ppu, PpuCore, Vram},
     },
 };
 
@@ -113,18 +113,18 @@ pub(crate) struct CpuAccess {
 
 impl PpuCore {
     /// VRAM at `address` (0x2000.. is bank 1), no bus conflicts.
-    pub(super) const fn vram_raw(&self, address: u16) -> u8 {
+    pub(super) const fn vram_raw(vram: &Vram, address: u16) -> u8 {
         if address >= VRAM_BANK1 {
-            self.vram.vram_at_bank(address - VRAM_BANK1, 1)
+            vram.vram_at_bank(address - VRAM_BANK1, 1)
         } else {
-            self.vram.vram_at_bank(address, 0)
+            vram.vram_at_bank(address, 0)
         }
     }
 
     /// The PPU's VRAM read (SameBoy's `vram_read`): blocked in STOP mode, and
     /// it fights the HDMA and an OAM DMA that reads VRAM for the bus. What
     /// the fights write goes to `out` (`ReadOutputs`), which it reads too.
-    pub(super) fn vram_read(&self, address: u16, out: &mut ReadOutputs) -> u8 {
+    pub(super) fn vram_read(&self, vram: &Vram, address: u16, out: &mut ReadOutputs) -> u8 {
         if self.d.bus.vram_ppu_blocked {
             return 0xFF;
         }
@@ -160,12 +160,12 @@ impl PpuCore {
             } else {
                 address |= self.d.bus.dma_src.wrapping_sub(offset) & VRAM_OFFSET_MASK;
             }
-            let bank = u16::from(self.vram.read_vbk() & 1) * VRAM_BANK1;
-            let value = self.vram_raw((address & VRAM_OFFSET_MASK) | bank);
+            let bank = u16::from(vram.read_vbk() & 1) * VRAM_BANK1;
+            let value = Self::vram_raw(vram, (address & VRAM_OFFSET_MASK) | bank);
             let index = usize::from(written - u8::from(!self.d.bus.cpu_idle));
             out.oam = Some((index, value));
         }
-        self.vram_raw(address)
+        Self::vram_raw(vram, address)
     }
 
     /// What the dot's reads wrote (`ReadOutputs`), after it.

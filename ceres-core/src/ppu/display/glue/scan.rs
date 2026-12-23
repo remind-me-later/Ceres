@@ -69,7 +69,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_OBJ_SIZE_B, LCDC_WIN_EN_B, Oam, Ppu},
+        ppu::{LCDC_OBJ_SIZE_B, LCDC_WIN_EN_B, Oam, Ppu, Vram},
     },
     ceres_netlist::{oam::NetOamLatches, render_edge::NetPipeline},
 };
@@ -444,8 +444,13 @@ pub(crate) fn scan_machine_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
 /// The state machine's step: the model's read, where it reads, of the Y
 /// the PPU reads, leaving the PPU at the model's next dot, but for the
 /// rest of this one.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 pub(crate) fn scan_machine_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
@@ -463,7 +468,7 @@ pub(crate) fn scan_machine_agrees(
     put_dma(&mut dmg, dma);
     let gx = ghost_dot(&dmg, &c, gx, h);
     let c = model_dot(&dmg, c, h);
-    dmg.step_state_machine(&mut ints);
+    dmg.step_state_machine(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     let ok = scan_rest_from(&dmg, &c, h + 2)
@@ -596,8 +601,13 @@ pub(crate) fn tail_from(dmg: &Ppu, c: &CeresSide, h: i32) -> bool {
 /// next dot, or, from 161, mode 3's start. It runs beside any OAM DMA, the
 /// ghost of the X the reads latched kept, as the scan's dots have them
 /// (`scan_start_agrees`).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
 pub(crate) fn tail_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
@@ -615,8 +625,8 @@ pub(crate) fn tail_agrees(
     put_dma(&mut dmg, dma);
     let gx = ghost_dot(&dmg, &c, gx, h);
     let c = model_dot(&dmg, c, h);
-    dmg.run_display(&mut ints);
-    dmg.run_display(&mut ints);
+    dmg.run_display(vram, &mut ints);
+    dmg.run_display(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     let ok = if h == 161 {

@@ -43,7 +43,7 @@ use {
     crate::{
         interrupts::Interrupts,
         ppu::{
-            Ppu,
+            Ppu, Vram,
             display::{
                 LINE_LENGTH, LINES, State,
                 objects::OamLatches,
@@ -182,6 +182,7 @@ pub(crate) const fn ends_line(state: State) -> bool {
 /// was: put in for the dot, what the PPU saw put back after it.
 pub(crate) fn hblank_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     mut ints: Interrupts,
     k: u8,
     dma: DmaSeen,
@@ -193,8 +194,8 @@ pub(crate) fn hblank_agrees(
     let ending = ends_line(dmg.pace.state);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
-    dmg.run_display(&mut ints);
-    dmg.run_display(&mut ints);
+    dmg.run_display(vram, &mut ints);
+    dmg.run_display(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     let ok = if lead {

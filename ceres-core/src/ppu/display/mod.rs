@@ -473,9 +473,9 @@ impl Ppu {
     /// two units (`half_dot` says whether that already happened). It matters
     /// for the accesses that land between units: after a speed switch or in
     /// a split write in double speed.
-    pub(in crate::ppu) fn run_display(&mut self, ints: &mut Interrupts) {
+    pub(in crate::ppu) fn run_display(&mut self, vram: &super::Vram, ints: &mut Interrupts) {
         if self.unit_start(ints) {
-            self.step_state_machine(ints);
+            self.step_state_machine(vram, ints);
         }
         self.unit_end();
     }

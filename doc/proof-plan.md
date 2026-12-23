@@ -472,10 +472,11 @@ As `memory-block.md` steps 3 and 4:
    `run_display`), with a unit test that runs a frame over random VRAM.
    `read_vram` and `write_vram` are translated.
    The Lean route, in order (each a commit):
-   - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93), and `VramCopy p n`
-     (`p.core.vram.vbk = false` and the 8192 bytes alike). The dots keep VRAM
-     by the measured assumption `ppu-keeps-vram` (`KeepsVram`, one hypothesis on
-     ceres's PPU, not a conclusion in each glue theorem as `OamKept` is).
+   - 3a. **Done:** `NetLine` has `vram : Nat → U8` (7fcdcb93), and
+     `VramCopy m n` (the bank the first and the 8192 bytes alike). The dots
+     keep VRAM by their types since 2026-12-23 (`ppu-keeps-vram`): ceres holds
+     it beside the PPU, which takes it as `&Vram`. It was a hypothesis until
+     then.
    - 3b. **Locks done** (`Sketch/DmgVram.lean`, `vram_lock`: free and held
      states). The netlist's side is its level of mode 3 at the M-cycle's edges
      (`lineMode3`, as `lineFrees` without the scan). `first_frees`,
@@ -516,13 +517,13 @@ As `memory-block.md` steps 3 and 4:
      The mapping's entry is item 1's.
    - 3d. **Write done for the same phases** (`Sketch/DmgVramWrite.lean`:
      `netLands` low at E, F or G; `vram_write_agrees`, now in
-     `Sketch/DmgVramScan.lean` with the scan's; `Sketch/DmgVramSet.lean`:
-     `rm_sv`, the relation survives a VRAM change on ceres's side and the
-     line's). The write is a state change before the M-cycle on both sides
+     `Sketch/DmgVramScan.lean` with the scan's; `rm_withVrams`, the
+     relation survives a VRAM change on ceres's side and the line's).
+     The write is a state change before the M-cycle on both sides
      (ceres writes at its start), so `s_steps` is untouched. Mode 3's writes:
      `vram_write_m3`, none lands on either side.
-   - 3e. **Done:** `Sketch/DmgVramAcc.lean` (`netSV`/`cerSV`, `sv_steps`,
-     `KeepsVram` as a hypothesis), the top theorem takes the line's VRAM
+   - 3e. **Done:** `Sketch/DmgVramAcc.lean` (`netSV`/`cerSV`, `sv_steps`),
+     the top theorem takes the line's VRAM
      (`lineReadOf` covers 8000 to 9FFF, `vwriteN`/`vwriteC`, `hMemRead` gone).
      `hMem` itself stays a hypothesis (it is the whole external memory).
    - 3f. **Done (2026-12-15):** the DMA from VRAM reads the line's
@@ -547,11 +548,8 @@ As `memory-block.md` steps 3 and 4:
 **Predicate changes.** Any change to what the glue claims keep reruns the 66
 glue harnesses, 2.2 hours of solver time (`verify/kani/results.tsv` on
 2026-12-23). Done
-once, for VRAM's locks. VRAM's byte is not in `Kept`: "the dots keep VRAM" is
-the measured assumption `ppu-keeps-vram`, tested over random VRAM
-(`KeepsVram`, a hypothesis of the top theorem). The harnesses take any
-memories since 2026-12-14, so a claim of it is now possible, at the cost of a
-rerun: take it with 2.5's, if wanted.
+once, for VRAM's locks. That the dots keep VRAM needs no claim: ceres's types
+say it (`ppu-keeps-vram`).
 
 ## 4. The line timing once
 

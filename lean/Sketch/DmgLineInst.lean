@@ -994,7 +994,7 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
       simpa using htf
     rcases hcase with ⟨h161e, hm3⟩ | ⟨h161, hta⟩
     · have h161 : c.mh.val = 161 := by rw [h161e]; rfl
-      obtain ⟨l, hl, -⟩ := mode3_start_inv hm3
+      obtain ⟨l, hl, -⟩ := mode3_start_inv (vram := c.vram) hm3
       exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by simp only; omega, hm3,
         by simp only; rw [loopOr_eq hl]; exact hl, rfl⟩)))
     · have hne : c.mh.val ≠ 161 := fun e => h161 (IScalar.eq_of_val_eq (by rw [e]; rfl))
@@ -1042,7 +1042,7 @@ theorem scan_hEnd (hStart : StartMap) {n : NetLine} {c : CerFull} {s t p o c'}
     · omega
     · exact h
   obtain ⟨hm3, hlp, hr0⟩ := hp5
-  obtain ⟨l, hl0, hinv⟩ := mode3_start_inv hm3
+  obtain ⟨l, hl0, hinv⟩ := mode3_start_inv (vram := c'.vram) hm3
   rw [hlp] at hl0
   obtain rfl := Result.ok_injective hl0
   obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
@@ -1303,7 +1303,7 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
     simp only [cerMode3, setFed]
     rw [hn2, hh2, hmh]
   · simp only [cerMode3]
-    exact inv_m3 (l := ⟨l.ppu, t, l.restarts⟩) hI
+    exact inv_m3 (l := ⟨l.ppu, t, l.restarts, l.vram⟩) hI
   · simp only [cerMode3, setFed]
     rw [hln, hl, hline]
   · simp only [setFed]

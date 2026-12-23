@@ -402,7 +402,8 @@ impl<A: AudioCallback> Gb<A> {
         // transfer.
         self.write_mem(io_addr(LCDC), io(LCDC));
         if io(LCDC) & 0x80 != 0 {
-            self.ppu.set_position(io(LY).min(LAST_LINE), LY_READ_DOT);
+            self.ppu
+                .set_position(&self.vram, io(LY).min(LAST_LINE), LY_READ_DOT);
         }
         for reg in [STAT, SCY, SCX, LYC, BGP, OBP0, OBP1, WX, WY] {
             self.write_mem(io_addr(reg), io(reg));
@@ -425,11 +426,7 @@ impl<A: AudioCallback> Gb<A> {
     /// Copies a state's memories.
     fn load_memories(&mut self, layout: &Layout, data: &[u8]) {
         copy_memory(data, layout.get(Memory::Ram), self.wram.wram_mut());
-        copy_memory(
-            data,
-            layout.get(Memory::Vram),
-            self.ppu.vram_mut().bytes_mut(),
-        );
+        copy_memory(data, layout.get(Memory::Vram), self.vram.bytes_mut());
         copy_memory(data, layout.get(Memory::MbcRam), self.cart.ram_mut());
         copy_memory(
             data,

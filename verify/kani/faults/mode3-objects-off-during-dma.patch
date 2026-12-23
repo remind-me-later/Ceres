@@ -1,11 +1,10 @@
 # Mode 3 takes the objects as disabled while an OAM DMA runs.
 # harness: glue_machine_pixel
 diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
-index 92706976..43ede04d 100644
 --- a/ceres-core/src/ppu/display/mode3.rs
 +++ b/ceres-core/src/ppu/display/mode3.rs
-@@ -264,7 +264,7 @@ pub(super) fn mode3<P: Mode3Ppu>(p: &mut P, pace: &mut Pace, resume: State) -> M
- impl Mode3Ppu for PpuCore {
+@@ -406,7 +406,7 @@ impl Mode3Ppu for PpuCore {
+ 
      #[inline]
      fn objects_enabled(&self) -> bool {
 -        self.lcdc & LCDC_OBJ_EN_B != 0 || self.is_cgb_hardware()

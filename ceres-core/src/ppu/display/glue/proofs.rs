@@ -2,8 +2,8 @@
 //! part's `_from` takes, its `_agrees` holds (`cargo kani -p ceres-core
 //! --harness glue_`).
 //!
-//! The PPU is any DMG's (`any_dmg`), its memories too: VRAM, OAM and the
-//! palettes, so each claim holds whatever they hold
+//! The PPU is any DMG's (`any_dmg`), its memories too, OAM and the palettes,
+//! and so is VRAM beside it, so each claim holds whatever they hold
 //! (`glue-memories-through-hooks`). The frame buffers are left at power-on:
 //! a `Frames` gives what it holds to the frontend alone
 //! (`vblank-present-frame`). In the state machine's step mode 3's hooks
@@ -48,7 +48,6 @@ use {
                 pos,
             },
             rgba_buf::Frames,
-            vram::Vram,
         },
     },
 };
@@ -84,12 +83,11 @@ macro_rules! hook_stubs {
 }
 
 /// Any DMG-B's PPU in DMG mode at single speed (`in_line`'s, set: CBMC
-/// would otherwise run the other models' arms), with any memories: VRAM,
-/// OAM and the palettes, the CGB's among them.
+/// would otherwise run the other models' arms), with any memories: OAM and
+/// the palettes, the CGB's among them. VRAM is not the PPU's: each claim
+/// that reads it takes any.
 pub(super) fn any_dmg() -> Ppu {
     let mut ppu = Ppu::new(Model::DmgB);
-    let vram: [u8; Vram::SIZE_CGB as usize] = kani::any();
-    ppu.vram.bytes_mut().copy_from_slice(&vram);
     let oam: [u8; 0xA0] = kani::any();
     ppu.oam.bytes_mut().copy_from_slice(&oam);
     *ppu.oam.extra_mut() = kani::any();
@@ -162,7 +160,7 @@ fn machine_in(state: State) -> Ppu {
 /// same step with the same stubs, from the states `glue_machine_covers` and
 /// `glue_machine_start_covers` show.
 fn machine_holds(ppu: Ppu) -> Ppu {
-    let (ok, after) = machine_agrees(ppu, kani::any(), kani::any(), any_seen());
+    let (ok, after) = machine_agrees(ppu, &kani::any(), kani::any(), kani::any(), any_seen());
     assert!(ok, "the PPU's step is not the loop's");
     after
 }
@@ -449,7 +447,7 @@ hook_stubs! {
         kani::cover!(true, "HBlankStart's step");
         let dma = any_seen();
         kani::cover!(dma.runs, "beside an OAM DMA that runs");
-        let (ok, _) = drawn_machine_agrees(ppu, kani::any(), kani::any(), dma);
+        let (ok, _) = drawn_machine_agrees(ppu, &kani::any(), kani::any(), kani::any(), dma);
         assert!(ok, "HBlankStart's step leaves another state");
     }
 }
@@ -532,6 +530,7 @@ fn scan_machine_with(n: usize) {
     let (ppu, model, h) = before_scan_step(n);
     let (ok, ..) = scan_machine_agrees(
         ppu,
+        &kani::any(),
         model,
         h,
         kani::any(),
@@ -683,6 +682,7 @@ fn tail_with(h: i32, state: State) {
     let (ppu, model) = before_tail(h, state);
     let (ok, ..) = tail_agrees(
         ppu,
+        &kani::any(),
         model,
         h,
         kani::any(),
@@ -808,7 +808,13 @@ fn before_hblank(state: State) -> Ppu {
 
 /// A dot from mode 3's end to the scan's first read.
 fn hblank_in(state: State) {
-    let (ok, _) = hblank_agrees(before_hblank(state), kani::any(), kani::any(), any_seen());
+    let (ok, _) = hblank_agrees(
+        before_hblank(state),
+        &kani::any(),
+        kani::any(),
+        kani::any(),
+        any_seen(),
+    );
     assert!(ok, "the dot leaves another state");
 }
 
@@ -965,7 +971,13 @@ fn before_vblank(state: State) -> Ppu {
 
 /// A dot from the last visible line's end to line 0's start.
 fn vblank_in(state: State) {
-    let (ok, _) = vblank_agrees(before_vblank(state), kani::any(), kani::any(), any_seen());
+    let (ok, _) = vblank_agrees(
+        before_vblank(state),
+        &kani::any(),
+        kani::any(),
+        kani::any(),
+        any_seen(),
+    );
     assert!(ok, "the dot leaves another state");
 }
 
@@ -1196,7 +1208,7 @@ fn before_first(state: State) -> Ppu {
 
 /// A dot of line 0 after the LCD is turned on, short of mode 3's loop.
 fn first_in(state: State) {
-    let (ok, _) = first_agrees(before_first(state), kani::any(), kani::any());
+    let (ok, _) = first_agrees(before_first(state), &kani::any(), kani::any(), kani::any());
     assert!(ok, "the dot leaves another state");
 }
 
@@ -1227,7 +1239,7 @@ first_stubs! {
         let ppu = any_dmg();
         kani::assume(lcd_on_from(&ppu));
         kani::cover!(true, "the LCD turned on");
-        let (ok, _) = lcd_on_agrees(ppu, kani::any(), kani::any());
+        let (ok, _) = lcd_on_agrees(ppu, &kani::any(), kani::any(), kani::any());
         assert!(ok, "the write leaves another state");
     }
 }

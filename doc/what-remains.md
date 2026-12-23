@@ -40,9 +40,9 @@ What it rests on:
   74<!-- @figure kb.kani.faults --> planted faults,
   74<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
-  proved, 34<!-- @figure kb.assumptions.measured --> measured,
+  proved, 33<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
-  4<!-- @figure kb.assumptions.typed --> typed,
+  5<!-- @figure kb.assumptions.typed --> typed,
   3<!-- @figure kb.assumptions.fact --> facts and
   19<!-- @figure kb.assumptions.open --> open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
@@ -54,9 +54,6 @@ What it rests on:
 
 Each hypothesis, what it stands for, and what would discharge it:
 
-- **`KeepsVram` (`hKeepsVram`):** ceres's dots keep VRAM (`ppu-keeps-vram`,
-  measured by a unit test over random VRAM); a claim over `run_display` would
-  discharge it, if wanted.
 - **`hApu`:** the APU, the largest block left: ceres's APU has no relation
   yet; it would be discharged channel by channel against the transcribed
   netlist.

@@ -44,7 +44,7 @@ impl<'a> Writer<'a> {
         // In the order of `Memory`.
         let memories = [
             &gb.wram.wram()[..usize::from(ram)],
-            &gb.ppu.vram().bytes()[..usize::from(vram)],
+            &gb.vram.bytes()[..usize::from(vram)],
             gb.cart.ram(),
             gb.ppu.oam().bytes(),
             gb.hram.hram().as_slice(),

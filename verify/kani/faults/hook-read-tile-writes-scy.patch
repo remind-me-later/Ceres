@@ -1,30 +1,34 @@
-# The tile fetcher's read writes a VRAM byte: its stub would not.
+# The tile fetcher's read writes SCY: its stub would not.
 # harness: hook_read_tile
 diff --git a/ceres-core/src/ppu/display/fetcher.rs b/ceres-core/src/ppu/display/fetcher.rs
 --- a/ceres-core/src/ppu/display/fetcher.rs
 +++ b/ceres-core/src/ppu/display/fetcher.rs
-@@ -170,10 +170,11 @@
- 
+@@ -171,7 +171,7 @@ impl PpuCore {
      /// The fetcher's read of this dot (mode 3's loop steps it after,
      /// `Background::advance`).
--    pub(super) fn read_tile(&self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-+    pub(super) fn read_tile(&mut self, run: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+     pub(super) fn read_tile(
+-        &self,
++        &mut self,
+         vram: &Vram,
+         run: &Mode3Run,
+         fetcher: &mut Fetcher,
+@@ -180,6 +180,7 @@ impl PpuCore {
          match run.bg.step {
              FetcherStep::GetTileT1 => {
                  let y = self.fetcher_y_value(run);
-+                self.vram.write(0x9800, y);
++                self.scy = y;
                  if model_ge_cgb_d(self.model) {
                      // Cached on CGB-D and newer, so it cannot mix tiles.
                      fetcher.y = y;
 diff --git a/ceres-core/src/ppu/display/glue/hooks.rs b/ceres-core/src/ppu/display/glue/hooks.rs
 --- a/ceres-core/src/ppu/display/glue/hooks.rs
 +++ b/ceres-core/src/ppu/display/glue/hooks.rs
-@@ -46,7 +46,7 @@
- 
+@@ -48,7 +48,7 @@ pub(super) fn any_byte(core: &PpuCore, _: &Vram, _: u16, out: &mut ReadOutputs)
  /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
  /// what its VRAM reads leave for the PPU to write.
--pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-+pub(super) fn any_read(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
-     *fetcher = kani::any();
-     any_outputs(core, out);
- }
+ pub(super) fn any_read(
+-    core: &PpuCore,
++    core: &mut PpuCore,
+     _: &Vram,
+     _: &Mode3Run,
+     fetcher: &mut Fetcher,

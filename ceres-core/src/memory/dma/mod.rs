@@ -472,7 +472,7 @@ impl<A: AudioCallback> Gb<A> {
     /// DMA source read: unlike the CPU it is not blocked by the PPU.
     fn dma_read(&self, addr: u16) -> u8 {
         if (VRAM_START..CART_RAM_START).contains(&addr) {
-            self.ppu.vram().read(addr)
+            self.vram.read(addr)
         } else {
             self.read_mem(addr)
         }

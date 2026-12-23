@@ -29,7 +29,7 @@ use {
     crate::{
         CgbMode, Model,
         interrupts::Interrupts,
-        ppu::{Ppu, display::glue::lcd::off_at},
+        ppu::{Ppu, display::glue::lcd::off_at, vram::Vram},
     },
     ceres_netlist::{
         oam::NetOamInputs,
@@ -745,7 +745,12 @@ fn off_is_the_chips() {
 #[test]
 fn ceres_powers_on_off() {
     let mut ppu = Ppu::new(Model::DmgB);
-    ppu.tick_t_cycle(&mut Interrupts::default(), CgbMode::Dmg, false);
+    ppu.tick_t_cycle(
+        &Vram::default(),
+        &mut Interrupts::default(),
+        CgbMode::Dmg,
+        false,
+    );
     assert!(
         off_at(&ppu),
         "the PPU at power-on is not as the LCD off has it"

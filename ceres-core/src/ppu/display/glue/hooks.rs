@@ -20,6 +20,7 @@ use {
             fifo::{Item, PixelOut},
             mode3::Mode3Ppu,
         },
+        vram::Vram,
     },
 };
 
@@ -39,14 +40,20 @@ fn beside_vram_dma(core: &PpuCore) -> bool {
 
 /// VRAM's byte (`PpuCore::vram_read`): any at each read, and any of what
 /// the read leaves for the PPU to write after the dot (`ReadOutputs`).
-pub(super) fn any_byte(core: &PpuCore, _: u16, out: &mut ReadOutputs) -> u8 {
+pub(super) fn any_byte(core: &PpuCore, _: &Vram, _: u16, out: &mut ReadOutputs) -> u8 {
     any_outputs(core, out);
     kani::any()
 }
 
 /// The tile fetcher's read (`PpuCore::read_tile`): any fetcher, and any of
 /// what its VRAM reads leave for the PPU to write.
-pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out: &mut ReadOutputs) {
+pub(super) fn any_read(
+    core: &PpuCore,
+    _: &Vram,
+    _: &Mode3Run,
+    fetcher: &mut Fetcher,
+    out: &mut ReadOutputs,
+) {
     *fetcher = kani::any();
     any_outputs(core, out);
 }
@@ -54,7 +61,7 @@ pub(super) fn any_read(core: &PpuCore, _: &Mode3Run, fetcher: &mut Fetcher, out:
 /// The object's push (`PpuCore::overlay_object_row`): any object FIFO and
 /// any `sel_glitch_data` (a byte of VRAM, or 0xFF while the PPU's VRAM is
 /// blocked).
-pub(super) fn any_overlay(core: &mut PpuCore, _: &Mode3Run, fetcher: &mut Fetcher) {
+pub(super) fn any_overlay(core: &mut PpuCore, _: &Vram, _: &Mode3Run, fetcher: &mut Fetcher) {
     core.d.oam_fifo = kani::any();
     fetcher.sel_glitch_data = kani::any();
 }
@@ -130,7 +137,7 @@ fn same_display(a: &Display, b: &Display) -> bool {
         && *bus == b.bus
 }
 
-/// Two cores alike but in their frame buffers: VRAM, OAM and the unusable
+/// Two cores alike but in their frame buffers: OAM and the unusable
 /// area at byte `i` (any, so each byte), the rest whole.
 fn alike(a: &PpuCore, b: &PpuCore, i: usize) -> bool {
     let PpuCore {
@@ -153,7 +160,6 @@ fn alike(a: &PpuCore, b: &PpuCore, i: usize) -> bool {
         mixer_scx,
         scy,
         stat,
-        vram,
         wx,
         wy,
         d,
@@ -180,8 +186,6 @@ fn alike(a: &PpuCore, b: &PpuCore, i: usize) -> bool {
         && *mixer_scx == b.mixer_scx
         && *scy == b.scy
         && *stat == b.stat
-        && vram.bytes()[i % 0x4000] == b.vram.bytes()[i % 0x4000]
-        && vram.read_vbk() == b.vram.read_vbk()
         && *wx == b.wx
         && *wy == b.wy
         && same_display(d, &b.d)
@@ -203,7 +207,7 @@ fn hook_vram_read() {
     let stub = core.clone();
     let mut out: ReadOutputs = kani::any();
     let oam = out.oam;
-    let _ = core.vram_read(kani::any(), &mut out);
+    let _ = core.vram_read(&kani::any(), kani::any(), &mut out);
     assert!(
         beside_vram_dma(&core) || out.oam == oam,
         "the read writes OAM with no DMA from VRAM"
@@ -225,7 +229,7 @@ fn hook_read_tile() {
     let stub = core.clone();
     let mut out: ReadOutputs = kani::any();
     let oam = out.oam;
-    core.read_tile(&run, &mut fetcher, &mut out);
+    core.read_tile(&kani::any(), &run, &mut fetcher, &mut out);
     assert!(
         beside_vram_dma(&core) || out.oam == oam,
         "the read writes OAM with no DMA from VRAM"
@@ -246,7 +250,7 @@ fn hook_overlay_object_row() {
     let mut fetcher: Fetcher = kani::any();
     let mut stub = core.clone();
     let mut stub_fetcher = fetcher.clone();
-    core.overlay_object_row(&run, &mut fetcher);
+    core.overlay_object_row(&kani::any(), &run, &mut fetcher);
     stub.d.oam_fifo = core.d.oam_fifo;
     stub_fetcher.sel_glitch_data = fetcher.sel_glitch_data;
     assert!(

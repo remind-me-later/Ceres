@@ -35,7 +35,7 @@ use {
     crate::{
         interrupts::Interrupts,
         ppu::{
-            Ppu,
+            Ppu, Vram,
             display::{LAST_LINE, LINE_LENGTH, LINES, State, objects::relation::Line},
         },
     },
@@ -126,6 +126,7 @@ const fn next_ly(ly: u8) -> u8 {
 /// was: put in for the dot, what the PPU saw put back after it.
 pub(crate) fn vblank_agrees(
     mut dmg: Ppu,
+    vram: &Vram,
     mut ints: Interrupts,
     k: u8,
     dma: DmaSeen,
@@ -136,8 +137,8 @@ pub(crate) fn vblank_agrees(
     let latches = latches_of(&dmg);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
-    dmg.run_display(&mut ints);
-    dmg.run_display(&mut ints);
+    dmg.run_display(vram, &mut ints);
+    dmg.run_display(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     put_dma(&mut dmg, held);
     let ok = if starts {

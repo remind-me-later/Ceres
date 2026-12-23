@@ -25,10 +25,13 @@ open ceres_core.ppu.display.glue (oam_byte)
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.glue.dma (seen_dma put_dma)
 
+variable {vram : ppu.vram.Vram}
+
 /-- What Kani's harnesses of the dots between mode 3 and the scan prove. -/
 -- @kani ppu::display::glue::proofs::glue_hblank_*
 def KaniHBlank : Prop :=
-  ∀ ppu ints n dma, hblank_from ppu = ok true → ∃ p, hblank_agrees ppu ints n dma = ok (true, p)
+  ∀ ppu vram ints n dma, hblank_from ppu = ok true →
+    ∃ p, hblank_agrees ppu vram ints n dma = ok (true, p)
 
 /-- `latches_are`'s: both latches as `latches_of` had them. -/
 theorem latches_are_eq {p q : ppu.Ppu} {l} (h : ppu.display.glue.latches_of p = ok l)
@@ -51,7 +54,7 @@ but LY one more where the dot leaves the line's end (`ends_line`:
 -- @assumes glue-memories-through-hooks
 theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints n)
     (dma : ppu.display.glue.dma.DmaSeen) :
-    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ q ints', ppuDot vram (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
     ∃ p', p' = putDma q (seenDma p) ∧
       ((p.pace.state = .OamScanObject ∧
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
@@ -63,7 +66,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨_, hk⟩ := k p ints n dma (by unfold hblank_from; exact h)
+  obtain ⟨_, hk⟩ := k p vram ints n dma (by unfold hblank_from; exact h)
   unfold hblank_agrees at hk
   obtain ⟨⟨s, lead⟩, hm, hk⟩ := bind_eq_ok hk
   have hs : s = p.pace.state ∧ (lead = true ↔ p.pace.state = .OamScanObject) := by
@@ -136,7 +139,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
 the DMA as it is). -/
 -- @assumes glue-memories-through-hooks
 theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints n) :
-    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+    ∃ p' ints', ppuDot vram p ints = ok (p', ints') ∧
       ((p.pace.state = .OamScanObject ∧
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
@@ -156,7 +159,7 @@ theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
 as it was. -/
 -- @assumes glue-memories-through-hooks
 theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints) :
-    ∃ p' ints', ppuDot p ints = ok (p', ints') ∧
+    ∃ p' ints', ppuDot vram p ints = ok (p', ints') ∧
       ((p.pace.state = .OamScanObject ∧
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨
         (p.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
@@ -180,7 +183,7 @@ PPU saw before put back, all that `hblank_dot` has of a dot without one. -/
 -- @assumes glue-memories-through-hooks
 theorem hblank_beside (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (ints)
     (dma : ppu.display.glue.dma.DmaSeen) :
-    ∃ q ints', ppuDot (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
+    ∃ q ints', ppuDot vram (putDma p dma) ints = ok (q, ints') ∧ seenDma q = dma ∧
     ∃ p', p' = putDma q (seenDma p) ∧
       ((p.pace.state = .OamScanObject ∧
           ∃ c, model_start p' = ok c ∧ scan_at p' c (-3)#i32 = ok true) ∨

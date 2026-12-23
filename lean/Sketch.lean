@@ -22,7 +22,6 @@ import Sketch.DmgScanLcd
 import Sketch.DmgMcycle
 import Sketch.DmgOamRead
 import Sketch.DmgVram
-import Sketch.DmgVramSet
 import Sketch.DmgVramWrite
 import Sketch.DmgVramScan
 import Sketch.DmgVramStart

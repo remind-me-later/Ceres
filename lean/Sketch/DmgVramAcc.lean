@@ -68,36 +68,36 @@ theorem netS_vram {l l' : NetLcdLine × U8} {x : LineAcc × Ahead} {o}
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h1)
     exact e
 
-theorem cerPre_vram (K : KeepsVram) {c c0 : CerFull} {w : Option (U16 × U8)}
-    (h : cerPre c w = ok c0) : c0.ppu.core.vram = c.ppu.core.vram := by
+theorem cerPre_vram {c c0 : CerFull} {w : Option (U16 × U8)}
+    (h : cerPre c w = ok c0) : c0.vram = c.vram := by
   unfold cerPre at h
   split_ifs at h
   · rw [Result.ok_injective h]
-  · exact K.regs c w c0 h
+  · exact cerRegW_vram h
 
-theorem cerPost_vram (K : KeepsVram) {c c' c'' : CerFull} {w : Option (U16 × U8)}
-    (h : cerPost c c' w = ok c'') : c''.ppu.core.vram = c'.ppu.core.vram := by
+theorem cerPost_vram {c c' c'' : CerFull} {w : Option (U16 × U8)}
+    (h : cerPost c c' w = ok c'') : c''.vram = c'.vram := by
   unfold cerPost at h
   split_ifs at h
-  · exact K.regs c' w c'' h
+  · exact cerRegW_vram h
   · rw [Result.ok_injective h]
 
 /-- Nor does the mixer's SCX. -/
 theorem cerMixer_vram (c : CerFull) (m : U8) :
-    (cerMixer c m).ppu.core.vram = c.ppu.core.vram := by
+    (cerMixer c m).vram = c.vram := by
   unfold cerMixer
   split_ifs <;> rfl
 
-theorem cerS_vram (K : KeepsVram) {c c' : CerFull × U8} {y : CerLineAcc × Ahead} {o}
-    (h : cerS c y = ok (o, c')) : c'.1.ppu.core.vram = c.1.ppu.core.vram := by
+theorem cerS_vram {c c' : CerFull × U8} {y : CerLineAcc × Ahead} {o}
+    (h : cerS c y = ok (o, c')) : c'.1.vram = c.1.vram := by
   unfold cerS at h
   obtain ⟨c0, h0', h⟩ := bind_eq_ok h
   obtain ⟨⟨o1, c1⟩, h1, h⟩ := bind_eq_ok h
   obtain ⟨c2, h2, h⟩ := bind_eq_ok h
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
-  have e2 := (cerMixer_vram c2 (y.2.scx.getD c.2)).trans (cerPost_vram K h2)
+  have e2 := (cerMixer_vram c2 (y.2.scx.getD c.2)).trans (cerPost_vram h2)
   simp only
-  rw [← cerPre_vram K h0']
+  rw [← cerPre_vram h0']
   unfold cerMR at h1
   cases hr : y.1.read with
   | none =>
@@ -106,14 +106,14 @@ theorem cerS_vram (K : KeepsVram) {c c' : CerFull × U8} {y : CerLineAcc × Ahea
     obtain ⟨⟨os, c3⟩, h3, h1⟩ := bind_eq_ok h1
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h1)
     rw [e2]
-    exact K.cycle _ _ _ _ h3
+    exact cerM_vram h3
   | some a =>
     rw [hr] at h1
     simp only at h1
     obtain ⟨⟨b, c0⟩, h0, h1⟩ := bind_eq_ok h1
     obtain ⟨⟨os, c3⟩, h3, h1⟩ := bind_eq_ok h1
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h1)
-    rw [e2, K.cycle _ _ _ _ h3, K.read _ _ _ _ _ h0]
+    rw [e2, cerM_vram h3, cerRead_vram h0]
 
 /-- The netlist's line after the CPU's write of VRAM, if the access is one. -/
 def netVW (l : NetLcdLine) (mc : McIn) : Option (U16 × U8) → Result NetLcdLine
@@ -184,7 +184,7 @@ def RSVc (x : (LineAcc × VAcc) × Ahead) (y : (CerLineAcc × VAcc) × Ahead) : 
   RAccV x.1 y.1 ∧ x.2 = y.2
 
 /-- The line's relation with the VRAM's copy. -/
-def RSV (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RS l c ∧ VramCopy c.1.ppu l.1.blocks
+def RSV (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RS l c ∧ VramCopy c.1.vram l.1.blocks
 
 /-- Its known differences: the M-cycle's, a read or write of VRAM the line
 leaves out (`ReadKV`, `WriteKV`, the DMA scan), or the M-cycle's after the write. -/
@@ -212,7 +212,7 @@ theorem netS_netM {l l' : NetLcdLine × U8} {x : LineAcc × Ahead} {o}
 /-- The line's M-cycle with the CPU's VRAM access steps: the same byte read
 on both sides, the same byte set, but the known differences. -/
 -- @assumes mapping-oam-read
-theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsVram)
+theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) 
     (kc : LineKani) :
     Steps netSV cerSV RSVc (fun o p => o = p) KSV RSV := by
   rintro ⟨l, s⟩ ⟨c, t⟩ ⟨⟨hr, hst⟩, hv⟩ ⟨⟨x, v⟩, a⟩ ⟨⟨y, v'⟩, a'⟩ ⟨⟨hRA, hvv, hrd, hwr⟩, ha⟩
@@ -229,8 +229,8 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
       · refine Or.inr ⟨o, l', p, c', ?_, ?_, ho, hr', ?_⟩
         · simp [netSV, netVW, netVRP, hw, hrdv, hn]
         · simp [cerSV, cerVW, cerVRP, hw, hrdv, hc]
-        · refine ⟨by rw [cerS_vram K hc]; exact hv.1, fun i hi => ?_⟩
-          rw [cerS_vram K hc, netS_vram hn]; exact hv.2 i hi
+        · refine ⟨by rw [cerS_vram hc]; exact hv.1, fun i hi => ?_⟩
+          rw [cerS_vram hc, netS_vram hn]; exact hv.2 i hi
     | some ad =>
       obtain ⟨hlo, hhi, hr0, hw0, -⟩ := hrd ad hrdv
       obtain ⟨c0, hc0, hrp⟩ := rm_pre hr a.regWrite
@@ -244,9 +244,9 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
       rcases hS (l, s) (c, s) hrs (x, a) (y, a) hRS with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩
       · exact absurd hk hKS
       obtain ⟨os, l1, hnm⟩ := netS_netM hn hr0
-      have hv0 : VramCopy c0.ppu (netPre l a.regWrite).blocks := by
+      have hv0 : VramCopy c0.vram (netPre l a.regWrite).blocks := by
         unfold VramCopy
-        rw [netPre_vram, cerPre_vram K hc0]
+        rw [netPre_vram, cerPre_vram hc0]
         exact hv
       have hb : ∃ b, netVramRead (netPre l a.regWrite) (mcN x a s) ad = ok b ∧
           cerVramRead c0 ad = ok b := by
@@ -270,8 +270,8 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
         by rw [ho], hr', ?_⟩
       · simp [netSV, netVW, netVRP, netVR, hw, hrdv, hn, hnb]
       · simp [cerSV, cerVW, cerVRP, cerVR, hw, hrdv, hc, hc0, hcb]
-      · refine ⟨by rw [cerS_vram K hc]; exact hv.1, fun i hi => ?_⟩
-        rw [cerS_vram K hc, netS_vram hn]; exact hv.2 i hi
+      · refine ⟨by rw [cerS_vram hc]; exact hv.1, fun i hi => ?_⟩
+        rw [cerS_vram hc, netS_vram hn]; exact hv.2 i hi
   | some w =>
     obtain ⟨ad, val⟩ := w
     obtain ⟨hlo, hhi, hr0, hw0, hrv⟩ := hwr ad val hw
@@ -307,8 +307,8 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
       refine Or.inr ⟨(o.1, o.2.or none), l', (p.1, p.2.or none), c', ?_, ?_, by rw [ho], hr', ?_⟩
       · simp [netSV, netVW, netVRP, hw, hrv, hnw, hn]
       · simp [cerSV, cerVW, cerVRP, hw, hrv, hcw, hc]
-      · refine ⟨by rw [cerS_vram K hc]; exact hv.1, fun i hi => ?_⟩
-        rw [cerS_vram K hc, netS_vram hn]; exact hv.2 i hi
+      · refine ⟨by rw [cerS_vram hc]; exact hv.1, fun i hi => ?_⟩
+        rw [cerS_vram hc, netS_vram hn]; exact hv.2 i hi
     obtain ⟨l0, c0, hnw, hcw, hr0', hv0⟩ :=
       vram_write_agrees kc (x := mcN x a s) (a := ad) (v := val) hrk hlo hhi hv
         (writeKV_of hWK0 hm3)
@@ -318,7 +318,7 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) (K : KeepsV
     refine Or.inr ⟨(o.1, o.2.or none), l', (p.1, p.2.or none), c', ?_, ?_, by rw [ho], hr', ?_⟩
     · simp [netSV, netVW, netVRP, hw, hrv, hnw, hn]
     · simp [cerSV, cerVW, cerVRP, hw, hrv, hcw, hc]
-    · refine ⟨by rw [cerS_vram K hc]; exact hv0.1, fun i hi => ?_⟩
-      rw [cerS_vram K hc, netS_vram hn]; exact hv0.2 i hi
+    · refine ⟨by rw [cerS_vram hc]; exact hv0.1, fun i hi => ?_⟩
+      rw [cerS_vram hc, netS_vram hn]; exact hv0.2 i hi
 
 end ceres_core.sketch.dmg.line

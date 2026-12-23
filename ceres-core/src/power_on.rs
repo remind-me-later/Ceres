@@ -100,7 +100,7 @@ mod tests {
             net == gb.ppu.oam_mut().read(0xFE00 + i)
         });
         let vram_alike = (0..0x2000_u16)
-            .all(|i| run.memories.vram[usize::from(i)] == gb.ppu.vram().vram_at_bank(i, 0));
+            .all(|i| run.memories.vram[usize::from(i)] == gb.vram.vram_at_bank(i, 0));
 
         let [unready, boundary, ready] = begins_on_chip(
             at_h.core,

@@ -1,0 +1,16 @@
+# Outside mode 3's hooks, the state machine reads VRAM, and a byte there
+# turns the LCD off: caught only of any VRAM, not of VRAM at power-on.
+# harness: glue_machine_wait
+diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -157,6 +157,9 @@ impl Ppu {
+                 let mut out = ReadOutputs::NONE;
+                 let flow = mode3::dot(&mut self.core, vram, &mut self.mode3, events, &mut out);
+                 self.core.apply_reads(out);
++                if vram.read(0x9800) == 0x42 {
++                    self.lcdc ^= 0x80;
++                }
+                 match flow {
+                     Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),
+                     Mode3Flow::Done => self.mode3_done(),

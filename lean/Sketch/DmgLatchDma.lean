@@ -154,7 +154,7 @@ theorem cer_beside_latches (kHB : KaniHBlank) (kV : KaniVBlank) {k : Phase}
     (hk : k = .hblank ∨ k = .vblank) {n : NetLine} {c c' : CerFull} {d : DmaSeen} {p : Bool}
     {v : U8 × U8} (hr : RL k n c) (hl : ppu.display.glue.latches_of c.ppu = ok v)
     (hc : cerBeside c d = ok (p, c')) : ppu.display.glue.latches_of c'.ppu = ok v := by
-  have done : ∀ q ints (p' : ppu.Ppu), ppuDot (putDma c.ppu d) noInts = ok (q, ints) →
+  have done : ∀ q ints (p' : ppu.Ppu), ppuDot c.vram (putDma c.ppu d) noInts = ok (q, ints) →
       p' = putDma q (seenDma c.ppu) →
       p'.core.d.oam_latches.y = c.ppu.core.d.oam_latches.y →
       p'.core.d.oam_latches.x = c.ppu.core.d.oam_latches.x →
@@ -167,14 +167,14 @@ theorem cer_beside_latches (kHB : KaniHBlank) (kV : KaniVBlank) {k : Phase}
     exact latches_of_dot hl hy hx
   have hblank : hblank_at c.ppu = ok true → ppu.display.glue.latches_of c'.ppu = ok v := by
     intro hb
-    obtain ⟨q, i', hq, -, p', e, -, -, hlat, -⟩ := hblank_beside kHB hb noInts d
+    obtain ⟨q, i', hq, -, p', e, -, -, hlat, -⟩ := hblank_beside (vram := c.vram) kHB hb noInts d
     exact done q i' p' hq e hlat.1 hlat.2
   rcases hk with rfl | rfl
   · obtain ⟨-, -, -, hb, -⟩ := hr
     exact hblank hb
   · obtain ⟨-, -, -, hvi, -⟩ := hr
     rcases hvi with hv | ⟨-, -, hb⟩
-    · obtain ⟨q, i', hq, -, p', e, -, -, hlat, -⟩ := vblank_beside kV hv noInts d
+    · obtain ⟨q, i', hq, -, p', e, -, -, hlat, -⟩ := vblank_beside (vram := c.vram) kV hv noInts d
       exact done q i' p' hq e hlat.1 hlat.2
     · exact hblank hb
 

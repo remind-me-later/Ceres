@@ -261,9 +261,9 @@ theorem loop_of_bits {p : ppu.Ppu} {l} (hm : p.core.model = .DmgB) (h : ppu.disp
     l.objects_enabled = (p.core.lcdc &&& 2#u8 != 0#u8) ∧
       l.window_enabled = (p.core.lcdc &&& 32#u8 != 0#u8) ∧ l.mixer_scx = p.core.mixer_scx := by
   unfold ppu.display.glue.loop_of at h
-  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3Ppu.window_enabled, lift, bind_ok,
+  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled, lift, bind_ok,
     ppu.LCDC_OBJ_EN_B, ppu.LCDC_WIN_EN_B, ppu.display.PpuCore.is_cgb_hardware, hm,
     Model.is_cgb_hardware] at h
   have e : (if (p.core.lcdc &&& 2#u8 != 0#u8) = true then ok true else ok false) =

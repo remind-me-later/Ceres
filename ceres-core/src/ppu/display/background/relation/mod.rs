@@ -146,7 +146,7 @@ impl Mode3Loop {
         // What the reads write on the bus is not the relation's
         // (`ReadOutputs`): its hooks stub the reads.
         let mut out = ReadOutputs::NONE;
-        mode3::mode3(&mut hooks, &mut self.mode3, resume, &mut out)
+        mode3::mode3(&mut hooks, &(), &mut self.mode3, resume, &mut out)
     }
 
     /// A dot of mode 3 (`mode3::dot`), the PPU's reads in it `reads`, with
@@ -157,6 +157,7 @@ impl Mode3Loop {
         let mut out = ReadOutputs::NONE;
         mode3::dot(
             &mut hooks,
+            &(),
             &mut self.mode3,
             Mode3Events::default(),
             &mut out,
@@ -268,6 +269,8 @@ struct Hooks {
 }
 
 impl Mode3Ppu for Hooks {
+    type Memory = ();
+
     fn objects_enabled(&self) -> bool {
         self.objects_enabled
     }
@@ -296,18 +299,18 @@ impl Mode3Ppu for Hooks {
         false
     }
 
-    fn fetcher_read(&mut self, _: &Mode3Run, fetcher: &mut Fetcher, _: &mut ReadOutputs) {
+    fn fetcher_read(&mut self, &(): &(), _: &Mode3Run, fetcher: &mut Fetcher, _: &mut ReadOutputs) {
         *fetcher = self.reads.read.clone();
     }
 
     fn latch_object(&mut self, _: &Mode3Run, _: &ReadOutputs) {}
     fn read_object_attributes(&mut self, _: &Mode3Run, _: &ReadOutputs) {}
 
-    fn read_object_low(&mut self, _: &Mode3Run, _: &mut ReadOutputs) {}
+    fn read_object_low(&mut self, &(): &(), _: &Mode3Run, _: &mut ReadOutputs) {}
 
-    fn read_object_high(&mut self, _: &Mode3Run, _: &mut ReadOutputs) {}
+    fn read_object_high(&mut self, &(): &(), _: &Mode3Run, _: &mut ReadOutputs) {}
 
-    fn push_object(&mut self, _: &Mode3Run, fetcher: &mut Fetcher) {
+    fn push_object(&mut self, &(): &(), _: &Mode3Run, fetcher: &mut Fetcher) {
         *fetcher = self.reads.pushed.clone();
     }
 

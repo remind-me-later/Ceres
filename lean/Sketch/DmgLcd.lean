@@ -100,15 +100,15 @@ noncomputable def cerLcdDot (c : CerFull) (i : CerLcdIn) : Result (Bool × CerFu
   if lcdOn c.ppu then
     if i.1 then
       if first_from c.ppu = ok true then do
-        let (p, _) ← ppuDot c.ppu noInts
-        ok (false, ⟨p, loopOr p c.loop, firstRestarts, c.model, nextHOr c.mh⟩)
+        let (p, _) ← ppuDot c.vram c.ppu noInts
+        ok (false, ⟨p, loopOr p c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩)
       else cerFullDot c i.2
     else do
       let (p, _) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc &&& ~~~ ppu.LCDC_ON_B) noInts
       ok (false, { c with ppu := p })
   else if i.1 then do
     let (p, i1) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc ||| ppu.LCDC_ON_B) noInts
-    let (p', _) ← ppuDot p i1
+    let (p', _) ← ppuDot c.vram p i1
     ok (false, { c with ppu := p', mh := firstH })
   else ok (false, c)
 
@@ -483,7 +483,8 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
       simp [cerLcdDot, off_at_lcd hat, hj]
     · have hj : j.1 = true := hb ▸ hi
       have hfrom : lcd_on_from c.ppu = ok true := by simp [lcd_on_from, hat]
-      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, -, hline2⟩ := lcd_on_dot kc.lcdOn hfrom
+      obtain ⟨p1, i1, p2, i2, hw, hdot, hfa, hdo, hkept, -, hline2⟩ := lcd_on_dot
+        (vram := c.vram) kc.lcdOn hfrom
       obtain ⟨hl0, hlr, hlly, hlh⟩ := hl
       refine Or.inr ⟨false, ⟨l, true⟩, false, { c with ppu := p2, mh := firstH },
         by rw [hnet, hi], by simp [cerLcdDot, off_at_lcd hat, hj, hw, hdot], rfl, .first, ⟨rfl,
@@ -525,7 +526,8 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
       obtain ⟨l, hd, hl, hlh, hll, hlx, hly, hlt, hla, hbs⟩ := first_dot_line kc.firstEdge (i :=
           i.2) hfn h165
       have hff : first_from c.ppu = ok true := first_from_of hfa hdo (by omega)
-      obtain ⟨p', i', hdot, hfa', hdo', hkept, -, hline'⟩ := first_dot_step kc.first hff
+      obtain ⟨p', i', hdot, hfa', hdo', hkept, -, hline'⟩ := first_dot_step
+        (vram := c.vram) kc.first hff
       obtain ⟨d', hd'v, hdo''⟩ := hdo' d hdo
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hlo : 1 ≤ n.blocks.h.val := hfn.1
@@ -534,7 +536,7 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
         rw [hmh, nextHOr_val (by omega) (by omega), hlh]
       have hnet : netLcdDotP n i = ok (false, ⟨l, true⟩) := by simp [netLcdDotP, hi, hon, hd]
       have hcer : cerLcdDot c j =
-          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh⟩) := by
+          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩) := by
         simp [cerLcdDot, hlcd, hj, hff, hdot]
       have hline'' : line_of p' = ok l.line := by rw [hline', hll]; exact hline
       have hxs' : OamCopy p' l := (hxs.kept hkept).of_eq hlx hly hlt hla

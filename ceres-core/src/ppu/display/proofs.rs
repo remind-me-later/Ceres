@@ -61,7 +61,7 @@ use {
     crate::{
         Model,
         interrupts::Interrupts,
-        ppu::{LCDC_WIN_EN_B, Ppu},
+        ppu::{LCDC_WIN_EN_B, Ppu, vram::Vram},
     },
 };
 
@@ -173,6 +173,7 @@ fn cpu_locks_at_scan_end() {
     ppu.pace.scan_index = 37;
     ppu.pace.sleep(State::OamScanObject, 2);
     ppu.d.half_dot = true;
+    let vram = Vram::default();
     let mut ints = Interrupts::default();
 
     // Unit 0 here is the step's unit + 1.
@@ -184,7 +185,7 @@ fn cpu_locks_at_scan_end() {
             loop_start = Some(unit);
             break;
         }
-        ppu.run_display(&mut ints);
+        ppu.run_display(&vram, &mut ints);
         let now = Locks::of(&ppu);
         if !now.same(locks) {
             changes += 1;
@@ -216,13 +217,14 @@ fn cpu_locks_in_first_line() {
     // FirstLine's sleep has a dot left, from the unit before.
     ppu.pace.sleep(State::FirstLineOamLock, 1);
     ppu.d.half_dot = true;
+    let vram = Vram::default();
     let mut ints = Interrupts::default();
 
     let mut locks = NONE;
     let (mut oam_write_on, mut all_on, mut loop_start) = (None, None, None);
     for unit in 0..24_u32 {
         let state = ppu.pace.state();
-        ppu.run_display(&mut ints);
+        ppu.run_display(&vram, &mut ints);
         let now = Locks::of(&ppu);
         if !now.same(locks) {
             if oam_write_on.is_none() {
@@ -274,10 +276,11 @@ fn cpu_locks_at_mode3_end() {
     ppu.mode3_done();
     assert!(Locks::of(&ppu).same(NONE), "the locks do not fall");
 
+    let vram = Vram::default();
     let mut ints = Interrupts::default();
     let mut end = None;
     for unit in 1..5_u32 {
-        ppu.run_display(&mut ints);
+        ppu.run_display(&vram, &mut ints);
         assert!(Locks::of(&ppu).same(NONE), "a lock comes on");
         if ppu.timing_mode3_ending() {
             end = Some(unit);
@@ -397,6 +400,7 @@ fn window_rests(ppu: &Ppu, f: bool) -> bool {
 #[cfg(kani)]
 pub(super) fn no_loop<P: super::mode3::Mode3Ppu>(
     _p: &mut P,
+    _memory: &P::Memory,
     _mode3: &mut super::Mode3,
     _events: super::Mode3Events,
     _out: &mut super::bus::ReadOutputs,
@@ -462,8 +466,9 @@ fn background_rests_between_lines() {
         matches!(ppu.pace.state, State::Mode3Start),
         "the scan's end"
     );
+    let vram = Vram::default();
     let mut ints = Interrupts::default();
-    ppu.run_display(&mut ints);
+    ppu.run_display(&vram, &mut ints);
     kani::cover!(loop_starts(&ppu), "the loop starts next");
     assert!(rests(&ppu) | loop_starts(&ppu));
 }
@@ -505,8 +510,9 @@ fn window_rests_between_lines() {
         "the next line starts"
     );
     let arms = !f & (ppu.lcdc & LCDC_WIN_EN_B != 0) & (ppu.wy == line);
+    let vram = Vram::default();
     let mut ints = Interrupts::default();
-    ppu.run_display(&mut ints);
+    ppu.run_display(&vram, &mut ints);
     kani::cover!(arms & ppu.d.wy_match.triggered, "WY matches the line");
     assert!(window_rests(&ppu, f));
 }
@@ -543,6 +549,7 @@ mod tests {
             ppu.scx = lcdc;
             ppu.wy = lcdc / 3;
             ppu.wx = lcdc.wrapping_mul(7) % 160;
+            let vram = Vram::default();
             let mut ints = Interrupts::default();
             ppu.write_lcdc(lcdc, &mut ints);
             for unit in 0..units {
@@ -562,46 +569,8 @@ mod tests {
                     ppu.accessed_oam_row(),
                     Locks::of(&ppu),
                 );
-                ppu.run_display(&mut ints);
+                ppu.run_display(&vram, &mut ints);
             }
-        }
-    }
-
-    /// A DMG's PPU writes no byte of VRAM: not in its dots, nor in the CPU's
-    /// writes of its registers, nor in its OAM reads and writes (`glue-
-    /// memories-through-hooks`; Lean takes it as `KeepsVram`). VRAM holds
-    /// random bytes, and every LCDC runs two frames (with each register
-    /// written along them, and the LCD turned off and on mid-frame).
-    #[test]
-    #[cfg(feature = "verify")]
-    fn the_ppu_keeps_vram() {
-        let units = 2 * 70_224 * 3;
-        for lcdc in (0x80..=0xFF_u8).step_by(5) {
-            let mut ppu = Ppu::new(Model::DmgB);
-            let mut seed = [0_u8; 0x4000];
-            bytes(u32::from(lcdc) * 977, &mut seed);
-            ppu.vram_mut().bytes_mut().copy_from_slice(&seed);
-            bytes(u32::from(lcdc) * 6151, ppu.oam_mut().bytes_mut());
-            let mut ints = Interrupts::default();
-            ppu.write_lcdc(lcdc, &mut ints);
-            for unit in 0..units {
-                match unit % 20_011 {
-                    1 => ppu.write_scy(lcdc ^ 0x5A),
-                    2 => ppu.write_bgp(lcdc ^ 0xA5),
-                    3 => ppu.write_wx(lcdc / 2),
-                    4 => ppu.write_wy(lcdc / 3),
-                    5 => ppu.write_lcdc(lcdc ^ 0x0F, &mut ints),
-                    6 => ppu.write_lcdc(lcdc & 0x7F, &mut ints),
-                    7 => ppu.write_lcdc(lcdc, &mut ints),
-                    _ => {}
-                }
-                ppu.run_display(&mut ints);
-            }
-            assert_eq!(
-                ppu.vram().bytes(),
-                &seed[..],
-                "LCDC {lcdc:02X}: VRAM changed"
-            );
         }
     }
 
@@ -655,6 +624,7 @@ mod tests {
                         ppu.d.ly_for_comparison = i32::from(line - 1);
                         ppu.pace.sleep(State::NextLine, 1);
                     }
+                    let vram = Vram::default();
                     let mut ints = Interrupts::default();
 
                     let mut changes = Vec::new();
@@ -696,7 +666,7 @@ mod tests {
                             !between || ppu.wx == 166 || window_rests(&ppu, frame),
                             "line {line}, LCDC {lcdc:02X}, OAM {seed}: unit {unit}: the window does not rest"
                         );
-                        ppu.run_display(&mut ints);
+                        ppu.run_display(&vram, &mut ints);
                         // Mode 3's end: the unit in which HBlankStart runs
                         // (`timing_mode3_end`); the timing unit's first sight
                         // of an end, which a sprite at X 167 or the WX 166
@@ -762,6 +732,7 @@ mod tests {
                 }
                 ppu.scx = lcdc;
                 ppu.wx = lcdc.wrapping_mul(5);
+                let vram = Vram::default();
                 let mut ints = Interrupts::default();
                 ppu.write_lcdc(lcdc, &mut ints);
 
@@ -776,7 +747,7 @@ mod tests {
                     if unit > 0 && next_line {
                         break;
                     }
-                    ppu.run_display(&mut ints);
+                    ppu.run_display(&vram, &mut ints);
                     if matches!(state, State::FirstLineVramLock)
                         && !matches!(ppu.pace.state(), State::FirstLineVramLock)
                     {

@@ -102,7 +102,7 @@ theorem uses. `knowledge.sh` builds the Lean proofs (a second when they are
 built) and runs `lean/scripts/Uses.lean`, which writes every declaration
 Lean knows of `lean/Ceres` (not `Gen`) and `lean/Sketch`, and those the top
 theorem (`LEAN_ROOTS`) uses through types, values and proofs, transitively:
-2,160<!-- @figure kb.lean.top_uses --> of 2,828<!-- @figure kb.lean.decls -->,
+2,133<!-- @figure kb.lean.top_uses --> of 2,798<!-- @figure kb.lean.decls -->,
 itself among them. The top theorem rests on what the
 declarations it uses assume, and on what the Kani harnesses of the claims
 it uses rest on.

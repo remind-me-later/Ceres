@@ -112,7 +112,7 @@ impl DerefMut for Ppu {
     }
 }
 
-/// The PPU but the display's pace: its registers, memories and frame
+/// The PPU but the display's pace: its registers, OAM, palettes and frame
 /// buffers, and the display's state outside the pace.
 #[derive(Default)]
 #[cfg_attr(kani, derive(Clone))]
@@ -141,7 +141,6 @@ pub(crate) struct PpuCore {
     scy: u8,
     /// STAT as SameBoy keeps it: mode bits, LYC flag and the enable bits.
     stat: u8,
-    vram: Vram,
     wx: u8,
     wy: u8,
     d: display::Display,
@@ -480,6 +479,7 @@ impl Ppu {
     /// one in double speed.
     pub(crate) fn tick_t_cycle(
         &mut self,
+        vram: &Vram,
         ints: &mut Interrupts,
         cgb_mode: CgbMode,
         double_speed: bool,
@@ -495,7 +495,7 @@ impl Ppu {
                 self.skip_units -= 1;
                 continue;
             }
-            self.run_display(ints);
+            self.run_display(vram, ints);
             #[cfg(feature = "debug")]
             self.trace_unit(ints);
         }
@@ -505,6 +505,7 @@ impl Ppu {
     /// run those cycles again.
     pub(crate) fn run_ahead(
         &mut self,
+        vram: &Vram,
         ints: &mut Interrupts,
         cgb_mode: CgbMode,
         double_speed: bool,
@@ -514,7 +515,7 @@ impl Ppu {
             return;
         }
         for _ in 0..cycles {
-            self.tick_t_cycle(ints, cgb_mode, double_speed);
+            self.tick_t_cycle(vram, ints, cgb_mode, double_speed);
         }
         let units = cycles * if double_speed { 1 } else { 2 };
         self.skip_units = self
@@ -560,7 +561,7 @@ impl Ppu {
 
     /// Place the PPU `dot` dots into `line` (post-boot state injection). The
     /// PPU is restarted as if the LCD had just been turned on and run forward.
-    pub(crate) fn set_position(&mut self, line: u8, dot: i32) {
+    pub(crate) fn set_position(&mut self, vram: &Vram, line: u8, dot: i32) {
         if self.lcdc & LCDC_ON_B == 0 {
             return;
         }
@@ -576,11 +577,11 @@ impl Ppu {
             if self.d.current_line() == line && self.d.line_clock() - base >= dot {
                 break;
             }
-            self.run_display(&mut ints);
+            self.run_display(vram, &mut ints);
         }
         // Finish the dot the loop stopped in.
         if self.d.half_dot() {
-            self.run_display(&mut ints);
+            self.run_display(vram, &mut ints);
         }
     }
 

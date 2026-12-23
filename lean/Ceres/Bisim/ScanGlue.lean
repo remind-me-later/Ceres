@@ -28,6 +28,8 @@ open ceres_core.ppu.display.glue (loop_of oam_byte)
 open ceres_core.bisim (bind_eq_ok)
 open ceres_core.ppu.display.objects.relation (CeresSide)
 
+variable {vram : ppu.vram.Vram}
+
 /-- What Kani's scan glue harnesses prove, part by part: each beside any
 OAM DMA the PPU sees (`dma`), the ghost `gx` of the X the reads latched
 kept (`ghost_at`), the state machine's step a read on (`ghost_dot`). -/
@@ -37,8 +39,8 @@ kept (`ghost_at`), the state machine's step a read on (`ghost_dot`). -/
 def KaniScanGlue : Prop :=
   (∀ ppu c h ints n dma gx, scan_start_from ppu c h = ok true →
     ∃ p, scan_start_agrees ppu c h ints n dma gx = ok (true, p)) ∧
-  (∀ ppu c h ints n dma gx, scan_machine_from ppu c h = ok true →
-    ∃ p c' gx', scan_machine_agrees ppu c h ints n dma gx = ok (true, p, c', gx')) ∧
+  (∀ ppu vram c h ints n dma gx, scan_machine_from ppu c h = ok true →
+    ∃ p c' gx', scan_machine_agrees ppu vram c h ints n dma gx = ok (true, p, c', gx')) ∧
   (∀ ppu c h ints n dma gx, scan_rest_from ppu c h = ok true →
     ∃ p, scan_rest_agrees ppu c h ints n dma gx = ok (true, p))
 
@@ -113,7 +115,7 @@ theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
     (hs : scan_start_from p c h = ok true) (ints n) (gx : Std.Array U8 40#usize) :
     ∃ p1 i1 c' h2 p' ints' gx', ppu.display.Ppu.unit_start p ints = ok (true, p1, i1) ∧
       model_dot p1 c h = ok c' ∧ ghost_dot p1 c gx h = ok gx' ∧ h + 2#i32 = ok h2 ∧
-      ppuDot p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
+      ppuDot vram p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
       line_of p1 = line_of p ∧ line_of p' = line_of p ∧
       ByteKept p p1 n ∧ ByteKept p p' n ∧
       (ghost_at p c gx = ok true → ghost_at p' c' gx' = ok true) := by
@@ -123,7 +125,7 @@ theorem scan_dot_at (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
     rfl, rfl, rfl, rfl, hgg, -⟩ := h1
   have hsd := same_dma_eq hl1
   rw [put_held hl1] at hb1 hk1 hg1
-  obtain ⟨_, _, _, h2⟩ := k.2.1 p1 c h i1 n (seenDma p1) gx hb1
+  obtain ⟨_, _, _, h2⟩ := k.2.1 p1 vram c h i1 n (seenDma p1) gx hb1
   have hio : in_oam (seenDma p1) = ok true := frame_in_oam (machine_from_frame hb1)
   unbind h2 [scan_machine_agrees, seen_dma_eq, put_dma_eq, putDma_seen, hio, ite_true]
   obtain ⟨was2, hwas2, g1', hg1', gx1, hgx1, c1, hc1, p2, ⟨i2, hst⟩, l2, hl2, hh, hhh, b2, hb2,
@@ -162,16 +164,18 @@ theorem scan_dot (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I32}
     (hs : scan_start_from p c h = ok true) (ints) (gx : Std.Array U8 40#usize) :
     ∃ p1 i1 c' h2 p' ints' gx', ppu.display.Ppu.unit_start p ints = ok (true, p1, i1) ∧
       model_dot p1 c h = ok c' ∧ ghost_dot p1 c gx h = ok gx' ∧ h + 2#i32 = ok h2 ∧
-      ppuDot p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
+      ppuDot vram p ints = ok (p', ints') ∧ scan_at p' c' h2 = ok true ∧
       line_of p1 = line_of p ∧ line_of p' = line_of p ∧ OamKept p p1 ∧ OamKept p p' ∧
       (ghost_at p c gx = ok true → ghost_at p' c' gx' = ok true) := by
   obtain ⟨p1, i1, c', h2, p', ints', gx', hu, hm, hg, hh, hd, hs', hl1, hl', -, -, hgh⟩ :=
-    scan_dot_at k hs ints 0#u8 gx
+    scan_dot_at (vram := vram) k hs ints 0#u8 gx
   refine ⟨p1, i1, c', h2, p', ints', gx', hu, hm, hg, hh, hd, hs', hl1, hl',
     oam_kept_each (fun x => x.2.1) hu fun n => ?_, oam_kept_each Prod.fst hd fun n => ?_, hgh⟩
-  · obtain ⟨q1, j1, _, _, _, _, _, hu', -, -, -, -, -, -, -, hn, -, -⟩ := scan_dot_at k hs ints n gx
+  · obtain ⟨q1, j1, _, _, _, _, _, hu', -, -, -, -, -, -, -, hn, -, -⟩ := scan_dot_at
+      (vram := vram) k hs ints n gx
     exact ⟨(true, q1, j1), hu', hn⟩
-  · obtain ⟨_, _, _, _, q', j', _, -, -, -, -, hd', -, -, -, -, hn, -⟩ := scan_dot_at k hs ints n gx
+  · obtain ⟨_, _, _, _, q', j', _, -, -, -, -, hd', -, -, -, -, hn, -⟩ := scan_dot_at
+      (vram := vram) k hs ints n gx
     exact ⟨(q', j'), hd', hn⟩
 
 /-- The scan's frame is on a visible line. -/
@@ -307,8 +311,8 @@ beside it, leaves the tail's next dot, or mode 3's start; beside any OAM
 DMA, the ghost of the latched X kept, its last read on. -/
 -- @kani ppu::display::glue::proofs::glue_scan_tail_*
 def KaniScanTail : Prop :=
-  ∀ ppu c h ints n dma gx, tail_from ppu c h = ok true →
-    ∃ p c' gx', tail_agrees ppu c h ints n dma gx = ok (true, p, c', gx')
+  ∀ ppu vram c h ints n dma gx, tail_from ppu c h = ok true →
+    ∃ p c' gx', tail_agrees ppu vram c h ints n dma gx = ok (true, p, c', gx')
 
 /-- A dot's start in the scan is in the scan's frame. -/
 theorem scan_at_frame {p : ppu.Ppu} {c : CeresSide} {h : I32} (hs : scan_at p c h = ok true) :
@@ -349,12 +353,12 @@ holds a read on (`ghost_dot`). -/
 theorem tail_dot_at (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
     (hs : tail_from p c h = ok true) (ints n) (gx : Std.Array U8 40#usize) :
     ∃ c' p' ints' gx', model_dot p c h = ok c' ∧ ghost_dot p c gx h = ok gx' ∧
-      ppuDot p ints = ok (p', ints') ∧
+      ppuDot vram p ints = ok (p', ints') ∧
       ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) ∧
       line_of p' = line_of p ∧ ByteKept p p' n ∧
       (ghost_at p c gx = ok true → ghost_at p' c' gx' = ok true) := by
-  obtain ⟨_, _, _, ht⟩ := k p c h ints n (seenDma p) gx hs
+  obtain ⟨_, _, _, ht⟩ := k p vram c h ints n (seenDma p) gx hs
   have hio : in_oam (seenDma p) = ok true := frame_in_oam (tail_from_frame hs)
   unbind ht [tail_agrees, seen_dma_eq, put_dma_eq, putDma_seen, hio, ite_true]
   obtain ⟨was, hwas, g0, hg0, gx1, hgx1, c1, hc1, p1, i1, hd1, p2, ⟨i2, hd2⟩, l, hl, o1, ho1,
@@ -380,7 +384,7 @@ were. -/
 theorem tail_dot (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I32}
     (hs : tail_from p c h = ok true) (ints) (gx : Std.Array U8 40#usize) :
     ∃ c' p' ints' gx', model_dot p c h = ok c' ∧ ghost_dot p c gx h = ok gx' ∧
-      ppuDot p ints = ok (p', ints') ∧
+      ppuDot vram p ints = ok (p', ints') ∧
       ((h = 161#i32 ∧ mode3_start_at p' c' = ok true) ∨
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧ tail_at p' c' h2 = ok true)) ∧
       line_of p' = line_of p ∧ OamKept p p' ∧
@@ -423,7 +427,7 @@ theorem tail_at_state {p : ppu.Ppu} {c h} (ht : tail_at p c h = ok true) :
 /-- Mode 3's start, the scan done: ceres's line there, the loop the PPU
 holds, as mode 3's first dot takes it (`CerStartInv`). -/
 theorem mode3_start_inv {p : ppu.Ppu} {c : CeresSide} (h : mode3_start_at p c = ok true) :
-    ∃ l, loop_of p = ok l ∧ CerStartInv ⟨p, l, 0#u8⟩ := by
+    ∃ l, loop_of p = ok l ∧ CerStartInv ⟨p, l, 0#u8, vram⟩ := by
   unfold mode3_start_at at h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   cases b
@@ -461,7 +465,7 @@ theorem scan_dot_at_dma (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I3
     (d : ppu.display.glue.dma.DmaSeen) (hio : in_oam d = ok true) :
     ∃ p1 i1 c' h2 p' ints' gx', ppu.display.Ppu.unit_start (putDma p d) ints = ok (true, p1, i1) ∧
       model_dot p1 c h = ok c' ∧ ghost_dot p1 c gx h = ok gx' ∧ h + 2#i32 = ok h2 ∧
-      ppuDot (putDma p d) ints = ok (p', ints') ∧ seenDma p1 = d ∧ seenDma p' = d ∧
+      ppuDot vram (putDma p d) ints = ok (p', ints') ∧ seenDma p1 = d ∧ seenDma p' = d ∧
       scan_at (putDma p' (seenDma p)) c' h2 = ok true ∧
       line_of (putDma p' (seenDma p)) = line_of p ∧
       ByteKept p (putDma p' (seenDma p)) n ∧
@@ -472,7 +476,7 @@ theorem scan_dot_at_dma (k : KaniScanGlue) {p : ppu.Ppu} {c : CeresSide} {h : I3
     rfl, rfl, rfl, rfl, hgg, -⟩ := h1
   have hsd := same_dma_eq hl1
   have hp1 := put_seen_of hsd
-  obtain ⟨_, _, _, h2⟩ := k.2.1 _ c h i1 n d gx hb1
+  obtain ⟨_, _, _, h2⟩ := k.2.1 _ vram c h i1 n d gx hb1
   unbind h2 [scan_machine_agrees, seen_dma_eq, put_dma_eq, putDma_put, seenDma_put, hp1,
     hio, ite_true]
   obtain ⟨was2, hwas2, g1', hg1', gx1, hgx1, c1, hc1, p2, ⟨i2, hst⟩, l2, hl2, hh, hhh, b2, hb2,
@@ -511,14 +515,14 @@ theorem tail_dot_at_dma (k : KaniScanTail) {p : ppu.Ppu} {c : CeresSide} {h : I3
     (d : ppu.display.glue.dma.DmaSeen) (hio : in_oam d = ok true) :
     ∃ c' p' ints' gx', model_dot (putDma p d) c h = ok c' ∧
       ghost_dot (putDma p d) c gx h = ok gx' ∧
-      ppuDot (putDma p d) ints = ok (p', ints') ∧ seenDma p' = d ∧
+      ppuDot vram (putDma p d) ints = ok (p', ints') ∧ seenDma p' = d ∧
       ((h = 161#i32 ∧ mode3_start_at (putDma p' (seenDma p)) c' = ok true) ∨
         (h ≠ 161#i32 ∧ ∃ h2, h + 2#i32 = ok h2 ∧
           tail_at (putDma p' (seenDma p)) c' h2 = ok true)) ∧
       line_of (putDma p' (seenDma p)) = line_of p ∧
       ByteKept p (putDma p' (seenDma p)) n ∧
       (ghost_at p c gx = ok true → ghost_at (putDma p' (seenDma p)) c' gx' = ok true) := by
-  obtain ⟨_, _, _, ht⟩ := k p c h ints n d gx hs
+  obtain ⟨_, _, _, ht⟩ := k p vram c h ints n d gx hs
   unbind ht [tail_agrees, seen_dma_eq, put_dma_eq, putDma_seen, hio, ite_true]
   obtain ⟨was, hwas, g0, hg0, gx1, hgx1, c1, hc1, p1, i1, hd1, p2, ⟨i2, hd2⟩, l, hl, o1, ho1,
     b, hb, g1, hg1, rfl, rfl, rfl, hgg, -, -, -⟩ := ht

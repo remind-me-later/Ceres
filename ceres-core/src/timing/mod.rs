@@ -218,7 +218,7 @@ impl<A: AudioCallback> Gb<A> {
         self.units_ran += cycles * if double_speed { 1 } else { 2 };
         for _ in 0..cycles {
             self.ppu
-                .tick_t_cycle(&mut self.ints, self.cgb_mode, double_speed);
+                .tick_t_cycle(&self.vram, &mut self.ints, self.cgb_mode, double_speed);
         }
 
         self.joy.run(cycles, &mut self.ints);

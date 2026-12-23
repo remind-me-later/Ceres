@@ -218,16 +218,16 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
   obtain ⟨m, p', -, -, -, -, hfd, hph, -⟩ := cer_scan_tail kc.glueScanTail (y.dots 0) ⟨by omega, by
       omega⟩ htf
   have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) =
-      ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩) := by
+      ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', hnf, hfd]
-  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ ∧
+  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ ∧
       AtStart (ceres_core.mode3.slept (loopOr p' c.loop)).state := by
     have hm3 : ppu.display.glue.scan.mode3_start_at p' m = ok true := by
       rcases hph with ⟨-, h⟩ | ⟨h, -⟩
       · exact h
       · exact absurd (IScalar.eq_of_val_eq (by rw [hmh']; rfl)) h
-    obtain ⟨l0, hl0, -, -, hf, -⟩ := mode3_start_inv hm3
+    obtain ⟨l0, hl0, -, -, hf, -⟩ := mode3_start_inv (vram := c.vram) hm3
     have hs := first_dot_start hf
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · have hv := nextHOr_val (h := c.mh) (by omega) (by omega)
@@ -245,9 +245,9 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
   -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
   -- known difference.
   have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
-      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ (y.dots 1)) := fun h => hK (by
+      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ (y.dots 1)) := fun h => hK (by
     unfold KM; rw [hon]
-    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩, h0,
+    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩, h0,
       by rw [← hon]; exact hc0,
       Or.inl ⟨fun _ => Or.inr ⟨hd1',
           Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hst.1, hst.2, h⟩⟩))⟩,
@@ -257,6 +257,7 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
           simp only at h161'
           omega⟩⟩)
   exact ⟨o0, n1, h0, hm0, start_held_both kc.mode3Start kc.runs kc.scanEnded (i := x.dots 1)
-    (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh⟩ (y.dots 1)) hidle (by omega) (hd 1) hK1⟩
+    (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ (y.dots 1)) hidle (by omega)
+      (hd 1) hK1⟩
 
 end ceres_core.sketch.dmg.line

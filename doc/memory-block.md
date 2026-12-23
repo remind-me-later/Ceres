@@ -239,9 +239,9 @@ Instead:
 **Done for the CPU's reads and writes** (`Sketch/DmgVram*.lean`): the locks
 (`vram_lock`), the write as a state change before the M-cycle, the read from
 the line (`vram_read_agrees`, `vram_read_m3`), the writes (`vram_write_agrees`,
-`vram_write_m3`), wired into the top theorem (`sv_steps`). The glue's claims do
-not keep VRAM's bytes: `ppu-keeps-vram` is a measured assumption, tested over
-random VRAM (`KeepsVram`). The scan's accesses are done too
+`vram_write_m3`), wired into the top theorem (`sv_steps`). Ceres's
+PPU takes VRAM as `&Vram`, so its dots keep it by their types
+(`ppu-keeps-vram`). The scan's accesses are done too
 (`Sketch/DmgVramScan.lean`, its last M-cycle start, h = 161, in
 `Sketch/DmgVramStart.lean`), and `mapping-vram-access` is recorded. Left:
 render's fetches (the pixels). The design as it was:

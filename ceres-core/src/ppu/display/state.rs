@@ -20,7 +20,7 @@ use {
     },
     crate::{
         interrupts::Interrupts,
-        ppu::{Oam, Ppu, STAT_MODE_B},
+        ppu::{Oam, Ppu, STAT_MODE_B, Vram},
     },
 };
 
@@ -91,7 +91,7 @@ pub(crate) enum State {
 
 impl Ppu {
     /// Runs the code of the states whose sleep ended, until the next sleep.
-    pub(super) fn step_state_machine(&mut self, ints: &mut Interrupts) {
+    pub(super) fn step_state_machine(&mut self, vram: &Vram, ints: &mut Interrupts) {
         if !self.pace.wake() {
             return;
         }
@@ -110,8 +110,8 @@ impl Ppu {
         // sleeps (`FirstLine`, `OamScanNext`, `Mode3`, `VBlankLine` and
         // `Line153` are the ones led to). Two calls rather than a loop, which
         // the model checker unrolls to its bound, every state in each pass.
-        if let Some(next) = self.run_state(ints, state, events) {
-            let after = self.run_state(ints, next, events);
+        if let Some(next) = self.run_state(vram, ints, state, events) {
+            let after = self.run_state(vram, ints, next, events);
             assert!(after.is_none(), "a state led on to twice in a dot");
         }
     }
@@ -120,6 +120,7 @@ impl Ppu {
     /// runs in the same dot.
     fn run_state(
         &mut self,
+        vram: &Vram,
         ints: &mut Interrupts,
         state: State,
         events: Mode3Events,
@@ -154,7 +155,7 @@ impl Ppu {
                 // What the dot's reads wrote lands as it ends
                 // (`ReadOutputs`).
                 let mut out = ReadOutputs::NONE;
-                let flow = mode3::dot(&mut self.core, &mut self.mode3, events, &mut out);
+                let flow = mode3::dot(&mut self.core, vram, &mut self.mode3, events, &mut out);
                 self.core.apply_reads(out);
                 match flow {
                     Mode3Flow::Slept => self.sleep_in_line(State::Mode3, 1),

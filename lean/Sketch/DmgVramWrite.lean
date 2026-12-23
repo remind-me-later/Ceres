@@ -1,5 +1,4 @@
 import Sketch.DmgVram
-import Sketch.DmgVramSet
 
 import Ceres.Bisim.Locks
 open Aeneas Aeneas.Std Result
@@ -11,7 +10,7 @@ open ceres_core.ppu.display.glue.scan (line_of)
 
 Ceres writes at the M-cycle's start, under its locks as its state has them;
 the netlist's write lands if mode 3's latch is low as E, F or G ends. Both
-are set before the M-cycle, whose edges read no VRAM (`rm_sv`), so the
+are set before the M-cycle, whose edges read no VRAM (`rm_withVrams`), so the
 M-cycle's own theorems take the states after the write.
 -/
 
@@ -37,8 +36,8 @@ def netVramWriteS (l : NetLcdLine) (x : McIn) (a : U16) (v : U8) : Result NetLcd
 
 /-- Ceres's: `write_vram` at the M-cycle's start. -/
 noncomputable def cerVramWriteS (c : CerFull) (a : U16) (v : U8) : Result CerFull := do
-  let p ← ppu.vram.Ppu.write_vram c.ppu a v
-  ok { c with ppu := p }
+  let m ← ppu.vram.Ppu.write_vram c.ppu c.vram a v
+  ok { c with vram := m }
 
 /-- Where the first edge leaves mode 3's latch low, the write lands. -/
 theorem netLands_of_first {l : NetLcdLine} {x : McIn} {m2 : Bool}
@@ -52,21 +51,15 @@ and the relations hold after. -/
 theorem vram_write_through {l : NetLcdLine} {c : CerFull} {x : McIn} {a : U16} {v : U8}
     (hr : RM l c) (hland : netLands l x = ok true)
     (hm : c.ppu.core.model = .DmgB) (hlock : (locksOf c.ppu).vram_write_blocked = false)
-    (hv : VramCopy c.ppu l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
+    (hv : VramCopy c.vram l.blocks) (hlo : 32768 ≤ a.val) (hhi : a.val < 40960) :
     ∃ l0 c0, netVramWriteS l x a v = ok l0 ∧ cerVramWriteS c a v = ok c0 ∧ RM l0 c0 ∧
-      VramCopy c0.ppu l0.blocks := by
-  obtain ⟨q, hq, hqv, hqb, hqe⟩ := write_vram_open (v := v) hm hlock hv.1 hlo hhi
-  have hqs : q = { c.ppu.core with vram := q.vram } := by
-    conv_rhs => rw [← hqe]
-  have hc0 : ({ c with ppu := { c.ppu with core := q } } : CerFull) = svC c q.vram := by
-    simp only [svC, sv]; rw [← hqs]
-  refine ⟨withVram l (setVram l.blocks.vram a v), { c with ppu := { c.ppu with core := q } },
-    ?_, ?_, ?_, ?_⟩
+      VramCopy c0.vram l0.blocks := by
+  obtain ⟨q, hq, hqv, hqb⟩ := write_vram_open (v := v) hm hlock hv.1 hlo hhi
+  refine ⟨withVram l (setVram l.blocks.vram a v), { c with vram := q }, ?_, ?_, ?_, ?_⟩
   · unfold netVramWriteS; rw [hland]; simp only [bind_ok, ite_true]
   · unfold cerVramWriteS; rw [hq]; simp only [bind_ok]
-  · rw [hc0]; exact rm_sv _ _ hr
-  · exact vramCopy_write (n := l.blocks) (i := a.val - 32768) hv hqv (by
-      intro a'; rw [hqb a'])
+  · exact rm_withVrams _ _ hr
+  · exact vramCopy_write (n := l.blocks) (i := a.val - 32768) hv hqv hqb
 
 /-- In HBlank or VBlank, a dot before its edge `899` leaves mode 3's latch low
 as its first edge ends. -/

@@ -12,7 +12,7 @@ itself, from its VRAM as the M-cycle starts (`dmaVramN`, `dmaVramC`), before
 the CPU's write of VRAM, which beside a DMA is a known difference anyway
 (`AccK0`). On the netlist the DMA's address alone is on VRAM's lines, in
 mode 3 too, and OAM's data lines follow VRAM's (`mapping-dma-vram-byte`);
-ceres's DMA reads its PPU's VRAM without the locks (`Gb::dma_read`) at its
+ceres's DMA reads its VRAM without the locks (`Gb::dma_read`) at its
 step in the M-cycle before, after that M-cycle's CPU access, and nothing
 writes VRAM between.
 
@@ -60,7 +60,7 @@ def dmaVramC (c : CerFull) (y : (CerLineAcc × VAcc) × Option U16) :
   match y.2 with
   | none => ok y.1
   | some a => do
-    let b ← ppu.vram.Vram.read c.ppu.core.vram a
+    let b ← ppu.vram.Vram.read c.vram a
     ok (withByteC y.1.1 b, y.1.2)
 
 /-- The line's M-cycle with the CPU's VRAM access and the DMA's byte from
@@ -96,7 +96,7 @@ def KSVD (l : NetLcdLine × U8) (c : CerFull × U8) (x : ((LineAcc × VAcc) × O
 
 /-- Where the line's VRAMs are alike, ceres's DMA reads the line's byte, and
 the two accesses with it put in are related as `sv_steps` takes them. -/
-theorem rsvc_dmaVram {l : NetLcdLine} {c : CerFull} (hv : VramCopy c.ppu l.blocks)
+theorem rsvc_dmaVram {l : NetLcdLine} {c : CerFull} (hv : VramCopy c.vram l.blocks)
     {x : ((LineAcc × VAcc) × Option U16) × Ahead} {y : ((CerLineAcc × VAcc) × Option U16) × Ahead}
     (h : RSVDc x y) :
     ∃ y1, dmaVramC c y.1 = ok y1 ∧ RSVc (dmaVramN l x.1, x.2) (y1, y.2) := by
