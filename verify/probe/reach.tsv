@@ -1,7 +1,7 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	a9bef27e498af3b6
-# patch	3b42fe52b230edb7
+# sources	3dfad28844088654
+# patch	06a9c00348600ea6
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652
 # lean	ceres_core.bisim.feedbackK	5723439203950786206
@@ -35,13 +35,13 @@
 # lean	ceres_core.sketch.dmg.line.KM	15131209553825975890
 # lean	ceres_core.sketch.dmg.line.KMDot	9443878330772563516
 # lean	ceres_core.sketch.dmg.line.KMR	408613737294653834
-# lean	ceres_core.sketch.dmg.line.KObj	3107900372698070826
+# lean	ceres_core.sketch.dmg.line.KObj	6748108734352464782
 # lean	ceres_core.sketch.dmg.line.KPhaseDot	13676635362814562691
 # lean	ceres_core.sketch.dmg.line.KReg	3659953090934732644
-# lean	ceres_core.sketch.dmg.line.KS	2797890756786937059
-# lean	ceres_core.sketch.dmg.line.KSV	15917434594077668322
-# lean	ceres_core.sketch.dmg.line.KSVD	18361155640130377785
-# lean	ceres_core.sketch.dmg.line.KSVF	9425872980915951515
+# lean	ceres_core.sketch.dmg.line.KS	1036829505961348721
+# lean	ceres_core.sketch.dmg.line.KSV	14156373343252079984
+# lean	ceres_core.sketch.dmg.line.KSVD	16600094389304789447
+# lean	ceres_core.sketch.dmg.line.KSVF	7664811730090363177
 # lean	ceres_core.sketch.dmg.line.KScan	9719682072185021073
 # lean	ceres_core.sketch.dmg.line.KScanDot	10638457461952758196
 # lean	ceres_core.sketch.dmg.line.KW	2687194865729638578
@@ -228,19 +228,19 @@ gambatte/scx_during_m3/old/scx_during_m3_3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	
 gambatte/scx_during_m3/old/scx_during_m3_4.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	86110	43200	232	0	232	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1	0	0	-	0	-
 gambatte/sprites/late_disable_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/late_disable_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/late_disable_group_image_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	42538	42536	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_4.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_5.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_6.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_7.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_8.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_group_image_9.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	84488	586	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	7	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
-gambatte/sprites/late_disable_scx5_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/late_disable_group_image_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	85074	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	-	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	85074	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	-	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	85074	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	-	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_4.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	294	84780	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_5.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	4704	80370	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_6.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	4704	80370	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_7.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	4704	80370	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_8.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	4704	80370	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_group_image_9.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	4704	80370	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42532	8192	165	8192	165	6	6	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	5	0	5
+gambatte/sprites/late_disable_scx5_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/late_disable_scx5_2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/late_disable_sp00x18_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/late_disable_sp00x18_2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/late_disable_sp00x18_1.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/late_disable_sp00x18_2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_disable_spx18_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_disable_spx18_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_disable_spx19_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
@@ -249,22 +249,22 @@ gambatte/sprites/sprite_late_disable_spx1A_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-
 gambatte/sprites/sprite_late_disable_spx1A_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_disable_spx1B_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_disable_spx1B_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx18_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx18_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx19_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx19_2_dmg08_xout0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx18_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx18_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx19_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx19_2_dmg08_xout0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_enable_spx1A_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx1A_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx1A_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_enable_spx1B_1_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_enable_spx1B_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_enable_spx1B_2_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx18_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx18_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx19_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx19_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx1A_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_late_disable_spx1A_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_late_disable_spx1A_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gambatte/sprites/sprite_late_late_disable_spx1B_1_dmg08_out0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
-gambatte/sprites/sprite_late_late_disable_spx1B_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
+gambatte/sprites/sprite_late_late_disable_spx1B_2_dmg08_out3.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	161	162	161	162	-	2	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	2	0	2	0
 gbmicrotest/000-oam_lock.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	357298	0	752389	1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	0
 gbmicrotest/000-write_to_x8000.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	282800	0	585200	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-
 gbmicrotest/001-vram_unlocked.gb	-	-	-	-	-	-	-	-	-	1	-	-	-	-	-	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	600	0	86712	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-
@@ -791,8 +791,8 @@ mealybug-tearoom-tests/ppu/m3_lcdc_bg_en_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	
 mealybug-tearoom-tests/ppu/m3_lcdc_bg_en_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42952	3072	232	3072	232	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
 mealybug-tearoom-tests/ppu/m3_lcdc_bg_map_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42755	6528	224	6528	224	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
 mealybug-tearoom-tests/ppu/m3_lcdc_bg_map_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43076	2080	236	2080	236	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
-mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	86110	598	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	0	236	0	236	1	1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	-	0
-mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change_variant.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	86110	598	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	0	232	0	232	1	1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	-	0
+mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	7176	79532	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	0	236	0	236	1	1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	-	0
+mealybug-tearoom-tests/ppu/m3_lcdc_obj_en_change_variant.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	7176	79532	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	0	232	0	232	1	1	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	-	0
 mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change.gb	2	2	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	171476	1188	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43014	2048	268	2048	268	-	-	2	3	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
 mealybug-tearoom-tests/ppu/m3_lcdc_obj_size_change_scx.gb	2	2	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	171488	1188	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43017	2048	232	2048	232	-	-	2	3	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
 mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42751	6592	224	6592	224	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0
