@@ -473,6 +473,10 @@ impl<A: AudioCallback> Gb<A> {
     fn dma_read(&self, addr: u16) -> u8 {
         if (VRAM_START..CART_RAM_START).contains(&addr) {
             self.vram.read(addr)
+        } else if addr < VRAM_START && !self.model.is_cgb_hardware() {
+            // The DMG's boot ROM answers the CPU's requests only: the DMA's
+            // address goes to the cartridge. @fact dma-reads-boot-rom
+            self.read_cart_rom(addr)
         } else {
             self.read_mem(addr)
         }
@@ -496,9 +500,9 @@ impl<A: AudioCallback> Gb<A> {
     }
 
     /// The byte the transfer copies from `src` (see `dma_copy`).
-    fn dma_source_byte(&self, src: u16) -> u8 {
+    pub(super) fn dma_source_byte(&self, src: u16) -> u8 {
         if src < ECHO_START {
-            self.dma_read(src) // @fact dma-reads-boot-rom
+            self.dma_read(src)
         } else if self.model.is_cgb_hardware() {
             0xFF
         } else {

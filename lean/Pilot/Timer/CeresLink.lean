@@ -2,7 +2,7 @@
 The hand-written ceres timer (`Cer`) is Aeneas's translation of ceres's
 `Clock` as `timing::relation` runs it, function by function, on the clocks the
 step relates: no DIV-reset delay (`div_cycles = 0`), not stopped, no APU
-delay, no late APU bit (`Pinned`), and a reload countdown of at most 8, which
+delay, no late APU bit (`Pinned`), and a reload countdown of at most 9, which
 keeps the translation's checked arithmetic from failing where the hand model
 wraps (`Cer` keeps the bound).
 -/
@@ -62,6 +62,7 @@ macro "host_simp" : tactic => `(tactic|
     timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_envelopes_armed,
     timing.relation.CheckHost.Insts.Ceres_coreTimingTimerTimerHost.apu_frame_sequencer_step,
     timing.timer.Clock.is_tac_enabled, timing.timer.TAC_ENABLE_B, timing.apu_div_bit,
+    timing.timer.RELOAD_ENDED,
     sys_clk_tac_mux])
 
 /-- From the hand model's side: fields, bit vectors and its functions. -/
@@ -280,8 +281,8 @@ theorem ite32 (c : Prop) [Decidable c] (a b : U32) :
     (if c then a else b).bv = if c then a.bv else b.bv := by
   split <;> rfl
 
-/-- The reload countdown of `Clock::run`'s body, at most 8: the hand model's. -/
-theorem reload_step (r : U8) (iter : core.ops.range.Range Std.I32) (hr : r.bv ≤ 8#8) :
+/-- The reload countdown of `Clock::run`'s body, at most 9: the hand model's. -/
+theorem reload_step (r : U8) (iter : core.ops.range.Range Std.I32) (hr : r.bv ≤ 9#8) :
     (if r > 0#u8 then
       if r ≤ 4#u8 then do
         let i1 ← r - 1#u8
@@ -289,10 +290,10 @@ theorem reload_step (r : U8) (iter : core.ops.range.Range Std.I32) (hr : r.bv �
         ok (i2, iter)
       else do
         let i1 ← r + 1#u8
-        let i2 ← if i1 > 8#u8 then ok 0#u8 else ok i1
+        let i2 ← if i1 > timing.timer.RELOAD_ENDED then ok 0#u8 else ok i1
         ok (i2, iter)
     else ok (r, iter)) = ok (⟨Cer.reloadNext r.bv⟩, iter) := by
-  simp only [sub8', inc8, lt8, le8, eq8, lit8, bv8, bind_ite, bind_ok, bind_fail, Cer.reloadNext]
+  simp only [timing.timer.RELOAD_ENDED, sub8', inc8, lt8, le8, eq8, lit8, bv8, bind_ite, bind_ok, bind_fail, Cer.reloadNext]
   split_ifs <;> (try simp only [ok.injEq, Prod.mk.injEq, eq8, bv8, lit8, and_true]) <;>
     bv_decide
 
@@ -319,7 +320,7 @@ theorem irq_step (i : U8) (host : Host) (hi : host.timer_interrupts.bv < 0xFFFFF
 
 /-- The loop's body on `0..1`: ceres's T-cycle. -/
 theorem body_first (c : Clock) (host : Host) (hd : c.div_cycles = 0#i32)
-    (hr : c.tima_reload_pending.bv ≤ 8#8) (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
+    (hr : c.tima_reload_pending.bv ≤ 9#8) (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
     timing.timer.Clock.run_loop.body inst { start := 0#i32, «end» := 1#i32 } c host =
       ok (.cont ({ start := 1#i32, «end» := 1#i32 },
         { withC c (ofC c).tCycle.2 with apu_late_bit := none },
@@ -342,7 +343,7 @@ theorem body_first (c : Clock) (host : Host) (hd : c.div_cycles = 0#i32)
 /-- `Clock::run` for one T-cycle, from a clock the step relates: the hand
 model's `tCycle`, and the host counts the interrupt if it requested it. -/
 theorem run1 (c : Clock) (host : Host) (hs : c.stopped = false) (hd : c.div_cycles = 0#i32)
-    (hr : c.tima_reload_pending.bv ≤ 8#8) (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
+    (hr : c.tima_reload_pending.bv ≤ 9#8) (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
     timing.timer.Clock.run inst c host 1#i32 =
       ok ({ withC c (ofC c).tCycle.2 with apu_late_bit := none },
         bif (ofC c).tCycle.1 then { host with timer_interrupts := ⟨host.timer_interrupts.bv + 1#32⟩ }
@@ -364,7 +365,7 @@ theorem ne32_succ (x : U32) : (⟨x.bv + 1#32⟩ : U32) = x ↔ False := by
 
 /-- `relation::ceres_t_cycle`: the hand model's `Cer.count`. -/
 theorem t_cycle (c : Clock) (host : Host) (t : U8) (first : Bool × BitVec 8) (twice : Bool)
-    (hs : c.stopped = false) (hd : c.div_cycles = 0#i32) (hr : c.tima_reload_pending.bv ≤ 8#8)
+    (hs : c.stopped = false) (hd : c.div_cycles = 0#i32) (hr : c.tima_reload_pending.bv ≤ 9#8)
     (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
     timing.relation.ceres_t_cycle c host t (optOf first) twice =
       let (first', twice', x) := Cer.count t.bv (first, twice, ofC c)
@@ -426,7 +427,7 @@ theorem access (c : Clock) (host : Host) (acc : ceres_netlist.timer.Access)
 
 /-- The first T-cycle, with no interrupt yet. -/
 theorem t_cycle0 (c : Clock) (host : Host) (t : U8)
-    (hs : c.stopped = false) (hd : c.div_cycles = 0#i32) (hr : c.tima_reload_pending.bv ≤ 8#8)
+    (hs : c.stopped = false) (hd : c.div_cycles = 0#i32) (hr : c.tima_reload_pending.bv ≤ 9#8)
     (hi : host.timer_interrupts.bv < 0xFFFFFFFF#32) :
     timing.relation.ceres_t_cycle c host t none false =
       let (first', twice', x) := Cer.count t.bv ((false, 0#8), false, ofC c)
@@ -454,7 +455,7 @@ set_option maxHeartbeats 2000000 in
 related again (its pinned fields kept). -/
 theorem cer_m_cycle (c : Clock) (mask : U16) (acc : ceres_netlist.timer.Access)
     (hs : c.stopped = false) (hd : c.div_cycles = 0#i32) (ha : c.apu_delay = 0#u16)
-    (hr : c.tima_reload_pending.bv ≤ 8#8) :
+    (hr : c.tima_reload_pending.bv ≤ 9#8) :
     let hand := (ofC c).mCycle (accOf acc)
     ∃ c' h', timing.relation.ceres_m_cycle c ⟨mask, 0#u32⟩ acc =
         ok ((readOf' hand.1, optOf hand.2.1, hand.2.2.1), c', h') ∧

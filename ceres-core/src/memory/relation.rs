@@ -331,8 +331,8 @@ pub(crate) fn net_bus(
 /// What the board takes of ceres's M-cycle: the CPU's access where the
 /// address map names the board, and its OAM DMA's read of `dma`, the
 /// address the netlist's pins show (`Gb::dma_read`; its echo of work RAM
-/// past E000 is the board's, and its read of the boot ROM while mapped is
-/// left out, fact `dma-reads-boot-rom`).
+/// past E000 is the board's, and so is what it reads below 0100 while the
+/// boot ROM is mapped, fact `dma-reads-boot-rom`).
 pub(crate) const fn ceres_op(access: Access, mapped: bool, dma: Option<u16>) -> BoardOp {
     let cpu = board_op(access, mapped);
     match dma {

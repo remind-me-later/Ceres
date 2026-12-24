@@ -173,11 +173,13 @@ def mux (tac : BitVec 8) : BitVec 16 :=
 /-- `Clock::inc_tima` on the DMG. -/
 def Cer.incTima (c : Cer) : Cer :=
   let tima := c.tima + 1#8
-  let over := tima == 0#8
-  { c with
-    tima := bif over then c.tma else tima
-    reload := bif over then 4#8 else c.reload
-    irq := bif over then 3#8 else c.irq }
+  let over := tima == 0#8 && c.reload != 9#8
+  let lost := (1#8 ≤ c.reload) && (c.reload ≤ 8#8)
+  Cer.pick lost c
+    { c with
+      tima := bif over then c.tma else tima
+      reload := bif over then 4#8 else c.reload
+      irq := bif over then 3#8 else c.irq }
 
 /-- `Clock::set_div`, with no APU delay (its APU hooks do nothing here). -/
 def Cer.setDiv (c : Cer) (val : BitVec 16) : Cer :=
@@ -191,7 +193,7 @@ def Cer.reloadNext (r : BitVec 8) : BitVec 8 :=
   let up := r + 1#8
   bif r == 0#8 then r
   else bif r ≤ 4#8 then (bif down == 0#8 then 5#8 else down)
-  else bif 8#8 < up then 0#8 else up
+  else bif 9#8 < up then 0#8 else up
 
 /-- A T-cycle of `Clock::run`: whether the interrupt is requested in it. -/
 def Cer.tCycle (c : Cer) : Bool × Cer :=
@@ -210,9 +212,9 @@ def Cer.access (c : Cer) : Acc → (Bool × BitVec 8) × Cer
   | .read .tac => ((true, c.tac &&& 7#8), c)
   | .write .div _ => ((false, 0#8), c.setDiv 0#16)
   | .write .tima v =>
-    ((false, 0#8), Cer.pick (5#8 ≤ c.reload) c { c with reload := 0#8, irq := 0#8, tima := v })
+    ((false, 0#8), Cer.pick ((5#8 ≤ c.reload) && (c.reload ≤ 8#8)) c { c with reload := 0#8, irq := 0#8, tima := v })
   | .write .tma v =>
-    ((false, 0#8), { c with tma := v, tima := bif c.reload != 0#8 then v else c.tima })
+    ((false, 0#8), { c with tma := v, tima := bif (1#8 ≤ c.reload) && (c.reload ≤ 8#8) then v else c.tima })
   | .write .tac v =>
     let inc :=
       (c.tac &&& 4#8 != 0#8) && (c.div &&& mux c.tac != 0#16)
@@ -252,33 +254,15 @@ def related (n : Net) (c : Cer) : Bool :=
         && (c.tima == n.tma)
     else bif overflowed then
       (c.reload == 4#8) && (c.irq == 3#8) && (n.tima == 0#8) && (c.tima == n.tma)
-    else (c.reload == 0#8) && (c.irq == 0#8) && (c.tima == n.tima)
+    else
+      (bif c.reload == 9#8 then !n.bit7Before
+        else (c.reload == 0#8) && (n.bit7Before || n.tima != 0xFF#8))
+        && (c.irq == 0#8) && (c.tima == n.tima)
   sameRegs && timer
-
-/-- `timing::relation::known_difference`. -/
-def knownDifference (n : Net) (acc : Acc) : Bool :=
-  let now := clockOf n.tac n.tac n.count
-  let (tac, count, glitch) : BitVec 8 × BitVec 16 × Bool :=
-    match acc with
-    | .write .tac v =>
-      let new := v &&& 7#8
-      (new, n.count, now && !(clockOf new n.tac n.count && clockOf new new n.count))
-    | .write .div _ => (n.tac, 0#16, now)
-    | _ => (n.tac, n.count, false)
-  let tma := match acc with
-    | .write .tma v => v
-    | _ => n.tma
-  let overflowed := !n.intTimer && n.bit7Before && (n.tima &&& 0x80#8 == 0#8)
-  let fallsAtEdge := clockOf tac tac count && !clockOf tac tac (count + 1#16)
-  let lostTick := (n.intTimer && glitch) || (overflowed && (glitch || fallsAtEdge))
-  let unseenOverflow :=
-    (!n.intTimer && !n.bit7Before && (n.tima == 0xFF#8) && glitch)
-      || (n.intTimer && (tma == 0xFF#8) && fallsAtEdge)
-  lostTick || unseenOverflow
 
 /-- `timing::relation::step_agrees`. -/
 def stepAgrees (n : Net) (c : Cer) (acc : Acc) : Bool :=
-  !related n c || knownDifference n acc ||
+  !related n c ||
     let (netRead, netIrq, n) := n.mCycle acc
     let (cerRead, (cerIrq, at_), twice, c) := c.mCycle acc
     (netRead.1 == cerRead.1) && (netRead.2 == cerRead.2)

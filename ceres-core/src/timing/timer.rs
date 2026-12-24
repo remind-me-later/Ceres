@@ -8,6 +8,10 @@ pub(super) const TAC_ENABLE_B: u8 = 0x04;
 /// The input clock select.
 pub(super) const TAC_CLOCK: u8 = 0x03;
 
+/// `Clock::tima_reload_pending` from the end of the reload to the next
+/// T-cycle: TIMA counts again, but on the DMG an overflow goes unseen.
+pub(super) const RELOAD_ENDED: u8 = 9;
+
 /// What the timer reaches of the rest of the machine.
 ///
 /// Most peripherals take what they need from the machine as arguments. A
@@ -57,7 +61,8 @@ pub(crate) struct Clock {
     pub tma: u8,
     /// T-cycles remaining until TIMA is reloaded from TMA.
     /// `0` means no reload is pending; `1..=4` are the reads-0 window;
-    /// `5..=8` are the writes-ignore window.
+    /// `5..=8` are the writes-ignore window; `RELOAD_ENDED` is
+    /// the T-cycle where the reload ends.
     pub tima_reload_pending: u8,
     /// Independent countdown for the timer IRQ fire time. `0` means
     /// no IRQ pending. On overflow we set this to `3` for DMG and `4`
@@ -160,9 +165,9 @@ impl Clock {
                         self.tima_reload_pending = 5;
                     }
                 } else {
-                    // In "Reloaded" state (5, 6, 7, 8).
+                    // In "Reloaded" state (5, 6, 7, 8), then `RELOAD_ENDED`.
                     self.tima_reload_pending += 1;
-                    if self.tima_reload_pending > 8 {
+                    if self.tima_reload_pending > RELOAD_ENDED {
                         self.tima_reload_pending = 0;
                     }
                 }
@@ -194,9 +199,20 @@ impl Clock {
 
     #[inline]
     fn inc_tima(&mut self, host: &impl TimerHost) {
+        // The DMG's TIMA holds TMA from the overflow to the reload's end, so
+        // a tick there is lost. The CGB's counts it, as SameBoy's does: no
+        // netlist of it says otherwise.
+        // @fact tima-reload-tick
+        let dmg = !host.is_cgb_hardware();
+        if dmg && matches!(self.tima_reload_pending, 1..=8) {
+            return;
+        }
         self.tima = self.tima.wrapping_add(1);
 
-        if self.tima == 0 {
+        // The flip-flop that sees an overflow is held through the reload, so
+        // the DMG misses one as it ends.
+        // @fact tima-reload-unseen-overflow
+        if self.tima == 0 && !(dmg && self.tima_reload_pending == RELOAD_ENDED) {
             // TIMA overflow.
             //
             // The reads-0 / writes-ignore state machine (`tima_reload_pending`)
@@ -313,7 +329,7 @@ impl Clock {
 
     pub(crate) const fn write_tima(&mut self, val: u8) {
         // Writing to TIMA during the "Reloaded" state (writes-ignore window,
-        // `tima_reload_pending >= 5`) is dropped on the floor. Writing
+        // `tima_reload_pending` 5 to 8) is dropped on the floor. Writing
         // during the "Reloading" window (the 4-T-cycle reads-0 window) or
         // outside the state machine cancels both the pending reload and the
         // pending IRQ — matching gambatte's `Tima::setTima`:
@@ -323,7 +339,7 @@ impl Clock {
         // (libgambatte/src/tima.cpp:116-117). This is what the gambatte
         // testsuite's `tc01_late_tima_irq_1` and the mooneye
         // `timer_tima_write_reloading` test depend on.
-        if self.tima_reload_pending >= 5 {
+        if matches!(self.tima_reload_pending, 5..=8) {
             return;
         }
         self.tima_reload_pending = 0;
@@ -335,7 +351,7 @@ impl Clock {
         self.tma = val;
         // If TMA is written during the reload window or the reloaded cycle,
         // the new value is used for TIMA.
-        if self.tima_reload_pending != 0 {
+        if matches!(self.tima_reload_pending, 1..=8) {
             self.tima = val;
         }
     }

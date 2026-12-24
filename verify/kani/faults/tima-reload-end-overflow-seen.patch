@@ -1,0 +1,13 @@
+# Ceres notices an overflow as a reload ends, as SameBoy does.
+# harness: netlist_timer_bisimulation
+--- a/ceres-core/src/timing/timer.rs
++++ b/ceres-core/src/timing/timer.rs
+@@ -212,7 +212,7 @@
+         // The flip-flop that sees an overflow is held through the reload, so
+         // the DMG misses one as it ends.
+         // @fact tima-reload-unseen-overflow
+-        if self.tima == 0 && !(dmg && self.tima_reload_pending == RELOAD_ENDED) {
++        if self.tima == 0 {
+             // TIMA overflow.
+             //
+             // The reads-0 / writes-ignore state machine (`tima_reload_pending`)

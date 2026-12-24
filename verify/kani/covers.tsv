@@ -341,15 +341,15 @@ sm83::bisim::interrupts::netlist_sm83_lock_begins	50f98e5b0b4cc1fa	sm83::bisim::
 sm83::bisim::interrupts::netlist_sm83_locked	6104d65940d77083	sm83::bisim::interrupts::netlist_sm83_locked	a request in the locked M-cycle	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_locked	6104d65940d77083	sm83::bisim::interrupts::netlist_sm83_locked	both are locked	SATISFIED
 sm83::bisim::interrupts::netlist_sm83_wake	2eee06b4940aaa8a	sm83::bisim::interrupts::netlist_sm83_wake	a request wakes both	SATISFIED
-timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
-timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
-timer_if::bisim::netlist_timer_and_if	c50f3834401a907c	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	DIV write then interrupt	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	TAC write then interrupt	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	TIMA write ignored	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	ends overflowed	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	ends reloading	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	interrupt	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	reads 0	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	the serial port's bit falls as DIV is written	SATISFIED
-timing::bisim::netlist_timer_bisimulation	cb952c9fc2da0777	timing::relation::step_agrees	the serial port's bit falls at the A edge	SATISFIED
+timer_if::bisim::netlist_timer_and_if	9ba04fecc23a7f24	timer_if::bisim::netlist_timer_and_if	the timer's interrupt	SATISFIED
+timer_if::bisim::netlist_timer_and_if	9ba04fecc23a7f24	timer_if::bisim::netlist_timer_and_if	the timer's interrupt rises again as the CPU acknowledges it	SATISFIED
+timer_if::bisim::netlist_timer_and_if	9ba04fecc23a7f24	timer_if::bisim::netlist_timer_and_if	the timer's interrupt survives a write of IF that clears it	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	DIV write then interrupt	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	TAC write then interrupt	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	TIMA write ignored	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	ends overflowed	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	ends reloading	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	interrupt	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	reads 0	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	the serial port's bit falls as DIV is written	SATISFIED
+timing::bisim::netlist_timer_bisimulation	62910756d0240043	timing::relation::step_agrees	the serial port's bit falls at the A edge	SATISFIED

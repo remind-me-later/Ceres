@@ -270,13 +270,13 @@ CGB is left to check, since there is no netlist for it.
   readable model pass the same timer tests.
 - **The netlist:** TIMA loads TMA through the whole M-cycle after the
   overflow, so the tick is lost; and the overflow flip-flop's input stays at
-  0 through the reload, so `FF` to `00` at its end overflows unseen. These
-  are the two known differences of the timer's proof
-  (`known_difference` in `ceres-core/src/timing/bisim.rs`).
-- **Ceres today:** adds the tick to TMA, and reloads and interrupts on the
-  second overflow.
+  0 through the reload, so `FF` to `00` at its end overflows unseen.
+- **Ceres today:** follows the netlist on the DMG since 2026-12-24. On the
+  CGB, and in SameBoy, the tick is added to TMA, and the second overflow
+  reloads and interrupts.
 - **Outcomes:** for each, whether the tick counts and whether the overflow
-  interrupts.
+  interrupts. If one does on a DMG, the netlist's delays or its trace are
+  wrong there, and ceres goes back to what it did.
 - **Needs:** a test ROM; a B and a C.
 
 ### Writes and reads of the CPU during an OAM DMA
@@ -310,10 +310,11 @@ CGB is left to check, since there is no netlist for it.
 - **The netlist:** the DMA's address goes to the cartridge's pins
   (`dma_addr_ext`), and the boot ROM answers only the CPU's requests, so
   the DMA copies the cartridge's bytes.
-- **Ceres today:** copies the boot ROM's bytes, as SameBoy.
-- **Outcomes:** the cartridge's bytes: ceres should read the board there.
-  The boot ROM's: something routes the DMA's read to it, which the netlist
-  does not show.
+- **Ceres today:** copies the cartridge's, as the netlist, since 2026-12-24.
+  SameBoy copies the boot ROM's.
+- **Outcomes:** the cartridge's bytes: ceres is right. The boot ROM's:
+  something routes the DMA's read to it, which the netlist does not show, and
+  ceres should read it there.
 - **Needs:** a flash cart that can hold the boot ROM mapped, or a modified
   boot ROM; a DMG-CPU B.
 
@@ -414,12 +415,12 @@ CGB is left to check, since there is no netlist for it.
 - **The netlist:** the write changes nothing. OAM's RAM has no word past
   FEA0, and the scan holds OAM from the line's start, which blocks the
   CPU's write.
-- **Ceres today:** as SameBoy: the byte lands in OAM's first row from the
-  line's start to the scan's first object (`cpu_write_oam_area`).
+- **Ceres today:** changes nothing, as the netlist, since 2026-12-24
+  (`cpu_write_oam_area`). In SameBoy the byte lands in OAM's first row from
+  the line's start to the scan's first object.
 - **Outcomes:** the first row unchanged, beyond what the control shows of
-  the OAM bug: ceres should drop the write, as the netlist does. The byte
-  at `addr & 7`: something past the RAM's words takes the write, which
-  dmg-sim does not model.
+  the OAM bug: ceres is right. The byte at `addr & 7`: something past the
+  RAM's words takes the write, which dmg-sim does not model.
 - **Needs:** a flash cart; a DMG-CPU B.
 
 ### `halt_op_dupe_delay` and `stat_write_glitch_l154_d`

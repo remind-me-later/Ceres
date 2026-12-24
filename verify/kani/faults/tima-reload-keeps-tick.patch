@@ -1,0 +1,13 @@
+# Ceres adds a tick that comes while TIMA reloads, as SameBoy does.
+# harness: netlist_timer_bisimulation
+--- a/ceres-core/src/timing/timer.rs
++++ b/ceres-core/src/timing/timer.rs
+@@ -204,7 +204,7 @@
+         // netlist of it says otherwise.
+         // @fact tima-reload-tick
+         let dmg = !host.is_cgb_hardware();
+-        if dmg && matches!(self.tima_reload_pending, 1..=8) {
++        if dmg && matches!(self.tima_reload_pending, 1..=4) {
+             return;
+         }
+         self.tima = self.tima.wrapping_add(1);

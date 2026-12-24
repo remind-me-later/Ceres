@@ -246,3 +246,42 @@ fn dmg_regions_are_ceres_s() {
         }
     }
 }
+
+/// An OAM DMA from the boot ROM's addresses while it is mapped: the DMG's
+/// copies the cartridge's bytes, as the netlist's does, whose boot ROM
+/// answers the CPU's requests only (`@fact dma-reads-boot-rom`).
+#[test]
+fn dmg_dma_reads_the_cartridge_under_the_boot_rom() {
+    for (i, model) in DMG_MODELS.into_iter().enumerate() {
+        let gb = dmg_with_mbc1_ram(model);
+        assert!(gb.bootrom.is_enabled());
+        let mut hidden = false;
+        for addr in 0x0000..=0x00FF {
+            let cart = gb.cart.read_rom(addr);
+            hidden |= gb.read_mem(addr) != cart;
+            assert_eq!(gb.dma_source_byte(addr), cart, "model {i} at {addr:04X}");
+        }
+        assert!(hidden, "model {i}: the CPU reads the boot ROM there");
+    }
+}
+
+/// A CPU write to FEA0 to FEFF leaves the DMG's OAM as it was, wherever in
+/// a frame it comes, a visible line's first row among them
+/// (`@fact unusable-area-writes`).
+#[test]
+fn dmg_drops_writes_to_the_unusable_area() {
+    const M_CYCLES_A_FRAME: u32 = 17_556;
+    for (i, model) in DMG_MODELS.into_iter().enumerate() {
+        let mut gb = dmg_with_mbc1_ram(model);
+        gb.write_mem(0xFF40, 0x80);
+        for m_cycle in 0..2 * M_CYCLES_A_FRAME {
+            gb.advance_t_cycles(4);
+            let before = gb.ppu.oam_mut().bytes_mut().to_vec();
+            gb.ppu.cpu_write_oam_area(0xFEA3, 0x5A, false);
+            assert!(
+                before == gb.ppu.oam_mut().bytes_mut(),
+                "model {i}, M-cycle {m_cycle}"
+            );
+        }
+    }
+}

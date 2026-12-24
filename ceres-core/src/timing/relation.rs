@@ -3,8 +3,8 @@
 //!
 //! `step_agrees` states the step: from any pair of states that `related`
 //! matches, an M-cycle with any access to FF04-FF07 gives the same read and
-//! the same interrupt on both sides, and leaves the pair related, unless it
-//! is a `known_difference`. Kani proves it with every field of both states
+//! the same interrupt on both sides, and leaves the pair related, with no
+//! known difference. Kani proves it with every field of both states
 //! free (`bisim.rs`); Lean takes that as a hypothesis and proves by
 //! coinduction that related states agree on every M-cycle from then on.
 //!
@@ -27,8 +27,8 @@
         reason = "outside Kani, only Charon reads the steps (`lean/translate.sh`)"
     )
 )]
-use super::timer::Clock;
 pub(crate) use super::timer::TimerHost;
+use super::timer::{Clock, RELOAD_ENDED};
 use crate::serial::CLOCK_BIT;
 use crate::serial::relation::same_edges;
 use ceres_netlist::timer::{Access, NetTimer, Reg};
@@ -238,47 +238,17 @@ pub(crate) const fn related(net: &NetTimer, clock: &Clock) -> bool {
             & (net.tima == 0)
             & (clock.tima == net.tma)
     } else {
-        (clock.tima_reload_pending == 0)
-            & (clock.tima_irq_countdown == 0)
-            & (clock.tima == net.tima)
+        // TIMA counts. As a reload ends the overflow's flip-flop has not
+        // taken TIMA's bit 7 yet, so FF to 00 goes unseen until the next A
+        // edge.
+        let ready = if clock.tima_reload_pending == RELOAD_ENDED {
+            !net.bit7_before
+        } else {
+            (clock.tima_reload_pending == 0) & (net.bit7_before | (net.tima != 0xFF))
+        };
+        ready & (clock.tima_irq_countdown == 0) & (clock.tima == net.tima)
     };
     same_regs & timer
-}
-
-/// Where ceres parts from the netlist: each is a fact of `verify/knowledge/facts.toml`.
-pub(crate) const fn known_difference(net: &NetTimer, access: Access) -> bool {
-    // 1. @fact tima-reload-tick
-    //    A tick between an overflow and the end of the reload is lost: TIMA
-    //    loads TMA through the M-cycle after the overflow, from the A edge
-    //    that starts it (the load comes before the divider's tick). Ceres
-    //    holds TMA from the overflow on, and adds the tick to it.
-    let now = NetTimer::clock_of(net.tac, net.tac, net.count);
-    let (tac, count, glitch) = match access {
-        Access::Write(Reg::Tac, val) => {
-            let new = val & 7;
-            let between = NetTimer::clock_of(new, net.tac, net.count);
-            let after = NetTimer::clock_of(new, new, net.count);
-            (new, net.count, now & !(between & after))
-        }
-        Access::Write(Reg::Div, _) => (net.tac, 0, now),
-        _ => (net.tac, net.count, false),
-    };
-    let tma = match access {
-        Access::Write(Reg::Tma, val) => val,
-        _ => net.tma,
-    };
-    let overflowed = !net.int_timer & net.bit7_before & (net.tima & 0x80 == 0);
-    let falls_at_edge =
-        NetTimer::clock_of(tac, tac, count) & !NetTimer::clock_of(tac, tac, count.wrapping_add(1));
-    let lost_tick = (net.int_timer & glitch) | (overflowed & (glitch | falls_at_edge));
-    // 2. @fact tima-reload-unseen-overflow
-    //    The load still holds bit7_before at 0 at the A edge that ends that
-    //    M-cycle, so a tick at that edge, or a glitch in the next M-cycle,
-    //    that takes a TIMA of FF (a TMA of FF) to 00 overflows unseen; ceres
-    //    reloads and interrupts.
-    let unseen_overflow = (!net.int_timer & !net.bit7_before & (net.tima == 0xFF) & glitch)
-        | (net.int_timer & (tma == 0xFF) & falls_at_edge);
-    lost_tick | unseen_overflow
 }
 
 /// The divider's bit that clocks the serial port, falling in the same
@@ -308,7 +278,7 @@ pub(crate) const fn serial_edges_alike(
 
 /// The step: from a related pair, an M-cycle with `access` gives the same
 /// read and the same interrupt (in ceres's third T-cycle, and no
-/// second), and a related pair; unless it is a known difference. With the
+/// second), and a related pair. With the
 /// serial port's clock the DMG's, the divider's bit falls alike on both sides
 /// (`serial_edges_alike`). True for every argument (Kani's
 /// `netlist_timer_bisimulation`).
@@ -318,7 +288,7 @@ pub(crate) fn step_agrees(
     access: Access,
     serial_div_mask: u16,
 ) -> bool {
-    if !related(&net, &clock) | known_difference(&net, access) {
+    if !related(&net, &clock) {
         return true;
     }
     let mut host = CheckHost::new(serial_div_mask);

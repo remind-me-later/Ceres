@@ -115,6 +115,13 @@ theorem Steps.wire {Sna Snb Sca Scb In Ic Ona Onb Oca Ocb : Type}
 /-- A block that steps for the inputs `RI` relates steps for those a
 stronger relation does (a block wired in that does not look at another's
 output). -/
+theorem Steps.weaken_k {Sn Sc In Ic On Oc : Type}
+    {net : Sn → In → Result (On × Sn)} {cer : Sc → Ic → Result (Oc × Sc)}
+    {RI : In → Ic → Prop} {RO : On → Oc → Prop} {K K' : Sn → Sc → In → Ic → Prop}
+    {R : Sn → Sc → Prop} (h : Steps net cer RI RO K R)
+    (w : ∀ n c i j, K n c i j → K' n c i j) : Steps net cer RI RO K' R :=
+  fun n c hr i j hij => (h n c hr i j hij).imp_left (w n c i j)
+
 theorem Steps.weaken_in {Sn Sc In Ic On Oc : Type}
     {net : Sn → In → Result (On × Sn)} {cer : Sc → Ic → Result (Oc × Sc)}
     {RI RI' : In → Ic → Prop} {RO : On → Oc → Prop} {K : Sn → Sc → In → Ic → Prop}

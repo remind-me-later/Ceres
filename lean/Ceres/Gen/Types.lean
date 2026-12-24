@@ -2212,7 +2212,7 @@ structure timer_if.relation.JointHost where
   ints : interrupts.Interrupts
 
 /-- [ceres_core::timing::timer::Clock]
-    Source: 'ceres-core/src/timing/timer.rs', lines 53:0-97:1 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 57:0-102:1 -/
 structure timing.timer.Clock where
   div : Std.U16
   tac : Std.U8
@@ -2229,7 +2229,7 @@ structure timing.timer.Clock where
   apu_odd : Bool
 
 /-- Trait declaration: [ceres_core::timing::timer::TimerHost]
-    Source: 'ceres-core/src/timing/timer.rs', lines 19:0-51:1 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 23:0-55:1 -/
 structure timing.timer.TimerHost (Self : Type _) where
   is_cgb_hardware : Self → Result Bool
   is_cgb_mode : Self → Result Bool

@@ -37,13 +37,13 @@ What it rests on:
 - 282<!-- @figure kb.kani.harnesses --> Kani harnesses,
   282<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  74<!-- @figure kb.kani.faults --> planted faults,
-  74<!-- @figure kb.kani.caught --> are caught;
+  76<!-- @figure kb.kani.faults --> planted faults,
+  76<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
   proved, 33<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
   5<!-- @figure kb.assumptions.typed --> typed,
-  3<!-- @figure kb.assumptions.fact --> facts and
+  2<!-- @figure kb.assumptions.fact --> facts and
   19<!-- @figure kb.assumptions.open --> open;
 - two measured mappings taken as hypotheses, how each side starts mode 3
   (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
@@ -178,13 +178,13 @@ says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh check`;
 the figures here are the knowledge base's, which `knowledge.sh figures` writes
 in). 3<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
-`CerKV`), 29<!-- @figure kb.differences.unshown --> not yet
-(`@difference-unshown`; 27<!-- @figure kb.differences.unshown_top --> of them
+`CerKV`), 28<!-- @figure kb.differences.unshown --> not yet
+(`@difference-unshown`; 26<!-- @figure kb.differences.unshown_top --> of them
 in the top theorem, as Lean says what it uses: on 2026-12-17 all but
-`ScanDotK` and `ScanK`), 28<!-- @figure kb.differences.composes --> only join
+`ScanDotK` and `ScanK`), 27<!-- @figure kb.differences.composes --> only join
 others. What the top theorem rests on, through the declarations it uses and
 the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
-105<!-- @figure kb.top.assumptions --> assumptions,
+104<!-- @figure kb.top.assumptions --> assumptions,
 17<!-- @figure kb.top.open --> of the 19<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 

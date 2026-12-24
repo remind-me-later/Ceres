@@ -896,3 +896,39 @@ A finding that is left is worth reading. The lints that catch mistakes stay
 gives its reason. The empty `else` blocks stay where they are: each has a
 comment that says what holds."""
 refs = ["decision:clippy_as_policy", "decision:lints_expected_in_place", "decision:proof_is_the_program"]
+
+[[decision]]
+id = "netlist_over_sameboy_untested"
+date = "2026-12-24"
+title = "On the DMG, four cases that no console test settles follow the netlist"
+by = "the maintainer, on the agent's proposal"
+context = """
+Ranking the sources (doc/paper/ceres.typ, "What we know, and how") showed ten
+facts where ceres departed from the netlist with no test on a console behind
+it, seven of them because SameBoy does. The maintainer asked what each would
+change."""
+options = [
+  "Keep what ceres did, SameBoy's in most, until a console is asked.",
+  "Follow the netlist in all ten.",
+  "Follow it where its answer hangs on neither its simplified memories nor a latch.",
+]
+decision = """
+The third ("Please do", 2026-12-24), for four: a tick of the timer lost in
+TIMA's reload, an overflow unseen as the reload ends, an OAM DMA from the boot
+ROM's addresses, and a CPU write to the unusable area. The second still hangs on an order, that
+TIMA's load ends before the divider's bit falls. Of the others, two are
+put off (the fetch beside a DMA from VRAM, of which only part is known, and
+the window's lead-in at WX 0), three wait for a console because the netlist's
+answer hangs on its simplified memories or on latches, and one, the cartridge
+bus's edges, is nothing ceres models."""
+consequences = """
+The timer's proof has no known difference left. Ceres departs from SameBoy in
+the four on the DMG; the CGB, which has no netlist, keeps SameBoy's. The open
+questions stay, and a console that answers otherwise overrules the netlist."""
+refs = [
+  "fact:tima-reload-tick",
+  "fact:tima-reload-unseen-overflow",
+  "fact:dma-reads-boot-rom",
+  "fact:unusable-area-writes",
+  "document:doc/hardware-tests.md",
+]

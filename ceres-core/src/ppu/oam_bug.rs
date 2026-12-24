@@ -389,10 +389,9 @@ impl Oam {
                 let base = low & 0xF8;
                 self.copy_bytes(2, base + 2, 6);
             }
-        } else if search.row == 0 {
-            self.bytes_mut()[low & 7] = val; // @fact unusable-area-writes
         } else {
-            // The unusable area: the write is dropped.
+            // The unusable area: OAM has no word there, so the write is
+            // dropped. @fact unusable-area-writes
         }
     }
 

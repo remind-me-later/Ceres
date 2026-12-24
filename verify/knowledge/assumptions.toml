@@ -394,12 +394,6 @@ rests_on = ["readable-model-is-dmg-sim"]
 
 # Differences the facts record, and what the CPU cannot see
 
-[timer-known-differences]
-title = "The timer's two known differences: a tick lost during the reload, and an overflow unseen after it"
-evidence = "fact"
-how = "timing/bisim.rs, known_difference: the harness leaves those M-cycles out."
-facts = ["tima-reload-tick", "tima-reload-unseen-overflow"]
-
 [timer-enable-race-outcome]
 title = "Enabling the timer with TAC does not count the race's tick, as on the DMG ceres follows"
 evidence = "fact"

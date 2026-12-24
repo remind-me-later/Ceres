@@ -23,7 +23,7 @@ use crate::{
     timer_if::relation::{JointHost, ceres_m_cycle_joint, in_sequence},
     timing::{
         bisim::{self as timer_proof, any_clock},
-        relation::{known_difference, related},
+        relation::related,
     },
 };
 
@@ -33,7 +33,6 @@ use crate::{
 // @assumes transcription-if
 // @assumes mapping-m-cycle-at-e
 // @assumes mapping-timer-a-edge
-// @assumes timer-known-differences
 // @assumes timer-enable-race-outcome
 #[kani::proof]
 #[kani::unwind(9)]
@@ -62,7 +61,6 @@ fn netlist_timer_and_if() {
     } else {
         if_proof::any_access()
     };
-    kani::assume(!known_difference(&net, timer_access));
     // The CPU acknowledges what it chose, beside any access.
     let ack: u8 = kani::any();
     // The other sources rise when they like; the timer's comes from the timer.

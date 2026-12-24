@@ -278,11 +278,9 @@ today, and ceres's PPU already holds it.
   FE00 to FE9F and to 8000 to 9FFF; the line drops an OAM write beside a DMA
   on both sides, as ceres's `cpu_write_oam_area` does when the DMA blocks
   OAM. A write to the unusable area (FEA0 to FEFF) reaches neither line. On
-  the netlist it goes nowhere. Ceres's DMG writes it to OAM's first row
-  while `accessed_oam_row` is 0, from a visible line's start to the scan's
-  first object. That falls outside `mapping-oam-write`, which covers writes
-  below FEA0: it is a fact to check on hardware (`unusable-area-writes`),
-  where the netlist drops the write. Render's inputs from
+  the netlist it goes nowhere. Ceres drops it too since 2026-12-24;
+  SameBoy writes OAM's first row at a visible line's start, so it is a fact
+  to check on hardware (`unusable-area-writes`). Render's inputs from
   the CPU's bus were any function of the access; they are the access's own
   since 2026-12-16 (`Sketch/DmgFree.lean`).
 - **The DMA's byte** comes from the bus side (cartridge and WRAM sources)
@@ -299,10 +297,10 @@ today, and ceres's PPU already holds it.
   ceres-netlist's `tests/dma_byte.rs` measures both sources). Right after a
   CPU write beside the DMA the pins keep the CPU's byte, which the DMA
   copies from a board that drives nothing; the proofs claim nothing after
-  that known difference. Ceres's DMA from 0000 to 00FF
-  while the boot ROM is mapped reads the boot ROM, the netlist's the
-  cartridge: a fact to check on hardware (`dma-reads-boot-rom`), which the
-  proofs leave out. The netlist's DMA also stops while the CPU is halted
+  that known difference. A DMA from 0000 to 00FF
+  while the boot ROM is mapped reads the cartridge on both since 2026-12-24;
+  SameBoy's reads the boot ROM, so it is a fact to check on hardware
+  (`dma-reads-boot-rom`). The netlist's DMA also stops while the CPU is halted
   (`dma_phi` is the data phase's complement), which the composition's DMA,
   stepping in every M-cycle, does not (`dma-one-run-per-m-cycle`).
 - **The CPU's read** comes from the bus side (cartridge and WRAM) or the

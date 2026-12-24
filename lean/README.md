@@ -822,7 +822,7 @@ are checked by compiled code (one native axiom per call).
 
 - `Pilot/Timer/Models.lean`: the timer's two sides written by hand in plain
   `BitVec` and `Bool`, the netlist's `NetTimer` and ceres's `Clock` on the
-  DMG, and the check's `related`, `known_difference` and `step_agrees`.
+  DMG, and the check's `related` and `step_agrees`.
 - `Pilot/Timer/Step.lean`: the step on the hand models, by `bv_decide`, one
   goal per shape of the access.
 - `Pilot/Timer/NetLink.lean`: the hand `Net` is Aeneas's translation of
@@ -830,12 +830,17 @@ are checked by compiled code (one native axiom per call).
   `phase`, `read`, `m_cycle`).
 - `Pilot/Timer/CeresLink.lean`: the hand `Cer` is the translation of
   `ceres_m_cycle`, on the clocks the step relates (no DIV-reset delay, not
-  stopped, no APU delay, a reload countdown of at most 8): `Clock`'s
+  stopped, no APU delay, a reload countdown of at most 9): `Clock`'s
   functions, `run`'s loop over one T-cycle, the check host's hooks.
 - `Pilot/Timer/Kani.lean`: `kani_timer : timer_if.KaniTimer`, from the
   links and the hand step.
 
-`lake build Pilot` builds it, from clean in 113 s at 0.9 GB: 5 s for the
+The two links are out of date and do not build: since the timer gives the
+serial port its edges (124b0c07) the translated M-cycles return them, and the
+hand models have none. The models and the step on them build, and since
+2026-12-24 with no known difference.
+
+`lake build Pilot` built it, from clean in 113 s at 0.9 GB: 5 s for the
 step, 43 s and 65 s for the two links. What the pilot found:
 
 - The step itself is as fast in Lean as in Kani, once the models are

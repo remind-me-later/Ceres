@@ -517,22 +517,21 @@ timer's relation.
 ) <related>
 
 It says that Ceres's divider is four times the netlist's counter, since one
-counts dots and the other M-cycles. It then lists the three situations a reload
-can be in, with what each side holds in each.
+counts dots and the other M-cycles. It then lists the situations a reload of
+TIMA can be in, with what each side holds in each.
 
 The step is one Rust function too (@stepfn). Given any two states and any access
-of the CPU, it returns `true` if the states do not match, or if the case is a
-known difference. Otherwise it runs both machines for an M-cycle and returns
-whether they read the same byte, raised the same interrupt at the same time, and
-ended in states that match again. That it always returns `true` is @def-steps,
-for this $R$.
+of the CPU, it returns `true` if the states do not match. Otherwise it runs both
+machines for an M-cycle and returns whether they read the same byte, raised the
+same interrupt at the same time, and ended in states that match again. That it
+always returns `true` is @def-steps, for this $R$.
 
 #figure(
   caption: [The timer's step, shortened.],
   excerpt(
     "/ceres-core/src/timing/relation.rs",
     "rust",
-    ("if !related(&net, &clock) | known_difference(&net, access) {", "}"),
+    ("if !related(&net, &clock) {", "}"),
     (
       "let (net_read, net_irq,",
       "ceres_m_cycle(&mut clock, &mut host, access);",
@@ -542,10 +541,8 @@ for this $R$.
 ) <stepfn>
 
 #proposition(name: [the timer], lean: timer-if("timer_steps"))[
-  Let $R$ be the relation of @related, and $K$ the set that #timer(
-    "known_difference",
-  ) describes. Then $R$ is a bisimulation outside $K$ between the netlist's
-  timer and Ceres's.
+  Let $R$ be the relation of @related. Then $R$ is a bisimulation outside
+  $emptyset$ between the netlist's timer and Ceres's.
 ] <prop-timer>
 
 #proof[
@@ -563,16 +560,18 @@ reaches it. Lean does not check Kani's part: it is a hypothesis of the theorem
 there (@tools).
 
 == Known differences <differences>
-The timer's $K$ has two cases. If the timer ticks while TIMA is being reloaded,
-the netlist loses the tick and Ceres adds it. If TIMA reaches FF by a reload and
-ticks at once, the netlist does not notice the overflow and Ceres does. No test
-on a real console has looked at either, so we do not know that the netlist,
-whose delays are a model, is right. We record both as _facts_ (#fact(
-  "tima-reload-tick",
-) and #fact("tima-reload-unseen-overflow")), with the test that would settle
-each.
+The timer's $K$ is empty, and it was not always. If the timer ticks while TIMA
+is being reloaded, the netlist loses the tick; if TIMA reaches FF by a reload
+and ticks at once, the netlist does not notice the overflow. Ceres added the
+tick and noticed the overflow, as SameBoy does, and the two cases were the
+timer's $K$. No test on a real console has looked at either. Ceres now does what
+the netlist does, for the reasons of @evidence, and the exceptions went. We
+still record both as _facts_ (#fact("tima-reload-tick") and #fact(
+  "tima-reload-unseen-overflow",
+)), with the test that would settle each: if a console answers otherwise, the
+netlist is wrong there, and $K$ gets them back.
 
-This is the general pattern. A known difference is of one of two kinds:
+Not every exception can go this way. A known difference is of one of two kinds:
 
 - a _departure_: Ceres follows better evidence than the netlist, or the question
   is open on hardware;
@@ -998,6 +997,7 @@ theorem rests on is therefore computed, not remembered: #figure-of(
 == The pyramid
 What do we believe about the chip, and why? @pyramid ranks the sources. The
 higher one is, the more its answer is worth, and the fewer questions it answers.
+The picture is borrowed from medicine, which ranks kinds of study this way.
 
 #figure(
   kind: image,
@@ -1039,6 +1039,14 @@ that programs depend on. But when two of them agree they may have read the same
 page, so agreement among them is weak evidence. SameBoy is the source of much of
 Ceres, which makes its agreement with Ceres weaker still.
 
+The ranking is a first guess, not a verdict. In medicine it is criticised
+because the kind of a study is a poor stand-in for how good that study is
+@murad2016, and it can mislead here too. A CPU that reads the addresses past the
+end of OAM gets FF from the netlist and 00 from Ceres, as from SameBoy and the
+documentation (#fact("unusable-area-reads")). The netlist's FF comes from its
+simplified memory, where nothing drives the wires, and that is the part of it we
+trust least. So we ask what an answer rests on, and not only who gives it.
+
 == When sources disagree
 The rule is that none wins silently. A test on a console overrules the netlist,
 and the netlist overrules another emulator, but the disagreement is written down
@@ -1071,10 +1079,18 @@ must be named; and where Ceres fails such a test, an open question must be.
 
 The middle row is the interesting one. In #standing("differs").first() cases
 Ceres departs from the netlist because a console does, as the pyramid asks. In
-#standing("differs").last() nobody has tested, and there the pyramid would have
-Ceres follow the netlist. It does something else, in some of them because
-SameBoy does, and the two cases of the timer are among them. They are allowed
-only because each has its open question, and we count them as debts.
+#standing("differs").last() nobody has tested. There were ten, and in four of
+them, the timer's two (@differences) among them, the netlist's answer hangs on
+its wiring, and at most on which of two signals comes first, so Ceres now
+follows it. Of those left,
+
+- in two we would follow it, and have not yet: what a fetch reads while an OAM
+  DMA reads video memory, where we know only part of what the chip does, and the
+  window at the left edge when SCX is written as it starts;
+- in three its answer hangs on its simplified memories or on when a latch
+  closes, so we wait for a console;
+- one is not a behaviour of Ceres at all: the order of the signals on the
+  cartridge's pins within an M-cycle.
 
 #let asked = dmg-facts.filter(f => "open" in f)
 #let consoles-only = asked.filter(f => f.needs.all(n => (
@@ -1446,9 +1462,9 @@ fixed in the statement. The exact list, with what each needs, is in the
 repository's `doc/what-remains.md`.
 
 Most of these are owed: cases we expect to prove. A few are questions about the
-hardware, as the timer's two (@differences) and the corruption of OAM are, and
-those would stay in the goal's list. Some of the predicates speak of Ceres's
-state and not only of the chip's, which the goal does not allow.
+hardware, as the corruption of OAM is, and those would stay in the goal's list.
+Some of the predicates speak of Ceres's state and not only of the chip's, which
+the goal does not allow.
 
 = Why believe it <believe>
 

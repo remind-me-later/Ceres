@@ -60,11 +60,10 @@ pub(crate) fn any_clock() -> Clock {
 }
 
 /// The step, for every argument: from any related pair, an M-cycle with any
-/// access gives the same read and interrupt, and leaves the pair related,
-/// unless it is a known difference. Lean (`lean/`) takes it as given.
+/// access gives the same read and interrupt, and leaves the pair related.
+/// Lean (`lean/`) takes it as given.
 // @assumes transcription-timer
 // @assumes mapping-timer-a-edge
-// @assumes timer-known-differences
 // @assumes timer-enable-race-outcome
 // @discharges timer-step-agrees
 // @discharges serial-edges-from-the-timer

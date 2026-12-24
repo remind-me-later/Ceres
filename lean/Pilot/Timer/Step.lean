@@ -15,19 +15,19 @@ theorem step (n : Net) (c : Cer) (acc : Acc) : stepAgrees n c acc = true := by
   obtain ⟨div, ctac, ctima, ctma, reload, irq⟩ := c
   cases acc with
   | none =>
-    simp only [stepAgrees, related, knownDifference, Net.mCycle, Net.phase, Net.settle,
+    simp only [stepAgrees, related, Net.mCycle, Net.phase, Net.settle,
       Net.edgeA, Net.pick, Acc.writes, Writes.nothing, Cer.mCycle, Cer.count,
       Cer.access, Cer.tCycle, Cer.reloadNext, Cer.setDiv, Cer.incTima, Cer.pick, clockOf, mux]
     bv_decide
   | read r =>
     cases r <;>
-    simp only [stepAgrees, related, knownDifference, Net.mCycle, Net.phase, Net.settle,
+    simp only [stepAgrees, related, Net.mCycle, Net.phase, Net.settle,
       Net.edgeA, Net.read, Net.pick, Acc.writes, Writes.nothing, Cer.mCycle, Cer.count,
       Cer.access, Cer.tCycle, Cer.reloadNext, Cer.setDiv, Cer.incTima, Cer.pick, clockOf, mux] <;>
     bv_decide
   | write r v =>
     cases r <;>
-    simp only [stepAgrees, related, knownDifference, Net.mCycle, Net.phase, Net.settle,
+    simp only [stepAgrees, related, Net.mCycle, Net.phase, Net.settle,
       Net.edgeA, Net.pick, Acc.writes, Writes.nothing, Cer.mCycle, Cer.count,
       Cer.access, Cer.tCycle, Cer.reloadNext, Cer.setDiv, Cer.incTima, Cer.pick, clockOf, mux] <;>
     bv_decide

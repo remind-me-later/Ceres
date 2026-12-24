@@ -130,14 +130,11 @@ def BlocksOut (o : ((Option Std.U8 × Array Bool 8#usize) ×
       (Option Std.U8 × Option Std.U8 × Std.U8 × Std.U8)) × memory.dma.relation.CeresOut) : Prop :=
   (LcdOut o.1.1 p.1.1 ∧ JointOut o.1.2 p.1.2) ∧ DmaOut o.2 p.2
 
-/-- The known differences: the line timing's left-out STAT write, or the
-timer's. -/
+/-- The known differences: the line timing's, the only block with any. -/
 -- @composes
-def BlocksK := wireK (wire netLcd (fun s x => wire netTimer netIf s (withStat x)))
-  (wire ceresLcd (fun s y => ceresJoint s (withStatC y)))
-  (wireK netLcd ceresLcd LcdK (fun s t x y =>
-    wireK netTimer ceresTimer TimerK (fun _ _ _ _ => False) s t (withStat x) (withStatC y)))
-  (fun (_ : NetDma) (_ : CeresDma) _ _ => False)
+def BlocksK (n : (NetLcd × (NetTimer × NetIf)) × NetDma)
+    (c : (CeresLcd × (CeresTimer × CeresIf)) × CeresDma) : NetIn → CeresIn → Prop :=
+  LcdK n.1.1 c.1.1
 
 /-- Every block's states related. -/
 def BlocksRelated (n : (NetLcd × (NetTimer × NetIf)) × NetDma)
@@ -156,9 +153,9 @@ def ceresBlocks3 := wire ceresLcd (fun s y => ceresJoint s (withStatC y))
 
 /-- Their known differences. -/
 -- @composes
-def Blocks3K := wireK netLcd ceresLcd LcdK
-  (fun (s : NetTimer × NetIf) (t : CeresTimer × CeresIf) x y =>
-  wireK netTimer ceresTimer TimerK (fun _ _ _ _ => False) s t (withStat x) (withStatC y))
+def Blocks3K (n : NetLcd × (NetTimer × NetIf)) (c : CeresLcd × (CeresTimer × CeresIf)) :
+    NetIn → CeresIn → Prop :=
+  LcdK n.1 c.1
 
 /-- Their outputs alike. -/
 def Blocks3Out (o : LcdNetOut × JointNetOut) (p : LcdCeresOut × JointCeresOut) : Prop :=
@@ -181,7 +178,8 @@ theorem blocks3_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSe
     (RI' := fun x y => SameIn x.1 y.1 ∧ LcdOut x.2 y.2) (by
       rintro ⟨i, o⟩ ⟨j, p⟩ ⟨⟨h1, h2, h3, h4, h5, -, h6⟩, -, h7⟩
       exact ⟨h1, h2, h3, h4, h5, h7, h6⟩)
-  exact (lcd_steps kl).wire ti
+  exact ((lcd_steps kl).wire ti).weaken_k
+    (by rintro _ _ _ _ (k | ⟨-, -, -, -, -, -, ⟨⟩⟩); exact k)
 
 -- @assumes lcd-step-agrees
 -- @assumes timer-step-agrees
@@ -199,7 +197,8 @@ theorem blocks_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq
       (y : CeresIn × (LcdCeresOut × JointCeresOut)) =>
         SameIn x.1 y.1 ∧ (LcdOut x.2.1 y.2.1 ∧ JointOut x.2.2 y.2.2))
     (fun x y hxy => hxy.1.2.2.1)
-  exact ((lcd_steps kl).wire ti).wire d
+  exact (((lcd_steps kl).wire ti).wire d).weaken_k
+    (by rintro _ _ _ _ ((k | ⟨-, -, -, -, -, -, ⟨⟩⟩) | ⟨-, -, -, -, -, -, ⟨⟩⟩); exact k)
 
 /-- The line timing, the timer, IF and the OAM DMA, as ceres runs them:
 from related states, every M-cycle gives the same reads of STAT, LY, LYC,
@@ -207,8 +206,7 @@ the timer, IF and FF46, the same interrupt taken (the STAT line's, its
 HBlank source included, and the timer's interrupts among those IF takes),
 the same OAM write, and the DMA's run and OAM blocking alike, the LCD
 turned off and on among them, mode 3 ending where the same input says, unless
-it is one of the timer's known differences or what the line timing's step
-leaves out. -/
+it is what the line timing's step leaves out. -/
 -- @assumes lcd-step-agrees
 -- @assumes timer-step-agrees
 -- @assumes if-step-agrees

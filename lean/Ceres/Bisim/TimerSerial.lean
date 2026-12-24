@@ -59,11 +59,6 @@ def RO (o : timer_if.NetTimerOut × serial_block.NetOut)
   timer_if.TimerOut (o.1.1, o.1.2.1) (p.1.1, p.1.2.1, p.1.2.2.1) ∧
     timer_if.TimerEdges o.1 p.1 ∧ serial_block.SameOut o.2 p.2
 
--- @composes
-def K (n : timer_if.NetTimer × serial_block.NetSerial)
-    (c : timer_if.CeresTimer × serial_block.CeresPort) (x : NetInTS) (y : CeresInTS) : Prop :=
-  timer_if.TimerK n.1 c.1 x.1 y.1
-
 /-- The pair's states: each block's, and the serial port's flip-flop holds the
 counter's bit. -/
 def R (n : timer_if.NetTimer × serial_block.NetSerial)
@@ -105,16 +100,16 @@ theorem in_scope_of {ns : serial_block.NetSerial} {cs : serial_block.CeresPort}
       exact absurd rfl (hexcl v hv w).2
 
 /-- The timer's M-cycle and the serial port's after it, from every pair of
-states related and linked, with the CPU's one access: a known difference of
-the timer's, or the same reads, the same interrupt, the divider's bit falling
-alike, and states related and linked again. -/
+states related and linked, with the CPU's one access: the same reads, the
+same interrupt, the divider's bit falling alike, and states related and linked
+again. -/
 -- @assumes timer-step-agrees
 -- @assumes serial-step-agrees
 theorem timer_serial_steps (kt : timer_if.KaniTimer) (ks : serial_block.KaniSerial) :
-    Steps netTS ceresTS RI RO K R := by
+    Steps netTS ceresTS RI RO (fun _ _ _ _ => False) R := by
   rintro ⟨nt, ns⟩ ⟨ct, cs⟩ ⟨hrt, hrs, hl⟩ x y ⟨hij, hacc, hmask, hexcl⟩
-  rcases timer_if.timer_steps_full kt nt ct hrt x.1 y.1 hij with k | ⟨o, nt', p, ct', hn, hc, ho, hr', hmx⟩
-  · exact Or.inl k
+  obtain ⟨o, nt', p, ct', hn, hc, ho, hr', hmx⟩ :=
+    timer_if.timer_steps_full kt nt ct hrt x.1 y.1 hij
   right
   obtain ⟨hedges, e4, ⟨b7, hb7, e3⟩, e2⟩ := hmx hmask
   have hbefore : ns.div5 = o.2.2.1 := by

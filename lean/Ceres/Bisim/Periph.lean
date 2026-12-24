@@ -85,12 +85,11 @@ def POut (o : OutN) (p : OutC) : Prop :=
   LcdOut o.1 p.1 ∧ timer_serial.RO o.2.1 p.2.1 ∧ o.2.2.1 = p.2.2.1 ∧
     JointOut ((o.2.1.1.1, o.2.1.1.2.1), o.2.2.2) p.2.2.2
 
-/-- The known differences: the line timing's, the timer's, and buttons the
-driver does not hold as ceres's `press` and `release` have them. -/
+/-- The known differences: the line timing's, and buttons the driver does
+not hold as ceres's `press` and `release` have them. -/
 -- @difference-unshown
 def PK (n : S_N) (c : S_C) (x : PInN) (y : PInC) : Prop :=
-  LcdK n.1 c.1 x.1 y.1 ∨ TimerK n.2.1.1 c.2.1.1 x.1 y.1 ∨
-    joy_block.Differs n.2.2.1 c.2.2.1 x.2.2 y.2.2
+  LcdK n.1 c.1 x.1 y.1 ∨ joy_block.Differs n.2.2.1 c.2.2.1 x.2.2 y.2.2
 
 /-- Every block's states related, and the serial port's flip-flop holds the
 counter's bit. -/
@@ -118,9 +117,9 @@ theorem periph_steps (kl : KaniLcd) (kt : KaniTimer) (ki : KaniIf) (kq : KaniSeq
   rcases e1 with k | ⟨lo, l', lp, lc', hn1, hc1, ho1, hr1⟩
   · exact Or.inl (Or.inl k)
   rcases e2 with k | ⟨tso, ts', tsp, tsc', hn2, hc2, ho2, hr2⟩
-  · exact Or.inl (Or.inr (Or.inl k))
+  · exact k.elim
   rcases e3 with k | ⟨jo, j', jp, jc', hn3, hc3, ho3, hr3⟩
-  · exact Or.inl (Or.inr (Or.inr k))
+  · exact Or.inl (Or.inr k)
   subst ho3
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := hs
   obtain ⟨hto, hte, hse⟩ := ho2

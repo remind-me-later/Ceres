@@ -6,6 +6,40 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-24: On the DMG, four cases that no console test settles follow the netlist
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** Ranking the sources (doc/paper/ceres.typ, "What we know, and
+how") showed ten facts where ceres departed from the netlist with no test on a
+console behind it, seven of them because SameBoy does. The maintainer asked
+what each would change.
+
+**Options:**
+
+- Keep what ceres did, SameBoy's in most, until a console is asked.
+- Follow the netlist in all ten.
+- Follow it where its answer hangs on neither its simplified memories nor a
+  latch.
+
+**Decision:** The third ("Please do", 2026-12-24), for four: a tick of the
+timer lost in TIMA's reload, an overflow unseen as the reload ends, an OAM DMA
+from the boot ROM's addresses, and a CPU write to the unusable area. The
+second still hangs on an order, that TIMA's load ends before the divider's bit
+falls. Of the others, two are put off (the fetch beside a DMA from VRAM, of
+which only part is known, and the window's lead-in at WX 0), three wait for a
+console because the netlist's answer hangs on its simplified memories or on
+latches, and one, the cartridge bus's edges, is nothing ceres models.
+
+**Consequences:** The timer's proof has no known difference left. Ceres
+departs from SameBoy in the four on the DMG; the CGB, which has no netlist,
+keeps SameBoy's. The open questions stay, and a console that answers otherwise
+overrules the netlist.
+
+**It changes or rests on:** the fact `tima-reload-tick`, the fact
+`tima-reload-unseen-overflow`, the fact `dma-reads-boot-rom`, the fact
+`unusable-area-writes`, [doc/hardware-tests.md](../doc/hardware-tests.md).
+
 ## 2026-12-22: A lint usually answered with an exception or a worse name goes
 
 **By:** the maintainer.

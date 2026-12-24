@@ -111,13 +111,14 @@ tests = ["gambatte/oamdma/oamdma_src0000_srambankchange_1_dmg08_cgb04c_out4.gbc"
 note = "The model and dmg-sim read 00."
 
 [dma-reads-boot-rom]
-title = "An OAM DMA from 0000 to 00FF while the boot ROM is mapped copies the boot ROM's bytes"
+title = "An OAM DMA from 0000 to 00FF while the boot ROM is mapped copies the cartridge's bytes"
 models = ["dmg"]
-netlist = "differs"
+netlist = "same"
 hardware = "none"
+emulators = "disagree"
 open = ["doc/hardware-tests.md#an-oam-dma-from-the-boot-roms-addresses"]
 needs = ["flash-cart", "dmg-b"]
-note = "Ceres, as SameBoy (GB_read_memory), reads the boot ROM there (Gb::dma_source_byte through read_mem). The netlist's DMA puts its address on the external bus (dma_addr_ext), so it copies the cartridge's bytes: the boot ROM is decoded for the CPU's requests only (boot_sel). The proofs take ceres's DMA as reading the board (mapping-dma-external-read), so they leave the boot ROM's bytes out."
+note = "The netlist's DMA puts its address on the external bus (dma_addr_ext), so it copies the cartridge's bytes: the boot ROM is decoded for the CPU's requests only (boot_sel). Ceres does the same since 2026-12-24 (Gb::dma_read); it read the boot ROM before, as SameBoy does (GB_read_memory). On the CGB ceres still does what SameBoy does."
 
 [dma-from-fe00-ff00]
 title = "An OAM DMA from FE00 or FF00 copies FF and 00"
@@ -295,13 +296,14 @@ needs = ["flash-cart", "dmg-b"]
 note = "OAM's decoder takes the whole FExx page and its RAM has 80 words: past FEA0 no word drives the bit lines, which keep the precharge, and the netlist reads FF whatever holds OAM (ceres-netlist's tests/oam_gate.rs: 384 reads in Gambatte's dumpers, all FF). Ceres, as SameBoy, which it ports, and Pan Docs have it, reads 00 there with OAM free and FF with OAM held. Writes there: unusable-area-writes. The line in Lean leaves the free reads out (ReadK in lean/Sketch/DmgOamRead.lean)."
 
 [unusable-area-writes]
-title = "A CPU write to FEA0 to FEFF on the DMG at a visible line's start writes OAM's first row"
+title = "A CPU write to FEA0 to FEFF on the DMG changes nothing, at a visible line's start too"
 models = ["dmg"]
-netlist = "differs"
+netlist = "same"
 hardware = "none"
+emulators = "disagree"
 open = ["doc/hardware-tests.md#a-cpu-write-to-the-unusable-area"]
 needs = ["flash-cart", "dmg-b"]
-note = "Ceres, as SameBoy, which it ports (Core/memory.c), writes the byte to OAM's byte addr & 7 while its accessed OAM row is 0: from a visible line's start (line_start) to the scan's first object (OamScanObject). Elsewhere, and on the netlist always, the write changes nothing: OAM's RAM has no word past FEA0, and at a line's start the scan holds OAM (BESU), which blocks the CPU's write (mapping-oam-write). The line in Lean takes the CPU's writes below FEA0 only (oamWriteOf in lean/Sketch/DmgCpu.lean), so the top theorem's ceres side leaves this write out."
+note = "OAM's RAM has no word past FEA0, and at a line's start the scan holds OAM (BESU), which blocks the CPU's write (mapping-oam-write). Ceres drops the write since 2026-12-24. Before, as SameBoy does (Core/memory.c), it wrote the byte to OAM's byte addr & 7 while its accessed OAM row was 0, from a visible line's start to the scan's first object. The line in Lean takes the CPU's writes below FEA0 only (oamWriteOf in lean/Sketch/DmgCpu.lean)."
 
 [lcdc-write-latch-delay]
 title = "A write to LCDC reaches the PPU a moment after the CPU's strobe"
@@ -441,22 +443,24 @@ needs = ["flash-cart", "dmg-b", "dmg-c"]
 note = "The netlist's enable reaches the clock gate before the select, and dmg-sim counts on the pulse of no width."
 
 [tima-reload-tick]
-title = "A tick of the timer while TIMA reloads from TMA"
+title = "A tick of the timer while TIMA reloads from TMA is lost"
 models = ["dmg"]
-netlist = "differs"
+netlist = "same"
 hardware = "none"
+emulators = "disagree"
 open = ["doc/hardware-tests.md#a-tick-of-the-timer-while-tima-reloads"]
 needs = ["flash-cart", "dmg-b", "dmg-c"]
-note = "The netlist loses it (TIMA loads TMA through the M-cycle after the overflow); ceres adds it to TMA. The first known difference of the timer's proof."
+note = "TIMA loads TMA through the M-cycle after the overflow, so the netlist loses the tick. Ceres does the same on the DMG since 2026-12-24. Before, it added the tick to TMA, as SameBoy does, and as ceres still does on the CGB: it was the first known difference of the timer's proof."
 
 [tima-reload-unseen-overflow]
-title = "TIMA at FF ticking to 00 as a reload ends"
+title = "TIMA at FF ticking to 00 as a reload ends does not overflow"
 models = ["dmg"]
-netlist = "differs"
+netlist = "same"
 hardware = "none"
+emulators = "disagree"
 open = ["doc/hardware-tests.md#a-tick-of-the-timer-while-tima-reloads"]
 needs = ["flash-cart", "dmg-b", "dmg-c"]
-note = "The netlist holds the overflow flip-flop's input at 0 through the reload, so the overflow goes unseen; ceres reloads and interrupts. The second known difference of the timer's proof."
+note = "The netlist holds the overflow flip-flop's input at 0 through the reload, so the overflow goes unseen and TIMA stays at 00. That the tick at the reload's last clock edge counts at all hangs on an order: TIMA's load ends before the divider's bit falls. Ceres does the same on the DMG since 2026-12-24. Before, it reloaded and interrupted, as SameBoy does, and as ceres still does on the CGB: it was the second known difference of the timer's proof."
 
 # The CPU
 

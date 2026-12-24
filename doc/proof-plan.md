@@ -30,7 +30,7 @@ and says how each part would be done. Each part says what is done.
 
 The Kani claims behind this: 282<!-- @figure kb.kani.verified --> of
 282<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-74<!-- @figure kb.kani.caught --> of 74<!-- @figure kb.kani.faults --> caught.
+76<!-- @figure kb.kani.caught --> of 76<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 
@@ -174,7 +174,7 @@ So the counts of the runs before held only of what was meant. With the fix,
 blocks' other known differences (timer, LCD timing, bus side, CPU) are false
 where nothing happens (read, not proved); `knowledge.sh differences` lists
 every known difference no theorem shows false yet
-(27<!-- @figure kb.differences.unshown_top --> that the top theorem uses).
+(26<!-- @figure kb.differences.unshown_top --> that the top theorem uses).
 
 *Mode 3's guards (2026-12-17).* Whether they let an ordinary dot through was
 not shown either, and showing it found a fourth hole: ceres's line took the

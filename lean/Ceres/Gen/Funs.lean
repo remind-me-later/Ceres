@@ -32387,7 +32387,7 @@ def ppu.display.state.Ppu.hblank
 @[global_simps, irreducible] def ppu.oam.Oam.ENTRY_Y : Std.U16 := 0#u16
 
 /-- [ceres_core::ppu::oam_bug::unusable_index]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 494:0-502:1 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 493:0-501:1 -/
 def ppu.oam_bug.unusable_index
   (model : Model) (low : Std.U8) : Result (Option Std.Usize) := do
   match model with
@@ -32437,7 +32437,7 @@ def ppu.oam.Oam.impl.extra
   ok self.extra
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::PpuCore}::read_unusable]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 408:4-417:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 407:4-416:5 -/
 def ppu.oam_bug.PpuCore.read_unusable
   (self : ppu.PpuCore) (addr : Std.U16) : Result Std.U8 := do
   let i ← lift (addr &&& 255#u16)
@@ -43408,7 +43408,7 @@ def ppu.oam_bug.Oam.corrupt_row_by_read
     | _ => ok self
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::write_unusable]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 399:4-403:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 398:4-402:5 -/
 def ppu.oam_bug.Oam.write_unusable
   (self : ppu.oam.Oam) (model : Model) (addr : Std.U16) (val : Std.U8) :
   Result ppu.oam.Oam
@@ -43572,7 +43572,7 @@ def ppu.oam_bug.Oam.cpu_write_loop2
     (iter, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::oam::Oam}::cpu_write]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 353:4-397:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 353:4-396:5 -/
 def ppu.oam_bug.Oam.cpu_write
   (self : ppu.oam.Oam) (addr : Std.U16) (val : Std.U8)
   (search : ppu.oam_bug.Search) :
@@ -43623,23 +43623,16 @@ def ppu.oam_bug.Oam.cpu_write
           ppu.oam_bug.Oam.copy_bytes self1 2#usize i1 6#usize
         else let s1 := index_mut_back val
              ok (bytes_mut_back s1)
-    else
-      if search.row = 0#u8
-      then
-        let (s, bytes_mut_back) ← ppu.oam.Oam.bytes_mut self
-        let i1 ← lift (low &&& 7#usize)
-        let s1 ← Slice.update s i1 val
-        ok (bytes_mut_back s1)
-      else ok self
+    else ok self
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::search]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 433:4-438:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 432:4-437:5 -/
 def ppu.oam_bug.Ppu.search (self : ppu.Ppu) : Result ppu.oam_bug.Search := do
   let i ← ppu.display.locks.Ppu.accessed_oam_row self
   ok { model := self.core.model, row := i }
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_read_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 449:4-477:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 448:4-476:5 -/
 def ppu.oam_bug.Ppu.cpu_read_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (dma_blocked : Bool) :
   Result (Std.U8 × ppu.Ppu)
@@ -43724,7 +43717,7 @@ def ppu.oam_bug.Ppu.cpu_read_oam_area
           ok (i, self)
 
 /-- [ceres_core::ppu::oam_bug::{ceres_core::ppu::Ppu}::cpu_write_oam_area]:
-    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 480:4-489:5 -/
+    Source: 'ceres-core/src/ppu/oam_bug.rs', lines 479:4-488:5 -/
 def ppu.oam_bug.Ppu.cpu_write_oam_area
   (self : ppu.Ppu) (addr : Std.U16) (val : Std.U8) (dma_blocked : Bool) :
   Result ppu.Ppu
@@ -48208,7 +48201,7 @@ def timer_if.relation.JointHost.Insts.Ceres_coreTimingTimerTimerHost :
 @[global_simps, irreducible] def timing.timer.TAC_CLOCK : Std.U8 := 3#u8
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::sys_clk_tac_mux]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 289:4-296:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 305:4-312:5 -/
 def timing.timer.Clock.sys_clk_tac_mux (tac : Std.U8) : Result Std.U16 := do
   let i ← lift (tac &&& timing.timer.TAC_CLOCK)
   match i with
@@ -48222,46 +48215,139 @@ def timing.timer.Clock.sys_clk_tac_mux (tac : Std.U8) : Result Std.U16 := do
 @[global_simps, irreducible] def timing.timer.TAC_ENABLE_B : Std.U8 := 4#u8
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::is_tac_enabled]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 220:4-222:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 236:4-238:5 -/
 def timing.timer.Clock.is_tac_enabled
   (self : timing.timer.Clock) : Result Bool := do
   let i ← lift (self.tac &&& timing.timer.TAC_ENABLE_B)
   ok (i != 0#u8)
 
+/-- [ceres_core::timing::timer::RELOAD_ENDED]
+    Source: 'ceres-core/src/timing/timer.rs', lines 13:0-13:38 -/
+@[global_simps, irreducible] def timing.timer.RELOAD_ENDED : Std.U8 := 9#u8
+
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::inc_tima]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 196:4-217:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 201:4-233:5 -/
 def timing.timer.Clock.inc_tima
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) :
   Result timing.timer.Clock
   := do
-  let i ← lift (core.num.U8.wrapping_add self.tima 1#u8)
-  if i = 0#u8
+  let b ← TimerHostInst.is_cgb_hardware host
+  if ¬ b
   then
-    let b ← TimerHostInst.is_cgb_mode host
-    if b
-    then
-      ok
-        {
-          self
-            with
-            tima := self.tma,
-            tima_reload_pending := 4#u8,
-            tima_irq_countdown := 4#u8
-        }
+    let b1 ←
+      if 1#u8 <= self.tima_reload_pending
+      then if self.tima_reload_pending <= 8#u8
+           then ok true
+           else ok false
+      else ok false
+    if b1
+    then ok self
     else
-      ok
-        {
-          self
-            with
-            tima := self.tma,
-            tima_reload_pending := 4#u8,
-            tima_irq_countdown := 3#u8
-        }
-  else ok { self with tima := i }
+      let i ← lift (core.num.U8.wrapping_add self.tima 1#u8)
+      if i = 0#u8
+      then
+        if ¬ b
+        then
+          if self.tima_reload_pending = timing.timer.RELOAD_ENDED
+          then ok { self with tima := i }
+          else
+            let b2 ← TimerHostInst.is_cgb_mode host
+            if b2
+            then
+              ok
+                {
+                  self
+                    with
+                    tima := self.tma,
+                    tima_reload_pending := 4#u8,
+                    tima_irq_countdown := 4#u8
+                }
+            else
+              ok
+                {
+                  self
+                    with
+                    tima := self.tma,
+                    tima_reload_pending := 4#u8,
+                    tima_irq_countdown := 3#u8
+                }
+        else
+          let b2 ← TimerHostInst.is_cgb_mode host
+          if b2
+          then
+            ok
+              {
+                self
+                  with
+                  tima := self.tma,
+                  tima_reload_pending := 4#u8,
+                  tima_irq_countdown := 4#u8
+              }
+          else
+            ok
+              {
+                self
+                  with
+                  tima := self.tma,
+                  tima_reload_pending := 4#u8,
+                  tima_irq_countdown := 3#u8
+              }
+      else ok { self with tima := i }
+  else
+    let i ← lift (core.num.U8.wrapping_add self.tima 1#u8)
+    if i = 0#u8
+    then
+      if ¬ b
+      then
+        if self.tima_reload_pending = timing.timer.RELOAD_ENDED
+        then ok { self with tima := i }
+        else
+          let b1 ← TimerHostInst.is_cgb_mode host
+          if b1
+          then
+            ok
+              {
+                self
+                  with
+                  tima := self.tma,
+                  tima_reload_pending := 4#u8,
+                  tima_irq_countdown := 4#u8
+              }
+          else
+            ok
+              {
+                self
+                  with
+                  tima := self.tma,
+                  tima_reload_pending := 4#u8,
+                  tima_irq_countdown := 3#u8
+              }
+      else
+        let b1 ← TimerHostInst.is_cgb_mode host
+        if b1
+        then
+          ok
+            {
+              self
+                with
+                tima := self.tma,
+                tima_reload_pending := 4#u8,
+                tima_irq_countdown := 4#u8
+            }
+        else
+          ok
+            {
+              self
+                with
+                tima := self.tma,
+                tima_reload_pending := 4#u8,
+                tima_irq_countdown := 3#u8
+            }
+    else ok { self with tima := i }
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::timer_edges]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 345:4-357:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 361:4-373:5 -/
 def timing.timer.Clock.timer_edges
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) (val : Std.U16) :
@@ -48295,7 +48381,7 @@ def timing.apu_div_bit (double_speed : Bool) : Result Std.U16 := do
   else ok 4096#u16
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::set_div]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 361:4-382:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 377:4-398:5 -/
 def timing.timer.Clock.set_div
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) (val : Std.U16) :
@@ -48344,7 +48430,7 @@ def timing.timer.Clock.set_div
       else ok ({ self1 with div := val, apu_late_bit := o1 }, host1)
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::run]: loop body 0:
-    Source: 'ceres-core/src/timing/timer.rs', lines 144:8-192:9 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 149:8-197:9 -/
 @[rust_loop_body]
 def timing.timer.Clock.run_loop.body
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
@@ -48377,9 +48463,10 @@ def timing.timer.Clock.run_loop.body
           else
             do
             let i1 ← self.tima_reload_pending + 1#u8
-            let i2 ← if i1 > 8#u8
-                       then ok 0#u8
-                       else ok i1
+            let i2 ←
+              if i1 > timing.timer.RELOAD_ENDED
+              then ok 0#u8
+              else ok i1
             ok (i2, iter1)
         else ok (self.tima_reload_pending, iter1)
       let (i1, host1) ←
@@ -48414,7 +48501,7 @@ def timing.timer.Clock.run_loop.body
         ok (cont (iter2, self1, host2))
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::run]: loop 0:
-    Source: 'ceres-core/src/timing/timer.rs', lines 144:8-192:9 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 149:8-197:9 -/
 @[rust_loop]
 def timing.timer.Clock.run_loop
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
@@ -48428,7 +48515,7 @@ def timing.timer.Clock.run_loop
     (iter, self, host)
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::run]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 136:4-193:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 141:4-198:5 -/
 def timing.timer.Clock.run
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) (cpu_t_cycles : Std.I32) :
@@ -48446,18 +48533,30 @@ def timing.timer.Clock.run
       { start := 0#i32, «end» := cpu_t_cycles } self host
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::write_tma]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 334:4-341:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 350:4-357:5 -/
 def timing.timer.Clock.write_tma
   (self : timing.timer.Clock) (val : Std.U8) : Result timing.timer.Clock := do
-  if self.tima_reload_pending != 0#u8
+  let b ←
+    if 1#u8 <= self.tima_reload_pending
+    then if self.tima_reload_pending <= 8#u8
+         then ok true
+         else ok false
+    else ok false
+  if b
   then ok { self with tima := val, tma := val }
   else ok { self with tma := val }
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::write_tima]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 314:4-332:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 330:4-348:5 -/
 def timing.timer.Clock.write_tima
   (self : timing.timer.Clock) (val : Std.U8) : Result timing.timer.Clock := do
-  if self.tima_reload_pending >= 5#u8
+  let b ←
+    if 5#u8 <= self.tima_reload_pending
+    then if self.tima_reload_pending <= 8#u8
+         then ok true
+         else ok false
+    else ok false
+  if b
   then ok self
   else
     ok
@@ -48468,7 +48567,7 @@ def timing.timer.Clock.write_tima
       }
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::write_tac]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 299:4-312:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 315:4-328:5 -/
 def timing.timer.Clock.write_tac
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) (val : Std.U8) :
@@ -48498,7 +48597,7 @@ def timing.timer.Clock.write_tac
   else ok { self with tac := val }
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::write_div]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 264:4-276:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 280:4-292:5 -/
 def timing.timer.Clock.write_div
   {T0 : Type _} (TimerHostInst : timing.timer.TimerHost T0)
   (self : timing.timer.Clock) (host : T0) :
@@ -48528,7 +48627,7 @@ def timing.timer.Clock.write_div
        }, host1)
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::read_tac]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 232:4-234:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 248:4-250:5 -/
 def timing.timer.Clock.read_tac
   (self : timing.timer.Clock) : Result Std.U8 := do
   let i ← lift (timing.timer.TAC_ENABLE_B ||| timing.timer.TAC_CLOCK)
@@ -48536,20 +48635,20 @@ def timing.timer.Clock.read_tac
   ok (i1 ||| self.tac)
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::read_div]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 227:4-229:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 243:4-245:5 -/
 def timing.timer.Clock.read_div
   (self : timing.timer.Clock) : Result Std.U8 := do
   let i ← self.div >>> 8#i32
   ok (UScalar.cast .U8 i)
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::tma]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 130:4-132:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 135:4-137:5 -/
 def timing.timer.Clock.impl.tma
   (self : timing.timer.Clock) : Result Std.U8 := do
   ok self.tma
 
 /-- [ceres_core::timing::timer::{ceres_core::timing::timer::Clock}::tima]:
-    Source: 'ceres-core/src/timing/timer.rs', lines 120:4-128:5 -/
+    Source: 'ceres-core/src/timing/timer.rs', lines 125:4-133:5 -/
 def timing.timer.Clock.impl.tima
   (self : timing.timer.Clock) : Result Std.U8 := do
   let b ←
@@ -48677,7 +48776,7 @@ def timer_if.relation.ceres_m_cycle_joint
     { serial_div_mask := i, ints := i1 })
 
 /-- [ceres_core::timing::relation::related]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 211:0-246:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 211:0-252:1 -/
 def timing.relation.related
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock) :
   Result Bool
@@ -48699,8 +48798,15 @@ def timing.relation.related
         ok ((((clock.tima_reload_pending = 4#u8) && (clock.tima_irq_countdown =
           3#u8)) && (net.tima = 0#u8)) && (clock.tima = net.tma))
       else
-        ok (((clock.tima_reload_pending = 0#u8) && (clock.tima_irq_countdown =
-          0#u8)) && (clock.tima = net.tima))
+        do
+        let ready ←
+          if clock.tima_reload_pending = timing.timer.RELOAD_ENDED
+          then ok (¬ net.bit7_before)
+          else
+            ok ((clock.tima_reload_pending = 0#u8) && (net.bit7_before ||
+              (net.tima != 255#u8)))
+        ok ((ready && (clock.tima_irq_countdown = 0#u8)) && (clock.tima =
+          net.tima))
   ok ((((((((((((clock.div = i) && (clock.tma = net.tma)) && (i1 = net.tac)) &&
     (clock.div_cycles = 0#i32)) && (¬ clock.stopped)) && (clock.apu_delay =
     0#u16)) && b) && (net.timer_clock = b1)) && (¬ net.write_tma)) && (¬
@@ -48919,55 +49025,8 @@ def timer_if.relation.in_sequence
     ok (twice || (((((b3 && b4) && (mid = joint_mid)) && («end» = joint_end))
       && b5) && b6))
 
-/-- [ceres_core::timing::relation::known_difference]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 249:0-282:1 -/
-def timing.relation.known_difference
-  (net : ceres_netlist.timer.NetTimer) (access : ceres_netlist.timer.Access) :
-  Result Bool
-  := do
-  let now ← ceres_netlist.timer.NetTimer.clock_of net.tac net.tac net.count
-  let (access1, tac, count, glitch) ←
-    match access with
-    | ceres_netlist.timer.Access.None =>
-      ok (ceres_netlist.timer.Access.None, net.tac, net.count, false)
-    | ceres_netlist.timer.Access.Read _ =>
-      ok (access, net.tac, net.count, false)
-    | ceres_netlist.timer.Access.Write r val =>
-      do
-      let (i, i1, b) ←
-        match r with
-        | ceres_netlist.timer.Reg.Div => ok (net.tac, 0#u16, now)
-        | ceres_netlist.timer.Reg.Tima => ok (net.tac, net.count, false)
-        | ceres_netlist.timer.Reg.Tma => ok (net.tac, net.count, false)
-        | ceres_netlist.timer.Reg.Tac =>
-          do
-          let new ← lift (val &&& 7#u8)
-          let between ←
-            ceres_netlist.timer.NetTimer.clock_of new net.tac net.count
-          let after ← ceres_netlist.timer.NetTimer.clock_of new new net.count
-          ok (new, net.count, now && (¬ (between && after)))
-      ok (access, i, i1, b)
-  let tma ←
-    match access1 with
-    | ceres_netlist.timer.Access.None => ok net.tma
-    | ceres_netlist.timer.Access.Read _ => ok net.tma
-    | ceres_netlist.timer.Access.Write r val =>
-      match r with
-      | ceres_netlist.timer.Reg.Div => ok net.tma
-      | ceres_netlist.timer.Reg.Tima => ok net.tma
-      | ceres_netlist.timer.Reg.Tma => ok val
-      | ceres_netlist.timer.Reg.Tac => ok net.tma
-  let i ← lift (net.tima &&& 128#u8)
-  let b ← ceres_netlist.timer.NetTimer.clock_of tac tac count
-  let i1 ← lift (core.num.U16.wrapping_add count 1#u16)
-  let b1 ← ceres_netlist.timer.NetTimer.clock_of tac tac i1
-  ok (((net.int_timer && glitch) || ((((¬ net.int_timer) && net.bit7_before)
-    && (i = 0#u8)) && (glitch || (b && (¬ b1))))) || (((((¬ net.int_timer) &&
-    (¬ net.bit7_before)) && (net.tima = 255#u8)) && glitch) || ((net.int_timer
-    && (tma = 255#u8)) && (b && (¬ b1)))))
-
 /-- [ceres_core::timing::relation::serial_edges_alike]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 292:0-307:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 262:0-277:1 -/
 def timing.relation.serial_edges_alike
   (net : ceres_netlist.timer.NetTimer) (access : ceres_netlist.timer.Access)
   (serial_div_mask : Std.U16) (bit_now : Bool) (bit_before : Bool)
@@ -48992,29 +49051,28 @@ def timing.relation.serial_edges_alike
     && ((¬ b1) || div_write)) && (b2 = b3)))
 
 /-- [ceres_core::timing::relation::step_agrees]:
-    Source: 'ceres-core/src/timing/relation.rs', lines 315:0-375:1 -/
+    Source: 'ceres-core/src/timing/relation.rs', lines 285:0-345:1 -/
 def timing.relation.step_agrees
   (net : ceres_netlist.timer.NetTimer) (clock : timing.timer.Clock)
   (access : ceres_netlist.timer.Access) (serial_div_mask : Std.U16) :
   Result Bool
   := do
   let b ← timing.relation.related net clock
-  let b1 ← timing.relation.known_difference net access
-  if (¬ b) || b1
-  then ok true
-  else
+  if b
+  then
     let host ← timing.relation.CheckHost.new serial_div_mask
     let bit_now ← ceres_netlist.timer.NetTimer.serial_bit net
     let ((net_read, net_irq, bit_before, bits), net1) ←
       ceres_netlist.timer.NetTimer.m_cycle net access
     let ((ceres_read, ceres_irq, twice, edges), clock1, _) ←
       timing.relation.ceres_m_cycle clock host access
-    let b2 ← timing.relation.same_read net_read ceres_read
-    let b3 ← timing.relation.same_interrupt net_irq ceres_irq
-    let b4 ← timing.relation.related net1 clock1
-    let b5 ←
+    let b1 ← timing.relation.same_read net_read ceres_read
+    let b2 ← timing.relation.same_interrupt net_irq ceres_irq
+    let b3 ← timing.relation.related net1 clock1
+    let b4 ←
       timing.relation.serial_edges_alike net1 access serial_div_mask bit_now
         bit_before bits edges
-    ok ((((b2 && b3) && (¬ twice)) && b4) && b5)
+    ok ((((b1 && b2) && (¬ twice)) && b3) && b4)
+  else ok true
 
 end ceres_core

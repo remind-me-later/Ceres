@@ -84,8 +84,7 @@ theorem dma_steps (kani : KaniDma) :
 
 /-- The timer, IF and the OAM DMA, as ceres runs them: from related states,
 every M-cycle gives the same timer read, IF read, IF as H ends, FF46
-read and OAM write, and the DMA's run and OAM blocking alike, unless it is
-one of the timer's known differences. -/
+read and OAM write, and the DMA's run and OAM blocking alike. -/
 -- @assumes timer-step-agrees
 -- @assumes if-step-agrees
 -- @assumes blocks-in-sequence
@@ -99,10 +98,11 @@ theorem timer_if_dma_agree (kt : KaniTimer) (ki : KaniIf) (ks : KaniSeq) (kd : K
     (hd : memory.dma.relation.related nd cd = ok true) :
     Agree (wire (wire netTimer netIf) netDma) (wire ceresJoint ceresDma) SameIn
       (fun o p => JointOut o.1 p.1 ∧ DmaOut o.2 p.2)
-      (wireK (wire netTimer netIf) ceresJoint
-        (wireK netTimer ceresTimer TimerK (fun _ _ _ _ => False)) (fun _ _ _ _ => False)) ((n, nif), nd) ((c, cif), cd) := by
-  have steps := (timer_and_if_steps kt ki ks).wire
-    ((dma_steps kd).weaken_in (fun x y hxy => hxy.1.2.2.1))
+      (fun _ _ _ _ => False) ((n, nif), nd) ((c, cif), cd) := by
+  have steps := ((timer_and_if_steps kt ki ks).wire
+    ((dma_steps kd).weaken_in (fun x y hxy => hxy.1.2.2.1))).weaken_k
+    (K' := fun _ _ _ _ => False)
+    (by rintro - - - - (k | ⟨-, -, -, -, -, -, k⟩) <;> exact k)
   refine steps.agree (n := ((n, nif), nd)) (c := ((c, cif), cd)) ?_
   exact ⟨⟨h, hif⟩, hd⟩
 
