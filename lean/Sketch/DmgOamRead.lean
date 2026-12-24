@@ -422,7 +422,7 @@ theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
         ppu.oam.PpuCore.oam, latched, bind_ok], by
       simp only [ppu.display.glue.cpu_registers_of,
         ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-      rfl⟩)
+      rfl, fun h => h⟩)
   obtain ⟨eh, ev, eo, ef, ed, el⟩ := read_keeps_of c.ppu y x
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr

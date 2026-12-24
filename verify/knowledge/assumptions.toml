@@ -553,7 +553,7 @@ title = "The sprite store's X through a visible line's scan: from the line's end
 evidence = "proved"
 
 [pipeline-window-frame]
-title = "Render's window WY match between lines, WY and LCDC's window bit held: mode 3's end leaves REJO the frame's match as the phase has it (background::relation::rest::frame_window: none with the window off, matched with it on) and SARY at most it; every HBlank edge holding LY keeps them so; from the edge before LY steps, edge by edge through the scan (rest::window_at), with LY and hclk on the line's timing (mapping-line-inputs), hclk's first rise, at h = -4, makes SARY the new line's match (WY == LY, LCDC's bit 5) and REJO the frame's with it, to h = 162: as ceres's wy_triggered at its loop's start (ceres-window-between-lines; the netlist's half of the window in mapping-mode3-start)"
+title = "Render's window WY match, in mode 3 and out of it, WY and LCDC's window bit held: SARY takes the match of WY and LY as hclk rises, with LCDC's bit 5, and REJO holds it for the frame, reset by VBlank's mode 1 and by the PPU's reset (background::relation::rest::wy_edge_agrees, wy_reset_agrees, one edge of any pipeline); on the line's timing of LY and hclk (mapping-line-inputs) a visible line from h = -4 has SARY as WY == LY and REJO as WY <= LY, with the window on (Lean, Sketch/DmgWy.lean), as ceres's wy_triggered (glue::wy::wy_follows, kept by every claim of the glue)"
 evidence = "proved"
 
 # What the proofs leave out

@@ -75,6 +75,8 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::scan::start_ready \
 	--start-from crate::ppu::display::glue::start_loop_ready \
 	--start-from crate::ppu::display::background::relation::rest::first_start_ready \
+	--start-from crate::ppu::display::background::relation::rest::wy_edge_agrees \
+	--start-from crate::ppu::display::background::relation::rest::wy_reset_agrees \
 	--start-from crate::ppu::display::background::relation::rest::hblank_agrees \
 	--start-from crate::ppu::display::background::relation::rest::end_agrees \
 	--start-from crate::ppu::display::background::relation::rest::scan_agrees \

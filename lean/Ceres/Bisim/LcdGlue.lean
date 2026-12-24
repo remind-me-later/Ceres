@@ -171,7 +171,7 @@ theorem lcd_off_write (k : KaniLcdOff) {p : ppu.Ppu} (h : lcd_off_from p = ok tr
     simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
     obtain ⟨⟨⟨-, rfl⟩, -⟩, -⟩ := h1
     exact ⟨by rw [(keeps_eq hb3).2.1, (kept_of_eq hwas').2.1],
-      by rw [(keeps_eq hb3).2.2, (kept_of_eq hwas').2.2]⟩
+      by rw [(keeps_eq hb3).2.2.1, (kept_of_eq hwas').2.2.1], wyKept_of hwas' hb3⟩
   · have hl := (keeps_eq hb1).1
     have hl' := (kept_of_eq hwas).1
     rw [hL] at hl'

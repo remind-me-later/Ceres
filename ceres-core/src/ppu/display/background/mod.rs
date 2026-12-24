@@ -13,6 +13,9 @@ mod bisim;
 mod cosim;
 #[cfg(any(kani, feature = "verify"))]
 pub(crate) mod relation;
+#[cfg(test)]
+#[cfg(feature = "verify")]
+mod sampled;
 
 use {
     super::{

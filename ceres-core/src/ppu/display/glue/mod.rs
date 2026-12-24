@@ -105,6 +105,8 @@ use {
 mod hooks;
 #[cfg(kani)]
 mod proofs;
+#[cfg(test)]
+pub(super) mod sampled;
 
 pub(crate) mod scan;
 
@@ -116,8 +118,11 @@ pub(crate) mod dma;
 
 pub(crate) mod vblank;
 
+pub(crate) mod wy;
+
 use dma::{DmaSeen, from_vram, put_dma, same_dma, seen_dma};
 use scan::{ended_ready, line_of, line_ready};
+use wy::wy_follows;
 
 /// The PPU draws `line` (its LY and LCDC's object size), as a dot of the
 /// scan or of mode 3 leaves it, which the scan's model reads and the next
@@ -174,12 +179,14 @@ const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool {
 
 /// What the PPU's dots keep of it: the line it draws (`on_line`), OAM, its
 /// byte `k` (the claims take any `k`, so all of it), which only the CPU and
-/// the OAM DMA write, and the registers the CPU writes.
+/// the OAM DMA write, the registers the CPU writes, and WY's match in the frame
+/// where it follows from them (`wy_follows`).
 #[derive(Clone, Copy)]
 pub(crate) struct Kept {
     pub line: Line,
     pub byte: u8,
     pub registers: CpuRegisters,
+    pub wy: bool,
 }
 
 /// What the PPU holds of `Kept` before a part of its dot.
@@ -188,6 +195,7 @@ pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
         line: line_of(dmg),
         byte: oam_byte(dmg, k),
         registers: cpu_registers_of(dmg),
+        wy: wy_follows(dmg),
     }
 }
 
@@ -196,6 +204,7 @@ pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
     on_line(dmg, kept.line)
         & (oam_byte(dmg, k) == kept.byte)
         & same_cpu_registers(cpu_registers_of(dmg), kept.registers)
+        & (!kept.wy | wy_follows(dmg))
 }
 
 /// OAM's latches, ceres's: the Y and X the scan compares.

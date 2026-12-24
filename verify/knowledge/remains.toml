@@ -81,10 +81,10 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-317<!-- @figure kb.kani.harnesses --> Kani harnesses,
-317<!-- @figure kb.kani.verified --> of them verified on the current sources, and
+315<!-- @figure kb.kani.harnesses --> Kani harnesses,
+315<!-- @figure kb.kani.verified --> of them verified on the current sources, and
 the Lean proofs on the translation of the same sources. Of
-84<!-- @figure kb.kani.faults --> planted faults, 84<!-- @figure kb.kani.caught --> are caught;
+86<!-- @figure kb.kani.faults --> planted faults, 86<!-- @figure kb.kani.caught --> are caught;
 '''
 
 [[section.part.item]]

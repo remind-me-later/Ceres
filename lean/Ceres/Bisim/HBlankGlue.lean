@@ -112,7 +112,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
   have hlat := latches_are_eq hlts hbl
   refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, _, rfl, ?_, ?_, hlat,
     ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
-      (keeps_eq hb2).2.2.trans (kept_of_eq hwas).2.2.symm⟩, ?_⟩
+      (keeps_eq hb2).2.2.1.trans (kept_of_eq hwas).2.2.1.symm, wyKept_of hwas hb2⟩, ?_⟩
   · cases lead
     · simp only [Bool.false_eq_true, ↓reduceIte] at ho1
       exact Or.inr ⟨fun he => by simpa using hl.2 he, ho1⟩

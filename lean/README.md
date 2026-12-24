@@ -775,6 +775,13 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   M-cycle starts (`HeldRegs`), kept from one to the next (`HeldRegs.step`)
   but for a write that no block takes (`KReg`). The top theorem's relation
   does not carry it yet.
+- `Sketch/DmgWy.lean`: the window's WY match in the netlist. SARY and REJO follow
+  from the line and its half dot (`WyAt`), by one claim of Kani's on an edge of
+  any pipeline (`KaniWyEdge`) and the line's timing of LY, hclk and mode 1; the
+  line's M-cycle keeps them so (`netSVF_wy`). Ceres's match follows the line as
+  each claim of the glue has it (`glue::wy::wy_follows`), which the line's
+  relation carries (`OamCopy`). The top theorem's relation does not carry the
+  netlist's yet.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle, with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part
@@ -812,7 +819,7 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   axioms, with no `sorry` (the pins from before 2026-12-17; the knowledge
   check now covers every declaration).
 
-`lake build Sketch` builds it.
+`lean/build.sh Sketch` builds it.
 
 ## The timer without Kani (a pilot)
 

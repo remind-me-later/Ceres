@@ -2,6 +2,7 @@ import Sketch.Chip
 import Sketch.DmgNotK
 import Sketch.DmgScx
 import Sketch.DmgLatchRegs
+import Sketch.DmgWy
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -773,3 +774,9 @@ info: 'ceres_core.sketch.dmg.line.HeldRegs.step' depends on axioms: [propext, Cl
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.HeldRegs.step
+
+/--
+info: 'ceres_core.sketch.dmg.line.netSVF_wy' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.netSVF_wy

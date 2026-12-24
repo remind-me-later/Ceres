@@ -28,9 +28,9 @@ and says how each part would be done. Each part says what is done.
 | [10](#10-cheaper-proofs) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: [`cheaper-proofs.md`](cheaper-proofs.md)); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ([10.1](proof-plan.md#101-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 317<!-- @figure kb.kani.verified --> of
-317<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-84<!-- @figure kb.kani.caught --> of 84<!-- @figure kb.kani.faults --> caught.
+The Kani claims behind this: 315<!-- @figure kb.kani.verified --> of
+315<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
+86<!-- @figure kb.kani.caught --> of 86<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 
@@ -203,9 +203,11 @@ netlist's latches of the registers are ceres's (`start_fits`). The argument on
 SCX's latch now takes WY's and WX's too (`edge_latch`, `netSVF_ready`), and
 `HeldRegs.step` (`Sketch/DmgLatchRegs.lean`) keeps the three from M-cycle to
 M-cycle: a write of WY or WX that the line does not take is `KReg`'s, which the
-top theorem leaves out already. Next: LCDC's window bit at the edge before a
-start, the window's WY match (Kani's claims `frame_window`, `window_at`), then
-the top theorem's relation carrying them.
+top theorem leaves out already. The window's WY match too, on both sides: the
+netlist's from one edge of any pipeline (`wy_edge_agrees`) on the line's timing
+(`netSVF_wy`, `Sketch/DmgWy.lean`), ceres's in each claim of the glue
+(`glue::wy::wy_follows`), which the line's relation carries. Next: LCDC's window
+bit at the edge before a start, then the top theorem's relation carrying them.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run

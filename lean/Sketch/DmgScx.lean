@@ -507,8 +507,28 @@ theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
 
 /-! ### The latches over an M-cycle -/
 
-/-- Two edges of the pipeline on the free inputs `f`, the store's X set
-between and after them: what any dot of the line does to it. -/
+/-- An edge's inputs with the free ones `f`, the PPU's reset at `rst`, the
+chip's off. -/
+structure Fed (rst : Bool) (f : Free) (e : EdgeInputs) : Prop where
+  hard : e.hard_reset = false
+  reset : e.ppu_reset = rst
+  lcdc : e.lcdc = f.lcdc
+  ly : e.ly = f.ly
+  hclk : e.hclk = f.hclk
+  mode1 : e.mode1 = f.mode1
+  strobe : e.cpu_wr_sync = f.cpu_wr_sync
+  addr : e.addr = f.addr
+  data : e.data = f.data
+
+/-- Two edges of the pipeline on the free inputs `f`, the PPU's reset at `rst`,
+the store's X set between and after them: what any dot of the line does to
+it. -/
+def PipeStepR (rst : Bool) (p : NetPipeline) (f : Free × Free) (p' : NetPipeline) : Prop :=
+  ∃ e1 e2 p1 p2 xs xs', NetPipeline.edge p e1 = ok p1 ∧
+    NetPipeline.edge { p1 with xs := xs } e2 = ok p2 ∧ p' = { p2 with xs := xs' } ∧
+    Fed rst f.1 e1 ∧ Fed rst f.2 e2
+
+/-- The same but for the inputs the registers' latches do not read. -/
 def PipeStep (p : NetPipeline) (f : Free × Free) (p' : NetPipeline) : Prop :=
   ∃ e1 e2 p1 p2 xs xs', NetPipeline.edge p e1 = ok p1 ∧
     NetPipeline.edge { p1 with xs := xs } e2 = ok p2 ∧ p' = { p2 with xs := xs' } ∧
@@ -517,9 +537,13 @@ def PipeStep (p : NetPipeline) (f : Free × Free) (p' : NetPipeline) : Prop :=
     (e2.hard_reset = false ∧ e2.cpu_wr_sync = f.2.cpu_wr_sync ∧ e2.addr = f.2.addr ∧
       e2.data = f.2.data)
 
-theorem out_inputs_bus {scan : NetScan} {h : I32} {f : Free} {e : EdgeInputs}
-    (he : outInputs scan h f = ok e) : e.hard_reset = false ∧ e.cpu_wr_sync = f.cpu_wr_sync ∧
-      e.addr = f.addr ∧ e.data = f.data := by
+theorem PipeStepR.step {rst p f p'} (h : PipeStepR rst p f p') : PipeStep p f p' := by
+  obtain ⟨e1, e2, p1, p2, xs, xs', h1, h2, h3, a, b⟩ := h
+  exact ⟨e1, e2, p1, p2, xs, xs', h1, h2, h3, ⟨a.hard, a.strobe, a.addr, a.data⟩,
+    ⟨b.hard, b.strobe, b.addr, b.data⟩⟩
+
+theorem out_inputs_fed {scan : NetScan} {h : I32} {f : Free} {e : EdgeInputs}
+    (he : outInputs scan h f = ok e) : Fed false f e := by
   unfold outInputs scan_inputs at he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
   obtain ⟨_, -, he⟩ := bind_eq_ok he
@@ -527,13 +551,13 @@ theorem out_inputs_bus {scan : NetScan} {h : I32} {f : Free} {e : EdgeInputs}
   obtain ⟨_, -, hi⟩ := bind_eq_ok hi
   cases Result.ok_injective hi
   cases Result.ok_injective he
-  exact ⟨rfl, rfl, rfl, rfl⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem endLine_pipe (n : NetLine) : (endLine n).pipe = n.pipe := by
   unfold endLine; split_ifs <;> rfl
 
 theorem lineDotDL_pipe {n n' : NetLine} {i : LineIn} {r o}
-    (h : lineDotDL n i r = ok (o, n')) : PipeStep n.pipe i.2.1 n'.pipe := by
+    (h : lineDotDL n i r = ok (o, n')) : PipeStepR false n.pipe i.2.1 n'.pipe := by
   unfold lineDotDL at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨e1, he1, h⟩ := bind_eq_ok h
@@ -555,10 +579,10 @@ theorem lineDotDL_pipe {n n' : NetLine} {i : LineIn} {r o}
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
   exact ⟨e1, e2, p1, p2, r1.1, r2.1, hp1, hp2, by rw [endLine_pipe],
-    out_inputs_bus he1, out_inputs_bus he2⟩
+    out_inputs_fed he1, out_inputs_fed he2⟩
 
 theorem offDot_pipe {n n' : NetLine} {i : LineIn} (h : offDot n i = ok n') :
-    PipeStep n.pipe i.2.1 n'.pipe := by
+    PipeStepR true n.pipe i.2.1 n'.pipe := by
   unfold offDot ppu.display.objects.relation.off_dot at h
   obtain ⟨⟨s, p⟩, h1, h⟩ := bind_eq_ok h
   cases Result.ok_injective h
@@ -572,18 +596,26 @@ theorem offDot_pipe {n n' : NetLine} {i : LineIn} (h : offDot n i = ok n') :
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h1)
   cases Result.ok_injective he1
   cases Result.ok_injective he2
-  exact ⟨_, _, p1, _, p1.xs, p2.xs, hp1, hp2, rfl, ⟨rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩⟩
+  exact ⟨_, _, p1, _, p1.xs, p2.xs, hp1, hp2, rfl,
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
-theorem netLcdDotR_pipe {l l' : NetLcdLine} {i : LcdIn} {r o}
-    (h : netLcdDotR l i r = ok (o, l')) : PipeStep l.blocks.pipe i.2.2.1 l'.blocks.pipe := by
+/-- The PPU's reset holds in the dot where the LCD is off as it starts, or LCDC's
+bit 7 is clear in it. -/
+theorem netLcdDotR_pipeR {l l' : NetLcdLine} {i : LcdIn} {r o}
+    (h : netLcdDotR l i r = ok (o, l')) :
+    PipeStepR (!(i.1 && l.on)) l.blocks.pipe i.2.2.1 l'.blocks.pipe := by
   unfold netLcdDotR at h
-  split_ifs at h
+  split_ifs at h with hc
   · obtain ⟨⟨o1, n⟩, h1, h⟩ := bind_eq_ok h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
-    exact lineDotDL_pipe h1
+    rw [hc]; exact lineDotDL_pipe h1
   · obtain ⟨n, h1, h⟩ := bind_eq_ok h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
-    exact offDot_pipe h1
+    rw [Bool.eq_false_iff.mpr hc]; exact offDot_pipe h1
+
+theorem netLcdDotR_pipe {l l' : NetLcdLine} {i : LcdIn} {r o}
+    (h : netLcdDotR l i r = ok (o, l')) : PipeStep l.blocks.pipe i.2.2.1 l'.blocks.pipe :=
+  (netLcdDotR_pipeR h).step
 
 theorem netPut_pipe (l : NetLcdLine) (w : Option OamWr) :
     (netPut l w).blocks.pipe = l.blocks.pipe := by

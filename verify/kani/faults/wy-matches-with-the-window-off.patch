@@ -1,0 +1,13 @@
+# WY's match does not ask that the window be on.
+# harness: glue_first_oam_lock
+--- a/ceres-core/src/ppu/display/wy.rs
++++ b/ceres-core/src/ppu/display/wy.rs
+@@ -46,7 +46,7 @@
+         } else {
+             i32_of(self.d.current_line)
+         };
+-        if self.lcdc & LCDC_WIN_EN_B != 0 && i32_of(self.wy) == comparison {
++        if i32_of(self.wy) == comparison {
+             self.d.wy_match.triggered = true;
+         }
+     }

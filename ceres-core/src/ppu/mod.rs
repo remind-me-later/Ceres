@@ -90,6 +90,7 @@ pub(crate) enum Mode {
 /// state machine, mode 3's loop, the writes that reach the pace or mode 3)
 /// is the `Ppu`'s, which shows its core's fields and methods as its own
 /// (`Deref`).
+#[cfg_attr(test, derive(Clone))]
 pub(crate) struct Ppu {
     pace: display::Pace,
     mode3: display::Mode3,
@@ -115,7 +116,7 @@ impl DerefMut for Ppu {
 /// The PPU but the display's pace: its registers, OAM, palettes and frame
 /// buffers, and the display's state outside the pace.
 #[derive(Default)]
-#[cfg_attr(kani, derive(Clone))]
+#[cfg_attr(any(kani, test), derive(Clone))]
 pub(crate) struct PpuCore {
     model: Model,
     bcp: ColorPalette,

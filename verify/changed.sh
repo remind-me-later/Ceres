@@ -15,7 +15,8 @@
 # What each kind of file asks (CONTRIBUTING.md, "Code Style" and "Testing"):
 #   *.rs, Cargo.*      cargo fmt, clippy (-D warnings) on each package
 #                      touched (ceres-core's with --features verify too),
-#                      and its tests (ceres-core's: the test runner's);
+#                      and its tests (ceres-core's: the test runner's
+#                      and its own with --features verify, a minute);
 #                      any file of verify/knowledge/ touches
 #                      ceres-knowledge, whose tests read its data
 #   ceres-core, ceres-netlist
@@ -36,7 +37,9 @@
 #                      documents: a retired word's count can change with
 #                      any file); the names in the documents' code spans
 #                      (its test names: a rename anywhere can strand
-#                      one); the commit messages from BASE to HEAD
+#                      one); every Lean file of the proofs imported (its
+#                      test lean_roots: lake build skips one that is
+#                      not); the commit messages from BASE to HEAD
 #                      (ceres-knowledge commits); verify/knowledge/
 #                      knowledge.sh check (builds Lean); the paper
 #                      compiles (doc/paper/: it takes names, figures and
@@ -105,6 +108,7 @@ if [ -n "$rust" ]; then
 		ceres-core)
 			run clippy-ceres-core-verify cargo clippy -q -p ceres-core --features verify -- -D warnings
 			run tests-ceres-test-runner cargo test -q -p ceres-test-runner
+			run tests-ceres-core cargo test -q -p ceres-core --features verify
 			;;
 		*) run "tests-$p" cargo test -q -p "$p" ;;
 		esac
@@ -190,6 +194,7 @@ scripts=$(touched '\.sh$')
 run links cargo test -q --package ceres-knowledge --test links
 run documents cargo test -q --package ceres-knowledge --test documents
 run names cargo test -q --package ceres-knowledge --test names
+run lean-roots cargo test -q --package ceres-knowledge --test lean_roots
 run commits cargo run -q --package ceres-knowledge -- commits "$BASE"
 run knowledge verify/knowledge/knowledge.sh check
 run paper typst compile --root . --ignore-system-fonts doc/paper/ceres.typ "$OUT/paper.pdf"

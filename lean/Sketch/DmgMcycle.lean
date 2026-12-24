@@ -88,7 +88,7 @@ theorem lineDot_h {n : NetLine} {i : LineIn} {o n'} (h : lineDot n i = ok (o, n'
 /-- The latched line's dot moves it as the plain one does. -/
 theorem lineDotDL_store_h {n : NetLine} {i : LineIn} {r : Bool} {o n'}
     (h : lineDotDL n i r = ok (o, n')) :
-    ∃ m, n' = endLine m ∧ m.h.val = n.h.val + 2 := by
+    ∃ m, n' = endLine m ∧ m.h.val = n.h.val + 2 ∧ m.line = n.line := by
   unfold lineDotDL at h
   obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
   obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
@@ -109,12 +109,12 @@ theorem lineDotDL_store_h {n : NetLine} {i : LineIn} {r : Bool} {o n'}
   obtain ⟨_, -, h⟩ := ceres_core.bisim.bind_eq_ok h
   obtain ⟨b, hb, h⟩ := ceres_core.bisim.bind_eq_ok h
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
-  exact ⟨_, rfl, ceres_core.mode3.i32_add_val hb⟩
+  exact ⟨_, rfl, ceres_core.mode3.i32_add_val hb, rfl⟩
 
 theorem lineDotDL_h {n : NetLine} {i : LineIn} {r : Bool} {o n'}
     (h : lineDotDL n i r = ok (o, n')) :
     n'.h.val % 8 = (n.h.val + 2) % 8 := by
-  obtain ⟨m, rfl, hm⟩ := lineDotDL_store_h h
+  obtain ⟨m, rfl, hm, -⟩ := lineDotDL_store_h h
   by_cases he : m.h.val = 905
   · have : m.h = 905#i32 := IScalar.eq_of_val_eq (by simpa using he)
     have hv : (endLine m).h = (-7)#i32 := by simp [endLine, this]

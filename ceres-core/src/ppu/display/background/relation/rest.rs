@@ -19,11 +19,9 @@
 //! latches, the window's WY match and line counter, and the sprite store's
 //! X are left as they are: `before_start` carries them over.
 //!
-//! The window's WY match (SARY, REJO) is followed apart, with WY and LCDC's
-//! window bit held and LY and hclk on the line's timing: the frame's match
-//! between lines (`frame_window`, from mode 3's end through HBlank), and
-//! through the scan the line's added at hclk's first rise (`window_at`), as
-//! ceres's `wy_triggered` at its loop's start.
+//! The window's WY match (SARY, REJO) is followed apart, in mode 3 and out
+//! of it alike: one edge of any pipeline (`wy_edge_agrees`), which Lean puts
+//! on the line's timing of LY and hclk (`WyAt`, `Sketch/DmgWy.lean`).
 
 #[cfg_attr(
     not(test),
@@ -433,121 +431,40 @@ const fn wy_matches(p: &NetPipeline, i: &EdgeInputs, ly: u8) -> bool {
     (i.lcdc & LCDC_WIN_EN != 0) & (p.wy == ly)
 }
 
-/// An edge `now` after `before` holds what the window's WY match takes:
-/// LY, LCDC's window bit and WY's latch (no write strobe on WY's address,
-/// which changes a few nanoseconds after the strobe, `window::holds_wx`),
-/// and no VBlank, which clears REJO.
-const fn holds_wy(before: &EdgeInputs, now: &EdgeInputs) -> bool {
-    (before.ly == now.ly)
-        & ((before.lcdc ^ now.lcdc) & LCDC_WIN_EN == 0)
-        & (!now.cpu_wr_sync | (before.addr != WY) & (now.addr != WY))
-        & !before.mode1
-        & !now.mode1
+/// An edge of any pipeline, in mode 3 or out of it, on the window's WY match:
+/// SARY takes the match of WY and LY, with LCDC's window bit, as hclk rises, all
+/// as they were before it, and holds otherwise; REJO is set by SARY and reset by
+/// mode 1, which changes before the SARY taken comes. The PPU is not reset, nor
+/// are the two set if it was before; the CPU's strobe does not come as hclk
+/// rises.
+pub(crate) const fn wy_edge_agrees(p: NetPipeline, i: EdgeInputs) -> bool {
+    let was = p.inputs;
+    let rises = !was.hclk & i.hclk;
+    if i.ppu_reset | i.hard_reset | was.hard_reset | (rises & i.cpu_wr_sync) {
+        return true;
+    }
+    if was.ppu_reset & (p.sary | p.wy_latch) {
+        return true;
+    }
+    let sary = if rises {
+        wy_matches(&p, &was, was.ly)
+    } else {
+        p.sary
+    };
+    let rejo = !i.mode1 & (!was.mode1 & (p.wy_latch | p.sary) | sary);
+    let mut p = p;
+    p.edge(i);
+    (p.sary == sary) & (p.wy_latch == rejo)
 }
 
-/// The window's WY match between lines, `f` the frame's (ceres's
-/// `wy_triggered` as `proofs::window_rests` has it in HBlank): REJO is `f`,
-/// SARY at most `f`, and so is the match on the line's LY, which SARY takes
-/// at each rise of hclk.
-pub(crate) const fn frame_window(p: &NetPipeline, f: bool) -> bool {
-    (p.wy_latch == f) & (!p.sary | f) & (!wy_matches(p, &p.inputs, p.inputs.ly) | f)
-}
-
-/// An edge of HBlank holding LY, LCDC's window bit and WY: from
-/// `hblank_rest` and `frame_window`, the window's WY match is still the
-/// frame's.
-pub(crate) const fn hblank_window_agrees(p: NetPipeline, i: EdgeInputs, f: bool) -> bool {
-    if !(hblank_rest(&p) & idle_inputs(&i) & frame_window(&p, f) & holds_wy(&p.inputs, &i)) {
+/// An edge under the PPU's reset clears both.
+pub(crate) const fn wy_reset_agrees(p: NetPipeline, i: EdgeInputs) -> bool {
+    if !i.ppu_reset {
         return true;
     }
     let mut p = p;
     p.edge(i);
-    frame_window(&p, f)
-}
-
-/// Mode 3's end, as `end_agrees` takes it, with the rise after it on a
-/// visible line and LCDC's window bit as mode 3 had it: the window's WY
-/// match is the frame's, matched with the window on, not with it off
-/// (`window_agrees`'s phases).
-pub(crate) fn end_window_agrees(
-    l: &Mode3Loop,
-    net: NetPipeline,
-    g: Ghost,
-    mixer_scx: u8,
-    rising: EdgeInputs,
-    falling: EdgeInputs,
-    after: EdgeInputs,
-) -> bool {
-    if !(related(l, &net, g)
-        & drawn(&l.sleep())
-        & rising.clk
-        & !falling.clk
-        & quiet_but_objects(&rising, l)
-        & quiet_but_objects(&falling, l)
-        & objects_lag(&rising, l, g)
-        & objects_lag(&falling, l, g)
-        & writes(&net, &rising, &falling, l.mixer_scx)
-        & window::window_holds(l, &net, &rising, &falling)
-        & window::lead_in_matches(l, mixer_scx)
-        & scx_holds(l, g, mixer_scx, &rising)
-        & after.clk
-        & idle_inputs(&after)
-        & !after.mode1
-        & ((after.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
-        & (!window::window_waiting(l) | window::keeps_unmatched(&net, &falling, &after)))
-    {
-        return true;
-    }
-    let mut net = net;
-    net.edge(rising);
-    net.edge(falling);
-    net.edge(after);
-    frame_window(&net, window::window_live(l))
-}
-
-/// The window's WY match at the edge `h` of the scan (`-9`, the line before
-/// LY steps, to `162`) on the line `line`, `f` the frame's before it: LY the
-/// line's and hclk as `hclk_at` has it from `-8`; until hclk's first rise,
-/// at `-4`, as between lines; from it, SARY the line's match and REJO the
-/// frame's with it.
-pub(crate) const fn window_at(p: &NetPipeline, h: i32, f: bool, line: u8) -> bool {
-    let inputs = &p.inputs;
-    let matched = wy_matches(p, inputs, line);
-    let timed = (h == -9) | (inputs.ly == line) & (inputs.hclk == hclk_at(h));
-    let latches = if h <= -5 {
-        (p.wy_latch == f) & (!p.sary | f)
-    } else {
-        (p.sary == matched) & (p.wy_latch == f | matched)
-    };
-    timed & !inputs.mode1 & latches
-}
-
-/// An edge of the scan, `h + 1`, holding LCDC's window bit and WY, with LY
-/// the line's and hclk as `hclk_at` has it: from the pipeline at `h`
-/// (`pipe_at`) and the window's WY match at `h` (`window_at`), it is at
-/// `h + 1`. At `162` REJO is the frame's match or the line's, as ceres's
-/// `wy_triggered` (`proofs::window_rests` from the scan's start).
-pub(crate) const fn scan_window_agrees(
-    p: NetPipeline,
-    h: i32,
-    free: Free,
-    f: bool,
-    line: u8,
-) -> bool {
-    if !((h >= -9) & (h <= 161)) {
-        return true;
-    }
-    let held = ((p.inputs.lcdc ^ free.lcdc) & LCDC_WIN_EN == 0)
-        & (!free.cpu_wr_sync | (p.inputs.addr != WY) & (free.addr != WY))
-        & !free.mode1
-        & (free.ly == line)
-        & (free.hclk == hclk_at(h + 1));
-    if !(pipe_at(&p, h) & window_at(&p, h, f, line) & held) {
-        return true;
-    }
-    let mut p = p;
-    p.edge(scan_inputs(h + 1, free));
-    window_at(&p, h + 1, f, line)
+    !p.sary & !p.wy_latch
 }
 
 /// The sprite fetch's steps on line 0 after the LCD is turned on, after its

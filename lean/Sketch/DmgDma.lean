@@ -134,7 +134,7 @@ theorem vb_beside (kc : LineKani) {n : NetLine} {c : CerFull} (i : LineIn) (d : 
     (hr : RL .vblank n c) (hv : vblank_at c.ppu = ok true) :
     ∃ n' c', lineDot n i = ok (false, n') ∧ cerBeside c d = ok (false, c') ∧ RL .vblank n' c' := by
   have hr0 := hr
-  obtain ⟨-, hvi, hmh, -, htm, ⟨L, hL, -, hLy⟩, -⟩ := hr
+  obtain ⟨-, hvi, hmh, -, htm, ⟨L, hL, -, hLy⟩, hox, -⟩ := hr
   have hg := vb_guard hvi hmh hL hLy
   rcases vblank_phase (KDot := fun _ _ _ _ => False) kc.scanEnded kc.restEnd kc.restHBlank
       (vblankInLine kc.scanEnded kc.restEnd kc.restHBlank kc.vblank kc.hblank kc.storeStart) n c
@@ -155,7 +155,8 @@ theorem vb_beside (kc : LineKani) {n : NetLine} {c : CerFull} (i : LineIn) (d : 
     vblank_beside (vram := c.vram) kc.vblank hv noInts d
   refine ⟨n', { c with ppu := p2, model := modelStart p2, mh := nextHOr c.mh }, hn,
     by simp [cerBeside, hq, hp2], rl_vblank_swap hr1 rfl ?_ (hclk2.trans hclk1.symm) ?_
-      fun k => ⟨(hok2 k).1.trans (hok1 k).1.symm, (hok2 k).2.trans (hok1 k).2.symm⟩⟩
+      fun k => ⟨(hok2 k).1.trans (hok1 k).1.symm, (hok2 k).2.1.trans (hok1 k).2.1.symm,
+        fun _ => (hok2 k).2.2 hox.2.2.2⟩⟩
   · rcases hcase2 with ⟨hs, hw, h2⟩ | ⟨-, h2⟩
     · -- `FrameEnd` ran: line 153, its dot from `897`.
       obtain ⟨h896, h153⟩ := (vblank_facts hv).2.2.2.2.2 hs hw

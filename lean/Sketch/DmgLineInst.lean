@@ -110,15 +110,17 @@ def OamTA (p : ppu.Ppu) (ts ats : Std.Array U8 40#usize) : Prop :=
   ∀ k : Nat, k < 40 → oam_byte p ⟨BitVec.ofNat 8 (4 * k + 2)⟩ = ok ts.val[k]! ∧
     oam_byte p ⟨BitVec.ofNat 8 (4 * k + 3)⟩ = ok ats.val[k]!
 
-/-- The whole of OAM as the netlist's line holds it. -/
+/-- The whole of OAM as the netlist's line holds it, the CPU's registers too;
+and ceres's WY match in the frame follows the line (`wy_follows`). -/
 def OamCopy (p : ppu.Ppu) (n : NetLine) : Prop :=
   OamXY p n.oamX n.oamY ∧ OamTA p n.oamT n.oamA ∧
-    ppu.display.glue.cpu_registers_of p = ok n.regs
+    ppu.display.glue.cpu_registers_of p = ok n.regs ∧
+    ppu.display.glue.wy.wy_follows p = ok true
 
 theorem OamCopy.kept {p p' : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (hk : OamKept p p') :
     OamCopy p' n :=
   ⟨h.1.kept hk, fun k hk' => ⟨(hk _).1.trans (h.2.1 k hk').1, (hk _).1.trans (h.2.1 k hk').2⟩,
-    (hk 0#u8).2.trans h.2.2⟩
+    (hk 0#u8).2.1.trans h.2.2.1, (hk 0#u8).2.2 h.2.2.2⟩
 
 /-- Lines that hold the same copy of OAM. -/
 theorem OamCopy.of_eq {p : ppu.Ppu} {n m : NetLine} (h : OamCopy p n) (hx : m.oamX = n.oamX)
@@ -1853,7 +1855,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     (hb : hblank_at p' = ok true) (ht : ceres_core.glue.lineClock p' = 904)
     (hL : line_of p' = ok line)
     (hox : OamXY p' oamX oamY ∧ OamTA p' oamT oamA ∧
-      ppu.display.glue.cpu_registers_of p' = ok rg) :
+      ppu.display.glue.cpu_registers_of p' = ok rg ∧ ppu.display.glue.wy.wy_follows p' = ok true) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
         (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, vr, ix, rdg, rg⟩
       { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by

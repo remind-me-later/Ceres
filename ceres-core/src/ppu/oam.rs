@@ -1,6 +1,6 @@
 use crate::ppu::{LCDC_ON_B, Ppu, PpuCore};
 
-#[cfg_attr(kani, derive(Clone))]
+#[cfg_attr(any(kani, test), derive(Clone))]
 pub(crate) struct Oam {
     bytes: [u8; Self::SIZE as usize],
     /// The CGB's memory behind the unusable area (0xFEA0..=0xFEFF).

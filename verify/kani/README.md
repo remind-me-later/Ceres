@@ -79,6 +79,13 @@ every state the predicate lets through, so:
   state passes every harness, and `run` records a harness that satisfies
   none of its covers as vacuous. A relation proved only against itself can
   be vacuous too: join it to a neighbour's.
+- Try a claim before Kani does. `cargo test -p ceres-core --features verify
+  sampled` runs the glue's claims on the states of random frames, and on those
+  states with a few fields changed (`glue::sampled`), and the netlist's
+  one-edge claims on random pipelines (`background::sampled`), in seconds: a
+  claim that is false, or that overflows, mostly fails there, and prints its
+  state. A claim added to one of them must accept some states, or the test
+  fails. It proves nothing.
 - Write each harness out, its tags in the comment before its `fn`
   (`@assumes`, `@discharges`): the knowledge base reads them there, not
   through a macro's expansion.

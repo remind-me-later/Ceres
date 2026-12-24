@@ -159,6 +159,7 @@ pub(crate) fn vblank_agrees(
         },
         byte: was.byte,
         registers: was.registers,
+        wy: was.wy,
     };
     let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
     (ok & kept & left, dmg)

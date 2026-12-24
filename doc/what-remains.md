@@ -34,11 +34,11 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 317<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  317<!-- @figure kb.kani.verified --> of them verified on the current
+- 315<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  315<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  84<!-- @figure kb.kani.faults --> planted faults,
-  84<!-- @figure kb.kani.caught --> are caught;
+  86<!-- @figure kb.kani.faults --> planted faults,
+  86<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 47<!-- @figure kb.assumptions.proved -->
   proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,

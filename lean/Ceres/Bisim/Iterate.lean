@@ -60,4 +60,31 @@ theorem Steps.iterate {Sn Sc In Ic On Oc : Type}
       · unfold ceres_core.bisim.iterate
         simp [hc, hc2]
 
+/-- Along a run whose steps keep `Inv` (indexed by the step), a known difference is
+one of the smaller `K'`, if one from a state with `Inv` is. -/
+theorem iterateK_mono_inv {S T I J O P : Type} {step : S → I → Result (O × S)}
+    {cstep : T → J → Result (P × T)} {K K' : S → T → I → J → Prop}
+    (Inv : Nat → S → T → Prop) (G : Nat → I → J → Prop)
+    (hK : ∀ n s t i j, Inv n s t → G n i j → K s t i j → K' s t i j)
+    (hI : ∀ n s t i j o s' p t', Inv n s t → G n i j → step s i = ok (o, s') →
+      cstep t j = ok (p, t') → Inv (n + 1) s' t') :
+    ∀ (is : List I) (js : List J) (n : Nat) (s : S) (t : T), Inv n s t →
+      (∀ (m : Nat) i j, is[m]? = some i → js[m]? = some j → G (n + m) i j) →
+      iterateK step cstep K s t is js → iterateK step cstep K' s t is js := by
+  intro is
+  induction is with
+  | nil => intro js n s t _ _ h; simp [iterateK] at h
+  | cons i is ih =>
+    intro js n s t hi hg h
+    cases js with
+    | nil => simp [iterateK] at h
+    | cons j js =>
+      have g0 := hg 0 i j rfl rfl
+      rcases h with h | ⟨o, s', p, t', h1, h2, h3⟩
+      · exact Or.inl (hK n s t i j hi g0 h)
+      · refine Or.inr ⟨o, s', p, t', h1, h2, ih js (n + 1) s' t' (hI n s t i j o s' p t' hi g0 h1 h2) ?_ h3⟩
+        intro m i' j' e1 e2
+        have := hg (m + 1) i' j' (by simpa using e1) (by simpa using e2)
+        rwa [show n + 1 + m = n + (m + 1) by omega]
+
 end ceres_core.bisim

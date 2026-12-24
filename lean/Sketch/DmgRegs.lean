@@ -46,7 +46,8 @@ def ppuWith (p : ppu.Ppu) (w : Held) : ppu.Ppu :=
       d := { p.core.d with
         cgb_c := w.cgb
         obj_fetch := w.fetch
-        wy_match := { p.core.d.wy_match with scheduled := w.sched } } } }
+        wy_match := { p.core.d.wy_match with
+          scheduled := p.core.d.wy_match.scheduled || w.sched } } } }
 
 def cerWith (c : CerFull) (w : Held) : CerFull := { c with ppu := ppuWith c.ppu w }
 
@@ -326,15 +327,84 @@ theorem loop_of_with : ppu.display.glue.loop_of (ppuWith p w) =
 
 end
 
+/-- A write keeps WY's match following the line: LCDC's bits 7 and 5 are as
+they were, and a check it schedules is one more, never one less. -/
+theorem wy_follows_with {p : ppu.Ppu} (w : Held) (hw : Alike p w)
+    (h : ppu.display.glue.wy.wy_follows p = ok true) :
+    ppu.display.glue.wy.wy_follows (ppuWith p w) = ok true := by
+  have e7 : w.lcdc &&& ppu.LCDC_ON_B = p.core.lcdc &&& ppu.LCDC_ON_B :=
+    hw.mask _ (by simp only [ppu.LCDC_ON_B]; decide)
+  have e5 : w.lcdc &&& ppu.LCDC_WIN_EN_B = p.core.lcdc &&& ppu.LCDC_WIN_EN_B :=
+    hw.mask _ (by simp only [ppu.LCDC_WIN_EN_B]; decide)
+  have hr : ∀ l, ppu.display.glue.wy.reached (ppuWith p w) l =
+      ppu.display.glue.wy.reached p l := fun l => by
+    simp only [ppu.display.glue.wy.reached, ppuWith, e5]
+    rfl
+  have hm : ∀ l, ppu.display.glue.wy.matched (ppuWith p w) l =
+      ppu.display.glue.wy.matched p l := fun l => by
+    simp only [ppu.display.glue.wy.matched, hr]; rfl
+  have hl : ∀ l, ppu.display.glue.wy.line_follows (ppuWith p w) l =
+      ppu.display.glue.wy.line_follows p l := fun l => by
+    simp only [ppu.display.glue.wy.line_follows, hm]; rfl
+  have h0 : ppu.display.glue.wy.line0_follows (ppuWith p w) =
+      ppu.display.glue.wy.line0_follows p := by
+    simp only [ppu.display.glue.wy.line0_follows, hm]; rfl
+  have hf : ppu.display.glue.wy.first_follows p = ok true →
+      ppu.display.glue.wy.first_follows (ppuWith p w) = ok true := by
+    intro hp
+    unfold ppu.display.glue.wy.first_follows at hp ⊢
+    simp only [hm]
+    dsimp only [ppuWith]
+    cases hs : p.pace.state <;> simp only [hs] at hp ⊢
+    case LcdOn | FirstLine =>
+      simp only [Result.ok.injEq, Bool.and_eq_true] at hp ⊢
+      exact ⟨⟨hp.1.1, by rw [hp.1.2]; rfl⟩, hp.2⟩
+    all_goals
+      obtain ⟨counted, hc, hp⟩ := ceres_core.bisim.bind_eq_ok hp
+      obtain ⟨b, hb, hp⟩ := ceres_core.bisim.bind_eq_ok hp
+      rw [hc, bind_ok, hb, bind_ok]
+      simp only [Result.ok.injEq, Bool.or_eq_true, Bool.and_eq_true] at hp ⊢
+      exact hp.imp id fun hp => ⟨⟨⟨hp.1.1.1, Or.inl hp.1.1.2⟩, hp.1.2⟩, hp.2⟩
+  unfold ppu.display.glue.wy.wy_follows at h ⊢
+  have e1 : (ppuWith p w).core.lcdc = w.lcdc := rfl
+  simp only [e1, e7, hl, h0, hm]
+  by_cases hF : ppu.display.glue.wy.first_follows p = ok true
+  · rw [hF] at h
+    rw [hf hF]
+    exact h
+  · obtain ⟨i, hi, h⟩ := ceres_core.bisim.bind_eq_ok h
+    rw [hi, bind_ok]
+    split at h
+    · rename_i c
+      rw [if_pos c]
+      exact h
+    · rename_i c
+      rw [if_neg c]
+      split at h
+      · rename_i c'
+        rw [if_pos (show (ppuWith p w).core.d.current_line ≥ ppu.display.LINES from c')]
+        exact h
+      · rename_i c'
+        rw [if_neg (show ¬ (ppuWith p w).core.d.current_line ≥ ppu.display.LINES from c')]
+        have hs' : (ppuWith p w).pace.state = p.pace.state := rfl
+        rw [hs']
+        cases hs : p.pace.state <;> simp only [hs] at h ⊢
+        case LcdOn | FirstLine | FirstLineOamLock =>
+          obtain ⟨b, hb, h⟩ := ceres_core.bisim.bind_eq_ok h
+          simp only [Result.ok.injEq, Bool.and_eq_true] at h
+          exact absurd (h.2 ▸ hb) hF
+        all_goals exact h
+
 theorem oamCopy_with {p : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (w : Held) (hw : Alike p w) :
     OamCopy (ppuWith p w)
       { n with regs := { n.regs with
           scy := w.scy, bgp := w.bgp, obp0 := w.obp0, obp1 := w.obp1,
           lcdc := w.lcdc &&& ~~~ ppu.LCDC_ON_B } } := by
-  obtain ⟨⟨hx, hy⟩, hta, hg⟩ := h
+  obtain ⟨⟨hx, hy⟩, hta, hg, hwy⟩ := h
   refine ⟨⟨fun k hk => (oam_byte_with p w hw _).trans (hx k hk),
     fun k hk => (oam_byte_with p w hw _).trans (hy k hk)⟩,
-    fun k hk => ⟨(oam_byte_with p w hw _).trans (hta k hk).1, (oam_byte_with p w hw _).trans (hta k hk).2⟩, ?_⟩
+    fun k hk => ⟨(oam_byte_with p w hw _).trans (hta k hk).1, (oam_byte_with p w hw _).trans (hta k hk).2⟩, ?_,
+    wy_follows_with w hw hwy⟩
   simp only [ppu.display.glue.cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
     lift, bind_ok] at hg ⊢
   simp only [ppuWith]

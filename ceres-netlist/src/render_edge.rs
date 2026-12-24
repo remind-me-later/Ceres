@@ -609,7 +609,7 @@ impl NetPipeline {
             c.suda = Some(self.sprite.sobu);
         }
         if !now.step_reset & clk_rose & (self.sprite.step != SPRITE_DONE) {
-            c.sprite_step = Some(self.sprite.step + 1);
+            c.sprite_step = Some(self.sprite.step.wrapping_add(1) & 7);
         }
         if self.mode3 & clk_rose {
             c.tobu = Some(self.sprite.step & 2 != 0);

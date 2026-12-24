@@ -1268,7 +1268,7 @@ structure ppu.color_palette.ChannelRange where
   high : Std.U16
 
 /-- [ceres_core::ppu::color_palette::ColorPalette]
-    Source: 'ceres-core/src/ppu/color_palette.rs', lines 70:0-77:1 -/
+    Source: 'ceres-core/src/ppu/color_palette.rs', lines 71:0-78:1 -/
 structure ppu.color_palette.ColorPalette where
   buffer : Array Std.U8 96#usize
   bit15 : Array Bool 32#usize
@@ -1314,7 +1314,7 @@ inductive ppu.display.fetcher.FetcherStep where
 | Push : ppu.display.fetcher.FetcherStep
 
 /-- [ceres_core::ppu::display::background::Background]
-    Source: 'ceres-core/src/ppu/display/background/mod.rs', lines 34:0-47:1 -/
+    Source: 'ceres-core/src/ppu/display/background/mod.rs', lines 37:0-50:1 -/
 structure ppu.display.background.Background where
   position : Std.U8
   fractional : Bool
@@ -1323,7 +1323,7 @@ structure ppu.display.background.Background where
   step : ppu.display.fetcher.FetcherStep
 
 /-- [ceres_core::ppu::display::background::Popped]
-    Source: 'ceres-core/src/ppu/display/background/mod.rs', lines 51:0-59:1 -/
+    Source: 'ceres-core/src/ppu/display/background/mod.rs', lines 54:0-62:1 -/
 @[discriminant isize]
 inductive ppu.display.background.Popped where
 | Restarted : ppu.display.background.Popped
@@ -1679,7 +1679,7 @@ structure ppu.display.background.relation.Hooks where
 def ppu.display.Mode3Run.passed_object.closure := Std.U8
 
 /-- [ceres_core::ppu::display::background::relation::rest::Free]
-    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 38:0-46:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 36:0-44:1 -/
 structure ppu.display.background.relation.rest.Free where
   lcdc : Std.U8
   ly : Std.U8
@@ -1854,7 +1854,7 @@ structure ppu.display.Display where
   bus : ppu.display.bus.PpuBus
 
 /-- [ceres_core::ppu::PpuCore]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 119:0-152:1 -/
+    Source: 'ceres-core/src/ppu/mod.rs', lines 120:0-153:1 -/
 structure ppu.PpuCore where
   model : Model
   bcp : ppu.color_palette.ColorPalette
@@ -1881,7 +1881,7 @@ structure ppu.PpuCore where
   skip_units : Std.U8
 
 /-- [ceres_core::ppu::Ppu]
-    Source: 'ceres-core/src/ppu/mod.rs', lines 93:0-97:1 -/
+    Source: 'ceres-core/src/ppu/mod.rs', lines 94:0-98:1 -/
 structure ppu.Ppu where
   pace : ppu.display.Pace
   mode3 : ppu.display.Mode3
@@ -1965,7 +1965,7 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 138:0-147:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 143:0-152:1 -/
 structure ppu.display.glue.CpuRegisters where
   lcdc : Std.U8
   scy : Std.U8
@@ -1977,14 +1977,15 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 179:0-183:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 185:0-190:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
+  wy : Bool
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 409:0-414:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 418:0-423:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

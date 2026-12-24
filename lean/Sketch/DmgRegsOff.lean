@@ -246,14 +246,29 @@ theorem tall_masked (x : U8) :
     rfl
   rw [e]
 
+/-- With the LCD off, no register written is WY's match in the frame, which is
+off: `wy_follows` reads LCDC's bit 7 alone of them. -/
+theorem wy_follows_off {p : ppu.Ppu} (w : Held) (wy wx : U8) (hoff : p.core.lcdc &&& 128#u8 = 0#u8)
+    (h7 : w.lcdc &&& 128#u8 = p.core.lcdc &&& 128#u8)
+    (h : ppu.display.glue.wy.wy_follows p = ok true) :
+    ppu.display.glue.wy.wy_follows (ppuOff p w wy wx) = ok true := by
+  have e : ppu.LCDC_ON_B = 128#u8 := by simp [ppu.LCDC_ON_B]
+  have e1 : (ppuOff p w wy wx).core.lcdc &&& ppu.LCDC_ON_B = 0#u8 := by
+    rw [e]; exact h7.trans hoff
+  unfold ppu.display.glue.wy.wy_follows at h ⊢
+  simp only [e1, lift, bind_ok, ↓reduceIte]
+  simp only [e, hoff, lift, bind_ok, ↓reduceIte] at h
+  exact h
+
 /-- With the LCD off, a write of LCDC but bit 7, SCY, a palette, WY or WX
 keeps the LCD off's relation, where WX is as `ended_ready` takes it. -/
 theorem rlcd_off_with {l : NetLcdLine} {c : CerFull} (h : RLcd .off l c) (w : Held) (wy wx : U8)
     (h7 : w.lcdc &&& 128#u8 = c.ppu.core.lcdc &&& 128#u8) (hx : offOk w.lcdc wx = true) :
     RLcd .off (netRegs l (heldRegs l.blocks.regs w wy wx)) { c with ppu := ppuOff c.ppu w wy wx } := by
-  obtain ⟨hon, ⟨hside, hr, hly, hh⟩, hat, hline, ⟨⟨hxs, hys⟩, hta, hg⟩⟩ := h
+  obtain ⟨hon, ⟨hside, hr, hly, hh⟩, hat, hline, ⟨⟨hxs, hys⟩, hta, hg, hwy⟩⟩ := h
   obtain ⟨hst, hlr, -, -, -⟩ := off_at_parts hat
-  refine ⟨hon, ⟨hside, ?_, hly, hh⟩, ?_, ?_, ⟨⟨?_, ?_⟩, ?_, ?_⟩⟩
+  refine ⟨hon, ⟨hside, ?_, hly, hh⟩, ?_, ?_, ⟨⟨?_, ?_⟩, ?_, ?_,
+    wy_follows_off w wy wx (by simpa [lcdOn] using off_at_lcd hat) h7 hwy⟩⟩
   · rw [← hr]
     rfl
   · rw [off_at_off c.ppu w wy wx hst h7 ((line_ready_off c.ppu w wy wx hlr hx).trans hlr.symm)]
@@ -381,7 +396,7 @@ theorem rlcd_off_regW {l : NetLcdLine} {c : CerFull} (h : RLcd .off l c) (a : U1
     (hx : offOk (regsW l.blocks.regs a v).lcdc (regsW l.blocks.regs a v).wx = true) :
     ∃ c', cerOffW c a v = ok c' ∧ RLcd .off (netRegs l (regsW l.blocks.regs a v)) c' := by
   have hg : l.blocks.regs = cerRegs c.ppu := by
-    have := h.2.2.2.2.2.2
+    have := h.2.2.2.2.2.2.1
     rw [cpu_registers_of_eq] at this
     exact (Result.ok_injective this).symm
   obtain ⟨w, wy, wx, hw, h7, he⟩ := cer_off_write c a v h.2.2.1
@@ -448,7 +463,7 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
     cases hl : l.on
     · have hr := rm_off_phase h hl
       have hg : l.blocks.regs = cerRegs c.ppu := by
-        have := hr.2.2.2.2.2.2
+        have := hr.2.2.2.2.2.2.1
         rw [cpu_registers_of_eq] at this
         exact (Result.ok_injective this).symm
       rw [hl] at hon

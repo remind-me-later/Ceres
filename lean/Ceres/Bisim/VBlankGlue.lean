@@ -301,7 +301,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
     simp only [show ((2#i32 : I32)).val = 2 from rfl] at v2
     rw [ticked_mod hb1 (by omega), v2, v0]
   · exact ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
-      (keeps_eq hb2).2.2.trans (kept_of_eq hwas).2.2.symm⟩
+      (keeps_eq hb2).2.2.1.trans (kept_of_eq hwas).2.2.1.symm, wyKept_of hwas hb2⟩
   · obtain ⟨hl0, -⟩ := kept_of_eq hwas
     obtain ⟨hl1, -⟩ := keeps_eq hb2
     refine ⟨was.line, { was.line with ly := ly }, hl0, hl1, rfl, ?_⟩

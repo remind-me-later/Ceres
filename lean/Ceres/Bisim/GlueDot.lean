@@ -43,13 +43,18 @@ theorem on_line_eq {c : ppu.Ppu} {L : ppu.display.objects.relation.Line}
   simp only at h
   rw [h.1, h.2]
 
-/-- OAM's byte `k` at `p'` as at `p`, and the CPU's registers. -/
+/-- WY's match in the frame still follows the line (`wy_follows`), if it did. -/
+def WyKept (p p' : ppu.Ppu) : Prop :=
+  wy.wy_follows p = ok true → wy.wy_follows p' = ok true
+
+/-- OAM's byte `k` at `p'` as at `p`, the CPU's registers, and WY's match
+following the line. -/
 def ByteKept (p p' : ppu.Ppu) (k : U8) : Prop :=
-  oam_byte p' k = oam_byte p k ∧ cpu_registers_of p' = cpu_registers_of p
+  oam_byte p' k = oam_byte p k ∧ cpu_registers_of p' = cpu_registers_of p ∧ WyKept p p'
 
 theorem ByteKept.trans {p p1 p2 : ppu.Ppu} {k : U8} (h1 : ByteKept p p1 k)
     (h2 : ByteKept p1 p2 k) : ByteKept p p2 k :=
-  ⟨h2.1.trans h1.1, h2.2.trans h1.2⟩
+  ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, fun h => h2.2.2 (h1.2.2 h)⟩
 
 theorem same_cpu_registers_eq {a b : CpuRegisters} (h : same_cpu_registers a b = ok true) : a = b := by
   unfold same_cpu_registers at h
@@ -60,31 +65,42 @@ theorem same_cpu_registers_eq {a b : CpuRegisters} (h : same_cpu_registers a b =
   simp_all
 
 /-- Where `keeps` holds, the PPU draws `K`'s line and holds `K`'s byte as
-OAM's byte `k`. -/
+OAM's byte `k`, its WY match following the line if `K`'s did. -/
 theorem keeps_eq {c : ppu.Ppu} {K : Kept} {k : U8} (h : keeps c K k = ok true) :
     scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte ∧
-      cpu_registers_of c = ok K.registers := by
+      cpu_registers_of c = ok K.registers ∧ (K.wy = true → wy.wy_follows c = ok true) := by
   unfold keeps at h
   obtain ⟨b, hb, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
+  obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  exact ⟨on_line_eq hb, hi, same_cpu_registers_eq hb1 ▸ hr⟩
+  obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, hw⟩ := h
+  exact ⟨on_line_eq hb, hi, same_cpu_registers_eq hb1 ▸ hr,
+    fun hk => by rw [hb2]; simpa [hk] using hw⟩
 
 /-- What `kept_of` takes of the PPU: the line it draws, OAM's byte `k`, the
-CPU's registers. -/
+CPU's registers, whether WY's match follows the line. -/
 theorem kept_of_eq {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
     scan.line_of c = ok K.line ∧ oam_byte c k = ok K.byte ∧
-      cpu_registers_of c = ok K.registers := by
+      cpu_registers_of c = ok K.registers ∧ wy.wy_follows c = ok K.wy := by
   unfold kept_of at h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
+  obtain ⟨w, hw, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
-  exact ⟨hl, hi, hr⟩
+  exact ⟨hl, hi, hr, hw⟩
+
+/-- What `keeps` holds of the WY match from what `kept_of` took, the line the
+same or the next one (`K'`). -/
+theorem wyKept_of {c c' : ppu.Ppu} {k k' : U8} {K K' : Kept} (h0 : kept_of c k = ok K)
+    (h1 : keeps c' K' k' = ok true) (hw : K'.wy = K.wy := by rfl) : WyKept c c' := by
+  intro h
+  rw [(kept_of_eq h0).2.2.2] at h
+  exact (keeps_eq h1).2.2.2 (hw.trans (Result.ok_injective h))
 
 /-- A part's end that keeps what `kept_of` took at its start: the line
 drawn as it was, OAM's byte `k`, and the CPU's registers. -/
@@ -92,16 +108,17 @@ drawn as it was, OAM's byte `k`, and the CPU's registers. -/
 theorem keeps_of {c c' : ppu.Ppu} {k : U8} {K : Kept} (h0 : kept_of c k = ok K)
     (h1 : keeps c' K k = ok true) :
     scan.line_of c' = scan.line_of c ∧ ByteKept c c' k := by
-  obtain ⟨l0, b0, r0⟩ := kept_of_eq h0
-  obtain ⟨l1, b1, r1⟩ := keeps_eq h1
-  exact ⟨l1.trans l0.symm, b1.trans b0.symm, r1.trans r0.symm⟩
+  obtain ⟨l0, b0, r0, -⟩ := kept_of_eq h0
+  obtain ⟨l1, b1, r1, -⟩ := keeps_eq h1
+  exact ⟨l1.trans l0.symm, b1.trans b0.symm, r1.trans r0.symm, wyKept_of h0 h1⟩
 
-/-- OAM, every byte, at `p'` as at `p`, and the CPU's registers. -/
+/-- OAM, every byte, at `p'` as at `p`, the CPU's registers, and WY's match
+following the line. -/
 def OamKept (p p' : ppu.Ppu) : Prop := ∀ k, ByteKept p p' k
 
 theorem OamKept.trans {p p1 p2 : ppu.Ppu} (h1 : OamKept p p1) (h2 : OamKept p1 p2) :
     OamKept p p2 :=
-  fun k => ⟨(h2 k).1.trans (h1 k).1, (h2 k).2.trans (h1 k).2⟩
+  fun k => (h1 k).trans (h2 k)
 
 /-- A run keeps OAM and the registers where, whichever byte, the run (the
 same, whichever byte) keeps that byte: the claims keep OAM's byte `k`, any
@@ -121,6 +138,10 @@ theorem registers_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
   simp only [cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
   rfl
 
+/-- Nor WY's match. -/
+theorem wy_follows_putDma (p : ppu.Ppu) (d : DmaSeen) :
+    wy.wy_follows (putDma p d) = wy.wy_follows p := rfl
+
 /-- What the PPU sees of the DMA is no part of the loop it holds. -/
 theorem loop_of_putDma (p : ppu.Ppu) (d : DmaSeen) : loop_of (putDma p d) = loop_of p := by
   simp only [loop_of, mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
@@ -131,7 +152,8 @@ theorem byteKept_putDma {c p : ppu.Ppu} {d : DmaSeen} {k} (h : ByteKept c (putDm
     ByteKept c p k := by
   have e : oam_byte (putDma p d) k = oam_byte p k := by
     simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
-  exact ⟨e.symm.trans h.1, (registers_of_putDma _ _).symm.trans h.2⟩
+  exact ⟨e.symm.trans h.1, (registers_of_putDma _ _).symm.trans h.2.1,
+    fun hw => (wy_follows_putDma p d).symm.trans (h.2.2 hw)⟩
 
 /-- A DMA put aside or back moves no latch. -/
 theorem latches_of_putDma (p : ppu.Ppu) (d : DmaSeen) :

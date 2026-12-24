@@ -1,0 +1,13 @@
+# VBlank does not clear REJO, WY's match of the frame.
+# harness: netlist_wy_edge
+--- a/ceres-netlist/src/render_edge.rs
++++ b/ceres-netlist/src/render_edge.rs
+@@ -484,7 +484,7 @@
+             self.nopa = false;
+             self.sovy = false;
+         }
+-        if i.mode1 | i.ppu_reset {
++        if i.ppu_reset {
+             self.wy_latch = false;
+             self.win_y = 0;
+         } else if self.sary {

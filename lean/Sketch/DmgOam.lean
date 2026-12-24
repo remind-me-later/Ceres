@@ -217,7 +217,8 @@ theorem netOamByte_write (b : NetLine) (w : OamWr) (hhi : w.1.val - 65024 < 160)
 theorem oamCopy_iff {p : ppu.Ppu} {n : NetLine} :
     OamCopy p n ↔
       (∀ a, a < 160 → ppu.display.glue.oam_byte p ⟨BitVec.ofNat 8 a⟩ = ok (netOamByte n a)) ∧
-      ppu.display.glue.cpu_registers_of p = ok n.regs := by
+      ppu.display.glue.cpu_registers_of p = ok n.regs ∧
+      ppu.display.glue.wy.wy_follows p = ok true := by
   constructor
   · rintro ⟨⟨hx, hy⟩, hta, hreg⟩
     refine ⟨fun a ha => ?_, hreg⟩
@@ -264,7 +265,7 @@ theorem oamCopy_write {p : ppu.Ppu} {b : NetLine} {w : OamWr} (h : OamCopy p b)
       unfold netWriteB
       split_ifs <;> rfl
     rw [hr]
-    exact hg.trans h.2
+    exact ⟨hg.trans h.2.1, h.2.2⟩
   rw [oam_byte_set hk, netOamByte_write b w hk a]
   show (if (BitVec.ofNat 8 a).toNat % 160 = _ then _ else _) = _
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a < 2 ^ 8), Nat.mod_eq_of_lt ha]
