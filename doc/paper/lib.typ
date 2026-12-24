@@ -8,6 +8,7 @@
   "/doc/what-remains.md",
   "/doc/proof-plan.md",
   "/verify/knowledge/README.md",
+  "/hdl/results.md",
 ).map(read)
 
 // The figure `name` (`NUMBER<!-- @figure NAME -->`) as the documents have it.

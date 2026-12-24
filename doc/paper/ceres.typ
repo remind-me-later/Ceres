@@ -37,10 +37,21 @@
 #show figure.caption: set text(size: 9pt)
 #show figure: set block(above: 1.4em, below: 1.4em)
 #show link: set text(fill: rgb("#1f4e8c"))
+// A part of the paper: a line of its own, outside the headings' numbers.
+#let part(number, title) = block(
+  above: 2.6em,
+  below: 1.6em,
+  sticky: true,
+  width: 100%,
+)[
+  #line(length: 100%, stroke: 0.6pt + luma(150))
+  #align(center, text(size: 14pt)[*Part #number: #title*])
+]
 #set table(stroke: none, inset: (x: 6pt, y: 4pt))
 
 // Names of the code, held to the file each is in.
 #let compose = name-in.with("/lean/Ceres/Bisim/Compose.lean")
+#let feedback = name-in.with("/lean/Ceres/Bisim/Feedback.lean")
 #let close = name-in.with("/lean/Ceres/Bisim/Close.lean")
 #let dmgcpu = name-in.with("/lean/Sketch/DmgCpu.lean")
 #let timer = name-in.with("/ceres-core/src/timing/relation.rs")
@@ -49,6 +60,77 @@
 )
 #let fact = name-in.with("/verify/knowledge/facts.toml")
 #let assumption = name-in.with("/verify/knowledge/assumptions.toml")
+
+// A small cell of the figures that go dot by dot.
+#let cell(body, fill: none) = table.cell(
+  fill: fill,
+  inset: 3pt,
+  align: center,
+  text(
+    size: 8pt,
+    body,
+  ),
+)
+
+// The console as a loop: each part filled by `fills` (cpu, blocks, ppu, apu,
+// colours, levels, buttons, cartridge), white if it names none.
+#let console(fills) = {
+  let part(key, body) = box(
+    width: 100%,
+    stroke: 0.6pt + luma(110),
+    radius: 2pt,
+    inset: 5pt,
+    fill: fills.at(key, default: white),
+    align(center, text(size: 8.5pt, body)),
+  )
+  let arrow(s) = align(center + horizon, text(size: 12pt, s))
+  set par(justify: false)
+  grid(
+    columns: (1.9cm, 0.7cm, 1fr, 0.7cm, 2.1cm),
+    align: horizon,
+    row-gutter: 3pt,
+    part("buttons")[buttons],
+    arrow(sym.arrow.r),
+    box(
+      width: 100%,
+      stroke: (paint: luma(110), dash: "dashed"),
+      radius: 3pt,
+      inset: 7pt,
+      grid(
+        columns: (1.3cm, 0.7cm, 1fr),
+        align: horizon,
+        part("cpu")[#v(1.2em) CPU #v(1.2em)],
+        arrow(sym.arrows.lr),
+        stack(
+          spacing: 4pt,
+          part("blocks")[timer, interrupts, serial port, memories, DMA],
+          grid(
+            columns: (1fr, 1fr),
+            column-gutter: 4pt,
+            part("ppu")[the PPU's timing], part("apu")[the sound's status],
+          ),
+        ),
+      ),
+    ),
+    arrow(sym.arrows.lr),
+    part("cartridge")[cartridge],
+
+    [],
+    [],
+    pad(left: 2.35cm, right: 7pt, grid(
+      columns: (1fr, 1fr),
+      column-gutter: 4pt,
+      row-gutter: 3pt,
+      arrow(sym.arrow.b), arrow(sym.arrow.b),
+      part("colours")[pixels' colours #sym.arrow.r LCD],
+      part("levels")[levels #sym.arrow.r speaker],
+    )),
+    [],
+    [],
+  )
+}
+#let blue = rgb("#cfe3f7")
+#let orange = rgb("#f7dfc6")
 
 #align(center)[
   #text(size: 18pt, weight: "bold", title)
@@ -64,18 +146,21 @@
 
 #block(inset: (x: 1.2cm))[
   #set text(size: 9.5pt)
-  *Abstract.* Emulators are tested against programs. We ask for more: a proof
-  that Ceres, a Game Boy emulator in Rust, does what the console's chip does,
-  taking as the chip the netlist traced from photographs of its die. The proof
-  has two halves. A model checker, Kani, proves that one step of each block of
-  the emulator agrees with one step of the same block of the netlist, from every
-  pair of matching states. A proof assistant, Lean, then proves that the blocks
-  agree for ever, and that they still do when they are wired together and closed
-  with the CPU. The result is a theorem about the whole machine as the CPU sees
-  it, except for the sound hardware and a list of named cases. We describe how
-  the proof is built, what it takes on trust, how we check that it is not empty
-  (once, for the most part, it was), and what is left: the sound, the colours of
-  the pixels and some register writes with the screen on.
+  *Abstract.* When is an emulator faithful to its machine? We propose: when
+  nobody outside the console can tell the two apart, neither the cartridge, nor
+  the player, nor a cable, whatever the program. For the original Game Boy this
+  can be made precise, because its chip has been photographed and traced into a
+  netlist. This paper is about proving it for Ceres, a Game Boy emulator in
+  Rust. The first part gives the idea: a console is a feedback loop of blocks,
+  one step of each block can be compared by a model checker, and a proof
+  assistant can close the loop and go on for ever. The second part is about what
+  that takes in practice, with a chip that is not quite a clocked machine, an
+  emulator that is not shaped like the chip, and two tools that do not speak the
+  same language. What we have proved is the central part of the definition: the
+  emulator's CPU cannot tell the difference, outside a list of named cases, and
+  assuming that the sound hardware agrees. We say how we know that this is not
+  empty (once, for the most part, it was) and account for each step from there
+  to the definition.
 ]
 
 #v(0.5em)
@@ -96,8 +181,13 @@ into a netlist @dmgschematics, which a simulator can run @dmgsim. The chip's
 logic is therefore a mathematical object. So is a program. One can ask for a
 proof that the two do the same.
 
-This paper describes such a proof, for Ceres, an emulator written in Rust. Its
-main result, stated precisely in @top, says:
+First one has to say what "the same" means, and we take the answer from the
+people who would notice: an emulator is _faithful_ if nobody outside the console
+can tell it from the chip. The cartridge may be any cartridge, so it may do its
+best to find a difference.
+
+This paper describes how far we have come in proving that of Ceres, an emulator
+written in Rust. What we have today, stated in @top, is this:
 
 #quote(block: true)[
   Start Ceres's DMG and the netlist's in matching states and run any program on
@@ -107,28 +197,24 @@ main result, stated precisely in @top, says:
   differences_.
 ]
 
-The proof is not finished, and we try to be exact about where it stops. It takes
-the sound hardware as a hypothesis, it does not speak of the pixels' colours,
-and it says nothing past the first known difference a program meets. Of the
-#figure-of("reach.roms") test programs we ran, #figure-of("reach.free") met none
-that we can detect in their first 300 frames.
+That is less than the definition. It takes the sound hardware as a hypothesis,
+it says nothing of the pixels' colours or of the sound that comes out, no button
+is ever pressed, and it is silent past the first known difference a program
+meets. Of the #figure-of("reach.roms") test programs we ran, #figure-of(
+  "reach.free",
+) met none that we can detect in their first 300 frames.
 
-Three ideas carry the work, and the paper follows them.
+The paper has two parts. *Part I* is the idea, with as little machinery as it
+needs: the console as a feedback loop (@loop), the definition (@faithful), one
+block for one step (@step), the loop closed (@forever), and the theorem we want
+(@goal). *Part II* is the engineering: the evidence we have about the chip
+(@chain), an emulator that is not built like one (@shape), tools and the seams
+between them (@tools), the theorem we have (@top) and why one may believe it
+(@believe). @gap accounts for every difference between the two theorems.
 
-- *One step is a model checker's job, and for ever is a proof assistant's*
-  (@step and @forever). Checking a step means looking at every bit of two
-  states, which a SAT solver does well and a person does badly. Going from one
-  step to all steps, and from the parts to the whole, needs induction and
-  abstraction, which is the opposite.
-- *A difference must have a name* (@differences). The emulator departs from the
-  netlist on purpose in places, and in others we have not finished. Each such
-  case is a predicate in the theorem's statement, so a reader sees what is left
-  out.
-- *A proof is evidence only if it can fail* (@believe). We break the emulator on
-  purpose to see that the checks notice, and we measure how far into real
-  programs the theorem reaches.
+#part("I", "the idea")
 
-= The machine and its netlist <machine>
+= A console is a feedback loop <loop>
 
 == The Game Boy in a page
 
@@ -152,60 +238,128 @@ when a status register changes, when an interrupt comes, and whether a memory
 access gets through. Most of what makes a Game Boy hard to emulate, and most of
 our proof, is in the length of mode 3.
 
-== From photographs to Rust <chain>
 
-@layers shows the layers between the chip and Ceres. Each is held to the one
-above it, which is more trusted, by a different kind of evidence.
+== The loop
 
-#let layer(name, what) = box(
-  width: 100%,
-  stroke: 0.6pt + luma(120),
-  radius: 3pt,
-  inset: 6pt,
-  fill: white,
-)[#set par(justify: false); *#name* \ #text(size: 8.5pt, what)]
-#let link-down(how, kind) = grid(
-  columns: (1.2cm, 1fr),
-  align: (center + horizon, left + horizon),
-  text(size: 13pt)[#sym.arrow.t], text(size: 8.5pt)[#how #h(0.3em) _#kind _],
-)
+@console-loop draws the console as blocks joined by streams of data. Each block
+takes streams in and gives streams out, one item a step: accesses, bytes,
+interrupt requests, pixels.
 
 #figure(
   kind: image,
-  caption: [The layers, the most trusted first. Each arrow points from a layer
-    to the one that checks it.],
-  block(width: 82%, stack(
-    spacing: 5pt,
-    layer[The chip][the DMG-CPU B, photographed],
-    link-down[traced from the photographs; delays fitted to one chip][(taken as
-      given)],
-    layer[dmg-sim][the netlist, simulated gate by gate],
-    link-down[recorded signals compared, phase by phase][(measured)],
-    layer[The readable model][VHDL written block by block to be read],
-    link-down[the model's traces replayed through the Rust][(replayed)],
-    layer[The transcription][`ceres-netlist`: the same blocks in Rust],
-    link-down[one step, from every pair of matching states][(proved by Kani)],
-    layer[Ceres, one step at a time][the emulator's own Rust functions],
-    link-down[all steps, all blocks together][(proved in Lean)],
-    layer[The whole machine][the theorem of @top],
-  )),
-) <layers>
+  caption: [The console as a loop. What is inside the dashed line can come back
+    to the CPU. The colours and the levels only leave.],
+  block(width: 96%, console((
+    cpu: blue,
+    blocks: blue,
+    ppu: blue,
+    apu: blue,
+    cartridge: blue,
+  ))),
+) <console-loop>
 
-The simulated netlist, dmg-sim, is our oracle: when it and another layer
-disagree, the other layer is wrong unless a test on real hardware says
-otherwise. It is slow and unreadable, so we describe the same circuit again in
-VHDL, by what each block does rather than by its gates, and compare the two
-signal by signal. Kani works on Rust, so we then write each block of that model
-a third time, in Rust. This transcription is checked by replaying recordings of
-the model through it. The chip's blocks wired together have replayed #stated(
-  "1.73 billion phases",
-  "/ceres-netlist/README.md",
-) of recorded runs without a difference.
+The buttons are a source, and the LCD and the speaker are sinks. The cartridge
+is neither: it answers the CPU, and what it answers is the program, so it is a
+part of the loop.
 
-These links are evidence, not proof. A recording shows only what the recorded
-program did. We come back to what this costs in @trust.
+The PPU and the sound hardware are each cut in two. When the PPU draws is inside
+the loop, since a program sees it in a status register, in interrupts, and in
+which memory accesses get through. Which colour it draws is outside: the bytes
+of a tile never change how long a line takes. Likewise, a program can read
+whether a sound channel is still playing, but nothing on this chip reads back
+the level it plays at.
 
-= One step, proved by Kani <step>
+This is the picture of the whole proof. Show that two loops agree, and the sinks
+can be proved afterwards, each fed by streams that are already known to be
+equal. It is an old picture: Kahn gave networks of processes a meaning as
+functions on streams @kahn1974, and the same has been done for circuits with
+delays and feedback @ghica2016 @ghica2026. We use it as an intuition and have
+not proved that Ceres is an instance of any of these theories. What we have
+proved are the rules that @forever needs.
+
+= What it means to be faithful <faithful>
+
+== At the console's edge
+
+The two machines keep different states, so faithfulness must be about what can
+be observed, and one has to say by whom. There are three natural places to
+stand.
+
+- *At the chip's pins.* This is the strongest claim, and too strong. The pins
+  carry pulses shorter than a dot, which no emulator represents and no player
+  sees.
+- *At the emulator's own interface.* Ceres gives a frontend coloured pixels and
+  sound samples at the sound card's rate. But the colours and the filters are
+  choices about how to present the machine, and there is nothing on the chip to
+  compare them with.
+- *At the console's edge*: the cartridge slot, the buttons, the LCD, the speaker
+  and the link port. This is where someone outside stands.
+
+We take the last. Memory chips that are outside the DMG-CPU but inside the case
+are then internal, and so is everything the CPU reads.
+
+#statement("Definition", "faithful")[
+  An emulator is _faithful_ to a chip if, for every cartridge, every boot ROM
+  and every sequence of button presses, the two consoles started from power-on
+  give the same outputs at the console's edge, for ever.
+] <def-faithful>
+
+Two machines are the same, by this definition, if they have the same
+_behaviour_: the function from everything that can go in to everything that
+comes out. For machines like these, whose next step is determined, that is what
+a bisimulation shows @milner1989 @rutten2005. A relation between the two
+machines' states is then only a means. Any relation will do that holds at the
+start and that every step preserves, and it needs no defence, since it does not
+appear in what is claimed.
+
+== How finely to look
+
+Each output has its own grain. The rule is to observe at the coarsest grain at
+which somebody outside could still tell. Anything finer binds the emulator for
+nobody's benefit, and anything coarser lets a real difference through.
+
+- *The cartridge* sees each access: its address, its direction and its byte,
+  M-cycle by M-cycle.
+- *The LCD* gets lines: the shades of a line, in order, as the line ends. Dot by
+  dot, the two sides are not equal (@ahead), and nobody can see that.
+- *The link* carries the bits that are sent. Ceres has no cable, so nothing
+  arrives.
+- *The speaker* gets each channel's level and the registers that mix them,
+  before anything analogue. How often to compare them is open: at every step of
+  the sound hardware is surely enough, and may be more than anyone can hear. We
+  mean to measure how the two sides differ before we decide.
+
+== Stopping first at the CPU <cpu-cut>
+
+Between nothing and the definition we want a place to stop, and we stop at what
+the CPU sees: the bytes it reads and the interrupts it is sent. Unlike a
+relation, an intermediate _theorem_ does need a defence, because it says that
+this much is worth knowing alone. There are two arguments.
+
+*The loop closes there.* Whatever comes back into the program's behaviour comes
+back through the CPU. There are smaller loops that do not pass through it: the
+PPU can affect the byte the OAM DMA reads from video memory, the DMA writes it
+into the table of objects, and the objects change the PPU's timing. But their
+effect on a program is still through what the CPU reads and when it is
+interrupted.
+
+*A cartridge can expose almost any difference there.* Suppose the two CPUs read
+different bytes into a register. Then there is another cartridge that has
+behaved the same until now, and whose next instruction writes that register back
+to the cartridge. Someone outside can now tell. If an interrupt comes at a
+different moment, the addresses fetched from the cartridge after it differ. As
+the definition speaks of every cartridge, agreement at the CPU is nearly a
+consequence of it. It is not quite one, since a byte can be read and dropped, or
+the program can stay in RAM and never go back to the cartridge. The argument is
+informal, and we have not proved it.
+
+Other cuts have no such claim. The state in the middle of drawing a line, for
+instance, differs between our two machines, and no cartridge can bring it out.
+
+= One block, one step <step>
+
+The loop is too large to compare at once. We start with one block, and with one
+step of it. The example is the timer.
 
 == The two machines keep different states
 
@@ -286,7 +440,295 @@ a condition under which a theorem makes no claim, and it is of one of two kinds:
 
 The first kind stays. The second is a list of work to do.
 
-== When one side runs ahead <mode3>
+
+= Closing the loop <forever>
+
+One step says little: a program takes a million of them a second. Going from one
+step to all of them, and from one block to the loop, is done in the proof
+assistant Lean @demoura2021. How a Rust function gets there is left to @tools.
+
+== Agreement
+
+A block is a function from a state and an input to an output and a new state,
+and it may fail. Fix a block of the netlist and the same block of Ceres, a
+relation on their inputs, one on their outputs, and a predicate $K$ for the
+known differences. Two states _agree_ if, for every related pair of inputs,
+either $K$ holds, or both steps succeed, the outputs are related, _and the new
+states agree_.
+
+The definition refers to itself, and it is meant as the largest relation with
+that property. In Lean it is a coinductive predicate:
+
+#excerpt(
+  "/lean/Ceres/Bisim/Compose.lean",
+  "lean",
+  ("coinductive Agree", "Agree net cer RI RO K n c"),
+)
+
+Unfolded, $"Agree"(n, c)$ says that the two machines give related outputs in
+every step, for any inputs, for as long as no step is a known difference. After
+the first one it says nothing. It also follows that neither machine fails before
+then: Ceres's step does not panic.
+
+What Kani proves is weaker: one step, from states that $R$ relates, back into
+states that $R$ relates. We call that #compose("Steps").
+
+#statement("Theorem", "one step is enough")[
+  If $"Steps"(R)$ and $R(n, c)$, then $"Agree"(n, c)$.
+] <thm-agree>
+
+The proof is coinduction, the principle behind bisimulation @milner1989: $R$
+itself has the property that defines $"Agree"$, and $"Agree"$ is the largest
+relation that has it. In Lean it takes a line (#compose("Steps.agree")). What is
+hard is finding $R$.
+
+
+== Wiring blocks together <wiring>
+
+A block's proof takes its inputs as given. In the machine they come from other
+blocks, as the timer's interrupt goes into the interrupt flags. The next theorem
+composes.
+
+#statement("Theorem", "wiring")[
+  Let block $A$ step with relation $R_A$, giving related outputs, and let block
+  $B$ step with relation $R_B$ whenever its inputs are related and it is also
+  given related outputs of $A$. Then $A$ followed by $B$ steps with the relation
+  $R_A (n_A, c_A) and R_B (n_B, c_B)$. A step is a known difference of the pair
+  if it is one of $A$'s, or one of $B$'s on the outputs that $A$ gives.
+] <thm-wire>
+
+This is #compose("Steps.wire"). It is an assume-guarantee rule @abadi1993: what
+$B$ assumes about its input is what $A$ guarantees about its output, and Lean
+checks that the two are the same statement. Other rules of the kind let a block
+run a step for each item of a list, as the PPU runs four dots in an M-cycle, or
+pass through phases, as a line does.
+
+
+The last rule ties the ends together. The blocks take the CPU's access and give
+back a byte and the interrupt flags; the CPU takes those and gives its next
+access.
+
+#statement("Theorem", "closing")[
+  Let the blocks step with relation $R_B$. Let a driver in related states give
+  related accesses, and move to related states on related answers. Then the
+  driver and the blocks together, with no input left between them, step with the
+  relation $R_"driver" and R_B$.
+] <thm-close>
+
+This is #close("Steps.close"). By @thm-agree, the closed machines then agree for
+ever.
+
+
+== A loop needs a delay <delay>
+
+If a block's output depended at once on its own input through the loop, there
+might be no answer, or several. A loop makes sense if each way round it passes a
+delay, so that what comes back belongs to a later step. This is what makes it
+sound for each part to assume that the others behave: the assumption is only
+about the past @mcmillan1999.
+
+Our loop has its delay at the CPU, whose access in an M-cycle follows from its
+state, and not from what that M-cycle answers. Two kinds of signal go round
+faster.
+
+*From a block's state.* The PPU's locks decide whether the CPU's access reaches
+a memory in the same M-cycle in which the PPU reads that memory. But the locks
+depend only on where the PPU is, not on what it is about to read, so they can be
+given first. That is a rule of its own, #feedback("Steps.feedback").
+
+*From the next access.* Some register writes reach Ceres's PPU slightly before
+the CPU's access, so they land in the M-cycle before it as the proofs cut time
+(@time). A step of the blocks then needs the CPU's _next_ access, which the CPU
+decides from what this step gives it. We break the circle with a probe: the
+closed machine runs the step once with nothing to come, asks the CPU for its
+next access, and runs the real step with that (#close("closeAhead")). This is
+faithful only if what the probe leaves out cannot change the CPU's next write.
+We have proved that for the CPU. For the blocks it is still an open assumption
+(#assumption("next-access-from-reads")). In the picture's terms, this is a place
+where we have not shown that the loop has its delay.
+
+= The theorem we want <goal>
+
+With these pieces, the definition becomes a statement one could prove.
+
+#statement("Goal", "Ceres is faithful to the DMG")[
+  For any cartridge, any boot ROM, any sequence of button presses and any
+  M-cycle $t$: if the chip has met none of the listed exceptions up to $t$, then
+  neither machine has failed, and both give the same outputs at $t$, that is,
+  the same access to the cartridge, the same lines of pixels, the same sound
+  levels and the same bits on the link.
+] <thm-goal>
+
+*This is not what we have proved.* @top gives that. Two things about the goal
+are worth noticing first.
+
+It mentions no relation, no ghost and no coinduction, nor what the CPU reads. A
+reader needs to know what comes out of a Game Boy, and nothing of our proof.
+
+Its exceptions speak of the chip alone. An exception is a fact about the
+hardware: a place where the netlist is known or suspected to be wrong, or where
+nobody knows. The list should be readable without knowing Ceres, and should not
+change when Ceres is rewritten. With an empty list, having the same behaviour is
+an equivalence, and one could speak of the class of all machines that nobody can
+tell apart. Ceres would be a member of the chip's class, one that is quick to
+run and pleasant to read. With exceptions that is not so: past an exception
+anything is allowed, and two machines that each agree with a third up to there
+need not agree with each other.
+
+#part("II", "the engineering")
+
+= The chip we have <chain>
+
+The first part spoke of the chip as if it were a clocked machine and we had it.
+Neither is quite true.
+
+== From photographs to Rust
+
+@layers shows the layers between the chip and Ceres. Each is held to the one
+above it, which is more trusted, by a different kind of evidence.
+
+#let layer(name, what) = box(
+  width: 100%,
+  stroke: 0.6pt + luma(120),
+  radius: 3pt,
+  inset: 6pt,
+  fill: white,
+)[#set par(justify: false); *#name* \ #text(size: 8.5pt, what)]
+#let link-down(how, kind) = grid(
+  columns: (1.2cm, 1fr),
+  align: (center + horizon, left + horizon),
+  text(size: 13pt)[#sym.arrow.t], text(size: 8.5pt)[#how #h(0.3em) _#kind _],
+)
+
+#figure(
+  kind: image,
+  placement: auto,
+  caption: [The layers, the most trusted first. Each arrow points from a layer
+    to the one that checks it.],
+  block(width: 82%, stack(
+    spacing: 5pt,
+    layer[The chip][the DMG-CPU B, photographed],
+    link-down[traced from the photographs; delays fitted to one chip][(taken as
+      given)],
+    layer[dmg-sim][the netlist, simulated gate by gate],
+    link-down[recorded signals compared, phase by phase][(measured)],
+    layer[The readable model][VHDL written block by block to be read],
+    link-down[the model's traces replayed through the Rust][(replayed)],
+    layer[The transcription][`ceres-netlist`: the same blocks in Rust],
+    link-down[one step, from every pair of matching states][(proved by Kani)],
+    layer[Ceres, one step at a time][the emulator's own Rust functions],
+    link-down[all steps, all blocks together][(proved in Lean)],
+    layer[The whole machine][the theorem of @top],
+  )),
+) <layers>
+
+The simulated netlist, dmg-sim, is our oracle: when it and another layer
+disagree, the other layer is wrong unless a test on real hardware says
+otherwise. It is slow and unreadable, so we describe the same circuit again in
+VHDL, by what each block does rather than by its gates, and compare the two
+signal by signal. Kani works on Rust, so we then write each block of that model
+a third time, in Rust. This transcription is checked by replaying recordings of
+the model through it. The chip's blocks wired together have replayed #stated(
+  "1.73 billion phases",
+  "/ceres-netlist/README.md",
+) of recorded runs without a difference.
+
+These links are evidence, not proof. A recording shows only what the recorded
+program did. We come back to what this costs in @trust.
+
+== From nanoseconds to half dots <races>
+
+A chip has no steps. It has gates, each a few nanoseconds late, and signals that
+race each other. Our proofs see none of that. For them the netlist is a function
+that takes a half dot to the next, with every signal settled.
+
+This is sound where signals settle well before the next edge of the clock, and
+most of this chip is built that way: then no delay matters. Where a result does
+depend on which of two signals comes first, the readable model says so with a
+delay, and a list records why we believe the outcome. There are two kinds.
+
+- In an _order race_, any delays that keep the same order give the same result.
+  The model has #figure-of("kb.races.order").
+- In a _width race_, a pulse of almost no width decides, and real chips may
+  differ from one another. The model has #figure-of("kb.races.width"). We take
+  the outcome of dmg-sim and record which facts rest on it.
+
+So delays do not make the proofs harder. They are dealt with before the proofs
+begin, which moves the difficulty into what is trusted. *The proof is about a
+clocked machine; that the chip behaves as one is an assumption*, checked by
+simulation and by listing the places where it nearly fails. The list is checked
+for completeness against our model's delays and its pulses of under 10 ns, not
+against every wire of the die.
+
+The chip's known bugs cost even less. A netlist does not know which of its
+behaviours are bugs, and the timer's odd reload (@differences) is some more
+cases in a relation, not another way of reasoning. A bug is a departure from the
+documentation, and we do not compare with the documentation.
+
+== What the netlist cannot say <unknown>
+
+Some behaviour is not digital. When the CPU touches the table of objects during
+the scan, the memory's cells are themselves corrupted. The simulator's memories
+are simplified and do not do this, so there is nothing to prove against, and
+such accesses are exceptions.
+
+And some chips have no netlist. The Game Boy Color's has been photographed too,
+but no netlist traced from it is public. We have a model of it, made from the
+DMG's by changing what tests and other emulators say is different. A proof
+against that model would be a proof against our own inferences, so this paper is
+about the DMG alone.
+
+= An emulator is not a circuit <shape>
+
+Ceres is not written as the chip is built. It is meant to be fast and to be
+read, and an emulator that copied the circuit would be easier to prove, slower,
+and harder to read. This choice costs the proof more than anything the hardware
+does, and we keep it. The two sides differ in when things happen, in what they
+remember, and in what they take as one step.
+
+== Where to cut time <time>
+
+The two machines must be cut into M-cycles at matching moments, and the
+netlist's own M-cycle, from A to H, does not start where Ceres's does. Ceres
+makes the CPU's access first and then lets four dots pass. On the chip, an
+access takes effect around the middle of the M-cycle. So we cut the netlist's
+M-cycle at the start of phase E (@cut).
+
+#let phase(p, fill: none) = cell(fill: fill, p)
+#figure(
+  kind: image,
+  caption: [An M-cycle as the proofs cut it. Ceres's access comes at the bar;
+    its dots are numbered from 0. The timer's interrupt rises at the netlist's
+    A, in Ceres's dot 2.],
+  table(
+    columns: (auto,) + (1fr,) * 12,
+    stroke: 0.4pt + luma(180),
+    cell[netlist],
+    ..("C", "D").map(phase),
+    table.vline(stroke: 1.6pt + rgb("#8c2f1f")),
+    ..("E", "F", "G", "H").map(phase),
+    phase("A", fill: rgb("#cfe3f7")),
+    ..("B", "C", "D").map(phase),
+    table.vline(stroke: 1.6pt + rgb("#8c2f1f")),
+    ..("E", "F").map(phase),
+    cell[Ceres],
+    table.cell(colspan: 2, inset: 3pt, align: center, text(size: 8pt)[dot 3]),
+    ..range(4).map(d => table.cell(
+      colspan: 2,
+      inset: 3pt,
+      align: center,
+      fill: if d == 2 { rgb("#cfe3f7") },
+      text(size: 8pt)[dot #d],
+    )),
+    table.cell(colspan: 2, inset: 3pt, align: center, text(size: 8pt)[dot 0]),
+  ),
+) <cut>
+
+Where each event falls on this grid is a _mapping_. Most mappings are measured:
+we ran both machines and compared when the same event happened. They are among
+the assumptions of @trust.
+
+== When one side runs ahead <ahead>
 
 The timer's relation compares fields. For drawing, this is not enough, because
 the two pipelines are not in step even when they agree on everything a program
@@ -300,15 +742,6 @@ netlist has drawn one or two pixels more (@stall). A relation on the two states
 alone cannot say which of these situations it is looking at.
 
 #let dots = 12
-#let cell(body, fill: none) = table.cell(
-  fill: fill,
-  inset: 3pt,
-  align: center,
-  text(
-    size: 8pt,
-    body,
-  ),
-)
 #let draws = cell(fill: rgb("#cfe3f7"))[pixel]
 #let waits = cell(fill: rgb("#f7dfc6"))[waits]
 #figure(
@@ -362,9 +795,9 @@ and Kani finds the state that shows it.
 
 Two devices keep these proofs within a solver's reach.
 
-- *Splitting.* Mode 3's claim is cut by what Ceres's loop is waiting for and by
-  what the window is doing, a harness each. One more harness proves that the
-  cases together are all the cases.
+- *Splitting.* Mode 3's claim is cut by what Ceres's drawing loop is waiting for
+  and by what the window is doing, a harness each. One more harness proves that
+  the cases together are all the cases.
 - *Asking about one object at a time.* Both sides must hold the same objects at
   every position. The harness checks one position, chosen by the solver. As the
   choice is arbitrary, the claim holds at all of them, and Lean draws that
@@ -373,14 +806,68 @@ Two devices keep these proofs within a solver's reach.
     "objects_agree_iff",
   )).
 
-== From the loop to the emulator
+Comparing a machine that has work in flight with one that has not is a known
+problem for pipelined processors. Burch and Dill let the pipeline finish what it
+holds, and compare then @burch1994. We go the other way, and compute what the
+pipeline must be holding.
 
-The relation above is about mode 3's loop with its memory reads replaced by
-arbitrary bytes. What runs in Ceres is the whole PPU: a state machine that calls
-the loop, updates locks and status bits, and writes pixels. A second family of
-harnesses, the _glue_, proves that a dot of the real PPU does to the loop
-exactly what a dot of the loop alone does, and that it leaves everything the
-relation depends on in place. There is one such family for each part of a line.
+== The CPU by replay
+
+The netlist's CPU is a machine that takes one step an M-cycle. Ceres's is not:
+it is a function that runs a whole instruction and calls the bus as it goes,
+which is the natural way to write one. We did not want to rewrite it for the
+proof.
+
+So the proof replays it. Between two M-cycles, the state we give Ceres's CPU is
+the state in which the instruction began and the bytes it has read so far. To
+find its next access, we run the instruction from its beginning on those bytes,
+followed by zeros, and look at which access it asks for. This is right if an
+access never depends on a byte that has not been read yet, and that is a harness
+of its own. The function being replayed is the emulator's own, as Aeneas
+translates it. The replay exists only in the proof.
+
+
+= The tools and their seams <tools>
+
+Two tools divide the proof, a third carries statements between them, and the
+emulator the user runs is more than what either of them sees. Each boundary has
+to be crossed by something.
+
+== From Rust to Lean
+
+Lean cannot read Rust. Charon @ho2025 and Aeneas @ho2022 translate the same Rust
+functions that Kani checks into Lean functions, which return either a value or a
+failure, such as an overflow or an index out of range. What Kani proves becomes
+a hypothesis about the translated function:
+
+#excerpt(
+  "/lean/Ceres/Bisim/TimerIf.lean",
+  "lean",
+  ("def KaniTimer : Prop :=", "= ok true"),
+)
+
+This is where the two tools meet, and it is worth being plain about it. Lean
+does not check Kani's result. The theorem says: _if_ these statements hold,
+_then_ the machines agree. Each such hypothesis names its harnesses in a tag,
+and a script checks that every hypothesis the main theorem uses has a tag, and
+that each harness it names is verified on the present sources. That the
+hypothesis says what the harness asserts is for a person to read. This is why
+both are kept to a single call of the same function.
+
+The translation also has its say in how the Rust is written. Aeneas does not
+model all of Rust's library, so the functions it takes compare `Option`s by
+hand, for instance, and avoid some shorter forms. The checked functions are the
+emulator's own, so a few of these marks are in the emulator too.
+
+== From the drawing loop to the emulator <glue>
+
+The relation of @ahead is about the loop that draws a line's pixels, with its
+memory reads replaced by arbitrary bytes. What runs in Ceres is the whole PPU: a
+state machine that calls the loop, updates locks and status bits, and writes
+pixels. A second family of harnesses, the _glue_, proves that a dot of the real
+PPU does to the loop exactly what a dot of the loop alone does, and that it
+leaves everything the relation depends on in place. There is one such family for
+each part of a line.
 
 This is the frame problem of program verification, showing what a step does
 _not_ change, and it is expensive. @cost shows the solver's time by part: the
@@ -421,170 +908,15 @@ glue takes more than mode 3's agreement with the netlist does.
   ),
 ) <cost>
 
-= For ever, proved in Lean <forever>
+A solver also has a size it can take. The largest harness needs #calc.round(
+  calc.max(..verdicts.map(v => v.mib)) / 1024,
+  digits: 1,
+) GB of memory, and proofs are cut into cases to stay within what the machine
+has.
 
-== Bringing Rust to Lean
+= The theorem we have <top>
 
-Lean @demoura2021 cannot read Rust. Charon @ho2025 and Aeneas @ho2022 translate
-the same Rust functions that Kani checks into Lean functions, which return
-either a value or a failure, such as an overflow or an index out of range. What
-Kani proves becomes a hypothesis about the translated function:
-
-#excerpt(
-  "/lean/Ceres/Bisim/TimerIf.lean",
-  "lean",
-  ("def KaniTimer : Prop :=", "= ok true"),
-)
-
-This is where the two tools meet, and it is worth being plain about it. Lean
-does not check Kani's result. The theorem says: _if_ these statements hold,
-_then_ the machines agree. Each such hypothesis names its harnesses in a tag,
-and a script checks that every hypothesis the main theorem uses has a tag, and
-that each harness it names is verified on the present sources. That the
-hypothesis says what the harness asserts is for a person to read. This is why
-both are kept to a single call of the same function.
-
-== Agreement
-
-A block is a function from a state and an input to an output and a new state,
-and it may fail. Fix a block of the netlist and the same block of Ceres, a
-relation on their inputs, one on their outputs, and a predicate $K$ for the
-known differences. Two states _agree_ if, for every related pair of inputs,
-either $K$ holds, or both steps succeed, the outputs are related, _and the new
-states agree_.
-
-The definition refers to itself, and it is meant as the largest relation with
-that property. In Lean it is a coinductive predicate:
-
-#excerpt(
-  "/lean/Ceres/Bisim/Compose.lean",
-  "lean",
-  ("coinductive Agree", "Agree net cer RI RO K n c"),
-)
-
-Unfolded, $"Agree"(n, c)$ says that the two machines give related outputs in
-every step, for any inputs, for as long as no step is a known difference. After
-the first one it says nothing. It also follows that neither machine fails before
-then: Ceres's step does not panic.
-
-What Kani proves is weaker: one step, from states that $R$ relates, back into
-states that $R$ relates. We call that #compose("Steps").
-
-#statement("Theorem", "one step is enough")[
-  If $"Steps"(R)$ and $R(n, c)$, then $"Agree"(n, c)$.
-] <thm-agree>
-
-The proof is coinduction, the principle behind bisimulation @milner1989: $R$
-itself has the property that defines $"Agree"$, and $"Agree"$ is the largest
-relation that has it. In Lean it takes a line (#compose("Steps.agree")). What is
-hard is finding $R$.
-
-== Wiring blocks together <wiring>
-
-A block's proof takes its inputs as given. In the machine they come from other
-blocks, as the timer's interrupt goes into the interrupt flags. The next theorem
-composes.
-
-#statement("Theorem", "wiring")[
-  Let block $A$ step with relation $R_A$, giving related outputs, and let block
-  $B$ step with relation $R_B$ whenever its inputs are related and it is also
-  given related outputs of $A$. Then $A$ followed by $B$ steps with the relation
-  $R_A (n_A, c_A) and R_B (n_B, c_B)$. A step is a known difference of the pair
-  if it is one of $A$'s, or one of $B$'s on the outputs that $A$ gives.
-] <thm-wire>
-
-This is #compose("Steps.wire"). It is an assume-guarantee rule @abadi1993: what
-$B$ assumes about its input is what $A$ guarantees about its output, and Lean
-checks that the two are the same statement. A family of such rules covers the
-other ways blocks meet. A block can run one step for each item of a list, as the
-PPU runs four dots in an M-cycle. A block can pass through phases, as a line
-does. A block's output can feed a block before it, as the PPU's locks decide
-what the CPU reads.
-
-The last rule closes the loop. The blocks take the CPU's access and give back a
-byte and the interrupt flags; the CPU takes those and gives its next access.
-
-#statement("Theorem", "closing")[
-  Let the blocks step with relation $R_B$. Let a driver in related states give
-  related accesses, and move to related states on related answers. Then the
-  driver and the blocks together, with no input left between them, step with the
-  relation $R_"driver" and R_B$.
-] <thm-close>
-
-This is #close("Steps.close"). By @thm-agree, the closed machines then agree for
-ever.
-
-== Time, and where to cut it <time>
-
-The two machines must be cut into M-cycles at matching moments, and the
-netlist's own M-cycle, from A to H, does not start where Ceres's does. Ceres
-makes the CPU's access first and then lets four dots pass. On the chip, an
-access takes effect around the middle of the M-cycle. So we cut the netlist's
-M-cycle at the start of phase E (@cut).
-
-#let phase(p, fill: none) = cell(fill: fill, p)
-#figure(
-  kind: image,
-  caption: [An M-cycle as the proofs cut it. Ceres's access comes at the bar;
-    its dots are numbered from 0. The timer's interrupt rises at the netlist's
-    A, in Ceres's dot 2.],
-  table(
-    columns: (auto,) + (1fr,) * 12,
-    stroke: 0.4pt + luma(180),
-    cell[netlist],
-    ..("C", "D").map(phase),
-    table.vline(stroke: 1.6pt + rgb("#8c2f1f")),
-    ..("E", "F", "G", "H").map(phase),
-    phase("A", fill: rgb("#cfe3f7")),
-    ..("B", "C", "D").map(phase),
-    table.vline(stroke: 1.6pt + rgb("#8c2f1f")),
-    ..("E", "F").map(phase),
-    cell[Ceres],
-    table.cell(colspan: 2, inset: 3pt, align: center, text(size: 8pt)[dot 3]),
-    ..range(4).map(d => table.cell(
-      colspan: 2,
-      inset: 3pt,
-      align: center,
-      fill: if d == 2 { rgb("#cfe3f7") },
-      text(size: 8pt)[dot #d],
-    )),
-    table.cell(colspan: 2, inset: 3pt, align: center, text(size: 8pt)[dot 0]),
-  ),
-) <cut>
-
-Where each event falls on this grid is a _mapping_. Most mappings are measured:
-we ran both machines and compared when the same event happened. They are among
-the assumptions of @trust.
-
-One mapping makes trouble for @thm-close. Some register writes reach Ceres's PPU
-slightly before the CPU's access, so they land in the M-cycle before it as the
-proofs cut time. A step of the blocks then needs to know the CPU's _next_
-access, which the CPU decides from what this step gives it. We break the circle
-with a probe: the closed machine runs the step once with nothing to come, asks
-the CPU for its next access, and runs the real step with that (#close(
-  "closeAhead",
-)). This is faithful only if what the probe leaves out cannot change the CPU's
-next write. We have proved that for the CPU. For the blocks it is still an open
-assumption (#assumption("next-access-from-reads")).
-
-== The CPU by replay
-
-The netlist's CPU is a machine that takes one step an M-cycle. Ceres's is not:
-it is a function that runs a whole instruction and calls the bus as it goes,
-which is the natural way to write one. We did not want to rewrite it for the
-proof.
-
-So the proof replays it. Between two M-cycles, the state we give Ceres's CPU is
-the state in which the instruction began and the bytes it has read so far. To
-find its next access, we run the instruction from its beginning on those bytes,
-followed by zeros, and look at which access it asks for. This is right if an
-access never depends on a byte that has not been read yet, and that is a harness
-of its own. The function being replayed is the emulator's own, as Aeneas
-translates it. The replay exists only in the proof.
-
-= The whole machine <top>
-
-== The theorem
+== The statement
 
 Put together, the blocks are the CPU, the timer, the interrupt flags, the serial
 port, the joypad, the OAM DMA, the PPU with its two memories, and the bus side:
@@ -604,8 +936,8 @@ high memory, the boot ROM and the external bus, with any cartridge on it.
 
 What the CPU sees of the bus is the bytes the blocks answer, the interrupt
 flags, the locks on the PPU's memories, and the dot in which mode 3 ends. That
-the two CPUs also make the same accesses is a step of the proof, not a part of
-the statement.
+the two CPUs also make the same accesses is a step of the proof, not yet a part
+of the statement.
 
 Lean checks this with no gap in the proof and no axiom but its own three. A
 check that runs with every change confirms this for each of the project's
@@ -618,6 +950,23 @@ relation the theorem asks for, the sound's aside, holds at the boot ROM's third
 instruction. The run gives the netlist five values that Ceres has at power-on
 and that the chip leaves open or the simulator chooses. This is a test in Rust,
 not a theorem.
+
+@status draws the same console as @console-loop, by what the theorem says of
+each part.
+
+#figure(
+  kind: image,
+  caption: [What is proved, outside the known differences (blue), what is
+    assumed (orange) and what is not compared (white). The cartridge is any, and
+    the same on both sides.],
+  block(width: 96%, console((
+    cpu: blue,
+    blocks: blue,
+    ppu: blue,
+    apu: orange,
+    cartridge: blue,
+  ))),
+) <status>
 
 == What is left out <left-out>
 
@@ -653,6 +1002,12 @@ not a theorem.
 Each of these but the last is a predicate in Lean; the buttons are an input
 fixed in the statement. The exact list, with what each needs, is in the
 repository's `doc/what-remains.md`.
+
+
+Most of these are owed: cases we expect to prove. A few are questions about the
+hardware, as the timer's two (@differences) and the corruption of OAM are, and
+those would stay in the goal's list. Some of the predicates speak of Ceres's
+state and not only of the chip's, which the goal does not allow.
 
 = Why believe it <believe>
 
@@ -725,34 +1080,8 @@ transcribed chip on the same program, and compares every access of the CPU. It
 is the theorem's claim, tested, and it compares what the CPU does and not
 states, so a wrong relation cannot hide a difference from it.
 
-= What it found
 
-*In the emulator.* The proof of the CPU failed for one case: an interrupt whose
-return address is pushed onto the interrupt flags' own address. Ceres chose the
-interrupt before the push's M-cycle had passed, and the netlist after. No test
-program looks at this. The lockstep run found that an object at the right edge
-of the screen raised an interrupt a dot early, enough at two scroll positions to
-wake a halted CPU an M-cycle too soon. Comparing mode 3's length found 48 of
-2,240 lines, with the window at the left edge and objects beside it, that ended
-at the wrong dot.
-
-*In the model.* Where a program turns the objects on or off while a line is
-drawn, our VHDL and its transcription disagreed with dmg-sim: a few pulses there
-last only nanoseconds, and three gates had to be described more closely. The
-recordings compared until then had not shown it; one of a program written for
-the purpose did. This is the weakness of measured links that @trust returns to.
-
-*In the program's shape.* Code that is hard to prove is often code whose types
-say too little. The assumption that the PPU never writes video memory was once a
-test. The PPU owned that memory, so nothing prevented it. We moved the memory
-out of the PPU and now lend it for each dot by a shared reference, so the
-compiler guarantees what the test only sampled, and the assumption is gone from
-the theorem. We allow such changes when they keep what the emulator does and
-cost little speed. This one makes the default build about 5% slower. How much of
-that is the change itself is not settled: with the compiled code aligned alike
-in both versions, it ranges from 4% slower to 3% faster.
-
-= What is taken on trust <trust>
+== What is taken on trust <trust>
 
 Every assumption in the proofs is an entry in a file, with the kind of evidence
 behind it (@assumptions). Tags in the code tie each proof to the entries it
@@ -769,6 +1098,7 @@ uses, so what the main theorem rests on is computed: #figure-of(
   ("open", [not known yet, or a case the proofs leave out]),
 )
 #figure(
+  placement: auto,
   caption: [The proofs' assumptions by kind of evidence.],
   table(
     columns: 3,
@@ -797,6 +1127,94 @@ Beyond that list, the result rests on:
 - *the statements*: that the relations, the known differences and the main
   theorem say what this paper claims they do. No tool can check that.
 
+
+= What it found
+
+*In the emulator.* The proof of the CPU failed for one case: an interrupt whose
+return address is pushed onto the interrupt flags' own address. Ceres chose the
+interrupt before the push's M-cycle had passed, and the netlist after. No test
+program looks at this. The lockstep run found that an object at the right edge
+of the screen raised an interrupt a dot early, enough at two scroll positions to
+wake a halted CPU an M-cycle too soon. Comparing mode 3's length found 48 of
+2,240 lines, with the window at the left edge and objects beside it, that ended
+at the wrong dot.
+
+*In the model.* Where a program turns the objects on or off while a line is
+drawn, our VHDL and its transcription disagreed with dmg-sim: a few pulses there
+last only nanoseconds, and three gates had to be described more closely. The
+recordings compared until then had not shown it; one of a program written for
+the purpose did. This is the weakness of measured links (@trust).
+
+*In the program's shape.* Code that is hard to prove is often code whose types
+say too little. The assumption that the PPU never writes video memory was once a
+test. The PPU owned that memory, so nothing prevented it. We moved the memory
+out of the PPU and now lend it for each dot by a shared reference, so the
+compiler guarantees what the test only sampled, and the assumption is gone from
+the theorem. We allow such changes when they keep what the emulator does and
+cost little speed. This one makes the default build about 5% slower. How much of
+that is the change itself is not settled: with the compiled code aligned alike
+in both versions, it ranges from 4% slower to 3% faster.
+
+
+= From one to the other <gap>
+
+@gap-table sets the goal of @goal beside the theorem of @top.
+
+#figure(
+  placement: auto,
+  caption: [What the goal asks for, and where we are.],
+  table(
+    columns: (auto, 1fr),
+    align: left,
+    table.hline(),
+    [*The goal asks for*], [*Today*],
+    table.hline(stroke: 0.5pt),
+    [Accesses to the cartridge],
+    [The CPU's are equal within the proof, and not yet in the statement.],
+    [Lines of pixels],
+    [Only when they are drawn. What is left is that both sides fetch from the
+      same addresses, and mix the bytes in the same way.],
+    [Sound levels], [Not compared.],
+    [The sound's status],
+    [Assumed. It is in the loop, so the CPU's result rests on it. The hardware
+      is transcribed, but not in a form a model checker can step.],
+    [Bits on the link],
+    [The port's registers and interrupt are proved, the bits sent are not in the
+      statement.],
+    [Any buttons], [None is pressed.],
+    [From power-on],
+    [From matching states, which a test finds at the boot ROM's third
+      instruction.],
+    [Exceptions about the chip alone],
+    [A longer list, most of it cases not yet proved.],
+    table.hline(),
+  ),
+) <gap-table>
+
+What stands between the two is of three kinds, and they do not go away in the
+same way.
+
+*Chosen.* Ceres is not shaped like the chip. Nothing will change that, and
+@shape is its price.
+
+*Owed.* Most of the table is work. We expect to begin with the register writes
+with the LCD on. The objects' enable alone accounts for #(
+  stated("44 ROMs", "/doc/what-remains.md").split(" ").first()
+) of the test programs that meet a known difference. Run in lockstep on them,
+the two CPUs make the same accesses; on a program written to look for
+differences, a few lines end a dot apart. Then come STOP, which halts the clock
+and so concerns every block at once, the pixels, and the sound, which is the
+largest. Comparing pixels will at first bring in new exceptions: a palette
+written while a line is drawn changes nothing the CPU sees, and does change the
+picture. Better tools would shorten the list of what is trusted, above all one
+that let Lean check what Kani found.
+
+*Unknown.* Which way a race of almost no width goes, what a corrupted memory
+holds, what the Game Boy Color's chip does: no proof can settle these. They need
+a die traced or a test run on a real console. When the rest is done, this is
+what will be left, and the way to a better theorem will be better evidence about
+the hardware.
+
 = Related work
 
 Checking the result of a translation, and not the translator, is _translation
@@ -810,6 +1228,16 @@ carry statements, and leave most reasoning about the Rust to a model checker. A
 trial that proved the timer's step in Lean alone succeeded, and showed that
 relating hand-written models to the translation costs more work than the proof.
 
+
+The picture of @loop has a long history. Beside Kahn's networks @kahn1974,
+Ghica, Jung, Kaye and Sprunger treat digital circuits as diagrams that can be
+composed and fed back, up to what is observable at their inputs and outputs
+@ghica2016 @ghica2026. The nearest to our rules for closing the loop is
+reasoning that is circular in appearance and sound because time passes
+@abadi1993 @mcmillan1999. Our parts agree only up to a known difference, and we
+do not know of a treatment of feedback with that built in, though we have not
+searched for one systematically.
+
 GateBoy @metroboy emulates the same chip at the level of its gates, as read from
 the die, which makes the emulator itself close to the netlist, at a cost in
 speed. SameBoy @sameboy is the emulator whose structure Ceres's PPU follows, and
@@ -817,23 +1245,5 @@ Pan Docs @pandocs is the community's reference for the hardware. We know of no
 earlier proof that an emulator agrees with its machine's netlist, but we have
 not searched systematically.
 
-= What is left
-
-#block(sticky: true)[In the order we expect to do it:]
-
-+ *Register writes with the screen on.* The objects' enable first, which alone
-  accounts for #stated("44 ROMs", "/doc/what-remains.md").split(" ").first() of
-  the test programs that meet a known difference. Run in lockstep on them, the
-  two CPUs make the same accesses; on a program written to look for differences,
-  a few lines end a dot apart.
-+ *STOP*, which halts the clock itself, and so concerns every block at once.
-+ *The pixels.* We prove when a pixel is drawn, not its colour. As the timing is
-  proved, what is left is that both sides fetch from the same addresses and mix
-  the bytes in the same way.
-+ *The sound*, the largest block without a proof. It is transcribed, but not in
-  a form a model checker can step.
-
-The theorem we want has no hypothesis but the tools' and the netlist's, and its
-known differences are only the questions that a real console has yet to answer.
-
 #bibliography("refs.bib", style: "association-for-computing-machinery")
+
