@@ -98,11 +98,10 @@ theorem step_related (kani : ceres_core.mode3.Mode3Dot) {l net g mixer reads ris
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
   obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
-  obtain ⟨b6, hb6, hg⟩ := bind_eq_ok hg
   obtain ⟨b7, hb7, hg⟩ := bind_eq_ok hg
   obtain ⟨b8, hb8, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, bind_ok, hg, ↓reduceIte] at k
+  simp only [hb0, hb1, hb2, hb3, hb4, hb5, hb7, hb8, bind_ok, hg, ↓reduceIte] at k
   unfold ceres_core.mode3.cerDot at hc
   obtain ⟨d, hd, hc⟩ := bind_eq_ok hc
   cases d with
@@ -650,7 +649,6 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
-  obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hgp
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hclk1, hclk2⟩, hqa⟩, hqb⟩, hqc⟩, hqd⟩, -⟩, -⟩, -⟩, -⟩ := hgp
   subst hqa hqb hqc hqd
@@ -759,9 +757,8 @@ theorem first_related (kani : ceres_core.mode3.KaniMode3Start) {l net mixer read
   obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
-  obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hbb, hb1, hb2, hb3, hb4, hb5, bind_ok, Bool.and_assoc] at k hg
+  simp only [hbb, hb1, hb2, hb3, hb4, bind_ok, Bool.and_assoc] at k hg
   simp only [hg, ↓reduceIte] at k
   have hsnap : ppu.display.background.relation.ghost.Before.of { l with mixer_scx := mixer } =
       ok before := hb
@@ -826,7 +823,6 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
   obtain ⟨b2, hb2, hg'⟩ := bind_eq_ok hg'
   obtain ⟨b3, hb3, hg'⟩ := bind_eq_ok hg'
   obtain ⟨b4, hb4, hg'⟩ := bind_eq_ok hg'
-  obtain ⟨b5, hb5, hg'⟩ := bind_eq_ok hg'
   rw [Result.ok.injEq] at hg'
   have hconj := hg'
   simp only [Bool.and_eq_true] at hconj
@@ -970,7 +966,6 @@ theorem latched3_end (kani : ceres_core.mode3.Mode3Dot)
   obtain ⟨q1, hq1, hgp⟩ := bind_eq_ok hgp
   obtain ⟨q2, hq2, hgp⟩ := bind_eq_ok hgp
   obtain ⟨q3, hq3, hgp⟩ := bind_eq_ok hgp
-  obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp

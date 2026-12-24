@@ -390,56 +390,11 @@ theorem ids_at_rest_empty {l : Mode3Loop} {net : NetPipeline}
 
 /-! ### The LCD's switch -/
 
-/-- At line 0's last state before mode 3's loop, no object is found. -/
-theorem first_at_count {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok true)
-    (hs : p.pace.state = .FirstLineVramLock) : p.mode3.run.objs.count = 0#usize := by
-  unfold ppu.display.glue.lcd.first_at at h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  cases b
-  · simp at h
-  obtain ⟨m, hm0, h⟩ := bind_eq_ok h
-  obtain ⟨⟨run, most⟩, -, h⟩ := bind_eq_ok h
-  change (if (decide (run < 0#i32) || decide (p.pace.wait < 1#i32) ||
-    decide (p.pace.wait > most)) = true then ok false else _) = ok true at h
-  split at h
-  · cases Result.ok_injective h
-  obtain ⟨pc, -, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, h⟩ := bind_eq_ok h
-  obtain ⟨⟨st, b1⟩, hm, h⟩ := bind_eq_ok h
-  rw [hs] at hm
-  cases Result.ok_injective hm
-  iterate 4 obtain ⟨_, -, h⟩ := bind_eq_ok h
-  rw [← (ceres_core.glue.mode3_of_parts hm0).1]
-  by_contra hc
-  simp [hc] at h
-
-/-- A PPU of line 0 before mode 3's loop in one of mode 3's states is at its
-last. -/
-theorem first_at_m3 {p : ppu.Ppu} (h : ppu.display.glue.lcd.first_at p = ok true)
-    (hm : m3State p.pace.state = true) : p.pace.state = .FirstLineVramLock := by
-  unfold ppu.display.glue.lcd.first_at at h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  cases b
-  · simp at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨⟨run, most⟩, hrun, h⟩ := bind_eq_ok h
-  cases hs : p.pace.state <;> rw [hs] at hm hrun <;> simp [m3State] at hm
-  all_goals
-    simp only [ppu.display.glue.lcd.first_run, Result.ok.injEq, Prod.mk.injEq] at hrun
-    obtain ⟨rfl, rfl⟩ := hrun
-    simp at h
-
-/-- The loop of the PPU's dot holds the objects it found. -/
-theorem loopOr_count {p : ppu.Ppu} {l l0 : Mode3Loop} (h : loop_of p = ok l0) :
-    (loopOr p l).mode3.run.objs.count = p.mode3.run.objs.count := by
-  rw [loopOr_eq h]
-  obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
-  rw [(ceres_core.glue.mode3_of_parts hm).1]
-
 /-- Mode 3's first state: the netlist's loop starts, so its ghost exists. -/
 theorem starting_ghost {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) :
     ∃ g, ppu.display.background.relation.ghost.Ghost.at_rest l.mode3.run.bg = ok g := by
-  unfold Starting ppu.display.background.relation.start_before at h
+  replace h := h.but_objects
+  unfold ppu.display.background.relation.start_but_objects at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   split at h

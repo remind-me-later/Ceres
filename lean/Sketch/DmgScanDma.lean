@@ -1407,13 +1407,14 @@ theorem store_at_dma_scanned {net : NetSide} {odd : ceres_netlist.oam.NetOamLatc
 
 /-- At the scan's end beside a DMA, the two lines are related as mode 3's
 start takes them (`RL .start`), as after a plain scan. -/
-theorem gscan_end {n : NetLine} {c : CerFull}
+theorem gscan_end (kc : LineKani) (kTail : ceres_core.scan.KaniScanTailDma)
+    {n : NetLine} {c : CerFull}
     {gx gc : Std.Array U8 40#usize}
     (hg : GEnd n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc))
     (hp : ScanPpu c) (hmh : c.mh.val = n.h.val)
     (hline : ppu.display.glue.scan.line_of c.ppu = ok n.line) (hcopy : OamCopy c.ppu n)
     (hgd : GhostD c gc) (hly : n.line.ly < 144#u8) : RL .start n c := by
-  obtain ⟨hend, -, hfl, -, ⟨rb, hsa⟩, -⟩ := hg
+  obtain ⟨hend, hga, hfl, hpp, ⟨rb, hsa⟩, ⟨pb, hpb, heb⟩⟩ := hg
   have h163 : n.h.val = 163 := hend.2.1
   have hc163 : c.mh.val = 163 := by omega
   obtain ⟨hm3, hlp, hr0⟩ : ppu.display.glue.scan.mode3_start_at c.ppu c.model = ok true ∧
@@ -1448,7 +1449,24 @@ theorem gscan_end {n : NetLine} {c : CerFull}
     exact store_at_dma_scanned hsa (by omega)
   have hsp : ceres_core.mode3.slept c.loop = c.loop.pace :=
     ceres_core.mode3.slept_pace (by rw [show c.loop.pace.state = _ from hls.trans hstate]; simp)
-  refine ⟨Or.inl (by rw [hsp]; exact hls.trans hstate),
+  -- The two ghosts are one, each on the store it filled.
+  have hgx : gc = gx := by
+    refine Std.Array.ext _ _ (List.ext_getElem (by simp) fun k h1 h2 => ?_)
+    have hk : k < 40 := by simpa using h1
+    have e := hga k hk (by omega)
+    dsimp only at e
+    rw [getElem!_pos gx.val k h2, getElem!_pos gc.val k h1] at e
+    exact e.symm
+  subst hgx
+  have hready : ceres_core.mode3.Ready n.pipe c.loop := by
+    obtain ⟨h1, hv1, hpipe⟩ := hpp
+    obtain ⟨h2, hv2, hsa⟩ := hsa
+    dsimp only [scanSide, pipeOf] at hv1 hv2
+    obtain rfl : h1 = 162#i32 := IScalar.eq_of_val_eq (by simp; omega)
+    obtain rfl : h2 = 162#i32 := IScalar.eq_of_val_eq (by simp; omega)
+    exact ready_of_scan kc.startLoopReady kc.startReady hm3 hlp (hgd.2 (by omega))
+      (ceres_core.scan.scan_end_saves_dma kTail hend).1 (Or.inr ⟨_, hsa⟩) hpipe hpb heb
+  refine ⟨⟨Or.inl (by rw [hsp]; exact hls.trans hstate), hready⟩,
     ⟨⟨hse, by simp only [fedOf]; omega, by simp only [fedOf]; omega, by simp only [fedOf]; omega⟩,
       by simp only [fedOf]; omega⟩,
     IScalar.eq_of_val_eq hmh, by rw [hstate]; rfl, hline, hly, by
@@ -1571,7 +1589,7 @@ theorem gscan_step (kStep : ceres_core.scan.KaniScanStepDma)
   · have hmh' : c'.mh = n'.h := by
       have := hrel.1.1
       exact this.symm
-    exact Or.inr (gscan_end (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hc' hgd' (hl ▸ hly))
+    exact Or.inr (gscan_end kc kTail (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hc' hgd' (hl ▸ hly))
 
 end dots
 

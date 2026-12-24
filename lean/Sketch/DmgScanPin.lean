@@ -238,6 +238,7 @@ theorem gpin_step (kStep : ceres_core.scan.KaniScanStepDma)
     exact hrel
   · rw [es] at hrel
     have hmh' : c'.mh = n'.h := hrel.1.1.symm
-    exact Or.inr (gscan_end (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hcopy' hgd' (hl ▸ hly))
+    exact Or.inr (gscan_end kc kTail (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hcopy' hgd'
+      (hl ▸ hly))
 
 end ceres_core.sketch.dmg.line

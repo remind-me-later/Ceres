@@ -26,7 +26,8 @@ open ceres_core.rest (StoreAt)
 /-- A starting pipeline has no sprite fetched. -/
 theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
     p.fetched = 0#u16 := by
-  unfold Starting ppu.display.background.relation.start_before at h
+  replace h := h.but_objects
+  unfold ppu.display.background.relation.start_but_objects at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   split at h
@@ -37,50 +38,9 @@ theorem Starting.fetched {p : NetPipeline} {l : Mode3Loop} (h : Starting p l) :
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   obtain ⟨-, rfl⟩ := h
   unfold ppu.display.background.relation.objects.starting_objects at hb8
-  iterate 3 obtain ⟨_, -, hb8⟩ := bind_eq_ok hb8
+  iterate 2 obtain ⟨_, -, hb8⟩ := bind_eq_ok hb8
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb8
-  exact hb8.1.1.1.1
-
-/-- The loop the PPU holds has its sprite search. -/
-theorem loop_of_objs {q : ppu.Ppu} {l} (h : loop_of q = ok l) : l.mode3.run.objs = q.mode3.run.objs := by
-  obtain ⟨-, hm, -⟩ := ceres_core.glue.loop_of_parts h
-  exact (ceres_core.glue.mode3_of_parts hm).1
-
-/-- At mode 3's start ceres has read all forty sprites, its Y latch the
-PPU's, its list the search's. -/
-theorem mode3_start_read {q : ppu.Ppu} {c : CeresSide} (h : mode3_start_at q c = ok true) :
-    c.read = 40#u8 ∧ q.core.d.oam_latches.y = c.latches.y ∧
-      ppu.display.glue.scan.entries_match q.mode3.run.objs c = ok true := by
-  unfold ppu.display.glue.scan.mode3_start_at at h
-  obtain ⟨b, hb, h⟩ := bind_eq_ok h
-  cases b
-  · simp at h
-  unfold ppu.display.glue.scan.tail_at at hb
-  split at hb
-  · simp at hb
-  obtain ⟨fr, -, hb⟩ := bind_eq_ok hb
-  cases fr
-  · simp at hb
-  simp only [↓reduceIte] at hb
-  obtain ⟨tp, htp, hb⟩ := bind_eq_ok hb
-  obtain ⟨_, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨_, -, hb⟩ := bind_eq_ok hb
-  simp only [Result.ok.injEq, Bool.and_eq_true] at hb
-  obtain ⟨⟨rfl, -⟩, -⟩ := hb
-  unfold ppu.display.glue.scan.tail_pace at htp
-  obtain ⟨m, hm, htp⟩ := bind_eq_ok htp
-  obtain ⟨_, -, htp⟩ := bind_eq_ok htp
-  obtain ⟨⟨_, _⟩, -, htp⟩ := bind_eq_ok htp
-  obtain ⟨_, -, htp⟩ := bind_eq_ok htp
-  obtain ⟨_, -, htp⟩ := bind_eq_ok htp
-  obtain ⟨pc, hpc, htp⟩ := bind_eq_ok htp
-  obtain ⟨em, hem, htp⟩ := bind_eq_ok htp
-  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, Result.ok.injEq] at hpc
-  subst hpc
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at htp
-  obtain ⟨⟨⟨⟨-, hread⟩, -⟩, hy⟩, -⟩ := htp.1
-  exact ⟨by simpa [ppu.oam.Oam.OBJECTS] using hread, hy,
-    (ceres_core.glue.mode3_of_parts hm).1 ▸ htp.2 ▸ hem⟩
+  exact hb8.1.1.1
 
 /-- Sprite 39's X. -/
 theorem index_39 (xs : Std.Array U8 40#usize) :
@@ -143,17 +103,7 @@ theorem start_latches (kS : KaniStartHoldsIds) (kTail : ceres_core.scan.KaniScan
       s.1.latches.first = t.1.latches.y ∧ s.1.latches.second = t.1.latches.y ∧
       o.first = oamX.val[39]'(by simp) ∧ o.second = oamX.val[39]'(by simp) := by
   obtain ⟨hread, hy, hem⟩ := mode3_start_read hm
-  obtain ⟨gx, hg, hgx⟩ := hg
-  -- Every sprite read, the ghost is OAM's X.
-  obtain rfl : oamX = gx := by
-    have this : gx.val = oamX.val := by
-      apply List.ext_getElem (by simp)
-      intro k h1 h2
-      have hk : k < 40 := by simpa using h2
-      have e := (hgx k (by rw [hread]; simpa using hk) hk).symm.trans (hx k hk)
-      have e' := Result.ok_injective e
-      rwa [getElem!_pos gx.val k h1, getElem!_pos oamX.val k h2] at e'
-    exact (Std.Array.ext _ _ this).symm
+  replace hg := hg.at_end hread hx
   unfold ppu.display.glue.scan.ghost_at at hg
   obtain ⟨m, hm, hg⟩ := bind_eq_ok hg
   rw [(ceres_core.glue.mode3_of_parts hm).1] at hg
@@ -182,6 +132,7 @@ theorem start_latches (kS : KaniStartHoldsIds) (kTail : ceres_core.scan.KaniScan
     exact (Result.ok_injective hxi).symm
   have hsc : ppu.display.glue.scan.start_scanned l.mode3.run.objs p s.1 o t.1 oamX hh = ok true := by
     unfold ppu.display.glue.scan.start_scanned
+    unfold ppu.display.glue.scan.found_scanned
     rw [(ceres_core.scan.scan_end_saves kTail he).1, loop_of_objs hl]
     simp only [bind_ok, ↓reduceIte]
     rw [hem]

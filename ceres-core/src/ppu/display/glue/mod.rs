@@ -85,7 +85,7 @@ use {
         LINE_LENGTH, LINES, MODE2_LENGTH, Mode3, Mode3Run, Mode3Writes, Pace, State,
         background::relation::{
             LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, drawn, land_abort, length,
-            objects_fit,
+            loop_ready_to_start, objects_fit,
         },
         bus::ReadOutputs,
         fetcher::Fetcher,
@@ -797,6 +797,12 @@ pub(crate) fn dot_done(dmg: &Ppu) -> bool {
         & !dmg.d.half_dot
         & clock_at(dmg, false)
         & (!drawn | ended_ready(dmg))
+}
+
+/// A dot that leaves the loop at its first dot, the scan's end's or line 0's,
+/// leaves it ready to start (`relation::loop_ready_to_start`).
+pub(crate) fn start_loop_ready(dmg: &Ppu) -> bool {
+    !(dot_done(dmg) & first_dot(dmg)) | loop_ready_to_start(&loop_of(dmg))
 }
 
 /// Ceres's landing of a write that clears LCDC's object bit, as the CPU's bus

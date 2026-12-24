@@ -1,0 +1,13 @@
+# The list the scan leaves may hold more objects than it found.
+# harness: netlist_mode3_start_ready
+--- a/ceres-core/src/ppu/display/glue/scan.rs
++++ b/ceres-core/src/ppu/display/glue/scan.rs
+@@ -184,7 +184,7 @@
+ /// list the model's sprites make, inserted in order. Each entry's X is the
+ /// one its read latched, OAM's but beside an OAM DMA (`ghost_at`).
+ const fn entries_match(objs: &ObjectSearch, model: &CeresSide) -> bool {
+-    let mut ok = (model.found <= MAX_OBJECTS) & (objs.count == model.found);
++    let mut ok = (model.found <= MAX_OBJECTS) & (objs.count >= model.found);
+     let mut last: i32 = -1;
+     let mut k = 0;
+     while k < MAX_OBJECTS {

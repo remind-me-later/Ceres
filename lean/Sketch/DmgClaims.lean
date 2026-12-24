@@ -36,6 +36,9 @@ structure LineKani : Prop where
   restHBlank : ceres_core.rest.KaniRestHBlank
   mode3DotAt : ceres_core.mode3.KaniMode3DotAt
   mode3Start : ceres_core.mode3.KaniMode3Start
+  startLoopReady : ceres_core.mode3.KaniStartLoopReady
+  startReady : ceres_core.mode3.KaniStartReady
+  firstStartReady : ceres_core.mode3.KaniFirstStartReady
   objectsTurned : ceres_core.mode3.KaniObjectsTurned
   fetchAborted : ceres_core.mode3.KaniFetchAborted
   runs : ceres_core.mode3.KaniRuns

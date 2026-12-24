@@ -43,11 +43,13 @@ blocks (`Mode3InLine`):
   reads no other part of the dot's input; the inputs render takes and the
   scan's Ys are the netlist's alone, ceres's reads its own).
 - `hRS`, `hRL`: the phases' relations are the blocks' (at the start, ceres's
-  loop at its first dot, `atS`: that the two are ready for it, `Starting`, is
-  the guard's to ask, `starting_of_not_fedStartK`; `Related`) and the scan's (`ScanIdle`, at
+  loop at its first dot and ready for it where the registers are alike, `atS`
+  and `hReady`; with the dot no known difference it is `Starting`,
+  `starting_of_not_fedStartK`; `Related`) and the scan's (`ScanIdle`, at
   `163` for the first dot, `167` on line 0 after the LCD is turned on) with
-  the rest of the line's (`F`), which a mode 3 dot keeps (`hFrame`, told the netlist's step, `netFed`, and the pair
-  after it, the scan idle, as `hStep` and `hEnd` are). `after` is told ceres's output, whether
+  the rest of the line's (`F`), which a mode 3 dot keeps (`hFrame`, told the
+  netlist's step, `netFed`, and the pair after it, the scan idle, as `hStep`
+  and `hEnd` are). `after` is told ceres's output, whether
   the line was drawn before the dot: a dot into related states did not end
   mode 3 (a related pair's netlist has not stopped, Kani's `KaniRuns`, and
   the netlist's stop is ceres's output), so `hFrame` and `hStep` take only
@@ -95,12 +97,13 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   endN : Bool → DO
   outN : Bool × Bool → DO
   F : Ln → Lc → Prop
-  atS : Lc → Prop
+  atS : Ln → Lc → Prop
   lag : Lc → ℕ
   hGetN : ∀ n s, pn (setN n s) = s
   hI : ∀ n c i j, RDI i j → FedRel (inN n i) (inC c j)
-  hRS : ∀ n c, RL .start n c ↔ atS c ∧
+  hRS : ∀ n c, RL .start n c ↔ atS n c ∧
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val ≤ 167) ∧ F n c
+  hReady : ∀ n c, atS n c → Ready (pn n).1 (pc c)
   hRL : ∀ n c, RL .mode3 n c ↔ Related (lag c) (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hLagS : ∀ n c p t c', RL .start n c → after c p t c' → lag c' = 0
   hLag : ∀ n c p t c', RL .mode3 n c → after c p t c' → lag c' = lag c - 1
@@ -227,10 +230,10 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
       exact after_related (i := i) m ((m.hRS n c).1 hf).2.2 hn ha
         ((m.hLagS n c _ t c' hf ha).symm ▸ hr.1) hr.2)
   intro n c hr i j hij
-  obtain ⟨-, h2, -⟩ := (m.hRS n c).1 hr
+  obtain ⟨hat, h2, -⟩ := (m.hRS n c).1 hr
   by_cases hk : FedStartK (m.pn n) (m.pc c) (m.inN n i) (m.inC c j)
   · exact Or.inl (m.hKs n c i j hr hk)
-  have h1 := starting_of_not_fedStartK kStart kE h2.1 h2.2 hk
+  have h1 := starting_of_not_fedStartK kE h2.1 h2.2 (m.hReady n c hat) hk
   rcases e n c ⟨⟨h1, h2.1, h2.2⟩, hr⟩ i j hij with (k | k) | x
   · exact Or.inl (m.hKs n c i j hr k)
   · exact Or.inl (k i)

@@ -45,6 +45,10 @@
 //! later (`mode3-end-background`, the part of `mapping-mode3-end` it
 //! proves).
 //!
+//! The window is off there with LCDC's bit 5 clear, or set with WY not
+//! matched yet in the frame (`relation::window::window_waiting`), LY not WY
+//! and WY not written while the line runs.
+//!
 //! The `netlist_mode3_armed_*` harnesses prove the same dots with the window
 //! armed (`mode3-window-armed`): LCDC's bit 5 set, WY matched in the frame on
 //! both sides (ceres's `wy_triggered`, the netlist's REJO), WX held between
@@ -131,11 +135,11 @@ use {
         clearing_keeps_latches, clearing_taken, expected, ids_held, latch_dot, latch_first_dot,
         latch_related, quiet, related, related_but_pipeline, related_near,
         related_near_but_pipeline, signed, start_agrees, start_before, step_agrees_at,
-        turning_objects_agrees, writes,
+        turning_objects_agrees, window_live, writes,
     },
     crate::ppu::display::{
         Mode3, Mode3Writes,
-        glue::scan::{start_holds_ids, start_scanned},
+        glue::scan::{start_holds_ids, start_ready, start_scanned},
         objects::OamLatches,
         state::State,
     },
@@ -185,7 +189,7 @@ fn quiet_inputs(l: &Mode3Loop, g: Ghost, clk: bool) -> EdgeInputs {
         lcdc,
         ly: kani::any(),
         hclk: kani::any(),
-        mode1: !l.window_enabled & kani::any::<bool>(),
+        mode1: !window_live(l) & kani::any::<bool>(),
         line_start: false,
         stop_scan: false,
         ceno: false,
@@ -201,7 +205,7 @@ fn quiet_inputs(l: &Mode3Loop, g: Ghost, clk: bool) -> EdgeInputs {
 /// and the window's line free where it allows; at rest, or as `expected` gives
 /// them once the window started).
 fn any_carried(l: &Mode3Loop, g: Ghost) -> NetPipeline {
-    let armed = l.window_enabled;
+    let armed = window_live(l);
     // The objects' bit any: the CPU's write of it, with no object at hand,
     // reaches the netlist's latch with the next edge (`relation::related`).
     let mut inputs = quiet_inputs(l, g, false);
@@ -424,7 +428,8 @@ fn pair_in(
     // The window's flags as `window_agrees` has them: WY matched if the
     // window is on, started inside it, its first tile fetched.
     let on = window != Window::Off;
-    l.window_enabled = on;
+    // Off, LCDC's bit may be set with WY not matched.
+    l.window_enabled = on | kani::any::<bool>();
     l.wy_triggered = on;
     if window == Window::Armed {
         kani::assume(signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx));
@@ -554,6 +559,10 @@ fn netlist_mode3_dot_covers() {
     kani::cover!(related & (p == -6), "netlist still discards");
     kani::cover!(related & (p == 160), "line drawn");
     kani::cover!(related & (bg.fifo.len() == 1) & (p > 0), "push next dot");
+    kani::cover!(
+        related & (window == Window::Off) & l.window_enabled,
+        "the window on, WY not matched in the frame"
+    );
     kani::cover!(
         related & (window == Window::Armed) & (p + 8 == i16::from(l.wx)),
         "WX in the next dot"
@@ -1166,6 +1175,74 @@ fn netlist_mode3_latches_scanned() {
         "a full line's scan"
     );
     assert!(start_holds_ids(&l, &net, &side, odd, &model, &oam_x, h));
+}
+
+/// The scan's end leaves the two sides ready for mode 3 (`start_ready`), any
+/// list, slots and Xs, wherever the registers and their latches are alike.
+// @assumes transcription-render-edge
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_mode3_start_ready() {
+    // The loop any at all: `loop_ready_to_start` says what it needs of it.
+    let l = Mode3Loop {
+        pace: kani::any(),
+        mode3: kani::any(),
+        mixer_scx: kani::any(),
+        objects_enabled: kani::any(),
+        window_enabled: kani::any(),
+        wx: kani::any(),
+
+        wy_triggered: kani::any(),
+        writes: kani::any(),
+    };
+    let net = any_pipeline();
+    let (side, model) = any_scanned();
+    let oam_x = kani::any();
+    let odd = any_odd_latches();
+    let starts = start_scanned(&l.mode3.run.objs, &net, &side, odd, &model, &oam_x, 162)
+        && start_before(&l, &net);
+    kani::cover!(
+        starts & window_live(&l) & (l.mode3.run.objs.count == 10),
+        "a full line, the window armed"
+    );
+    kani::cover!(
+        starts & l.window_enabled & !l.wy_triggered,
+        "the window on, WY not matched in the frame"
+    );
+    assert!(start_ready(
+        &l,
+        &net,
+        &side,
+        odd,
+        &model,
+        &oam_x,
+        kani::any(),
+        kani::any()
+    ));
+}
+
+/// Line 0 after the LCD is turned on leaves the two sides ready for mode 3
+/// (`first_start_ready`), wherever the registers and their latches are alike.
+// @assumes transcription-render-edge
+#[kani::proof]
+#[kani::unwind(41)]
+fn netlist_mode3_first_start_ready() {
+    let l = Mode3Loop {
+        pace: kani::any(),
+        mode3: kani::any(),
+        mixer_scx: kani::any(),
+        objects_enabled: kani::any(),
+        window_enabled: kani::any(),
+        wx: kani::any(),
+        wy_triggered: kani::any(),
+        writes: kani::any(),
+    };
+    let net = any_pipeline();
+    kani::cover!(
+        start_before(&l, &net) & first_pipe_at(&net, 166) & window_live(&l),
+        "line 0, the window armed"
+    );
+    assert!(first_start_ready(&l, &net));
 }
 
 /// A dot from every related pair where the loop sleeps after a pixel.
@@ -2017,7 +2094,7 @@ fn carried(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
         sovy: false,
         ..*net
     };
-    let armed = l.window_enabled;
+    let armed = window_live(l);
     (!armed | (c.wx == l.wx))
         & (armed | !c.sary)
         & (c.wy_latch == armed)
@@ -2039,7 +2116,7 @@ fn quiet_built_but_objects(l: &Mode3Loop, i: &EdgeInputs) -> bool {
         & !i.stop_scan
         & !i.ceno
         & ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
-        & (!l.window_enabled | !i.mode1)
+        & (!window_live(l) | !i.mode1)
 }
 
 /// No fetch that ceres aborted and the netlist runs on with.
@@ -2068,7 +2145,7 @@ fn in_pair(
     let inside = window == Window::Inside;
     let two_dots = matches!(state, State::Mode3ObjectAttributes | State::Mode3ObjectLow);
     (l.sleep().state == state)
-        & (l.window_enabled == on)
+        & (l.window_enabled | !on)
         & (l.wy_triggered == on)
         & ((window != Window::Armed) | (signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx)))
         & (w.wx_triggered == inside)
@@ -2110,7 +2187,8 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
 
 use {
     super::relation::rest::{
-        end_agrees, first_pipe_at, hblank_agrees, hblank_rest, pipe_at, reset_rest, scan_agrees,
+        end_agrees, first_pipe_at, first_start_ready, hblank_agrees, hblank_rest, pipe_at,
+        reset_rest, scan_agrees,
     },
     crate::ppu::display::objects::relation::{
         CeresSide, Line, NetSide, first_agrees, first_side_at, first_side_ends, off_agrees,
@@ -2543,25 +2621,6 @@ fn netlist_window_scan() {
     kani::cover!(at & (h == -4) & !f & p.wy_latch, "hclk rose, WY matched");
     kani::cover!(at & (h == 161) & !f & p.wy_latch, "WY matched on the line");
     assert!(scan_window_agrees(p, h, kani::any(), f, line));
-}
-
-/// An edge with the window on and WY not matched
-/// (`relation::window::unmatched_edge_agrees`): the pipeline steps as with
-/// the window off.
-// @assumes transcription-render-edge
-// @discharges window-waiting-is-off
-#[kani::proof]
-#[kani::unwind(12)]
-fn netlist_window_unmatched() {
-    let net = any_pipeline();
-    kani::cover!(
-        super::relation::rest::net_window_unmatched(&net) & (net.inputs.lcdc & 0x20 != 0),
-        "the window on, WY not matched"
-    );
-    assert!(super::relation::rest::unmatched_edge_agrees(
-        net,
-        any_inputs()
-    ));
 }
 
 /// A related pair within the budget has the line within its bound

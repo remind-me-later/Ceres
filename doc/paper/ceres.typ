@@ -1519,10 +1519,11 @@ carried this one since the PPU's line went into it.
 
 The measurements were right, and did not help: they were of states that a machine
 reaches, and the hypothesis was about all states. The two mappings are gone. A
-line that is not ready to start mode 3 is now a known difference, which can be
-narrowed and removed. The rule that came of it is that a measured fact enters
-the theorem as a known difference or as part of the relation, and not as a
-hypothesis.
+line that is not ready to start mode 3 became a known difference, which could be
+narrowed: the scan's end is now proved to leave the two sides ready wherever the
+registers and the netlist's latches of them agree. The rule that came of it is
+that a measured fact enters the theorem as a known difference or as part of the
+relation, and not as a hypothesis.
 
 == How far programs get
 The probe runs #figure-of("reach.roms") test programs for 300 frames each.

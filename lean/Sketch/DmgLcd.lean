@@ -207,7 +207,7 @@ theorem rl_lcd_on {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
   cases k
   · exact (frame_lcd_off_from (rl_frame hr (Or.inl rfl))).2
   · obtain ⟨-, -, -, -, -, hst, -⟩ := hr.2.2
-    exact in_frame_lcd (dot_done_parts (hst hr.1).1).1
+    exact in_frame_lcd (dot_done_parts (hst hr.1.1).1).1
   · obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hr.2.2
     by_cases hat : AtStart (ceres_core.mode3.slept c.loop).state
     · exact in_frame_lcd (dot_done_parts (hst hat).1).1
@@ -352,7 +352,7 @@ theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inl h)))
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inr (Or.inl h))))
     · exact first_excl kX (Or.inl (scan_glue_state (h := c.mh) (Or.inr (Or.inr h))))
-  · obtain ⟨hdd, hL, hfd, hcase⟩ := hr.2.2.2.2.2.2.2.1 hr.1
+  · obtain ⟨hdd, hL, hfd, hcase⟩ := hr.2.2.2.2.2.2.2.1 hr.1.1
     have hw := first_dot_wait hfd
     rcases hcase with ⟨-, -, hs⟩ | ⟨-, -, hs⟩
     · exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1 (by
@@ -447,7 +447,7 @@ theorem lcd_phases_first (kc : LineKani) :
   have hL := line_phases kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan kc.scanFlags
     kc.scanKeepsXs kc.storeEdge kc.scanEnded kc.restEnd kc.restHBlank kc.mode3Dot kc.mode3Start
     kc.runs kc.glue kc.drawn kc.length kc.firstLength kc.drawnRests kc.hblank kc.scanGlue
-    kc.modelReads kc.glueScanTail kc.storeStart kc.vblank
+    kc.modelReads kc.glueScanTail kc.storeStart kc.vblank kc.startLoopReady kc.startReady
   intro k n c hr i j hij
   obtain ⟨hb, hrdi⟩ := hij
   -- The LCD off: held off while the bit stays clear, turned on else.
@@ -531,7 +531,7 @@ theorem lcd_phases_first (kc : LineKani) :
       have hl167 : l.h.val = 167 := by simp at hd'v; omega
       obtain ⟨hus, hdd, hfd, hst, hcfl⟩ := first_enter kc.firstEnter hfa' hdo''
       obtain ⟨l0, hl0⟩ := dot_done_loop hdd
-      obtain ⟨-, -, hodd, ⟨hp, hpv, hside, -⟩, hly⟩ := hl
+      obtain ⟨-, -, hodd, ⟨hp, hpv, hside, hfp⟩, hly⟩ := hl
       have hp166 : hp = 166#i32 := IScalar.eq_of_val_eq (by simp; omega)
       subst hp166
       obtain ⟨hse, hsc⟩ := ceres_core.rest.first_side_ended kc.firstSideEnds hside
@@ -540,8 +540,15 @@ theorem lcd_phases_first (kc : LineKani) :
       have hlo0 : loopOr p' c.loop = l0 := loopOr_eq hl0
       have hsp : ceres_core.mode3.slept l0 = l0.pace :=
         ceres_core.mode3.slept_pace (by rw [hls, hst]; simp)
-      refine Or.inr ⟨false, ⟨l, true⟩, false, _, hnet, hcer, rfl, .start, ⟨rfl, ?_, ?_, ?_⟩, by simp, by simp [*]⟩
+      refine Or.inr ⟨false, ⟨l, true⟩, false, _, hnet, hcer, rfl, .start,
+        ⟨rfl, ⟨?_, ?_⟩, ?_, ?_⟩, by simp, by simp [*]⟩
       · exact Or.inr (by simp [hlo0, hsp, hls, hst])
+      · have hvl : p'.pace.state = .FirstLineVramLock := hst
+        have hct : l0.mode3.run.objs.count = 0#usize := by
+          rw [← hlo0]
+          exact (loopOr_count hl0).trans (first_at_count hfa' hvl)
+        exact ceres_core.mode3.ready_of_first kc.firstStartReady (by simpa [hlo0] using hct)
+          (by simpa [hlo0] using ceres_core.mode3.loop_ready kc.startLoopReady hdd hfd hl0) hfp
       · exact ⟨⟨hse, hodd, by show 163 ≤ l.h.val; omega, by show l.h.val ≤ 903; omega⟩,
           by show l.h.val ≤ 167; omega⟩
       · refine ⟨hmh', by simp [m3State, hst], hline'', by rw [hly]; decide, ?_, fun _ =>

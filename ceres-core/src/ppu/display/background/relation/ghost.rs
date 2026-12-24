@@ -325,7 +325,7 @@ pub(crate) const fn abort_ok(l: &Mode3Loop, g: Ghost) -> bool {
     settled(g)
         | !l.objects_enabled
             & (done_at < wide(PX_WIDTH))
-            & (!l.window_enabled
+            & (!window_live(l)
                 | !lead_in_objects(l)
                     & ((g.window == INSIDE) | (g.window == 0) & (done_at + WX_AHEAD < wide(l.wx))))
 }
@@ -349,7 +349,7 @@ const fn compares_now(l: &Mode3Loop, g: Ghost, latched: u8) -> bool {
 
 const fn history_now(l: &Mode3Loop, g: Ghost) -> bool {
     // A fetch at X 0 to 7 is aborted with the window off alone (`abort_ok`).
-    let cut_short = !l.objects_enabled & !l.window_enabled;
+    let cut_short = !l.objects_enabled & !window_live(l);
     history_ok(&unaborted(l, g), &l.mode3.run, g, cut_short)
 }
 
@@ -491,7 +491,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     // At WX 0 ceres's check fires in the line's first dot, before the
     // lead-in could run again, and the lead-in does not run again in the
     // window (`lead_in_matches`).
-    if l.window_enabled & (l.wx == 0) & g.rerun {
+    if window_live(l) & (l.wx == 0) & g.rerun {
         return false;
     }
     // Ceres draws its blank pixel inside the window only.
@@ -524,7 +524,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     // there (with the window at WX 0, left out: `objects_ok`).
     // With the window on they are not turned off there (`abort_ok`,
     // `clear_of_objects`).
-    let early_objects = lead_in_objects(l) & (!l.window_enabled | l.objects_enabled & (l.wx != 0));
+    let early_objects = lead_in_objects(l) & (!window_live(l) | l.objects_enabled & (l.wx != 0));
     let lead_in = (p >= 0)
         | early_objects
         | (g == Ghost {
@@ -553,7 +553,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         // Armed at WX 0, ceres's check fires in the line's first dot
         // (`window_delay_ok`), or matched SCX and reaches WX in its second,
         // its first pixel popped.
-        & (!l.window_enabled | (l.wx != 0) | (p == LAST_DISCARDED - 1) & (len == FULL - 1))
+        & (!window_live(l) | (l.wx != 0) | (p == LAST_DISCARDED - 1) & (len == FULL - 1))
 }
 
 /// The objects' history in the ghost against ceres's background: the

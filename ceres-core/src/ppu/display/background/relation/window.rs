@@ -17,7 +17,7 @@ pub(crate) const DRAWS_AGAIN: u8 = 7;
 /// Where the window is on a line.
 #[derive(Clone, Copy)]
 pub(crate) enum WindowPhase {
-    /// LCDC's bit 5 clear, and no WY match in the frame.
+    /// LCDC's bit 5 clear, or WY not matched in the frame (`window_waiting`).
     Off,
     /// On, WY matched in the frame, ceres's check short of WX or at it.
     Armed,
@@ -28,9 +28,21 @@ pub(crate) enum WindowPhase {
     Inside,
 }
 
-/// The window's phase, from LCDC's bit and the ghost's count.
+/// The window can start on the line: LCDC's bit 5 set, and WY matched in the
+/// frame.
+pub(crate) const fn window_live(l: &Mode3Loop) -> bool {
+    l.window_enabled & l.wy_triggered
+}
+
+/// LCDC's bit 5 set with WY not matched in the frame: both sides draw the line
+/// as with the bit clear, as long as LY is not WY (`waits_unmatched`).
+pub(super) const fn window_waiting(l: &Mode3Loop) -> bool {
+    l.window_enabled & !l.wy_triggered
+}
+
+/// The window's phase, from LCDC's bit, WY's match and the ghost's count.
 pub(crate) const fn window_phase(l: &Mode3Loop, g: Ghost) -> WindowPhase {
-    if !l.window_enabled {
+    if !window_live(l) {
         WindowPhase::Off
     } else if g.window == 0 {
         WindowPhase::Armed
@@ -512,6 +524,29 @@ pub(super) const fn holds_wx(before: &EdgeInputs, now: &EdgeInputs) -> bool {
     !now.cpu_wr_sync | ((before.addr != WX) & (now.addr != WX))
 }
 
+/// The two edges of a dot hold what the window reads: on, WX (`holds_wx`); on
+/// with WY not matched, WY, with LY another line's.
+pub(crate) const fn window_holds(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    rising: &EdgeInputs,
+    falling: &EdgeInputs,
+) -> bool {
+    (!window_live(l) | holds_wx(&net.inputs, rising) & holds_wx(rising, falling))
+        & (!window_waiting(l)
+            | keeps_unmatched(net, &net.inputs, rising) & keeps_unmatched(net, rising, falling))
+}
+
+/// An edge `now` after `before` with LY not WY and no write strobe on WY,
+/// whose address the edge before the strobe meets too (`holds_wx`).
+pub(super) const fn keeps_unmatched(
+    net: &NetPipeline,
+    before: &EdgeInputs,
+    now: &EdgeInputs,
+) -> bool {
+    (now.ly != net.wy) & (!now.cpu_wr_sync | (before.addr != WY) & (now.addr != WY))
+}
+
 /// The netlist's window at rest: no WY match in the frame, not in it, its
 /// first tile not wanted.
 pub(super) const fn net_window_off(net: &NetPipeline) -> bool {
@@ -546,8 +581,8 @@ pub(super) const fn window_unstarted(g: Ghost) -> bool {
     (g.window == 0) & (g.window_fine == 0)
 }
 
-/// The window on both sides: off (LCDC's bit 5 clear, and no WY match in
-/// the frame), or on, WY matched in the frame (ceres's `wy_triggered`, the
+/// The window on both sides: off (no WY match in the frame, and LCDC's bit 5
+/// clear or LY not WY), or on, WY matched in the frame (ceres's `wy_triggered`, the
 /// netlist's REJO) and WX held up to `LAST_WX`: armed, the
 /// netlist's window waiting and ceres's check not past WX (at it, the
 /// window starts in the next dot), or started.
@@ -555,7 +590,10 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
     let wx_held = net.wy_latch & (net.wx == l.wx) & (l.wx <= LAST_WX);
     match window_phase(l, g) {
         WindowPhase::Off => {
-            ceres_window_waits(l, false, false) & net_window_off(net) & window_unstarted(g)
+            ceres_window_waits(l, false, false)
+                & net_window_off(net)
+                & window_unstarted(g)
+                & (!l.window_enabled | (net.inputs.ly != net.wy))
         }
         WindowPhase::Armed => {
             ceres_window_waits(l, true, false)
@@ -587,7 +625,7 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
 /// `wx0-lead-in-matches`).
 pub(super) const fn lead_in_matches(l: &Mode3Loop, mixer_scx: u8) -> bool {
     // @fact window-wx-0-lead-in-unmatched
-    let at_end = l.window_enabled
+    let at_end = window_live(l)
         & (l.wx == 0)
         & l.mode3.run.window.wx_triggered
         & (signed(l.mode3.run.bg.position) == LAST_UNMATCHED);

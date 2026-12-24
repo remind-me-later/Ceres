@@ -400,7 +400,8 @@ theorem rl_start_set {l : NetLcdLine} {c : CerFull} {w : OamWr} (hr : RLcd .star
   have hf : fedOf (netWriteB l.blocks w) = fedOf l.blocks := by
     obtain ⟨hs, hh, hp, -, hl⟩ := netWriteB_fields l.blocks w
     unfold fedOf; rw [hs, hh, hp, hl]
-  simp only [RLcd, RL, netWrite_blocks, hf]
+  have hp : (netWriteB l.blocks w).pipe = l.blocks.pipe := (netWriteB_fields l.blocks w).2.2.1
+  simp only [RLcd, RL, netWrite_blocks, hf, hp]
   exact ⟨hon', hst, ⟨hsi, hle⟩, m3f_set hm hlo hhi⟩
 
 end

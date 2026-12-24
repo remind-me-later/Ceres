@@ -38,7 +38,7 @@ pub(super) const fn quiet_but_objects(i: &EdgeInputs, l: &Mode3Loop) -> bool {
         & !i.stop_scan
         & !i.ceno
         & ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
-        & (!l.window_enabled | !i.mode1 & !(i.cpu_wr_sync & (i.addr == WX)))
+        & (!window_live(l) | !i.mode1 & !(i.cpu_wr_sync & (i.addr == WX)))
 }
 
 /// The CPU strobes SCX's address in this edge.

@@ -397,9 +397,11 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     holding the X of the sprites in them (proved: the pipeline steps after the scan, fed its
     outputs, and the store after both, taking OAM's X through its odd
     latches as the scan saves, `line_store_dot`, on Kani's
-    `netlist_store_edge` and `netlist_rest_scan_xs`). That the two are ready
-    for that dot (`Starting`) is its guard's to ask: where they are not, the
-    dot is a known difference (`FedStartK`).
+    `netlist_store_edge` and `netlist_rest_scan_xs`). The two are ready for
+    that dot (`Starting`) wherever the registers and the netlist's latches of
+    them are alike (Kani's `netlist_mode3_start_ready`, and on line 0 after
+    the LCD is turned on `netlist_mode3_first_start_ready`); where they are
+    not, the dot is a known difference (`FedStartK`).
   - `start`, mode 3's first dot: plugged in, `start_phase`
     (`DmgMode3.lean`), on Kani's `netlist_mode3_start` through
     `mode3_start_steps`, into `mode3`.
@@ -407,9 +409,8 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     (`DmgMode3.lean`): Kani's dot harnesses (`KaniMode3DotAt`, every related
     pair: `netlist_mode3_dot_split`) through `mode3_dot_steps`, within
     their scope (`lead-in-objects`, `wx0-lead-in-matches` open; WX and
-    LCDC's window and object bits held, the window off or WY matched, a
-    line with it on and WY not matched running as with it off,
-    `window-waiting-is-off`; the pixels' values not compared:
+    LCDC's window and object bits held, the window off, waiting for WY to
+    match in the frame or on with WY matched; the pixels' values not compared:
     the dot gives only whether mode 3 ended). What stands for it and
     `start`'s (`Mode3InLine`): the line's state as the pipeline and the
     loop, in those phases, with the rest left alone (`hN`, `hC`, `hCs`,

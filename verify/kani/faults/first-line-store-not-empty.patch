@@ -1,0 +1,12 @@
+# The store may hold an X as line 0 starts mode 3.
+# harness: netlist_mode3_first_start_ready
+--- a/ceres-core/src/ppu/display/background/relation/rest.rs
++++ b/ceres-core/src/ppu/display/background/relation/rest.rs
+@@ -643,7 +643,6 @@
+         p.mode3
+             & line_cleared(p)
+             & !p.nopa
+-            & xs_empty(&p.xs)
+             & first_inputs_at(&p.inputs, h)
+             & (f.count == rise_count(h - 4))
+             & (f.lyzu == rise_lyzu(h - 4))

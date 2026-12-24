@@ -23,8 +23,8 @@ use {
     super::{
         clear_lands,
         dma::DmaSeen,
-        drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
-        drawn_start_agrees, first_dot,
+        dot_done, drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees,
+        drawn_rest_from, drawn_start_agrees, first_dot,
         hblank::{hblank_agrees, hblank_from, model_start},
         lcd::{
             first_agrees, first_enters, first_excludes, first_from, lcd_off_agrees, lcd_off_from,
@@ -36,7 +36,7 @@ use {
             scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
             scan_start_from, tail_agrees, tail_from,
         },
-        unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
+        start_loop_ready, unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
         vblank::{vblank_agrees, vblank_from},
     },
     crate::{
@@ -646,6 +646,24 @@ fn glue_scan_ghost_starts() {
         "the scan's first dot"
     );
     assert!(ghost_starts(&ppu));
+}
+
+/// At mode 3's first dot ceres's loop is ready to start
+/// (`glue::start_loop_ready`), after the scan or on line 0.
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_start_loop_ready() {
+    let ppu = any_dmg();
+    let starts = dot_done(&ppu) & first_dot(&ppu);
+    kani::cover!(
+        starts & matches!(ppu.pace.state, State::Mode3Start) & (ppu.mode3.run.objs.count == 10),
+        "after the scan, a full line"
+    );
+    kani::cover!(
+        starts & matches!(ppu.pace.state, State::FirstLineVramLock),
+        "on line 0 after the LCD is turned on"
+    );
+    assert!(start_loop_ready(&ppu));
 }
 
 /// What the scan's step must not reach: mode 3's loop and end, HBlank,

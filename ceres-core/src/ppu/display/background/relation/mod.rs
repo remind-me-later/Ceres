@@ -360,6 +360,8 @@ pub(crate) const fn drawn(pace: &Pace) -> bool {
 const SCX: u16 = 0xFF43;
 
 const WX: u16 = 0xFF4B;
+/// WY's address.
+const WY: u16 = 0xFF4A;
 
 /// LCDC's object and window enables.
 const LCDC_OBJ_EN: u8 = 2;
@@ -432,7 +434,7 @@ pub(crate) fn start_agrees(
         & quiet(&rising, l)
         & quiet(&falling, l)
         & writes(net, &rising, &falling, l.mixer_scx)
-        & (!l.window_enabled | holds_wx(&net.inputs, &rising) & holds_wx(&rising, &falling)))
+        & window_holds(l, net, &rising, &falling))
     {
         return true;
     }
@@ -455,9 +457,21 @@ pub(crate) fn start_agrees(
 /// The two sides before the loop's first dot, as `start_agrees` takes
 /// them: the netlist as `before_start` has it, ceres's position back at the
 /// lead-in's start with no blank pixel inserted and no object being fetched,
-/// the store holding ceres's objects, and the window off or armed on both sides (`window_agrees`: the
-/// line starts armed when WY matched in the frame on both, task 1.3).
+/// the store holding ceres's objects, and the window off or armed on both
+/// sides (`window_agrees`: the line starts armed when WY matched in the frame
+/// on both, task 1.3). The scan's end, or line 0's, leaves them so wherever
+/// `start_fits` holds (`glue::scan::start_ready`, `rest::first_start_ready`).
 pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
+    start_but_objects(l, net) && objects_agree(l, net, Ghost::at_rest(&l.mode3.run.bg))
+}
+
+/// `start_before`, its objects compared at `x` alone.
+pub(crate) fn start_before_at(l: &Mode3Loop, net: &NetPipeline, x: u8) -> bool {
+    start_but_objects(l, net) && objects_agree_at(l, net, Ghost::at_rest(&l.mode3.run.bg), x)
+}
+
+/// `start_before` but for the store's objects against ceres's.
+fn start_but_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
     objects_fit(l) & l.mode3.run.bg.fifo.sound()
         && (!net.inputs.clk
             // The scan's end sleeps two dots into the loop's first (or, on
@@ -475,6 +489,50 @@ pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
             & store_holds(net)
             & window_agrees(l, net, Ghost::at_rest(&l.mode3.run.bg))
             & starting_objects(l, net))
+}
+
+/// Ceres's side of `start_before`: its loop at its first dot, the background
+/// at the lead-in's start, no object being fetched and the window not
+/// started, whether WY matched in the frame or not.
+pub(crate) const fn loop_ready_to_start(l: &Mode3Loop) -> bool {
+    let run = &l.mode3.run;
+    objects_fit(l)
+        & run.bg.fifo.sound()
+        & matches!(
+            l.sleep().state,
+            State::Mode3Start | State::FirstLineVramLock
+        )
+        & (l.sleep().wait == 1)
+        & (run.bg.position == pos(-16))
+        & !run.bg.insert_blank
+        & !run.fetching_object
+        & !run.object_fetch_aborted
+        & !run.object_just_decided
+        & !run.objects_turned_on
+        & ceres_window_waits(l, l.wy_triggered, false)
+}
+
+/// What a ready start (`start_before`) asks of the registers and the
+/// netlist's latches of them, which the scan's end does not give: LCDC's bits
+/// as ceres has them in the edge before, SCX's latch what it strobed, the
+/// window's match and WX alike (`window_agrees`), and no object at X 0 to 7
+/// with the window starting at WX 0 (`lead-in-objects`).
+pub(crate) const fn start_fits(l: &Mode3Loop, net: &NetPipeline) -> bool {
+    let i = &net.inputs;
+    let live = window_live(l);
+    ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
+        & objects_as(i, l)
+        & latch_holds(net)
+        & (net.wy_latch == l.wy_triggered)
+        & if live {
+            !i.mode1
+                & !(i.cpu_wr_sync & (i.addr == WX))
+                & (net.wx == l.wx)
+                & (l.wx <= LAST_WX)
+                & ((l.wx != 0) | !lead_in_objects(l))
+        } else {
+            !net.sary & !net.wy_latch & (!l.window_enabled | (i.ly != net.wy))
+        }
 }
 
 /// The last WX the armed window takes, from 0. At 0 ceres's check fires at
@@ -679,7 +737,7 @@ fn step_in(
         & objects_lag(&rising, l, g)
         & objects_lag(&falling, l, g)
         & writes(net, &rising, &falling, l.mixer_scx)
-        & (!l.window_enabled | holds_wx(&net.inputs, &rising) & holds_wx(&rising, &falling))
+        & window_holds(l, net, &rising, &falling)
         & lead_in_matches(l, mixer_scx)
         & scx_holds(l, g, mixer_scx, &rising))
     {

@@ -166,11 +166,12 @@ theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
     · refine ⟨hr', he2, ?_, ?_, ?_⟩ <;>
         simp only [show ((2#i32 : I32).val) = 2 from rfl] at hbv ⊢ <;> omega
 
-/-- Once the scan ended, a first dot that is no known difference starts where
-`start_before` has the two sides: the guard reads it. -/
-theorem starting_of_not_fedStartK (kStart : KaniMode3Start) (kE : KaniScanEnded)
+/-- Once the scan ended, a first dot that is no known difference starts from a
+ready pair where `start_before` has it. -/
+theorem starting_of_not_fedStartK (kE : KaniScanEnded)
     {x : NetPipeline × (Line × (NetScan × I32))} {l : Mode3Loop} {i : FedIn} {j : CerIn}
-    (hs : ScanIdle x.2) (h167 : x.2.2.2.val ≤ 167) (hk : ¬ FedStartK x l i j) :
+    (hs : ScanIdle x.2) (h167 : x.2.2.2.val ≤ 167) (hw : Ready x.1 l)
+    (hk : ¬ FedStartK x l i j) :
     Starting x.1 l := by
   obtain ⟨p, line, n, h⟩ := x
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
@@ -185,10 +186,8 @@ theorem starting_of_not_fedStartK (kStart : KaniMode3Start) (kE : KaniScanEnded)
     (by scalar_tac)
   have hfe : fedEdges (line, (n, h)) i = ok ((e1, e2), (n2, b)) := by
     simp [fedEdges, hn1, ho1, ha, hn2, ho2, hb]
-  obtain ⟨g, hg⟩ := startGuard_total kStart l p j.2 e1 e2
-  cases g with
-  | false => exact absurd ⟨(e1, e2), (n2, b), hfe, hg⟩ hk
-  | true => exact startGuard_starting hg
+  exact startGuard_starting (startGuard_of_not_startK (i := (i.1, e1, e2)) (j := j) hw
+    fun h => hk ⟨(e1, e2), (n2, b), hfe, h⟩)
 
 /-- The netlist's mode 3 dot's second output is whether its mode 3 stopped
 after it. -/

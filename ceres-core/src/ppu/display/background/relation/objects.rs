@@ -6,15 +6,15 @@
 )]
 use super::*;
 
-/// As the line's loop starts, ceres's objects and the netlist's store hold
-/// the same sprites (the OAM scan's proofs), none fetched.
+/// As the line's loop starts, no object is fetched on either side, ceres's in
+/// their order (`objects_ok`); the netlist's store holds them
+/// (`objects_agree`).
 pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
     let rest = Ghost::at_rest(&l.mode3.run.bg);
     (net.fetched == 0)
         & !l.mode3.run.object_fetch_aborted
         & !l.mode3.run.objects_turned_on
         & objects_ok(l, rest)
-        & objects_agree(l, net, rest)
 }
 
 /// Ceres's objects: left to draw from the nearest, of those the search
@@ -33,7 +33,7 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
         if i < objs.count {
             // Objects at X 0 to 7 are fetched in the lead-in: with the window
             // off or starting past WX 0 (`lead-in-objects`).
-            ok &= (objs.entries[i].x >= FIRST_OBJECT_X) | !l.window_enabled | (l.wx != 0);
+            ok &= (objs.entries[i].x >= FIRST_OBJECT_X) | !window_live(l) | (l.wx != 0);
             if i + 1 < objs.count {
                 ok &= objs.entries[i].x >= objs.entries[i + 1].x;
             }
@@ -154,7 +154,7 @@ pub(crate) fn clear_of_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bo
         & at_ease(g)
         & settled(g)
         & ((p >= 0) | !lead_in_objects(l))
-        & (!l.window_enabled
+        & (!window_live(l)
             | !lead_in_objects(l)
                 & ((g.window == 0) | (g.window == INSIDE) & (p + 3 >= wide(l.wx))))
         & none_up_to(l, net, run.bg.object_match_x())

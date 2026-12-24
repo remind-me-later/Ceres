@@ -322,8 +322,7 @@ pub(crate) fn end_agrees(
         & objects_lag(&rising, l, g)
         & objects_lag(&falling, l, g)
         & writes(&net, &rising, &falling, l.mixer_scx)
-        & (!l.window_enabled
-            | window::holds_wx(&net.inputs, &rising) & window::holds_wx(&rising, &falling))
+        & window::window_holds(l, &net, &rising, &falling)
         & window::lead_in_matches(l, mixer_scx)
         & scx_holds(l, g, mixer_scx, &rising)
         & after.clk
@@ -418,11 +417,8 @@ pub(crate) fn drawn_window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
         & !l.writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !w.wx_166_carry
-        & (l.wy_triggered == l.window_enabled)
+        & (l.wy_triggered == window::window_live(l))
 }
-
-/// WY's address.
-const WY: u16 = 0xFF4A;
 
 /// The line timing's hclk at the edge `h`: high in an M-cycle's second
 /// half (`h = 4` to `7`, mod 8), so rising at H (`mapping-line-inputs`,
@@ -491,14 +487,14 @@ pub(crate) fn end_window_agrees(
         & objects_lag(&rising, l, g)
         & objects_lag(&falling, l, g)
         & writes(&net, &rising, &falling, l.mixer_scx)
-        & (!l.window_enabled
-            | window::holds_wx(&net.inputs, &rising) & window::holds_wx(&rising, &falling))
+        & window::window_holds(l, &net, &rising, &falling)
         & window::lead_in_matches(l, mixer_scx)
         & scx_holds(l, g, mixer_scx, &rising)
         & after.clk
         & idle_inputs(&after)
         & !after.mode1
-        & ((after.lcdc & LCDC_WIN_EN != 0) == l.window_enabled))
+        & ((after.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
+        & (!window::window_waiting(l) | window::keeps_unmatched(&net, &falling, &after)))
     {
         return true;
     }
@@ -506,7 +502,7 @@ pub(crate) fn end_window_agrees(
     net.edge(rising);
     net.edge(falling);
     net.edge(after);
-    frame_window(&net, l.window_enabled)
+    frame_window(&net, window::window_live(l))
 }
 
 /// The window's WY match at the edge `h` of the scan (`-9`, the line before
@@ -552,49 +548,6 @@ pub(crate) const fn scan_window_agrees(
     let mut p = p;
     p.edge(scan_inputs(h + 1, free));
     window_at(&p, h + 1, f, line)
-}
-
-/// LCDC's window bit cleared in `i`.
-pub(crate) const fn window_bit_cleared(i: EdgeInputs) -> EdgeInputs {
-    EdgeInputs {
-        lcdc: i.lcdc & !LCDC_WIN_EN,
-        ..i
-    }
-}
-
-/// The netlist's window on a line that does not match WY: no WY match in
-/// the frame (SARY, REJO), not started, LY not WY.
-pub(crate) const fn net_window_unmatched(net: &NetPipeline) -> bool {
-    !net.sary & !net.wy_latch & window::net_window_waits(net) & (net.inputs.ly != net.wy)
-}
-
-/// An edge holding WY, with LY not WY: from the netlist's window unmatched
-/// (`net_window_unmatched`), the pipeline steps as it does with LCDC's
-/// window bit clear, in this edge's inputs and the last's, and stays
-/// unmatched: in mode 3, a line with the window on and WY not matched yet
-/// runs as with the window off (`window::window_agrees`'s off phase).
-pub(crate) fn unmatched_edge_agrees(net: NetPipeline, i: EdgeInputs) -> bool {
-    if !(net_window_unmatched(&net)
-        & (net.sprite.step <= SPRITE_DONE)
-        & (i.ly != net.wy)
-        & !net.inputs.hard_reset
-        & !i.hard_reset
-        & (!i.cpu_wr_sync | (net.inputs.addr != WY) & (i.addr != WY)))
-    {
-        return true;
-    }
-    let mut on = net;
-    on.edge(i);
-    let mut off = NetPipeline {
-        inputs: window_bit_cleared(net.inputs),
-        ..net
-    };
-    off.edge(window_bit_cleared(i));
-    let on_cleared = NetPipeline {
-        inputs: window_bit_cleared(on.inputs),
-        ..on
-    };
-    (on_cleared == off) & net_window_unmatched(&on)
 }
 
 /// The sprite fetch's steps on line 0 after the LCD is turned on, after its
@@ -649,6 +602,16 @@ const fn first_inputs_at(i: &EdgeInputs, h: i32) -> bool {
         & !i.line_start
         & (i.stop_scan == (h == 158))
         & !i.ceno
+}
+
+/// Line 0 after the LCD is turned on leaves the two sides ready for mode 3, as
+/// a line's scan does (`glue::scan::start_ready`), with no object found.
+pub(crate) fn first_start_ready(l: &Mode3Loop, net: &NetPipeline) -> bool {
+    !((l.mode3.run.objs.count == 0)
+        && loop_ready_to_start(l)
+        && first_pipe_at(net, 166)
+        && start_fits(l, net))
+        || start_before(l, net)
 }
 
 /// The pipeline on line 0 after the LCD is turned on, after its edge `h`,

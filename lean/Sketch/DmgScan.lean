@@ -113,7 +113,7 @@ structure ScanInLine {Ln Lc DIn DIc DO : Type}
     ppu.display.objects.relation.scan_ended s.1.scan = ok true →
     (∃ q, ceres_core.ppu.display.background.relation.pipeline.before_start p = ok q ∧
       ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq p q = ok true) →
-    ceres_core.rest.StoreAt (oamX n) s p o →
+    ceres_core.rest.PipeAt (p, s.2) → ceres_core.rest.StoreAt (oamX n) s p o →
     RL .start (setO (setP (setN n s) p) o) c'
 
 section
@@ -219,7 +219,7 @@ theorem scan_phase (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : Kani
           exact hst'
       · obtain ⟨hp', hpv', hpf'⟩ := hfl'
         exact ⟨.start, m.hEnd n c s t q o' c' hf ha he
-          (ceres_core.rest.flags_ended hpf' (by have := he.2.1; omega)) (hq163 he.2.1) hst'⟩
+          (ceres_core.rest.flags_ended hpf' (by have := he.2.1; omega)) (hq163 he.2.1) hqp hst'⟩
 
 /-- The outline's `hPhase` with the scan's and mode 3's phases discharged:
 the other phases' claims (`hOther`: HBlank, VBlank, the LCD off, line 0)

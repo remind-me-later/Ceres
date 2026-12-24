@@ -90,7 +90,6 @@ theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLe
   obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b5, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b7, hm, -⟩ := bind_eq_ok hb
   cases b7
   · exact Or.inl (Or.inl hm)

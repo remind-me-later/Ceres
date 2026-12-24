@@ -28,9 +28,9 @@ and says how each part would be done. Each part says what is done.
 | [10](#10-cheaper-proofs) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: [`cheaper-proofs.md`](cheaper-proofs.md)); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ([10.1](proof-plan.md#101-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 316<!-- @figure kb.kani.verified --> of
-316<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-81<!-- @figure kb.kani.caught --> of 81<!-- @figure kb.kani.faults --> caught.
+The Kani claims behind this: 317<!-- @figure kb.kani.verified --> of
+317<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
+84<!-- @figure kb.kani.caught --> of 84<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 

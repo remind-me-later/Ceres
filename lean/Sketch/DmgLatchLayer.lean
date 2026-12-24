@@ -81,7 +81,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   have hf3 := hm
   unfold M3F at hf3
   obtain ⟨-, -, -, -, -, hstart, -, hcopy, hse, hlo, hhi, -⟩ := hf3
-  have hcinv := hstart hst
+  have hcinv := hstart hst.1
   obtain ⟨⟨y, x, hlt, hev, hod⟩, hids⟩ := hl
   obtain ⟨hcpu1, hcpu2, hdma⟩ := hq
   have hp : p = false := by
@@ -93,14 +93,9 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   unfold netFed at hf'
   obtain ⟨⟨e, s'⟩, hfe, -⟩ := bind_eq_ok hf'
   have hij' : i.2.2 = j := hij
-  obtain ⟨b, hgd⟩ := startGuard_total kani c.loop n.pipe (inC c j).2 e.1 e.2
-  have hg : startGuard c.loop n.pipe e.1 e.2 = ok true := by
-    cases b
-    · exact absurd (Or.inl ⟨hm3, hst, e, s', hfe, by
-        unfold StartK
-        simp only [fedOf]
-        exact hgd⟩) hk
-    · exact hgd
+  have hg : startGuard c.loop n.pipe e.1 e.2 = ok true :=
+    startGuard_of_not_startK (i := ((fedIn n i).1, e.1, e.2)) (j := inC c j) hst.2
+      fun h => hk (Or.inl ⟨hm3, hst.1, e, s', hfe, h⟩)
   have hsb := startGuard_starting hg
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
@@ -122,7 +117,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   exact latched3_start kani kL3 kRuns kE kG hsb hids hlt hev hod hix.1
     (notScanning_ended kE hse (Or.inl hlo) (by omega)) hlo hhi hd
     (by simpa only [fedOf, fedIn, hij'] using hfe) hg hc hc1 hck hcpu1 hcpu2 hdma hcopy
-    hcinv hinv1 ⟨rfl, hlp, nextLag_start hst⟩
+    hcinv hinv1 ⟨rfl, hlp, nextLag_start hst.1⟩
 
 /-- A later dot of mode 3, on the line's relation: it keeps the latches'
 invariant, or, ending mode 3, leaves both sides' latches alike. -/
@@ -221,16 +216,17 @@ theorem scan_hEnd_latched (kS : KaniStartHoldsIds)
 -- @assumes glue-memories-through-hooks
 noncomputable def scanLatched (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : KaniModelReads)
     (kST : ceres_core.glue.KaniScanTail) (kS : KaniStartHoldsIds)
-    (kTail : ceres_core.scan.KaniScanTail) :
+    (kTail : ceres_core.scan.KaniScanTail) (kLR : ceres_core.mode3.KaniStartLoopReady)
+    (kSR : ceres_core.mode3.KaniStartReady) :
     ScanInLine lineDot cerFullDot RDI KDot RLStart :=
-  let m := scanInLine kH kSG kMR kST
+  let m := scanInLine kH kSG kMR kST kLR kSR kTail
   { m with
     hRS := fun n c =>
       ⟨fun h => (m.hRS n c).1 h.1, fun h => ⟨(m.hRS n c).2 h, nofun, Or.inl rfl⟩⟩
     hN := fun n c i r hr => m.hN n c i r hr.1
     hC := fun n c i j t hr => m.hC n c i j t hr.1
-    hEnd := fun n c s t p o c' hf ha he hse hbs hst =>
-      ⟨m.hEnd n c s t p o c' hf ha he hse hbs hst,
+    hEnd := fun n c s t p o c' hf ha he hse hbs hpp hst =>
+      ⟨m.hEnd n c s t p o c' hf ha he hse hbs hpp hst,
         fun _ hs => scan_hEnd_latched kS kTail hf ha he hst hs, Or.inr rfl⟩ }
 
 /-- A dot of the scan, with OAM's latches settled, but for the CPU on OAM at
@@ -244,10 +240,12 @@ theorem latch_scan (kc : LineKani) (kS : KaniStartHoldsIds) {n : NetLine}
     {c : CerFull} {i : LineIn} {j : U8} (hr : RL .scan n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
     (hT : ¬ ScanTailCpu n i) :
     ∃ o n' c' k', lineDotDL n i false = ok (o, n') ∧ cerFullDot c j = ok (o, c') ∧
-      RL k' n' c' ∧ (k' = .start → Starting n'.pipe c'.loop → StartLatched n' c') ∧ (k' = .scan ∨ k' = .start) := by
+      RL k' n' c' ∧ (k' = .start → Starting n'.pipe c'.loop → StartLatched n' c') ∧
+      (k' = .scan ∨ k' = .start) := by
   rcases ceres_core.sketch.dmg.scan_phase kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan
       kc.scanFlags kc.scanKeepsXs kc.storeEdge
-      (scanLatched kc.hblank kc.scanGlue kc.modelReads kc.glueScanTail kS kc.scanTail) n c
+      (scanLatched kc.hblank kc.scanGlue kc.modelReads kc.glueScanTail kS kc.scanTail
+        kc.startLoopReady kc.startReady) n c
           ⟨hr, nofun, Or.inl rfl⟩ i j hij with
     h | ⟨o, n1, p, c', hn, hcc, hop, k', hk1, hk2, hk3⟩
   · exact absurd h hk
@@ -735,7 +733,8 @@ theorem rl_m3_phase {k : Phase} (hk : k = .start ∨ k = .mode3) {n : NetLine} {
 /-- Mode 3's first dot starts from a netlist whose mode 3 latch is set. -/
 theorem starting_mode3 {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) :
     net.mode3 = true := by
-  unfold Starting ppu.display.background.relation.start_before at h
+  replace h := h.but_objects
+  unfold ppu.display.background.relation.start_but_objects at h
   obtain ⟨b, -, h⟩ := bind_eq_ok h
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   split at h
@@ -791,7 +790,7 @@ theorem latchOk_of_latched3 {k : Phase} {n : NetLine} {c : CerFull} (hl : Latche
   | mode3 => exact hl
   | start =>
     obtain ⟨g, hg⟩ := hrel
-    exact absurd hr.1 (between_not_at (related_between hg))
+    exact absurd hr.1.1 (between_not_at (related_between hg))
   | hblank =>
     rw [rl_rest_phase (Or.inl rfl) hr] at hm
     simp at hm
@@ -887,7 +886,7 @@ theorem latch_step (kc : LineKani) (kS : KaniStartHoldsIds)
       | start => exact hs
       | mode3 =>
         obtain ⟨g, hg, hlg⟩ := hr'.1
-        exact absurd hr2.1 (between_not_at (related_between hg))
+        exact absurd hr2.1.1 (between_not_at (related_between hg))
       | hblank =>
         rw [rl_rest_phase (Or.inl rfl) hr'] at hm
         simp at hm
@@ -937,7 +936,7 @@ theorem latch_step (kc : LineKani) (kS : KaniStartHoldsIds)
     have hh := latchedDot_h hd (by omega) (by omega)
     have h903 : n.h.val ≠ 903 := by omega
     simp only [h903, ↓reduceIte] at hh
-    have hst := starting_of_not_fedStartK kc.mode3Start kc.scanEnded hsi.1 hsi.2
+    have hst := starting_of_not_fedStartK kc.scanEnded hsi.1 hsi.2 hst.2
       (fun h => hk (kdot_start (i := i) (j := j) hr0 h))
     rcases mode3_start_fed_steps kc.mode3Start kc.scanEnded (fedOf n) c.loop ⟨hst, hsi.1, hsi.2⟩
         (fedIn n i)

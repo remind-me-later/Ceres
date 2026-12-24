@@ -1,0 +1,13 @@
+# A ready loop is taken to start a pixel into the lead-in.
+# harness: glue_start_loop_ready
+--- a/ceres-core/src/ppu/display/background/relation/mod.rs
++++ b/ceres-core/src/ppu/display/background/relation/mod.rs
+@@ -503,7 +503,7 @@
+             State::Mode3Start | State::FirstLineVramLock
+         )
+         & (l.sleep().wait == 1)
+-        & (run.bg.position == pos(-16))
++        & (run.bg.position == pos(-15))
+         & !run.bg.insert_blank
+         & !run.fetching_object
+         & !run.object_fetch_aborted

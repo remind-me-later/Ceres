@@ -213,7 +213,9 @@ is the timer's step and then IF's. Aeneas translates the same functions to Lean
   the dot's second edge); `netlist_mode3_start` (`KaniMode3Start`) gives
   `mode3_start_steps`, the loop's first dot as a block (the same netlist dot
   against ceres's first, `cerStart`), from the scan's end as `start_before` has
-  it (`Starting`) into related states, mode 3 going on in the netlist. The
+  it (`Starting`) into related states, mode 3 going on in the netlist.
+  `Ceres/Bisim/StartReady.lean` gives that start from the scan's end, or line
+  0's, wherever the registers are alike (`Ready`). The
   harnesses are split by ceres's sleep and the window;
   `netlist_mode3_dot_split` checks that together they take every related pair
   and every input the guard lets through. The block's known difference is the
@@ -520,14 +522,15 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `glue_scan_model_reads`, `scan_model_eq`), and the four phases'
   structures built on them (`scanInLine`, `mode3InLine`, `hblankInLine`,
   `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
-  for the whole frame, from the Kani claims; a mode 3 the two sides are not
-  ready to start (`Starting`) is a known difference of its first dot
-  (`FedStartK`, in `KDot`); `dmg_agrees_line` is `dmg_agrees` on those two
+  for the whole frame, from the Kani claims; a mode 3 that starts with the
+  registers and the netlist's latches of them not alike (`startInputs`) is a
+  known difference of its first dot (`FedStartK`, in `KDot`), any other start
+  a ready one (`Ready`); `dmg_agrees_line` is `dmg_agrees` on those two
   lines, `hPhase` discharged.
 - `Sketch/DmgClaims.lean`: the line's Kani claims together (`LineKani`),
   one field a claim; the blocks' extend them (`BlocksKani`, in
   `DmgDmaWired.lean`) and so do the CPU's and the bus side's (`KaniClaims`, in
-  `DmgCpu.lean`), so the top theorem takes its 51 claims as `kc : KaniClaims`.
+  `DmgCpu.lean`), so the top theorem takes its 55 claims as `kc : KaniClaims`.
   A theorem from here up that takes five or more of the line's claims takes
   `LineKani` (`kc`) and names each claim it uses (`kc.mode3Start`); one taking
   fewer takes them one by one. The claims outside the bundles stay apart: the

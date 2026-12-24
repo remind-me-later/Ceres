@@ -63,9 +63,8 @@ theorem start_held (kStart : ceres_core.mode3.KaniMode3Start)
   obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
-  obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hb, hb1, hb2, hb3, hb4, hb5, bind_ok, Bool.and_assoc] at k hg
+  simp only [hb, hb1, hb2, hb3, hb4, bind_ok, Bool.and_assoc] at k hg
   simp only [hg, ↓reduceIte] at k
   obtain ⟨snap, -, k⟩ := bind_eq_ok k
   obtain ⟨l1, -, k⟩ := bind_eq_ok k
@@ -92,6 +91,7 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
     {j : ceres_core.mode3.CerIn}
     (hs : ceres_core.rest.ScanIdle (fedOf n).2) (h167 : n.h.val ≤ 167)
     (hij : ceres_core.mode3.FedRel (fedIn n i) j)
+    (hw : ceres_core.mode3.Ready n.pipe l)
     (hk : ¬ ceres_core.mode3.FedStartK (fedOf n) l (fedIn n i) j) :
     lineMode3 n i = ok (true, true) := by
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
@@ -107,20 +107,9 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
   have hfe : ceres_core.mode3.fedEdges (fedOf n).2 (fedIn n i) = ok ((e1, e2), (s2, b)) := by
     simp [ceres_core.mode3.fedEdges, fedOf, fedIn, hs1, hoi, ha, hs2, ho2, hb]
   -- The start's guard lets the edges through: the scan's end, as Kani takes it.
-  have hg : ∃ gb, ceres_core.mode3.startGuard l n.pipe e1 e2 = ok gb := by
-    obtain ⟨l', net', k⟩ := kStart l n.pipe i.2.2 j.2 e1 e2
-    unfold ppu.display.background.relation.start_agrees at k
-    obtain ⟨b, hb, k⟩ := bind_eq_ok k
-    obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
-    obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
-    obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
-    obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
-    obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
-    exact ⟨_, by simp only [ceres_core.mode3.startGuard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]; rfl⟩
-  obtain ⟨gb, hgb⟩ := hg
-  cases gb with
-  | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
-  | true =>
+  have hgb : ceres_core.mode3.startGuard l n.pipe e1 e2 = ok true :=
+    ceres_core.mode3.startGuard_of_not_startK (i := ((fedIn n i).1, e1, e2)) (j := j) hw
+      fun h => hk ⟨(e1, e2), (s2, b), hfe, h⟩
   have hst := ceres_core.mode3.startGuard_starting hgb
   rcases ceres_core.mode3.mode3_start_fed_steps kStart kE (fedOf n) l
       ⟨hst, ⟨he, hodd, hlo, hhi⟩, h167⟩ (fedIn n i) j hij with hk' | ⟨o, s, p, t, hn, hc, ho, hR⟩
@@ -143,6 +132,46 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
   rw [hm1v] at hm1
   exact hm1
 
+/-- The scan's blocks, saying as well that a dot stays in the scan or ends at
+mode 3's start. -/
+noncomputable def scanOnly (kc : LineKani) :
+    ScanInLine lineDot cerFullDot RDI KDot fun k n c => RL k n c ∧ (k = .scan ∨ k = .start) :=
+  let m := scanInLine kc.hblank kc.scanGlue kc.modelReads kc.glueScanTail kc.startLoopReady
+    kc.startReady kc.scanTail
+  { m with
+    hRS := fun n c => ⟨fun h => (m.hRS n c).1 h.1, fun h => ⟨(m.hRS n c).2 h, Or.inl rfl⟩⟩
+    hN := fun n c i r hr => m.hN n c i r hr.1
+    hC := fun n c i j t hr => m.hC n c i j t hr.1
+    hEnd := fun n c s t p o c' hf ha he hse hbs hpp hst =>
+      ⟨m.hEnd n c s t p o c' hf ha he hse hbs hpp hst, Or.inr rfl⟩ }
+
+/-- The scan's last dot, `161`, the CPU off OAM, leaves mode 3's start. -/
+theorem scan_last_start (kc : LineKani) {n n1 : NetLine} {c c1 : CerFull} {i : LineIn} {j : U8}
+    {o p : Bool} (hr : RL .scan n c) (h161 : n.h.val = 161) (h163 : n1.h.val = 163)
+    (hT : ¬ ScanTailCpu n i) (hij : RDI i j) (hn : lineDotDL n i false = ok (o, n1))
+    (hc : cerFullDot c j = ok (p, c1)) : RL .start n1 c1 := by
+  have hmh := scan_mh hr
+  have hs : ¬ cerMode3.M3 c := fun h => by
+    have h1 := h.1
+    rw [← hmh] at h1
+    simp only [inScan, decide_eq_false_iff_not] at h1
+    omega
+  rcases ceres_core.sketch.dmg.scan_phase kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan
+      kc.scanFlags kc.scanKeepsXs kc.storeEdge (scanOnly kc) n c ⟨hr, Or.inl rfl⟩ i j hij with
+    (⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩) | ⟨o', n', p', c', hn', hc', -, k, hk, hk'⟩
+  · exact absurd h hs
+  · exact absurd h hs
+  · exact absurd h hs
+  obtain ⟨n2, hn2, -, hk⟩ := latched_scan kc hr hT hn' hk
+  rw [hn] at hn2
+  rw [hc] at hc'
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn2)
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hc')
+  rcases hk' with rfl | rfl
+  · have := (rl_scan_h hk).2.1
+    omega
+  · exact hk
+
 /-- From the scan's last E (`161`), no OAM DMA on and no known difference in the
 M-cycle's dots: mode 3's latch is set as E, F, G and H end. The scan's last dot
 sets it as it does from `154`; mode 3's first, its guard letting the edges
@@ -164,6 +193,7 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
   have hmh := scan_mh hrl
   obtain ⟨hlo', -, -⟩ := rl_scan_h hrl
   have hnf := rl_not_first kc.firstExcl hrl
+  have hrl0 := hrl
   obtain ⟨-, ⟨hfl, hly⟩, hpa, -, hsf⟩ := hrl
   -- The scan's last dot: mode 3's latch set at both edges, the scan ended.
   have hl1b : lineDotDL l.blocks (x.dots 0) false = ok (o0, l1.blocks) := by
@@ -237,8 +267,18 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
           obtain ⟨-, -, -, -, h161', -⟩ := hg
           replace h161' : n1.h.val ≤ 161 := h161'
           omega⟩⟩)⟩)
+  -- The CPU is off OAM: the first dot is no known difference.
+  have hT : ¬ ScanTailCpu l.blocks (x.dots 0) := fun hT => hK (by
+    unfold KM; rw [hon]
+    refine Or.inl (KDDot.first (Or.inl ⟨.scan, hon', hrl0⟩) ⟨fun _ => Or.inr ⟨hd0', Or.inl ?_⟩,
+      fun _ => ?_⟩)
+    · exact Or.inr ⟨hon', hon', hT⟩
+    · rcases hT.2.2.2 with h | h
+      · exact Or.inr (Or.inr (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h))))
+  have hready := (scan_last_start kc hrl0 h161 (by simp only; omega) hT (hd 0) hl1b hfd).1.2
   exact ⟨o0, n1, h0, hm0, start_held_both kc.mode3Start kc.runs kc.scanEnded (i := x.dots 1)
     (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) hidle (by omega)
-      (hd 1) hK1⟩
+      (hd 1) hready hK1⟩
 
 end ceres_core.sketch.dmg.line

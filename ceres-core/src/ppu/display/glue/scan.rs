@@ -57,12 +57,17 @@
 use {
     super::super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, State,
-        background::relation::{LAST_WX, Mode3Loop, ids_at_rest, length},
+        background::relation::{
+            LAST_WX, Mode3Loop, before_start, ids_at_rest, length, loop_ready_to_start,
+            rest::pipe_at, start_before_at, start_fits,
+        },
         glue::dma::{DmaSeen, in_oam, put_dma, same_dma, seen_dma},
         glue::hblank::model_start,
         glue::{dot_done, first_dot, keeps, kept_of, mode3_of, oam_byte, oam_locks_at},
         objects::ObjectSearch,
-        objects::relation::{CeresSide, Line, NetSide, ceres_read_dma, slots_are, store_at, x_of},
+        objects::relation::{
+            CeresSide, Line, NetSide, ceres_read_dma, slots_are, store_at, store_at_dma, x_of,
+        },
         pos,
     },
     crate::{
@@ -266,6 +271,40 @@ pub(crate) const fn start_holds_ids(
         || ids_at_rest(l, net, &side.slots)
 }
 
+/// From the scan's end, the netlist's pipeline as `before_start` has it at
+/// `162` and ceres's loop ready to start, the two are where mode 3's first dot
+/// takes them (`start_before`) wherever the registers and their latches are
+/// alike (`start_fits`): the store holds ceres's objects, as many at each X,
+/// the scan alone (`store_at`) or beside an OAM DMA (`store_at_dma`, `run`).
+/// It says so at any one X (`start_before_at`): at them all, the solver takes
+/// a quarter of an hour.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a proof's step takes every input of what it checks"
+)]
+pub(crate) fn start_ready(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    side: &NetSide,
+    odd: NetOamLatches,
+    model: &CeresSide,
+    oam_x: &[u8; 40],
+    run: bool,
+    x: u8,
+) -> bool {
+    !(found_scanned(&l.mode3.run.objs, side, model, oam_x)
+        && (store_at(side, odd, &net.xs, oam_x, START_EDGE)
+            || store_at_dma(side, odd, &net.xs, oam_x, START_EDGE, run))
+        && loop_ready_to_start(l)
+        && pipe_at(net, START_EDGE)
+        && *net == before_start(net)
+        && start_fits(l, net))
+        || start_before_at(l, net, x)
+}
+
+/// The scan's last edge, a half dot before mode 3's loop starts.
+const START_EDGE: i32 = 162;
+
 /// `start_holds_ids`' premise, the scan's end's.
 pub(crate) const fn start_scanned(
     objs: &ObjectSearch,
@@ -276,11 +315,20 @@ pub(crate) const fn start_scanned(
     oam_x: &[u8; 40],
     h: i32,
 ) -> bool {
-    slots_are(side, model, model.found)
-        && entries_match(objs, model)
-        && entries_hold_x(objs, oam_x)
+    found_scanned(objs, side, model, oam_x)
         && ((h > -7) && store_at(side, odd, &net.xs, oam_x, h))
         && (net.fetched == 0)
+}
+
+/// The objects the scan found: the netlist's slots the model's saves, ceres's
+/// list the model's, their Xs `oam_x`'s.
+const fn found_scanned(
+    objs: &ObjectSearch,
+    side: &NetSide,
+    model: &CeresSide,
+    oam_x: &[u8; 40],
+) -> bool {
+    slots_are(side, model, model.found) && entries_match(objs, model) && entries_hold_x(objs, oam_x)
 }
 
 /// The ghost after the model's dot from `h` (`model_dot`, on the PPU as it

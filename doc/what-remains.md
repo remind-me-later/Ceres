@@ -34,12 +34,12 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 316<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  316<!-- @figure kb.kani.verified --> of them verified on the current
+- 317<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  317<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  81<!-- @figure kb.kani.faults --> planted faults,
-  81<!-- @figure kb.kani.caught --> are caught;
-- the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
+  84<!-- @figure kb.kani.faults --> planted faults,
+  84<!-- @figure kb.kani.caught --> are caught;
+- the knowledge base's assumptions: 47<!-- @figure kb.assumptions.proved -->
   proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
   5<!-- @figure kb.assumptions.typed --> typed,
@@ -187,14 +187,13 @@ the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
 open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 
 - **The line** (`KDot`, `KLcd`):
-  - mode 3's guards, the first dot's among them, which asks that the two are
-    ready to start (`Starting`: the window's match, the latches and the inputs
-    of the dot before alike). The line's relation does not say so yet;
-    carrying them from line to line is the next step. One such start is common
-    in games: a line with LCDC's window bit set and WY not matched yet in the
-    frame, which runs as with the window off (`window-waiting-is-off`, proved
-    apart, not in the line's relation). The reach probe counts ceres's side of
-    them;
+  - mode 3's guards, the first dot's among them (`StartK`), which asks that
+    the registers and the netlist's latches of them are alike as mode 3
+    starts: LCDC's bits, SCX's latch, WX and the window's match in the frame.
+    The rest of a start, the objects, the store and the pipeline, follows from
+    the scan's end. The line's relation does not say yet that the registers
+    are; carrying them from line to line is the next step. The reach probe
+    counts ceres's side of such starts;
   - the lead-in not matching the mixer's SCX;
   - ceres's own `CerK` cases;
   - the LCD turned off in mode 3 (`lcd-off-in-mode3`, until `NetPipeline`

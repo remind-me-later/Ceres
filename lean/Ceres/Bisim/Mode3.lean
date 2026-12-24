@@ -122,10 +122,9 @@ theorem mode3_dot_of_at (kani : KaniMode3DotAt) : Mode3Dot := by
   obtain ⟨b3, hb3, k0⟩ := bind_eq_ok k0
   obtain ⟨b4, hb4, k0⟩ := bind_eq_ok k0
   obtain ⟨b5, hb5, k0⟩ := bind_eq_ok k0
-  obtain ⟨b6, hb6, k0⟩ := bind_eq_ok k0
   obtain ⟨b7, hb7, k0⟩ := bind_eq_ok k0
   obtain ⟨b8, hb8, k0⟩ := bind_eq_ok k0
-  simp only [hb, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, bind_ok] at k ⊢
+  simp only [hb, hb1, hb2, hb3, hb4, hb5, hb7, hb8, bind_ok] at k ⊢
   split at k0
   swap
   · next hg => rw [if_neg hg]; exact ⟨_, _, rfl⟩
@@ -167,12 +166,11 @@ def guard (l : Mode3Loop) (net : NetPipeline) (g : ghost.Ghost) (mixer : U8) (ri
   let b2 ← writes.objects_lag rising l g
   let b3 ← writes.objects_lag falling l g
   let b4 ← writes.writes net rising falling l.mixer_scx
-  let b5 ← window.holds_wx net.inputs rising
-  let b6 ← window.holds_wx rising falling
-  let b7 ← window.lead_in_matches l mixer
-  let b8 ← writes.scx_holds l g mixer rising
+  let b5 ← window.window_holds l net rising falling
+  let b6 ← window.lead_in_matches l mixer
+  let b7 ← writes.scx_holds l g mixer rising
   ok (((((((((rising.clk && (¬ falling.clk)) && b) && b1) && b2) && b3) && b4)
-    && ((¬ l.window_enabled) || (b5 && b6))) && b7) && b8)
+    && b5) && b6) && b7)
 
 /-- The netlist's dot: its two edges, and whether mode 3 stopped after
 each. -/
@@ -290,11 +288,10 @@ theorem mode3_dot (kani : Mode3Dot) {l net g mixer reads rising falling}
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
   obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
-  obtain ⟨b6, hb6, hg⟩ := bind_eq_ok hg
   obtain ⟨b7, hb7, hg⟩ := bind_eq_ok hg
   obtain ⟨b8, hb8, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hb, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, bind_ok, hg, ↓reduceIte] at k
+  simp only [hb, hb1, hb2, hb3, hb4, hb5, hb7, hb8, bind_ok, hg, ↓reduceIte] at k
   rw [sleep_eq, bind_ok] at k
   obtain ⟨d, hd, k⟩ := bind_eq_ok k
   obtain ⟨before, hbefore, k⟩ := bind_eq_ok k
@@ -344,10 +341,9 @@ theorem guard_ok {l net g mixer reads rising falling v}
   obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
   obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
   obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
-  obtain ⟨b6, hb6, k⟩ := bind_eq_ok k
   obtain ⟨b7, hb7, k⟩ := bind_eq_ok k
   obtain ⟨b8, hb8, k⟩ := bind_eq_ok k
-  exact ⟨_, by simp only [guard, hb, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, bind_ok]; rfl⟩
+  exact ⟨_, by simp only [guard, hb, hb1, hb2, hb3, hb4, hb5, hb7, hb8, bind_ok]; rfl⟩
 
 /-- The netlist's dot's second output is whether its mode 3 stopped after
 it. -/
@@ -513,10 +509,8 @@ def startGuard (l : Mode3Loop) (net : NetPipeline) (rising falling : EdgeInputs)
   let b1 ← writes.quiet rising l
   let b2 ← writes.quiet falling l
   let b3 ← writes.writes net rising falling l.mixer_scx
-  let b4 ← window.holds_wx net.inputs rising
-  let b5 ← window.holds_wx rising falling
-  ok ((((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) &&
-    ((¬ l.window_enabled) || (b4 && b5)))
+  let b4 ← window.window_holds l net rising falling
+  ok ((((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) && b4)
 
 /-- The loop's first dot, from the netlist's state at the end of the dot
 before (`before_start`, `mapping-mode3-start`) and the scan's objects,
@@ -534,9 +528,8 @@ theorem mode3_start (kani : KaniMode3Start) {l net mixer reads rising falling}
   obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
-  obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hb, hb1, hb2, hb3, hb4, hb5, bind_ok, Bool.and_assoc] at k hg
+  simp only [hb, hb1, hb2, hb3, hb4, bind_ok, Bool.and_assoc] at k hg
   simp only [hg, ↓reduceIte] at k
   obtain ⟨snap, -, k⟩ := bind_eq_ok k
   obtain ⟨l1, hl1, k⟩ := bind_eq_ok k
@@ -567,11 +560,76 @@ def cerStart (l : Mode3Loop) (i : CerIn) : Result (Bool × Mode3Loop) := do
 has it. -/
 def Starting (net : NetPipeline) (l : Mode3Loop) : Prop := start_before l net = ok true
 
-/-- The first dot's known differences: the start's guard turns the pair's
-input away. -/
+/-- A start is one but for the store's objects, which are ceres's. -/
+theorem Starting.but_objects {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) :
+    start_but_objects l net = ok true := by
+  unfold Starting start_before at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b
+  · simp at h
+  · exact hb
+
+/-- A start at every X is a start. -/
+theorem starting_of_at {net : NetPipeline} {l : Mode3Loop}
+    (h : ∀ x, start_before_at l net x = ok true) : Starting net l := by
+  have parts : ∀ x, start_but_objects l net = ok true ∧
+      ∃ g, ghost.Ghost.at_rest l.mode3.run.bg = ok g ∧
+        objects.objects_agree_at l net g x = ok true := by
+    intro x
+    have hx := h x
+    unfold start_before_at at hx
+    obtain ⟨b, hb, hx⟩ := bind_eq_ok hx
+    cases b
+    · simp at hx
+    obtain ⟨g, hg, hx⟩ := bind_eq_ok hx
+    exact ⟨hb, g, hg, hx⟩
+  obtain ⟨hb, g, hg, -⟩ := parts 0#u8
+  have ha := (objects_at.objects_agree_iff l net g).2 fun x => by
+    obtain ⟨-, g', hg', hx⟩ := parts x
+    rw [hg] at hg'
+    rwa [Result.ok_injective hg']
+  simp only [Starting, start_before, hb, hg, ha, bind_ok, ↓reduceIte]
+
+/-- Where the scan's end starts mode 3: ready for it wherever the registers and
+the netlist's latches of them are alike (`start_fits`). -/
+def Ready (net : NetPipeline) (l : Mode3Loop) : Prop :=
+  start_fits l net = ok true → Starting net l
+
+/-- What the first dot takes of the registers: their latches alike as it starts,
+and its edges as `startGuard` has them. -/
+def startInputs (l : Mode3Loop) (net : NetPipeline) (rising falling : EdgeInputs) :
+    Result Bool := do
+  let b ← start_fits l net
+  let b1 ← writes.quiet rising l
+  let b2 ← writes.quiet falling l
+  let b3 ← writes.writes net rising falling l.mixer_scx
+  let b4 ← window.window_holds l net rising falling
+  ok ((((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) && b4)
+
+/-- The first dot's known differences: the registers, or the netlist's latches
+of them, are not alike as it starts, or its edges change them. -/
 -- @difference-unshown
 def StartK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
-  startGuard l net i.2.1 i.2.2 = ok false
+  startInputs l net i.2.1 i.2.2 ≠ ok true
+
+/-- The registers alike, a ready start passes the first dot's guard. -/
+theorem startGuard_of_not_startK {net : NetPipeline} {l : Mode3Loop} {i : DotIn} {j : CerIn}
+    (hw : Ready net l) (hk : ¬ StartK net l i j) : startGuard l net i.2.1 i.2.2 = ok true := by
+  have hg : startInputs l net i.2.1 i.2.2 = ok true := by
+    simpa only [StartK, ne_eq, not_not] using hk
+  unfold startInputs at hg
+  obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
+  obtain ⟨b1, hb1, hg⟩ := bind_eq_ok hg
+  obtain ⟨b2, hb2, hg⟩ := bind_eq_ok hg
+  obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
+  obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
+  have e := Result.ok_injective hg
+  simp only [Bool.and_eq_true] at e
+  have hbt : b = true := e.1.1.1.1.1.1
+  subst hbt
+  have hs : start_before l net = ok true := hw hb
+  simp only [startGuard, hs, hb1, hb2, hb3, hb4, bind_ok]
+  exact hg
 
 /-- The first dot's guard is total. -/
 theorem startGuard_total (kani : KaniMode3Start) (l : Mode3Loop)
@@ -585,8 +643,7 @@ theorem startGuard_total (kani : KaniMode3Start) (l : Mode3Loop)
   obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
   obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
   obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
-  obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
-  exact ⟨_, by simp only [startGuard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]; rfl⟩
+  exact ⟨_, by simp only [startGuard, hb, hb1, hb2, hb3, hb4, bind_ok]; rfl⟩
 
 /-- The start's guard letting the edges through starts from the scan's end
 (`start_before`). -/
@@ -600,7 +657,6 @@ theorem startGuard_starting {l : Mode3Loop}
   obtain ⟨b2, -, hg⟩ := bind_eq_ok hg
   obtain ⟨b3, -, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, -, hg⟩ := bind_eq_ok hg
-  obtain ⟨b5, -, hg⟩ := bind_eq_ok hg
   have e := Result.ok_injective hg
   simp only [Bool.and_eq_true] at e
   unfold Starting
@@ -613,22 +669,11 @@ theorem mode3_start_steps (kani : KaniMode3Start) :
     StepsInto netStep cerStart SameDot DotOut StartK Starting (Related 0) := by
   rintro net l hs i ⟨⟨mixer, rising, falling⟩, reads⟩ hij
   cases hij
-  obtain ⟨l', net', k⟩ := kani l net mixer reads rising falling
-  have hg : ∃ b, startGuard l net rising falling = ok b := by
-    unfold start_agrees at k
-    obtain ⟨b, hb, k⟩ := bind_eq_ok k
-    obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
-    obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
-    obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
-    obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
-    obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
-    exact ⟨_, by simp only [startGuard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]; rfl⟩
-  obtain ⟨b, hb⟩ := hg
-  cases b with
-  | false => exact Or.inl hb
-  | true =>
-    obtain ⟨l2, net2, hc, hn, hr⟩ := mode3_start kani (mixer := mixer) (reads := reads) hb
-    exact Or.inr ⟨(false, false), net2, false, l2, hn, by simp [cerStart, hc],
-      Or.inr ⟨rfl, rfl, rfl⟩, hr⟩
+  by_cases hk : StartK net l (mixer, rising, falling) ((mixer, rising, falling), reads)
+  · exact Or.inl hk
+  have hb := startGuard_of_not_startK (fun _ => hs) hk
+  obtain ⟨l2, net2, hc, hn, hr⟩ := mode3_start kani (mixer := mixer) (reads := reads) hb
+  exact Or.inr ⟨(false, false), net2, false, l2, hn, by simp [cerStart, hc],
+    Or.inr ⟨rfl, rfl, rfl⟩, hr⟩
 
 end ceres_core.mode3
