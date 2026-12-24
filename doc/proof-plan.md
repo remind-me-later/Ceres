@@ -12,7 +12,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | [1a](#1a-register-writes-are-dropped-not-excused) `KReg` | done ([`DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)); now names LCDC's bits 2 and 5, WY and WX with the LCD on, and WX parked past 165 with it off |
-| [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 959<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
+| [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 978<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
 | [1c](#1c-the-starting-states-checked-in-rust-not-stated-in-lean) starting states | done in Rust ([`power_on.rs`](../ceres-core/src/power_on.rs)): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | [2.2](#22-lcdcs-bits-0-3-4-and-6-lean-only-expected) LCDC's bits 0, 3, 4, 6; SCY; palettes | done ([`DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)) |
 | [2.3](#23-anything-with-the-lcd-off-lean-and-a-small-rust-change) LCD-off writes | done ([`DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean)) |
@@ -171,7 +171,7 @@ no DMA is no known difference (`rest_not_kddot`), nor is ceres's state one for
 a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
 
 So the counts of the runs before held only of what was meant. With the fix,
-942 ROMs by the probe (959<!-- @figure reach.free --> on 2026-12-24, 2.5). Not
+942 ROMs by the probe (978<!-- @figure reach.free --> on 2026-12-24, 2.5). Not
 shown in Lean: that the blocks' other known differences (timer, LCD timing, bus
 side, CPU) are false
 where nothing happens (read, not proved); `knowledge.sh differences` lists
@@ -451,10 +451,9 @@ Elsewhere a related pair stays related with the bit turned, which one new
 Kani claim shows (`netlist_mode3_objects_turned`), and the line takes the
 write (`loopAfter`, `rm_regOn`). `KObj` now names a write whose M-cycle ends
 with an object at hand; `clear_not_kObj` shows it false at any other end in
-mode 3. Fourteen ROMs come free by the probe, and `KObj` takes out
-27<!-- @figure reach.case.obj_m3 -->, each by it alone: they write the bit at
-an object, mostly to clear it in the fetch
-([`mode3-writes.md`](mode3-writes.md)).
+mode 3. Fourteen ROMs come free by the probe, and `KObj` took out 27 as it
+then was, each by it alone: they write the bit at an object, mostly to clear
+it in the fetch ([`mode3-writes.md`](mode3-writes.md)).
 
 **Cleared in an object's fetch: done** (2026-12-24). Ceres aborts its fetch
 as the write lands, up to two dots before the M-cycle's end, and the
@@ -464,7 +463,9 @@ lands the write between two of the M-cycle's dots (`Sketch/DmgLand.lean`).
 the line's end, and `KObj` what is left: a set near an object, mostly.
 Kani's claims of mode 3's dots hold with the two sides apart, and one more
 covers ceres's whole PPU as the write lands
-([`mode3-writes.md`](mode3-writes.md)).
+([`mode3-writes.md`](mode3-writes.md)). Nineteen ROMs come free by the probe,
+and the two take out 8<!-- @figure reach.case.obj_m3 -->, each alone: four
+clear the bit in a fetch, two set it near an object, two do both.
 
 Separately, the glue takes WX above 165 only with the window off
 (`LAST_WX`). Programs park the window with such values; taking WX 167 to 255
