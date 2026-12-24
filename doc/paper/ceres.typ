@@ -168,11 +168,12 @@ The paper has two parts, and they are written differently. Part I is
 mathematics: machines and the loop they form (@loop), the definition of a
 faithful emulator (@faithful), one step of one machine (@step), the theorems
 that go from there to the whole console for ever (@forever), and the theorem we
-want (@goal). Part II is engineering, and in prose: the evidence we have about
-the chip (@chain), an emulator that is not built like one (@shape), tools and
-the seams between them (@tools), the theorem we have (@top) and why one may
-believe it (@believe). @gap accounts for every difference between the two
-theorems, and @criterion says what the first would be good for.
+want (@goal). Part II is engineering, and in prose: the chip as we have it
+(@chain), what we count as evidence (@evidence), an emulator that is not built
+like one (@shape), tools and the seams between them (@tools), the theorem we
+have (@top) and why one may believe it (@believe). @gap accounts for every
+difference between the two theorems, and @criterion says what the first would be
+good for.
 
 A name like `Steps.wire` after a statement's number is its name in Lean, which
 checks it, often in a slightly more general form. The proof given here is then a
@@ -566,9 +567,10 @@ The timer's $K$ has two cases. If the timer ticks while TIMA is being reloaded,
 the netlist loses the tick and Ceres adds it. If TIMA reaches FF by a reload and
 ticks at once, the netlist does not notice the overflow and Ceres does. No test
 on a real console has looked at either, so we do not know that the netlist,
-whose delays are a model, is right. We record the first as a _fact_ (#fact(
+whose delays are a model, is right. We record both as _facts_ (#fact(
   "tima-reload-tick",
-)), with the test that would settle it.
+) and #fact("tima-reload-unseen-overflow")), with the test that would settle
+each.
 
 This is the general pattern. A known difference is of one of two kinds:
 
@@ -929,6 +931,198 @@ DMG's by changing what tests and other emulators say is different. A proof
 against that model would be a proof against our own inferences, so this paper is
 about the DMG alone.
 
+= What we know, and how <evidence>
+
+A claim about the hardware is worth what stands behind it, and what stands
+behind ours is of very different kinds. This section says what kinds of
+statement we keep, how they rest on each other, and which of them wins when they
+disagree.
+
+== What there is
+What is in doubt about the hardware, and what the proofs take as given, is
+written down as entries with names, of a few kinds (@ontology).
+
+#figure(
+  kind: image,
+  caption: [The kinds of statement, and how they rest on each other. A departure
+    is the known difference that is also a fact.],
+  diagram(
+    spacing: (2.1cm, 1.15cm),
+    node-inset: 6pt,
+    label-size: 8.5pt,
+    node((0, 0), name: <o-theorem>)[theorem],
+    node((1, 0), name: <o-difference>)[known difference],
+    node((0, 1), name: <o-assumption>)[assumption],
+    node((1, 1), name: <o-fact>)[fact],
+    node((2, 0.5), name: <o-race>)[race],
+    node((0, 2), name: <o-harness>)[harness],
+    node((1, 2), name: <o-test>)[test on a console],
+    node((2, 1.5), name: <o-question>)[open question],
+    edge(<o-theorem>, <o-difference>, "->", [is silent on]),
+    edge(
+      <o-theorem>,
+      <o-assumption>,
+      "->",
+      [takes as given],
+      label-side: right,
+    ),
+    edge(<o-harness>, <o-assumption>, "->", [proves], label-side: left),
+    edge(<o-assumption>, <o-fact>, "->", [may rest on]),
+    edge(<o-difference>, <o-fact>, "->", [may be], label-side: left),
+    edge(<o-fact>, <o-race>, "->", [may hang on], label-side: left),
+    edge(<o-fact>, <o-question>, "->", [may leave], label-side: right),
+    edge(<o-fact>, <o-test>, "->", [may be shown by], label-side: right),
+  ),
+) <ontology>
+
+- A _fact_ is a behaviour of the hardware that is not simply known: the evidence
+  is missing or contradictory, or Ceres departs from the netlist, or the outcome
+  hangs on a race. What all our sources agree on is not listed.
+- A _race_ is a place where the outcome hangs on which of two signals comes
+  first (@races).
+- An _open question_ is what one would have to ask a real console to settle a
+  fact, with the equipment it takes.
+- An _assumption_ is what a proof takes as given, with its evidence. A harness
+  may prove it, and it may rest on other assumptions or on a fact.
+- A _known difference_ is a case on which a theorem is silent (@differences).
+
+The links are written where they arise, as tags in the code and fields in the
+files, and a program follows them to the end. An assumption is no stronger than
+what it rests on in turn: a harness that proves one brings in all that the
+harness takes as given. #assumptions.values().filter(a => "rests_on" in a).len()
+of the #assumptions.len() assumptions name others in this way. What the main
+theorem rests on is therefore computed, not remembered: #figure-of(
+  "kb.top.assumptions",
+) entries, of which #figure-of("kb.top.open") are open.
+
+== The pyramid
+What do we believe about the chip, and why? @pyramid ranks the sources. The
+higher one is, the more its answer is worth, and the fewer questions it answers.
+
+#figure(
+  kind: image,
+  caption: [The sources about the hardware, the strongest first, and what limits
+    each.],
+  pyramid(
+    (
+      [A test run on a real console],
+      [one unit, seen from outside, where somebody looked],
+    ),
+    (
+      [The netlist's cells and wires],
+      [the DMG alone; nothing that is not digital],
+    ),
+    ([The netlist's delays], [estimates, fitted to one chip]),
+    (
+      [Other emulators and documentation],
+      [mostly inferred from tests, and from each other],
+    ),
+    ([Nothing], [Ceres does something, and the question is open]),
+  ),
+) <pyramid>
+
+_A console_ is the thing itself, so what it does is right by definition. But a
+test sees only what a program can see, on the unit it was run on. And two units
+can differ. In one of our facts (#fact("bg-enable-change-column-0")) the
+pictures of two DMGs disagree, and the netlist, a DMG-CPU B, is further from the
+one known to be a B.
+
+_The netlist_ answers for every state, also those that no test has thought of,
+which is why the proofs are about it. We treat it as two sources. That a cell is
+there and is wired to another was read from photographs, and we trust it. How
+late each cell is was not, so we trust the delays only where any that keep the
+signals' order would do. Elsewhere their answer is a guess, and is recorded as
+one.
+
+_Other emulators_ know about chips that no netlist describes, and about much
+that programs depend on. But when two of them agree they may have read the same
+page, so agreement among them is weak evidence. SameBoy is the source of much of
+Ceres, which makes its agreement with Ceres weaker still.
+
+== When sources disagree
+The rule is that none wins silently. A test on a console overrules the netlist,
+and the netlist overrules another emulator, but the disagreement is written down
+as a fact. A check that runs with every change holds the list to two conditions:
+where Ceres departs from the netlist, a test on a console or an open question
+must be named; and where Ceres fails such a test, an open question must be.
+
+@standing counts the #dmg-facts.len() facts about the DMG by where Ceres stands.
+
+#let standing(netlist) = ("same", "differs", "none").map(h => str(
+  dmg-facts.filter(f => f.netlist == netlist and f.hardware == h).len(),
+))
+#figure(
+  caption: [The facts about the DMG: what the netlist does, and what tests on
+    consoles show, each against what Ceres does.],
+  table(
+    columns: 4,
+    align: (left, right, right, right),
+    table.hline(),
+    [], table.cell(colspan: 3, align: center)[Tests on consoles],
+    table.hline(start: 1, stroke: 0.5pt),
+    [The netlist], [agree], [disagree], [none looked],
+    table.hline(stroke: 0.5pt),
+    [does what Ceres does], ..standing("same"),
+    [does something else], ..standing("differs"),
+    [cannot say], ..standing("silent"),
+    table.hline(),
+  ),
+) <standing>
+
+The middle row is the interesting one. In #standing("differs").first() cases
+Ceres departs from the netlist because a console does, as the pyramid asks. In
+#standing("differs").last() nobody has tested, and there the pyramid would have
+Ceres follow the netlist. It does something else, in some of them because
+SameBoy does, and the two cases of the timer are among them. They are allowed
+only because each has its open question, and we count them as debts.
+
+#let asked = dmg-facts.filter(f => "open" in f)
+#let consoles-only = asked.filter(f => f.needs.all(n => (
+  n == "flash-cart" or n.starts-with("dmg-") or n.starts-with("cgb-")
+)))
+Most open questions need little equipment. Of the facts in the table,
+#asked.len() leave one, and #consoles-only.len() of those need no more than a
+cartridge one can write to and the consoles to run it on. The others need a
+camera, a logic analyser or an oscilloscope, or several units of one model.
+
+== How strong a claim is
+The pyramid ranks what we know of the chip. The proofs need a second ranking, of
+how well a claim has been checked, whatever it is about. @assumptions gives the
+kinds of evidence an assumption can have. What sets them apart is how many cases
+each covers.
+
+#let kinds = (
+  ("proved", [every state and input: a harness or a Lean theorem shows it]),
+  ("typed", [every state: Rust's types leave no other way]),
+  ("replayed", [every step of the recorded runs of the model]),
+  ("measured", [some runs, by a check shown to fail on a planted fault]),
+  ("fact", [none: Ceres is known to depart from the netlist here]),
+  ("open", [none: not known yet, or a case the proofs leave out]),
+)
+#figure(
+  caption: [The proofs' assumptions by kind of evidence.],
+  table(
+    columns: 3,
+    align: (left, right, left),
+    table.hline(),
+    [Evidence], [Entries], [What it covers],
+    table.hline(stroke: 0.5pt),
+    ..kinds
+      .map(((k, what)) => (k, figure-of("kb.assumptions." + k), what))
+      .flatten(),
+    table.hline(),
+  ),
+) <assumptions>
+
+The two rankings meet in one place. A proof can be as strong as one likes, and
+what it says of the chip is still no stronger than the netlist. The step from
+the netlist to the chip is not a claim that any proof can check.
+
+At the bottom of both is what only a person can judge: what the words mean, what
+is claimed, and what is taken from outside. We try to keep that part small and
+marked as such. The aim is the one behind proof assistants, whose kernels are
+small so that a person can check them @barendregt2005.
+
 = An emulator is not a circuit <shape>
 
 Ceres is not written as the chip is built. It is meant to be fast and to be
@@ -970,7 +1164,7 @@ M-cycle at the start of phase E (@cut).
 
 Where each event falls on this grid is a _mapping_. Most mappings are measured:
 we ran both machines and compared when the same event happened. They are among
-the assumptions of @trust.
+the assumptions of @assumptions.
 
 == When one side runs ahead <ahead>
 The timer's relation compares fields. For drawing, this is not enough, because
@@ -1324,36 +1518,7 @@ is the theorem's claim, tested, and it compares what the CPU does and not
 states, so a wrong relation cannot hide a difference from it.
 
 == What is taken on trust <trust>
-Every assumption in the proofs is an entry in a file, with the kind of evidence
-behind it (@assumptions). Tags in the code tie each proof to the entries it
-uses, so what the main theorem rests on is computed: #figure-of(
-  "kb.top.assumptions",
-) entries, of which #figure-of("kb.top.open") are open.
-
-#let kinds = (
-  ("proved", [a harness or a Lean theorem proves it]),
-  ("typed", [Rust's types leave no other way]),
-  ("replayed", [a transcription, run against the model's recordings]),
-  ("measured", [seen to hold in runs, and shown to fail on a planted fault]),
-  ("fact", [a recorded place where Ceres departs from the netlist]),
-  ("open", [not known yet, or a case the proofs leave out]),
-)
-#figure(
-  placement: auto,
-  caption: [The proofs' assumptions by kind of evidence.],
-  table(
-    columns: 3,
-    align: (left, right, left),
-    table.hline(),
-    [Evidence], [Entries], [Meaning],
-    table.hline(stroke: 0.5pt),
-    ..kinds
-      .map(((k, what)) => (k, figure-of("kb.assumptions." + k), what))
-      .flatten(),
-    table.hline(),
-  ),
-) <assumptions>
-
+The proofs' assumptions are listed, each with its evidence (@assumptions).
 Beyond that list, the result rests on:
 
 - _the netlist_: that it was traced correctly, and that dmg-sim's delays put

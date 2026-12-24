@@ -123,3 +123,8 @@
   }
   out
 }
+
+// The knowledge base's facts and assumptions, by name.
+#let facts = toml("/verify/knowledge/facts.toml")
+#let assumptions = toml("/verify/knowledge/assumptions.toml")
+#let dmg-facts = facts.values().filter(f => "dmg" in f.models)

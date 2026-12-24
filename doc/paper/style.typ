@@ -49,6 +49,51 @@
   [#h(1fr)#sym.wj#box(inset: (left: 0.8em), $square$)]
 })
 
+// A pyramid of levels, each a name and what limits it, the first at the top.
+// The levels' lines go on to the right, where the words are.
+#let pyramid(..levels) = {
+  let levels = levels.pos()
+  let (base, height, gap, words) = (4.6cm, 1.05cm, 0.5cm, 8.4cm)
+  let n = levels.len()
+  // Its edges at the height of line i.
+  let left-edge = i => base / 2 * (1 - i / n)
+  let right-edge = i => base / 2 * (1 + i / n)
+  let end = base + gap + words
+  box(width: end, height: height * n, {
+    place(polygon(
+      stroke: 0.6pt,
+      (base / 2, 0pt),
+      (base, height * n),
+      (0pt, height * n),
+    ))
+    for (i, (name, limit)) in levels.enumerate() {
+      let y = height * i
+      if i > 0 {
+        place(line(
+          start: (left-edge(i), y),
+          end: (right-edge(i), y),
+          stroke: 0.6pt,
+        ))
+        place(line(
+          start: (right-edge(i), y),
+          end: (end, y),
+          stroke: (thickness: 0.4pt, dash: "dotted"),
+        ))
+      }
+      place(dx: base + gap, dy: y, box(
+        height: height,
+        width: words,
+        align(left + horizon, {
+          set par(justify: false, first-line-indent: 0pt, leading: 0.45em)
+          text(size: 10pt, name)
+          linebreak()
+          text(size: 9pt, limit)
+        }),
+      ))
+    }
+  })
+}
+
 // A part of the paper: a line of its own, outside the headings' numbers.
 #let part(number, title) = block(
   above: 2.6em,
