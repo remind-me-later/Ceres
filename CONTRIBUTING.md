@@ -211,6 +211,7 @@ ceres-netlist that reaches a proof's program makes its verdict stale; a
 change to the code Aeneas translates makes the Lean translation stale:
 
 ```sh
+verify/checks/checks.sh              # which checks these files have not passed
 cargo test -p ceres-core --features verify sampled   # the glue's claims on random states (seconds)
 verify/kani/kani.sh status        # which verdicts the change made stale
 verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)

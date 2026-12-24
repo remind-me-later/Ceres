@@ -675,6 +675,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ceres-checks"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "ceres-core"
 version = "0.1.0"
 dependencies = [

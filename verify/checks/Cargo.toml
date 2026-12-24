@@ -1,0 +1,20 @@
+[package]
+name = "ceres-checks"
+version.workspace = true
+edition.workspace = true
+description = "Says which of the repository's checks are stale, and runs one (checks.sh)"
+readme = "README.md"
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.1"
+
+[lints.clippy]
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+nursery = "warn"
+pedantic = "warn"

@@ -14,9 +14,10 @@ workspace's manifests) with the verdict, the seconds, the solver and the
 most memory the harness took. The
 hash is of what the compiler reads of them, as `src/canon.rs` puts them
 (`kani.sh canon` prints it): the Rust files' tokens without comments or
-docs, the manifests' values without their formatting, and of `Cargo.lock`
-only the two crates' packages. Editing a comment or a doc, reformatting, or
-updating another crate's dependency leaves every verdict verified. Docs are
+docs, the manifests' values without their formatting nor the workspace's list
+of its crates, and of `Cargo.lock` only the two crates' packages. Editing a
+comment or a doc, reformatting, adding a crate, or updating another crate's
+dependency leaves every verdict verified. Docs are
 left out only outside a macro's input, since a macro can read them; and the
 two crates depend on nothing, so no derive sees an item but the compiler's
 own. A dependency of theirs makes `canon` fail until it is known not to

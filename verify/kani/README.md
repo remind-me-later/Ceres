@@ -110,8 +110,9 @@ the one that waits says for whom. The Lean language server takes no turn: do
 not start it beside a run.
 
 The worktree takes the tracked files and their changes, and new files among
-the sources hashed, staged or not. The workspace's `Cargo.toml` is hashed
-whole, so adding a crate to the workspace makes every verdict stale.
+the sources hashed, staged or not. A crate added to the workspace leaves the
+verdicts as they are, but its files must be staged before a run: the worktree
+would lack them.
 
 `sync` also writes the worktree's `.cargo/config.toml`, which builds
 ceres-core and ceres-netlist at the dev profile's opt-level, incremental,

@@ -17,7 +17,7 @@
 //!   TOML below; the other crates' dependencies are not the harnesses'.
 //! - TOML: the values Cargo reads, tables' keys sorted; comments, quoting,
 //!   layout and the order of keys and tables dropped. Arrays keep their
-//!   order.
+//!   order. The workspace's own list of its crates is dropped too.
 //! - Anything else: its bytes.
 //!
 //! Only rustdoc reads a doc but a macro, which can read the item it is
@@ -68,11 +68,24 @@ fn canonical(path: &str, bytes: &[u8], crates: &[String]) -> Result<Vec<u8>> {
     } else if path.file_name() == Some(OsStr::new("Cargo.lock")) {
         lock_form(std::str::from_utf8(bytes)?, crates)?
     } else if extension == Some("toml") {
-        toml_form(&toml::from_str(std::str::from_utf8(bytes)?)?)
+        let mut value = toml::from_str(std::str::from_utf8(bytes)?)?;
+        if path == Path::new("Cargo.toml") {
+            without_members(&mut value);
+        }
+        toml_form(&value)
     } else {
         return Ok(bytes.to_vec());
     };
     Ok(form.into_bytes())
+}
+
+/// The workspace's manifest without the list of its crates, which changes
+/// nothing of how the CRATEs compile: another crate leaves the verdicts.
+fn without_members(manifest: &mut toml::Table) {
+    if let Some(toml::Value::Table(workspace)) = manifest.get_mut("workspace") {
+        workspace.remove("members");
+        workspace.remove("default-members");
+    }
 }
 
 /// A Rust file's tokens, without comments or docs.
@@ -354,6 +367,17 @@ mod tests {
             toml("[target.\"cfg(kani)\".dependencies]\nn = { path = \"..\" }\n# end")
         );
         assert_eq!(toml("a.b = 1"), toml("[a]\nb = 1"));
+    }
+
+    #[test]
+    fn the_workspaces_crates_are_not_read_but_its_settings_are() {
+        let form = |path, text: &str| super::canonical(path, text.as_bytes(), &[]).unwrap();
+        let one = "[workspace]\nmembers = ['a']\nresolver = '3'\n[profile.dev]\nopt-level = 1\n";
+        let two = one.replace("['a']", "['a', 'b']");
+        assert_eq!(form("Cargo.toml", one), form("Cargo.toml", &two));
+        assert_ne!(form("a/Cargo.toml", one), form("a/Cargo.toml", &two));
+        let other = one.replace("opt-level = 1", "opt-level = 2");
+        assert_ne!(form("Cargo.toml", one), form("Cargo.toml", &other));
     }
 
     const LOCK: &str = "version = 4\n\n[[package]]\nname = \"core\"\nversion = \"0.1.0\"\n\

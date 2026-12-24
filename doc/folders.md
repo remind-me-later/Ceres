@@ -17,6 +17,9 @@
 - `hdl` runs test ROMs on dmg-sim, the gate-level simulation of the DMG-CPU B
   netlist, as the reference for how the hardware behaves (see
   [hdl/README.md](../hdl/README.md)).
+- `verify/checks` says which of the repository's checks are stale, `checks.sh`
+  through the crate `ceres-checks` (see
+  [verify/checks/README.md](../verify/checks/README.md)).
 - `verify/kani` runs ceres-core's Kani proofs and keeps their verdicts,
   `kani.sh` through the crate `ceres-kani` (see
   [verify/kani/README.md](../verify/kani/README.md)); ceres-core's blocks hold

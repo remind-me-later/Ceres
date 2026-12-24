@@ -1,0 +1,193 @@
+# The repository's checks: what each runs, the files it reads and the checks
+# it needs. `verify/checks/checks.sh` lists those that are stale. A check
+# stands below those it names in `needs` (its result means nothing without
+# their pass) and `after` (they are cheaper and mostly find the same faults).
+# `reads` are git's pathspecs: `*` crosses folders, `:!` leaves out. A path too
+# many only runs a check once more than it had to; a path missing leaves a
+# stale check unseen, so every file is read by a check or is in `unread`.
+
+unread = [
+  ".claude/",
+  ".envrc",
+  ".gitattributes",
+  ".github/",
+  ".gitignore",
+  ".gitmessage",
+  ".gitmodules",
+  ".mcp.json",
+  "*/.gitignore",
+  "LICENSE.md",
+  "codecov.yml",
+  "deny.toml",
+  "external/",
+  "hdl/",
+  "lean/Pilot/",
+  "lean/Pilot.lean",
+  "lean/Scratch/",
+  "media/",
+  "verify/agents/",
+  "vhdl_ls.toml",
+]
+
+[[check]]
+id = "format"
+run = "cargo fmt --all -- --check && tombi lint -q && tombi format -q --check"
+reads = ["*.rs", "*.toml", "Cargo.lock"]
+seconds = 3
+
+[[check]]
+id = "scripts"
+run = """
+listed() { git ls-files --cached --others --exclude-standard "$1"; }
+shellcheck -x $(listed '*.sh') && verify/pure-shell.sh &&
+  ruff check -q $(listed '*.py') && ruff format -q --check $(listed '*.py') && ty check -q $(listed '*.py')"""
+reads = ["*.sh", "*.py", "flake.nix", "flake.lock", "ruff.toml", "ty.toml"]
+seconds = 10
+
+[[check]]
+id = "lints"
+run = """
+for p in ceres-core ceres-netlist ceres-std ceres-test-runner ceres-kani ceres-knowledge ceres-checks; do
+  cargo clippy -q -p $p --all-targets -- -D warnings || exit 1
+done
+cargo clippy -q -p ceres-core --features verify -- -D warnings"""
+reads = [
+  "ceres-core/",
+  "ceres-netlist/",
+  "ceres-std/",
+  "ceres-test-runner/*.rs",
+  "ceres-test-runner/Cargo.toml",
+  "verify/*.rs",
+  "Cargo.toml",
+  "verify/*/Cargo.toml",
+  "Cargo.lock",
+  "clippy.toml",
+  "rust-toolchain.toml",
+]
+seconds = 60
+
+[[check]]
+id = "frontends"
+run = "for p in ceres-winit ceres-egui ceres-gtk; do cargo clippy -q -p $p --all-targets -- -D warnings || exit 1; done"
+reads = [
+  "ceres-winit/",
+  "ceres-egui/",
+  "ceres-gtk/",
+  "ceres-std/",
+  "ceres-core/",
+  "Cargo.toml",
+  "Cargo.lock",
+  "clippy.toml",
+  "rust-toolchain.toml",
+]
+seconds = 60
+
+# The glue's claims and the netlist's on random states: no proof, but a false
+# claim mostly fails here before Kani takes it.
+[[check]]
+id = "sampled"
+run = "cargo test -q -p ceres-core --features verify sampled"
+reads = ["ceres-core/", "ceres-netlist/", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+seconds = 10
+
+[[check]]
+id = "tests"
+run = "cargo test -q -p ceres-core --features verify && cargo test -q -p ceres-netlist && cargo test -q -p ceres-test-runner"
+reads = [
+  "ceres-core/",
+  "ceres-netlist/",
+  "ceres-std/",
+  "ceres-test-runner/",
+  "test_roms/",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+]
+after = ["sampled"]
+seconds = 180
+
+[[check]]
+id = "av-hash"
+run = "ceres-test-runner/avhash.sh"
+reads = [
+  "ceres-core/",
+  "ceres-std/",
+  "ceres-test-runner/",
+  "test_roms/",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+]
+with = "git rev-parse HEAD"
+after = ["sampled"]
+seconds = 300
+
+# Whether lean/Ceres/Gen is the translation of these sources.
+[[check]]
+id = "translation"
+run = "lean/translate.sh check"
+reads = ["ceres-core/", "ceres-netlist/", "lean/translate.sh", "lean/Ceres/Gen/", "Cargo.toml", "Cargo.lock", "flake.lock"]
+after = ["sampled"]
+seconds = 300
+
+# Lean reads the translation, not the Rust: a change to the Rust that leaves
+# the translation as it was does not stale the proofs.
+[[check]]
+id = "lean"
+run = "lean/build.sh Ceres Sketch"
+reads = [
+  "lean/Ceres/",
+  "lean/Ceres.lean",
+  "lean/Sketch/",
+  "lean/Sketch.lean",
+  "lean/lakefile.toml",
+  "lean/lake-manifest.json",
+  "lean/lean-toolchain",
+  "lean/build.sh",
+]
+needs = ["translation"]
+seconds = 900
+
+[[check]]
+id = "kani"
+run = "verify/kani/kani.sh run"
+reads = ["ceres-core/", "ceres-netlist/", "verify/kani/", "Cargo.toml", "Cargo.lock"]
+fresh = "! verify/kani/kani.sh status | grep -qv '^verified'"
+after = ["sampled", "lean"]
+seconds = 1700
+
+[[check]]
+id = "faults"
+run = "verify/kani/kani.sh faults"
+reads = ["ceres-core/", "ceres-netlist/", "verify/kani/faults/"]
+needs = ["kani"]
+seconds = 300
+
+[[check]]
+id = "probe"
+run = "verify/probe/probe.sh run"
+reads = ["ceres-core/", "ceres-test-runner/", "verify/probe/", "lean/Sketch/"]
+fresh = "verify/probe/probe.sh status"
+after = ["av-hash"]
+seconds = 360
+
+# The documents, their names, links and figures, and the paper, which reads
+# the sources and the records.
+[[check]]
+id = "documents"
+run = "cargo test -q -p ceres-knowledge && verify/knowledge/knowledge.sh check && typst compile --root . --ignore-system-fonts doc/paper/ceres.typ target/checks-paper.pdf"
+reads = [
+  "*.md",
+  "doc/",
+  "verify/",
+  "lean/Ceres/",
+  "lean/Sketch/",
+  "lean/scripts/",
+  "ceres-core/",
+  "ceres-netlist/",
+  ".rumdl.toml",
+  "tombi.toml",
+]
+needs = ["lean"]
+after = ["kani", "faults", "probe"]
+seconds = 60
