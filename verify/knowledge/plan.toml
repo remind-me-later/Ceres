@@ -21,13 +21,13 @@
 number = "1a"
 title = "{lean:KReg}"
 status = "done"
-text = "({file:lean/Sketch/DmgCpu.lean|`DmgCpu.lean`}); now names LCDC's bits 1, 2, 5, WY and WX with the LCD on, and WX parked past 165 with it off"
+text = "({file:lean/Sketch/DmgCpu.lean|`DmgCpu.lean`}); now names LCDC's bits 2 and 5, WY and WX with the LCD on, and WX parked past 165 with it off"
 
 [[part]]
 number = "1b"
 title = "reach test"
 status = "done"
-text = "({file:verify/probe|`verify/probe`}, kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 942<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed"
+text = "({file:verify/probe|`verify/probe`}, kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 945<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed"
 
 [[part]]
 number = "1c"
@@ -57,7 +57,7 @@ text = "({file:ceres-netlist/tests/render_regs.rs|`render_regs.rs`})"
 number = "2.5"
 title = "registers, timing"
 status = "under-way"
-text = "(designed in {file:doc/mode3-writes.md|`mode3-writes.md`}, 2026-12-17, approved): the objects' enable first (44 of its 64 ROMs); the lockstep run of both machines done, the 64 agree"
+text = "(designed in {file:doc/mode3-writes.md|`mode3-writes.md`}, 2026-12-17, approved): the objects' enable first; taken outside mode 3 ({lean:KObj} names it in mode 3), the lockstep run of both machines done, the 64 ROMs agree"
 
 [[part]]
 number = "3"

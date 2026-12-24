@@ -259,7 +259,7 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS)
             rw [h'] at h
             exact Option.map_eq_none_iff.1 h.symm
           have hnK : ¬ KM (netPre l a.regWrite) c0 (mcN x a s) (mcC y a s) :=
-            fun h => hKS ⟨c0, hc0, Or.inl ⟨hr0, h⟩⟩
+            fun h => hKS ⟨c0, hc0, Or.inl (Or.inl ⟨hr0, h⟩)⟩
           have hRMc : RMc (mcN x a s) (mcC y a s) := ⟨hw1, hadr, rfl, fun _ => rfl, hdma⟩
           obtain ⟨h1, h2⟩ := vram_read_m3 kc (a := ad) hm3
             hRMc hw0 hwm hd0 hd1 hy0 hnm hnK
@@ -300,7 +300,7 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS)
         rw [h'] at h
         exact Option.map_eq_none_iff.1 h.symm
       have hnK : ¬ KM l c (mcN x a s) (mcC y a s) :=
-        fun h => hKS ⟨c, hcpre, by rw [hpre]; exact Or.inl ⟨hr0, h⟩⟩
+        fun h => hKS ⟨c, hcpre, by rw [hpre]; exact Or.inl (Or.inl ⟨hr0, h⟩)⟩
       have hRMc : RMc (mcN x a s) (mcC y a s) := ⟨hw1, hadr, rfl, fun _ => rfl, hdma⟩
       obtain ⟨hnw, hcw⟩ := vram_write_m3 kc (a := ad) (v := val) hm3
         hRMc hw0 hwm hd0 hd1 hy0 hnm hnK

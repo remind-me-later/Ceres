@@ -696,6 +696,12 @@ info: 'ceres_core.sketch.dmg.line.rest_not_cerKV' depends on axioms: [propext, C
 #print axioms ceres_core.sketch.dmg.line.rest_not_cerKV
 
 /--
+info: 'ceres_core.sketch.dmg.line.rest_not_kObj' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.rest_not_kObj
+
+/--
 info: 'ceres_core.sketch.dmg.line.edge_scx' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

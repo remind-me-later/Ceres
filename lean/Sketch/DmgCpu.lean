@@ -638,9 +638,10 @@ theorem dmg_agrees_cpu (kc : KaniClaims) (hStart : StartMap) (hFirstStart : Firs
 /-! ### Register writes the line does not take
 
 The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0, OBP1 and LCDC's
-bits 0, 3, 4 and 6 of the next access (`Ahead`), and the line timing takes
-STAT, LY and LYC. With the LCD off, or turned off by the write, the line takes
-LCDC's bits 1, 2 and 5 (the objects, their size, the window), WY and WX too
+bits 0, 1, 3, 4 and 6 of the next access (`Ahead`; bit 1, the objects, but in
+mode 3, `KObj`), and the line timing takes STAT, LY and LYC. With the LCD off,
+or turned off by the write, the line takes LCDC's bits 2 and 5 (the objects'
+size, the window), WY and WX too
 (`netRegW`), but WX left at 166, or above 165 with the window on, which
 ceres's LCD off state does not take (`ended_ready`). With the LCD on, no
 block takes those: both machines drop such a write and read back the old
@@ -650,7 +651,7 @@ of WY's own value with the LCD on has ceres check WY again, which the line
 does not do either; `KReg` takes it as nothing. -/
 
 /-- A write to a PPU register that no block takes, of another value than
-ceres's PPU holds: with the LCD on and left on, LCDC's bits 1, 2 or 5, WY or
+ceres's PPU holds: with the LCD on and left on, LCDC's bits 2 or 5, WY or
 WX; with it off or turned off, LCDC or WX leaving WX where the LCD off's
 state does not take it (`offOk`). -/
 -- @difference-unshown
@@ -658,7 +659,7 @@ def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
     let off := p.lcdc &&& 128#u8 = 0#u8 ∨ (a = 65344#u16 ∧ v &&& 128#u8 = 0#u8)
-    (¬ off ∧ ((a = 65344#u16 ∧ v &&& 38#u8 ≠ p.lcdc &&& 38#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
+    (¬ off ∧ ((a = 65344#u16 ∧ v &&& 36#u8 ≠ p.lcdc &&& 36#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
       (a = 65355#u16 ∧ v ≠ p.wx))) ∨
     (off ∧ (a = 65344#u16 ∨ a = 65355#u16) ∧
       offOk (if a = 65344#u16 then v else p.lcdc) (if a = 65355#u16 then v else p.wx) = false)

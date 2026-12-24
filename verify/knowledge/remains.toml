@@ -144,11 +144,12 @@ status = "open"
 lead = "Some PPU register writes are dropped."
 text = '''
 With the LCD on and left on, a
-write to LCDC's bits 1, 2 or 5, WY or WX reaches no block on either side:
+write to LCDC's bits 2 or 5, WY or WX reaches no block on either side:
 the two sides agree, but on a machine that is not the DMG. The top theorem
 names such a write a known difference ({lean:KReg}) until the line takes it
 ({section:doc/proof-plan.md#2.5}). SCY, the palettes and LCDC's bits 0, 3, 4 and 6
-are taken ({file:lean/Sketch/DmgRegs.lean}), and with the LCD off, or turned off or
+are taken ({file:lean/Sketch/DmgRegs.lean}), and so is bit 1 (the objects) but
+in mode 3 ({lean:KObj}, a known difference of the line's own step); and with the LCD off, or turned off or
 on by the write, the rest too ({file:lean/Sketch/DmgRegsOff.lean}, {section:doc/proof-plan.md#2.3|2.3}), but WX
 parked at 166, or above 165 with the window on.
 '''
@@ -321,7 +322,7 @@ says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh
 check`; the figures here are the knowledge base's, which `knowledge.sh
 figures` writes in).
-3<!-- @figure kb.differences.shown --> are shown
+4<!-- @figure kb.differences.shown --> are shown
 ({lean:KDot}, {lean:KDDot}, {lean:CerKV}),
 28<!-- @figure kb.differences.unshown --> not
 yet (`@difference-unshown`;

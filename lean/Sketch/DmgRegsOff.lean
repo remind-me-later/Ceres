@@ -449,8 +449,10 @@ noncomputable def cerRegW (c : CerFull) : Option (U16 × U8) → Result CerFull
       let g := regsW (cerRegs c.ppu) a v
       if offOk g.lcdc g.wx then cerOffW c a v else ok c
 
-/-- A write on both sides keeps the line's relation. -/
-theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8)) :
+/-- A write on both sides keeps the line's relation, but the objects' bit
+changed in mode 3 with the LCD on. -/
+theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8))
+    (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ¬ ObjW c.ppu.core w) :
     ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
   cases w with
   | none => exact ⟨c, rfl, h⟩
@@ -472,6 +474,6 @@ theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × 
       · exact ⟨c, rfl, h⟩
     · rw [hl] at hon
       simp only [netRegW, cerRegW, hl, hon, ↓reduceIte]
-      exact rm_regOn h (some (a, v))
+      exact rm_regOn h (some (a, v)) (hw hon)
 
 end ceres_core.sketch.dmg.line

@@ -13,7 +13,8 @@ scan and in mode 3: `KDot`'s guards held at every dot but mode 3's first, and
 So this states what is left in: with the LCD left on or off, no CPU write to
 OAM and no OAM DMA, no dot of HBlank, of VBlank or of the LCD off is a known
 difference (`rest_not_kddot`), nor is what ceres does there one for the CPU's
-accesses of VRAM (`rest_not_cerKV`). Mode 3's own dots are in
+accesses of VRAM (`rest_not_cerKV`), nor a write turning the objects on or
+off (`rest_not_kObj`). Mode 3's own dots are in
 `Sketch/DmgScx.lean` (`mode3_not_kdot`). Each theorem here says which known
 differences it shows false (`@not-here`), and `verify/knowledge/knowledge.sh
 differences` lists those no theorem does yet.
@@ -94,5 +95,27 @@ theorem rest_not_cerKV {k : Phase} (hk : AtRest k) (hoff : k ≠ .off) {n : NetL
     · exact h1 h
     · exact h2 h
     · rw [h] at hm; cases hm
+
+/-- An M-cycle that starts and ends at rest takes any write of LCDC's objects'
+bit. -/
+-- @not-here KObj
+theorem rest_not_kObj {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k ≠ .off)
+    {n n' : NetLcdLine} {c c' : CerFull} (hr : RLcd k n c) (hr' : RLcd k' n' c')
+    (w : Option (U16 × U8)) : ¬ KObj c c' w := by
+  rintro ⟨-, -, h | h⟩
+  · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
+    · exact hoff h'
+    · rw [hm] at h; cases h
+  · rcases rest_states hk' hr' with rfl | ⟨hm, -, -⟩
+    · rw [(off_at_parts hr'.2.2.1).1] at h; cases h
+    · rw [hm] at h; cases h
+
+/-- In mode 3 as anywhere, one that leaves the bit as it is is taken. -/
+-- @not-here KObj
+theorem same_not_kObj {c c' : CerFull} {v : U8}
+    (h : v &&& 2#u8 = c'.ppu.core.lcdc &&& 2#u8) : ¬ KObj c c' (some (65344#u16, v)) := by
+  rintro ⟨-, ⟨v', hv, hne⟩, -⟩
+  cases hv
+  exact hne h
 
 end ceres_core.sketch.dmg.line

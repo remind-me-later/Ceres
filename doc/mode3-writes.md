@@ -359,6 +359,8 @@ pattern.
 2. The cosim with LCDC's bit 1 written in the line.
 3. The relation's new clauses and dot harnesses, in Rust; their planted
    faults; the reruns.
-4. Lean: the per-dot input, the line's write, `KReg` and the guard.
+4. Lean: the per-dot input, the line's write, `KReg` and the guard. **Outside
+   mode 3: done** (2026-12-24): `KReg` no longer names bit 1, and `KObj` names
+   its change in mode 3, which steps 3 and 4 are to retire.
 5. The probe run again: the figures should gain the 44.
 6. The window's three, the size and WX parked, each designed here first.
