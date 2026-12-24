@@ -116,8 +116,8 @@ index 32a6254f..a418e9ac 100644
  }
  
  impl Display {
-+    pub(crate) const fn probe_wy(&self) -> bool {
-+        self.wy_match.triggered
++    pub(crate) const fn probe_wy(&self) -> (bool, u8) {
++        (self.wy_match.triggered, self.current_line)
 +    }
 +
      /// The CPU's writes landing that mode 3's loop reads, as the CPU sets
@@ -208,7 +208,7 @@ index c9437d61..2a383050 100644
 +        let (st, wait) = self.pace.probe_pace();
 +        let pos = self.mode3.run.position_in_line();
 +        let wx_trig = self.mode3.run.probe_window();
-+        let wy_trig = self.core.d.probe_wy();
++        let (wy_trig, ly) = self.core.d.probe_wy();
 +        crate::reach_m3::Snap {
 +            m3: match st {
 +                _ if !on => 0,
@@ -228,7 +228,7 @@ index c9437d61..2a383050 100644
 +                | S::OamScanObject | S::Mode3PalettesLock | S::Mode3Start | S::FirstLine
 +                | S::FirstLineOamLock | S::FirstLineMode3 | S::FirstLinePalettesLock),
 +            line0: on && matches!(st, S::FirstLineMode3 | S::FirstLinePalettesLock | S::FirstLineVramLock),
-+            pos, wy_trig, wx_trig,
++            pos, wy_trig, wx_trig, on_wy: ly == self.wy,
 +            win: self.lcdc & LCDC_WIN_EN_B != 0,
 +            wx: self.wx,
 +            scx: self.mixer_scx,
@@ -367,7 +367,7 @@ new file mode 100644
 index 00000000..6fb3aeb3
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,284 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -380,7 +380,7 @@ index 00000000..6fb3aeb3
 +    "g_wx_same", "g_wy_match", "g_wy_match_nokreg", "g_lead_in", "g_restarts",
 +    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
 +    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
-+    "start_waiting", "start_off_matched", "start_wx", "start_wx0_object",
++    "start_on_wy", "start_off_matched", "start_wx", "start_wx0_object",
 +];
 +pub const N: usize = 32;
 +pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
@@ -500,6 +500,8 @@ index 00000000..6fb3aeb3
 +    pub line0: bool,
 +    pub pos: u8,
 +    pub wy_trig: bool,
++    /// The line is WY's.
++    pub on_wy: bool,
 +    pub wx_trig: bool,
 +    pub win: bool,
 +    pub wx: u8,
@@ -540,11 +542,11 @@ index 00000000..6fb3aeb3
 +    if a.m3 == 1 {
 +        RESTARTS.store(0, Relaxed);
 +        hit(23);
-+        // Ceres's side of a start the two are not ready for (`start_before`'s
-+        // `window_agrees` and `objects_ok`): the window on with WY not matched
-+        // in the frame, off with it matched, on with WX past 165, or on at WX 0
-+        // with an object at X 0 to 7.
-+        if a.win && !a.wy_trig {
++        // Ceres's side of a start whose registers are not alike (`start_fits`):
++        // the window on with WY not matched in the frame on WY's own line, off
++        // with it matched, on with WX past 165, or on at WX 0 with an object at
++        // X 0 to 7.
++        if a.win && !a.wy_trig && a.on_wy {
 +            hit(28);
 +        }
 +        if !a.win && a.wy_trig {
