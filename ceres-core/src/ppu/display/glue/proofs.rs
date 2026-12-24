@@ -21,6 +21,7 @@
 
 use {
     super::{
+        clear_lands,
         dma::DmaSeen,
         drawn_from, drawn_machine_agrees, drawn_machine_from, drawn_rest_agrees, drawn_rest_from,
         drawn_start_agrees, first_dot,
@@ -29,7 +30,7 @@ use {
             first_agrees, first_enters, first_excludes, first_from, lcd_off_agrees, lcd_off_from,
             lcd_on_agrees, lcd_on_from,
         },
-        machine_agrees, machine_from,
+        machine_agrees, machine_from, mode3_of,
         scan::{
             ghost_at, ghost_starts, model_reads_oam, scan_at, scan_machine_agrees,
             scan_machine_from, scan_rest_agrees, scan_rest_from, scan_start_agrees,
@@ -137,6 +138,24 @@ fn glue_unit_start() {
     assert!(ok, "the unit changes the loop or a register");
 }
 
+/// A write that clears LCDC's object bit in an object's fetch aborts it, and
+/// leaves the PPU as a dot does.
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_clear_lands() {
+    let mut ppu = any_dmg();
+    ppu.pace.state = State::Mode3;
+    ppu.pace.wait = 1;
+    let early = kani::any();
+    let fetching = ppu.mode3.run.fetching_object();
+    let (ok, after) = clear_lands(ppu, kani::any(), kani::any(), kani::any(), early);
+    kani::cover!(
+        fetching & early & super::loop_of(&after).mode3.run.object_fetch_aborted,
+        "a fetch under way aborted"
+    );
+    assert!(ok, "the write leaves the line otherwise");
+}
+
 /// The loop in `state`, between two of its dots.
 fn between_dots(state: State) -> Ppu {
     let mut ppu = any_dmg();
@@ -184,6 +203,10 @@ fn glue_machine_covers() {
         Mode3ObjectLow "an object's low byte, beside an OAM DMA that runs",
         Mode3ObjectHigh "an object's high byte, beside an OAM DMA that runs",
         Mode3WindowDelay "the window's delay, beside an OAM DMA that runs",
+    );
+    kani::cover!(
+        mode3_of(&ppu).run.object_fetch_aborted,
+        "an object's fetch aborted"
     );
 }
 

@@ -148,7 +148,7 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
   have hd := mode3_start_line kE (n := n) (i := i) he hlo h167 hn hc ho
   obtain ⟨n1, e1', p1, hn1, he1, hp1, hm1⟩ := lineMode3_of_lineDot hd
   simp only [setFed] at hm1
-  obtain ⟨g, hg⟩ := hR.1
+  obtain ⟨g, hg, hlg⟩ := hR.1
   rw [ceres_core.mode3.related_mode3 kR hg] at hm1
   -- The first edge's latch: the start's run takes the same edge.
   obtain ⟨nol, i2, hn1', -⟩ := net_edge_idle (y := (ysOf n).1) (ended_ceno he)
@@ -218,10 +218,10 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
   obtain ⟨m, p', -, -, -, -, hfd, hph, -⟩ := cer_scan_tail kc.glueScanTail (y.dots 0) ⟨by omega, by
       omega⟩ htf
   have hc0 : cerDDot c (y.dma 0, (y.write, (lcdOn c.ppu, y.dots 0))) =
-      ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) := by
+      ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', hnf, hfd]
-  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ ∧
+  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ ∧
       AtStart (ceres_core.mode3.slept (loopOr p' c.loop)).state := by
     have hm3 : ppu.display.glue.scan.mode3_start_at p' m = ok true := by
       rcases hph with ⟨-, h⟩ | ⟨h, -⟩
@@ -245,19 +245,21 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
   -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
   -- known difference.
   have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
-      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ (y.dots 1)) := fun h => hK (by
+      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) := fun h => hK (by
     unfold KM; rw [hon]
-    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩, h0,
-      by rw [← hon]; exact hc0,
-      Or.inl ⟨fun _ => Or.inr ⟨hd1',
+    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩, h0,
+      by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
+      -- Whatever the register's bit: the dot does not read it.
+      Or.inl (Or.inr ⟨_, rfl, by
+        unfold seenBy; split <;> exact ⟨fun _ => Or.inr ⟨hd1',
           Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hst.1, hst.2, h⟩⟩))⟩,
         fun _ hs => by
           obtain ⟨-, hg, -⟩ := hs
           obtain ⟨-, -, -, -, h161', -⟩ := hg
-          simp only at h161'
-          omega⟩⟩)
+          replace h161' : n1.h.val ≤ 161 := h161'
+          omega⟩⟩)⟩)
   exact ⟨o0, n1, h0, hm0, start_held_both kc.mode3Start kc.runs kc.scanEnded (i := x.dots 1)
-    (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩ (y.dots 1)) hidle (by omega)
+    (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) hidle (by omega)
       (hd 1) hK1⟩
 
 end ceres_core.sketch.dmg.line

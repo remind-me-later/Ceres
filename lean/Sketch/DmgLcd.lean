@@ -101,7 +101,7 @@ noncomputable def cerLcdDot (c : CerFull) (i : CerLcdIn) : Result (Bool × CerFu
     if i.1 then
       if first_from c.ppu = ok true then do
         let (p, _) ← ppuDot c.vram c.ppu noInts
-        ok (false, ⟨p, loopOr p c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩)
+        ok (false, ⟨p, loopOr p c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram, 0⟩)
       else cerFullDot c i.2
     else do
       let (p, _) ← ppu.Ppu.write_lcdc c.ppu (c.ppu.core.lcdc &&& ~~~ ppu.LCDC_ON_B) noInts
@@ -376,8 +376,7 @@ theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull
     · exact vram_lock_not_first hs hw
   · have hnot : ¬ AtStart (ceres_core.mode3.slept c.loop).state := by
       intro hat
-      obtain ⟨g, hg⟩ := hr.1
-      exact between_not_at (related_between hg) hat
+      exact related_not_start hr.1 hat
     have hsl := (inv_sleep (m3_inv hr.1 hr.2.2)).1
     simp only [toLine] at hsl
     exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1 (fun h =>
@@ -536,7 +535,7 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
         rw [hmh, nextHOr_val (by omega) (by omega), hlh]
       have hnet : netLcdDotP n i = ok (false, ⟨l, true⟩) := by simp [netLcdDotP, hi, hon, hd]
       have hcer : cerLcdDot c j =
-          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩) := by
+          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram, 0⟩) := by
         simp [cerLcdDot, hlcd, hj, hff, hdot]
       have hline'' : line_of p' = ok l.line := by rw [hline', hll]; exact hline
       have hxs' : OamCopy p' l := (hxs.kept hkept).of_eq hlx hly hlt hla

@@ -109,7 +109,7 @@ pub(crate) fn line_ready(dmg: &Ppu) -> bool {
 
 /// What `mode3_done` leaves of it as it ends the line: the background at
 /// the lead-in's start, the window not started and its flags clear, its
-/// column within its bits, the object fetch not aborted, the FIFO's shape,
+/// column within its bits, no object being fetched, the FIFO's shape,
 /// and the window enabled only up to WX 165.
 pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
     let run = &mode3_of(dmg).run;
@@ -127,6 +127,8 @@ pub(crate) fn ended_ready(dmg: &Ppu) -> bool {
         & !dmg.d.mode3_writes.wx_just_changed
         & !w.cgb_wx_glitch
         & !run.object_fetch_aborted
+        & !run.fetching_object
+        & !run.object_just_decided
         & !run.objects_turned_on
         & (w.tile_x <= 0x1F)
         & ((dmg.lcdc & LCDC_WIN_EN_B == 0) | (dmg.wx <= LAST_WX))

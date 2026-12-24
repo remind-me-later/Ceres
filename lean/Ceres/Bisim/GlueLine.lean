@@ -427,15 +427,7 @@ def CerK (c : CerLine) (i : DotIn) : Prop := CerKD c i (seenDma c.ppu)
 theorem dot_done_loop {p : ppu.Ppu} (h : dot_done p = ok true) : ∃ l, loop_of p = ok l := by
   have hf := (dot_done_parts h).1
   unfold in_frame at hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
-  obtain ⟨_, -, hf⟩ := bind_eq_ok hf
+  iterate 6 obtain ⟨_, -, hf⟩ := bind_eq_ok hf
   obtain ⟨l, hl, -⟩ := bind_eq_ok hf
   exact ⟨l, hl⟩
 

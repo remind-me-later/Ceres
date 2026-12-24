@@ -273,26 +273,106 @@ theorem m3f_bits {n : NetLine} {c : CerFull} (h : M3F n c) :
     obtain ⟨b1, b2, b3⟩ := loop_of_bits (in_frame_model (dot_done_parts (hi ha).1).1) hl
     exact ⟨a1.symm.trans b1, a2.symm.trans b2, a3.symm.trans b3⟩
 
-/-- What a dot's free inputs have to be for mode 3's guards: LCDC ceres's, not
-VBlank, and the CPU's strobe as `writes` and `holds_wx` take it. -/
-structure DotFits (p : NetPipeline) (c : CerFull) (f : Free × Free) : Prop where
-  lcdc1 : f.1.lcdc = c.ppu.core.lcdc
-  lcdc2 : f.2.lcdc = c.ppu.core.lcdc
+/-- LCDC's byte as the netlist's latch has it in a dot, ceres's `c`: the same,
+but for the objects' bit, which stays on while the latch lags a write that
+cleared it (`lag`). -/
+def LcdcAt (c : CerFull) (x : U8) : Prop :=
+  x &&& 32#u8 = c.ppu.core.lcdc &&& 32#u8 ∧
+    (x &&& 2#u8 != 0#u8) = ((c.ppu.core.lcdc &&& 2#u8 != 0#u8) || decide (1 ≤ c.lag))
+
+theorem LcdcAt.same {c : CerFull} {x : U8} (h : x = c.ppu.core.lcdc) (h0 : c.lag = 0) :
+    LcdcAt c x := by
+  subst h; exact ⟨rfl, by simp [h0]⟩
+
+/-- What a dot's free inputs have to be for mode 3's guards: LCDC ceres's as
+the latch has it, not VBlank, the CPU's strobe as `writes` and `holds_wx` take
+it, and SCX held in the dot whose first edge latches a write that turned the
+objects off (`scx_holds`): that access wrote LCDC. -/
+structure DotFits (p : NetPipeline) (c : CerFull) (j : U8) (f : Free × Free) : Prop where
+  lcdc1 : LcdcAt c f.1.lcdc
+  lcdc2 : LcdcAt c f.2.lcdc
+  held : c.loop.objects_enabled = false → p.inputs.lcdc &&& 2#u8 ≠ 0#u8 →
+    j &&& 7#u8 = c.loop.mixer_scx &&& 7#u8 ∧
+      ¬ (f.1.cpu_wr_sync = true ∧ f.1.addr = 65347#u16)
   mode1 : f.1.mode1 = false ∧ f.2.mode1 = false
   scx : writes.writes p (edgeOf true f.1) (edgeOf false f.2) c.loop.mixer_scx = ok true
   wx1 : f.1.cpu_wr_sync = true → p.inputs.addr ≠ 65355#u16 ∧ f.1.addr ≠ 65355#u16
   wx2 : f.2.cpu_wr_sync = true → f.1.addr ≠ 65355#u16 ∧ f.2.addr ≠ 65355#u16
 
-theorem quiet_of {l : Mode3Loop} {clk : Bool} {f : Free} {x : U8} (hx : f.lcdc = x)
-    (ho : l.objects_enabled = (x &&& 2#u8 != 0#u8)) (hw : l.window_enabled = (x &&& 32#u8 != 0#u8))
+theorem quiet_but_of {l : Mode3Loop} {clk : Bool} {f : Free} {c : CerFull}
+    (hx : LcdcAt c f.lcdc) (hw : l.window_enabled = (c.ppu.core.lcdc &&& 32#u8 != 0#u8))
     (hm : f.mode1 = false) (hs : f.cpu_wr_sync = true → f.addr ≠ 65355#u16) :
-    writes.quiet (edgeOf clk f) l = ok true := by
-  subst hx
-  simp only [writes.quiet, writes.quiet_but_objects, writes.objects_as, edgeOf, lift, bind_ok,
-    LCDC_OBJ_EN, LCDC_WIN_EN, WX, ho, hw, hm]
+    writes.quiet_but_objects (edgeOf clk f) l = ok true := by
+  simp only [writes.quiet_but_objects, edgeOf, lift, bind_ok, LCDC_WIN_EN, WX, hw, hm, hx.1]
   cases hc : f.cpu_wr_sync
   · simp
   · simp [hs hc]
+
+theorem quiet_of {l : Mode3Loop} {clk : Bool} {f : Free} {c : CerFull}
+    (hx : LcdcAt c f.lcdc) (h0 : c.lag = 0)
+    (ho : l.objects_enabled = (c.ppu.core.lcdc &&& 2#u8 != 0#u8))
+    (hw : l.window_enabled = (c.ppu.core.lcdc &&& 32#u8 != 0#u8))
+    (hm : f.mode1 = false) (hs : f.cpu_wr_sync = true → f.addr ≠ 65355#u16) :
+    writes.quiet (edgeOf clk f) l = ok true := by
+  have h2 := hx.2
+  simp only [h0, show ¬ 1 ≤ 0 by omega, decide_false, Bool.or_false] at h2
+  unfold writes.quiet
+  rw [quiet_but_of hx hw hm hs]
+  simp only [writes.objects_as, edgeOf, lift, bind_ok, LCDC_OBJ_EN, ho, h2]
+  simp
+
+/-- The netlist's bit as `objects_lag` takes it. -/
+theorem objects_lag_of {l : Mode3Loop} {clk : Bool} {f : Free} {c : CerFull} {g}
+    (hx : LcdcAt c f.lcdc) (hg : ceres_core.mode3.LagAt c.lag g)
+    (ho : l.objects_enabled = (c.ppu.core.lcdc &&& 2#u8 != 0#u8)) :
+    writes.objects_lag (edgeOf clk f) l g = ok true := by
+  have e : decide (g.lag ≥ 2#u8) = decide (1 ≤ c.lag) := by
+    unfold ceres_core.mode3.LagAt at hg
+    rw [decide_eq_decide]
+    split at hg
+    · rename_i h0; constructor <;> intro h <;> scalar_tac
+    · rename_i h0; constructor <;> intro h <;> scalar_tac
+  simp only [writes.objects_lag, edgeOf, lift, bind_ok, LCDC_OBJ_EN, ho, hx.2, e]
+  simp
+
+/-- A related pair whose ghost lags has the objects off in ceres, and still on
+in the netlist's latch. -/
+theorem related_lagging {l : Mode3Loop} {net : NetPipeline} {g}
+    (h : related l net g = ok true) (hg : g.lag ≠ 0#u8) :
+    l.objects_enabled = false ∧ net.inputs.lcdc &&& 2#u8 ≠ 0#u8 := by
+  unfold related at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b
+  · simp at h
+  unfold related_but_pipeline at hb
+  obtain ⟨b, hb', hb⟩ := bind_eq_ok hb
+  cases b
+  · simp at hb
+  unfold related_but_objects at hb'
+  obtain ⟨b, -, hb'⟩ := bind_eq_ok hb'
+  cases b
+  · simp at hb'
+  simp only [↓reduceIte] at hb'
+  obtain ⟨_, -, hb'⟩ := bind_eq_ok hb'
+  obtain ⟨b2, h2, hb'⟩ := bind_eq_ok hb'
+  obtain ⟨b3, h3, hb'⟩ := bind_eq_ok hb'
+  repeat (obtain ⟨_, -, hb'⟩ := bind_eq_ok hb')
+  simp only [Result.ok.injEq, Bool.and_eq_true] at hb'
+  have e2 : b2 = true := by tauto
+  have e3 : b3 = true := by tauto
+  subst e2 e3
+  constructor
+  · unfold ghost.abort_ok at h3
+    iterate 3 obtain ⟨_, -, h3⟩ := bind_eq_ok h3
+    obtain ⟨b, hs, h3⟩ := bind_eq_ok h3
+    repeat (obtain ⟨_, -, h3⟩ := bind_eq_ok h3)
+    have es : b = false := by
+      simp only [ghost.settled, Result.ok.injEq] at hs
+      simp [← hs, hg]
+    subst es
+    simp only [Result.ok.injEq, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true'] at h3
+    simpa using h3.1.1
+  · simpa [hg, lift, LCDC_OBJ_EN] using h2
 
 theorem holds_of {b n : EdgeInputs} (h : n.cpu_wr_sync = true → b.addr ≠ 65355#u16 ∧
     n.addr ≠ 65355#u16) : window.holds_wx b n = ok true := by
@@ -306,7 +386,7 @@ theorem holds_of {b n : EdgeInputs} (h : n.cpu_wr_sync = true → b.addr ≠ 653
 -- @assumes scan-outputs
 -- @not-here KDot
 theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
-    (hr : RL .mode3 n c) (hf : DotFits n.pipe c i.2.1)
+    (hr : RL .mode3 n c) (hf : DotFits n.pipe c i.2.2 i.2.1)
     (hl : window.lead_in_matches c.loop i.2.2 = ok true)
     (hl' : window.lead_in_matches c.loop j = ok true) (hk : ¬ CerK (toLine c) (dotIn j)) :
     ¬ KDot n c i j := by
@@ -318,12 +398,24 @@ theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
       obtain ⟨-, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hm
       simp only [fedOf]; omega
     obtain rfl := fed_edges_of kE hid h901 _ he
-    simp only [fedIn, ceres_core.mode3.DotK, ceres_core.mode3.guard, fedOf,
-      quiet_of hf.lcdc1 bo bw hf.mode1.1 (fun h => (hf.wx1 h).2),
-      quiet_of hf.lcdc2 bo bw hf.mode1.2 (fun h => (hf.wx2 h).2), hf.scx,
+    obtain ⟨g, hg, hlg, hgd⟩ := hg
+    have hsc : writes.scx_holds c.loop g i.2.2 (edgeOf true i.2.1.1) = ok true := by
+      by_cases hz : g.lag = 0#u8
+      · simp [writes.scx_holds, writes.strobes_scx, lift, hz]
+      · obtain ⟨a1, a2⟩ := related_lagging hg hz
+        obtain ⟨a3, a4⟩ := hf.held a1 a2
+        simp only [writes.scx_holds, writes.strobes_scx, lift, bind_ok, edgeOf, SCX, a3]
+        simp only [not_and] at a4
+        cases hc : i.2.1.1.cpu_wr_sync
+        · simp
+        · simp [a4 hc]
+    simp only [fedIn, ceres_core.mode3.guard, fedOf,
+      quiet_but_of hf.lcdc1 bw hf.mode1.1 (fun h => (hf.wx1 h).2),
+      quiet_but_of hf.lcdc2 bw hf.mode1.2 (fun h => (hf.wx2 h).2),
+      objects_lag_of hf.lcdc1 hlg bo, objects_lag_of hf.lcdc2 hlg bo, hsc, hf.scx,
       holds_of (b := n.pipe.inputs) (n := edgeOf true i.2.1.1) hf.wx1,
-      holds_of (b := edgeOf true i.2.1.1) (n := edgeOf false i.2.1.2) hf.wx2, hl, bind_ok] at hg
-    simp [edgeOf] at hg
+      holds_of (b := edgeOf true i.2.1.1) (n := edgeOf false i.2.1.2) hf.wx2, hl, bind_ok] at hgd
+    simp [edgeOf] at hgd
   · rw [hl'] at h; simp at h
   · exact hk h
 
@@ -331,7 +423,7 @@ theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
 -- @assumes scan-outputs
 -- @not-here KDot
 theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
-    (hr : RL .start n c) (hf : DotFits n.pipe c i.2.1)
+    (hr : RL .start n c) (h0 : c.lag = 0) (hf : DotFits n.pipe c i.2.2 i.2.1)
     (hl' : window.lead_in_matches c.loop j = ok true) (hk : ¬ CerK (toLine c) (dotIn j)) :
     ¬ KDot n c i j := by
   obtain ⟨hst, ⟨hid, h167⟩, hm⟩ := hr
@@ -340,8 +432,8 @@ theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
   · obtain rfl := fed_edges_of kE hid (by omega) _ he
     have hst' : start_before c.loop n.pipe = ok true := hst
     simp only [fedIn, ceres_core.mode3.StartK, ceres_core.mode3.startGuard, fedOf, hst',
-      quiet_of hf.lcdc1 bo bw hf.mode1.1 (fun h => (hf.wx1 h).2),
-      quiet_of hf.lcdc2 bo bw hf.mode1.2 (fun h => (hf.wx2 h).2), hf.scx,
+      quiet_of hf.lcdc1 h0 bo bw hf.mode1.1 (fun h => (hf.wx1 h).2),
+      quiet_of hf.lcdc2 h0 bo bw hf.mode1.2 (fun h => (hf.wx2 h).2), hf.scx,
       holds_of (b := n.pipe.inputs) (n := edgeOf true i.2.1.1) hf.wx1,
       holds_of (b := edgeOf true i.2.1.1) (n := edgeOf false i.2.1.2) hf.wx2, bind_ok] at hg
     simp [edgeOf] at hg
@@ -723,8 +815,10 @@ theorem going_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
     (hs : ∀ v, o = some (.Write 65347#u16 v) → v = s)
     (hw : ∀ v, o ≠ some (.Write 65355#u16 v))
     (hl : ∀ e, 2 * d.val ≤ e → e ≤ 2 * d.val + 1 →
-      (freeEdge o l a e).lcdc = c.ppu.core.lcdc ∧ (freeEdge o l a e).mode1 = false) :
-    DotFits p c (freeAt o l a d) := by
+      LcdcAt c (freeEdge o l a e).lcdc ∧ (freeEdge o l a e).mode1 = false)
+    {j : U8} (hsx : c.loop.objects_enabled = false → p.inputs.lcdc &&& 2#u8 ≠ 0#u8 →
+      j &&& 7#u8 = c.loop.mixer_scx &&& 7#u8 ∧ ∀ v, o ≠ some (.Write 65347#u16 v)) :
+    DotFits p c j (freeAt o l a d) := by
   have b2 : (busAt o (aheadAddr a) (2 * d.val + 1)).1 = false := by
     rw [Bool.eq_false_iff]
     intro hc
@@ -740,7 +834,10 @@ theorem going_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
     · rw [h.addr, hd1, ho]; rfl
     · rw [h.strobe, hd1, ho]; rfl
   refine ⟨(hl _ (by omega) (by omega)).1, (hl _ (by omega) (by omega)).1,
-    ⟨(hl _ (by omega) (by omega)).2, (hl _ (by omega) (by omega)).2⟩, ?_, ?_, ?_⟩
+    fun h1 h2 => ⟨(hsx h1 h2).1, fun ⟨hc, ha'⟩ => ?_⟩, ⟨(hl _ (by omega) (by omega)).2, (hl _ (by omega) (by omega)).2⟩, ?_, ?_, ?_⟩
+  · obtain ⟨-, r, v, ho, hb, -, -⟩ := key hc
+    have f3 : (freeAt o l a d).1.addr = r := congrArg (·.2.1) hb
+    exact (hsx h1 h2).2 v (by rw [ho, ← f3, ha'])
   · rw [hm]
     cases hc : (busAt o (aheadAddr a) (2 * d.val)).1
     · exact writes_quiet hc b2 h.scx
@@ -771,16 +868,22 @@ theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
     (hw : ∀ v, o ≠ some (.Write 65355#u16 v))
     (hst : (∃ r v, o = some (.Write r v)) →
       (p.mode3 && p.fetcher.pory && !p.fetcher.started) = false)
-    (hl : ∀ e, e ≤ 1 → (freeEdge o l a e).lcdc = c.ppu.core.lcdc ∧
-      (freeEdge o l a e).mode1 = false) :
-    DotFits p c (freeAt o l a 0) := by
+    (hl : ∀ e, e ≤ 1 → LcdcAt c (freeEdge o l a e).lcdc ∧
+      (freeEdge o l a e).mode1 = false)
+    {j : U8} (hsx : c.loop.objects_enabled = false → p.inputs.lcdc &&& 2#u8 ≠ 0#u8 →
+      j &&& 7#u8 = c.loop.mixer_scx &&& 7#u8 ∧ ∀ v, o ≠ some (.Write 65347#u16 v)) :
+    DotFits p c j (freeAt o l a 0) := by
   have nwx : ∀ {r v}, o = some (.Write r v) → r ≠ 65355#u16 ∧ p.inputs.addr ≠ 65355#u16 := by
     intro r v ho
     refine ⟨fun e => hw v (by rw [ho, e]), fun ha => ?_⟩
     obtain ⟨v', hv⟩ := h.addr _ (Or.inr rfl) ha
     exact hw v' hv
-  refine ⟨(hl 0 (by omega)).1, (hl 1 (by omega)).1, ⟨(hl 0 (by omega)).2, (hl 1 (by omega)).2⟩,
+  refine ⟨(hl 0 (by omega)).1, (hl 1 (by omega)).1,
+    fun h1 h2 => ⟨(hsx h1 h2).1, fun ⟨hc, ha'⟩ => ?_⟩, ⟨(hl 0 (by omega)).2, (hl 1 (by omega)).2⟩,
     ?_, ?_, ?_⟩
+  · obtain ⟨-, r, v, ho, hb⟩ := (busAt_strobe o (aheadAddr a) 0).1 hc
+    have f3 : (freeAt o l a 0).1.addr = r := congrArg (·.2.1) hb
+    exact (hsx h1 h2).2 v (by rw [ho, ← f3, ha'])
   · rw [hm]
     rcases o with _ | (_ | ⟨r, v⟩ | ⟨r, v⟩)
     case some.Write =>

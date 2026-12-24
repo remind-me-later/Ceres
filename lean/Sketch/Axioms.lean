@@ -702,6 +702,24 @@ info: 'ceres_core.sketch.dmg.line.rest_not_kObj' depends on axioms: [propext, Cl
 #print axioms ceres_core.sketch.dmg.line.rest_not_kObj
 
 /--
+info: 'ceres_core.sketch.dmg.line.land_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.land_in
+
+/--
+info: 'ceres_core.sketch.dmg.line.seenBy_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.seenBy_dot
+
+/--
+info: 'ceres_core.sketch.dmg.line.settled_not_kLand' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.settled_not_kLand
+
+/--
 info: 'ceres_core.sketch.dmg.line.edge_scx' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in

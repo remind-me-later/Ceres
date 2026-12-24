@@ -25,17 +25,19 @@ both of the line's dot's edges end. -/
 theorem mode3_held_both (kani : ceres_core.mode3.Mode3Dot)
     (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
     {n : NetLine} {l : ppu.display.background.relation.Mode3Loop} {i : LineIn}
-    {j : ceres_core.mode3.CerIn}
-    (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
+    {j : ceres_core.mode3.CerIn} {k}
+    (hr : ceres_core.mode3.Related k n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
     (hcut : n.h.val ≤ 901) (hij : ceres_core.mode3.FedRel (fedIn n i) j)
-    (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j) :
+    (hk : ¬ ceres_core.mode3.FedK k (fedOf n) l (fedIn n i) j) :
     lineMode3 n i = ok (true, true) := by
-  obtain ⟨g, hg⟩ := hr
-  rcases ceres_core.mode3.mode3_fed_steps kani kE (fedOf n) l ⟨⟨g, hg⟩, hs, hcut⟩
+  obtain ⟨g, hg, hlg⟩ := hr
+  rcases ceres_core.mode3.mode3_fed_steps kani kE k (fedOf n) l
+      ⟨⟨g, hg, hlg⟩, hs, hcut⟩
       (fedIn n i) j hij with hk' | ⟨o, s, p, t, hn, hc, ho, -, -⟩
   · exact absurd hk' hk
-  have hd := mode3_dot_line kE kEnd kani (n := n) (i := i) hg hs.1 hs.2.2.1 hcut hk hn hc ho
-  have hm := ceres_core.mode3.mode3_fed_held kani (x := fedOf n) hg hk hn
+  have hd := mode3_dot_line kE kEnd kani (n := n) (i := i) hg hlg hs.1 hs.2.2.1 hcut hk hn hc
+    ho
+  have hm := ceres_core.mode3.mode3_fed_held kani (x := fedOf n) hg hlg hk hn
   obtain ⟨n1, e1, p1, hn1, he1, hp1, hm1⟩ := lineMode3_of_lineDot hd
   simp only [setFed] at hm1
   rw [hm] at hm1
@@ -58,17 +60,14 @@ theorem mode3_held_both (kani : ceres_core.mode3.Mode3Dot)
     (by scalar_tac)
   have hfe : ceres_core.mode3.fedEdges (fedOf n).2 (fedIn n i) = ok ((e1, e2), (s2, b)) := by
     simp [ceres_core.mode3.fedEdges, fedOf, fedIn, hs1, he1, ha, hs2, ho2, hb]
-  obtain ⟨l', net', k⟩ := kani l n.pipe g i.2.2 j.2 e1 e2 hg
-  obtain ⟨gb, hgb⟩ := ceres_core.mode3.guard_ok k
-  cases gb with
-  | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
-  | true =>
-    obtain ⟨-, -, -, -, -, -, -, -, m1, hm1', hm1v, -⟩ :=
-      ceres_core.mode3.mode3_dot kani (reads := j.2) hg hgb
-    rw [hp1] at hm1'
-    obtain rfl := Result.ok_injective hm1'
-    rw [hm1v] at hm1
-    exact hm1
+  have hgb := ceres_core.mode3.guard_of_not_dotK kani (i := (i.2.2, e1, e2)) (j := j)
+    (fun h => hk ⟨(e1, e2), (s2, b), hfe, h⟩) hg hlg
+  obtain ⟨-, -, -, -, -, -, -, -, m1, hm1', hm1v, -⟩ :=
+    ceres_core.mode3.mode3_dot kani (reads := j.2) hg hgb
+  rw [hp1] at hm1'
+  obtain rfl := Result.ok_injective hm1'
+  rw [hm1v] at hm1
+  exact hm1
 
 /-- In mode 3's relation, short of mode 3's last dot (`HBlankStart`), ceres's
 VRAM locks are on. -/
@@ -137,14 +136,15 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
   -- The first dot: mode 3's, ending nothing, into mode 3's relation.
   have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
     unfold KM; rw [hon]
-    exact Or.inl ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
-      fun _ hs => absurd hs (m3_not_dscan hrl)⟩)
+    exact Or.inl (KDDot.first (Or.inl ⟨.mode3, hon', hrl⟩)
+      ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
+        fun _ hs => absurd hs (m3_not_dscan hrl)⟩))
   obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kc hrl (hd 0) hK0 hb2
   obtain ⟨hen, hlon, hhin⟩ := rl_ended (Or.inr (Or.inr (Or.inl rfl))) hrl
   have hcut0 : l.blocks.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl.2.2
     omega
-  have hnf0 : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks (x.dots 0))
+  have hnf0 : ¬ ceres_core.mode3.FedK c.lag (fedOf l.blocks) c.loop (fedIn l.blocks (x.dots 0))
       (inC c (y.dots 0)) := fun h => hK0 (kdot_m3 hrl h)
   have hm0 := mode3_held_both kc.mode3Dot kc.scanEnded kc.restEnd (i := x.dots 0) (j := inC c
       (y.dots 0)) hrl.1 hrl.2.1
@@ -161,13 +161,14 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', rl_not_first kc.firstExcl hrl, hdc]
   -- The second dot.
-  have hK1 : ¬ ceres_core.mode3.FedK (fedOf n1) c1.loop (fedIn n1 (x.dots 1)) (inC c1 (y.dots 1)) :=
+  have hK1 : ¬ ceres_core.mode3.FedK c1.lag (fedOf n1) c1.loop (fedIn n1 (x.dots 1)) (inC c1 (y.dots 1)) :=
     fun h => hK (by
       unfold KM; rw [hon]
-      exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0, by rw [← hon]; exact hc0,
-        Or.inl ⟨fun _ => Or.inr ⟨hd1',
+      exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0,
+        by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
+        Or.inl (KDDot.first (Or.inl ⟨.mode3, rfl, hrl1⟩) ⟨fun _ => Or.inr ⟨hd1',
             Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
-          fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩⟩)
+          fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
   have hcut : n1.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl1.2.2
     omega

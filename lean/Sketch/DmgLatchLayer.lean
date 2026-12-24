@@ -136,7 +136,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   exact latched3_start kani kL3 kRuns kE kG hst hids hlt hev hod hix.1
     (notScanning_ended kE hse (Or.inl hlo) (by omega)) hlo hhi hd
     (by simpa only [fedOf, fedIn, hij'] using hfe) hg hc hc1 hck hcpu1 hcpu2 hdma hcopy
-    hcinv hinv1 ⟨rfl, hlp⟩
+    hcinv hinv1 ⟨rfl, hlp, nextLag_start hst⟩
 
 /-- A later dot of mode 3, on the line's relation: it keeps the latches'
 invariant, or, ending mode 3, leaves both sides' latches alike. -/
@@ -160,9 +160,9 @@ theorem latch_mode3 (kc : LineKani) (kL3 : KaniMode3Latches) {n n' : NetLine} {c
   have hscan := notScanning_ended kc.scanEnded hse (Or.inl hlo) (by omega)
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
-  have hfk : ¬ FedK (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (kdot_m3 hr h)
+  have hfk : ¬ FedK c.lag (fedOf n) c.loop (fedIn n i) (inC c j) := fun h => hk (kdot_m3 hr h)
   have hns : ¬ AtStart (ceres_core.mode3.slept c.loop).state := by
-    obtain ⟨g, hg⟩ := hrel
+    obtain ⟨g, hg, -⟩ := hrel
     exact between_not_at (related_between hg)
   have hdot := cerMode3.hDot c j hm3 (Or.inl hcinv)
   rw [hcf] at hdot
@@ -179,25 +179,17 @@ theorem latch_mode3 (kc : LineKani) (kL3 : KaniMode3Latches) {n n' : NetLine} {c
   | false =>
     exact latched3_step kc.mode3Dot kL3 kc.runs kc.scanEnded kc.glue kc.length hr hl hij hscan hhi
         hd hf hc hfk hc1 hck
-      hcpu1 hcpu2 hdma hns (hinv rfl) ⟨rfl, hlp⟩
+      hcpu1 hcpu2 hdma hns (hinv rfl) ⟨rfl, hlp, nextLag_mode3 hrel⟩
   | true =>
     have hf' := hf
     unfold netFed at hf'
     obtain ⟨⟨e, s'⟩, hfe, -⟩ := bind_eq_ok hf'
     have hij' : i.2.2 = j := hij
-    obtain ⟨g, hg⟩ := hrel
-    obtain ⟨l2, n2, kk⟩ := kc.mode3Dot c.loop n.pipe g j (inC c j).2 e.1 e.2 hg
-    obtain ⟨b, hgd⟩ := guard_ok kk
-    have hgt : guard c.loop n.pipe j e.1 e.2 = ok true := by
-      cases b
-      · exact absurd ⟨e, s', hfe, by
-          unfold DotK
-          simp only [fedOf, fedIn, hij']
-          exact hgd⟩ hfk
-      · exact hgd
+    have hdk : ¬ DotK c.lag n.pipe c.loop (j, e.1, e.2) (inC c j) := fun h =>
+      hfk ⟨e, s', hfe, by simpa only [fedOf, fedIn, hij'] using h⟩
     exact latched3_end kc.mode3Dot kL3 kc.scanEnded kc.drawn kc.length kc.drawnRests hl hscan hlo
         hhi hd
-      (by simpa only [fedOf, fedIn, hij'] using hfe) hgt hc hc1 hcpu1 hcpu2 hcinv rfl
+      (by simpa only [fedOf, fedIn, hij'] using hfe) hdk hc hc1 hcpu1 hcpu2 hcinv rfl
 
 /-! ### The scan
 
@@ -773,20 +765,10 @@ theorem starting_mode3 {net : NetPipeline} {l : Mode3Loop} (h : Starting net l) 
     obtain ⟨b4, -, h⟩ := bind_eq_ok h
     obtain ⟨np, hnp, h⟩ := bind_eq_ok h
     obtain ⟨b5, heq, h⟩ := bind_eq_ok h
-    iterate 5 obtain ⟨_, -, h⟩ := bind_eq_ok h
+    repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
     have h' := Result.ok_injective h
-    rw [Bool.and_eq_true] at h'
-    replace h' := h'.1
-    rw [Bool.and_eq_true] at h'
-    replace h' := h'.1
-    rw [Bool.and_eq_true] at h'
-    replace h' := h'.1
-    rw [Bool.and_eq_true] at h'
-    replace h' := h'.1
-    rw [Bool.and_eq_true] at h'
-    replace h' := h'.1
-    rw [Bool.and_eq_true] at h'
-    have hb5 : b5 = true := h'.2
+    simp only [Bool.and_eq_true] at h'
+    have hb5 : b5 = true := by tauto
     subst hb5
     unfold ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq at heq
     by_cases hm : net.mode3 = np.mode3
@@ -926,7 +908,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       | first => trivial
       | start => exact hs
       | mode3 =>
-        obtain ⟨g, hg⟩ := hr'.1
+        obtain ⟨g, hg, hlg⟩ := hr'.1
         have hat := start_before_at hr2.1
         exact absurd hat (between_not_at (related_between hg))
       | hblank =>
@@ -948,7 +930,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       rw [m] at h1
       simp at h1
     | mode3 =>
-      obtain ⟨g, hg⟩ := hr'.1
+      obtain ⟨g, hg, hlg⟩ := hr'.1
       have h1 : n'.pipe.mode3 = true := related_mode3 kc.runs hg
       rw [m] at h1
       simp at h1
@@ -965,7 +947,7 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       rw [m] at h1
       simp at h1
     | mode3 =>
-      obtain ⟨g, hg⟩ := hr'.1
+      obtain ⟨g, hg, hlg⟩ := hr'.1
       have h1 : n'.pipe.mode3 = true := related_mode3 kc.runs hg
       rw [m] at h1
       simp at h1
@@ -999,9 +981,9 @@ theorem latch_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
     have hh := latchedDot_h hd (by omega) (by omega)
     have h903 : n.h.val ≠ 903 := by omega
     simp only [h903, ↓reduceIte] at hh
-    obtain ⟨g, hg⟩ := hrel
-    rcases mode3_fed_steps kc.mode3Dot kc.scanEnded (fedOf n) c.loop
-        ⟨⟨g, hg⟩, hsi, by simp only [fedOf]; omega⟩ (fedIn n i) (inC c j) hij with
+    obtain ⟨g, hg, hlg⟩ := hrel
+    rcases mode3_fed_steps kc.mode3Dot kc.scanEnded c.lag (fedOf n) c.loop
+        ⟨⟨g, hg, hlg⟩, hsi, by simp only [fedOf]; omega⟩ (fedIn n i) (inC c j) hij with
       h | ⟨os, sf, p, t, hfed, hc, -⟩
     · exact absurd (kdot_m3 hr0 h) hk
     rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hr0 hc with h | ⟨c2, hc2,

@@ -11,9 +11,9 @@ use crate::ppu::display::{Mode3, Mode3Writes, Pace, fetcher::FetcherStep, state:
 use core::fmt::Write as _;
 use {
     super::relation::{
-        Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, before_start, ceres_dot,
-        ceres_first_dot, clear_of_objects, expected, latch_dot, latch_first_dot, latch_related,
-        related, signed, start_agrees, start_before, step_agrees,
+        Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, abort_ok, before_start, ceres_dot,
+        ceres_first_dot, clear_of_objects, expected, land_clear, latch_dot, latch_first_dot,
+        latch_related, related, signed, start_agrees, start_before, step_agrees,
     },
     ceres_netlist::render_edge::{
         EdgeInputs, NO_X, NetFetcher, NetPipeline, NetSpriteFetch, SLOTS,
@@ -37,6 +37,7 @@ struct Line<'a> {
 }
 
 /// Both sides, the ghost, and the dots walked (the table's rows).
+#[derive(Clone)]
 struct Walk {
     l: Mode3Loop,
     net: NetPipeline,
@@ -1441,4 +1442,192 @@ fn objects_enable_written_in_mode3() {
             examples[key]
         );
     }
+}
+
+/// A line's walk with OAM's latches followed.
+#[derive(Clone)]
+struct Latched {
+    w: Walk,
+    s: Latching,
+}
+
+impl Latched {
+    /// The line after its loop's first dot, its objects on.
+    fn start(line: &Line<'_>) -> Self {
+        let mut w = Walk::start(line);
+        let mut ids = [None; SLOTS];
+        for (id, slot) in (0..).zip(ids.iter_mut().take(line.objects.len())) {
+            *slot = Some(id);
+        }
+        let mut s = Latching {
+            ids,
+            lines: 39,
+            taken: 0xEE,
+            read: 0xEE,
+            named: true,
+        };
+        let reads = keeping(&w.l);
+        let (rising, falling) = (inputs(&w.l, true), inputs(&w.l, false));
+        let before = Before::of(&w.l);
+        latch_first_dot(
+            &mut w.l, &mut w.net, &mut s, line.scx, reads, rising, falling,
+        );
+        w.g = Ghost {
+            age: 0,
+            ..Ghost::at_rest(&w.l.mode3.run.bg)
+        }
+        .after(before, &w.l.sleep(), &w.l.mode3.run);
+        Self { w, s }
+    }
+
+    fn drawn(&self) -> bool {
+        matches!(self.w.l.sleep().state, State::HBlankStart)
+    }
+
+    /// A dot, the netlist's objects' enable `on` in both its edges.
+    fn dot(&mut self, on: bool) {
+        let (w, s) = (&mut self.w, &mut self.s);
+        let with = |mut i: EdgeInputs| {
+            i.lcdc = if on {
+                i.lcdc | LCDC_OBJ_EN
+            } else {
+                i.lcdc & !LCDC_OBJ_EN
+            };
+            i
+        };
+        let reads = keeping(&w.l);
+        let (rising, falling) = (with(inputs(&w.l, true)), with(inputs(&w.l, false)));
+        let (before, scx) = (Before::of(&w.l), w.l.mixer_scx);
+        latch_dot(&mut w.l, &mut w.net, s, scx, reads, rising, falling);
+        w.g = w.g.after(before, &w.l.sleep(), &w.l.mode3.run);
+    }
+
+    /// The write that aborts ceres's fetch lands, `early` or with the rest,
+    /// and the netlist's latch takes it two dots later, or one: the two stay
+    /// related to the line's end, their latches too. False if the relation
+    /// leaves the write out (`abort_ok`: near the window's start, or the
+    /// line's end).
+    fn aborted(mut self, early: bool, line: &Line<'_>) -> bool {
+        let at = signed(self.w.l.mode3.run.bg.position);
+        self.w.g = land_clear(&mut self.w.l, self.w.g, early);
+        if !abort_ok(&self.w.l, self.w.g) {
+            return false;
+        }
+        let mut on = if early { 2 } else { 1 };
+        loop {
+            let drawn = self.drawn();
+            assert!(
+                (drawn || self.w.related())
+                    && abort_ok(&self.w.l, self.w.g)
+                    && latch_related(&self.w.l, &self.w.net, &self.s, self.w.g),
+                "SCX {}, WX {:?}, objects {:?}, aborted at {at} (early: {early}): apart at {}",
+                line.scx,
+                line.wx,
+                line.objects,
+                signed(self.w.l.mode3.run.bg.position)
+            );
+            self.dot(on > 0);
+            on = if on > 0 { on - 1 } else { 0 };
+            if drawn {
+                assert_eq!(self.s.taken, self.s.read);
+                return true;
+            }
+        }
+    }
+}
+
+/// The objects turned off at each dot of each object's fetch in which the
+/// write aborts it (`relation::clearing_taken`): the netlist's own fetch runs
+/// on, and the two pipelines and OAM's latches stay related while it does, and
+/// to the line's end. As many writes as here are followed, and left out: near
+/// the line's end, and, the window on, near its start or with an object at X 0
+/// to 7 (`relation::abort_ok`).
+#[test]
+fn aborted_fetches_stay_related() {
+    let sets: [&[u8]; 24] = [
+        &[0],
+        &[3],
+        &[7],
+        &[0, 0],
+        &[0, 8],
+        &[1, 2, 3],
+        &[5, 5, 9],
+        &[8],
+        &[8, 8, 8],
+        &[8, 9],
+        &[12, 13],
+        &[14],
+        &[15],
+        &[16],
+        &[17, 18, 19, 20],
+        &[24, 24],
+        &[31, 32, 33],
+        &[41, 47, 60],
+        &[50, 50, 50, 51],
+        &[80, 90],
+        &[100, 101, 102],
+        &[140, 150, 158],
+        &[160, 166],
+        &[167],
+    ];
+    let wxs = [
+        None,
+        Some(0),
+        Some(3),
+        Some(7),
+        Some(45),
+        Some(100),
+        Some(165),
+    ];
+    // The writes followed and left out, by the window's X.
+    let count = |scx| {
+        wxs.map(|wx| {
+            let (mut followed, mut left_out) = (0, 0);
+            for objects in sets {
+                // The window at WX 0 leaves out the objects at X 0 to 7.
+                if wx == Some(0) && objects[0] < 8 {
+                    continue;
+                }
+                let line = Line { scx, wx, objects };
+                let mut all = Latched::start(&line);
+                // Whether the write's early landing, a dot before, took the
+                // clear: then its landing with the rest aborts nothing.
+                let mut taken = true;
+                while !all.drawn() {
+                    let run = &all.w.l.mode3.run;
+                    let fetching = run.fetching_object;
+                    let late = fetching && run.object_just_decided && !taken;
+                    taken = fetching || run.bg.position == 0;
+                    for (early, aborts) in [(true, fetching), (false, late)] {
+                        if aborts && all.clone().aborted(early, &line) {
+                            followed += 1;
+                        } else if aborts {
+                            left_out += 1;
+                        }
+                    }
+                    all.dot(true);
+                }
+            }
+            (followed, left_out)
+        })
+    };
+    let mut counts = [(0, 0); 7];
+    std::thread::scope(|t| {
+        for run in [0, 1, 2, 3, 4, 5, 6, 7].map(|scx| t.spawn(move || count(scx))) {
+            for (all, (followed, left_out)) in counts.iter_mut().zip(run.join().unwrap()) {
+                all.0 += followed;
+                all.1 += left_out;
+            }
+        }
+    });
+    let expected = [
+        (2738, 252),
+        (1903, 249),
+        (1936, 1072),
+        (1944, 1350),
+        (1857, 1226),
+        (1864, 1250),
+        (1927, 1153),
+    ];
+    assert_eq!(counts, expected);
 }

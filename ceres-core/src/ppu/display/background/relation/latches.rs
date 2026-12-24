@@ -5,12 +5,14 @@
 //! (`fetch_read`), on the word of the sprite its store's index lines name:
 //! the lowest slot whose X the pixel counter matches (`lowest_slot`). Ceres
 //! latches the sprite it fetches, last as it reads its attributes
-//! (`Mode3Ppu::read_object_attributes`, entering `Mode3ObjectAttributes`;
-//! `latch_object` before it matters only to a fetch cut short, which a line
-//! with LCDC held, as the relation has it, does not do). Here each side's
-//! latch is the sprite's OAM index, which `latch_dot` follows through a dot,
-//! and `latches_agree` relates them by where ceres's loop sleeps. At the
-//! line's end both name the same sprite.
+//! (`Mode3Ppu::read_object_attributes`, entering `Mode3ObjectAttributes`).
+//! A fetch ceres aborts, the objects turned off in it, it latches as it aborts
+//! it, if the netlist's fetch starts all the same (`latches_aborted_object`,
+//! `latch_abort`); until then the netlist's index lines name the sprite
+//! ceres's latch has (`still_starts`). Here each side's latch is the sprite's
+//! OAM index, which `latch_dot` follows through a dot, and `latches_agree`
+//! relates them by where ceres's loop sleeps, and, after an abort, by where
+//! the netlist's fetch is. At the line's end both name the same sprite.
 //!
 //! It rests on the store holding ceres's objects (`ids_held`): each one
 //! ceres has left is in a slot with its index and X, the slots in index
@@ -43,7 +45,7 @@ pub(crate) struct Latching {
 
 /// An edge of the netlist's: its latches take the index lines' sprite while
 /// the fetch reads, and the lines then follow the pixel counter's matches.
-const fn latch_edge(s: &mut Latching, net: &NetPipeline) {
+pub(crate) const fn latch_edge(s: &mut Latching, net: &NetPipeline) {
     if fetch_read(net) {
         s.taken = s.lines;
     }
@@ -68,9 +70,25 @@ const fn is_fetched(l: &Mode3Loop, sprite: u8) -> bool {
     }
 }
 
+/// The netlist starts the fetch ceres aborted before its latch takes the
+/// write: its own is done (`runs_on`), and its fetcher is with the tile by then.
+const fn still_starts(g: Ghost) -> bool {
+    ((g.runs_on == 0) | (g.runs_on == 6)) & (g.age + g.lag >= 6)
+}
+
+/// Ceres's latch as its next dot takes an abort: the sprite whose fetch it was,
+/// if the netlist's goes on without it (`latches_aborted_object`).
+pub(crate) const fn latch_abort(s: &mut Latching, l: &Mode3Loop) {
+    if mode3::latches_aborted_object(&l.mode3.run, l.sleep().state)
+        && let Some(f) = fetched_index(l)
+    {
+        s.read = f;
+    }
+}
+
 /// Ceres's latch after a dot: the fetched sprite's, if the loop has just
 /// read its attributes.
-const fn latch_ceres(s: &mut Latching, l: &Mode3Loop) {
+pub(crate) const fn latch_ceres(s: &mut Latching, l: &Mode3Loop) {
     if matches!(l.sleep().state, State::Mode3ObjectAttributes) & (l.sleep().wait == 2)
         && let Some(f) = fetched_index(l)
     {
@@ -82,13 +100,38 @@ const fn latch_ceres(s: &mut Latching, l: &Mode3Loop) {
 /// the same sprite. In one the netlist latches the fetched sprite first (as
 /// ceres waits), ceres as it reads the attributes, and the netlist has by
 /// the attributes' second dot.
-pub(crate) const fn latches_agree(l: &Mode3Loop, s: &Latching) -> bool {
+pub(crate) const fn latches_agree(l: &Mode3Loop, s: &Latching, g: Ghost) -> bool {
     let same = s.taken == s.read;
+    // Once the line is drawn no fetch is under way, nor one ceres aborted.
+    if matches!(l.sleep().state, State::HBlankStart) {
+        return same;
+    }
     let ceres = is_fetched(l, s.read);
     let net = is_fetched(l, s.taken);
+    // The netlist's fetch starts, and takes the sprite, once its pixels are at
+    // it and its fetcher is done with the tile.
+    let started = net & (g.age >= FETCH_DONE) & (g.extra == 2);
+    // Ceres aborted the fetch, and its latch has the sprite if the netlist's
+    // starts all the same: then its index lines are on it.
+    if l.mode3.run.object_fetch_aborted {
+        return if matches!(
+            l.sleep().state,
+            State::Mode3ObjectWait | State::Mode3ObjectFetch
+        ) {
+            same | started
+        } else {
+            ceres & ((g.runs_on == 0) | (g.runs_on == 6) | net)
+        };
+    }
+    if g.runs_on == 1 {
+        return (s.read == s.lines) & (same | (g.lag == 1));
+    }
+    if (g.lag != 0) & still_starts(g) {
+        return s.read == s.lines;
+    }
     match l.sleep().state {
-        State::Mode3Pixel | State::Mode3WindowDelay | State::HBlankStart => same,
-        State::Mode3ObjectWait | State::Mode3ObjectFetch => same | net,
+        State::Mode3Pixel | State::Mode3WindowDelay => same,
+        State::Mode3ObjectWait | State::Mode3ObjectFetch => same | started,
         State::Mode3ObjectAttributes => ceres & ((l.sleep().wait == 2) | net),
         State::Mode3ObjectLow | State::Mode3ObjectHigh => ceres & net,
         _ => false,
@@ -187,7 +230,7 @@ pub(crate) const fn latch_related(
     s: &Latching,
     g: Ghost,
 ) -> bool {
-    latches_agree(l, s)
+    latches_agree(l, s, g)
         & ids_held(l, net, &s.ids, g)
         & (lowest_slot(s.lines, net.matches(&net.inputs), &s.ids) == s.lines)
         & (s.lines < Oam::OBJECTS)
@@ -200,28 +243,6 @@ const fn fetches_in_oam(l: &Mode3Loop) -> bool {
     match fetched_index(l) {
         Some(f) => f < Oam::OBJECTS,
         None => true,
-    }
-}
-
-/// Ceres's loop leaves a sprite's fetch only past its attributes, from a
-/// dot's start in `before`, fetching `was`: from the sprite's wait or its
-/// fetch it stays in them or reads the attributes, the sprite the same, and
-/// it comes to the attributes from those alone, with the two dots of their
-/// read to sleep. (Ceres may latch the sprite early, as it waits: its latch
-/// is `read`'s again once the attributes are read.)
-pub(crate) const fn fetch_goes_on(before: State, was: Option<u8>, l: &Mode3Loop) -> bool {
-    let fetching = matches!(before, State::Mode3ObjectWait | State::Mode3ObjectFetch);
-    let attributes = matches!(before, State::Mode3ObjectAttributes);
-    let same = match was {
-        Some(k) => is_fetched(l, k),
-        None => false,
-    };
-    match l.sleep().state {
-        State::Mode3ObjectWait | State::Mode3ObjectFetch => !fetching | same,
-        State::Mode3ObjectAttributes => {
-            (fetching & same & (l.sleep().wait == 2)) | (attributes & same)
-        }
-        _ => !fetching,
     }
 }
 
@@ -238,6 +259,7 @@ pub(crate) fn latch_dot(
     let drawn = drawn(&l.sleep());
     l.mixer_scx = mixer_scx;
     if !drawn {
+        latch_abort(s, l);
         ceres_dot(l, reads);
         latch_ceres(s, l);
     }
@@ -264,4 +286,21 @@ pub(crate) fn latch_first_dot(
     latch_edge(s, net);
     net.edge(falling);
     latch_edge(s, net);
+}
+
+/// A write that aborts a fetch of ceres's loop lands (`clearing_agrees`): the
+/// latches stay related, neither side's taking anything by it.
+pub(crate) fn clearing_keeps_latches(
+    l: &mut Mode3Loop,
+    net: &NetPipeline,
+    s: &Latching,
+    g: Ghost,
+    early: bool,
+) -> bool {
+    if !(related(l, net, g) && clearing_taken(l, net.scx, g, early) && latch_related(l, net, s, g))
+    {
+        return true;
+    }
+    let after = land_clear(l, g, early);
+    !abort_ok(l, after) || latch_related(l, net, s, after)
 }

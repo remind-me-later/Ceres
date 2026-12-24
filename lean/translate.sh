@@ -8,7 +8,8 @@
 # and scan, ppu::display::background::relation::step_agrees and
 # start_agrees (mode 3), its line's length (relation::length) and that a
 # related pair runs (related_runs) and stays related as the CPU turns the
-# objects on or off (turning_objects_agrees), and
+# objects on or off (turning_objects_agrees) or off in an object's fetch
+# (clearing_agrees, latches::clearing_keeps_latches), and
 # timer_if::relation::in_sequence, joypad::relation::step_agrees,
 # serial::relation::step_agrees, with what they call (ceres-netlist's
 # transcriptions included), and ceres's PPU unit (ppu::Ppu::run_display),
@@ -70,7 +71,6 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::background::relation::latches::latch_related \
 	--start-from crate::ppu::display::background::relation::latches::latch_dot \
 	--start-from crate::ppu::display::background::relation::latches::latch_first_dot \
-	--start-from crate::ppu::display::background::relation::latches::fetch_goes_on \
 	--start-from crate::ppu::display::glue::scan::start_holds_ids \
 	--start-from crate::ppu::display::background::relation::rest::hblank_agrees \
 	--start-from crate::ppu::display::background::relation::rest::end_agrees \
@@ -95,6 +95,8 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
 	--start-from crate::ppu::display::background::relation::related_runs \
 	--start-from crate::ppu::display::background::relation::turning_objects_agrees \
+	--start-from crate::ppu::display::background::relation::clearing_agrees \
+	--start-from crate::ppu::display::background::relation::latches::clearing_keeps_latches \
 	--start-from crate::ppu::display::background::relation::rest::drawn_agrees \
 	--start-from crate::ppu::display::background::relation::length::budget_bounds \
 	--start-from crate::ppu::display::background::relation::length::dot_keeps_budget \
@@ -106,6 +108,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::glue::machine_agrees \
 	--start-from crate::ppu::display::glue::unit_rest_from \
 	--start-from crate::ppu::display::glue::unit_rest_agrees \
+	--start-from crate::ppu::display::glue::clear_lands \
 	--start-from crate::ppu::display::glue::drawn_from \
 	--start-from crate::ppu::display::glue::drawn_start_agrees \
 	--start-from crate::ppu::display::glue::drawn_machine_from \

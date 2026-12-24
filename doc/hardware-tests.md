@@ -70,7 +70,7 @@ CGB is left to check, since there is no netlist for it.
   netlist's does (`oam_read_fetch`), where it read the OAM pair at the
   DMA's address before, as SameBoy does (the CGBs still do). The DMG also
   latches a sprite's tile and attributes for a fetch that LCDC's object bit
-  cuts short, if the netlist's has started by then (`latch_aborted_object` in
+  cuts short, if the netlist's has started by then (`latches_aborted_object` in
   `ppu/display/mode3.rs`, since 2026-12-24; a coarser rule before). It passes
   `strikethrough` on the DMG, CGB-C and CGB-E, and all of gambatte's `oamdma`
   ROMs on both models. Earlier rules each failed one of the two: reading
@@ -439,7 +439,7 @@ CGB is left to check, since there is no netlist for it.
   and attributes only if the background's tile is done before the write
   reaches LCDC's latch.
 - **Ceres today:** follows the netlist on the DMG since 2026-12-24 (`count`
-  and `latch_aborted_object` in `ppu/display/mode3.rs`). In SameBoy a second
+  and `latches_aborted_object` in `ppu/display/mode3.rs`). In SameBoy a second
   object's fetch runs to its end.
 - **Outcomes:** mode 3 ends some dots after a clear in the second's fetch as
   after one in the first's: ceres is right. It ends later: something holds the

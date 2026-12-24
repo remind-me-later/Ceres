@@ -499,12 +499,12 @@ the next dot's first edge ends too. -/
 -- @assumes scan-outputs
 theorem mode3_frees (kani : ceres_core.mode3.Mode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {l : ppu.display.background.relation.Mode3Loop} {i : LineIn}
-    {j : ceres_core.mode3.CerIn} {r}
-    (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
-    (hcut : n.h.val ≤ 901) (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j)
+    {j : ceres_core.mode3.CerIn} {r} {k}
+    (hr : ceres_core.mode3.Related k n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
+    (hcut : n.h.val ≤ 901) (hk : ¬ ceres_core.mode3.FedK k (fedOf n) l (fedIn n i) j)
     (hnd : ppu.display.background.relation.drawn (slept l) = ok false) (hd : lineDot n i = ok r) :
     lineFrees n i = ok (false, false) ∧ r.1 = false := by
-  obtain ⟨g, hrg⟩ := hr
+  obtain ⟨g, hrg, hlg⟩ := hr
   obtain ⟨n1, e1, p1, f2, hn1, he1, hp1, hf, hf2⟩ := lineFrees_of_lineDot hd
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
   simp only [fedOf] at he hodd hlo hhi
@@ -524,39 +524,36 @@ theorem mode3_frees (kani : ceres_core.mode3.Mode3Dot) (kR : ceres_core.mode3.Ka
     (by scalar_tac)
   have hfe : ceres_core.mode3.fedEdges (fedOf n).2 (fedIn n i) = ok ((e1, e2), (s2, b)) := by
     simp [ceres_core.mode3.fedEdges, fedOf, fedIn, hs1, he1, ha, hs2, ho2, hb]
-  obtain ⟨l', net', k⟩ := kani l n.pipe g i.2.2 j.2 e1 e2 hrg
-  obtain ⟨gb, hgb⟩ := ceres_core.mode3.guard_ok k
-  cases gb with
-  | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
-  | true =>
-    obtain ⟨t1, t2, net2, d, l2, hn, hc, hcase, m1, hm1, hm1v⟩ :=
-      ceres_core.mode3.mode3_dot kani (reads := j.2) hrg hgb
-    rw [hp1] at hm1
-    obtain rfl := Result.ok_injective hm1
-    have hd0 : d = false := by
-      unfold ceres_core.mode3.cerDot at hc
-      rw [hnd] at hc
-      simp only [bind_ok, Bool.false_eq_true, ↓reduceIte] at hc
-      obtain ⟨_, -, hc⟩ := bind_eq_ok hc
-      exact (Prod.mk.inj (Result.ok_injective hc)).1.symm
-    subst hd0
-    obtain ⟨-, -, ht2, g', hr2⟩ := hcase.resolve_left (fun h => by simp at h)
-    have hnf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) =
-        ok ((t1, t2), (net2, ((fedOf n).2.1, (s2, b)))) := by
-      unfold ceres_core.mode3.netFed
-      rw [hfe]
-      simp only [bind_ok, ceres_core.mode3.netStep, fedOf]
-      show (do
-        let (o, p') ← ceres_core.mode3.netDot n.pipe e1 e2
-        ok (o, p', n.line, (s2, b))) = _
-      rw [hn]
-      simp
-    obtain ⟨e', q1, side', odd', -, -, hd', hsc, -⟩ := lineDot_fed kE he hlo (by omega) hnf
-    rw [hd] at hd'
-    obtain rfl := Result.ok_injective hd'
-    refine ⟨?_, by simp [ht2]⟩
-    rw [hf, hf2]
-    simp [oamFree, hm1v, ceres_core.mode3.related_mode3 kR hr2]
+  have hgb := ceres_core.mode3.guard_of_not_dotK kani (i := (i.2.2, e1, e2)) (j := j)
+    (fun h => hk ⟨(e1, e2), (s2, b), hfe, h⟩) hrg hlg
+  obtain ⟨t1, t2, net2, d, l2, hn, hc, hcase, m1, hm1, hm1v⟩ :=
+    ceres_core.mode3.mode3_dot kani (reads := j.2) hrg hgb
+  rw [hp1] at hm1
+  obtain rfl := Result.ok_injective hm1
+  have hd0 : d = false := by
+    unfold ceres_core.mode3.cerDot at hc
+    rw [hnd] at hc
+    simp only [bind_ok, Bool.false_eq_true, ↓reduceIte] at hc
+    obtain ⟨_, -, hc⟩ := bind_eq_ok hc
+    exact (Prod.mk.inj (Result.ok_injective hc)).1.symm
+  subst hd0
+  obtain ⟨-, -, ht2, g', hr2, -⟩ := hcase.resolve_left (fun h => by simp at h)
+  have hnf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) =
+      ok ((t1, t2), (net2, ((fedOf n).2.1, (s2, b)))) := by
+    unfold ceres_core.mode3.netFed
+    rw [hfe]
+    simp only [bind_ok, ceres_core.mode3.netStep, fedOf]
+    show (do
+      let (o, p') ← ceres_core.mode3.netDot n.pipe e1 e2
+      ok (o, p', n.line, (s2, b))) = _
+    rw [hn]
+    simp
+  obtain ⟨e', q1, side', odd', -, -, hd', hsc, -⟩ := lineDot_fed kE he hlo (by omega) hnf
+  rw [hd] at hd'
+  obtain rfl := Result.ok_injective hd'
+  refine ⟨?_, by simp [ht2]⟩
+  rw [hf, hf2]
+  simp [oamFree, hm1v, ceres_core.mode3.related_mode3 kR hr2]
 
 
 /-- On line 0 after the LCD is turned on, the scan never runs. -/
@@ -660,6 +657,7 @@ theorem in_frame_locks {p : ppu.Ppu} (h : ppu.display.glue.in_frame p = ok true)
     ppu.display.glue.oam_locks_at p = ok true := by
   unfold ppu.display.glue.in_frame at h
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok, lift] at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -1006,7 +1004,7 @@ theorem held_step (kani : ceres_core.mode3.Mode3Dot) (kR : ceres_core.mode3.Kani
   have hi1 : i.1 = true := by rw [hon, hon']
   have hb : (i.1 && l.on) = true := by rw [hi1, hon']; rfl
   obtain ⟨hld, -⟩ := plain_of_latched kE (Or.inr (Or.inr (Or.inl rfl))) hr0 hb hp hn
-  have hnf : ¬ ceres_core.mode3.FedK (fedOf l.blocks) c.loop (fedIn l.blocks i.2) (inC c j.2) :=
+  have hnf : ¬ ceres_core.mode3.FedK c.lag (fedOf l.blocks) c.loop (fedIn l.blocks i.2) (inC c j.2) :=
     fun h => hK1 (Or.inl (Or.inl ⟨hi1, hon', kdot_m3 hr0.2 h⟩))
   have hnd : ppu.display.background.relation.drawn (slept c.loop) = ok false := by
     obtain ⟨b, hbd⟩ := drawn_ok (slept c.loop)

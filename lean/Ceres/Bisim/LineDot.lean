@@ -569,9 +569,9 @@ set past the dot's first edge (`end_edges`). -/
 theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.Mode3Dot)
     {x : NetPipeline × (ppu.display.objects.relation.Line × (NetScan × I32))}
     {l : ppu.display.background.relation.Mode3Loop} {g} {i : ceres_core.mode3.FedIn}
-    {j : ceres_core.mode3.CerIn} {o p t e s' q1}
+    {j : ceres_core.mode3.CerIn} {o p t e s' q1} {k : ℕ}
     (hr : ppu.display.background.relation.related l x.1 g = ok true)
-    (hk : ¬ ceres_core.mode3.FedK x l i j)
+    (hl : ceres_core.mode3.LagAt k g) (hk : ¬ ceres_core.mode3.FedK k x l i j)
     (hc : ceres_core.mode3.cerStep l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p)
     (he : ceres_core.mode3.fedEdges x.2 i = ok (e, s'))
     (hq : NetPipeline.edge x.1 e.1 = ok q1) :
@@ -587,10 +587,8 @@ theorem fed_latch (kEnd : ceres_core.rest.KaniRestEnd) (kani : ceres_core.mode3.
         exact absurd (Prod.mk.inj (Result.ok_injective hc)).1 (by decide)
       · rfl
     subst hd'
-    obtain ⟨l', net', k⟩ := kani l x.1 g i.1 j.2 e.1 e.2 hr
-    obtain ⟨b, hb⟩ := ceres_core.mode3.guard_ok k
-    cases b
-    · exact absurd ⟨e, s', he, hb⟩ hk
+    have hb := ceres_core.mode3.guard_of_not_dotK kani (j := j) (i := (i.1, e.1, e.2))
+      (fun h => hk ⟨e, s', he, h⟩) hr hl
     obtain ⟨n1, -, -, h1', -, -, -, hm⟩ := ceres_core.rest.end_edges (next := idleRise) kEnd hr hd hb
       rfl (by simp [idleRise, ppu.display.background.relation.rest.idle_inputs])
     rw [hq] at h1'

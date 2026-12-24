@@ -39,8 +39,10 @@ structure LineKani : Prop where
   mode3DotAt : ceres_core.mode3.KaniMode3DotAt
   mode3Start : ceres_core.mode3.KaniMode3Start
   objectsTurned : ceres_core.mode3.KaniObjectsTurned
+  fetchAborted : ceres_core.mode3.KaniFetchAborted
   runs : ceres_core.mode3.KaniRuns
   glue : KaniGlue
+  clearLands : KaniClearLands
   drawn : KaniDrawn
   length : ceres_core.mode3.KaniLength
   firstLength : ceres_core.mode3.KaniFirstLength

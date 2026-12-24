@@ -454,7 +454,7 @@ def RL : Phase → NetLine → CerFull → Prop
       StoreAt n.oamX (scanSide n) (pipeOf n) (oddOf n) ∧ ScanF n c
   | .start, n, c => Starting (fedOf n).1 c.loop ∧
       (ScanIdle (fedOf n).2 ∧ (fedOf n).2.2.2.val ≤ 167) ∧ M3F n c
-  | .mode3, n, c => Related (fedOf n).1 c.loop ∧ ScanIdle (fedOf n).2 ∧ M3F n c
+  | .mode3, n, c => Related c.lag (fedOf n).1 c.loop ∧ ScanIdle (fedOf n).2 ∧ M3F n c
   | .hblank, n, c => HRest (idleOf n).2.2 ∧ ScanIdle ((idleOf n).1, (idleOf n).2.1) ∧ HBlankG n c
   | .vblank, n, c => HRest (idleOf n).2.2 ∧ VIdle ((idleOf n).1, (idleOf n).2.1) ∧ VBlankG n c
   | .off, _, _ => False
@@ -473,7 +473,7 @@ matching the mixer's SCX, `CerK`. -/
 def KDot (n : NetLine) (c : CerFull) (i : LineIn) (j : U8) : Prop :=
   (cerMode3.M3 c ∧ AtStart (slept c.loop).state ∧
     FedStartK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
-  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK c.lag (fedOf n) c.loop (fedIn n i) (inC c j)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop j = ok false ∨
       CerK (toLine c) (dotIn j)))
@@ -1272,28 +1272,28 @@ theorem m3_of {n : NetLine} {c : CerFull} (hf : M3F n c) : cerMode3.M3 c := by
   omega
 
 /-- Past mode 3's first dot, ceres's line is between two of its dots. -/
-theorem m3_inv {n : NetLine} {c : CerFull} (hr : Related n.pipe c.loop) (hf : M3F n c) :
+theorem m3_inv {n : NetLine} {c : CerFull} {k} (hr : Related k n.pipe c.loop) (hf : M3F n c) :
     CerInv (toLine c) := by
   obtain ⟨-, -, -, -, -, -, hI, -⟩ := hf
   apply hI
   intro hat
-  obtain ⟨g, hg⟩ := hr
+  obtain ⟨g, hg, -⟩ := hr
   exact between_not_at (related_between hg) hat
 
 /-- `Mode3InLine`'s `hFrame`: a mode 3 dot that leaves the loop related
 keeps mode 3's relation's rest. -/
 -- @assumes scan-outputs
 theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.KaniLength)
-    {n : NetLine} {c : CerFull} {i o s t c'} (hf : M3F n c)
+    {n : NetLine} {c : CerFull} {i o s k t c'} (hf : M3F n c)
     (hn : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s)) (ha : afterM c false t c')
-    (hr : Related s.1 t) (hs : ScanIdle s.2) : M3F (setFed (lineRest n i) s) c' := by
+    (hr : Related k s.1 t) (hs : ScanIdle s.2) : M3F (setFed (lineRest n i) s) c' := by
   obtain ⟨hmh, -, hl, hly, hclk, -, -, hox, hse, hlo, hhi, hsc⟩ := hf
   obtain ⟨l, rfl, ⟨hlt, hinv, hln, hok, hck, -⟩⟩ := ha
   obtain ⟨hline, hh2, hox', hoy', hot', hoa', hsc'⟩ := fed_next kE hse hlo (by omega) hn
   have hI := hinv rfl
   have hck := hck rfl
   simp only [cerMode3, toLine] at hlt hI hln hok hck
-  obtain ⟨g, hg⟩ := hr
+  obtain ⟨g, hg, -⟩ := hr
   rw [hlt] at hI
   have hb := ceres_core.mode3.budget_cfl kL hg hI.2.2.1 hI.2.2.2
   have hdd := hI.1
@@ -1443,10 +1443,26 @@ theorem m3_hCs (kG : KaniGlue) (kL : ceres_core.mode3.KaniLength)
   · exact Or.inr ⟨_, hdot, l, rfl, haft⟩
 
 /-- A related loop is past mode 3's start. -/
-theorem related_not_start {net : ceres_netlist.render_edge.NetPipeline} {l : Mode3Loop}
-    (h : Related net l) : ¬ AtStart (slept l).state := by
-  obtain ⟨g, hg⟩ := h
+theorem related_not_start {net : ceres_netlist.render_edge.NetPipeline} {l : Mode3Loop} {k}
+    (h : Related k net l) : ¬ AtStart (slept l).state := by
+  obtain ⟨g, hg, -⟩ := h
   exact between_not_at (related_between hg)
+
+/-- Mode 3's first dot leaves no write under way. -/
+theorem nextLag_start {net : ceres_netlist.render_edge.NetPipeline} {c : CerFull}
+    (h : Starting net c.loop) : nextLag c = 0 := by
+  unfold nextLag
+  rcases start_before_at h with h' | h' <;> rw [h']
+
+/-- Its others count the write's lag down. -/
+theorem nextLag_mode3 {net : ceres_netlist.render_edge.NetPipeline} {c : CerFull} {k}
+    (h : Related k net c.loop) : nextLag c = c.lag - 1 := by
+  have h' := related_not_start h
+  unfold nextLag
+  split
+  · next e => exact absurd (Or.inl e) h'
+  · next e => exact absurd (Or.inr e) h'
+  · rfl
 
 /-- At mode 3's start the start's guard is the line's known difference. -/
 theorem kdot_start {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .start n c)
@@ -1455,7 +1471,7 @@ theorem kdot_start {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .s
 
 /-- Past its first dot, the dot's guard is. -/
 theorem kdot_m3 {n : NetLine} {c : CerFull} {i : LineIn} {j : U8} (hr : RL .mode3 n c)
-    (h : FedK (fedOf n) c.loop (fedIn n i) (inC c j)) : KDot n c i j :=
+    (h : FedK c.lag (fedOf n) c.loop (fedIn n i) (inC c j)) : KDot n c i j :=
   Or.inr (Or.inl ⟨m3_of hr.2.2, related_not_start hr.1, h⟩)
 
 /-- How the line holds mode 3's blocks. -/
@@ -1479,22 +1495,29 @@ noncomputable def mode3InLine (kE : ceres_core.rest.KaniScanEnded)
   endN p := p
   outN := fedOut
   F := M3F
+  lag := CerFull.lag
+  hLagS _ _ _ _ _ hr ha := by
+    obtain ⟨l, rfl, -⟩ := ha
+    exact nextLag_start hr.1
+  hLag _ _ _ _ _ hr ha := by
+    obtain ⟨l, rfl, -⟩ := ha
+    exact nextLag_mode3 hr.1
   hGetN _ _ := rfl
   hI _ _ _ _ h := h
   hRS _ _ := Iff.rfl
   hRL _ _ := Iff.rfl
-  hFrame _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
+  hFrame _ _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
   hNs _ _ _ _ _ _ _ _ hr _ hn hc ho :=
     mode3_start_line kE hr.2.1.1.1 hr.2.1.1.2.2.1 hr.2.1.2 hn hc ho
   hN _ _ _ _ _ _ _ _ hr hk hn hc ho := by
-    obtain ⟨⟨g, hg⟩, hsi, hf⟩ := hr
+    obtain ⟨⟨g, hg, hlg⟩, hsi, hf⟩ := hr
     have hhi := hf.2.2.2.2.2.2.2.2.2.2.1
-    exact mode3_dot_line kE kEnd kani hg hsi.1 hsi.2.2.1 (by omega) hk hn hc ho
+    exact mode3_dot_line kE kEnd kani hg hlg hsi.1 hsi.2.2.1 (by omega) hk hn hc ho
   hOut o p ho := by
     rcases ho with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ <;> simp [fedOut, h1, h2]
   hCs _ _ j _ _ hr hc := m3_hCs kG kL kFL j hr hc
   hC _ _ j _ _ hr hc := m3_hC kani kG kD kL kR j hr hc
-  hStep _ _ _ _ _ _ _ _ _ ha _ _ := by
+  hStep _ _ _ _ _ _ _ _ _ _ ha _ _ := by
     obtain ⟨l, rfl, ⟨hlt, -⟩⟩ := ha
     exact Or.inl hlt
   hEnd _ _ _ _ _ _ _ _ hf hn ha he hs hp := by
@@ -1528,7 +1551,7 @@ def KDotD (n : NetLine) (c : CerFull) (i : LineIn) (jd : U8 × ppu.display.glue.
     Prop :=
   (cerMode3.M3 c ∧ AtStart (slept c.loop).state ∧
     FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
-  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
+  (cerMode3.M3 c ∧ ¬ AtStart (slept c.loop).state ∧ FedK c.lag (fedOf n) c.loop (fedIn n i) (inCD c jd)) ∨
   (cerMode3.M3 c ∧
     (ppu.display.background.relation.window.lead_in_matches c.loop jd.1 = ok false ∨
       CerKD (toLine c) (dotIn jd.1) jd.2 ∨
@@ -1541,7 +1564,7 @@ theorem kdotD_start {n : NetLine} {c : CerFull} {i : LineIn} {jd : U8 × ppu.dis
 
 /-- Past its first dot, the dot's guard is. -/
 theorem kdotD_m3 {n : NetLine} {c : CerFull} {i : LineIn} {jd : U8 × ppu.display.glue.dma.DmaSeen} (hr : RL .mode3 n c)
-    (h : FedK (fedOf n) c.loop (fedIn n i) (inCD c jd)) : KDotD n c i jd :=
+    (h : FedK c.lag (fedOf n) c.loop (fedIn n i) (inCD c jd)) : KDotD n c i jd :=
   Or.inr (Or.inl ⟨m3_of hr.2.2, related_not_start hr.1, h⟩)
 
 /-- `m3_hC` beside a DMA. -/
@@ -1603,22 +1626,29 @@ noncomputable def mode3InLineD (kE : ceres_core.rest.KaniScanEnded)
   endN p := p
   outN := fedOut
   F := M3F
+  lag := CerFull.lag
+  hLagS _ _ _ _ _ hr ha := by
+    obtain ⟨l, rfl, -⟩ := ha
+    exact nextLag_start hr.1
+  hLag _ _ _ _ _ hr ha := by
+    obtain ⟨l, rfl, -⟩ := ha
+    exact nextLag_mode3 hr.1
   hGetN _ _ := rfl
   hI _ _ _ _ h := h
   hRS _ _ := Iff.rfl
   hRL _ _ := Iff.rfl
-  hFrame _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
+  hFrame _ _ _ _ _ _ _ _ hf hn ha hr hs := m3_frame kE kL hf hn ha hr hs
   hNs _ _ _ _ _ _ _ _ hr _ hn hc ho :=
     mode3_start_line kE hr.2.1.1.1 hr.2.1.1.2.2.1 hr.2.1.2 hn hc ho
   hN _ _ _ _ _ _ _ _ hr hk hn hc ho := by
-    obtain ⟨⟨g, hg⟩, hsi, hf⟩ := hr
+    obtain ⟨⟨g, hg, hlg⟩, hsi, hf⟩ := hr
     have hhi := hf.2.2.2.2.2.2.2.2.2.2.1
-    exact mode3_dot_line kE kEnd kani hg hsi.1 hsi.2.2.1 (by omega) hk hn hc ho
+    exact mode3_dot_line kE kEnd kani hg hlg hsi.1 hsi.2.2.1 (by omega) hk hn hc ho
   hOut o p ho := by
     rcases ho with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ <;> simp [fedOut, h1, h2]
   hCs _ _ jd _ _ hr hc := m3_hCsD kG kL kFL jd hr hc
   hC _ _ jd _ _ hr hc := m3_hCD kani kG kD kL kR jd hr hc
-  hStep _ _ _ _ _ _ _ _ _ ha _ _ := by
+  hStep _ _ _ _ _ _ _ _ _ _ ha _ _ := by
     obtain ⟨l, rfl, ⟨hlt, -⟩⟩ := ha
     exact Or.inl hlt
   hEnd _ _ _ _ _ _ _ _ hf hn ha he hs hp := by

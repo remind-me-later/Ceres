@@ -95,15 +95,31 @@
 //! `step_state_machine` does, and takes `mode3_done`'s sleep into
 //! `HBlankStart`.
 //!
+//! The CPU's write of LCDC's object bit lands between two dots. With no object
+//! at hand the pair stays related, the bit turned
+//! (`netlist_mode3_objects_turned`).
+//!
+//! Turned off in an object's fetch, ceres's loop aborts the fetch at once. The
+//! netlist's latch takes the write up to two dots later, and a sprite fetch
+//! it has started runs to its end: `netlist_mode3_fetch_aborted` proves the
+//! landing, the `netlist_mode3_aborted_*` harnesses the dots from there until
+//! the netlist is done, the ghost keeping how far the latch lags and where the
+//! sprite fetch is (`Ghost::lag`, `Ghost::runs_on`), and
+//! `netlist_mode3_latches_landed` and `netlist_mode3_latches_aborted_*` OAM's
+//! latches through both. Left out are an abort near the line's end or the
+//! window's start (`relation::abort_ok`), a clear at position 0 that keeps
+//! ceres from a fetch it has not begun (`relation::land_clear`), and the
+//! objects turned on with one at hand.
+//!
 //! What it does not cover yet: the pixels the window draws, how it is armed
 //! (ceres's WY match against the netlist's latch: a line that starts armed
 //! is covered), WX 166, and writes of WX and LCDC's window bit (the loop
 //! stops ceres's window as a tile's fetch starts with the bit clear,
 //! `Mode3Run::window_before_fetch`); objects at X 0 to 7 with the window
 //! starting at WX 0, the lead-in run in it (`lead-in-objects`: the cosim
-//! walks them), an object's mode 0 pulse at X 167, and writes of LCDC's
-//! object bit (the aborted fetch); line 0 after the LCD is turned on,
-//! whose loop starts elsewhere; how a write
+//! walks them), an object's mode 0 pulse at X 167, and the writes of LCDC's
+//! object bit the two paragraphs above leave out; line 0 after the LCD is
+//! turned on, whose loop starts elsewhere; how a write
 //! reaches ceres's mixer (`cpu_bus::write`'s hold of SCX's low bits,
 //! measured); and the dispatch around the loop
 //! (`ceres_dot`'s, copied from `step_state_machine` and `mode3_done`, as
@@ -111,10 +127,11 @@
 
 use {
     super::relation::{
-        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, clear_of_objects, expected,
-        fetch_goes_on, fetched_index, ids_held, latch_dot, latch_first_dot, latch_related, quiet,
-        related, related_but_pipeline, related_near, related_near_but_pipeline, signed,
-        start_agrees, start_before, step_agrees_at, turning_objects_agrees, writes,
+        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, clear_of_objects, clearing_agrees,
+        clearing_keeps_latches, clearing_taken, expected, ids_held, latch_dot, latch_first_dot,
+        latch_related, quiet, related, related_but_pipeline, related_near,
+        related_near_but_pipeline, signed, start_agrees, start_before, step_agrees_at,
+        turning_objects_agrees, writes,
     },
     crate::ppu::display::{
         Mode3, Mode3Writes,
@@ -150,11 +167,12 @@ const LCDC_WIN_EN: u8 = 0x20;
 /// Inputs as `relation::quiet` takes them in mode 3 for `l`, with the clock at
 /// `clk`: built rather than assumed, so that Kani folds what they pin. LCDC's
 /// other bits, LY, hclk, VBlank (with the window off) and the CPU's bus are
-/// free.
-fn quiet_inputs(l: &Mode3Loop, clk: bool) -> EdgeInputs {
+/// free. The objects' bit is still on in the dots before the netlist's latch
+/// takes the write that aborted a fetch (`g.lag`, `relation::writes`).
+fn quiet_inputs(l: &Mode3Loop, g: Ghost, clk: bool) -> EdgeInputs {
     let other: u8 = kani::any();
     let mut lcdc = other & !(LCDC_OBJ_EN | LCDC_WIN_EN);
-    if l.objects_enabled {
+    if l.objects_enabled | (g.lag >= 2) {
         lcdc |= LCDC_OBJ_EN;
     }
     if l.window_enabled {
@@ -182,11 +200,11 @@ fn quiet_inputs(l: &Mode3Loop, clk: bool) -> EdgeInputs {
 /// the window's flip-flops as `relation::window_agrees` has them (WY's match
 /// and the window's line free where it allows; at rest, or as `expected` gives
 /// them once the window started).
-fn any_carried(l: &Mode3Loop) -> NetPipeline {
+fn any_carried(l: &Mode3Loop, g: Ghost) -> NetPipeline {
     let armed = l.window_enabled;
     // The objects' bit any: the CPU's write of it, with no object at hand,
     // reaches the netlist's latch with the next edge (`relation::related`).
-    let mut inputs = quiet_inputs(l, false);
+    let mut inputs = quiet_inputs(l, g, false);
     inputs.lcdc ^= LCDC_OBJ_EN * u8::from(kani::any::<bool>());
     NetPipeline {
         wx: if armed { l.wx } else { kani::any() },
@@ -306,7 +324,6 @@ fn any_loop() -> Mode3Loop {
     let mut mode3: Mode3 = kani::any();
     let run = &mut mode3.run;
     kani::assume((run.objs.count <= run.objs.found) & (run.objs.found <= 10) & run.bg.fifo.sound());
-    run.object_fetch_aborted = false;
     run.objects_turned_on = false;
     let w = &mut run.window;
     w.started_after_line = false;
@@ -363,8 +380,8 @@ fn any_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
     // Some pair is related, so the proof is not vacuous.
     kani::cover!(related, "a related pair");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         assert!(step_agrees_at(
             &mut l,
             &mut net,
@@ -386,7 +403,24 @@ fn dot_pair(
     since_push: Option<u8>,
     window: Window,
 ) -> (Mode3Loop, NetPipeline, Ghost) {
+    pair_in(state, since_push, window, false)
+}
+
+/// `dot_pair`'s pairs, or (`aborted`) those from a write that aborted a fetch
+/// until the netlist is done with it (`Ghost::landed`): the objects are off in
+/// ceres, whose loop goes on, and the netlist's sprite fetch runs to its end.
+fn pair_in(
+    state: State,
+    since_push: Option<u8>,
+    window: Window,
+    aborted: bool,
+) -> (Mode3Loop, NetPipeline, Ghost) {
     let mut l = any_loop();
+    if aborted {
+        l.objects_enabled = false;
+    } else {
+        l.mode3.run.object_fetch_aborted = false;
+    }
     // The window's flags as `window_agrees` has them: WY matched if the
     // window is on, started inside it, its first tile fetched.
     let on = window != Window::Off;
@@ -408,7 +442,11 @@ fn dot_pair(
         1
     };
     l.sleep_in(state, wait);
-    let mut g = any_ghost();
+    let mut g = if aborted {
+        any_ghost_aborted()
+    } else {
+        any_ghost()
+    };
     if let Some(since) = since_push {
         g.since_push = since;
     }
@@ -421,7 +459,7 @@ fn dot_pair(
     }
     // Every related pair's netlist is `expected` of what it carries over
     // (`netlist_mode3_expected_carries`).
-    let net = expected(&l, &any_carried(&l), g);
+    let net = expected(&l, &any_carried(&l, g), g);
     (l, net, g)
 }
 
@@ -453,6 +491,34 @@ const DOT_PAIRS: [(State, Option<u8>, Window); 24] = [
     (State::Mode3ObjectLow, None, Window::Inside),
     (State::Mode3ObjectHigh, None, Window::Inside),
 ];
+
+/// The sleeps and windows of the `aborted_from` harnesses. The loop sleeps at
+/// the abort in the state it finds the fetch in, and after it at a pixel.
+const ABORTED_PAIRS: [(State, Window); 15] = [
+    (State::Mode3Pixel, Window::Off),
+    (State::Mode3ObjectWait, Window::Off),
+    (State::Mode3ObjectFetch, Window::Off),
+    (State::Mode3ObjectAttributes, Window::Off),
+    (State::Mode3ObjectLow, Window::Off),
+    (State::Mode3Pixel, Window::Armed),
+    (State::Mode3ObjectWait, Window::Armed),
+    (State::Mode3ObjectFetch, Window::Armed),
+    (State::Mode3ObjectAttributes, Window::Armed),
+    (State::Mode3ObjectLow, Window::Armed),
+    (State::Mode3Pixel, Window::Inside),
+    (State::Mode3ObjectWait, Window::Inside),
+    (State::Mode3ObjectFetch, Window::Inside),
+    (State::Mode3ObjectAttributes, Window::Inside),
+    (State::Mode3ObjectLow, Window::Inside),
+];
+
+/// A dot from every related pair of `ABORTED_PAIRS`' `i`th, until the netlist
+/// is done with the fetch.
+fn aborted_from(i: usize) {
+    let (state, window) = ABORTED_PAIRS[i];
+    let (l, net, g) = pair_in(state, None, window, true);
+    any_dot(l, net, g);
+}
 
 /// The related pairs of the `dot_from` harnesses reach each case below: a
 /// harness of its own, without the dot, as the covers took a third of
@@ -514,7 +580,11 @@ fn netlist_mode3_dot_covers() {
 #[kani::unwind(12)]
 fn netlist_mode3_expected_carries() {
     let l = any_loop();
-    let g = any_ghost();
+    let g = if kani::any() {
+        any_ghost()
+    } else {
+        any_ghost_aborted()
+    };
     let net = expected(&l, &any_pipeline(), g);
     assert!(net == expected(&l, &net, g));
 }
@@ -528,10 +598,9 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
     // Some pair is related, so the proof is not vacuous.
     kani::cover!(related, "a related pair");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         let before = Before::of(&l);
-        let (state, was) = (l.sleep().state, fetched_index(&l));
         latch_dot(
             &mut l,
             &mut net,
@@ -547,7 +616,6 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
             &s,
             g.after(before, &l.sleep(), &l.mode3.run)
         ));
-        assert!(fetch_goes_on(state, was, &l));
     }
 }
 
@@ -555,6 +623,13 @@ fn latches_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
 fn latches_from(i: usize) {
     let (state, since_push, window) = DOT_PAIRS[i];
     let (l, net, g) = dot_pair(state, since_push, window);
+    latches_dot(l, net, g);
+}
+
+/// `latches_dot` from the `i`th of `ABORTED_PAIRS`, as `pair_in` builds them.
+fn latches_aborted(i: usize) {
+    let (state, window) = ABORTED_PAIRS[i];
+    let (l, net, g) = pair_in(state, None, window, true);
     latches_dot(l, net, g);
 }
 
@@ -844,6 +919,171 @@ fn netlist_mode3_latches_window_starting_wait() {
 #[kani::unwind(12)]
 fn netlist_mode3_latches_window_inside() {
     latches_in_window(3);
+}
+
+/// The latches through a dot at a pixel, its fetch aborted.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_pixel() {
+    latches_aborted(0);
+}
+
+/// The latches through a dot as it aborts a fetch that waits for the tile.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_wait() {
+    latches_aborted(1);
+}
+
+/// The latches through a dot as it aborts a fetch that starts.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_fetch() {
+    latches_aborted(2);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's attributes.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_attributes() {
+    latches_aborted(3);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's low byte.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_low() {
+    latches_aborted(4);
+}
+
+/// The latches through a dot at a pixel, its fetch aborted, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_armed_pixel() {
+    latches_aborted(5);
+}
+
+/// The latches through a dot as it aborts a fetch that waits for the tile, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_armed_wait() {
+    latches_aborted(6);
+}
+
+/// The latches through a dot as it aborts a fetch that starts, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_armed_fetch() {
+    latches_aborted(7);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's attributes, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_armed_attributes() {
+    latches_aborted(8);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's low byte, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_armed_low() {
+    latches_aborted(9);
+}
+
+/// The latches through a dot at a pixel, its fetch aborted, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_inside_pixel() {
+    latches_aborted(10);
+}
+
+/// The latches through a dot as it aborts a fetch that waits for the tile, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_inside_wait() {
+    latches_aborted(11);
+}
+
+/// The latches through a dot as it aborts a fetch that starts, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_inside_fetch() {
+    latches_aborted(12);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's attributes, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_inside_attributes() {
+    latches_aborted(13);
+}
+
+/// The latches through a dot as it aborts a fetch at the object's low byte, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_aborted_inside_low() {
+    latches_aborted(14);
 }
 
 /// Ceres's first dot of the loop leaves the latches' sprites related, from
@@ -1216,6 +1456,171 @@ fn netlist_mode3_inside_high() {
     dot_from(DOT_PAIRS[23]);
 }
 
+/// A dot from every related pair where the loop sleeps at a pixel, its fetch aborted.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_pixel() {
+    aborted_from(0);
+}
+
+/// A dot from every related pair where the loop aborts a fetch that waits for the tile.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_wait() {
+    aborted_from(1);
+}
+
+/// A dot from every related pair where the loop aborts a fetch as it starts.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_fetch() {
+    aborted_from(2);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's attributes.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_attributes() {
+    aborted_from(3);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's low byte.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_low() {
+    aborted_from(4);
+}
+
+/// A dot from every related pair where the loop sleeps at a pixel, its fetch aborted, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_armed_pixel() {
+    aborted_from(5);
+}
+
+/// A dot from every related pair where the loop aborts a fetch that waits for the tile, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_armed_wait() {
+    aborted_from(6);
+}
+
+/// A dot from every related pair where the loop aborts a fetch as it starts, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_armed_fetch() {
+    aborted_from(7);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's attributes, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_armed_attributes() {
+    aborted_from(8);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's low byte, the window armed.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_armed_low() {
+    aborted_from(9);
+}
+
+/// A dot from every related pair where the loop sleeps at a pixel, its fetch aborted, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_inside_pixel() {
+    aborted_from(10);
+}
+
+/// A dot from every related pair where the loop aborts a fetch that waits for the tile, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_inside_wait() {
+    aborted_from(11);
+}
+
+/// A dot from every related pair where the loop aborts a fetch as it starts, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_inside_fetch() {
+    aborted_from(12);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's attributes, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_inside_attributes() {
+    aborted_from(13);
+}
+
+/// A dot from every related pair where the loop aborts a fetch at the object's low byte, in the window.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_aborted_inside_low() {
+    aborted_from(14);
+}
+
 /// A dot from every related pair with the window on, the objects on or
 /// off, `window` dots after ceres's window check fired if given (0: armed, with
 /// the check at WX; `INSIDE`: ten or more), any of the first nine if not;
@@ -1231,6 +1636,7 @@ fn window_dot((window, object): (Option<u8>, Option<State>)) {
 /// waits a dot for SCX's discard.
 fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipeline, Ghost, bool) {
     let mut l = any_loop();
+    l.mode3.run.object_fetch_aborted = false;
     // At WX 0 with SCX's low bits not 0, the check fired in the line's
     // first dot and the loop waits a dot (`relation::window_delay_ok`).
     let delay = (window == Some(0)) & object.is_none() & kani::any::<bool>();
@@ -1266,7 +1672,7 @@ fn window_pair(window: Option<u8>, object: Option<State>) -> (Mode3Loop, NetPipe
         g.window_fine = 0;
         kani::assume((p + 7 == i16::from(l.wx)) | delay);
     }
-    let net = expected(&l, &any_carried(&l), g);
+    let net = expected(&l, &any_carried(&l, g), g);
     (l, net, g, delay)
 }
 
@@ -1378,15 +1784,32 @@ fn netlist_mode3_window_inside() {
     window_dot(WINDOW_PAIRS[3]);
 }
 
-/// Any ghost in the shapes the relation takes (`relation::shaped`).
+/// Any ghost in the shapes the relation takes (`relation::shaped`), with no
+/// fetch that ceres aborted and the netlist runs on with.
 fn any_ghost() -> Ghost {
+    let mut g = any_ghost_shaped();
+    g.lag = 0;
+    g.runs_on = 0;
+    g
+}
+
+/// Any ghost in those shapes with such a fetch.
+fn any_ghost_aborted() -> Ghost {
+    let g = any_ghost_shaped();
+    kani::assume((g.lag != 0) | (g.runs_on != 0));
+    g
+}
+
+fn any_ghost_shaped() -> Ghost {
     let g = free_ghost();
     kani::assume(
         (g.since_push <= 2)
             & (g.extra <= 2)
             & (g.age <= 7)
             & (g.window <= INSIDE)
-            & (g.window_fine <= 7),
+            & (g.window_fine <= 7)
+            & (g.lag <= 3)
+            & (g.runs_on <= 6),
     );
     g
 }
@@ -1402,6 +1825,8 @@ fn free_ghost() -> Ghost {
         window: kani::any(),
         window_fine: kani::any(),
         blank: kani::any(),
+        lag: kani::any(),
+        runs_on: kani::any(),
     }
 }
 
@@ -1417,7 +1842,7 @@ fn netlist_mode3_objects_turned() {
     let g = any_ghost();
     // Every related pair's netlist is `expected` of what it carries over
     // (`netlist_mode3_expected_carries`).
-    let net = expected(&l, &any_carried(&l), g);
+    let net = expected(&l, &any_carried(&l, g), g);
     // Some pair is taken, each way, so the proof is not vacuous.
     let taken = related(&l, &net, g) && clear_of_objects(&l, &net, g);
     kani::cover!(taken & l.objects_enabled, "the objects turned off");
@@ -1427,6 +1852,48 @@ fn netlist_mode3_objects_turned() {
         "in the window"
     );
     assert!(turning_objects_agrees(&mut l, &net, g));
+}
+
+/// The CPU turns the objects off between two dots of mode 3 and ceres's loop
+/// loses a fetch: a related pair is related again, the ghost following the
+/// netlist from there (`relation::clearing_agrees`). `early` lands before the
+/// M-cycle's third dot, the rest before its fourth.
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_fetch_aborted() {
+    let mut l = any_loop();
+    l.mode3.run.object_fetch_aborted = false;
+    let g = any_ghost();
+    let net = expected(&l, &any_carried(&l, g), g);
+    let early: bool = kani::any();
+    let taken = related(&l, &net, g) && clearing_taken(&l, net.scx, g, early);
+    kani::cover!(taken & early, "landed early");
+    kani::cover!(taken & !early, "landed with the rest");
+    kani::cover!(taken & (g.window == INSIDE), "in the window");
+    assert!(clearing_agrees(&mut l, &net, g, early));
+}
+
+/// OAM's latches through the same landing (`relation::clearing_keeps_latches`).
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_landed() {
+    let mut l = any_loop();
+    l.mode3.run.object_fetch_aborted = false;
+    let g = any_ghost();
+    let net = expected(&l, &any_carried(&l, g), g);
+    let s: Latching = kani::any();
+    let early: bool = kani::any();
+    kani::cover!(
+        related(&l, &net, g)
+            && clearing_taken(&l, net.scx, g, early)
+            && latch_related(&l, &net, &s, g),
+        "a fetch aborted"
+    );
+    assert!(clearing_keeps_latches(&mut l, &net, &s, g, early));
 }
 
 /// Ceres's first dot of the loop, from the netlist's state before it.
@@ -1495,6 +1962,11 @@ fn netlist_mode3_dot_split() {
             taken |= in_window_pair(&l, g, WINDOW_PAIRS[i]);
             i += 1;
         }
+        let mut i = 0;
+        while i < ABORTED_PAIRS.len() {
+            taken |= in_aborted_pair(&l, g, ABORTED_PAIRS[i]);
+            i += 1;
+        }
         assert!(taken, "a harness takes the pair");
     }
     if start_before(&l, &net) {
@@ -1521,7 +1993,8 @@ fn built(l: &Mode3Loop, g: Ghost) -> bool {
         & (objs.count <= objs.found)
         & (objs.found <= 10)
         & l.mode3.run.bg.fifo.sound()
-        & !l.mode3.run.object_fetch_aborted
+        & (g.lag <= 3)
+        & (g.runs_on <= 6)
         & !l.mode3.run.objects_turned_on
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
@@ -1569,8 +2042,23 @@ fn quiet_built_but_objects(l: &Mode3Loop, i: &EdgeInputs) -> bool {
         & (!l.window_enabled | !i.mode1)
 }
 
+/// No fetch that ceres aborted and the netlist runs on with.
+const fn settled(l: &Mode3Loop, g: Ghost) -> bool {
+    !l.mode3.run.object_fetch_aborted & (g.lag == 0) & (g.runs_on == 0)
+}
+
+/// `aborted_from` builds the loop and the ghost for `pair`.
+fn in_aborted_pair(l: &Mode3Loop, g: Ghost, (state, window): (State, Window)) -> bool {
+    !l.objects_enabled & ((g.lag != 0) | (g.runs_on != 0)) & in_pair(l, g, (state, None, window))
+}
+
 /// `dot_pair` builds the loop and the ghost for `pair`.
-fn in_dot_pair(
+fn in_dot_pair(l: &Mode3Loop, g: Ghost, pair: (State, Option<u8>, Window)) -> bool {
+    settled(l, g) & in_pair(l, g, pair)
+}
+
+/// The sleep and the window are `pair`'s, as `pair_in` builds them.
+fn in_pair(
     l: &Mode3Loop,
     g: Ghost,
     (state, since_push, window): (State, Option<u8>, Window),
@@ -1609,7 +2097,8 @@ fn in_window_pair(l: &Mode3Loop, g: Ghost, (window, object): (Option<u8>, Option
     (match object {
         Some(sleep) => state == sleep,
         None => delay | (state == State::Mode3Pixel) | (state == State::HBlankStart),
-    }) & ((l.sleep().wait == 1) | two_dots & (l.sleep().wait == 2))
+    }) & settled(l, g)
+        & ((l.sleep().wait == 1) | two_dots & (l.sleep().wait == 2))
         & l.window_enabled
         & l.wy_triggered
         & match window {
@@ -1801,8 +2290,8 @@ fn netlist_rest_end() {
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         assert!(end_agrees(
             &l,
             net,
@@ -1834,8 +2323,8 @@ fn netlist_rest_end_window() {
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn in the window");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         assert!(end_agrees(
             &l,
             net,
@@ -1989,8 +2478,8 @@ fn netlist_window_end() {
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         assert!(end_window_agrees(
             &l,
             net,
@@ -2022,8 +2511,8 @@ fn netlist_window_end_window() {
     let related = related_but_pipeline(&l, &net, g);
     kani::cover!(related, "a related pair, the line drawn in the window");
     if related {
-        let rising = quiet_inputs(&l, true);
-        let falling = quiet_inputs(&l, false);
+        let rising = quiet_inputs(&l, g, true);
+        let falling = quiet_inputs(&l, g, false);
         assert!(end_window_agrees(
             &l,
             net,

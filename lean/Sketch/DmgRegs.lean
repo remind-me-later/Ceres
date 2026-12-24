@@ -452,17 +452,7 @@ theorem rm_with {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Held) (hw : Ali
 
 /-- Both sides hold the same registers. -/
 theorem rm_regs {l : NetLcdLine} {c : CerFull} (h : RM l c) :
-    ppu.display.glue.cpu_registers_of c.ppu = ok l.blocks.regs := by
-  rcases h.1 with ⟨k, hk⟩ | ⟨-, ⟨hg, -⟩⟩
-  · cases k
-    case off => exact hk.2.2.2.2.2.2
-    case first => exact hk.2.2.2.2.2.2.2.2
-    case scan => exact hk.2.2.2.2.2.2.2.2.2.2
-    case start => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2
-    case mode3 => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2
-    case hblank => exact hk.2.2.2.2.2.2.2.2.1.2.2
-    case vblank => exact hk.2.2.2.2.2.2.2.1.2.2
-  · exact hg.2.2.2.2.2.2.2.2.2
+    ppu.display.glue.cpu_registers_of c.ppu = ok l.blocks.regs := line_regs h.1
 
 /-! ### The CPU's accesses to them -/
 
@@ -486,6 +476,7 @@ to it with no object at hand (`clear_of_objects`), for some ghost. -/
 def Clear (n : NetLcdLine) (c : CerFull) : Prop :=
   RLcd .mode3 n c ∧ ∃ g,
     ppu.display.background.relation.related c.loop n.blocks.pipe g = ok true ∧
+    ceres_core.mode3.LagAt c.lag g ∧
     ppu.display.background.relation.objects.clear_of_objects c.loop n.blocks.pipe g = ok true
 
 /-- The loop beside ceres's PPU as LCDC is written: in mode 3 its objects' bit
@@ -716,14 +707,14 @@ theorem rm_regOn (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c :
         by_cases hT : m3State c.ppu.pace.state = true ∧ v &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8
         · -- The bit turned in mode 3, no object at hand.
           obtain ⟨h3, hne⟩ := hT
-          obtain ⟨⟨hon, -, hidle, hf⟩, g, hr, hcl⟩ := hw h3 ⟨v, by rw [hl], hne⟩
-          have hrel : ceres_core.mode3.Related l.blocks.pipe c.loop := ⟨g, hr⟩
+          obtain ⟨⟨hon, -, hidle, hf⟩, g, hr, hlg, hcl⟩ := hw h3 ⟨v, by rw [hl], hne⟩
+          have hrel : ceres_core.mode3.Related c.lag l.blocks.pipe c.loop := ⟨g, hr, hlg⟩
           obtain ⟨w', hw', h1, h2, h3', h4, hwr⟩ := write_lcdc_alike c.ppu
             ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) ceres_core.glue.noInts hb
             (fun hs => Or.inr (clear_unread (m3_inv hrel hf) hcl hs))
           have hal : Alike c.ppu w' := by unfold Alike AlikeOn; rw [hw']; exact hb
           refine ⟨{ cerWith c w' with loop := withObjects c.loop (!c.loop.objects_enabled) }, ?_,
-            Or.inl ⟨.mode3, hon, ⟨g, related_turned kT hr hcl⟩, hidle, ?_⟩, h.2⟩
+            Or.inl ⟨.mode3, hon, ⟨g, related_turned kT hr hcl, hlg⟩, hidle, ?_⟩, h.2⟩
           · simp only [hwr, bind_ok, loopAfter, if_pos (And.intro h3 hne)]; rfl
           · have := m3f_turned hf (related_not_start hrel) w' hal (by rw [hw', h2v]; exact hne)
             have hv' : w'.lcdc &&& ~~~ ppu.LCDC_ON_B = v &&& 127#u8 := by rw [hw']; exact h127

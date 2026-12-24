@@ -124,6 +124,7 @@ use {objects::*, writes::*};
 /// time while the loop counts its own sleep (`Mode3::resume`, `Mode3::wait`);
 /// the relation takes the loop's sleep as one (`sleep`), as SameBoy counts
 /// it.
+#[cfg_attr(test, derive(Clone))]
 pub(crate) struct Mode3Loop {
     pub pace: Pace,
     pub mode3: Mode3,
@@ -453,8 +454,8 @@ pub(crate) fn start_agrees(
 
 /// The two sides before the loop's first dot, as `start_agrees` takes
 /// them: the netlist as `before_start` has it, ceres's position back at the
-/// lead-in's start with no blank pixel inserted, the store holding ceres's
-/// objects, and the window off or armed on both sides (`window_agrees`: the
+/// lead-in's start with no blank pixel inserted and no object being fetched,
+/// the store holding ceres's objects, and the window off or armed on both sides (`window_agrees`: the
 /// line starts armed when WY matched in the frame on both, task 1.3).
 pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
     objects_fit(l) & l.mode3.run.bg.fifo.sound()
@@ -468,6 +469,9 @@ pub(crate) fn start_before(l: &Mode3Loop, net: &NetPipeline) -> bool {
             & (*net == before_start(net))
             & (l.mode3.run.bg.position == pos(-16))
             & !l.mode3.run.bg.insert_blank
+            & !l.mode3.run.fetching_object
+            & !l.mode3.run.object_fetch_aborted
+            & !l.mode3.run.object_just_decided
             & store_holds(net)
             & window_agrees(l, net, Ghost::at_rest(&l.mode3.run.bg))
             & starting_objects(l, net))
@@ -511,6 +515,65 @@ pub(crate) fn turning_objects_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Gh
     related(l, net, g)
 }
 
+/// Ceres's landing of a write that clears LCDC's object bit, as the loop sees
+/// it (`cpu_bus::write`'s `DmgLcdc`, `Ppu::write_lcdc`): `early`, a dot
+/// before the rest, if it aborts a fetch under way. The ghost follows the
+/// netlist from an abort, whose latch takes the write two dots after the early
+/// landing (`Ghost::landed`).
+///
+/// Left out: at position 0 the write lands early with no fetch under way too.
+/// If the loop would decide one in its next dot, the write keeps it off,
+/// though the netlist may start it (the cosim leaves it out).
+pub(crate) const fn land_clear(l: &mut Mode3Loop, g: Ghost, early: bool) -> Ghost {
+    let aborts = l.mode3.run.fetching_object;
+    if !l.objects_enabled | early & !aborts {
+        return g;
+    }
+    let after = if aborts {
+        g.landed(l, if early { 3 } else { 2 })
+    } else {
+        g
+    };
+    if aborts {
+        land_abort(l, early);
+    } else {
+        l.objects_enabled = false;
+    }
+    after
+}
+
+/// `land_clear`'s loop, where the write aborts a fetch.
+pub(crate) const fn land_abort(l: &mut Mode3Loop, early: bool) {
+    l.mode3.abort_object_fetch();
+    if early {
+        l.mode3.run.lcdc_landed_early();
+    }
+    l.objects_enabled = false;
+}
+
+/// The writes `clearing_agrees` takes: one that aborts a fetch. Landed with the
+/// rest it finds only a fetch the last dot decided: one before was aborted by
+/// the early landing. SCX was not written in the dot before (`scx_holds`).
+pub(crate) const fn clearing_taken(l: &Mode3Loop, scx: u8, g: Ghost, early: bool) -> bool {
+    let run = &l.mode3.run;
+    settled(g)
+        & (l.mixer_scx & 7 == scx & 7)
+        & l.objects_enabled
+        & run.fetching_object
+        & (early | run.object_just_decided)
+}
+
+/// A write that clears LCDC's object bit and aborts a fetch of ceres's loop
+/// lands between two dots of mode 3 (`land_clear`): the pair is related still,
+/// where `abort_ok` has the netlist done with the fetch in time.
+pub(crate) fn clearing_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Ghost, early: bool) -> bool {
+    if !(related(l, net, g) && clearing_taken(l, net.scx, g, early)) {
+        return true;
+    }
+    let after = land_clear(l, g, early);
+    !abort_ok(l, after) || related(l, net, after)
+}
+
 /// `related_but_pipeline` but for the objects (`objects_agree`).
 fn related_but_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     shaped(l, g)
@@ -518,13 +581,21 @@ fn related_but_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
             & quiet_but_objects(&net.inputs, l)
             // The CPU's write reaches the netlist's latch with the next
             // dot's first edge.
-            & (objects_as(&net.inputs, l) | clear_of_objects(l, net, g))
+            & (if g.lag != 0 {
+                net.inputs.lcdc & LCDC_OBJ_EN != 0
+            } else {
+                objects_as(&net.inputs, l)
+                    | clear_of_objects(l, net, g)
+            })
+            & abort_ok(l, g)
             & latch_holds(net)
             & store_holds(net)
             & window_agrees(l, net, g)
             & between_dots(&l.sleep())
             & (drawn(&l.sleep()) == (l.mode3.run.bg.position == PX_WIDTH))
-            & !l.mode3.run.object_fetch_aborted
+            & settling_ok(l, net.scx, g)
+            & aborted_object_held(l, net, g)
+            & fetch_flags_ok(l, g)
             & !l.mode3.run.objects_turned_on
             & reachable(l, net.scx, g))
 }
@@ -603,11 +674,14 @@ fn step_in(
 ) -> bool {
     if !(rising.clk
         & !falling.clk
-        & quiet(&rising, l)
-        & quiet(&falling, l)
+        & quiet_but_objects(&rising, l)
+        & quiet_but_objects(&falling, l)
+        & objects_lag(&rising, l, g)
+        & objects_lag(&falling, l, g)
         & writes(net, &rising, &falling, l.mixer_scx)
         & (!l.window_enabled | holds_wx(&net.inputs, &rising) & holds_wx(&rising, &falling))
-        & lead_in_matches(l, mixer_scx))
+        & lead_in_matches(l, mixer_scx)
+        & scx_holds(l, g, mixer_scx, &rising))
     {
         return true;
     }
@@ -658,6 +732,8 @@ pub(crate) const fn shaped(l: &Mode3Loop, g: Ghost) -> bool {
         & (g.age <= 7)
         & (g.window <= INSIDE)
         & (g.window_fine <= 7)
+        & (g.lag <= 3)
+        & (g.runs_on <= 6)
         & objects_fit(l)
         & l.mode3.run.bg.fifo.sound()
 }

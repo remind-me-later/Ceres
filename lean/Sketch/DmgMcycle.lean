@@ -1,5 +1,5 @@
 import Sketch.DmgDma
-import Sketch.DmgScanLcd
+import Sketch.DmgLand
 import Sketch.Instance
 open Aeneas Aeneas.Std Result
 
@@ -304,22 +304,31 @@ structure McIn where
   lcd : Option Bool
   dots : Fin 4 → LineIn
 
-/-- The same on ceres, whose dots take the mixer's SCX. -/
+/-- The same on ceres, whose dots take the mixer's SCX, and LCDC's byte as the
+next access writes it (`none`: no such write), which can land on an object's
+fetch (`cerLand`). -/
 structure CerMcIn where
   dma : Fin 4 → Option (DmaSeen × Option OamWr)
   write : Option OamWr
   lcd : Option Bool
   dots : Fin 4 → U8
+  clear : Option U8
 
 /-- The M-cycle's dots on the netlist's line, its LCD on or not (`on`). -/
 def mDotsN (on : Bool) (x : McIn) : List DIn :=
   [(x.dma 0, (x.write, (on, x.dots 0))), (x.dma 1, (none, (on, x.dots 1))),
     (x.dma 2, (none, (on, x.dots 2))), (x.dma 3, (none, (x.lcd.getD on, x.dots 3)))]
 
-/-- On ceres's. -/
-def mDotsC (on : Bool) (y : CerMcIn) : List CerDIn :=
-  [(y.dma 0, (y.write, (on, y.dots 0))), (y.dma 1, (none, (on, y.dots 1))),
-    (y.dma 2, (none, (on, y.dots 2))), (y.dma 3, (none, (y.lcd.getD on, y.dots 3)))]
+/-- LCDC's byte the next access writes, the LCD on. -/
+def clearIn (on : Bool) (y : CerMcIn) : Option U8 := if on then y.clear else none
+
+/-- On ceres's: its bus lands the next access's write of LCDC early, before the
+third dot, or with the rest, before the last. With the LCD off nothing is
+fetched. -/
+def mDotsC (on : Bool) (y : CerMcIn) : List (LandIn × CerDIn) :=
+  [(none, (y.dma 0, (y.write, (on, y.dots 0)))), (none, (y.dma 1, (none, (on, y.dots 1)))),
+    ((clearIn on y).map (true, ·), (y.dma 2, (none, (on, y.dots 2)))),
+    ((clearIn on y).map (false, ·), (y.dma 3, (none, (y.lcd.getD on, y.dots 3))))]
 
 /-- The netlist's line's M-cycle: whether mode 3 ended in each dot. -/
 def netM (l : NetLcdLine) (x : McIn) : Result (List Bool × NetLcdLine) :=
@@ -327,7 +336,7 @@ def netM (l : NetLcdLine) (x : McIn) : Result (List Bool × NetLcdLine) :=
 
 /-- Ceres's. -/
 noncomputable def cerM (c : CerFull) (y : CerMcIn) : Result (List Bool × CerFull) :=
-  iterate cerDDot c (mDotsC (lcdOn c.ppu) y)
+  iterate cerLDot c (mDotsC (lcdOn c.ppu) y)
 
 /-- Related inputs: the same OAM write, to OAM, and LCD's bit; the dots'
 inputs related. -/
@@ -366,20 +375,33 @@ the line's phases' (`KPhaseDot`) nor, with the DMA scan's mode 3 start
 def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (StartMapD → DScanL n c → KScanDot n c x y)
 
+/-- With the landing before the dot: the landing's, or the dot's past it. -/
+-- @composes
+def KLDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : LandIn × CerDIn) : Prop :=
+  KLand n c y.1 ∨ ∃ c1, cerLandIn c y.1 = ok c1 ∧ KDDot (seenBy n c1) c1 x y.2
+
+/-- Where nothing lands, the dot's. -/
+theorem KDDot.first {n : NetLcdLine} {c : CerFull} {x : DIn} {y : CerDIn} (h : LineRel n c)
+    (hk : KDDot n c x y) : KLDot n c x (none, y) :=
+  Or.inr ⟨c, rfl, by rw [seenBy_rel h]; exact hk⟩
+
+theorem cerLDot_none (c : CerFull) (y : CerDIn) : cerLDot c (none, y) = cerDDot c y := by
+  simp [cerLDot, cerLandIn]
+
 /-- The M-cycle's known differences: one of its dots'. -/
 -- @composes
 def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
-  iterateK netDDotR cerDDot KDDot l c (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y)
+  iterateK netDDotR cerLDot KLDot l c (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y)
 
 /-- An M-cycle starts at E: with the LCD on, at `h = 1` (mod 8). -/
 def Aligned (l : NetLcdLine) : Prop := l.on = true → l.blocks.h.val % 8 = 1
 
-/-- The line in one of its phases, or in a scan a DMA has run in
-(`DScanL`). -/
-def LineRel (n : NetLcdLine) (c : CerFull) : Prop := (∃ k, RLcd k n c) ∨ DScanL n c
-
 /-- The line's relation at an M-cycle's start. -/
 def RM (l : NetLcdLine) (c : CerFull) : Prop := LineRel l c ∧ Aligned l
+
+/-- And at its end, where the next access writes `v` to LCDC: the netlist's line
+takes the write from there, and ceres's may have landed it. -/
+def RML (v : Option U8) (l : NetLcdLine) (c : CerFull) : Prop := LandRel v l c ∧ Aligned l
 
 /-- The same, the line in one of its phases: what the CPU's read of OAM is
 taken from. -/
@@ -425,12 +447,24 @@ structure KaniDmaScan : Prop where
 theorem dscan_step (k : KaniDmaScan) (kc : LineKani) : DScanStep := fun hS _ _ _ _ h hi hK =>
   dscan_m_dot hS k.step k.lead k.tail k.window k.leadIn k.tailGhosts kc k.storeEdge h hi hK
 
+theorem landIn_byte {v : Option U8} {b e : Bool} {w : U8} (h : v.map (b, ·) = some (e, w)) :
+    v = some w := by
+  cases v with
+  | none => cases h
+  | some x =>
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    rw [h.2]
+
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
-with the M-cycle's known differences. -/
+with the M-cycle's known differences, and the next access's write of LCDC
+landed on ceres's line where it aborts an object's fetch. -/
 theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
+    (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands)
     (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) (hDS : DScanStep) :
-    Steps netM cerM RMc (List.Forall₂ (fun o p => o = p)) KM RM := by
+    ∀ l c, RM l c → ∀ x y, RMc x y → KM l c x y ∨
+      ∃ os l' ps c', netM l x = ok (os, l') ∧ cerM c y = ok (ps, c') ∧
+        List.Forall₂ (fun o p => o = p) os ps ∧ RML (clearIn l.on y) l' c' := by
   rintro l c ⟨hr, hal⟩ x y ⟨hw, hadr, hlcd, hd, hdma⟩
   have hon : lcdOn c.ppu = l.on := by
     rcases hr with ⟨k, hr⟩ | ⟨ho, hg, -⟩
@@ -440,19 +474,22 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
       exact scanPpu_lcdOn hp (by omega)
   -- By the dot's place: related, at the dot's half dot, the LCD as it was.
   let R : Nat → NetLcdLine → CerFull → Prop := fun j n d =>
-    LineRel n d ∧ (j ≤ 3 → n.on = l.on) ∧
+    LandRel (clearIn l.on y) n d ∧ (j ≤ 3 → n.on = l.on) ∧
       (n.on = true → n.blocks.h.val % 8 = (1 + 2 * (j : Int)) % 8)
-  let RI : Nat → DIn → CerDIn → Prop := fun j i i' =>
-    RDID i i' ∧ (j ≠ 0 → i.2.1 = none) ∧ (j < 3 → i.2.2.1 = l.on) ∧
-      (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ j ≤ 3
-  have hstep : ∀ j, StepsInto netDDotR cerDDot (RI j) (fun o p => o = p) KDDot (R j)
-      (R (j + 1)) := by
-    rintro j n d ⟨hrel, hon', hh⟩ i i' ⟨hi, hnone, hbit, hadr', hj3⟩
-    -- The dot on either side, a known difference or not.
-    have hdot : KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
-        o = p ∧ LineRel n' d' := ?hd
-    case hd =>
-      by_cases hsc : StartMapD ∧ DScanL n d ∧ ¬ KScanDot n d i i'
+  let RI : Nat → DIn → LandIn × CerDIn → Prop := fun j i i' =>
+    RDID i i'.2 ∧ (j ≠ 0 → i.2.1 = none) ∧ (j < 3 → i.2.2.1 = l.on) ∧
+      (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ j ≤ 3 ∧
+      ∀ early w, i'.1 = some (early, w) → clearIn l.on y = some w
+  -- The dot on either side, a known difference or not.
+  have hdot : ∀ (j : Nat) (n : NetLcdLine) (d : CerFull) (i : DIn) (i' : CerDIn), LineRel n d →
+      (j ≤ 3 → n.on = l.on) →
+      (n.on = true → n.blocks.h.val % 8 = (1 + 2 * (j : Int)) % 8) → RDID i i' →
+      (j ≠ 0 → i.2.1 = none) → (j < 3 → i.2.2.1 = l.on) →
+      (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) → j ≤ 3 →
+      KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
+        o = p ∧ LineRel n' d' := by
+    intro j n d i i' hrel hon' hh hi hnone hbit hadr' hj3
+    · by_cases hsc : StartMapD ∧ DScanL n d ∧ ¬ KScanDot n d i i'
       · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS hsc.1 n d i i' hsc.2.1 hi hsc.2.2
         exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2.symm.imp (fun h => ⟨.start, h⟩) id⟩
       have hsc' : StartMapD → DScanL n d → KScanDot n d i i' :=
@@ -523,10 +560,19 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
             · exact hrest
           · exact Or.inr ⟨w, hiw, Or.inr hK⟩
         · exact Or.inr ⟨o, n', p, d', by simp [netDDotR, hx, hn], by simp [cerDDot, hy, hc], ho, hr2⟩
-    rcases hdot with hK | ⟨o, n', p, d', hn, hc, ho, hr2⟩
-    · exact Or.inl hK
+  have hstep : ∀ j, StepsInto netDDotR cerLDot (RI j) (fun o p => o = p) KLDot (R j)
+      (R (j + 1)) := by
+    rintro j n d ⟨hrel, hon', hh⟩ i i' ⟨hi, hnone, hbit, hadr', hj3, hland⟩
+    by_cases hKL : KLand n d i'.1
+    · exact Or.inl (Or.inl hKL)
+    obtain ⟨d1, hd1, hr1⟩ := land_in kC kL hrel hland hKL
+    rcases hdot j (seenBy n d1) d1 i i'.2 hr1.1 (by rw [seenBy_on]; exact hon')
+        (by rw [seenBy_on, seenBy_h]; exact hh) hi hnone hbit hadr' hj3 with
+      hK | ⟨o, m, p, d', hm, hc, ho, hr2⟩
+    · exact Or.inl (Or.inr ⟨d1, hd1, hK⟩)
+    obtain ⟨n', hn, hr3⟩ := seenBy_dot hr1.2 hm hr2
     right
-    refine ⟨o, n', p, d', hn, hc, ho, hr2, ?_, ?_⟩
+    refine ⟨o, n', p, d', hn, by unfold cerLDot; rw [hd1, bind_ok]; exact hc, ho, hr3, ?_, ?_⟩
     · intro hj
       rw [(netDDotR_h hn).1, hbit (by omega)]
     · intro hb
@@ -547,12 +593,14 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
   have hl : ForallAt RI 0 (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y) := by
     rw [hon]
     refine ⟨?_, ?_, ?_, ?_, trivial⟩
-    · exact ⟨⟨(hdma 0).1.alike, (hdma 0).2, hw, rfl, hd 0⟩, by simp, fun _ => rfl, hadr, by omega⟩
-    · exact ⟨⟨(hdma 1).1.alike, (hdma 1).2, rfl, rfl, hd 1⟩, by simp, fun _ => rfl, by simp, by omega⟩
-    · exact ⟨⟨(hdma 2).1.alike, (hdma 2).2, rfl, rfl, hd 2⟩, by simp, fun _ => rfl, by simp, by omega⟩
+    · exact ⟨⟨(hdma 0).1.alike, (hdma 0).2, hw, rfl, hd 0⟩, by simp, fun _ => rfl, hadr, by omega, by simp⟩
+    · exact ⟨⟨(hdma 1).1.alike, (hdma 1).2, rfl, rfl, hd 1⟩, by simp, fun _ => rfl, by simp, by omega,
+        by simp⟩
+    · exact ⟨⟨(hdma 2).1.alike, (hdma 2).2, rfl, rfl, hd 2⟩, by simp, fun _ => rfl, by simp, by omega,
+        fun _ _ h => landIn_byte h⟩
     · exact ⟨⟨(hdma 3).1.alike, (hdma 3).2, rfl, by simp [hlcd], hd 3⟩, by simp, by simp, by simp,
-        by omega⟩
-  rcases iterate_at hstep _ _ 0 hl l c ⟨hr, fun _ => rfl, fun hb => by simpa using hal hb⟩ with
+        by omega, fun _ _ h => landIn_byte h⟩
+  rcases iterate_at hstep _ _ 0 hl l c ⟨hr.land, fun _ => rfl, fun hb => by simpa using hal hb⟩ with
     hk | ⟨os, l', ps, c', hn, hc, ho, hr', -, hh⟩
   · exact Or.inl hk
   · refine Or.inr ⟨os, l', ps, c', hn, hc, ho, hr', fun hb => ?_⟩

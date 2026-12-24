@@ -1,0 +1,14 @@
+# An abort of a fetch just decided does not count the dot twice.
+# harness: netlist_mode3_aborted_wait
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -155,7 +155,7 @@
+     // again before its fetcher steps). An abort of a fetch the last dot
+     // decided: the netlist's counter never stopped for it.
+     // @fact objects-enable-written-in-a-dot
+-    let catch_up = m.run.object_fetch_aborted && m.run.object_just_decided;
++    let catch_up = false;
+     // Only after such an abort, or once the objects are turned on, does the
+     // counter count again in the dot.
+     let can_count_again = catch_up | m.run.objects_turned_on;

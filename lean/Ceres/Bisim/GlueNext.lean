@@ -58,7 +58,7 @@ theorem related_between {l net g}
   rw [sleep_eq, bind_ok] at hb
   obtain ⟨b7, h7, hb⟩ := bind_eq_ok hb
   obtain ⟨b8, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨b9, -, hb⟩ := bind_eq_ok hb
+  repeat (obtain ⟨_, -, hb⟩ := bind_eq_ok hb)
   simp only [Result.ok.injEq, Bool.and_eq_true] at hb
   rw [h7]
   simp [hb]
@@ -283,11 +283,11 @@ theorem next_dot {c : ppu.Ppu} {l} {L : Std.I32} (hd : dot_done c = ok true)
 /-- What a dot left is the next dot's start where the loop it holds is
 related to the netlist's pipeline (mode 3's relation), the line not drawn
 and short of mode 3's longest. -/
-theorem next_related {c : ppu.Ppu} {l net} {L : Std.I32} (hd : dot_done c = ok true)
-    (hl : loop_of c = ok l) (hr : Related net l) (hn : (slept l).state ≠ .HBlankStart)
+theorem next_related {c : ppu.Ppu} {k l net} {L : Std.I32} (hd : dot_done c = ok true)
+    (hl : loop_of c = ok l) (hr : Related k net l) (hn : (slept l).state ≠ .HBlankStart)
     (hL : LONGEST_LINE = ok L) (h0 : 0#i32 ≤ (slept l).cfl) (hcut : (slept l).cfl ≤ L) :
     unit_start_from c = ok true :=
-  have ⟨_, hg⟩ := hr
+  have ⟨_, hg, _⟩ := hr
   next_dot hd hl (between_in_loop (related_between hg) hn) hL h0 hcut
 
 /-- The PPU's dot in mode 3, from a dot's start, chained: WY matched in it,
@@ -304,13 +304,13 @@ theorem dot_chains (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok t
       DotReads vram c ints reads ∧ loop_dot l first reads regs.line = ok l' ∧
       loop_of c' = ok l' ∧ registers c' = ok regs ∧ scan.line_of c' = scan.line_of c ∧
       OamKept c c' ∧
-      ∀ net L, Related net l' → (slept l').state ≠ .HBlankStart → LONGEST_LINE = ok L →
+      ∀ k net L, Related k net l' → (slept l').state ≠ .HBlankStart → LONGEST_LINE = ok L →
         0#i32 ≤ (slept l').cfl → (slept l').cfl ≤ L → unit_start_from c' = ok true := by
   rcases ppu_dot kani h ints with hw | ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd,
     hld, hl', hr', hdd, hln, hok⟩
   · exact Or.inl hw
   · exact Or.inr ⟨c', ints', l, regs, first, reads, l', hd, hl, hr, hf, hrd, hld, hl', hr',
-      hln, hok, fun _ _ hrel hn hL h0 hcut => next_related hdd hl' hrel hn hL h0 hcut⟩
+      hln, hok, fun _ _ _ hrel hn hL h0 hcut => next_related hdd hl' hrel hn hL h0 hcut⟩
 
 /-- What a dot left is the next dot's start where the loop it holds is
 related to the netlist's pipeline, the line not drawn and within its
@@ -324,7 +324,8 @@ theorem next_within (kL : ceres_core.mode3.KaniLength) {c : ppu.Ppu} {l net g r}
     (hn : (slept l).state ≠ .HBlankStart)
     (hw : ppu.display.background.relation.length.within_budget l r = ok true)
     (h7 : r.val ≤ 7) : unit_start_from c = ok true :=
-  next_related hd hl ⟨g, hr⟩ hn ceres_core.mode3.longest_line
+  next_related hd hl (ceres_core.mode3.related_some hr).choose_spec hn
+    ceres_core.mode3.longest_line
     (ceres_core.mode3.budget_nonneg hw)
     (ceres_core.mode3.le_longest (ceres_core.mode3.budget_cfl kL hr hw h7))
 

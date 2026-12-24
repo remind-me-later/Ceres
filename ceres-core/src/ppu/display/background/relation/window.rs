@@ -412,7 +412,7 @@ pub(super) fn window_starting_ok(l: &Mode3Loop, latched: u8, g: Ghost, dot: u8, 
                 & (wide(g.extra) == extra)
                 & (g.frozen == (behind > 2))
                 & (g.age == fine_of(14 - dot))
-                & history_ok(pace, run, g)
+                & history_ok(pace, run, g, false)
         } else {
             start_history_ok(l, g, dot)
         }
@@ -452,7 +452,7 @@ fn start_history_ok(l: &Mode3Loop, g: Ghost, dot: u8) -> bool {
 /// window's column within its five bits. At WX 0 the lead-in may run on
 /// (`lead_in_ok`), and before its last pixel insert a blank one (`blank_ok`).
 pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
-    let pace = &l.sleep();
+    let pace = &unaborted(l, g);
     let run = &l.mode3.run;
     let bg = &run.bg;
     let p = signed(bg.position);
@@ -460,7 +460,7 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     // No object before the first pixel: the ghost rests in the lead-in.
     // From the first pixel on, the objects' history as outside the window.
     let history = if past_lead_in(l, p) {
-        history_ok(pace, run, g)
+        history_ok(pace, run, g, false)
     } else {
         ghost_rests(l, g) & matches_step(bg.step, step_for(len))
     };
@@ -481,8 +481,7 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
     } else {
         // Four pixels drawn past WX's position, or fewer for an object
         // that stopped ceres from the start's seventh dot (drawing).
-        (p + 3 >= wide(l.wx))
-            | l.objects_enabled & past_lead_in(l, p) & (p + WX_AHEAD >= wide(l.wx))
+        (p + 3 >= wide(l.wx)) | past_lead_in(l, p) & (p + WX_AHEAD >= wide(l.wx))
     };
     let reached = start_position(l.wx, 8).min(wide(PX_WIDTH));
     (len >= 1)
@@ -493,7 +492,7 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         // The window's first pixel not drawn if and only if an object at
         // WX + 1 stopped ceres at the start's position: a pixel drawn moves
         // it on.
-        & (run.window.being_fetched == first_pixel_held(l))
+        & (run.window.being_fetched == first_pixel_held(l, g))
         // Its pixels stand two past ceres's, at the start's eighth dot's.
         & (!run.window.being_fetched | (g.extra == 2))
         // But at WX 0 the netlist's pixels reached the start's eighth dot's
@@ -597,9 +596,9 @@ pub(super) const fn lead_in_matches(l: &Mode3Loop, mixer_scx: u8) -> bool {
 
 /// Ceres waits at the window's start position, its first pixel not drawn,
 /// for an object at WX + 1 (its X 8 or more: WX 7 or more).
-const fn first_pixel_held(l: &Mode3Loop) -> bool {
+const fn first_pixel_held(l: &Mode3Loop, g: Ghost) -> bool {
     let p = signed(l.mode3.run.bg.position);
-    l.objects_enabled
+    (l.objects_enabled | (g.lag >= 2))
         & ((p >= 0) | (l.wx != 0) & past_lead_in(l, p))
         & (p == start_position(l.wx, 6))
 }

@@ -28,23 +28,17 @@ open ceres_core.mode3 (Held)
 def spriteByte (b : Std.Array U8 40#usize) (e : U8) (k : U8) : U8 :=
   if h : k.val < 40 then b.val[k.val]'(by simp; omega) else e
 
-/-- Ceres's loop waits for a sprite's tile or starts its fetch. -/
-def Fetching (s : ppu.display.state.State) : Prop :=
-  s = .Mode3ObjectWait ∨ s = .Mode3ObjectFetch
-
 /-- Ceres's latches hold the tile and attributes of the sprite its side of
-the relation took last, or, early, of the one it is fetching. -/
+the relation took last. -/
 def CerHeld (n : NetLine) (c : CerFull) (s : Latching) (e0 o0 : U8) : Prop :=
-  ∃ y x, ppu.display.glue.latches_of c.ppu = ok (y, x) ∧
-    ((y = spriteByte n.oamT e0 s.read ∧ x = spriteByte n.oamA o0 s.read) ∨
-      (Fetching (slept c.loop).state ∧ ∃ f, fetched_index c.loop = ok (some f) ∧
-        y = spriteByte n.oamT e0 f ∧ x = spriteByte n.oamA o0 f))
+  ppu.display.glue.latches_of c.ppu =
+    ok (spriteByte n.oamT e0 s.read, spriteByte n.oamA o0 s.read)
 
 /-- The latches' invariant between two dots of mode 3. -/
 def Latched3 (n : NetLine) (c : CerFull) : Prop :=
   ∃ s g e0 o0 hold,
     ppu.display.background.relation.related c.loop n.pipe g = ok true ∧
-    latch_related c.loop n.pipe s g = ok true ∧
+    ceres_core.mode3.LagAt c.lag g ∧ latch_related c.loop n.pipe s g = ok true ∧
     n.side.slots = s.ids ∧ n.index = s.lines ∧
     ppu.display.objects.relation.fetch_hold n.pipe = ok hold ∧
     Held n.side.latches n.odd s.taken (ceres_core.linedot.arraysOf n) e0 o0 hold ∧
@@ -85,7 +79,7 @@ theorem latch_edge_named {s s' : Latching} {p : ceres_netlist.render_edge.NetPip
 /-- The related pair a dot leaves, with the ghost it moves. -/
 theorem step_related (kani : ceres_core.mode3.Mode3Dot) {l net g mixer reads rising falling}
     (hr : ppu.display.background.relation.related l net g = ok true)
-    (hg : ceres_core.mode3.guard l net mixer rising falling = ok true)
+    (hg : ceres_core.mode3.guard l net g mixer rising falling = ok true)
     {l' net1 net2 before g'}
     (hc : ceres_core.mode3.cerDot l mixer reads = ok (false, l'))
     (h1 : ceres_netlist.render_edge.NetPipeline.edge net rising = ok net1)
@@ -104,8 +98,11 @@ theorem step_related (kani : ceres_core.mode3.Mode3Dot) {l net g mixer reads ris
   obtain ⟨b3, hb3, hg⟩ := bind_eq_ok hg
   obtain ⟨b4, hb4, hg⟩ := bind_eq_ok hg
   obtain ⟨b5, hb5, hg⟩ := bind_eq_ok hg
+  obtain ⟨b6, hb6, hg⟩ := bind_eq_ok hg
+  obtain ⟨b7, hb7, hg⟩ := bind_eq_ok hg
+  obtain ⟨b8, hb8, hg⟩ := bind_eq_ok hg
   rw [Result.ok.injEq] at hg
-  simp only [hb0, hb1, hb2, hb3, hb4, hb5, bind_ok, hg, ↓reduceIte] at k
+  simp only [hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7, hb8, bind_ok, hg, ↓reduceIte] at k
   unfold ceres_core.mode3.cerDot at hc
   obtain ⟨d, hd, hc⟩ := bind_eq_ok hc
   cases d with
@@ -161,6 +158,29 @@ theorem latch_ceres_read {s sc : Latching} {l : Mode3Loop} (h : latch_ceres s l 
         simpa using fun hw => hst ⟨hs, hw⟩
     rw [hn] at h
     exact (Result.ok_injective h).symm
+
+/-- An abort's latch changes only the sprite ceres read. -/
+theorem latch_abort_read {s sc : Latching} {l : Mode3Loop} (h : latch_abort s l = ok sc) :
+    ∃ r b, sc = { s with read := r } ∧
+      ppu.display.mode3.latches_aborted_object l.mode3.run (slept l).state = ok b ∧
+      (b = true → ∀ f, fetched_index l = ok (some f) → r = f) ∧
+      (b = false ∨ fetched_index l = ok none → r = s.read) := by
+  unfold latch_abort at h
+  rw [ceres_core.mode3.sleep_eq, bind_ok] at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  cases b with
+  | false =>
+    exact ⟨s.read, false, (Result.ok_injective h).symm, hb, by simp, fun _ => rfl⟩
+  | true =>
+    simp only [↓reduceIte] at h
+    obtain ⟨o, ho, h⟩ := bind_eq_ok h
+    cases o with
+    | none =>
+      exact ⟨s.read, true, (Result.ok_injective h).symm, hb,
+        fun _ f hf => by rw [ho] at hf; simp at hf, fun _ => rfl⟩
+    | some f =>
+      exact ⟨f, true, (Result.ok_injective h).symm, hb,
+        fun _ g hg => by rw [ho] at hg; simpa using hg, by simp [ho]⟩
 
 /-- What the latches' relation says of the netlist's index lines and of the
 sprite ceres fetches. -/
@@ -228,58 +248,99 @@ theorem finish_keeps {l l' : Mode3Loop} {line} (h : ceres_core.glue.finish l lin
     subst h
     rfl
 
-/-- What the PPU sees of the DMA is no part of the loop it holds. -/
-theorem loop_of_putDma (p : ppu.Ppu) (d : ceres_core.ppu.display.glue.dma.DmaSeen) :
-    ppu.display.glue.loop_of (putDma p d) = ppu.display.glue.loop_of p := by
-  simp only [ppu.display.glue.loop_of, ppu.display.glue.mode3_of,
-    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-  rfl
+/-- `v` is what the PPU's sprite fetch reads of the sprite the loop `l`
+fetches: its tile and its attributes. -/
+def ObjectBytes (q : ppu.Ppu) (l : Mode3Loop) (v : U8 × U8) : Prop :=
+  ∃ f a b pc, fetched_index l = ok (some f) ∧ a.val = 4 * f.val + 2 ∧ b.val = 4 * f.val + 3 ∧
+    ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref q = ok pc ∧
+    ppu.display.objects.PpuCore.oam_read_fetch pc a ppu.display.bus.ReadOutputs.NONE = ok v.1 ∧
+    ppu.display.objects.PpuCore.oam_read_fetch pc b ppu.display.bus.ReadOutputs.NONE = ok v.2
 
-/-- From a sprite's wait or fetch, the loop stays there with the sprite, or
-comes to its attributes with their two dots to sleep. -/
-theorem fetching_goes {b : ppu.display.state.State} {was : Option U8} {l : Mode3Loop}
-    (h : fetch_goes_on b was l = ok true) (hb : Fetching b) {f : U8} (hw : was = some f) :
-    (Fetching (slept l).state ∧ fetched_index l = ok (some f)) ∨
-      ((slept l).state = .Mode3ObjectAttributes ∧ (slept l).wait = 2#i32) := by
-  unfold fetch_goes_on at h
-  obtain ⟨ft, hft, h⟩ := bind_eq_ok h
-  obtain ⟨at', hat, h⟩ := bind_eq_ok h
-  obtain ⟨same, hs, h⟩ := bind_eq_ok h
-  rw [ceres_core.mode3.sleep_eq, bind_ok] at h
-  have e : ft = true ∧ at' = false := by
-    rcases hb with rfl | rfl <;> simp only [Result.ok.injEq] at hft hat <;>
-      exact ⟨hft.symm, hat.symm⟩
-  obtain ⟨rfl, rfl⟩ := e
-  rw [hw] at hs
-  have hsame : same = true → fetched_index l = ok (some f) := by
-    intro e
-    simp only at hs
-    unfold is_fetched at hs
-    obtain ⟨o, ho, hs⟩ := bind_eq_ok hs
-    cases o with
-    | none => simp [e] at hs
-    | some g =>
-      simp only [Result.ok.injEq, e, decide_eq_true_eq] at hs
-      rw [ho, hs]
-  cases hst : (slept l).state <;> simp [hst] at h
-  all_goals first
-    | exact Or.inl ⟨by simp [Fetching], hsame h⟩
-    | exact Or.inr ⟨rfl, h.2⟩
+/-- `object_latches` reads the loop's sprite, if it has one. -/
+theorem object_latches_cases {q : ppu.Ppu} {l m : Mode3Loop} {o}
+    (hm : ppu.display.glue.loop_of q = ok m) (hl : l.mode3.run.objs = m.mode3.run.objs)
+    (h : ppu.display.glue.object_latches q = ok o) :
+    (o = none ∧ fetched_index l = ok none) ∨ ∃ v, o = some v ∧ ObjectBytes q l v := by
+  unfold ppu.display.glue.object_latches at h
+  rw [hm, bind_ok] at h
+  split_ifs at h with hc
+  · obtain ⟨i, hi, h⟩ := bind_eq_ok h
+    obtain ⟨e, he, h⟩ := bind_eq_ok h
+    obtain ⟨i1, hi1, h⟩ := bind_eq_ok h
+    obtain ⟨base, hbase, h⟩ := bind_eq_ok h
+    obtain ⟨pc, hpc, h⟩ := bind_eq_ok h
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok h
+    obtain ⟨y, hy, h⟩ := bind_eq_ok h
+    obtain ⟨i4, hi4, h⟩ := bind_eq_ok h
+    obtain ⟨x, hx, h⟩ := bind_eq_ok h
+    have v1 : i1.val = e.index.val := by
+      simp only [lift, Result.ok.injEq] at hi1
+      rw [← hi1]
+      simp
+    have vb : base.val = i1.val * 4 := by
+      have := UScalar.mul_equiv i1 ppu.oam.Oam.ENTRY_SIZE
+      rw [show UScalar.mul i1 ppu.oam.Oam.ENTRY_SIZE = ok base from hbase] at this
+      simpa [ppu.oam.Oam.ENTRY_SIZE] using this.2.1
+    have v2 : i2.val = base.val + 2 := by
+      have := UScalar.add_equiv base ppu.oam.Oam.ENTRY_TILE
+      rw [hi2] at this
+      simpa [ppu.oam.Oam.ENTRY_TILE] using this.2.1
+    have v3 : i4.val = base.val + 3 := by
+      have := UScalar.add_equiv base ppu.oam.Oam.ENTRY_ATTRIBUTES
+      rw [hi4] at this
+      simpa [ppu.oam.Oam.ENTRY_ATTRIBUTES] using this.2.1
+    refine Or.inr ⟨(y, x), (Result.ok_injective h).symm, e.index, i2, i4, pc, ?_, by omega,
+      by omega, hpc, hy, hx⟩
+    unfold fetched_index
+    rw [hl]
+    have hc' : (decide (m.mode3.run.objs.count >= 1#usize) &&
+        decide (m.mode3.run.objs.count <= ppu.display.background.relation.MAX_OBJECTS)) = true := by
+      simpa [ppu.display.background.relation.MAX_OBJECTS] using hc
+    rw [ite_eq_left hc', hi, bind_ok, he, bind_ok]
+  · refine Or.inl ⟨(Result.ok_injective h).symm, ?_⟩
+    unfold fetched_index
+    rw [hl]
+    have hc' : ¬ (decide (m.mode3.run.objs.count >= 1#usize) &&
+        decide (m.mode3.run.objs.count <= ppu.display.background.relation.MAX_OBJECTS)) = true := by
+      simpa [ppu.display.background.relation.MAX_OBJECTS] using hc
+    rw [ite_eq_right hc']
 
-/-- `latches_follow`, by where the loop is: the latches as they were, or the
-bytes the fetched sprite's read took. -/
+/-- `latches_before_step`, by whether the loop takes an abort whose sprite
+ceres latches: the latches as they were, or that sprite's bytes. -/
+theorem before_cases {p : ppu.Ppu} {lt} {l : Mode3Loop} {b : Bool}
+    (hl : ppu.display.glue.loop_of p = ok l)
+    (hb : ppu.display.mode3.latches_aborted_object l.mode3.run (slept l).state = ok b)
+    (h : ppu.display.glue.latches_before_step p = ok lt) :
+    ((b = false ∨ fetched_index l = ok none) ∧ ppu.display.glue.latches_of p = ok lt) ∨
+      (b = true ∧ ObjectBytes p l lt) := by
+  unfold ppu.display.glue.latches_before_step at h
+  rw [hl, bind_ok, ceres_core.mode3.sleep_eq, bind_ok, hb, bind_ok] at h
+  cases b with
+  | false => exact Or.inl ⟨Or.inl rfl, h⟩
+  | true =>
+    simp only [↓reduceIte] at h
+    obtain ⟨o, ho, h⟩ := bind_eq_ok h
+    rcases object_latches_cases hl rfl ho with ⟨rfl, hn⟩ | ⟨v, rfl, hv⟩
+    · exact Or.inl ⟨Or.inr hn, h⟩
+    · obtain rfl := Result.ok_injective h
+      exact Or.inr ⟨rfl, hv⟩
+
+/-- At its first dot the loop takes no abort. -/
+theorem not_aborted_start {run : ppu.display.Mode3Run} {st : ppu.display.state.State}
+    (h : AtStart st) : ppu.display.mode3.latches_aborted_object run st = ok false := by
+  unfold ppu.display.mode3.latches_aborted_object
+  rcases h with rfl | rfl <;> cases run.object_just_decided <;>
+    cases run.object_fetch_aborted <;> simp
+
+/-- `latches_follow`, by whether the loop has just read the sprite's
+attributes: the latches as they were, or that sprite's bytes. -/
 theorem follow_cases {q : ppu.Ppu} {lt} {m : Mode3Loop} (hm : ppu.display.glue.loop_of q = ok m)
     (h : ppu.display.glue.latches_follow q lt = ok true) :
     (¬ ((slept m).state = .Mode3ObjectAttributes ∧ (slept m).wait = 2#i32) ∧
         ppu.display.glue.latches_of q = ok lt) ∨
-      ((Fetching (slept m).state ∨
-          ((slept m).state = .Mode3ObjectAttributes ∧ (slept m).wait = 2#i32)) ∧
+      (((slept m).state = .Mode3ObjectAttributes ∧ (slept m).wait = 2#i32) ∧
         ∀ (l : Mode3Loop), l.mode3.run.objs = m.mode3.run.objs →
-          ∃ f a b y x pc, fetched_index l = ok (some f) ∧ a.val = 4 * f.val + 2 ∧
-            b.val = 4 * f.val + 3 ∧ ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref q = ok pc ∧
-            ppu.display.objects.PpuCore.oam_read_fetch pc a ppu.display.bus.ReadOutputs.NONE = ok y ∧
-            ppu.display.objects.PpuCore.oam_read_fetch pc b ppu.display.bus.ReadOutputs.NONE = ok x ∧
-            ppu.display.glue.latches_of q = ok (y, x)) := by
+          ∃ v, ObjectBytes q l v ∧ ppu.display.glue.latches_of q = ok v) := by
   have are : ∀ w, ppu.display.glue.latches_are q w = ok true →
       ppu.display.glue.latches_of q = ok w := by
     intro w k
@@ -292,63 +353,21 @@ theorem follow_cases {q : ppu.Ppu} {lt} {m : Mode3Loop} (hm : ppu.display.glue.l
     simp [k.1, k.2]
   unfold ppu.display.glue.latches_follow at h
   rw [hm, bind_ok, ceres_core.mode3.sleep_eq, bind_ok] at h
-  obtain ⟨F, hF, h⟩ := bind_eq_ok h
-  have bytes : F = true → ∀ (l : Mode3Loop), l.mode3.run.objs = m.mode3.run.objs →
-      ∃ f a b y x pc, fetched_index l = ok (some f) ∧ a.val = 4 * f.val + 2 ∧
-        b.val = 4 * f.val + 3 ∧ ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref q = ok pc ∧
-        ppu.display.objects.PpuCore.oam_read_fetch pc a ppu.display.bus.ReadOutputs.NONE = ok y ∧
-        ppu.display.objects.PpuCore.oam_read_fetch pc b ppu.display.bus.ReadOutputs.NONE = ok x ∧
-        ppu.display.glue.latches_of q = ok (y, x) := by
-    intro eF l hl
-    subst eF
-    split_ifs at hF with hc
-    · obtain ⟨i, hi, hF⟩ := bind_eq_ok hF
-      obtain ⟨e, he, hF⟩ := bind_eq_ok hF
-      obtain ⟨i1, hi1, hF⟩ := bind_eq_ok hF
-      obtain ⟨base, hbase, hF⟩ := bind_eq_ok hF
-      obtain ⟨pc, hpc, hF⟩ := bind_eq_ok hF
-      obtain ⟨i2, hi2, hF⟩ := bind_eq_ok hF
-      obtain ⟨y, hy, hF⟩ := bind_eq_ok hF
-      obtain ⟨i4, hi4, hF⟩ := bind_eq_ok hF
-      obtain ⟨x, hx, hF⟩ := bind_eq_ok hF
-      have v1 : i1.val = e.index.val := by
-        simp only [lift, Result.ok.injEq] at hi1
-        rw [← hi1]
-        simp
-      have vb : base.val = i1.val * 4 := by
-        have := UScalar.mul_equiv i1 ppu.oam.Oam.ENTRY_SIZE
-        rw [show UScalar.mul i1 ppu.oam.Oam.ENTRY_SIZE = ok base from hbase] at this
-        simpa [ppu.oam.Oam.ENTRY_SIZE] using this.2.1
-      have v2 : i2.val = base.val + 2 := by
-        have := UScalar.add_equiv base ppu.oam.Oam.ENTRY_TILE
-        rw [hi2] at this
-        simpa [ppu.oam.Oam.ENTRY_TILE] using this.2.1
-      have v3 : i4.val = base.val + 3 := by
-        have := UScalar.add_equiv base ppu.oam.Oam.ENTRY_ATTRIBUTES
-        rw [hi4] at this
-        simpa [ppu.oam.Oam.ENTRY_ATTRIBUTES] using this.2.1
-      refine ⟨e.index, i2, i4, y, x, pc, ?_, by omega, by omega, hpc, hy, hx, are _ hF⟩
-      unfold fetched_index
-      rw [hl]
-      have hc' : (decide (m.mode3.run.objs.count >= 1#usize) &&
-          decide (m.mode3.run.objs.count <= ppu.display.background.relation.MAX_OBJECTS)) = true := by
-        simpa [ppu.display.background.relation.MAX_OBJECTS] using hc
-      rw [ite_eq_left hc', hi, bind_ok, he, bind_ok]
-    · simp at hF
-  cases hst : (slept m).state <;> simp only [hst] at h
-  all_goals try exact Or.inl ⟨by simp, are _ h⟩
-  case Mode3ObjectAttributes =>
-    by_cases hw : (slept m).wait = 2#i32
-    · rw [ite_eq_left hw] at h
-      exact Or.inr ⟨Or.inr ⟨rfl, hw⟩, bytes (Result.ok_injective h)⟩
-    · rw [ite_eq_right hw] at h
-      exact Or.inl ⟨fun k => hw k.2, are _ h⟩
-  all_goals
-    obtain ⟨b, hb, h⟩ := bind_eq_ok h
-    cases b
-    · simp only [Bool.false_or, Result.ok.injEq] at h
-      exact Or.inr ⟨Or.inl (by simp [Fetching]), bytes h⟩
-    · exact Or.inl ⟨by simp, are _ hb⟩
+  obtain ⟨read, hread, h⟩ := bind_eq_ok h
+  have er : read = true ↔ (slept m).state = .Mode3ObjectAttributes := by
+    revert hread
+    generalize (slept m).state = st
+    cases st <;> simp <;> rintro rfl <;> rfl
+  by_cases hc : (slept m).state = .Mode3ObjectAttributes ∧ (slept m).wait = 2#i32
+  · refine Or.inr ⟨hc, fun l hl => ?_⟩
+    simp only [er.2 hc.1, hc.2, decide_true, Bool.and_self, ↓reduceIte] at h
+    obtain ⟨o, ho, h⟩ := bind_eq_ok h
+    rcases object_latches_cases hm hl ho with ⟨rfl, -⟩ | ⟨v, rfl, hv⟩
+    · simp at h
+    · exact ⟨v, hv, are _ h⟩
+  · refine Or.inl ⟨hc, ?_⟩
+    rw [ite_eq_right (by simpa [er] using hc)] at h
+    exact are _ h
 
 /-- With OAM open and no DMA, the fetch reads OAM's byte. -/
 theorem fetch_byte {q : ppu.Ppu} {pc} {a : U16} {k v : U8}
@@ -384,6 +403,14 @@ theorem fetch_byte {q : ppu.Ppu} {pc} {a : U16} {k v : U8}
     lift, ea]
   exact hrd
 
+/-- A PPU that sees the DMA one at rest does has none. -/
+theorem seen_idle {p q : ppu.Ppu} (hdd : dot_done p = ok true) (hdm : seenDma q = seenDma p)
+    (hdma : p.core.d.bus.dma_runs_next = false) :
+    q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle :=
+  ⟨(congrArg ppu.display.glue.dma.DmaSeen.runs_next hdm).trans hdma,
+    (congrArg ppu.display.glue.dma.DmaSeen.phase hdm).trans
+      (in_frame_idle (dot_done_parts hdd).1)⟩
+
 /-- The PPU's place after the state machine's step is the loop's, and its
 DMA the one it saw. -/
 theorem cer_place {p : ppu.Ppu} {c1 : CerLine} {t : Mode3Loop} {q : ppu.Ppu}
@@ -403,82 +430,91 @@ theorem cer_place {p : ppu.Ppu} {c1 : CerLine} {t : Mode3Loop} {q : ppu.Ppu}
   have a1 := finish_keeps hfin
   exact ⟨L, (loop_of_putDma q _).symm.trans hloop.symm, a1.1, a1.2⟩
 
+/-- What the sprite fetch reads, OAM open and no DMA, is the netlist's copy of
+the sprite. -/
+theorem bytes_held {n : NetLine} {c q : ppu.Ppu} {l : Mode3Loop} {v : U8 × U8} {e0 o0 r : U8}
+    (h : ObjectBytes q l v) (hcopy : OamCopy c n) (hopen : q.core.d.bus.oam_ppu_blocked = false)
+    (hdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
+    (hkept : OamKept c q) (hfb : ∀ f, fetched_index l = ok (some f) → f.val < 40)
+    (hr : ∀ f, fetched_index l = ok (some f) → r = f) :
+    v = (spriteByte n.oamT e0 r, spriteByte n.oamA o0 r) := by
+  obtain ⟨y, x⟩ := v
+  obtain ⟨f, a, b, pc, hf, ha, hb, hpc, hy, hx⟩ := h
+  have hf4 := hfb f hf
+  obtain rfl := hr f hf
+  have byte : ∀ (a : U16) (v : U8) (off : Nat), off < 4 → a.val = 4 * r.val + off →
+      ppu.display.objects.PpuCore.oam_read_fetch pc a ppu.display.bus.ReadOutputs.NONE = ok v →
+      oam_byte c ⟨BitVec.ofNat 8 (4 * r.val + off)⟩ = ok v := by
+    intro a v off ho ha hv'
+    have e : (⟨BitVec.ofNat 8 (4 * r.val + off)⟩ : U8).val = 4 * r.val + off := by
+      change (BitVec.ofNat 8 (4 * r.val + off)).toNat = _
+      rw [BitVec.toNat_ofNat]
+      omega
+    rw [← (hkept _).1]
+    exact fetch_byte hpc hv' hopen hdma.1 hdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
+  have hy' := byte a y 2 (by omega) ha hy
+  have hx' := byte b x 3 (by omega) hb hx
+  obtain ⟨ht, hat⟩ := hcopy.2.1 r.val hf4
+  rw [hy'] at ht
+  rw [hx'] at hat
+  have ey : y = spriteByte n.oamT e0 r := by
+    rw [Result.ok_injective ht]
+    unfold spriteByte
+    rw [dite_eq_left hf4]
+    exact getElem!_pos _ _ _
+  have ex : x = spriteByte n.oamA o0 r := by
+    rw [Result.ok_injective hat]
+    unfold spriteByte
+    rw [dite_eq_left hf4]
+    exact getElem!_pos _ _ _
+  rw [← ey, ← ex]
+
 /-- Ceres's latches after a dot, from the invariant's before it and what the
-PPU's dot left of them. -/
-theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0 r : U8}
-    {t : Mode3Loop} {q : ppu.Ppu} {lt : U8 × U8}
+PPU's dot left of them: `p` the PPU before its state machine's step, `q` after
+it, `ra` the sprite its side read once the step has taken an abort. -/
+theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0 ra r : U8}
+    {t l0 : Mode3Loop} {p q : ppu.Ppu} {lt : U8 × U8} {b : Bool}
     (hCer : CerHeld n c s e0 o0) (hT : n'.oamT = n.oamT) (hA : n'.oamA = n.oamA)
     (hcopy : OamCopy c.ppu n)
-    (hgo : ∀ f, Fetching (slept c.loop).state → fetched_index c.loop = ok (some f) →
-      (Fetching (slept t).state ∧ fetched_index t = ok (some f)) ∨
-        ((slept t).state = .Mode3ObjectAttributes ∧ (slept t).wait = 2#i32))
+    (hp : ppu.display.glue.latches_of p = ppu.display.glue.latches_of c.ppu)
+    (hpl : ppu.display.glue.loop_of p = ok l0) (hpo : p.core.d.bus.oam_ppu_blocked = false)
+    (hpd : p.core.d.bus.dma_runs_next = false ∧ p.core.d.bus.dma_phase = .Idle)
+    (hpk : OamKept c.ppu p)
+    (hb : ppu.display.mode3.latches_aborted_object l0.mode3.run (slept l0).state = ok b)
+    (hra : b = true → ∀ f, fetched_index l0 = ok (some f) → ra = f)
+    (hra' : b = false ∨ fetched_index l0 = ok none → ra = s.read)
+    (hfb0 : b = true → ∀ f, fetched_index l0 = ok (some f) → f.val < 40)
     (hr : ((slept t).state = .Mode3ObjectAttributes ∧ (slept t).wait = 2#i32 ∧
         (∀ f, fetched_index t = ok (some f) → r = f)) ∨
-      (¬ ((slept t).state = .Mode3ObjectAttributes ∧ (slept t).wait = 2#i32) ∧ r = s.read))
+      (¬ ((slept t).state = .Mode3ObjectAttributes ∧ (slept t).wait = 2#i32) ∧ r = ra))
     (hfb : ∀ f, fetched_index t = ok (some f) → f.val < 40) (hsbr : sb.read = r)
-    (hlt : ppu.display.glue.latches_of c.ppu = ok lt)
+    (hlt : ppu.display.glue.latches_before_step p = ok lt)
     (hfo : ppu.display.glue.latches_follow q lt = ok true)
     (hlt' : ppu.display.glue.latches_of c'.ppu = ppu.display.glue.latches_of q)
     (hq : ∃ m, ppu.display.glue.loop_of q = ok m ∧ slept m = slept t ∧
       m.mode3.run.objs = t.mode3.run.objs)
     (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
-    (hkept : OamKept c.ppu q) (hcl : c'.loop = t) :
-    CerHeld n' c' sb e0 o0 := by
-  obtain ⟨y0, x0, hlt0, hwas0⟩ := hCer
-  obtain rfl : lt = (y0, x0) := Result.ok_injective (hlt.symm.trans hlt0)
-  unfold CerHeld
-  rw [hcl, hlt', hT, hA, hsbr]
+    (hkept : OamKept c.ppu q) : CerHeld n' c' sb e0 o0 := by
+  unfold CerHeld at hCer ⊢
+  have hlt0 : lt = (spriteByte n.oamT e0 ra, spriteByte n.oamA o0 ra) := by
+    rcases before_cases hpl hb hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · rw [hp, hCer] at h2
+      rw [hra' h1]
+      exact (Result.ok_injective h2).symm
+    · exact bytes_held h2 hcopy hpo hpd hpk (hfb0 h1) (hra h1)
+  rw [hlt', hT, hA, hsbr]
   obtain ⟨m, hm, hq⟩ := hq
-  rcases follow_cases hm hfo with ⟨hnot, hsame⟩ | ⟨hwhere, hbytes⟩
+  rcases follow_cases hm hfo with ⟨hnot, hsame⟩ | ⟨hat, hbytes⟩
   · rw [hq.1] at hnot
-    have hrs : r = s.read := by
-      rcases hr with ⟨h1, h2, -⟩ | ⟨-, h⟩
-      · exact absurd ⟨h1, h2⟩ hnot
-      · exact h
-    refine ⟨y0, x0, hsame, ?_⟩
-    rcases hwas0 with ⟨h1, h2⟩ | ⟨hf0, f, hf, h1, h2⟩
-    · exact Or.inl ⟨by rw [hrs]; exact h1, by rw [hrs]; exact h2⟩
-    · rcases hgo f hf0 hf with ⟨a, b⟩ | a
-      · exact Or.inr ⟨a, f, b, h1, h2⟩
-      · exact absurd a hnot
-  · obtain ⟨f, a, b, y, x, pc, hf, ha, hb, hpc, hy, hx, hyx⟩ := hbytes t hq.2.symm
-    have hf4 := hfb f hf
-    have byte : ∀ (a : U16) (v : U8) (off : Nat), off < 4 → a.val = 4 * f.val + off →
-        ppu.display.objects.PpuCore.oam_read_fetch pc a ppu.display.bus.ReadOutputs.NONE = ok v →
-        oam_byte c.ppu ⟨BitVec.ofNat 8 (4 * f.val + off)⟩ = ok v := by
-      intro a v off ho ha hv'
-      have e : (⟨BitVec.ofNat 8 (4 * f.val + off)⟩ : U8).val = 4 * f.val + off := by
-        change (BitVec.ofNat 8 (4 * f.val + off)).toNat = _
-        rw [BitVec.toNat_ofNat]
-        omega
-      rw [← (hkept _).1]
-      exact fetch_byte hpc hv' hopen hqdma.1 hqdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
-    have hy' := byte a y 2 (by omega) ha hy
-    have hx' := byte b x 3 (by omega) hb hx
-    obtain ⟨ht, hat⟩ := hcopy.2.1 f.val hf4
-    rw [hy'] at ht
-    rw [hx'] at hat
-    have ey : y = spriteByte n.oamT e0 f := by
-      rw [Result.ok_injective ht]
-      unfold spriteByte
-      rw [dite_eq_left hf4]
-      exact getElem!_pos _ _ _
-    have ex : x = spriteByte n.oamA o0 f := by
-      rw [Result.ok_injective hat]
-      unfold spriteByte
-      rw [dite_eq_left hf4]
-      exact getElem!_pos _ _ _
-    refine ⟨y, x, hyx, ?_⟩
-    rcases hwhere with hw | hw
-    · rw [hq.1] at hw
-      exact Or.inr ⟨hw, f, hf, ey, ex⟩
-    · rw [hq.1] at hw
-      have : r = f := by
-        rcases hr with ⟨-, -, h⟩ | ⟨h, -⟩
-        · exact h f hf
-        · exact absurd hw h
-      exact Or.inl ⟨by rw [this]; exact ey, by rw [this]; exact ex⟩
+    rcases hr with ⟨h1, h2, -⟩ | ⟨-, h⟩
+    · exact absurd ⟨h1, h2⟩ hnot
+    · rw [hsame, hlt0, h]
+  · rw [hq.1] at hat
+    obtain ⟨v, hv, hlv⟩ := hbytes t hq.2.symm
+    rcases hr with ⟨-, -, h⟩ | ⟨h, -⟩
+    · rw [hlv, bytes_held (e0 := e0) (o0 := o0) hv hcopy hopen hqdma hkept hfb h]
+    · exact absurd hat h
 
 /-- The netlist's side of a dot: past the scan, the CPU off OAM and no DMA,
 its latches go on beside the line's two edges. -/
@@ -564,14 +600,14 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
     (hd : ceres_core.linedot.lineDotDL n i false = ok (o, n'))
     (hf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (os, sf))
     (hc : ceres_core.mode3.cerStep c.loop (inC c j) = ok (false, t))
-    (hk : ¬ ceres_core.mode3.FedK (fedOf n) c.loop (fedIn n i) (inC c j))
+    (hk : ¬ ceres_core.mode3.FedK c.lag (fedOf n) c.loop (fedIn n i) (inC c j))
     (hc1 : ceres_core.glue.cerLineDot (toLine c) (dotIn j) = ok (false, c1))
     (hkc : ¬ ceres_core.glue.CerK (toLine c) (dotIn j))
     (hcpu1 : ceres_core.mode3.OffOam i.2.1.1.addr) (hcpu2 : ceres_core.mode3.OffOam i.2.1.2.addr)
     (hdma : c.ppu.core.d.bus.dma_runs_next = false)
     (hns : ¬ AtStart (slept c.loop).state) (hinv1 : CerInv c1) {c' : CerFull}
-    (hc' : c'.ppu = c1.ppu ∧ c'.loop = t) : Latched3 n' c' := by
-  obtain ⟨s, g, e0, o0, hold0, hrel, hlat, hids, hix, -, hH, hCer⟩ := hl
+    (hc' : c'.ppu = c1.ppu ∧ c'.loop = t ∧ c'.lag = c.lag - 1) : Latched3 n' c' := by
+  obtain ⟨s, g, e0, o0, hold0, hrel, hlag, hlat, hids, hix, -, hH, hCer⟩ := hl
   obtain ⟨-, hsi, hm3⟩ := hr
   have hf3 := hm3
   unfold M3F at hf3
@@ -584,15 +620,9 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hf')
   have hmx : (inC c j).1.1 = j := rfl
   have hij' : i.2.2 = j := hij
-  obtain ⟨l2, n2, kk⟩ := kani c.loop n.pipe g j (inC c j).2 e.1 e.2 hrel
-  obtain ⟨b, hgd⟩ := ceres_core.mode3.guard_ok kk
-  have hg : ceres_core.mode3.guard c.loop n.pipe j e.1 e.2 = ok true := by
-    cases b
-    · exact absurd ⟨e, s', hfe, by
-        unfold ceres_core.mode3.DotK
-        simp only [fedOf, fedIn, hij']
-        exact hgd⟩ hk
-    · exact hgd
+  have hg : ceres_core.mode3.guard c.loop n.pipe g j e.1 e.2 = ok true :=
+    ceres_core.mode3.guard_of_not_dotK kani (i := (j, e.1, e.2)) (j := inC c j)
+      (fun h => hk ⟨e, s', hfe, by simpa only [fedOf, fedIn, hij'] using h⟩) hrel hlag
   have hcd : ceres_core.mode3.cerDot c.loop j (inC c j).2 = ok (false, t) := by
     unfold ceres_core.mode3.cerStep at hc
     exact hc
@@ -614,15 +644,19 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   unfold ceres_core.mode3.guard at hgp
   obtain ⟨q0, hq0, hgp⟩ := bind_eq_ok hgp
   obtain ⟨q1, hq1, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨q2, hq2, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨q3, hq3, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hgp
-  obtain ⟨⟨⟨⟨⟨⟨hclk1, hclk2⟩, hqa⟩, hqb⟩, -⟩, -⟩, -⟩ := hgp
-  subst hqa hqb
-  obtain ⟨l3, net3, s3, before, g', hld, hbef, haft, hlat', was, hwas, hfg⟩ :=
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hclk1, hclk2⟩, hqa⟩, hqb⟩, hqc⟩, hqd⟩, -⟩, -⟩, -⟩, -⟩ := hgp
+  subst hqa hqb hqc hqd
+  obtain ⟨l3, net3, s3, before, g', hld, hbef, haft, hlat'⟩ :=
     kL3 c.loop n.pipe g s j (inC c j).2 e.1 e.2 hrel hlat hclk1 (by simpa using hclk2) hq0 hq1
+      hq2 hq3
   -- what `latch_dot` does
   unfold latch_dot at hld
   rw [ceres_core.mode3.sleep_eq, bind_ok] at hld
@@ -637,6 +671,7 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   subst hdr'
   simp only [Bool.false_eq_true, ↓reduceIte] at hld
   obtain ⟨⟨l4, sc⟩, hlc, hld⟩ := bind_eq_ok hld
+  obtain ⟨s2, hs2, hlc⟩ := bind_eq_ok hlc
   obtain ⟨l5, hl5, hlc⟩ := bind_eq_ok hlc
   obtain ⟨sc', hsc, hlc⟩ := bind_eq_ok hlc
   obtain ⟨e4, esc⟩ := Prod.mk.inj (Result.ok_injective hlc)
@@ -658,9 +693,10 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   obtain ⟨rfl, rfl, rfl⟩ := hld
   have hrel' := step_related kani hrel hg hcd hnet1 h2 hbef haft
   -- ceres's latch only changes the sprite read
+  obtain ⟨ra, b, rfl, hab, hra, hra'⟩ := latch_abort_read hs2
   obtain ⟨r, hsceq, hr⟩ := latch_ceres_read hsc
   obtain ⟨hnamed, -, hfb⟩ := latch_related_parts hlat'
-  obtain ⟨-, hs40, -⟩ := latch_related_parts hlat
+  obtain ⟨-, hs40, hfb0⟩ := latch_related_parts hlat
   have hm2 : net2.mode3 = true := ceres_core.mode3.related_mode3 kRuns hrel'
   obtain ⟨hpipe, hidx, hslots, hrb, harr, hold, kh, hheld⟩ :=
     net_after kE hscan hlo hn hd hfe hnet1 h2 hm1.1 hids hix hs40 hH hcpu1 hcpu2 hsceq hsa hsb
@@ -669,7 +705,7 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   have hcinv : CerInv (toLine c) := hinv hns
   have hv : ppu.display.glue.dma.from_vram (seenDma c.ppu) = ok false :=
     from_vram_idle (in_frame_idle (dot_done_parts hcinv.1).1)
-  obtain ⟨q, lt, hlt, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
+  obtain ⟨p, q, lt, ⟨hp, hpl, hpd, hpo, hpk⟩, hlt, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
     ceres_core.glue.cer_dot_latches kG kLen (c := toLine c) hcinv hrel (seenDma c.ppu) hv
       (t := t) hc hc1 hkc
   have hstart : isStart c.loop = false := between_not_start (related_between hrel)
@@ -693,14 +729,13 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   have hT : n'.oamT = n.oamT := congrArg (·.tile) harr
   have hA : n'.oamA = n.oamA := congrArg (·.attr) harr
   have hCer' : CerHeld n' c' sb e0 o0 :=
-    cerHeld_after (t := t) hCer hT hA hcopy
-      (fun f hf0 hf => fetching_goes hfg hf0 (by
-        rw [hf] at hwas
-        exact (Result.ok_injective hwas).symm))
-      hr hfb hrb hlt hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept hc'.2
-  refine ⟨sb, g', e0, o0, hold, ?_, ?_, hslots, hidx hm2, kh, hheld, hCer'⟩
-  · rw [hc'.2, hpipe]; exact hrel'
-  · rw [hc'.2, hpipe]; exact hlat'
+    cerHeld_after (t := t) hCer hT hA hcopy hp hpl hpo (seen_idle hcinv.1 hpd hdma) hpk hab
+      hra hra' (fun _ => hfb0) hr hfb hrb hlt hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma
+      hkept
+  refine ⟨sb, g', e0, o0, hold, ?_, ?_, ?_, hslots, hidx hm2, kh, hheld, hCer'⟩
+  · rw [hc'.2.1, hpipe]; exact hrel'
+  · rw [hc'.2.2]; exact hlag.after (ceres_core.mode3.after_lag haft)
+  · rw [hc'.2.1, hpipe]; exact hlat'
 
 /-- The first dot's related pair, with the ghost the latches' claim has
 (the dot's age rests at none, whichever background it starts from), mode 3
@@ -782,10 +817,8 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
     (hcpu1 : ceres_core.mode3.OffOam i.2.1.1.addr) (hcpu2 : ceres_core.mode3.OffOam i.2.1.2.addr)
     (hdma : c.ppu.core.d.bus.dma_runs_next = false) (hcopy : OamCopy c.ppu n)
     (hcinv : CerStartInv (toLine c)) (hinv1 : CerInv c1) {c' : CerFull}
-    (hc' : c'.ppu = c1.ppu ∧ c'.loop = t) : Latched3 n' c' := by
+    (hc' : c'.ppu = c1.ppu ∧ c'.loop = t ∧ c'.lag = 0) : Latched3 n' c' := by
   have hat : AtStart (slept c.loop).state := start_before_at hstart
-  have hnf : ¬ Fetching (slept c.loop).state := by
-    rcases hat with h | h <;> rw [h] <;> simp [Fetching]
   -- the netlist's two edges and ceres's first dot
   have hg' := hg
   unfold ceres_core.mode3.startGuard at hg'
@@ -846,7 +879,7 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
   -- ceres's latches
   have hv : ppu.display.glue.dma.from_vram (seenDma c.ppu) = ok false :=
     from_vram_idle (in_frame_idle (dot_done_parts hcinv.1).1)
-  obtain ⟨q, lt, hlt0, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
+  obtain ⟨p, q, lt, ⟨hp, hpl, hpd, hpo, hpk⟩, hlt0, hfo, hlt', hloop, hdm, hopen, hkept⟩ :=
     ceres_core.glue.cer_start_latches kG (c := toLine c) hcinv (seenDma c.ppu) hv
       (p := false) (t := t) hc hc1 hkc
   have hl1 : c1.loop = t := by
@@ -876,14 +909,20 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
   have hA : n'.oamA = n.oamA := congrArg (·.attr) harr
   have hCer : CerHeld n c s y x := by
     have h40 : ¬ (40#u8 : U8).val < 40 := by decide
-    refine ⟨y, x, hlt, Or.inl ?_⟩
-    simp only [hs, spriteByte, dite_eq_right h40, and_self]
+    unfold CerHeld
+    simp only [hs, spriteByte, dite_eq_right h40]
+    exact hlt
   have hCer' : CerHeld n' c' sb y x :=
-    cerHeld_after (t := t) hCer hT hA hcopy (fun f hf => absurd hf hnf) hr hfb hrb hlt0 hfo
-      (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept hc'.2
-  refine ⟨sb, g', y, x, hold, ?_, ?_, hslots, hidx hm2, kh, hheld', hCer'⟩
-  · rw [hc'.2, hpipe]; exact hrel'
-  · rw [hc'.2, hpipe]; exact hlat'
+    cerHeld_after (b := false) (ra := s.read) (t := t) hCer hT hA hcopy hp hpl hpo
+      (seen_idle hcinv.1 hpd hdma) hpk (not_aborted_start hat) (by simp) (fun _ => rfl) (by simp)
+      hr hfb hrb hlt0 hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept
+  refine ⟨sb, g', y, x, hold, ?_, ?_, ?_, hslots, hidx hm2, kh, hheld', hCer'⟩
+  · rw [hc'.2.1, hpipe]; exact hrel'
+  · rw [hc'.2.2]
+    have h1 := ceres_core.mode3.after_lag haft
+    simp only [ceres_core.mode3.rest_lag hg0] at h1
+    simpa [ceres_core.mode3.LagAt] using h1.le.trans (by decide)
+  · rw [hc'.2.1, hpipe]; exact hlat'
 
 /-- Between two dots of the line past mode 3's: the netlist's latches hold
 ceres's, the second stage but while a sprite fetch holds it. -/
@@ -903,8 +942,6 @@ theorem latch_related_drawn {l net s g} (h : latch_related l net s g = ok true)
   simp only [Result.ok.injEq, Bool.and_eq_true] at h
   have eb : b = true := h.1.1.1.1.1
   unfold latches_agree at hb
-  obtain ⟨_, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨_, -, hb⟩ := bind_eq_ok hb
   rw [ceres_core.mode3.sleep_eq, bind_ok, hl, eb] at hb
   simpa using hb
 
@@ -921,25 +958,30 @@ theorem latched3_end (kani : ceres_core.mode3.Mode3Dot)
     (hd : lineDotDL n i false = ok (o, n'))
     (hfe : ceres_core.mode3.fedEdges (n.line, (n.side.scan, n.h)) (i.2.2, (i.2.1, ysOf n)) =
       ok (e, s'))
-    (hg : ceres_core.mode3.guard c.loop n.pipe j e.1 e.2 = ok true)
+    (hk : ¬ ceres_core.mode3.DotK c.lag n.pipe c.loop (j, e.1, e.2) (inC c j))
     (hc : ceres_core.mode3.cerStep c.loop (inC c j) = ok (true, t))
     (hc1 : ceres_core.glue.cerLineDot (toLine c) (dotIn j) = ok (true, c1))
     (hcpu1 : ceres_core.mode3.OffOam i.2.1.1.addr) (hcpu2 : ceres_core.mode3.OffOam i.2.1.2.addr)
     (hcinv : CerInv (toLine c)) {c' : CerFull} (hc' : c'.ppu = c1.ppu) : LatchedH n' c' := by
-  obtain ⟨s, g, e0, o0, hold0, hrel, hlat, hids, hix, -, hH, hCer⟩ := hl
+  obtain ⟨s, g, e0, o0, hold0, hrel, hlag, hlat, hids, hix, -, hH, hCer⟩ := hl
+  have hg := ceres_core.mode3.guard_of_not_dotK kani hk hrel hlag
   have hgp := hg
   unfold ceres_core.mode3.guard at hgp
   obtain ⟨q0, hq0, hgp⟩ := bind_eq_ok hgp
   obtain ⟨q1, hq1, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨q2, hq2, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨q3, hq3, hgp⟩ := bind_eq_ok hgp
+  obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   obtain ⟨_, -, hgp⟩ := bind_eq_ok hgp
   simp only [Result.ok.injEq, Bool.and_eq_true, Bool.not_eq_true] at hgp
-  obtain ⟨⟨⟨⟨⟨⟨hclk1, hclk2⟩, hqa⟩, hqb⟩, -⟩, -⟩, -⟩ := hgp
-  subst hqa hqb
-  obtain ⟨l3, net3, s3, before, g', hld, -, -, hlat', -⟩ :=
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hclk1, hclk2⟩, hqa⟩, hqb⟩, hqc⟩, hqd⟩, -⟩, -⟩, -⟩, -⟩ := hgp
+  subst hqa hqb hqc hqd
+  obtain ⟨l3, net3, s3, before, g', hld, -, -, hlat'⟩ :=
     kL3 c.loop n.pipe g s j (inC c j).2 e.1 e.2 hrel hlat hclk1 (by simpa using hclk2) hq0 hq1
+      hq2 hq3
   -- the loop has drawn the line
   have hcd : ceres_core.mode3.cerDot c.loop j (inC c j).2 = ok (true, t) := hc
   have hdr : ppu.display.background.relation.drawn (slept c.loop) = ok true := by
@@ -973,25 +1015,17 @@ theorem latched3_end (kani : ceres_core.mode3.Mode3Dot)
       (r := s.read) (sc := s) rfl hsa hsb hnamed
   have hlk : latch_related c.loop n.pipe s g = ok true := hlat
   have hts : s.taken = s.read := latch_related_drawn hlk hst
-  obtain ⟨y, x, hlt, hwas⟩ := hCer
-  have hyx : y = spriteByte n.oamT e0 s.read ∧ x = spriteByte n.oamA o0 s.read := by
-    rcases hwas with h | ⟨hf, -⟩
-    · exact h
-    · rw [hst] at hf
-      simp [Fetching] at hf
   have hkeep := ceres_core.glue.cer_drawn_latches kD kLen kR (c := toLine c) hcinv hrel
     (seenDma c.ppu) (t := t) hc hc1
   have htaken : sb.taken = s.read := htk.trans hrb
-  refine ⟨y, x, hold, ?_, ?_, ?_⟩
+  refine ⟨spriteByte n.oamT e0 s.read, spriteByte n.oamA o0 s.read, hold, ?_, ?_, ?_⟩
   · rw [hc']
-    exact hkeep.trans hlt
+    exact hkeep.trans hCer
   · have h1 := hheld.1
     rw [htaken, harr] at h1
-    rw [hyx.1]
     exact h1
   · have h1 := hheld.2
     rw [htaken, harr] at h1
-    rw [hyx.2]
     exact h1
 
 end ceres_core.sketch.dmg.line

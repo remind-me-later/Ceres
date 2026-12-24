@@ -54,9 +54,9 @@ def FedRel (i : FedIn) (j : CerIn) : Prop := i.1 = j.1.1
 
 /-- The known differences: the guard turns away the edges the scan feeds. -/
 -- @composes
-def FedK (x : NetPipeline × (Line × (NetScan × I32))) (l : Mode3Loop) (i : FedIn)
+def FedK (k : ℕ) (x : NetPipeline × (Line × (NetScan × I32))) (l : Mode3Loop) (i : FedIn)
     (j : CerIn) : Prop :=
-  ∃ e s', fedEdges x.2 i = ok (e, s') ∧ DotK x.1 l (i.1, e.1, e.2) j
+  ∃ e s', fedEdges x.2 i = ok (e, s') ∧ DotK k x.1 l (i.1, e.1, e.2) j
 
 /-- Ceres's dot reads only the mixer's SCX of the dot's input. -/
 theorem cerStep_mixer (l : Mode3Loop) (j j' : CerIn) (h : j.1.1 = j'.1.1) (hr : j.2 = j'.2) :
@@ -70,10 +70,10 @@ line ended, the scan still ended. -/
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 -- @assumes scan-outputs
-theorem mode3_fed_steps (kani : Mode3Dot) (kE : KaniScanEnded) :
-    StepsInto netFed cerStep FedRel DotOut FedK
-      (fun x l => Related x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val ≤ 901)
-      (fun x l => (Related x.1 l ∨ Ended x.1 l) ∧ ScanIdle x.2) := by
+theorem mode3_fed_steps (kani : Mode3Dot) (kE : KaniScanEnded) (k : ℕ) :
+    StepsInto netFed cerStep FedRel DotOut (FedK k)
+      (fun x l => Related k x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val ≤ 901)
+      (fun x l => (Related (k - 1) x.1 l ∨ Ended x.1 l) ∧ ScanIdle x.2) := by
   rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, hcut⟩ i j hij
   simp only at he hodd hlo hhi hcut
   obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=
@@ -88,9 +88,9 @@ theorem mode3_fed_steps (kani : Mode3Dot) (kE : KaniScanEnded) :
     simp [fedEdges, hn1, ho1, ha, hn2, ho2, hb]
   have hj : cerStep l j = cerStep l ((i.1, e1, e2), j.2) :=
     cerStep_mixer l j _ hij.symm rfl
-  rcases mode3_dot_steps kani p l hr (i.1, e1, e2) ((i.1, e1, e2), j.2) rfl with
-    k | ⟨o, p', q, l', hn, hc, ho, hr'⟩
-  · exact Or.inl ⟨(e1, e2), (n2, b), hfe, k⟩
+  rcases mode3_dot_steps kani k p l hr (i.1, e1, e2) ((i.1, e1, e2), j.2) rfl with
+    hk | ⟨o, p', q, l', hn, hc, ho, hr'⟩
+  · exact Or.inl ⟨(e1, e2), (n2, b), hfe, hk⟩
   · right
     refine ⟨o, (p', (line, (n2, b))), q, l', ?_, ?_, ho, ?_⟩
     · simp [netFed, hfe, hn]
@@ -105,23 +105,20 @@ is still set past the dot's second edge, the dot that stops mode 3 included
 -- @assumes mode3-window-armed
 -- @assumes mode3-window-start
 theorem mode3_fed_held (kani : Mode3Dot) {x : NetPipeline × (Line × (NetScan × I32))}
-    {l : Mode3Loop} {i : FedIn} {j : CerIn} {g}
-    (hg : related l x.1 g = ok true) (hk : ¬ FedK x l i j) {o s}
+    {l : Mode3Loop} {i : FedIn} {j : CerIn} {g} {k : ℕ}
+    (hg : related l x.1 g = ok true) (hl : LagAt k g) (hk : ¬ FedK k x l i j) {o s}
     (hf : netFed x i = ok (o, s)) : s.1.mode3 = true := by
   unfold netFed at hf
   obtain ⟨⟨e, s'⟩, hfe, hf⟩ := bind_eq_ok hf
   obtain ⟨⟨o', p'⟩, hs, hf⟩ := bind_eq_ok hf
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hf)
-  obtain ⟨l', net', k⟩ := kani l x.1 g i.1 j.2 e.1 e.2 hg
-  obtain ⟨gb, hgb⟩ := guard_ok k
-  cases gb with
-  | false => exact absurd ⟨e, s', hfe, hgb⟩ hk
-  | true =>
-    obtain ⟨s1, s2, net2, d, l2, hn, -, -, net1, -, -, h2⟩ := mode3_dot kani (reads := j.2) hg hgb
-    unfold netStep at hs
-    rw [hs] at hn
-    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
-    exact h2
+  have hgb := guard_of_not_dotK kani (j := j) (i := (i.1, e.1, e.2))
+    (fun h => hk ⟨e, s', hfe, h⟩) hg hl
+  obtain ⟨s1, s2, net2, d, l2, hn, -, -, net1, -, -, h2⟩ := mode3_dot kani (reads := j.2) hg hgb
+  unfold netStep at hs
+  rw [hs] at hn
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
+  exact h2
 
 /-- The known differences of the first dot: the start's guard turns away
 the edges the scan feeds. -/
@@ -145,7 +142,7 @@ scan still ended. -/
 theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
     StepsInto netFed cerStart FedRel DotOut FedStartK
       (fun x l => Starting x.1 l ∧ ScanIdle x.2 ∧ x.2.2.2.val ≤ 167)
-      (fun x l => Related x.1 l ∧ ScanIdle x.2) := by
+      (fun x l => Related 0 x.1 l ∧ ScanIdle x.2) := by
   rintro ⟨p, line, n, h⟩ l ⟨hr, ⟨he, hodd, hlo, hhi⟩, h167⟩ i j hij
   simp only at he hodd hlo hhi h167
   obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=

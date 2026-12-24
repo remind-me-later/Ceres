@@ -33,11 +33,6 @@ namespace ceres_core.sketch.dmg.line
 def ppuOff (p : ppu.Ppu) (w : Held) (wy wx : U8) : ppu.Ppu :=
   ppuWith { p with core := { p.core with wy := wy, wx := wx } } w
 
-/-- What the LCD off's relation needs of LCDC and WX (`ended_ready`): WX not
-166, and at most 165 with the window on. -/
-def offOk (lcdc wx : U8) : Bool :=
-  wx != 166#u8 && (lcdc &&& 32#u8 == 0#u8 || wx ≤ 165#u8)
-
 /-- None of it is mode 3's, nor its pending writes. -/
 theorem mode3_off (p : ppu.Ppu) (w : Held) (wy wx : U8) :
     ppu.display.glue.mode3_of (ppuOff p w wy wx) = ppu.display.glue.mode3_of p := by

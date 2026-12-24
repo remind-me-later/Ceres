@@ -141,7 +141,7 @@ theorem latch_dma_dot (kc : LineKani) {k k' : Phase} (hk : k = .hblank ∨ k = .
     rw [hm] at h1
     simp at h1
   | mode3 =>
-    obtain ⟨g, hg⟩ := hr'.2.1
+    obtain ⟨g, hg, hlg⟩ := hr'.2.1
     have h1 : n'.pipe.mode3 = true := related_mode3 kc.runs hg
     rw [hm] at h1
     simp at h1

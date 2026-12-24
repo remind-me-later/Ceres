@@ -164,8 +164,8 @@ pub(super) fn mode3<P: Mode3Ppu>(
         can_count_again,
         stepped: false,
     };
-    if m.run.object_fetch_aborted {
-        latch_aborted_object(p, m, resume, catch_up, out);
+    if latches_aborted_object(&m.run, resume) {
+        p.latch_object(&m.run, out);
     }
     m.run.object_just_decided = false;
     m.run.objects_turned_on = false;
@@ -376,29 +376,21 @@ fn count<P: Mode3Ppu>(
 }
 
 /// The DMG's fetch of an object, aborted while it waited for the background
-/// fetcher's tile. The netlist's sprite fetch starts by itself once the tile
-/// is done, if the match still holds: the objects' enable falls there two dots
-/// after a write that landed early, one after one that did not (`late`). It
-/// then opens OAM's latches on the sprite's tile and attributes, and runs to
-/// its end, so they stay there for a scan that a DMA hides from OAM.
+/// fetcher's tile, leaves its tile and attributes in OAM's latches. The
+/// netlist's sprite fetch starts by itself once the tile is done, if the match
+/// still holds: the objects' enable falls there two dots after a write that
+/// landed early, one after one that did not. It then opens the latches, and
+/// runs to its end, so they stay there for a scan that a DMA hides from OAM.
 // @fact oam-latches-in-aborted-fetch
-fn latch_aborted_object<P: Mode3Ppu>(
-    p: &mut P,
-    m: &Mode3,
-    resume: State,
-    late: bool,
-    out: &ReadOutputs,
-) {
-    let tile_done = if late {
+pub(super) const fn latches_aborted_object(run: &Mode3Run, resume: State) -> bool {
+    let tile_done = if run.object_just_decided {
         FetcherStep::Push
     } else {
         FetcherStep::DataHighT2
     };
-    if matches!(resume, State::Mode3ObjectWait | State::Mode3ObjectFetch)
-        && m.run.bg.step >= tile_done
-    {
-        p.latch_object(&m.run, out);
-    }
+    run.object_fetch_aborted
+        && matches!(resume, State::Mode3ObjectWait | State::Mode3ObjectFetch)
+        && run.bg.step as u8 >= tile_done as u8
 }
 
 /// An object's fetch waits for the background fetcher's tile.
@@ -485,7 +477,7 @@ impl Mode3Ppu for PpuCore {
     }
 
     // What `read_object_attributes` leaves in OAM's latches, for a fetch
-    // aborted before it (`latch_aborted_object`).
+    // aborted before it (`latches_aborted_object`).
     // @fact oam-scan-during-dma
     fn latch_object(&mut self, run: &Mode3Run, out: &ReadOutputs) {
         if self.is_cgb_hardware() {

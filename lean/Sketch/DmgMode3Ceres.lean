@@ -70,13 +70,13 @@ turns away, `FedK`), or the line leaves the dot out. -/
 theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     (kR : KaniDrawnRests)
     (m : CerMode3 dotC) {net : ceres_netlist.render_edge.NetPipeline} {c : Lc} (j : DIc) {p t}
-    (hr : Related net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerInv (m.cl c))
+    {k} (hr : Related k net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerInv (m.cl c))
     (hv : ppu.display.glue.dma.from_vram (m.dm c j) = ok false)
     (hs : cerStep (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
     (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
       CerKD (m.cl c) (m.inD j) (m.dm c j)) ∨
     ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
-  obtain ⟨g, hg⟩ := hr
+  obtain ⟨g, hg, -⟩ := hr
   have hd := m.hDot c j hm3 (Or.inl hinv)
   generalize hi : m.inD j = i at hs hd ⊢
   obtain ⟨mixer, rising, falling⟩ := i
@@ -89,8 +89,10 @@ theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLe
   obtain ⟨b2, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨b5, hm, -⟩ := bind_eq_ok hb
-  cases b5
+  obtain ⟨b5, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b7, hm, -⟩ := bind_eq_ok hb
+  cases b7
   · exact Or.inl (Or.inl hm)
   rcases cer_line_dot_beside kG kD kL kR hinv hg (i := (mixer, rising, falling)) hm (m.dm c j) hv hs
     with hk |

@@ -94,17 +94,20 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   endN : Bool → DO
   outN : Bool × Bool → DO
   F : Ln → Lc → Prop
+  lag : Lc → ℕ
   hGetN : ∀ n s, pn (setN n s) = s
   hI : ∀ n c i j, RDI i j → FedRel (inN n i) (inC c j)
   hRS : ∀ n c, RL .start n c ↔ Starting (pn n).1 (pc c) ∧
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val ≤ 167) ∧ F n c
-  hRL : ∀ n c, RL .mode3 n c ↔ Related (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
-  hFrame : ∀ n c i o s t c', F n c → netFed (pn n) (inN n i) = ok (o, s) → after c false t c' →
-    Related s.1 t → ceres_core.rest.ScanIdle s.2 → F (setN (restN n i) s) c'
+  hRL : ∀ n c, RL .mode3 n c ↔ Related (lag c) (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
+  hLagS : ∀ n c p t c', RL .start n c → after c p t c' → lag c' = 0
+  hLag : ∀ n c p t c', RL .mode3 n c → after c p t c' → lag c' = lag c - 1
+  hFrame : ∀ n c i o s k t c', F n c → netFed (pn n) (inN n i) = ok (o, s) → after c false t c' →
+    Related k s.1 t → ceres_core.rest.ScanIdle s.2 → F (setN (restN n i) s) c'
   hNs : ∀ n c i j o s p t, RL .start n c → ¬ FedStartK (pn n) (pc c) (inN n i) (inC c j) →
     netFed (pn n) (inN n i) = ok (o, s) → cerStart (pc c) (inC c j) = ok (p, t) → DotOut o p →
     dotN n i = ok (outN o, setN (restN n i) s)
-  hN : ∀ n c i j o s p t, RL .mode3 n c → ¬ FedK (pn n) (pc c) (inN n i) (inC c j) →
+  hN : ∀ n c i j o s p t, RL .mode3 n c → ¬ FedK (lag c) (pn n) (pc c) (inN n i) (inC c j) →
     netFed (pn n) (inN n i) = ok (o, s) → cerStep (pc c) (inC c j) = ok (p, t) → DotOut o p →
     dotN n i = ok (outN o, setN (restN n i) s)
   hOut : ∀ o p, DotOut o p → outN o = endN p
@@ -112,14 +115,14 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
   hC : ∀ n c j p t, RL .mode3 n c → cerStep (pc c) (inC c j) = ok (p, t) →
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
-  hStep : ∀ n c i o s t c', F n c → netFed (pn n) (inN n i) = ok (o, s) → after c false t c' →
-    Related s.1 t → ceres_core.rest.ScanIdle s.2 → pc c' = t ∨ ∃ k, RL k (setN (restN n i) s) c'
+  hStep : ∀ n c i o s k t c', F n c → netFed (pn n) (inN n i) = ok (o, s) → after c false t c' →
+    Related k s.1 t → ceres_core.rest.ScanIdle s.2 → pc c' = t ∨ ∃ k, RL k (setN (restN n i) s) c'
   hEnd : ∀ n c i o s t c' p, F n c → netFed (pn n) (inN n i) = ok (o, s) → after c p t c' →
     Ended s.1 t → ceres_core.rest.ScanIdle s.2 → p = true →
     ∃ k, RL k (setN (restN n i) s) c'
   hCut : ∀ n c, RL .mode3 n c → (pn n).2.2.2.val ≤ 901
   hKs : ∀ n c i j, RL .start n c → FedStartK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
-  hK : ∀ n c i j, RL .mode3 n c → FedK (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
+  hK : ∀ n c i j, RL .mode3 n c → FedK (lag c) (pn n) (pc c) (inN n i) (inC c j) → KDot n c i j
 
 section
 
@@ -181,10 +184,10 @@ theorem dotOut_ended {s : Bool × Bool} {d : Bool} (h : DotOut s d) : s.2 = d :=
 /-- A dot that leaves the pipeline related to the loop did not end mode 3
 in it: the netlist's mode 3 runs on in related states (`KaniRuns`), and
 ceres's output is the netlist's stop. -/
-theorem related_out_false (kR : ceres_core.mode3.KaniRuns) {x i o s p t}
-    (hn : netFed x i = ok (o, s)) (ho : DotOut o p) (hr : Related s.1 t) : p = false := by
+theorem related_out_false (kR : ceres_core.mode3.KaniRuns) {x i o s p t k}
+    (hn : netFed x i = ok (o, s)) (ho : DotOut o p) (hr : Related k s.1 t) : p = false := by
   have hs := netFed_stop hn
-  obtain ⟨g, hg⟩ := hr
+  obtain ⟨g, hg, -⟩ := hr
   rw [ceres_core.mode3.related_stop kR hg] at hs
   rw [← dotOut_ended ho]
   exact (Result.ok_injective hs).symm
@@ -193,12 +196,12 @@ theorem related_out_false (kR : ceres_core.mode3.KaniRuns) {x i o s p t}
 3's relation, or in HBlank's (`hStep`). -/
 theorem after_related (m : Mode3InLine dotN dotC RDI KDot RL) {n c i o s t c'} (hf : m.F n c)
     (hn : netFed (m.pn n) (m.inN n i) = ok (o, s))
-    (ha : m.after c false t c') (hr : Related s.1 t) (hs : ceres_core.rest.ScanIdle s.2) :
+    (ha : m.after c false t c') (hr : Related (m.lag c') s.1 t) (hs : ceres_core.rest.ScanIdle s.2) :
     ∃ k', RL k' (m.setN (m.restN n i) s) c' := by
-  rcases m.hStep n c i o s t c' hf hn ha hr hs with hpc | hh
+  rcases m.hStep n c i o s _ t c' hf hn ha hr hs with hpc | hh
   · exact ⟨.mode3, (m.hRL _ _).2
       ⟨by rw [m.hGetN, hpc]; exact hr, by rw [m.hGetN]; exact hs,
-        m.hFrame n c i o s t c' hf hn ha hr hs⟩⟩
+        m.hFrame n c i o s _ t c' hf hn ha hr hs⟩⟩
   · exact hh
 
 /-- Mode 3's first dot in the line, from Kani's start harness: from the
@@ -211,19 +214,19 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
       (fun n c => ∃ k', RL k' n c) := by
   have b := mode3_start_fed_steps kStart kE
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
-    m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
+    m.outN m.endN (RL .start) (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i j o s p t hr hf hk hn hc ho =>
-      m.hNs n c i j o s p t ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩) hk hn hc ho)
-    (fun n c j p t hr hf hc => m.hCs n c j p t ((m.hRS n c).2 ⟨hr.1, hr.2, hf⟩) hc)
+    (fun n c i j o s p t _ hf hk hn hc ho => m.hNs n c i j o s p t hf hk hn hc ho)
+    (fun n c j p t _ hf hc => m.hCs n c j p t hf hc)
     (RI' := RDI) (fun n c i j _ _ h => m.hI n c i j h) (RO' := fun o p => o = p)
     m.hOut
     (fun n c i s t c' o p hf hn ho hr ha => by
       obtain rfl := related_out_false kR hn ho hr.1
-      exact after_related (i := i) m hf hn ha hr.1 hr.2)
+      exact after_related (i := i) m ((m.hRS n c).1 hf).2.2 hn ha
+        ((m.hLagS n c _ t c' hf ha).symm ▸ hr.1) hr.2)
   intro n c hr i j hij
-  obtain ⟨h1, h2, h3⟩ := (m.hRS n c).1 hr
-  rcases e n c ⟨⟨h1, h2.1, h2.2⟩, h3⟩ i j hij with (k | k) | x
+  obtain ⟨h1, h2, -⟩ := (m.hRS n c).1 hr
+  rcases e n c ⟨⟨h1, h2.1, h2.2⟩, hr⟩ i j hij with (k | k) | x
   · exact Or.inl (m.hKs n c i j hr k)
   · exact Or.inl (k i)
   · exact Or.inr x
@@ -239,29 +242,32 @@ theorem mode3_phase (kani : Mode3Dot) (kR : ceres_core.mode3.KaniRuns)
     (m : Mode3InLine dotN dotC RDI KDot RL) :
     StepsInto dotN dotC RDI (fun o p => o = p) KDot (RL .mode3)
       (fun n c => ∃ k', RL k' n c) := by
-  have b := mode3_fed_steps kani kE
+  intro n0 c0 hr0
+  have b := mode3_fed_steps kani kE (m.lag c0)
   have e := StepsInto.embedRelOut b m.pn m.pc (fun n i s => m.setN (m.restN n i) s) m.inN m.inC
-    m.outN m.endN m.F (fun n c => ∃ k', RL k' n c) m.after
-    (fun n c j => ∀ i, KDot n c i j)
-    (fun n c i j o s p t hr hf hk hn hc ho =>
-      m.hN n c i j o s p t ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩) hk hn hc ho)
-    (fun n c j p t hr hf hc => m.hC n c j p t ((m.hRL n c).2 ⟨hr.1, hr.2.1, hf⟩) hc)
+    m.outN m.endN (fun n c => RL .mode3 n c ∧ m.lag c = m.lag c0) (fun n c => ∃ k', RL k' n c)
+    m.after (fun n c j => ∀ i, KDot n c i j)
+    (fun n c i j o s p t _ hf hk hn hc ho =>
+      m.hN n c i j o s p t hf.1 (hf.2.symm ▸ hk) hn hc ho)
+    (fun n c j p t _ hf hc => m.hC n c j p t hf.1 hc)
     (RI' := RDI) (fun n c i j _ _ h => m.hI n c i j h) (RO' := fun o p => o = p)
     m.hOut
     (by
       rintro n c i s t c' o p hf hn ho ⟨hr | he, hs⟩ ha
       · obtain rfl := related_out_false kR hn ho hr
-        exact after_related (i := i) m hf hn ha hr hs
+        refine after_related (i := i) m ((m.hRL n c).1 hf.1).2.2 hn ha ?_ hs
+        rw [m.hLag n c _ t c' hf.1 ha, hf.2]
+        exact hr
       · have hp : p = true := by
           have hst := netFed_stop hn
           rw [he.2.1] at hst
           rw [← dotOut_ended ho]
           exact (Result.ok_injective hst).symm
-        exact m.hEnd n c i o s t c' p hf hn ha he hs hp)
-  intro n c hr i j hij
-  obtain ⟨h1, h2, h3⟩ := (m.hRL n c).1 hr
-  rcases e n c ⟨⟨h1, h2, m.hCut n c hr⟩, h3⟩ i j hij with (k | k) | x
-  · exact Or.inl (m.hK n c i j hr k)
+        exact m.hEnd n c i o s t c' p ((m.hRL n c).1 hf.1).2.2 hn ha he hs hp)
+  intro i j hij
+  obtain ⟨h1, h2, -⟩ := (m.hRL n0 c0).1 hr0
+  rcases e n0 c0 ⟨⟨h1, h2, m.hCut n0 c0 hr0⟩, hr0, rfl⟩ i j hij with (k | k) | x
+  · exact Or.inl (m.hK n0 c0 i j hr0 k)
   · exact Or.inl (k i)
   · exact Or.inr x
 

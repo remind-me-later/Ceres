@@ -50,6 +50,13 @@ def KaniGlue : Prop :=
   (∀ ppu ints k dma, unit_rest_from ppu = ok true →
     ∃ p, unit_rest_agrees ppu ints k dma = ok (true, p))
 
+/-- What Kani proves of ceres's landing of a write that clears LCDC's object bit
+in an object's fetch (`clear_objects`): the PPU as a dot leaves it, its loop
+the landed one, the rest of the line as it was. -/
+-- @kani ppu::display::glue::proofs::glue_clear_lands
+def KaniClearLands : Prop :=
+  ∀ ppu ints restarts k early, ∃ p, clear_lands ppu ints restarts k early = ok (true, p)
+
 /-- The dot's first unit, up to the state machine. -/
 -- @assumes glue-memories-through-hooks
 theorem unit_start_holds (kani : KaniGlue) {ppu} (h : unit_start_from ppu = ok true) (ints k dma) :

@@ -81,10 +81,10 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-283<!-- @figure kb.kani.harnesses --> Kani harnesses,
-283<!-- @figure kb.kani.verified --> of them verified on the current sources, and
+316<!-- @figure kb.kani.harnesses --> Kani harnesses,
+316<!-- @figure kb.kani.verified --> of them verified on the current sources, and
 the Lean proofs on the translation of the same sources. Of
-77<!-- @figure kb.kani.faults --> planted faults, 77<!-- @figure kb.kani.caught --> are caught;
+81<!-- @figure kb.kani.faults --> planted faults, 81<!-- @figure kb.kani.caught --> are caught;
 '''
 
 [[section.part.item]]
@@ -149,7 +149,8 @@ the two sides agree, but on a machine that is not the DMG. The top theorem
 names such a write a known difference ({lean:KReg}) until the line takes it
 ({section:doc/proof-plan.md#2.5}). SCY, the palettes and LCDC's bits 0, 3, 4 and 6
 are taken ({file:lean/Sketch/DmgRegs.lean}), and so is bit 1 (the objects) but
-in mode 3 with an object at hand ({lean:KObj}, a known difference of the line's own step); and with the LCD off, or turned off or
+in mode 3 for a set near an object ({lean:KObj}) and a clear in a fetch that the netlist
+ends too late ({lean:KLand}), known differences of the line's own step; and with the LCD off, or turned off or
 on by the write, the rest too ({file:lean/Sketch/DmgRegsOff.lean}, {section:doc/proof-plan.md#2.3|2.3}), but WX
 parked at 166, or above 165 with the window on.
 '''
@@ -322,14 +323,14 @@ says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh
 check`; the figures here are the knowledge base's, which `knowledge.sh
 figures` writes in).
-4<!-- @figure kb.differences.shown --> are shown
+5<!-- @figure kb.differences.shown --> are shown
 ({lean:KDot}, {lean:KDDot}, {lean:CerKV}),
 28<!-- @figure kb.differences.unshown --> not
 yet (`@difference-unshown`;
 26<!-- @figure kb.differences.unshown_top -->
 of them in the top theorem, as Lean says what it uses: on 2026-12-17 all but
 {lean:ScanDotK} and {lean:ScanK}),
-27<!-- @figure kb.differences.composes --> only
+28<!-- @figure kb.differences.composes --> only
 join others. What the top theorem rests on, through the declarations it
 uses and the Kani harnesses of its claims, is `knowledge.sh
 top-assumptions`:

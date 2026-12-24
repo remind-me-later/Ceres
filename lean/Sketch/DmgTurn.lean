@@ -165,30 +165,9 @@ def Unread (p : ppu.Ppu) : Prop :=
 theorem clear_unread {c : CerFull} {net g} (hi : CerInv (toLine c))
     (hc : objects.clear_of_objects c.loop net g = ok true) (hs : c.ppu.pace.state = .Mode3) :
     Unread c.ppu := by
-  obtain ⟨hd, ⟨r, -, hf⟩, -⟩ := hi
-  simp only [toLine] at hd hf
-  obtain ⟨l, hl⟩ := dot_done_loop hd
-  rw [hl] at hf
-  have hp := (loop_of_pace hl).1
-  -- The line not drawn, the loop is the PPU's own.
-  have hcl : c.loop = l := by
-    unfold finish at hf
-    obtain ⟨d, hdr, hf⟩ := bind_eq_ok hf
-    cases d
-    · simpa only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] using hf
-    · simp only [↓reduceIte] at hf
-      have hpl : l.pace = c.loop.pace := by
-        unfold ppu.display.glue.line_done at hf
-        obtain ⟨⟨_, _⟩, -, hf⟩ := bind_eq_ok hf
-        repeat (obtain ⟨_, -, hf⟩ := bind_eq_ok hf)
-        rw [Result.ok.injEq] at hf
-        rw [← hf]
-      rw [← hpl] at hdr
-      unfold ppu.display.background.relation.drawn at hdr
-      rw [hp, hs] at hdr
-      simp at hdr
+  have hl := loop_undrawn hi hs
+  have hd : ppu.display.glue.dot_done c.ppu = ok true := hi.1
   obtain ⟨-, hm, -⟩ := loop_of_parts hl
-  rw [hcl] at hc
   obtain ⟨ho, -⟩ := mode3_of_parts hm
   obtain ⟨hpos, htu⟩ := mode3_of_position hm
   have hfe := mode3_of_fetching hm
@@ -199,7 +178,7 @@ theorem clear_unread {c : CerFull} {net g} (hi : CerInv (toLine c))
   repeat (obtain ⟨_, -, hc⟩ := bind_eq_ok hc)
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hc
   refine ⟨?_, ?_, ?_⟩
-  · rw [← hfe]; exact hc.1.1.1.1.1.1
+  · rw [← hfe]; tauto
   · rw [← htu]
     unfold ppu.display.glue.in_frame at hin
     rw [hm] at hin
@@ -207,7 +186,7 @@ theorem clear_unread {c : CerFull} {net g} (hi : CerInv (toLine c))
     repeat (obtain ⟨_, -, hin⟩ := bind_eq_ok hin)
     simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true] at hin
     simp [hin]
-  · have : b = false := hc.1.1.1.1.1.2
+  · have : b = false := by tauto
     rw [← this, ← hb]
     unfold ppu.display.Mode3Run.passed_object ppu.display.background.Background.object_match_x
     rw [ho, hpos]

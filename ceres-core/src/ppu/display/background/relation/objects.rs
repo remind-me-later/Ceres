@@ -52,12 +52,14 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
         None => true,
     };
     let fetched = match next {
-        Some(e) => l.objects_enabled & (e.x == at),
+        // Or was, as the write that turns them off lands early (`land_clear`).
+        Some(e) => (l.objects_enabled | (g.lag >= 2)) & (e.x == at),
         None => false,
     };
-    // With the objects off nothing stops the pixels; the netlist's fetcher
-    // may have run ahead in a fetch before they were turned off.
-    let quiet_line = l.objects_enabled | at_ease(g);
+    // With the objects off nothing stops the pixels, but as the netlist ends
+    // a fetch ceres aborted; its fetcher may have run ahead in a fetch before
+    // they were turned off.
+    let quiet_line = l.objects_enabled | at_ease(g) | !settled(g);
     // The fetch waits for the tile while the fetcher has not reached its
     // high byte's second dot, a step a dot (or the FIFO ran out and got its
     // row).
@@ -150,6 +152,7 @@ pub(crate) fn clear_of_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bo
         & !run.passed_object()
         & !fetching(&l.sleep())
         & at_ease(g)
+        & settled(g)
         & ((p >= 0) | !lead_in_objects(l))
         & (!l.window_enabled
             | !lead_in_objects(l)
@@ -172,6 +175,40 @@ const fn none_up_to(l: &Mode3Loop, net: &NetPipeline, at: u8) -> bool {
         slot += 1;
     }
     none
+}
+
+/// The object whose fetch the write aborted in ceres's loop is in the
+/// netlist's store until its latch takes the write, the next its pixel
+/// counter meets (but for one it is about to be done with).
+pub(super) fn aborted_object_held(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+    if g.lag == 0 {
+        return true;
+    }
+    // Ceres's position was at its X as the write landed, and is a pixel past
+    // it each dot since (at X 0, from the lead-in's start).
+    let position = l.mode3.run.bg.position;
+    let passed = if l.mode3.run.object_fetch_aborted {
+        0
+    } else {
+        3_u8.wrapping_sub(g.lag)
+    };
+    let at = if signed(position) + 8 > wide(passed) {
+        position.wrapping_add(8).wrapping_sub(passed)
+    } else {
+        0
+    };
+    let x = wide(at);
+    let pushed = u8::from(g.since_push == 0);
+    let px = wide(net.px);
+    (px <= x)
+        & if px == x {
+            net_objects_at(net, net.px) > pushed
+        } else {
+            (net_objects_at(net, net.px) == pushed)
+                & ((px + 1 == x) | (net_objects_at(net, net.px.wrapping_add(1)) == 0))
+                & (px + 2 >= x)
+                & (net_objects_at(net, at) > 0)
+        }
 }
 
 /// A slot of the store holds an object the netlist will still fetch.

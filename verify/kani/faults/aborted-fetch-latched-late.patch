@@ -1,0 +1,14 @@
+# An aborted fetch latches its object a step of the tile too late.
+# harness: netlist_mode3_latches_aborted_wait
+diff --git a/ceres-core/src/ppu/display/mode3.rs b/ceres-core/src/ppu/display/mode3.rs
+--- a/ceres-core/src/ppu/display/mode3.rs
++++ b/ceres-core/src/ppu/display/mode3.rs
+@@ -390,7 +390,7 @@
+     };
+     run.object_fetch_aborted
+         && matches!(resume, State::Mode3ObjectWait | State::Mode3ObjectFetch)
+-        && run.bg.step as u8 >= tile_done as u8
++        && run.bg.step as u8 > tile_done as u8
+ }
+ 
+ /// An object's fetch waits for the background fetcher's tile.

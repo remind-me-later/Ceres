@@ -552,7 +552,7 @@ noncomputable def cerScanBeside (c : CerFull) (d : ppu.display.glue.dma.DmaSeen)
   let m ← cerModelD c d
   let (q, _) ← ppuDot c.vram (putDma c.ppu d) noInts
   let p' := putDma q (seenDma c.ppu)
-  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩)
+  ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩)
 
 /-- Ceres's: the DMA's write, then the PPU's dot as it sees the DMA (in a
 visible line's scan the scan's model beside it, `cerScanBeside`, as

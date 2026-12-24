@@ -725,7 +725,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   next access writes (`Ahead`: LCDC's bit 7 and the mixer's SCX, in the
   last dot; SCY, the palettes and LCDC's pixel bits after the M-cycle,
   `DmgRegs.lean`, the objects' in mode 3 too with none at hand,
-  `DmgTurn.lean`; with the LCD off, LCDC's other bits, WY and WX too, before
+  `DmgTurn.lean`, or cleared in an object's fetch, which lands before the
+  M-cycle's third or last dot, `DmgLand.lean`;
+  with the LCD off, LCDC's other bits, WY and WX too, before
   its dots, so the write turning the LCD on carries them into its first dot,
   `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
 - `Sketch/DmgVram.lean`, `DmgVramWrite.lean`,

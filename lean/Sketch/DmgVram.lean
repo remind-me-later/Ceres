@@ -237,6 +237,17 @@ theorem cerDDot_vram {c c' : CerFull} {y o} (h : cerDDot c y = ok (o, c')) :
       keeps_vram h
     · keeps_vram h
 
+/-- So does the write that lands before one. -/
+theorem cerLandIn_vram {c c' : CerFull} {y : LandIn} (h : cerLandIn c y = ok c') :
+    c'.vram = c.vram := by
+  unfold cerLandIn cerLand at h
+  keeps_vram h
+
+theorem cerLDot_vram {c c' : CerFull} {y o} (h : cerLDot c y = ok (o, c')) : c'.vram = c.vram := by
+  unfold cerLDot at h
+  obtain ⟨c1, h1, h⟩ := bind_eq_ok h
+  exact (cerDDot_vram h).trans (cerLandIn_vram h1)
+
 /-- An M-cycle's dots keep VRAM. -/
 theorem cerM_vram {c c' : CerFull} {y os} (h : cerM c y = ok (os, c')) : c'.vram = c.vram := by
   unfold cerM at h
@@ -252,7 +263,7 @@ theorem cerM_vram {c c' : CerFull} {y os} (h : cerM c y = ok (os, c')) : c'.vram
     obtain ⟨⟨os', s''⟩, hr, h⟩ := bind_eq_ok h
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
     rw [ih hr]
-    exact cerDDot_vram hs
+    exact cerLDot_vram hs
 
 /-- So does a register's write. -/
 theorem cerRegW_vram {c c' : CerFull} {w} (h : cerRegW c w = ok c') : c'.vram = c.vram := by

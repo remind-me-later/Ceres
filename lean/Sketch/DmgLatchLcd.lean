@@ -620,7 +620,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       obtain ⟨p', i', hdot, hfa', hdo', -, hlat, -⟩ := first_dot_step (vram := c.vram) kc.first hff
       have hlcd := (frame_lcd_off_from (first_at_frame hfa)).2
       have hcer : cerLcdDot c j =
-          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram⟩) := by
+          ok (false, ⟨p', loopOr p' c.loop, firstRestarts, c.model, nextHOr c.mh, c.vram, 0⟩) := by
         simp [cerLcdDot, hlcd, hj, hff, hdot]
       rw [hcer] at hcf
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)
@@ -687,7 +687,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         exact hct
       | mode3 =>
         obtain ⟨-, hrel, -, hf⟩ := hr'
-        obtain ⟨g, hg⟩ := hrel
+        obtain ⟨g, hg, hlg⟩ := hrel
         have hm3 : m3State p'.pace.state = true := hf.2.1
         have hvl : p'.pace.state = .FirstLineVramLock := first_at_m3 hfa' hm3
         have hnot : isStart (loopOr p' c.loop) = false := between_not_start (related_between hg)

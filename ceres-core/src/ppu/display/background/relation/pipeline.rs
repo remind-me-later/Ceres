@@ -176,6 +176,46 @@ impl SpritePhase {
         }
     }
 
+    /// The phase as the ghost keeps it (0: between fetches).
+    pub(super) const fn code(phase: Option<Self>) -> u8 {
+        match phase {
+            None => 0,
+            Some(Self::Attributes) => 1,
+            Some(Self::LowFirst) => 2,
+            Some(Self::Low) => 3,
+            Some(Self::High) => 4,
+            Some(Self::Pushed) => 5,
+            Some(Self::AfterPush) => 6,
+        }
+    }
+
+    /// The phase a dot after `code`'s, `starts` if a fetch can start in it:
+    /// the netlist's pixels held by an object, its fetcher done.
+    pub(super) const fn next(code: u8, starts: bool) -> u8 {
+        match code {
+            0 | 6 => {
+                if starts {
+                    1
+                } else {
+                    0
+                }
+            }
+            _ => code + 1,
+        }
+    }
+
+    const fn coded(code: u8) -> Option<Self> {
+        match code {
+            1 => Some(Self::Attributes),
+            2 => Some(Self::LowFirst),
+            3 => Some(Self::Low),
+            4 => Some(Self::High),
+            5 => Some(Self::Pushed),
+            6 => Some(Self::AfterPush),
+            _ => None,
+        }
+    }
+
     /// The netlist's sprite fetch in the phase.
     pub(super) const fn net(self) -> NetSpriteFetch {
         let (sobu, suda, step, busy, tobu, vonu, seba, tyfo) = match self {
@@ -249,7 +289,12 @@ pub(super) const fn background(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> Ne
         // RENE takes RYFA at each clock, and RYFA holds.
         e.rene = e.ryfa;
     }
-    if let Some(phase) = SpritePhase::of(g.since_push, l.sleep().state, l.sleep().wait) {
+    let phase = if (g.runs_on != 0) | (g.lag != 0) {
+        SpritePhase::coded(g.runs_on)
+    } else {
+        SpritePhase::of(g.since_push, l.sleep().state, l.sleep().wait)
+    };
+    if let Some(phase) = phase {
         e.sprite = phase.net();
     }
     e

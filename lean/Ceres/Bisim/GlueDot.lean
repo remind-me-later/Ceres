@@ -121,6 +121,18 @@ theorem registers_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
   simp only [cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
   rfl
 
+/-- What the PPU sees of the DMA is no part of the loop it holds. -/
+theorem loop_of_putDma (p : ppu.Ppu) (d : DmaSeen) : loop_of (putDma p d) = loop_of p := by
+  simp only [loop_of, mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rfl
+
+/-- What the PPU sees of the DMA is no part of the bytes a run keeps. -/
+theorem byteKept_putDma {c p : ppu.Ppu} {d : DmaSeen} {k} (h : ByteKept c (putDma p d) k) :
+    ByteKept c p k := by
+  have e : oam_byte (putDma p d) k = oam_byte p k := by
+    simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
+  exact ⟨e.symm.trans h.1, (registers_of_putDma _ _).symm.trans h.2⟩
+
 /-- A DMA put aside or back moves no latch. -/
 theorem latches_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
     ppu.display.glue.latches_of (putDma p d) = ppu.display.glue.latches_of p := by
@@ -218,14 +230,13 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
       loop_dot l first reads regs.line = ok l' ∧
       loop_of c2 = ok l' ∧ registers c2 = ok regs ∧ unit_rest_from c2 = ok true ∧
       scan.line_of c2 = scan.line_of c1 ∧ ByteKept c1 c2 k ∧
-      ∃ lt, ppu.display.glue.latches_of c1 = ok lt ∧
+      ∃ lt, ppu.display.glue.latches_before_step (putDma c1 d) = ok lt ∧
         ppu.display.glue.latches_follow q2 lt = ok true ∧
         ppu.display.glue.latches_of c2 = ppu.display.glue.latches_of q2 := by
   unfold machine_agrees at h
   rw [hv, bind_ok] at h
   simp only [Bool.false_eq_true, ↓reduceIte] at h
   obtain ⟨was, hwas, h⟩ := bind_eq_ok h
-  obtain ⟨lt, hlt, h⟩ := bind_eq_ok h
   obtain ⟨l, hl, h⟩ := bind_eq_ok h
   obtain ⟨before, hbf, h⟩ := bind_eq_ok h
   obtain ⟨regs, hr, h⟩ := bind_eq_ok h
@@ -236,6 +247,7 @@ theorem machine_parts {c1 c2 : ppu.Ppu} {ints k d}
   obtain ⟨d1, hd1, h⟩ := bind_eq_ok h
   rw [put_dma_eq] at hd1
   obtain rfl := Result.ok_injective hd1
+  obtain ⟨lt, hlt, h⟩ := bind_eq_ok h
   obtain ⟨⟨q2, i2⟩, hst, h⟩ := bind_eq_ok h
   obtain ⟨ds, hds, h⟩ := bind_eq_ok h
   rw [seen_dma_eq] at hds
@@ -517,6 +529,8 @@ theorem in_frame_idle {p : ppu.Ppu} (h : in_frame p = ok true) :
   obtain ⟨b1, -, h⟩ := bind_eq_ok h
   obtain ⟨i, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨i1, -, h⟩ := bind_eq_ok h
   obtain ⟨b3, hb3, h⟩ := bind_eq_ok h
   repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
@@ -570,8 +584,9 @@ theorem unit_rest_open {p : ppu.Ppu} (h : unit_rest_from p = ok true) :
     exact ⟨in_frame_open hf, in_frame_idle hf⟩
   · simp at h
 
-/-- From a dot's start, or the state machine's, there is no OAM DMA. -/
-theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_phase = .Idle := by
+/-- From a dot's start, or the state machine's, the PPU is in the glue's
+frame. -/
+theorem at_dot_frame {p : ppu.Ppu} (h : at_dot p = ok true) : in_frame p = ok true := by
   unfold at_dot at h
   iterate 6 obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
@@ -582,7 +597,22 @@ theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_ph
   obtain ⟨b, hb, hb2⟩ := bind_eq_ok hb2
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at hb2
   rw [hb2.1] at hb
-  exact in_frame_idle hb
+  exact hb
+
+/-- From a dot's start, or the state machine's, there is no OAM DMA. -/
+theorem at_dot_idle {p : ppu.Ppu} (h : at_dot p = ok true) : p.core.d.bus.dma_phase = .Idle :=
+  in_frame_idle (at_dot_frame h)
+
+/-- From the state machine's step's start OAM is open to the PPU's reads. -/
+theorem machine_from_open {p : ppu.Ppu} (h : machine_from p = ok true) :
+    p.core.d.bus.oam_ppu_blocked = false := by
+  unfold machine_from at h
+  obtain ⟨b, hb, h⟩ := bind_eq_ok h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  have : b = true := by tauto
+  subst this
+  exact in_frame_open (at_dot_frame hb)
 
 theorem unit_start_idle {p : ppu.Ppu} (h : unit_start_from p = ok true) :
     p.core.d.bus.dma_phase = .Idle := by
@@ -645,16 +675,20 @@ theorem ppu_dot_beside_at (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c
   simp [hu1, hst, he1, hu2, he2]
 
 /-- OAM's latches over the PPU's dot in mode 3 (`ppu_dot_beside_at`'s):
-the dot's state machine step leaves them as `latches_follow` says, from what
-they were at the dot's start, and the rest of the dot keeps them. `q` is the
-PPU after that step; `c'`, after the dot, holds its loop and its latches. -/
+the dot's first unit keeps them, its state machine's step takes them as
+`latches_before_step` says and leaves them as `latches_follow` does, and the
+rest of the dot keeps them. `p` is the PPU before that step and `q` after it;
+`c'`, after the dot, holds `q`'s loop and its latches. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c = ok true) (ints)
     (d : DmaSeen) (hv : dma.from_vram d = ok false) :
     WyMatchedD vram c d ints ∨
-    ∃ qd ints' q lt, ppuDot vram (putDma c d) ints = ok (qd, ints') ∧
-      ppu.display.glue.latches_of c = ok lt ∧ ppu.display.glue.latches_follow q lt = ok true ∧
+    ∃ qd ints' p q lt, ppuDot vram (putDma c d) ints = ok (qd, ints') ∧
+      (ppu.display.glue.latches_of p = ppu.display.glue.latches_of c ∧ loop_of p = loop_of c ∧
+        seenDma p = d ∧ p.core.d.bus.oam_ppu_blocked = false ∧ OamKept c p) ∧
+      ppu.display.glue.latches_before_step p = ok lt ∧
+      ppu.display.glue.latches_follow q lt = ok true ∧
       ppu.display.glue.latches_of (putDma qd (seenDma c)) = ppu.display.glue.latches_of q ∧
       loop_of (putDma qd (seenDma c)) = loop_of (putDma q (seenDma c)) ∧
       seenDma q = d ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c q := by
@@ -677,8 +711,9 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
       (loop_of_pace hl2').2 ▸ hw⟩)
   right
   have hopen := (unit_rest_open hrf).1
-  refine ⟨q3, i3, q2, lt, ?_, hlt1 ▸ hlt, hfo, ?_, ?_, hs2, hopen, ?_⟩
-  rotate_left 3
+  rw [hq1] at hlt
+  refine ⟨q3, i3, q1, q2, lt, ?_, ⟨?_, ?_, hs1, ?_, ?_⟩, hlt, hfo, ?_, ?_, hs2, hopen, ?_⟩
+  rotate_left 7
   · intro k
     obtain ⟨c1', h1'⟩ := unit_start_holds kani h ints k d
     obtain ⟨q1', i1', hu1', -, rfl, hk1', -, hk0, -⟩ := unit_start_parts h1'
@@ -693,12 +728,19 @@ theorem ppu_dot_latches (kani : KaniGlue) {c : ppu.Ppu} (h : unit_start_from c =
     rw [hq1, hst] at hst'
     simp only [Result.ok.injEq, Prod.mk.injEq] at hst'
     obtain ⟨rfl, rfl⟩ := hst'
-    have e : oam_byte (putDma q2 (seenDma (putDma q1 (seenDma c)))) k = oam_byte q2 k := by
-      simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
-    have k2 := hk0.trans hk2
-    exact ⟨e.symm.trans k2.1, (registers_of_putDma _ _).symm.trans k2.2⟩
+    exact byteKept_putDma (hk0.trans hk2)
   · unfold ppuDot ppu.display.Ppu.run_display
     simp [hu1, hst, he1, hu2, he2]
+  · exact (latches_of_putDma _ _).symm.trans hlt1
+  · exact (loop_of_putDma _ _).symm.trans hlp
+  · exact machine_from_open (p := putDma q1 (seenDma c)) hm1
+  · intro k
+    obtain ⟨c1', h1'⟩ := unit_start_holds kani h ints k d
+    obtain ⟨q1', i1', hu1', -, rfl, -, -, hk0, -⟩ := unit_start_parts h1'
+    rw [hu1] at hu1'
+    simp only [Result.ok.injEq, Prod.mk.injEq, true_and] at hu1'
+    obtain ⟨rfl, rfl⟩ := hu1'
+    exact byteKept_putDma hk0
   · simp only [seenDma_put] at hlt3
     exact hlt3.trans hlt2
   · simp only [seenDma_put] at hl3

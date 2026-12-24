@@ -26,7 +26,10 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     {i : DotIn} (dm : DmaSeen) (hv : dma.from_vram dm = ok false) {t}
     (hs : cerStep c.loop (cerInD c i dm) = ok (false, t))
     (hc : cerLineDotD c i dm = ok (false, c')) (hk : ¬ CerKD c i dm) :
-    ∃ q lt, latches_of c.ppu = ok lt ∧ latches_follow q lt = ok true ∧
+    ∃ p q lt, (latches_of p = latches_of c.ppu ∧
+        loop_of p = ok { c.loop with mixer_scx := i.1 } ∧ seenDma p = dm ∧
+        p.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu p) ∧
+      latches_before_step p = ok lt ∧ latches_follow q lt = ok true ∧
       latches_of c'.ppu = latches_of q ∧
       loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
       seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
@@ -53,12 +56,14 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     have hstart := next_dot hdP hLP hloop ceres_core.mode3.longest_line
       (ceres_core.mode3.budget_nonneg hw)
       (ceres_core.mode3.le_longest hcut)
-    rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
+    rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', p0, q, lt, hdot,
+      ⟨hp1, hp2, hp3, hp4, hp5⟩, hlt, hfo,
       hl2, hl3, hdm, hopen, hkept⟩
     · exact absurd (Or.inl hwy) hk
-    refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
-        simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
-      ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
+    refine ⟨p0, q, lt, ⟨hp1.trans (by
+        simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]),
+      hp2.trans hLP, hp3, hp4, fun k => (oam_mixer c.ppu i.1 k).trans (hp5 k)⟩,
+      hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
     all_goals
       unfold cerLineDotD at hc
       obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc
@@ -77,7 +82,10 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
     (dm : DmaSeen) (hv : dma.from_vram dm = ok false) {p t}
     (hs : ceres_core.mode3.cerStart c.loop (cerInD c i dm) = ok (p, t))
     (hc : cerLineDotD c i dm = ok (p, c')) (hk : ¬ CerKD c i dm) :
-    ∃ q lt, latches_of c.ppu = ok lt ∧ latches_follow q lt = ok true ∧
+    ∃ p q lt, (latches_of p = latches_of c.ppu ∧
+        loop_of p = ok { c.loop with mixer_scx := i.1 } ∧ seenDma p = dm ∧
+        p.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu p) ∧
+      latches_before_step p = ok lt ∧ latches_follow q lt = ok true ∧
       latches_of c'.ppu = latches_of q ∧
       loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
       seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
@@ -95,12 +103,14 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
   have hstart := next_first hdP hfP (by simp only [withMixer]; rw [← hc1]; exact hc443)
   have hns : isStart c.loop = true := by
     rcases hst with h | h <;> simp [isStart, hs1, h]
-  rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', q, lt, hdot, hlt, hfo,
+  rcases ppu_dot_latches kani hstart noInts dm hv with hwy | ⟨qd, ints', p0, q, lt, hdot,
+      ⟨hp1, hp2, hp3, hp4, hp5⟩, hlt, hfo,
     hl2, hl3, hdm, hopen, hkept⟩
   · exact absurd (Or.inl hwy) hk
-  refine ⟨q, lt, (show latches_of (withMixer c.ppu i.1) = latches_of c.ppu from by
-      simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref])
-    ▸ hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
+  refine ⟨p0, q, lt, ⟨hp1.trans (by
+      simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]),
+    hp2.trans hLP, hp3, hp4, fun k => (oam_mixer c.ppu i.1 k).trans (hp5 k)⟩,
+    hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
   all_goals
     unfold cerLineDotD at hc
     obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc

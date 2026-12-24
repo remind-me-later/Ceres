@@ -34,11 +34,11 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 283<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  283<!-- @figure kb.kani.verified --> of them verified on the current
+- 316<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  316<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  77<!-- @figure kb.kani.faults --> planted faults,
-  77<!-- @figure kb.kani.caught --> are caught;
+  81<!-- @figure kb.kani.faults --> planted faults,
+  81<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
   proved, 33<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
@@ -80,10 +80,10 @@ The order and design of the work is in [`proof-plan.md`](proof-plan.md).
   ([`proof-plan.md`, 2.5](proof-plan.md#25-the-rest-by-phase-new-claims)).
   SCY, the palettes and LCDC's bits 0, 3, 4 and 6 are taken
   ([`lean/Sketch/DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)), and so is bit 1
-  (the objects) but in mode 3 with an object at hand (`KObj`, a known
-  difference of the line's own step); and with the LCD off, or turned off or
-  on by the write, the rest too
-  ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),
+  (the objects) but in mode 3 for a set near an object (`KObj`) and a clear in
+  a fetch that the netlist ends too late (`KLand`), known differences of the
+  line's own step; and with the LCD off, or turned off or on by the write, the
+  rest too ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),
   [2.3](proof-plan.md#23-anything-with-the-lcd-off-lean-and-a-small-rust-change)),
   but WX parked at 166, or above 165 with the window on.
 
@@ -179,11 +179,11 @@ A `K` that held everywhere would make the theorem empty unnoticed, so each
 says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh check`;
 the figures here are the knowledge base's, which `knowledge.sh figures` writes
-in). 4<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
+in). 5<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
 `CerKV`), 28<!-- @figure kb.differences.unshown --> not yet
 (`@difference-unshown`; 26<!-- @figure kb.differences.unshown_top --> of them
 in the top theorem, as Lean says what it uses: on 2026-12-17 all but
-`ScanDotK` and `ScanK`), 27<!-- @figure kb.differences.composes --> only join
+`ScanDotK` and `ScanK`), 28<!-- @figure kb.differences.composes --> only join
 others. What the top theorem rests on, through the declarations it uses and
 the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
 104<!-- @figure kb.top.assumptions --> assumptions,

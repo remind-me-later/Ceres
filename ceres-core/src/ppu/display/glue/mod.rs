@@ -84,11 +84,12 @@ use {
     super::{
         LINE_LENGTH, LINES, MODE2_LENGTH, Mode3, Mode3Run, Mode3Writes, Pace, State,
         background::relation::{
-            LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, drawn, length, objects_fit,
+            LAST_WX, Mode3Loop, Reads, ceres_dot, ceres_first_dot, drawn, land_abort, length,
+            objects_fit,
         },
         bus::ReadOutputs,
         fetcher::Fetcher,
-        mode3::Mode3Ppu as _,
+        mode3::{Mode3Ppu as _, latches_aborted_object},
         objects::{ObjectSearch, relation::Line},
         window::Window,
     },
@@ -96,7 +97,7 @@ use {
         CgbMode, Model,
         interrupts::Interrupts,
         memory::DmaPhase,
-        ppu::{LCDC_ON_B, LCDC_WIN_EN_B, Oam, Ppu, Vram},
+        ppu::{LCDC_OBJ_EN_B, LCDC_ON_B, LCDC_WIN_EN_B, Oam, Ppu, Vram},
     },
 };
 
@@ -207,40 +208,54 @@ pub(crate) fn latches_are(dmg: &Ppu, was: (u8, u8)) -> bool {
     (dmg.d.oam_latches.y == was.0) & (dmg.d.oam_latches.x == was.1)
 }
 
+/// The tile and attributes the sprite fetch reads of the object the loop is
+/// at, if it has one left.
+#[expect(
+    clippy::if_then_some_else_none,
+    clippy::manual_range_contains,
+    reason = "Aeneas takes no closures nor ranges"
+)]
+fn object_latches(dmg: &Ppu) -> Option<(u8, u8)> {
+    let objs = &loop_of(dmg).mode3.run.objs;
+    let count = objs.count;
+    if (count >= 1) & (count <= 10) {
+        let base = u16::from(objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
+        Some((
+            dmg.oam_read_fetch(base + Oam::ENTRY_TILE, &ReadOutputs::NONE),
+            dmg.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES, &ReadOutputs::NONE),
+        ))
+    } else {
+        None
+    }
+}
+
+/// OAM's latches as the state machine's step takes them: ceres's, but in the
+/// dot of an abort whose sprite they take first (`latches_aborted_object`).
+fn latches_before_step(dmg: &Ppu) -> (u8, u8) {
+    let l = loop_of(dmg);
+    if latches_aborted_object(&l.mode3.run, l.sleep().state) {
+        match object_latches(dmg) {
+            Some(object) => object,
+            None => latches_of(dmg),
+        }
+    } else {
+        latches_of(dmg)
+    }
+}
+
 /// OAM's latches after the state machine's step, from `was`: once the loop
 /// has read a sprite's attributes (it sleeps two dots), they hold its tile
-/// and attributes; while it waits for the tile or starts the fetch, they
-/// may already (`latch_object`); else they are as they were.
-#[expect(clippy::manual_range_contains, reason = "Aeneas takes no ranges")]
+/// and attributes; else they are as they were.
 fn latches_follow(dmg: &Ppu, was: (u8, u8)) -> bool {
-    // The tile and attributes the sprite fetch reads of the sprite the loop
-    // fetches, if it has one left.
-    let l = loop_of(dmg);
-    let sleep = l.sleep();
-    let objs = &l.mode3.run.objs;
-    let count = objs.count;
-    let fetched = if (count >= 1) & (count <= 10) {
-        let base = u16::from(objs.entries[count - 1].index) * Oam::ENTRY_SIZE;
-        latches_are(
-            dmg,
-            (
-                dmg.oam_read_fetch(base + Oam::ENTRY_TILE, &ReadOutputs::NONE),
-                dmg.oam_read_fetch(base + Oam::ENTRY_ATTRIBUTES, &ReadOutputs::NONE),
-            ),
-        )
-    } else {
-        false
-    };
-    match sleep.state {
-        State::Mode3ObjectAttributes => {
-            if sleep.wait == 2 {
-                fetched
-            } else {
-                latches_are(dmg, was)
-            }
+    let sleep = loop_of(dmg).sleep();
+    let read = matches!(sleep.state, State::Mode3ObjectAttributes);
+    if read & (sleep.wait == 2) {
+        match object_latches(dmg) {
+            Some(object) => latches_are(dmg, object),
+            None => false,
         }
-        State::Mode3ObjectWait | State::Mode3ObjectFetch => latches_are(dmg, was) | fetched,
-        _ => latches_are(dmg, was),
+    } else {
+        latches_are(dmg, was)
     }
 }
 
@@ -475,6 +490,26 @@ pub(crate) fn in_line(dmg: &Ppu, longest: i32) -> bool {
     in_frame(dmg) & (dmg.pace.cfl <= longest)
 }
 
+/// The loop's flags of an object's fetch: under way up to its last byte's
+/// read, just decided as it waits for the tile or starts, and aborted, by a
+/// write since the last dot, while it is under way and the loop runs in the
+/// next dot, which takes the abort.
+const fn fetch_flags_at(l: &Mode3Loop) -> bool {
+    let sleep = l.sleep();
+    let run = &l.mode3.run;
+    let starts = matches!(
+        sleep.state,
+        State::Mode3ObjectWait | State::Mode3ObjectFetch
+    );
+    let reads = matches!(
+        sleep.state,
+        State::Mode3ObjectAttributes | State::Mode3ObjectLow
+    );
+    (run.fetching_object == (starts | reads))
+        & (!run.object_just_decided | starts)
+        & (!run.object_fetch_aborted | (starts | reads) & (sleep.wait == 1))
+}
+
 /// A DMG's PPU on a line of mode 3, whatever the line's length: a DMG-B
 /// in DMG mode at single speed (as `tick_t_cycle` gives the display), the
 /// LCD on, on a visible line (its clock in the frame, line 153's compare
@@ -496,7 +531,7 @@ pub(crate) fn in_frame(dmg: &Ppu) -> bool {
         & dmg.d.timing.sound()
         // Set on line 153 alone, and cleared in the unit after.
         & !dmg.d.line153_compare_pending
-        & !run.object_fetch_aborted
+        & fetch_flags_at(&loop_of(dmg))
         & !run.objects_turned_on
         & !w.started_after_line
         & !w.wx_166_interrupt_glitch
@@ -678,7 +713,6 @@ pub(crate) fn machine_agrees(
         return (true, dmg);
     }
     let was = kept_of(&dmg, k);
-    let latched = latches_of(&dmg);
     let l = loop_of(&dmg);
     let before = mode3_of(&dmg).fetcher;
     let regs = registers(&dmg);
@@ -686,6 +720,7 @@ pub(crate) fn machine_agrees(
     let first = starts_loop(dmg.pace.state);
     let held = seen_dma(&dmg);
     put_dma(&mut dmg, dma);
+    let latched = latches_before_step(&dmg);
     dmg.step_state_machine(vram, &mut ints);
     let left = same_dma(seen_dma(&dmg), dma);
     let follow = latches_follow(&dmg, latched);
@@ -762,6 +797,61 @@ pub(crate) fn dot_done(dmg: &Ppu) -> bool {
         & !dmg.d.half_dot
         & clock_at(dmg, false)
         & (!drawn | ended_ready(dmg))
+}
+
+/// Ceres's landing of a write that clears LCDC's object bit, as the CPU's bus
+/// has it (`cpu_bus::write`'s `DmgLcdc`): `early`, a dot before the rest, or
+/// with it. The write's other bits are left as they were, for the line's step
+/// takes them once its dots are done.
+pub(crate) fn clear_objects(dmg: &mut Ppu, early: bool, ints: &mut Interrupts) {
+    dmg.write_lcdc(dmg.lcdc & !LCDC_OBJ_EN_B, ints);
+    if early {
+        dmg.lcdc_landed_early();
+    }
+}
+
+/// Between two dots of the loop, an object's fetch under way and the line
+/// within its budget, mode 3's start run and a sleep left, `clear_objects` aborts the fetch as the loop has it
+/// (`relation::land_abort`), and leaves the PPU as a dot does, OAM (its byte
+/// `k`, any) and all else of the line as they were.
+pub(crate) fn clear_lands(
+    mut dmg: Ppu,
+    mut ints: Interrupts,
+    restarts: u8,
+    k: u8,
+    early: bool,
+) -> (bool, Ppu) {
+    let mut l = loop_of(&dmg);
+    if !(dot_done(&dmg) & rests_in_loop(&dmg) & l.mode3.run.fetching_object & l.objects_enabled)
+        || !length::within_budget(&l, restarts)
+    {
+        return (true, dmg);
+    }
+    let slept = l.sleep();
+    // The abort cuts the sleep to a dot, and the length with it.
+    if (slept.wait < 1) | (slept.cfl - slept.wait < length::START - 1) {
+        return (true, dmg);
+    }
+    let was = kept_of(&dmg, k);
+    let registers = CpuRegisters {
+        lcdc: was.registers.lcdc & !LCDC_OBJ_EN_B,
+        ..was.registers
+    };
+    let latched = latches_of(&dmg);
+    let dma = seen_dma(&dmg);
+    clear_objects(&mut dmg, early, &mut ints);
+    land_abort(&mut l, early);
+    let sleep = l.sleep();
+    let line = same(&l, &loop_of(&dmg))
+        & length::within_budget(&l, restarts)
+        & (sleep.cfl - sleep.wait == slept.cfl - slept.wait);
+    let ok = line
+        & dot_done(&dmg)
+        & rests_in_loop(&dmg)
+        & keeps(&dmg, Kept { registers, ..was }, k)
+        & latches_are(&dmg, latched)
+        & same_dma(seen_dma(&dmg), dma);
+    (ok, dmg)
 }
 
 /// A dot's start once the loop has drawn the line: `HBlankStart` runs in

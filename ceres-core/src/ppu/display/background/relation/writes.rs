@@ -18,6 +18,18 @@ pub(super) const fn objects_as(i: &EdgeInputs, l: &Mode3Loop) -> bool {
     (i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled
 }
 
+/// The netlist has the objects on or off as ceres does, or still on in the
+/// dots before its latch takes the write that turned them off.
+pub(super) const fn objects_lag(i: &EdgeInputs, l: &Mode3Loop, g: Ghost) -> bool {
+    (i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled | (g.lag >= 2)
+}
+
+/// SCX holds while the netlist's latch lags a write of LCDC: the CPU writes
+/// one register in an M-cycle, and the lag ends in the next one's first dot.
+pub(super) const fn scx_holds(l: &Mode3Loop, g: Ghost, mixer_scx: u8, rising: &EdgeInputs) -> bool {
+    (g.lag == 0) | (mixer_scx & 7 == l.mixer_scx & 7) & !strobes_scx(rising)
+}
+
 /// `quiet` but for the objects' bit.
 pub(super) const fn quiet_but_objects(i: &EdgeInputs, l: &Mode3Loop) -> bool {
     !i.ppu_reset

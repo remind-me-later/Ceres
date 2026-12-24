@@ -261,10 +261,10 @@ OAM stays mode 3's as that edge ends: its mode 3 latch set
 theorem mode3_first_held (kani : ceres_core.mode3.Mode3Dot)
     (kE : ceres_core.rest.KaniScanEnded) {n : NetLine}
     {l : ppu.display.background.relation.Mode3Loop} {i : LineIn} {j : ceres_core.mode3.CerIn} {r}
-    (hr : ceres_core.mode3.Related n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
-    (hcut : n.h.val ≤ 901) (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j)
+    {k} (hr : ceres_core.mode3.Related k n.pipe l) (hs : ceres_core.rest.ScanIdle (fedOf n).2)
+    (hcut : n.h.val ≤ 901) (hk : ¬ ceres_core.mode3.FedK k (fedOf n) l (fedIn n i) j)
     (hd : lineDotDL n i false = ok r) : ∃ f2, lineFrees n i = ok (false, f2) := by
-  obtain ⟨g, hrg⟩ := hr
+  obtain ⟨g, hrg, hlg⟩ := hr
   obtain ⟨he, hodd, hlo, hhi⟩ := hs
   simp only [fedOf] at he hodd hlo hhi
   obtain ⟨n1, e1, p1, f2, hn1, he1, hp1, hf, -⟩ :=
@@ -285,18 +285,15 @@ theorem mode3_first_held (kani : ceres_core.mode3.Mode3Dot)
     (by scalar_tac)
   have hfe : ceres_core.mode3.fedEdges (fedOf n).2 (fedIn n i) = ok ((e1, e2), (s2, b)) := by
     simp [ceres_core.mode3.fedEdges, fedOf, fedIn, hs1, he1, ha, hs2, ho2, hb]
-  obtain ⟨l', net', k⟩ := kani l n.pipe g i.2.2 j.2 e1 e2 hrg
-  obtain ⟨gb, hgb⟩ := ceres_core.mode3.guard_ok k
-  cases gb with
-  | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
-  | true =>
-    obtain ⟨-, -, -, -, -, -, -, -, m1, hm1, hm1v, -⟩ :=
-      ceres_core.mode3.mode3_dot kani (reads := j.2) hrg hgb
-    rw [hp1] at hm1
-    obtain rfl := Result.ok_injective hm1
-    refine ⟨f2, ?_⟩
-    rw [hf]
-    simp [oamFree, hm1v]
+  have hgb := ceres_core.mode3.guard_of_not_dotK kani (i := (i.2.2, e1, e2)) (j := j)
+    (fun h => hk ⟨(e1, e2), (s2, b), hfe, h⟩) hrg hlg
+  obtain ⟨-, -, -, -, -, -, -, -, m1, hm1, hm1v, -⟩ :=
+    ceres_core.mode3.mode3_dot kani (reads := j.2) hrg hgb
+  rw [hp1] at hm1
+  obtain rfl := Result.ok_injective hm1
+  refine ⟨f2, ?_⟩
+  rw [hf]
+  simp [oamFree, hm1v]
 
 /-- A dot of mode 3 short of its last (ceres's loop not at `HBlankStart`),
 not a known difference: both lines' dots end nothing, and the pair is in
@@ -310,14 +307,14 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
     (hb : (ceres_core.mode3.slept c.loop).state ≠ .HBlankStart) :
     ∃ n1 c1, lineDot n i = ok (false, n1) ∧ cerFullDot c j = ok (false, c1) ∧ RL .mode3 n1 c1 := by
   have hrl := hr
-  obtain ⟨⟨g, hg⟩, hsi, hf⟩ := hr
+  obtain ⟨⟨g, hg, hlg⟩, hsi, hf⟩ := hr
   have hcut : n.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hf
     omega
-  have hnf : ¬ ceres_core.mode3.FedK (fedOf n) c.loop (fedIn n i) (inC c j) :=
+  have hnf : ¬ ceres_core.mode3.FedK c.lag (fedOf n) c.loop (fedIn n i) (inC c j) :=
     fun h => hK (kdot_m3 hrl h)
-  rcases ceres_core.mode3.mode3_fed_steps kc.mode3Dot kc.scanEnded (fedOf n) c.loop ⟨⟨g, hg⟩, hsi,
-      hcut⟩
+  rcases ceres_core.mode3.mode3_fed_steps kc.mode3Dot kc.scanEnded c.lag (fedOf n) c.loop
+      ⟨⟨g, hg, hlg⟩, hsi, hcut⟩
       (fedIn n i) (inC c j) hij with hk | ⟨o, s, p, t, hn, hc, ho, hR, hsi'⟩
   · exact absurd hk hnf
   have hnd : ppu.display.background.relation.drawn (ceres_core.mode3.slept c.loop) = ok false := by
@@ -332,7 +329,7 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
     obtain ⟨_, -, hc⟩ := bind_eq_ok hc
     exact (Prod.mk.inj (Result.ok_injective hc)).1.symm
   subst hp
-  have hrel : ceres_core.mode3.Related s.1 t := by
+  have hrel : ceres_core.mode3.Related (c.lag - 1) s.1 t := by
     rcases hR with h | h
     · exact h
     · have hst := ceres_core.mode3.netFed_stop hn
@@ -343,7 +340,7 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
   rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hrl hc with hk | ⟨c', hdot,
       ha⟩
   · exact absurd (hk i) hK
-  have hd := mode3_dot_line kc.scanEnded kc.restEnd kc.mode3Dot hg hsi.1 hsi.2.2.1 hcut hnf hn hc ho
+  have hd := mode3_dot_line kc.scanEnded kc.restEnd kc.mode3Dot hg hlg hsi.1 hsi.2.2.1 hcut hnf hn hc ho
   have hout : fedOut o = false := by
     rcases ho with ⟨h0, -, -⟩ | ⟨-, h1, h2⟩
     · cases h0
@@ -351,8 +348,8 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
   rw [hout] at hd
   refine ⟨_, c', hd, hdot, ?_, hsi', m3_frame kc.scanEnded kc.length hf hn ha hrel hsi'⟩
   obtain ⟨l, rfl, ⟨hlt, -⟩⟩ := ha
-  show ceres_core.mode3.Related s.1 (cerMode3.put c l).loop
-  rw [show (cerMode3.put c l).loop = t from hlt]
+  show ceres_core.mode3.Related (nextLag c) s.1 (cerMode3.put c l).loop
+  rw [show (cerMode3.put c l).loop = t from hlt, nextLag_mode3 hrl.1]
   exact hrel
 
 /-! ### The read in an M-cycle -/
@@ -698,8 +695,9 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
     -- The first dot: mode 3's, ending nothing, into mode 3's relation.
     have hK0 : ¬ KDot l.blocks c (x.dots 0) (y.dots 0) := fun h => hK (by
       unfold KM; rw [hon]
-      exact Or.inl ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
-        fun _ hs => absurd hs (m3_not_dscan hrl)⟩)
+      exact Or.inl (KDDot.first (Or.inl ⟨.mode3, hon', hrl⟩)
+        ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
+          fun _ hs => absurd hs (m3_not_dscan hrl)⟩))
     obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kc hrl (hd 0) hK0 hb2
     obtain ⟨hen, hlon, hhin⟩ := rl_ended (Or.inr (Or.inr (Or.inl rfl))) hrl
     rw [← lineDotD_off _ _ (by omega)] at hdn
@@ -714,13 +712,14 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
       rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
       simp [cerLcdDot, hon, hon', rl_not_first kc.firstExcl hrl, hdc]
     -- The second dot: OAM held as G ends.
-    have hK1 : ¬ ceres_core.mode3.FedK (fedOf n1) c1.loop (fedIn n1 (x.dots 1)) (inC c1 (y.dots 1)) :=
+    have hK1 : ¬ ceres_core.mode3.FedK c1.lag (fedOf n1) c1.loop (fedIn n1 (x.dots 1)) (inC c1 (y.dots 1)) :=
       fun h => hK (by
         unfold KM; rw [hon]
-        exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0, by rw [← hon]; exact hc0,
-          Or.inl ⟨fun _ => Or.inr ⟨hd1',
+        exact Or.inr ⟨false, ⟨n1, true⟩, false, c1, h0,
+          by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
+          Or.inl (KDDot.first (Or.inl ⟨.mode3, rfl, hrl1⟩) ⟨fun _ => Or.inr ⟨hd1',
               Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
-            fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩⟩)
+            fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
     have hl2' : lineDotDL n1 (x.dots 1) false = ok (o1, l2.blocks) := by
       simp only [netLcdDot, hon', Bool.and_self, ↓reduceIte] at hl2
       obtain ⟨⟨o', n2⟩, hn2, hl2⟩ := bind_eq_ok hl2
@@ -813,14 +812,16 @@ on both sides, but the known differences. -/
 theorem mr_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     (hD : DmaStep) (hDS : DScanStep) (kc : LineKani) :
-    Steps netMR cerMR RMcR (fun o p => o = p) KMR RM := by
+    ∀ l c, RM l c → ∀ x y, RMcR x y → KMR l c x y ∨
+      ∃ o l' p c', netMR l x = ok (o, l') ∧ cerMR c y = ok (p, c') ∧ o = p ∧
+        RML (clearIn l.on y.1) l' c' := by
   rintro l c hr x y ⟨hm, hrd, hadr⟩
   cases hx : x.2 with
   | none =>
     have hy : y.2 = none := by rw [← hrd, hx]
     by_cases hK : KM l c x.1 y.1
     · exact Or.inl (Or.inl ⟨hx, hK⟩)
-    rcases m_steps kc.scanEnded hP hD hDS l c hr x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc, ho,
+    rcases m_steps kc.scanEnded kc.fetchAborted kc.clearLands hP hD hDS l c hr x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc, ho,
         hr'⟩
     · exact absurd hk hK
     have hos : os = ps := ceres_core.sketch.forall2_eq_list ho
@@ -840,7 +841,7 @@ theorem mr_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) 
     by_cases hK : ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1
     · exact Or.inl (Or.inr ⟨a, hx, Or.inr (Or.inr hK)⟩)
     obtain ⟨b, c0, hcb, hr0⟩ := cer_read_rel kc.firstExcl kc.firstEdge hrk hm hlo hR
-    rcases m_steps kc.scanEnded hP hD hDS l c0 hr0.rm x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc,
+    rcases m_steps kc.scanEnded kc.fetchAborted kc.clearLands hP hD hDS l c0 hr0.rm x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc,
         ho, hr'⟩
     · exact absurd ⟨b, c0, hcb, hk⟩ hK
     obtain ⟨b', c1, hnb, hcb', -⟩ :=
@@ -937,8 +938,14 @@ structure CerLineAcc where
   read : Option U16
   regRead : Option U16
 
+/-- LCDC's byte as the next access writes it, if it does. -/
+def lcdcNext : Option (U16 × U8) → Option U8
+  | none => none
+  | some (r, v) => if r = 65344#u16 then some v else none
+
 /-- The line's M-cycle as ceres's line takes the access. -/
-def mcC (y : CerLineAcc) (a : Ahead) (s : U8) : CerMcIn := ⟨y.dma, y.write, a.lcd, scxAt s a⟩
+def mcC (y : CerLineAcc) (a : Ahead) (s : U8) : CerMcIn :=
+  ⟨y.dma, y.write, a.lcd, scxAt s a, lcdcNext a.regWrite⟩
 
 /-- Ceres's PPU before its M-cycle, as `netPre`. -/
 noncomputable def cerPre (c : CerFull) (w : Option (U16 × U8)) : Result CerFull :=
@@ -978,9 +985,12 @@ M-cycle ends (`c'`), as the write is taken, and the two lines not `Clear`
 there; or in one where it starts (`c`) and not where it ends. Ceres lands the
 write up to two dots before the M-cycle's end (`mapping-lcdc-write`): with no
 object at hand at its end its loop comes out the same (the test
-`objects_turned_with_none_at_hand`). With one, the two sides read the bit a
-dot or two apart, and a clear aborts its fetch in ceres's while the netlist's
-sprite fetch runs on. Outside mode 3 nothing reads the bit (`rm_with`). -/
+`objects_turned_with_none_at_hand`). A clear that aborts an object's fetch in
+ceres's is no such write: it has landed by the M-cycle's end (`LandRel`), and
+`KLand` names those the line leaves out. So this is a set near an object,
+which the two sides read a dot or two apart, a clear with one near and none
+fetched, and one an earlier abort's fetch still runs past. Outside mode 3
+nothing reads the bit (`rm_with`). -/
 -- @difference
 def KObj (l' : NetLcdLine) (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
   lcdOn c.ppu = true ∧ ObjW c'.ppu.core w ∧
@@ -996,7 +1006,8 @@ def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : Ce
   ∃ c0, cerPre c.1 y.2.regWrite = ok c0 ∧
     (KMR (netPre l.1 x.2.regWrite) c0 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read) ∨
       ∃ o l' p c', netMR (netPre l.1 x.2.regWrite) (mcN x.1 x.2 l.2, x.1.read) = ok (o, l') ∧
-        cerMR c0 (mcC y.1 y.2 c.2, y.1.read) = ok (p, c') ∧ KObj l' c.1 c' y.2.regWrite)
+        cerMR c0 (mcC y.1 y.2 c.2, y.1.read) = ok (p, c') ∧
+        KObj (seenBy l' c') c.1 c' y.2.regWrite)
 
 /-- The write before the M-cycle, with the LCD off, keeps the line's relation. -/
 theorem rm_pre (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
@@ -1012,19 +1023,85 @@ theorem rm_pre (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : C
     simp only [hon, ↓reduceIte]
     exact ⟨c, rfl, h⟩
 
+theorem netPre_on (l : NetLcdLine) (w : Option (U16 × U8)) : (netPre l w).on = l.on := by
+  unfold netPre
+  split
+  · rfl
+  · unfold netRegW netRegOn netWith netRegs
+    rcases w with _ | ⟨a, v⟩
+    · rfl
+    · simp only
+      split_ifs <;> rfl
+
+/-- The write after it, landed already on ceres's line or not, is the write of
+the netlist's line as ceres's has it. -/
+theorem netRegW_seen {l : NetLcdLine} {c : CerFull} {w : Option (U16 × U8)}
+    (h : seenBy l c = l ∨ Clears (lcdcNext w) l) :
+    netRegW (seenBy l c) w = netRegW l w := by
+  rcases h with h | ⟨v, hv, h2, h36, hok⟩
+  · rw [h]
+  unfold seenBy
+  split
+  case isFalse => rfl
+  rcases w with _ | ⟨r, x⟩
+  · cases hv
+  simp only [lcdcNext] at hv
+  split at hv
+  case isFalse => cases hv
+  rename_i hr
+  obtain rfl := Option.some.inj hv
+  subst hr
+  have e36 : (l.blocks.regs.lcdc &&& ~~~2#u8) &&& 36#u8 = l.blocks.regs.lcdc &&& 36#u8 := by
+    rw [u8_and_assoc]; rfl
+  unfold netRegW
+  show (if l.on then _ else _) = _
+  split
+  · simp only [netRegOn, ↓reduceIte]
+    rw [if_pos h36, if_pos (by show _ = (_ &&& ~~~2#u8) &&& 36#u8; rw [e36]; exact h36)]
+    rfl
+  · have hg : offOk (regsW l.blocks.regs 65344#u16 x).lcdc
+        (regsW l.blocks.regs 65344#u16 x).wx = true := by
+      simp only [regsW, ↓reduceIte]
+      unfold offOk at hok ⊢
+      rw [show (x &&& 127#u8) &&& 32#u8 = l.blocks.regs.lcdc &&& 32#u8 by
+        rw [u8_and_assoc, show (127#u8 : U8) &&& 32#u8 = 36#u8 &&& 32#u8 by decide,
+          ← u8_and_assoc, h36, u8_and_assoc]; rfl]
+      exact hok
+    have e : regsW (netClr l).blocks.regs 65344#u16 x = regsW l.blocks.regs 65344#u16 x := by
+      simp only [regsW, ↓reduceIte]
+      rfl
+    have k : ∀ m : NetLcdLine, m.blocks.regs = l.blocks.regs ∨ m = netClr l →
+        (if offOk (regsW m.blocks.regs 65344#u16 x).lcdc (regsW m.blocks.regs 65344#u16 x).wx then
+          netRegs m (regsW m.blocks.regs 65344#u16 x) else m) =
+          netRegs m (regsW l.blocks.regs 65344#u16 x) := by
+      rintro m (h | rfl)
+      · rw [h, if_pos hg]
+      · rw [e, if_pos hg]
+    exact (k (netClr l) (Or.inr rfl)).trans (k l (Or.inl rfl)).symm
+
 /-- And the write after it, from related lines it started from, but `KObj`. -/
 theorem rm_post (kT : ceres_core.mode3.KaniObjectsTurned) {l l' : NetLcdLine} {c c' : CerFull}
-    (h : RM l c) (h' : RM l' c') (w : Option (U16 × U8)) (hK : ¬ KObj l' c c' w) :
+    (h : RM l c) {w : Option (U16 × U8)}
+    (h' : RML (if l.on then lcdcNext w else none) l' c')
+    (hK : ¬ KObj (seenBy l' c') c c' w) :
     ∃ c'', cerPost c c' w = ok c'' ∧ RM (netPost l l' w) c'' := by
   have hon := rm_on h
+  obtain ⟨⟨hr, hs⟩, hal⟩ := h'
+  have hr' : RM (seenBy l' c') c' :=
+    ⟨hr, fun hb => by rw [seenBy_h]; exact hal (by rw [← seenBy_on l' c']; exact hb)⟩
   unfold cerPost netPost
   cases hl : l.on
-  · rw [hl] at hon
+  · -- The LCD off, no write lands: the line is its own.
+    rw [hl] at hon
     simp only [hon, Bool.false_eq_true, ↓reduceIte]
-    exact ⟨c', rfl, h'⟩
+    have e : seenBy l' c' = l' := hs.resolve_right fun ⟨v, hv, _⟩ => by simp [hl] at hv
+    rw [e] at hr'
+    exact ⟨c', rfl, hr'⟩
   · rw [hl] at hon
     simp only [hon, ↓reduceIte]
-    exact rm_regW kT h' w fun _ h3 hw =>
+    rw [hl] at hs
+    rw [← netRegW_seen hs]
+    exact rm_regW kT hr' w fun _ h3 hw =>
       Classical.byContradiction fun hc => hK ⟨hon, hw, Or.inl ⟨h3, hc⟩⟩
 
 /-- The line's M-cycle steps with the registers the next access writes. -/
@@ -1045,9 +1122,11 @@ theorem s_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) K
   · exact Or.inl ⟨c0, hc0, Or.inl hk⟩
   · have hos : o = p := ho
     subst hos
-    by_cases hKO : KObj l' c c' a.regWrite
+    by_cases hKO : KObj (seenBy l' c') c c' a.regWrite
     · exact Or.inl ⟨c0, hc0, Or.inr ⟨o, l', o, c', hn, hc, hKO⟩⟩
-    obtain ⟨c'', hw', hr''⟩ := rm_post kc.objectsTurned hr hr' a.regWrite hKO
+    rw [show clearIn (netPre l a.regWrite).on (mcC y a s) =
+      if l.on then lcdcNext a.regWrite else none by rw [netPre_on]; rfl] at hr'
+    obtain ⟨c'', hw', hr''⟩ := rm_post kc.objectsTurned hr hr' hKO
     have hv : y.regRead.map (cerRegVal c.ppu) = x.regRead.map (regVal l.blocks.regs) := by
       rw [← hrr]
       exact congrArg (Option.map · x.regRead) (funext fun r => (rm_regVal hr r).symm)

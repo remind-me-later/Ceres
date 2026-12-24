@@ -191,17 +191,18 @@ line's dot is the fed dot, ending mode 3 where its stop rose. -/
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
 theorem mode3_dot_line (kE : ceres_core.rest.KaniScanEnded) (kEnd : ceres_core.rest.KaniRestEnd)
-    (kani : ceres_core.mode3.Mode3Dot) {n : NetLine} {i : LineIn} {l g j o s p t}
+    (kani : ceres_core.mode3.Mode3Dot) {n : NetLine} {i : LineIn} {l g j o s p t} {k : ℕ}
     (hr : ppu.display.background.relation.related l n.pipe g = ok true)
+    (hlg : ceres_core.mode3.LagAt k g)
     (he : ppu.display.objects.relation.scan_ended n.side.scan = ok true)
     (hlo : 163 ≤ n.h.val) (hhi : n.h.val ≤ 901)
-    (hk : ¬ ceres_core.mode3.FedK (fedOf n) l (fedIn n i) j)
+    (hk : ¬ ceres_core.mode3.FedK k (fedOf n) l (fedIn n i) j)
     (hf : ceres_core.mode3.netFed (fedOf n) (fedIn n i) = ok (o, s))
     (hc : ceres_core.mode3.cerStep l j = ok (p, t)) (ho : ceres_core.mode3.DotOut o p) :
     lineDot n i = ok (fedOut o, setFed (lineRest n i) s) := by
   obtain ⟨e, q1, side', odd', he', hq, hd, hsc, -, hl, -⟩ :=
     lineDot_fed kE he hlo (by omega) hf
-  have hb := fed_latch (x := fedOf n) kEnd kani hr hk hc ho he' hq
+  have hb := fed_latch (x := fedOf n) kEnd kani hr hlg hk hc ho he' hq
   rw [hb] at hd
   rw [hd, fed_rest hd hsc hl]
   rfl

@@ -1337,7 +1337,7 @@ structure ppu.display.fetcher.Row where
   data : Array Std.U8 2#usize
 
 /-- [ceres_core::ppu::display::background::relation::ghost::Ghost]
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 12:0-37:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 12:0-45:1 -/
 structure ppu.display.background.relation.ghost.Ghost where
   rerun : Bool
   since_push : Std.U8
@@ -1347,6 +1347,8 @@ structure ppu.display.background.relation.ghost.Ghost where
   window : Std.U8
   window_fine : Std.U8
   blank : Bool
+  lag : Std.U8
+  runs_on : Std.U8
 
 /-- [ceres_core::ppu::display::state::State]
     Source: 'ceres-core/src/ppu/display/state.rs', lines 33:0-90:1 -/
@@ -1395,7 +1397,7 @@ inductive ppu.display.state.State where
 | FrameEnd : ppu.display.state.State
 
 /-- [ceres_core::ppu::display::background::relation::ghost::Before]
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 44:0-51:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 52:0-61:1 -/
 structure ppu.display.background.relation.ghost.Before where
   state : ppu.display.state.State
   wait : Std.I32
@@ -1403,6 +1405,8 @@ structure ppu.display.background.relation.ghost.Before where
   len : Std.U8
   window_started : Bool
   early_objects : Bool
+  aborted : Bool
+  just_decided : Bool
 
 /-- [ceres_core::ppu::display::fetcher::Fetcher]
     Source: 'ceres-core/src/ppu/display/fetcher.rs', lines 66:0-82:1 -/
@@ -1491,7 +1495,7 @@ structure ppu.display.Mode3Writes where
   tile_sel_glitch : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 127:0-140:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 128:0-141:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   mode3 : ppu.display.Mode3
@@ -1501,6 +1505,17 @@ structure ppu.display.background.relation.Mode3Loop where
   wx : Std.U8
   wy_triggered : Bool
   writes : ppu.display.Mode3Writes
+
+/-- [ceres_core::ppu::display::background::relation::pipeline::SpritePhase]
+    Source: 'ceres-core/src/ppu/display/background/relation/pipeline.rs', lines 153:0-160:1 -/
+@[discriminant isize]
+inductive ppu.display.background.relation.pipeline.SpritePhase where
+| Pushed : ppu.display.background.relation.pipeline.SpritePhase
+| AfterPush : ppu.display.background.relation.pipeline.SpritePhase
+| Attributes : ppu.display.background.relation.pipeline.SpritePhase
+| LowFirst : ppu.display.background.relation.pipeline.SpritePhase
+| Low : ppu.display.background.relation.pipeline.SpritePhase
+| High : ppu.display.background.relation.pipeline.SpritePhase
 
 /-- [ceres_core::ppu::display::objects::{ceres_core::ppu::display::objects::ObjectSearch}::next::{closure}]
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 143:38-143:57 -/
@@ -1521,7 +1536,7 @@ inductive ppu.display.background.relation.window.WindowPhase where
 | Inside : ppu.display.background.relation.window.WindowPhase
 
 /-- [ceres_core::ppu::display::background::relation::latches::Latching]
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 35:0-42:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 37:0-44:1 -/
 structure ppu.display.background.relation.latches.Latching where
   ids : Array (Option Std.U8) 10#usize
   lines : Std.U8
@@ -1537,7 +1552,7 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 244:0-247:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 245:0-248:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
@@ -1648,7 +1663,7 @@ structure ppu.display.Mode3Events where
   wy_just_checked : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 262:0-270:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 263:0-271:1 -/
 structure ppu.display.background.relation.Hooks where
   reads : ppu.display.background.relation.Reads
   mixer_scx : Std.U8
@@ -1662,17 +1677,6 @@ structure ppu.display.background.relation.Hooks where
     Source: 'ceres-core/src/ppu/display/mod.rs', lines 362:37-362:66 -/
 @[reducible]
 def ppu.display.Mode3Run.passed_object.closure := Std.U8
-
-/-- [ceres_core::ppu::display::background::relation::pipeline::SpritePhase]
-    Source: 'ceres-core/src/ppu/display/background/relation/pipeline.rs', lines 153:0-160:1 -/
-@[discriminant isize]
-inductive ppu.display.background.relation.pipeline.SpritePhase where
-| Pushed : ppu.display.background.relation.pipeline.SpritePhase
-| AfterPush : ppu.display.background.relation.pipeline.SpritePhase
-| Attributes : ppu.display.background.relation.pipeline.SpritePhase
-| LowFirst : ppu.display.background.relation.pipeline.SpritePhase
-| Low : ppu.display.background.relation.pipeline.SpritePhase
-| High : ppu.display.background.relation.pipeline.SpritePhase
 
 /-- [ceres_core::ppu::display::background::relation::rest::Free]
     Source: 'ceres-core/src/ppu/display/background/relation/rest.rs', lines 38:0-46:1 -/
@@ -1961,7 +1965,7 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 137:0-146:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 138:0-147:1 -/
 structure ppu.display.glue.CpuRegisters where
   lcdc : Std.U8
   scy : Std.U8
@@ -1973,14 +1977,14 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 178:0-182:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 179:0-183:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 394:0-399:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 409:0-414:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

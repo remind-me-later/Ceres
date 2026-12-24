@@ -317,12 +317,15 @@ pub(crate) fn end_agrees(
         & drawn(&l.sleep())
         & rising.clk
         & !falling.clk
-        & quiet(&rising, l)
-        & quiet(&falling, l)
+        & quiet_but_objects(&rising, l)
+        & quiet_but_objects(&falling, l)
+        & objects_lag(&rising, l, g)
+        & objects_lag(&falling, l, g)
         & writes(&net, &rising, &falling, l.mixer_scx)
         & (!l.window_enabled
             | window::holds_wx(&net.inputs, &rising) & window::holds_wx(&rising, &falling))
         & window::lead_in_matches(l, mixer_scx)
+        & scx_holds(l, g, mixer_scx, &rising)
         & after.clk
         & idle_inputs(&after))
     {
@@ -483,12 +486,15 @@ pub(crate) fn end_window_agrees(
         & drawn(&l.sleep())
         & rising.clk
         & !falling.clk
-        & quiet(&rising, l)
-        & quiet(&falling, l)
+        & quiet_but_objects(&rising, l)
+        & quiet_but_objects(&falling, l)
+        & objects_lag(&rising, l, g)
+        & objects_lag(&falling, l, g)
         & writes(&net, &rising, &falling, l.mixer_scx)
         & (!l.window_enabled
             | window::holds_wx(&net.inputs, &rising) & window::holds_wx(&rising, &falling))
         & window::lead_in_matches(l, mixer_scx)
+        & scx_holds(l, g, mixer_scx, &rising)
         & after.clk
         & idle_inputs(&after)
         & !after.mode1

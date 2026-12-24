@@ -14,7 +14,8 @@ So this states what is left in: with the LCD left on or off, no CPU write to
 OAM and no OAM DMA, no dot of HBlank, of VBlank or of the LCD off is a known
 difference (`rest_not_kddot`), nor is what ceres does there one for the CPU's
 accesses of VRAM (`rest_not_cerKV`), nor a write turning the objects on or
-off (`rest_not_kObj`). Mode 3's own dots are in
+off (`rest_not_kObj`), nor its landing where it aborts no fetch
+(`idle_not_kLand`). Mode 3's own dots are in
 `Sketch/DmgScx.lean` (`mode3_not_kdot`). Each theorem here says which known
 differences it shows false (`@not-here`), and `verify/knowledge/knowledge.sh
 differences` lists those no theorem does yet.
@@ -127,5 +128,22 @@ theorem same_not_kObj {n' : NetLcdLine} {c c' : CerFull} {v : U8}
   rintro ⟨-, ⟨v', hv, hne⟩, -⟩
   cases hv
   exact hne h
+
+/-- With no object's fetch under way in ceres's loop nothing lands before the
+M-cycle's end. -/
+-- @not-here KLand
+theorem idle_not_kLand {n : NetLcdLine} {c : CerFull}
+    (h : c.ppu.mode3.run.fetching_object = false) (y : LandIn) : ¬ KLand n c y := by
+  rintro ⟨early, v, -, hl, -⟩
+  rw [hl.2.2.1] at h
+  cases h
+
+/-- And one that aborts a fetch is taken where the netlist's ends in time. -/
+-- @not-here KLand
+theorem settled_not_kLand {n : NetLcdLine} {c : CerFull} {early : Bool} (h : LandOk n c early)
+    (v : U8) : ¬ KLand n c (some (early, v)) := by
+  rintro ⟨_, _, he, -, hn⟩
+  cases he
+  exact hn h
 
 end ceres_core.sketch.dmg.line

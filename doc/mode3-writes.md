@@ -318,16 +318,34 @@ maintainer chose to follow. A second object at the same X was not marked as
 fetched, as in SameBoy, so a clear did not abort it; and OAM's latches took an
 object as it waited for its tile, though the netlist's fetch never started.
 
-**With an object at hand: next.** A write that clears the bit in an object's
-fetch aborts ceres's (`object_fetch_aborted`, which `related` asks to be
-off), while the netlist's sprite fetch runs on by itself as its pixels go on.
-The relation has to follow:
+**A clear in an object's fetch: done** (2026-12-24). It aborts ceres's
+(`object_fetch_aborted`), while the netlist's sprite fetch runs on by itself
+as its pixels go on.
 
-- the netlist's sprite fetch past the abort, some 6 dots, in the ghost;
-- the dot or two in which one side has decided on the object with the old
-  bit and the other has not: the dot's input carries the bit, as it carries
-  the mixer's SCX;
-- ceres's second count in a dot (`catch_up`, `objects_turned_on`).
+- **The ghost** follows the two sides apart: `lag`, the dots until the
+  netlist's latch has the write (3 where ceres landed it before the M-cycle's
+  third dot, 2 before its last), and `runs_on`, the netlist's sprite fetch
+  past the abort. `related` takes an aborted fetch as long as they last.
+- **The bound** (`abort_ok`): the netlist is done with the fetch before
+  ceres's loop, a pixel a dot, reaches the window's start or the line's end;
+  and on a line with the window on, no object was at X 0 to 7.
+- **The claims**: the write lands between two dots and the pair is related
+  still (`clearing_agrees`, `netlist_mode3_fetch_aborted`), every dot claim
+  holds with the two apart, and ceres's whole PPU is after the landing what
+  its loop is (`clear_lands`, `glue_clear_lands`). Four planted faults
+  (`aborted-fetch-*`, `clear-aborts-no-fetch`).
+- **Lean**: the write lands within the M-cycle, before the third dot or the
+  last (`DmgLand.lean`). From there to the M-cycle's end the CPU's register
+  still has the old bit in the netlist, so the line is related to it with the
+  bit cleared (`seenBy`), which none of its dots reads
+  (`netDDotR_reg`). `KLand` names a landing the bound leaves out.
+- **Left out by `KLand`** too: a clear landed with the rest at position 0,
+  where ceres's bus may have landed it early and kept the fetch off
+  (`fifo_position() == 0`), so its loop is not the one that aborts it.
+
+**A set near an object: next** (`KObj`). The dot or two in which one side has
+decided on the object with the old bit and the other has not, and ceres's
+second count in a dot as the objects turn on (`objects_turned_on`).
 
 The window's three (bit 5, WY, WX) and the objects' size come after, each
 with an addendum here, from what the objects' enable teaches: the window
@@ -385,8 +403,9 @@ pattern.
 3. The relation's new clauses and dot harnesses, in Rust; their planted
    faults; the reruns.
 4. Lean: the per-dot input, the line's write, `KReg` and the guard. **Outside
-   mode 3: done**, and **in mode 3 with no object at hand: done** (both
-   2026-12-24): `KReg` no longer names bit 1, and `KObj` names its change
-   with an object at hand, which steps 3 and 4 are to retire.
+   mode 3: done**, **in mode 3 with no object at hand: done** and **a clear
+   in an object's fetch: done** (all 2026-12-24): `KReg` no longer names bit
+   1, `KObj` names a set near an object and `KLand` a fetch that ends too
+   late, which steps 3 and 4 are to retire.
 5. The probe run again: the figures should gain the 44.
 6. The window's three, the size and WX parked, each designed here first.

@@ -1,0 +1,14 @@
+# The early landing of a clear leaves the netlist's latch a dot, not two.
+# harness: netlist_mode3_fetch_aborted
+diff --git a/ceres-core/src/ppu/display/background/relation/mod.rs b/ceres-core/src/ppu/display/background/relation/mod.rs
+--- a/ceres-core/src/ppu/display/background/relation/mod.rs
++++ b/ceres-core/src/ppu/display/background/relation/mod.rs
+@@ -530,7 +530,7 @@
+         return g;
+     }
+     let after = if aborts {
+-        g.landed(l, if early { 3 } else { 2 })
++        g.landed(l, 2)
+     } else {
+         g
+     };

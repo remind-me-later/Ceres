@@ -36,7 +36,8 @@ open ceres_core.ppu.display.glue (loop_of)
 
 /-- Ceres's line between two dots: the PPU, mode 3's loop and the lead-in's
 restarts (`CerLine`'s), the scan's model, and the line's half dot (the
-netlist's line's `h`). -/
+netlist's line's `h`); and the dots the netlist's latch of LCDC still lags a
+write ceres has taken (`LagAt`, a ghost: none of ceres's steps reads it). -/
 structure CerFull where
   ppu : ppu.Ppu
   loop : Mode3Loop
@@ -44,6 +45,7 @@ structure CerFull where
   model : CeresSide
   mh : I32
   vram : ceres_core.ppu.vram.Vram
+  lag : ℕ
 
 /-- The line's next half dot: two on, past the line's end (`905`) the next
 line's first (`-7`). -/
@@ -110,17 +112,24 @@ def cerModel (c : CerFull) : Result CeresSide :=
     ppu.display.glue.scan.model_dot p1 c.model c.mh
   else ppu.display.glue.scan.model_dot c.ppu c.model c.mh
 
+/-- The dots the netlist's latch lags after a dot of mode 3: one fewer, and
+none after its first, which no write is under way in. -/
+def nextLag (c : CerFull) : ℕ :=
+  match (ceres_core.mode3.slept c.loop).state with
+  | .Mode3Start | .FirstLineVramLock => 0
+  | _ => c.lag - 1
+
 /-- Ceres's dot over the whole line, its phase from the line's state. -/
 noncomputable def cerFullDot (c : CerFull) (j : U8) : Result (Bool × CerFull) :=
   if inScan c.mh && decide (c.ppu.core.d.current_line.val < 144) then do
     let m ← cerModel c
     let (p', _) ← ppuDot c.vram c.ppu noInts
-    let c' : CerFull := ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩
+    let c' : CerFull := ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩
     ok (false, c')
   else if m3State c.ppu.pace.state then do
     let (d, l) ← cerLineDot (toLine c) (dotIn j)
     ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
-                    vram := l.vram })
+                    vram := l.vram, lag := nextLag c })
   else do
     let (p', _) ← ppuDot c.vram c.ppu noInts
     let m ← ppu.display.glue.hblank.model_start p'
@@ -131,7 +140,7 @@ noncomputable def cerFullDot (c : CerFull) (j : U8) : Result (Bool × CerFull) :
 noncomputable def cerMode3 : CerMode3 cerFullDot where
   cl := toLine
   put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
-                      vram := l.vram }
+                      vram := l.vram, lag := nextLag c }
   inD := dotIn
   dm c _ := ceres_core.glue.seenDma c.ppu
   M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
@@ -147,13 +156,13 @@ noncomputable def cerM3Beside (c : CerFull) (jd : U8 × ppu.display.glue.dma.Dma
     Result (Bool × CerFull) := do
   let (d, l) ← cerLineDotD (toLine c) (dotIn jd.1) jd.2
   ok (d, { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
-                  vram := l.vram })
+                  vram := l.vram, lag := nextLag c })
 
 /-- Ceres's line in mode 3 beside a DMA: as `cerMode3`, its dot `cerM3Beside`. -/
 noncomputable def cerMode3D : CerMode3 cerM3Beside where
   cl := toLine
   put c l := { c with ppu := l.ppu, loop := l.loop, restarts := l.restarts, mh := nextHOr c.mh,
-                      vram := l.vram }
+                      vram := l.vram, lag := nextLag c }
   inD jd := dotIn jd.1
   dm _ jd := jd.2
   M3 c := inScan c.mh = false ∧ m3State c.ppu.pace.state = true
@@ -243,7 +252,7 @@ theorem cer_scan_lead (k : KaniHBlank) {c : CerFull} (j : U8) (hh : c.mh.val = -
     (hb : hblank_at c.ppu = ok true) :
     ∃ p' ints', ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
       cerModel c = ok c.model ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, c.model, nextHOr c.mh, c.vram⟩) ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, c.model, nextHOr c.mh, c.vram, 0⟩) ∧
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at p' (modelStart p')
           (-3)#i32 = ok true) ∨
         (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at p' = ok true)) ∧
@@ -288,7 +297,7 @@ unit, into the next dot's start, the line drawn and OAM as they were. -/
 theorem cer_scan_mid (k : KaniScanGlue) {c : CerFull} (j : U8)
     (hh : -3 ≤ c.mh.val ∧ c.mh.val ≤ 151) (hsa : scan_at c.ppu c.model c.mh = ok true) :
     ∃ m p' ints', cerModel c = ok m ∧ ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩) ∧
       scan_at p' m (nextHOr c.mh) = ok true ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧
       OamKept c.ppu p' ∧
@@ -332,7 +341,7 @@ theorem cer_scan_tail (k : KaniScanTail) {c : CerFull} (j : U8)
     (hh : 153 ≤ c.mh.val ∧ c.mh.val ≤ 161) (ht : tail_from c.ppu c.model c.mh = ok true) :
     ∃ m p' ints', cerModel c = ok m ∧ model_dot c.ppu c.model c.mh = ok m ∧
       ppuDot c.vram c.ppu noInts = ok (p', ints') ∧
-      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram⟩) ∧
+      cerFullDot c j = ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩) ∧
       ((c.mh = 161#i32 ∧ mode3_start_at p' m = ok true) ∨
         (c.mh ≠ 161#i32 ∧ tail_at p' m (nextHOr c.mh) = ok true)) ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of c.ppu ∧

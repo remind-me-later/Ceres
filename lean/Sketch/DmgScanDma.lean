@@ -366,7 +366,7 @@ theorem cer_scan_lead_dma (k : KaniHBlank) {c : CerFull} (d : ppu.display.glue.d
     ∃ q ints', ppuDot c.vram (putDma c.ppu d) noInts = ok (q, ints') ∧ seenDma q = d ∧
       cerModelD c d = ok c.model ∧
       cerScanBeside c d = ok (false, ⟨putDma q (seenDma c.ppu),
-        loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh, c.vram⟩) ∧
+        loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh, c.vram, 0⟩) ∧
       ((c.ppu.pace.state = .OamScanObject ∧ ppu.display.glue.scan.scan_at
           (putDma q (seenDma c.ppu)) (modelStart (putDma q (seenDma c.ppu))) (-3)#i32 = ok true) ∨
         (c.ppu.pace.state ≠ .OamScanObject ∧ hblank_at (putDma q (seenDma c.ppu)) = ok true)) ∧
@@ -390,7 +390,7 @@ theorem cer_scan_lead_dma (k : KaniHBlank) {c : CerFull} (d : ppu.display.glue.d
     simp only [this, ↓reduceIte, hu, bind_ok]
     exact model_dot_lead hh
   have hcs : cerScanBeside c d = ok (false, ⟨putDma q (seenDma c.ppu),
-      loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh, c.vram⟩) := by
+      loopOr (putDma q (seenDma c.ppu)) c.loop, 0#u8, c.model, nextHOr c.mh, c.vram, 0⟩) := by
     unfold cerScanBeside
     simp [hmodel, hd]
   refine ⟨q, ints', hd, hs, hmodel, hcs, ?_, htk, hlat, hok, hline⟩
@@ -459,7 +459,7 @@ theorem cer_scan_mid_dma (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFul
       (hid := d.runs) hr7 hrd hc40 hidq hxf
     have hL' : lineOr c.ppu = L := lineOr_eq hL
     refine ⟨⟨putDma p' (seenDma c.ppu), loopOr (putDma p' (seenDma c.ppu)) c.loop, 0#u8, cc,
-      nextHOr c.mh, c.vram⟩, y, gx', ?_, fun _ => hy, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      nextHOr c.mh, c.vram, 0⟩, y, gx', ?_, fun _ => hy, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · unfold cerScanBeside
       simp [hcm, hq]
     · unfold ceres_core.scan.cerScanD
@@ -481,7 +481,7 @@ theorem cer_scan_mid_dma (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFul
     have hgc : gc = gx' :=
       Result.ok_injective ((ghost_dot_no_read (p := p1) (gx := gc) hr7 hnr).symm.trans hgx)
     refine ⟨⟨putDma p' (seenDma c.ppu), loopOr (putDma p' (seenDma c.ppu)) c.loop, 0#u8, c.model,
-      nextHOr c.mh, c.vram⟩, 0#u8, gx', ?_, fun h => absurd h hrd, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      nextHOr c.mh, c.vram, 0⟩, 0#u8, gx', ?_, fun h => absurd h hrd, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · unfold cerScanBeside
       simp [hcm, hq]
     · unfold ceres_core.scan.cerScanD
@@ -666,7 +666,7 @@ theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFu
   have hmod : cerModelD c d = ok c1 := by
     unfold cerModelD; rw [if_neg hmh]; exact hc1
   have hcs : cerScanBeside c d = ok (false, ⟨putDma p2 (seenDma c.ppu),
-      loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1, nextHOr c.mh, c.vram⟩) := by
+      loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1, nextHOr c.mh, c.vram, 0⟩) := by
     simp [cerScanBeside, hmod, hd2]
   have hphase : (c.mh = 161#i32 ∧
       ppu.display.glue.scan.mode3_start_at (putDma p2 (seenDma c.ppu)) c1 = ok true) ∨
@@ -701,7 +701,7 @@ theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFu
     have hgg := (ghost_dot_eq_read hr hrd hc (hides_put d hdmg) hx').symm.trans hgx1
     have hb : (nextHOr c.mh).val = c.mh.val + 2 := nextHOr_val (by omega) (by omega)
     refine ⟨⟨putDma p2 (seenDma c.ppu), loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1,
-      nextHOr c.mh, c.vram⟩, y, gx1, hcs, fun _ => hy, ?_, ?_, hgh hg, hphase, hl, hkept⟩
+      nextHOr c.mh, c.vram, 0⟩, y, gx1, hcs, fun _ => hy, ?_, ?_, hgh hg, hphase, hl, hkept⟩
     · rw [ceres_core.scan.cerScanD_eq _ _ _ _ _ hb (by omega), if_pos hrd, lineOr_eq hL]
       simp [hread]
     · rw [if_pos hrd]; exact hgg
@@ -713,7 +713,7 @@ theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFu
       exact (Result.ok_injective hgx1).symm
     have hb : (nextHOr c.mh).val = c.mh.val + 2 := nextHOr_val (by omega) (by omega)
     refine ⟨⟨putDma p2 (seenDma c.ppu), loopOr (putDma p2 (seenDma c.ppu)) c.loop, 0#u8, c1,
-      nextHOr c.mh, c.vram⟩, 0#u8, gx1, hcs, fun h => absurd h hrd, ?_, ?_, hgh hg, hphase, hl,
+      nextHOr c.mh, c.vram, 0⟩, 0#u8, gx1, hcs, fun h => absurd h hrd, ?_, ?_, hgh hg, hphase, hl,
         hkept⟩
     · rw [ceres_core.scan.cerScanD_eq _ _ _ _ _ hb (by omega), if_neg hrd]
       simp [hc1']
@@ -1222,7 +1222,7 @@ theorem gscan_cer_dot (kHB : KaniHBlank) (kMR : KaniModelReads) (kSG : KaniScanG
       simp only [ceres_core.scan.reads, decide_eq_false_iff_not]; omega
     have hgx : gc = Std.Array.repeat 40#usize c.ppu.core.d.oam_latches.x := hgd.1 (by omega)
     refine ⟨_, gc, hdot, ?_, ?_, ?_, hkept, ?_, ?_⟩
-    · refine cerGD_of (y := 0#u8) (c' := ⟨_, _, _, c.model, nextHOr c.mh, c.vram⟩) hmh
+    · refine cerGD_of (y := 0#u8) (c' := ⟨_, _, _, c.model, nextHOr c.mh, c.vram, 0⟩) hmh
         ⟨by omega, hhi⟩ hcopy.1.2 (fun h => ?_) hcer (by rw [hr]; rfl)
       rw [hr] at h; cases h
     · rcases hh with h7 | h5

@@ -60,7 +60,7 @@ theorem scan_into_mode3 (startN : NetSide → ceres_netlist.render_edge.NetPipel
       ceres_core.mode3.StartK (startN net) (startC ceres) i (i, r) ∨
       ∃ n' c', ceres_core.mode3.netStep (startN net) i = ok ((false, false), n') ∧
         ceres_core.mode3.cerStart (startC ceres) (i, r) = ok (false, c') ∧
-        ceres_core.mode3.Related n' c' ⦄ :=
+        ceres_core.mode3.Related 0 n' c' ⦄ :=
   WP.spec_mono (scan_then_mode3 _ startN startC kStep kLead kTail hStart count ns latches held line ys hc hl)
     (fun (net, ceres) h i r => by
       rcases ceres_core.mode3.mode3_start_steps kStart _ _ h i (i, r) rfl with
