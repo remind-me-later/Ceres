@@ -1,6 +1,6 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	77a165b0a7020234
+# sources	a9bef27e498af3b6
 # patch	2c63df5c0619940f
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652
@@ -17,7 +17,7 @@
 # lean	ceres_core.mode3.FedK	12973478959932044542
 # lean	ceres_core.mode3.FedStartK	12580438415422343925
 # lean	ceres_core.mode3.StartK	981280247003308555
-# lean	ceres_core.periph.PK	17950574498367031451
+# lean	ceres_core.periph.PK	16952752435602324374
 # lean	ceres_core.rest.KG	11411531414977352159
 # lean	ceres_core.rest.KGX	3784358842819410222
 # lean	ceres_core.scan.ScanDotKD	13186448973488654299
@@ -51,11 +51,9 @@
 # lean	ceres_core.sketch.dmg.line.busAheadK	1977568458920963612
 # lean	ceres_core.sketch.dmg.line.busMemK	11265213241889469383
 # lean	ceres_core.sketch.dmg.line.dmaMemK	3108178568480801015
-# lean	ceres_core.sketch.dmg.line.per3K	6181954615180404106
+# lean	ceres_core.sketch.dmg.line.per3K	4082136564742801348
 # lean	ceres_core.sketch.dmg.ppuK	1468321718504933866
 # lean	ceres_core.sketch.dmg.videoK	3660351363608606485
-# lean	ceres_core.timer_if.TimerK	14608789706416773005
-# lean	ceres_core.timer_serial.K	10067421337647777088
 rom	kreg	kreg_mode3	lcd_off_mode3	oam_in_scan	oam_line0	unusable_free_read	dma_line0_scan	dma_in_scan	dma_vram_mode3	vram_scan_early	vram_beside_dma	board_beside_dma	oam_write_in_dma	stop	apu_write	booted	vram_scan_late	obj_m3#	obj_out#	size_m3#	size_out#	win_m3#	win_out#	wy_m3#	wy_out#	wx_m3_winon#	wx_m3_winoff#	wx_out#	parked#	g_wx_same#	g_wy_match#	g_wy_match_nokreg#	g_lead_in#	g_restarts#	near_wx0_lead_in#	near_restart#	g_strobe_start#	vram_edge#	vram_line0#	scx_m3#	lines_m3#	vram_stale#	oam_stale#	vram_any#	oam_any#	obj_m3@	obj_out@	size_m3@	size_out@	win_m3@	win_out@	wy_m3@	wy_out@	wx_m3_winon@	wx_m3_winoff@	wx_out@	parked@	g_wx_same@	g_wy_match@	g_wy_match_nokreg@	g_lead_in@	g_restarts@	near_wx0_lead_in@	near_restart@	g_strobe_start@	vram_edge@	vram_line0@	scx_m3@	lines_m3@	vram_stale@	oam_stale@	vram_any@	oam_any@
 age-test-roms/halt/ei-halt-dmgC-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42718	4704	0	4704	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-
 age-test-roms/halt/halt-m0-interrupt-dmgC-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42729	4704	0	4704	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	1	-	1	-
