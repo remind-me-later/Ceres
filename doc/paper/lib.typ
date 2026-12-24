@@ -123,18 +123,3 @@
   }
   out
 }
-
-// A statement set apart and numbered.
-#let statement(kind, title, body) = figure(
-  kind: "statement",
-  supplement: kind,
-  block(
-    width: 100%,
-    inset: (x: 10pt, y: 8pt),
-    stroke: (left: 1.5pt + luma(120)),
-    align(left)[
-      *#kind #context counter(figure.where(kind: "statement")).display()*
-      (#title). #body
-    ],
-  ),
-)

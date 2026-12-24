@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- BibTeX's alpha style, near enough: [Mil89] for one author, [AL93] for
+     several, the list in the labels' order. Typst's own "alphanumeric" has the
+     labels and no list. -->
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">
+  <info>
+    <title>alpha</title>
+    <id>ceres-alpha</id>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+  </info>
+  <macro name="authors">
+    <names variable="author">
+      <name and="text" delimiter-precedes-last="contextual" initialize="false"/>
+      <substitute><text variable="title"/></substitute>
+    </names>
+  </macro>
+  <macro name="where">
+    <choose>
+      <if type="article-journal">
+        <group delimiter=", ">
+          <group>
+            <text variable="container-title" font-style="italic"/>
+            <text variable="volume" prefix=" "/>
+            <text variable="issue" prefix="(" suffix=")"/>
+          </group>
+          <text variable="page"/>
+        </group>
+      </if>
+      <else-if type="paper-conference chapter" match="any">
+        <group delimiter=", ">
+          <group delimiter=" ">
+            <text value="In"/>
+            <text variable="container-title" font-style="italic"/>
+          </group>
+          <text variable="page" prefix="pages "/>
+        </group>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="year">
+    <date variable="issued"><date-part name="year"/></date>
+  </macro>
+  <citation>
+    <sort><key variable="citation-label"/></sort>
+    <layout prefix="[" suffix="]" delimiter=", ">
+      <text variable="citation-label"/>
+    </layout>
+  </citation>
+  <bibliography second-field-align="flush" entry-spacing="0">
+    <sort><key variable="citation-label"/></sort>
+    <layout suffix=".">
+      <text variable="citation-label" prefix="[" suffix="]"/>
+      <group delimiter=". ">
+        <text macro="authors"/>
+        <choose>
+          <if type="book"><text variable="title" font-style="italic"/></if>
+          <else-if variable="author"><text variable="title"/></else-if>
+        </choose>
+        <group delimiter=", ">
+          <text macro="where"/>
+          <text variable="publisher"/>
+          <text macro="year"/>
+        </group>
+        <choose>
+          <if variable="DOI"><text variable="DOI" prefix="doi:"/></if>
+          <else><text variable="URL"/></else>
+        </choose>
+      </group>
+    </layout>
+  </bibliography>
+</style>

@@ -163,8 +163,10 @@
           rumdl
           tombi
           shellcheck
-          # The paper on the proof (doc/paper/; verify/changed.sh compiles it).
-          typst
+          # The paper on the proof (doc/paper/; verify/changed.sh compiles it),
+          # with the Typst package it draws its diagrams with, so that no
+          # compile downloads it. Its font is TYPST_FONT_PATHS below.
+          (typst.withPackages (p: [ p.fletcher ]))
         ];
 
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
@@ -173,6 +175,9 @@
         # than with glibc's and a tenth less memory.
         KANI_PRELOAD = "${pkgs.jemalloc}/lib/libjemalloc.so";
         UV_PYTHON_DOWNLOADS = "never";
+        # Computer Modern's typewriter face, for the paper's code: Typst has the
+        # others built in.
+        TYPST_FONT_PATHS = "${pkgs.newcomputermodern}";
 
         shellHook = ''
           # cargo install's binaries (Kani), after the shell's own tools.
