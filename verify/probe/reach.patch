@@ -364,10 +364,10 @@ index 00000000..08f0a935
 +}
 diff --git a/ceres-core/src/reach_m3.rs b/ceres-core/src/reach_m3.rs
 new file mode 100644
-index 00000000..f95e8e8b
+index 00000000..6fb3aeb3
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,282 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -380,8 +380,9 @@ index 00000000..f95e8e8b
 +    "g_wx_same", "g_wy_match", "g_wy_match_nokreg", "g_lead_in", "g_restarts",
 +    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
 +    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
++    "start_waiting", "start_off_matched", "start_wx", "start_wx0_object",
 +];
-+pub const N: usize = 28;
++pub const N: usize = 32;
 +pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
 +pub static FIRST: [AtomicU32; N] = [const { AtomicU32::new(u32::MAX) }; N];
 +
@@ -539,6 +540,22 @@ index 00000000..f95e8e8b
 +    if a.m3 == 1 {
 +        RESTARTS.store(0, Relaxed);
 +        hit(23);
++        // Ceres's side of a start the two are not ready for (`start_before`'s
++        // `window_agrees` and `objects_ok`): the window on with WY not matched
++        // in the frame, off with it matched, on with WX past 165, or on at WX 0
++        // with an object at X 0 to 7.
++        if a.win && !a.wy_trig {
++            hit(28);
++        }
++        if !a.win && a.wy_trig {
++            hit(29);
++        }
++        if a.win && a.wx > 165 {
++            hit(30);
++        }
++        if a.win && a.wx == 0 && a.lead_in_object {
++            hit(31);
++        }
 +    }
 +    if a.m3 == 2 {
 +        if a.win && a.wx == 0 && a.wx_trig && a.pos == 247 {

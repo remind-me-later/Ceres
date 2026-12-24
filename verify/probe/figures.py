@@ -4,9 +4,10 @@ Prints NAME<tab>VALUE: the ROMs run (roms), those that meet no case the top
 theorem leaves out (free), and for each case the ROMs that meet it
 (case.NAME). The cases group the record's columns as the Lean proofs'
 known differences do: a PPU register write no block takes (kreg), the
-objects turned on or off in mode 3 (obj_m3, `KObj`), mode 3's guards and
-ceres's CerK (guard), the VRAM access at mode 3's edge and in
-line 0 (vram_edge, vram_line0), and the rest one column each.
+objects turned on or off in mode 3 (obj_m3, `KObj`), mode 3's guards, ceres's
+side of a start the two are not ready for among them, and ceres's CerK (guard),
+the VRAM access at mode 3's edge and in line 0 (vram_edge, vram_line0), and the
+rest one column each.
 """
 
 import csv
@@ -20,6 +21,10 @@ GUARD = [
     "g_lead_in",
     "g_restarts",
     "g_strobe_start",
+    "start_waiting",
+    "start_off_matched",
+    "start_wx",
+    "start_wx0_object",
 ]
 ONE_EACH = [
     "lcd_off_mode3",

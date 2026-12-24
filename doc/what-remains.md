@@ -189,9 +189,12 @@ open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 - **The line** (`KDot`, `KLcd`):
   - mode 3's guards, the first dot's among them, which asks that the two are
     ready to start (`Starting`: the window's match, the latches and the inputs
-    of the dot before alike). The line's relation does not say so yet, so
-    nothing shows how often a start is left out; carrying them from line to
-    line is the next step;
+    of the dot before alike). The line's relation does not say so yet;
+    carrying them from line to line is the next step. One such start is common
+    in games: a line with LCDC's window bit set and WY not matched yet in the
+    frame, which runs as with the window off (`window-waiting-is-off`, proved
+    apart, not in the line's relation). The reach probe counts ceres's side of
+    them;
   - the lead-in not matching the mixer's SCX;
   - ceres's own `CerK` cases;
   - the LCD turned off in mode 3 (`lcd-off-in-mode3`, until `NetPipeline`
