@@ -196,6 +196,12 @@ where each spends its time, from `perf` (in the dev shell):
 ceres-test-runner/bench.sh [-n RUNS] [-j JOBS] [--perf] REV...
 ```
 
+**To do:** a benchmark against the reference emulators, SameBoy and Gambatte:
+`bench.sh` compares ceres only with itself. The same ROMs and frames on each,
+with the picture and the sound made on all of them, and the paper
+([doc/paper/ceres.typ](doc/paper/ceres.typ)) takes its figures from the
+result.
+
 #### The proofs
 
 ceres-core is held to the netlist's transcriptions by Kani proofs, and Lean

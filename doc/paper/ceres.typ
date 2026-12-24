@@ -1226,6 +1226,8 @@ a die traced or a test run on a real console. When the rest is done, this is
 what will be left, and the way to a better theorem will be better evidence about
 the hardware.
 
+// TODO: ceres's speed beside SameBoy's and Gambatte's, once the benchmark that
+// CONTRIBUTING.md plans (after bench.sh) exists.
 = A criterion to optimize against <criterion>
 
 Suppose the goal were proved. What would it be good for? Ceres would be no
