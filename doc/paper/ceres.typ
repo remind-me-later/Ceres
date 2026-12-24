@@ -159,8 +159,9 @@
   same language. What we have proved is the central part of the definition: the
   emulator's CPU cannot tell the difference, outside a list of named cases, and
   assuming that the sound hardware agrees. We say how we know that this is not
-  empty (once, for the most part, it was) and account for each step from there
-  to the definition.
+  empty (once, for the most part, it was), account for each step from there to
+  the definition, and argue that the definition is worth having for another
+  reason: it is a criterion against which an emulator can be made faster.
 ]
 
 #v(0.5em)
@@ -186,6 +187,14 @@ people who would notice: an emulator is _faithful_ if nobody outside the console
 can tell it from the chip. The cartridge may be any cartridge, so it may do its
 best to find a difference.
 
+Such a proof is worth as much as the distance between its two sides. Two
+transcriptions of one circuit could be proved equal, and nothing would be
+gained. An emulator keeps its distance for a reason: it is there to be fast.
+What a proof offers is a criterion. Once "the same behaviour" is defined and
+checked, everything else about the program is free to change, and one can look
+for a faster one and know when a step has gone too far. We return to that in
+@criterion.
+
 This paper describes how far we have come in proving that of Ceres, an emulator
 written in Rust. What we have today, stated in @top, is this:
 
@@ -210,7 +219,8 @@ block for one step (@step), the loop closed (@forever), and the theorem we want
 (@goal). *Part II* is the engineering: the evidence we have about the chip
 (@chain), an emulator that is not built like one (@shape), tools and the seams
 between them (@tools), the theorem we have (@top) and why one may believe it
-(@believe). @gap accounts for every difference between the two theorems.
+(@believe). @gap accounts for every difference between the two theorems, and
+@criterion says what the first would be good for.
 
 #part("I", "the idea")
 
@@ -683,8 +693,9 @@ about the DMG alone.
 Ceres is not written as the chip is built. It is meant to be fast and to be
 read, and an emulator that copied the circuit would be easier to prove, slower,
 and harder to read. This choice costs the proof more than anything the hardware
-does, and we keep it. The two sides differ in when things happen, in what they
-remember, and in what they take as one step.
+does, and it is also the point of having one: a proof about a copy of the
+circuit would say little. The two sides differ in when things happen, in what
+they remember, and in what they take as one step.
 
 == Where to cut time <time>
 
@@ -1194,8 +1205,8 @@ in both versions, it ranges from 4% slower to 3% faster.
 What stands between the two is of three kinds, and they do not go away in the
 same way.
 
-*Chosen.* Ceres is not shaped like the chip. Nothing will change that, and
-@shape is its price.
+*Chosen.* Ceres is not shaped like the chip. @shape is the price of that, and
+@criterion what it is for.
 
 *Owed.* Most of the table is work. We expect to begin with the register writes
 with the LCD on. The objects' enable alone accounts for #(
@@ -1214,6 +1225,52 @@ holds, what the Game Boy Color's chip does: no proof can settle these. They need
 a die traced or a test run on a real console. When the rest is done, this is
 what will be left, and the way to a better theorem will be better evidence about
 the hardware.
+
+= A criterion to optimize against <criterion>
+
+Suppose the goal were proved. What would it be good for? Ceres would be no
+better an emulator the day after. But it would be a different thing to change.
+
+An optimization of an emulator is a bet that nobody will notice. One skips dots
+in which nothing seems to happen, draws a line at once and not pixel by pixel,
+or lets the timer run behind until somebody reads it. Each is right except in
+some corner, and today the corners are found by test programs, if one happens to
+look. With a criterion the question has an answer: the change is allowed if the
+behaviour at the console's edge is the same, and the checker, not the test
+programs, says whether it is. This is why the definition of @faithful looks from
+so far outside. It says nothing about dots, states or the order of work within a
+line, so it leaves all of that to whoever wants to make the emulator faster, on
+whatever machine it is to run.
+
+*The first proof should be the most expensive.* It has to cross from the circuit
+to a program. A faster version need not cross again. It can be compared with the
+Ceres already proved, one program with another, both cutting time in the same
+way, and if their behaviour is exactly the same, then what is proved of the
+first holds of the second. This is translation validation @pnueli1998, with an
+optimization, made by a person or by a machine, in the place of the compiler's
+pass. It also gives a second reason why the exceptions should speak of the chip
+alone (@goal): one that speaks of Ceres's state has to be stated again for each
+new Ceres.
+
+*This is a hope, and not yet a result.* So far the proof has changed Ceres to
+make it easier to prove, on the condition that it stays about as fast, and not
+to make it faster. No optimization has been found or justified with it. Three
+things stand in the way.
+
+- What we check today is stricter than the criterion. The theorem of @top
+  compares every M-cycle, and the relations under it go dot by dot. An emulator
+  that draws a line at once would be faithful, and our present relations would
+  not fit it.
+- A change to Ceres now costs the proofs of every block it touches: all of
+  Kani's take #calc.round(verdicts.map(v => v.seconds).sum() / 3600, digits: 1)
+  hours of computing, and a new relation takes a person much longer. A search
+  that tries many variants needs a check that takes minutes. Until there is one,
+  a hash of the picture and the sound over the test programs does that work, and
+  it is a test.
+- The criterion reaches as far as the tools do. They read Rust. Vector
+  instructions, or machine code that the emulator generates as it runs, are
+  outside, and there the definition still holds but we have nothing that checks
+  it.
 
 = Related work
 
