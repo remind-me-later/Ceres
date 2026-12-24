@@ -69,9 +69,9 @@ CGB is left to check, since there is no netlist for it.
   since 2026-10-29, a sprite fetch during a DMA takes the DMA's byte as the
   netlist's does (`oam_read_fetch`), where it read the OAM pair at the
   DMA's address before, as SameBoy does (the CGBs still do). The DMG also
-  latches a sprite's tile and attributes as its fetch starts, as the netlist
-  does, so a fetch that LCDC's object bit cuts short still leaves them there
-  (`latch_object` in `ppu/display/mode3.rs`, since 2026-12-10). It passes
+  latches a sprite's tile and attributes for a fetch that LCDC's object bit
+  cuts short, if the netlist's has started by then (`latch_aborted_object` in
+  `ppu/display/mode3.rs`, since 2026-12-24; a coarser rule before). It passes
   `strikethrough` on the DMG, CGB-C and CGB-E, and all of gambatte's `oamdma`
   ROMs on both models. Earlier rules each failed one of the two: reading
   `0xFF` during the DMA failed `strikethrough`, and keeping the scan's last Y
@@ -421,6 +421,29 @@ CGB is left to check, since there is no netlist for it.
 - **Outcomes:** the first row unchanged, beyond what the control shows of
   the OAM bug: ceres is right. The byte at `addr & 7`: something past the
   RAM's words takes the write, which dmg-sim does not model.
+- **Needs:** a flash cart; a DMG-CPU B.
+
+### The objects turned off in an object's fetch
+
+- **Measure:** on a DMG-CPU B, a line with two objects at the same X, and
+  LCDC's bit 1 cleared a dot later in each run of the ROM, from the first
+  object's fetch through the second's, then where mode 3 ends, in STAT. And
+  the same with one object, the bit cleared while it waits for the
+  background's tile, then an OAM DMA over the next line's scan, and which
+  objects that line shows.
+- **The evidence:** gambatte's `late_disable` ROMs clear the bit in the fetch
+  of one object. No hardware-verified ROM here clears it in a second's at the
+  same X, nor looks at OAM's latches after it.
+- **The netlist:** the enable drops the match for every object at that X, so
+  the pixels go on whichever is fetched. OAM's latches take the object's tile
+  and attributes only if the background's tile is done before the write
+  reaches LCDC's latch.
+- **Ceres today:** follows the netlist on the DMG since 2026-12-24 (`count`
+  and `latch_aborted_object` in `ppu/display/mode3.rs`). In SameBoy a second
+  object's fetch runs to its end.
+- **Outcomes:** mode 3 ends some dots after a clear in the second's fetch as
+  after one in the first's: ceres is right. It ends later: something holds the
+  pixels to the second fetch's end that the netlist does not show.
 - **Needs:** a flash cart; a DMG-CPU B.
 
 ### `halt_op_dupe_delay` and `stat_write_glitch_l154_d`

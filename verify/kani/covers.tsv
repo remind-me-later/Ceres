@@ -37,29 +37,29 @@ ppu::display::background::bisim::ceres_drawn_rests	e6965b5258bcdee8	ppu::display
 ppu::display::background::bisim::ceres_drawn_rests_window	aa102e31e07b19e6	ppu::display::background::bisim::ceres_drawn_rests_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::ceres_drawn_window_off	e5bec8d1ca2b9016	ppu::display::background::bisim::ceres_drawn_window_off	a related pair, the line drawn	SATISFIED
 ppu::display::background::bisim::ceres_drawn_window_on	6dbcd69f63b2565a	ppu::display::background::bisim::ceres_drawn_window_on	a related pair, the line drawn in the window	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_armed	724caaf54712a949	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_armed	724caaf54712a949	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_first_line	2c577554dad044a5	ppu::display::background::bisim::ceres_mode3_length_first_line	line 0's start	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_inside	b3bd22ecb1e794ef	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_inside	b3bd22ecb1e794ef	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_off	e3232eac2a6d178a	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_off	e3232eac2a6d178a	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_start	9abd76321ba2dd16	ppu::display::background::bisim::ceres_mode3_length_start	a start	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_window	6f19cf43d6794adc	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
-ppu::display::background::bisim::ceres_mode3_length_window	6f19cf43d6794adc	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_armed	0fb7ff1383e0540b	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_armed	0fb7ff1383e0540b	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_first_line	3360e0b7b6e296e6	ppu::display::background::bisim::ceres_mode3_length_first_line	line 0's start	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_inside	83186bd7b87f2d2e	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_inside	83186bd7b87f2d2e	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_off	86aa40b567b75a00	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_off	86aa40b567b75a00	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_start	775b86001abe2098	ppu::display::background::bisim::ceres_mode3_length_start	a start	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_window	e947f8ae80ad84b5	ppu::display::background::bisim::length_from	a related pair within the budget	SATISFIED
+ppu::display::background::bisim::ceres_mode3_length_window	e947f8ae80ad84b5	ppu::display::background::bisim::length_from	an object left behind, the lead-in not restarted	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	8ff1f9aa9e71653c	ppu::display::background::bisim::netlist_first_line_edge	mode 3's rise	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	8ff1f9aa9e71653c	ppu::display::background::bisim::netlist_first_line_edge	mode 3's start	SATISFIED
 ppu::display::background::bisim::netlist_first_line_edge	8ff1f9aa9e71653c	ppu::display::background::bisim::netlist_first_line_edge	the reset's fall	SATISFIED
 ppu::display::background::bisim::netlist_first_side_ends	06fabb83c34f63c1	ppu::display::background::bisim::netlist_first_side_ends	line 0's side at mode 3's start	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_attributes	57ae9f9c8c1dbfe7	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_fetch	47c5bd0cfb6967c3	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_fetch_after_push	cd05823d9e8d8c2e	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_fetch_pushed	57fd5f879f6995dd	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_high	8531cf0b75dde3ee	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_low	98475e8a3e35d4c7	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_pixel	e704b470f037b72b	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_armed_wait	2475a35ef194d905	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_attributes	e2b6e8671d4bf993	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_attributes	0727e913c9957658	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_fetch	41359d984a27d238	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_fetch_after_push	26b50828c88ddc84	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_fetch_pushed	9cb44f14961ad9f8	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_high	a618c212d98fa057	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_low	a1ad61b5870311c1	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_pixel	ec3065e202a13d58	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_armed_wait	33d4b2ed8bb13fee	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_attributes	5f6e02a51bad02ff	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	SCX written in the lead-in	SATISFIED
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	WX in the next dot	SATISFIED
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	lead-in restarted	SATISFIED
@@ -73,51 +73,51 @@ ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	the window's first pixel held for an object	SATISFIED
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	two objects left	SATISFIED
 ppu::display::background::bisim::netlist_mode3_dot_covers	2b80f7b547f65372	ppu::display::background::bisim::netlist_mode3_dot_covers	unmatched lead-in	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_drawn	c28886961a697344	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_fetch	ad12b3ca4372f7a4	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_fetch_after_push	fbb0676185775738	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_fetch_pushed	67e7e8bf05752f44	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_high	bf7db5710c868cc9	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_low	ddef548f6a346163	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_pixel	2fb24b5358047ac5	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_dot_wait	9212943ca7100ac8	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_attributes	cd76830eb481d634	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_fetch	c13b48b3ff5cadcd	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_fetch_after_push	f2580286d3c3b85b	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_fetch_pushed	6fb3206101f788aa	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_high	961acb7522446e8f	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_low	c73671235fb66b41	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_inside_wait	3401fdf17f1fd827	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_attributes	7f7d44c5ed2ff472	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_fetch	2765f1d727a0a5b3	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_fetch_after_push	5cd6229fb457dca7	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_fetch_pushed	292850cd93ba8af3	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_high	4ca9928a74a1a830	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_low	32066d95ca6c31b6	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_pixel	080d4efe56ecb40a	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_armed_wait	6cd719536d68fb6a	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_attributes	c61a3526a2a2937f	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_drawn	7d5a0c2f9cb8b81b	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_fetch_after_push	b15e2ff7b2f2ebdc	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_fetch_after_two	b5451dd4afc32ad3	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_fetch_pushed	9fb1157b6ae13ca6	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_high	43616d8a3ba52b0c	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_attributes	c1354b61561ecfbe	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_fetch	658ba6c5f75519e9	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_fetch_after_push	456a3653d8137e67	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_fetch_pushed	0bc2dda412a23cd7	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_high	5e394a2844ae1bf2	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_low	339354eccb5d1f37	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_inside_wait	327f0a53161b2dd0	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_low	3416f79dd6ef723c	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_pixel	e12dba6b74f843de	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_drawn	c19ec44cc94f2493	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_fetch	b0ad18526f21c6b1	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_fetch_after_push	c2cfb5f1ebffee97	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_fetch_pushed	89eb36e3ae165031	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_high	71322fc561646f72	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_low	4e9dccf3bd76bccc	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_pixel	4f9193591d16d630	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_dot_wait	d6695934ff23bfde	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_attributes	cfbeea594f73ae01	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_fetch	149606c5a464ea7a	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_fetch_after_push	7177228b401df77a	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_fetch_pushed	a08a92c1802214e3	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_high	f179e66e97c806cc	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_low	aa2d601eca937191	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_inside_wait	676e399718e85b6e	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_attributes	68fc2bb7eb6d4e42	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_fetch	60a9ea5004bb960b	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_fetch_after_push	e58a4bfd0d6e32d1	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_fetch_pushed	13e826ffa5be6f8e	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_high	aaf44646aba0265d	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_low	40ae86d4a41d3147	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_pixel	94c954a17aec984e	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_armed_wait	24c8a9c0141fa2ba	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_attributes	a0a84a5b0fe150af	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_drawn	53383ba9c16c3b02	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_fetch_after_push	d40275e058556cd8	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_fetch_after_two	c748f185b3f5ed12	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_fetch_pushed	be18da62f433cdae	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_high	354ee2b039716ab0	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_attributes	30db35dab98cf591	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_fetch	85f7ec353145ea2a	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_fetch_after_push	fc15e5fa7084b381	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_fetch_pushed	18ebbec0497ffd91	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_high	48b42fa746a2d457	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_low	cda96215e6b4b487	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_inside_wait	e5f5f4559d0a02e4	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_low	1e27439c7df71022	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_pixel	9f6a916f1a1ac168	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_latches_scanned	10fcb4c4fab0ad56	ppu::display::background::bisim::netlist_mode3_latches_scanned	a full line's scan	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_start	b6d8cd2c036ffe6b	ppu::display::background::bisim::netlist_mode3_latches_start	a line's start	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_wait	e9f44ea86487d556	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_window_inside	74e6c37695a8f968	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_window_reached	b3a0cdaac1f29b02	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_window_starting	52d5a47ac5df61ff	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_latches_window_starting_wait	c1c1d8cfa895dde1	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_start	e32f3d3469156cbd	ppu::display::background::bisim::netlist_mode3_latches_start	a line's start	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_wait	e2b5b25cb45f900f	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_window_inside	727964ae0841c5a2	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_window_reached	ee4c03611bb14f17	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_window_starting	fe5ba8f76f733c33	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_latches_window_starting_wait	93520eaa75006291	ppu::display::background::bisim::latches_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_objects_turned	067000851e930d63	ppu::display::background::bisim::netlist_mode3_objects_turned	in the window	SATISFIED
 ppu::display::background::bisim::netlist_mode3_objects_turned	067000851e930d63	ppu::display::background::bisim::netlist_mode3_objects_turned	the objects turned off	SATISFIED
 ppu::display::background::bisim::netlist_mode3_objects_turned	067000851e930d63	ppu::display::background::bisim::netlist_mode3_objects_turned	the objects turned on	SATISFIED
@@ -135,10 +135,10 @@ ppu::display::background::bisim::netlist_mode3_window_covers	7ab941657e2a25e7	pp
 ppu::display::background::bisim::netlist_mode3_window_covers	7ab941657e2a25e7	ppu::display::background::bisim::netlist_mode3_window_covers	the window's column wrapped	SATISFIED
 ppu::display::background::bisim::netlist_mode3_window_covers	7ab941657e2a25e7	ppu::display::background::bisim::netlist_mode3_window_covers	the window's first dot	SATISFIED
 ppu::display::background::bisim::netlist_mode3_window_covers	7ab941657e2a25e7	ppu::display::background::bisim::netlist_mode3_window_covers	the window's row pushed	SATISFIED
-ppu::display::background::bisim::netlist_mode3_window_inside	689ee8aa6a46ce8e	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_window_reached	8b058f99e1970085	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_window_starting	9e433e77dabac784	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_window_starting_wait	736629d6dd1a9ae5	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_window_inside	53250dcb8c7099c5	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_window_reached	ff66a3920c646f68	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_window_starting	bd47b6bbd9d56f11	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
+ppu::display::background::bisim::netlist_mode3_window_starting_wait	6a1a60aa58be3d20	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_rest_end	37e8e9d4af69177f	ppu::display::background::bisim::netlist_rest_end	a related pair, the line drawn	SATISFIED
 ppu::display::background::bisim::netlist_rest_end_window	2889a22dab341e04	ppu::display::background::bisim::netlist_rest_end_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::netlist_rest_hblank	a022a835da908e22	ppu::display::background::bisim::netlist_rest_hblank	HBlank after mode 3	SATISFIED
@@ -159,8 +159,8 @@ ppu::display::background::bisim::netlist_window_scan	e33a52bead232677	ppu::displ
 ppu::display::background::bisim::netlist_window_scan	e33a52bead232677	ppu::display::background::bisim::netlist_window_scan	WY matched on the line	SATISFIED
 ppu::display::background::bisim::netlist_window_scan	e33a52bead232677	ppu::display::background::bisim::netlist_window_scan	hclk rose, WY matched	SATISFIED
 ppu::display::background::bisim::netlist_window_unmatched	632fc1a1ae76bb13	ppu::display::background::bisim::netlist_window_unmatched	the window on, WY not matched	SATISFIED
-ppu::display::glue::proofs::glue_drawn_machine	9b58962e5a1cfa96	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
-ppu::display::glue::proofs::glue_drawn_machine	9b58962e5a1cfa96	ppu::display::glue::proofs::glue_drawn_machine	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_drawn_machine	a38562a8adf407c7	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
+ppu::display::glue::proofs::glue_drawn_machine	a38562a8adf407c7	ppu::display::glue::proofs::glue_drawn_machine	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_drawn_rest	c7b0412c2515e368	ppu::display::glue::proofs::glue_drawn_rest	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_drawn_rest	c7b0412c2515e368	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
 ppu::display::glue::proofs::glue_drawn_start	df9de86ce0c9de52	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
@@ -189,14 +189,14 @@ ppu::display::glue::proofs::glue_machine_covers	7170a1f7e0e1de41	ppu::display::g
 ppu::display::glue::proofs::glue_machine_covers	7170a1f7e0e1de41	ppu::display::glue::proofs::glue_machine_covers	an object's high byte, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	7170a1f7e0e1de41	ppu::display::glue::proofs::glue_machine_covers	an object's low byte, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	7170a1f7e0e1de41	ppu::display::glue::proofs::glue_machine_covers	the window's delay, beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_machine_pixel	2d0097bcf4ca0416	ppu::display::glue::proofs::glue_machine_pixel	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_pixel	7054268429212896	ppu::display::glue::proofs::glue_machine_pixel	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	0f5dc449deba9841	ppu::display::glue::proofs::glue_machine_start_covers	line 0's mode 3, the window armed, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	0f5dc449deba9841	ppu::display::glue::proofs::glue_machine_start_covers	line 0's mode 3, the window off, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	0f5dc449deba9841	ppu::display::glue::proofs::glue_machine_start_covers	mode 3's start, the window armed, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	0f5dc449deba9841	ppu::display::glue::proofs::glue_machine_start_covers	mode 3's start, the window off, beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_machine_start_off	19ebad81da36499a	ppu::display::glue::proofs::glue_machine_start_off	an object fetched	SATISFIED
-ppu::display::glue::proofs::glue_machine_wait	cb4e8801e9c95165	ppu::display::glue::proofs::glue_machine_wait	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_window	11e0b5d8ce057402	ppu::display::glue::proofs::glue_machine_window	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_start_off	ad4668a5ed4031e7	ppu::display::glue::proofs::glue_machine_start_off	an object fetched	SATISFIED
+ppu::display::glue::proofs::glue_machine_wait	4538c6ebd59ed167	ppu::display::glue::proofs::glue_machine_wait	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_window	95ad27f113addc64	ppu::display::glue::proofs::glue_machine_window	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_scan_ghost_starts	e1577bea8bb36477	ppu::display::glue::proofs::glue_scan_ghost_starts	the scan's first dot	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	20a1de58813f4044	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	20a1de58813f4044	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides, the ghost held, room for one more	SATISFIED

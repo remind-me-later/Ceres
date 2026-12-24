@@ -23106,7 +23106,7 @@ impl_def ppu.display.fetcher.FetcherStep.Insts.CoreCmpPartialOrdFetcherStep :
 }
 
 /-- [ceres_core::ppu::display::mode3::wait_for_tile]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 371:0-402:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 405:0-433:1 -/
 def ppu.display.mode3.wait_for_tile
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
   ppu.display.mode3.Mode3Ppu P Clause0_Memory) (p : P) (vram : Clause0_Memory)
@@ -23115,20 +23115,6 @@ def ppu.display.mode3.wait_for_tile
   Result (ppu.display.mode3.Mode3Flow × P × ppu.display.Mode3 ×
     ppu.display.bus.ReadOutputs)
   := do
-  let b ←
-    core.cmp.PartialOrd.ge.trait_default
-      ppu.display.fetcher.FetcherStep.Insts.CoreCmpPartialOrdFetcherStep
-      m.run.bg.step ppu.display.fetcher.FetcherStep.DataLowT2
-  let p1 ←
-    if b
-    then
-      Mode3PpuInst.latch_object p
-        {
-          m.run
-            with
-            window := { m.run.window with started_after_line := false }
-        } out
-    else ok p
   if m.run.window.started_after_line
   then
     let i ← 1#i32 + ppu.display.mode3.WINDOW_TILES_BEFORE_OBJECT
@@ -23144,27 +23130,94 @@ def ppu.display.mode3.wait_for_tile
                   window := { m.run.window with started_after_line := false }
               }
         } ppu.display.state.State.Mode3ObjectFetch i
-    ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out)
+    ok (ppu.display.mode3.Mode3Flow.Slept, p, m1, out)
   else
-    let b1 ←
+    let b ←
       core.cmp.PartialOrd.lt.trait_default
         ppu.display.fetcher.FetcherStep.Insts.CoreCmpPartialOrdFetcherStep
         m.run.bg.step ppu.display.fetcher.FetcherStep.DataHighT2
     let next ←
-      if b1
+      if b
       then ok ppu.display.state.State.Mode3ObjectWait
       else
         do
-        let b2 ← ppu.display.fifo.Fifo.is_empty m.run.bg.fifo
-        if b2
+        let b1 ← ppu.display.fifo.Fifo.is_empty m.run.bg.fifo
+        if b1
         then ok ppu.display.state.State.Mode3ObjectWait
         else ok ppu.display.state.State.Mode3ObjectFetch
-    let (p2, m1, out1) ←
+    let (p1, m1, out1) ←
       if stepped
-      then ok (p1, m, out)
-      else ppu.display.mode3.advance_fetcher Mode3PpuInst p1 vram m out
+      then ok (p, m, out)
+      else ppu.display.mode3.advance_fetcher Mode3PpuInst p vram m out
     let m2 ← ppu.display.Mode3.sleep m1 next 1#i32
-    ok (ppu.display.mode3.Mode3Flow.Slept, p2, m2, out1)
+    ok (ppu.display.mode3.Mode3Flow.Slept, p1, m2, out1)
+
+/-- [ceres_core::ppu::display::mode3::latch_aborted_object]:
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 385:0-402:1 -/
+def ppu.display.mode3.latch_aborted_object
+  {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
+  ppu.display.mode3.Mode3Ppu P Clause0_Memory) (p : P) (m : ppu.display.Mode3)
+  (resume : ppu.display.state.State) (late : Bool)
+  (out : ppu.display.bus.ReadOutputs) :
+  Result P
+  := do
+  let tile_done ←
+    if late
+    then ok ppu.display.fetcher.FetcherStep.Push
+    else ok ppu.display.fetcher.FetcherStep.DataHighT2
+  let b ←
+    match resume with
+    | ppu.display.state.State.LcdOn => ok false
+    | ppu.display.state.State.FirstLine => ok false
+    | ppu.display.state.State.FirstLineOamLock => ok false
+    | ppu.display.state.State.FirstLineMode3 => ok false
+    | ppu.display.state.State.FirstLinePalettesLock => ok false
+    | ppu.display.state.State.FirstLineVramLock => ok false
+    | ppu.display.state.State.LineOamWriteLock => ok false
+    | ppu.display.state.State.LineLy => ok false
+    | ppu.display.state.State.OamScanStart => ok false
+    | ppu.display.state.State.OamScanNext => ok false
+    | ppu.display.state.State.OamScanObject => ok false
+    | ppu.display.state.State.Mode3PalettesLock => ok false
+    | ppu.display.state.State.Mode3Start => ok false
+    | ppu.display.state.State.Mode3 => ok false
+    | ppu.display.state.State.Mode3WindowDelay => ok false
+    | ppu.display.state.State.Mode3ObjectWait => ok true
+    | ppu.display.state.State.Mode3ObjectFetch => ok true
+    | ppu.display.state.State.Mode3ObjectAttributes => ok false
+    | ppu.display.state.State.Mode3ObjectLow => ok false
+    | ppu.display.state.State.Mode3ObjectHigh => ok false
+    | ppu.display.state.State.Mode3Pixel => ok false
+    | ppu.display.state.State.HBlankStart => ok false
+    | ppu.display.state.State.HBlankHdma => ok false
+    | ppu.display.state.State.HBlankPalettesUnlock => ok false
+    | ppu.display.state.State.LineEnd => ok false
+    | ppu.display.state.State.NextLine => ok false
+    | ppu.display.state.State.Mode3Abort => ok false
+    | ppu.display.state.State.LongLineEnd => ok false
+    | ppu.display.state.State.AbortedLineStart => ok false
+    | ppu.display.state.State.VBlankLine => ok false
+    | ppu.display.state.State.VBlankLy => ok false
+    | ppu.display.state.State.VBlankLyCompare => ok false
+    | ppu.display.state.State.VBlankLineRest => ok false
+    | ppu.display.state.State.VBlankLineEnd => ok false
+    | ppu.display.state.State.Line153 => ok false
+    | ppu.display.state.State.Line153Ly => ok false
+    | ppu.display.state.State.Line153LyZero => ok false
+    | ppu.display.state.State.Line153Compare => ok false
+    | ppu.display.state.State.Line153CompareZero => ok false
+    | ppu.display.state.State.Line153LycGlitch => ok false
+    | ppu.display.state.State.FrameEnd => ok false
+  if b
+  then
+    let b1 ←
+      core.cmp.PartialOrd.ge.trait_default
+        ppu.display.fetcher.FetcherStep.Insts.CoreCmpPartialOrdFetcherStep
+        m.run.bg.step tile_done
+    if b1
+    then Mode3PpuInst.latch_object p m.run out
+    else ok p
+  else ok p
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::window_pixel_insertion]:
     Source: 'ceres-core/src/ppu/display/window.rs', lines 148:4-168:5 -/
@@ -23270,7 +23323,7 @@ def ppu.display.window.Mode3Run.window_pixel_insertion
   else ok self
 
 /-- [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure#2}<P, Clause0_Memory>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 342:56-342:68 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 350:56-350:68 -/
 def
   ppu.display.mode3.count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEntryBool.call_once
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23282,7 +23335,7 @@ def
   ok (tupled_args.x = 0#u8)
 
 /-- Trait implementation: [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure#2}<P, Clause0_Memory>}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 342:56-342:68 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 350:56-350:68 -/
 @[reducible]
 def ppu.display.mode3.count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEntryBool
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23295,7 +23348,7 @@ def ppu.display.mode3.count.closure_2.Insts.CoreOpsFunctionFnOnceTupleEntryBool
 }
 
 /-- [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure#1}<'_0, P, Clause0_Memory>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 305:29-305:63 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 308:29-308:63 -/
 def
   ppu.display.mode3.count.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool.call_once
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23308,7 +23361,7 @@ def
   ok (i = c)
 
 /-- Trait implementation: [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure#1}<'_0, P, Clause0_Memory>}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 305:29-305:63 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 308:29-308:63 -/
 @[reducible]
 def ppu.display.mode3.count.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23321,7 +23374,7 @@ def ppu.display.mode3.count.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
 }
 
 /-- [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure}<'_0, P, Clause0_Memory>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 300:44-300:61 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 303:44-303:61 -/
 def
   ppu.display.mode3.count.closure.Insts.CoreOpsFunctionFnOnceTupleEntryBool.call_once
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23333,7 +23386,7 @@ def
   ok (tupled_args.x < c)
 
 /-- Trait implementation: [ceres_core::ppu::display::mode3::count::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::count::{closure}<'_0, P, Clause0_Memory>}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 300:44-300:61 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 303:44-303:61 -/
 @[reducible]
 def ppu.display.mode3.count.closure.Insts.CoreOpsFunctionFnOnceTupleEntryBool
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23346,7 +23399,7 @@ def ppu.display.mode3.count.closure.Insts.CoreOpsFunctionFnOnceTupleEntryBool
 }
 
 /-- [ceres_core::ppu::display::mode3::count]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 300:8-307:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 303:8-310:9 -/
 @[rust_loop_body]
 def ppu.display.mode3.count_loop.body
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23371,7 +23424,7 @@ def ppu.display.mode3.count_loop.body
   else ok (done (os, passed))
 
 /-- [ceres_core::ppu::display::mode3::count]: loop 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 300:8-307:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 303:8-310:9 -/
 @[rust_loop]
 def ppu.display.mode3.count_loop
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -23385,7 +23438,7 @@ def ppu.display.mode3.count_loop
     (os, passed)
 
 /-- [ceres_core::ppu::display::mode3::count]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 284:0-368:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 287:0-376:1 -/
 def ppu.display.mode3.count
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
   ppu.display.mode3.Mode3Ppu P Clause0_Memory) (p : P) (vram : Clause0_Memory)
@@ -23604,6 +23657,7 @@ def ppu.display.mode3.count
             if obj.x = 167#u8
             then Mode3PpuInst.signal_mode3_end p true
             else ok p
+          let b1 ← Mode3PpuInst.cgb_hardware p1
           let (mf, p2, m1, out1) ←
             ppu.display.mode3.wait_for_tile Mode3PpuInst p1 vram
               {
@@ -23614,7 +23668,7 @@ def ppu.display.mode3.count
                       mr
                         with
                         objs := os,
-                        fetching_object := true,
+                        fetching_object := (true || (¬ b1)),
                         object_just_decided := true
                     }
               } out dot.stepped
@@ -24159,10 +24213,20 @@ def ppu.display.mode3.count
               if obj.x = 167#u8
               then Mode3PpuInst.signal_mode3_end p true
               else ok p
+            let b2 ← Mode3PpuInst.cgb_hardware p1
             let (mf, p2, m1, out1) ←
               ppu.display.mode3.wait_for_tile Mode3PpuInst p1 vram
-                { m with run := { m.run with object_just_decided := true } }
-                out dot.stepped
+                {
+                  m
+                    with
+                    run :=
+                      {
+                        m.run
+                          with
+                          fetching_object := (m.run.fetching_object || (¬ b2)),
+                          object_just_decided := true
+                      }
+                } out dot.stepped
             ok (some mf, p2, m1, out1, dot)
           else
             let scx ← Mode3PpuInst.mixer_scx p
@@ -24638,7 +24702,7 @@ def ppu.display.mode3.count
           ok (some ppu.display.mode3.Mode3Flow.Slept, p2, m2, out1, dot)
 
 /-- [ceres_core::ppu::display::mode3::mode3::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::mode3::{closure#1}<P, Clause0_Memory>}::call_once]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 240:83-240:95 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 243:83-243:95 -/
 def
   ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool.call_once
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -24650,7 +24714,7 @@ def
   ok (tupled_args.x = 0#u8)
 
 /-- Trait implementation: [ceres_core::ppu::display::mode3::mode3::{impl core::ops::function::FnOnce<(ceres_core::ppu::display::objects::Entry,), bool> for ceres_core::ppu::display::mode3::mode3::{closure#1}<P, Clause0_Memory>}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 240:83-240:95 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 243:83-243:95 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
@@ -24678,7 +24742,7 @@ def
   else ok step
 
 /-- [ceres_core::ppu::display::mode3::mode3]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 140:0-268:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 140:0-271:1 -/
 def ppu.display.mode3.mode3
   {P : Type _} {Clause0_Memory : Type _} (Mode3PpuInst :
   ppu.display.mode3.Mode3Ppu P Clause0_Memory) (p : P) (vram : Clause0_Memory)
@@ -24691,6 +24755,12 @@ def ppu.display.mode3.mode3
     if m.run.object_fetch_aborted
     then ok m.run.object_just_decided
     else ok false
+  let p1 ←
+    if m.run.object_fetch_aborted
+    then
+      ppu.display.mode3.latch_aborted_object Mode3PpuInst p m resume catch_up
+        out
+    else ok p
   let (mr, step) ←
     match resume with
     | ppu.display.state.State.LcdOn =>
@@ -24882,12 +24952,12 @@ def ppu.display.mode3.mode3
          }, ppu.display.mode3.Step.WindowCheck)
   match step with
   | ppu.display.mode3.Step.WindowCheck =>
-    let enabled ← Mode3PpuInst.window_enabled p
-    let wx ← Mode3PpuInst.wx p
-    let scx ← Mode3PpuInst.mixer_scx p
-    let hw ← Mode3PpuInst.cgb_hardware p
-    let wy ← Mode3PpuInst.wy_triggered p
-    let writes ← Mode3PpuInst.writes p
+    let enabled ← Mode3PpuInst.window_enabled p1
+    let wx ← Mode3PpuInst.wx p1
+    let scx ← Mode3PpuInst.mixer_scx p1
+    let hw ← Mode3PpuInst.cgb_hardware p1
+    let wy ← Mode3PpuInst.wy_triggered p1
+    let writes ← Mode3PpuInst.writes p1
     let (mr1, object_first) ←
       if hw
       then ok (mr, false)
@@ -24895,7 +24965,7 @@ def ppu.display.mode3.mode3
         if wx = 0#u8
         then
           do
-          let b ← Mode3PpuInst.objects_enabled p
+          let b ← Mode3PpuInst.objects_enabled p1
           if b
           then
             let o ← ppu.display.objects.ObjectSearch.next mr.objs
@@ -24908,8 +24978,8 @@ def ppu.display.mode3.mode3
         else ok (mr, false)
     if object_first
     then
-      let (o, p1, m1, out1, dot) ←
-        ppu.display.mode3.count Mode3PpuInst p vram { m with run := mr1 } out
+      let (o, p2, m1, out1, dot) ←
+        ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr1 } out
           {
             catch_up,
             can_count_again := (catch_up || m.run.objects_turned_on),
@@ -24919,23 +24989,23 @@ def ppu.display.mode3.mode3
       | none =>
         if catch_up || m.run.objects_turned_on
         then
-          let (o1, p2, m2, out2, dot1) ←
-            ppu.display.mode3.count Mode3PpuInst p1 vram m1 out1 dot
+          let (o1, p3, m2, out2, dot1) ←
+            ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
               ppu.display.mode3.Step.Objects
           match o1 with
           | none =>
-            let (flow, p3, m3, out3, _) ←
-              ppu.display.mode3.count Mode3PpuInst p2 vram m2 out2 dot1
+            let (flow, p4, m3, out3, _) ←
+              ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
                 ppu.display.mode3.Step.Objects
             let b := core.option.Option.is_some flow
             massert b
             let flow1 ←
               lift (core.option.Option.unwrap_or flow
                 ppu.display.mode3.Mode3Flow.Slept)
-            ok (flow1, p3, m3, out3)
-          | some flow => ok (flow, p2, m2, out2)
-        else ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-      | some flow => ok (flow, p1, m1, out1)
+            ok (flow1, p4, m3, out3)
+          | some flow => ok (flow, p3, m2, out2)
+        else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+      | some flow => ok (flow, p2, m1, out1)
     else
       let (b, mr2) ←
         ppu.display.window.Mode3Run.mode3_window mr1 enabled wx scx hw
@@ -24945,389 +25015,10 @@ def ppu.display.mode3.mode3
         let m1 ←
           ppu.display.Mode3.sleep { m with run := mr2 }
             ppu.display.state.State.Mode3WindowDelay 1#i32
-        ok (ppu.display.mode3.Mode3Flow.Slept, p, m1, out)
-      else
-        let (o, p1, m1, out1, dot) ←
-          ppu.display.mode3.count Mode3PpuInst p vram { m with run := mr2 } out
-            {
-              catch_up,
-              can_count_again := (catch_up || m.run.objects_turned_on),
-              stepped := false
-            } ppu.display.mode3.Step.Objects
-        match o with
-        | none =>
-          if catch_up || m.run.objects_turned_on
-          then
-            let (o1, p2, m2, out2, dot1) ←
-              ppu.display.mode3.count Mode3PpuInst p1 vram m1 out1 dot
-                ppu.display.mode3.Step.Objects
-            match o1 with
-            | none =>
-              let (flow, p3, m3, out3, _) ←
-                ppu.display.mode3.count Mode3PpuInst p2 vram m2 out2 dot1
-                  ppu.display.mode3.Step.Objects
-              let b1 := core.option.Option.is_some flow
-              massert b1
-              let flow1 ←
-                lift (core.option.Option.unwrap_or flow
-                  ppu.display.mode3.Mode3Flow.Slept)
-              ok (flow1, p3, m3, out3)
-            | some flow => ok (flow, p2, m2, out2)
-          else ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-        | some flow => ok (flow, p1, m1, out1)
-  | ppu.display.mode3.Step.Objects =>
-    let (o, p1, m1, out1, dot) ←
-      ppu.display.mode3.count Mode3PpuInst p vram { m with run := mr } out
-        {
-          catch_up,
-          can_count_again := (catch_up || m.run.objects_turned_on),
-          stepped := false
-        } ppu.display.mode3.Step.Objects
-    match o with
-    | none =>
-      if catch_up || m.run.objects_turned_on
-      then
-        let (o1, p2, m2, out2, dot1) ←
-          ppu.display.mode3.count Mode3PpuInst p1 vram m1 out1 dot
-            ppu.display.mode3.Step.Objects
-        match o1 with
-        | none =>
-          let (flow, p3, m3, out3, _) ←
-            ppu.display.mode3.count Mode3PpuInst p2 vram m2 out2 dot1
-              ppu.display.mode3.Step.Objects
-          let b := core.option.Option.is_some flow
-          massert b
-          let flow1 ←
-            lift (core.option.Option.unwrap_or flow
-              ppu.display.mode3.Mode3Flow.Slept)
-          ok (flow1, p3, m3, out3)
-        | some flow => ok (flow, p2, m2, out2)
-      else ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-    | some flow => ok (flow, p1, m1, out1)
-  | ppu.display.mode3.Step.NextObject =>
-    let (o, p1, m1, out1, dot) ←
-      ppu.display.mode3.count Mode3PpuInst p vram { m with run := mr } out
-        {
-          catch_up,
-          can_count_again := (catch_up || m.run.objects_turned_on),
-          stepped := false
-        } ppu.display.mode3.Step.NextObject
-    match o with
-    | none =>
-      if catch_up || m.run.objects_turned_on
-      then
-        let (o1, p2, m2, out2, dot1) ←
-          ppu.display.mode3.count Mode3PpuInst p1 vram m1 out1 dot
-            ppu.display.mode3.Step.Objects
-        match o1 with
-        | none =>
-          let (flow, p3, m3, out3, _) ←
-            ppu.display.mode3.count Mode3PpuInst p2 vram m2 out2 dot1
-              ppu.display.mode3.Step.Objects
-          let b := core.option.Option.is_some flow
-          massert b
-          let flow1 ←
-            lift (core.option.Option.unwrap_or flow
-              ppu.display.mode3.Mode3Flow.Slept)
-          ok (flow1, p3, m3, out3)
-        | some flow => ok (flow, p2, m2, out2)
-      else ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-    | some flow => ok (flow, p1, m1, out1)
-  | ppu.display.mode3.Step.WaitForTile =>
-    ppu.display.mode3.wait_for_tile Mode3PpuInst p vram { m with run := mr }
-      out false
-  | ppu.display.mode3.Step.ReadObjectAttributes =>
-    let (p1, m1, out1) ←
-      ppu.display.mode3.advance_fetcher Mode3PpuInst p vram
-        { m with run := mr } out
-    let p2 ← Mode3PpuInst.read_object_attributes p1 m1.run out1
-    let m2 ←
-      ppu.display.Mode3.sleep m1 ppu.display.state.State.Mode3ObjectAttributes
-        2#i32
-    ok (ppu.display.mode3.Mode3Flow.Slept, p2, m2, out1)
-  | ppu.display.mode3.Step.ReadObjectLow =>
-    let (p1, out1) ← Mode3PpuInst.read_object_low p vram mr out
-    let m1 ←
-      ppu.display.Mode3.sleep { m with run := mr }
-        ppu.display.state.State.Mode3ObjectLow 2#i32
-    ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-  | ppu.display.mode3.Step.ReadObjectHigh =>
-    let (p1, out1) ←
-      Mode3PpuInst.read_object_high p vram { mr with fetching_object := false }
-        out
-    let m1 ←
-      ppu.display.Mode3.sleep
-        { m with run := { mr with fetching_object := false } }
-        ppu.display.state.State.Mode3ObjectHigh 1#i32
-    ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-  | ppu.display.mode3.Step.PushObject =>
-    let (p1, f) ← Mode3PpuInst.push_object p vram mr m.fetcher
-    let i ← mr.objs.count - 1#usize
-    let b ← Mode3PpuInst.cgb_hardware p1
-    let (w, step1) ←
-      if b
-      then ok (mr.window, ppu.display.mode3.Step.NextObject)
-      else
-        do
-        let i1 ← Mode3PpuInst.wx p1
-        if i1 = 0#u8
-        then
-          let s ←
-            if mr.window.wx_triggered
-            then ok ppu.display.mode3.Step.NextObject
-            else ok ppu.display.mode3.Step.WindowCheck
-          ok (mr.window, s)
-        else ok (mr.window, ppu.display.mode3.Step.NextObject)
-    let b1 ←
-      match step1 with
-      | ppu.display.mode3.Step.WindowCheck => ok true
-      | ppu.display.mode3.Step.Objects => ok false
-      | ppu.display.mode3.Step.NextObject => ok false
-      | ppu.display.mode3.Step.WaitForTile => ok false
-      | ppu.display.mode3.Step.ReadObjectAttributes => ok false
-      | ppu.display.mode3.Step.ReadObjectLow => ok false
-      | ppu.display.mode3.Step.ReadObjectHigh => ok false
-      | ppu.display.mode3.Step.PushObject => ok false
-      | ppu.display.mode3.Step.OutputPixel => ok false
-      | ppu.display.mode3.Step.AfterPixel => ok false
-    if b1
-    then
-      let enabled ← Mode3PpuInst.window_enabled p1
-      let wx ← Mode3PpuInst.wx p1
-      let scx ← Mode3PpuInst.mixer_scx p1
-      let wy ← Mode3PpuInst.wy_triggered p1
-      let writes ← Mode3PpuInst.writes p1
-      let object_first ←
-        if b
-        then ok false
-        else
-          if wx = 0#u8
-          then
-            do
-            let b2 ← Mode3PpuInst.objects_enabled p1
-            if b2
-            then
-              let o ←
-                ppu.display.objects.ObjectSearch.next
-                  { mr.objs with count := i }
-              core.option.Option.is_some_and
-                (ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
-                Mode3PpuInst) o ()
-            else ok false
-          else ok false
-      if object_first
-      then
-        let (o, p2, m1, out1, dot) ←
-          ppu.display.mode3.count Mode3PpuInst p1 vram
-            {
-              m
-                with
-                run :=
-                  { mr with objs := { mr.objs with count := i }, window := w },
-                fetcher := f
-            } out
-            {
-              catch_up,
-              can_count_again := (catch_up || m.run.objects_turned_on),
-              stepped := false
-            } ppu.display.mode3.Step.Objects
-        match o with
-        | none =>
-          if catch_up || m.run.objects_turned_on
-          then
-            let (o1, p3, m2, out2, dot1) ←
-              ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
-                ppu.display.mode3.Step.Objects
-            match o1 with
-            | none =>
-              let (flow, p4, m3, out3, _) ←
-                ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
-                  ppu.display.mode3.Step.Objects
-              let b2 := core.option.Option.is_some flow
-              massert b2
-              let flow1 ←
-                lift (core.option.Option.unwrap_or flow
-                  ppu.display.mode3.Mode3Flow.Slept)
-              ok (flow1, p4, m3, out3)
-            | some flow => ok (flow, p3, m2, out2)
-          else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
-        | some flow => ok (flow, p2, m1, out1)
-      else
-        let (b2, mr1) ←
-          ppu.display.window.Mode3Run.mode3_window
-            { mr with objs := { mr.objs with count := i }, window := w }
-            enabled wx scx b f wy writes
-        if b2
-        then
-          let m1 ←
-            ppu.display.Mode3.sleep { m with run := mr1, fetcher := f }
-              ppu.display.state.State.Mode3WindowDelay 1#i32
-          ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out)
-        else
-          let (o, p2, m1, out1, dot) ←
-            ppu.display.mode3.count Mode3PpuInst p1 vram
-              { m with run := mr1, fetcher := f } out
-              {
-                catch_up,
-                can_count_again := (catch_up || m.run.objects_turned_on),
-                stepped := false
-              } ppu.display.mode3.Step.Objects
-          match o with
-          | none =>
-            if catch_up || m.run.objects_turned_on
-            then
-              let (o1, p3, m2, out2, dot1) ←
-                ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
-                  ppu.display.mode3.Step.Objects
-              match o1 with
-              | none =>
-                let (flow, p4, m3, out3, _) ←
-                  ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
-                    ppu.display.mode3.Step.Objects
-                let b3 := core.option.Option.is_some flow
-                massert b3
-                let flow1 ←
-                  lift (core.option.Option.unwrap_or flow
-                    ppu.display.mode3.Mode3Flow.Slept)
-                ok (flow1, p4, m3, out3)
-              | some flow => ok (flow, p3, m2, out2)
-            else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
-          | some flow => ok (flow, p2, m1, out1)
-    else
-      let (o, p2, m1, out1, dot) ←
-        ppu.display.mode3.count Mode3PpuInst p1 vram
-          {
-            m
-              with
-              run :=
-                { mr with objs := { mr.objs with count := i }, window := w },
-              fetcher := f
-          } out
-          {
-            catch_up,
-            can_count_again := (catch_up || m.run.objects_turned_on),
-            stepped := false
-          } step1
-      match o with
-      | none =>
-        if catch_up || m.run.objects_turned_on
-        then
-          let (o1, p3, m2, out2, dot1) ←
-            ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
-              ppu.display.mode3.Step.Objects
-          match o1 with
-          | none =>
-            let (flow, p4, m3, out3, _) ←
-              ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
-                ppu.display.mode3.Step.Objects
-            let b2 := core.option.Option.is_some flow
-            massert b2
-            let flow1 ←
-              lift (core.option.Option.unwrap_or flow
-                ppu.display.mode3.Mode3Flow.Slept)
-            ok (flow1, p4, m3, out3)
-          | some flow => ok (flow, p3, m2, out2)
-        else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
-      | some flow => ok (flow, p2, m1, out1)
-  | ppu.display.mode3.Step.OutputPixel =>
-    let (o, p1, m1, out1, dot) ←
-      ppu.display.mode3.count Mode3PpuInst p vram { m with run := mr } out
-        {
-          catch_up,
-          can_count_again := (catch_up || m.run.objects_turned_on),
-          stepped := false
-        } ppu.display.mode3.Step.OutputPixel
-    match o with
-    | none =>
-      if catch_up || m.run.objects_turned_on
-      then
-        let (o1, p2, m2, out2, dot1) ←
-          ppu.display.mode3.count Mode3PpuInst p1 vram m1 out1 dot
-            ppu.display.mode3.Step.Objects
-        match o1 with
-        | none =>
-          let (flow, p3, m3, out3, _) ←
-            ppu.display.mode3.count Mode3PpuInst p2 vram m2 out2 dot1
-              ppu.display.mode3.Step.Objects
-          let b := core.option.Option.is_some flow
-          massert b
-          let flow1 ←
-            lift (core.option.Option.unwrap_or flow
-              ppu.display.mode3.Mode3Flow.Slept)
-          ok (flow1, p3, m3, out3)
-        | some flow => ok (flow, p2, m2, out2)
-      else ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out1)
-    | some flow => ok (flow, p1, m1, out1)
-  | ppu.display.mode3.Step.AfterPixel =>
-    let p1 ←
-      if mr.window.wx_166_interrupt_glitch
-      then Mode3PpuInst.signal_mode3_end p false
-      else ok p
-    let enabled ← Mode3PpuInst.window_enabled p1
-    let wx ← Mode3PpuInst.wx p1
-    let scx ← Mode3PpuInst.mixer_scx p1
-    let hw ← Mode3PpuInst.cgb_hardware p1
-    let wy ← Mode3PpuInst.wy_triggered p1
-    let writes ← Mode3PpuInst.writes p1
-    let object_first ←
-      if hw
-      then ok false
-      else
-        if wx = 0#u8
-        then
-          do
-          let b ← Mode3PpuInst.objects_enabled p1
-          if b
-          then
-            let o ← ppu.display.objects.ObjectSearch.next mr.objs
-            core.option.Option.is_some_and
-              (ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
-              Mode3PpuInst) o ()
-          else ok false
-        else ok false
-    if object_first
-    then
-      let (o, p2, m1, out1, dot) ←
-        ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr } out
-          {
-            catch_up,
-            can_count_again := (catch_up || m.run.objects_turned_on),
-            stepped := false
-          } ppu.display.mode3.Step.Objects
-      match o with
-      | none =>
-        if catch_up || m.run.objects_turned_on
-        then
-          let (o1, p3, m2, out2, dot1) ←
-            ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
-              ppu.display.mode3.Step.Objects
-          match o1 with
-          | none =>
-            let (flow, p4, m3, out3, _) ←
-              ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
-                ppu.display.mode3.Step.Objects
-            let b := core.option.Option.is_some flow
-            massert b
-            let flow1 ←
-              lift (core.option.Option.unwrap_or flow
-                ppu.display.mode3.Mode3Flow.Slept)
-            ok (flow1, p4, m3, out3)
-          | some flow => ok (flow, p3, m2, out2)
-        else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
-      | some flow => ok (flow, p2, m1, out1)
-    else
-      let (b, mr1) ←
-        ppu.display.window.Mode3Run.mode3_window mr enabled wx scx hw 
-          m.fetcher wy writes
-      if b
-      then
-        let m1 ←
-          ppu.display.Mode3.sleep { m with run := mr1 }
-            ppu.display.state.State.Mode3WindowDelay 1#i32
         ok (ppu.display.mode3.Mode3Flow.Slept, p1, m1, out)
       else
         let (o, p2, m1, out1, dot) ←
-          ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr1 }
+          ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr2 }
             out
             {
               catch_up,
@@ -25355,6 +25046,386 @@ def ppu.display.mode3.mode3
             | some flow => ok (flow, p3, m2, out2)
           else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
         | some flow => ok (flow, p2, m1, out1)
+  | ppu.display.mode3.Step.Objects =>
+    let (o, p2, m1, out1, dot) ←
+      ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr } out
+        {
+          catch_up,
+          can_count_again := (catch_up || m.run.objects_turned_on),
+          stepped := false
+        } ppu.display.mode3.Step.Objects
+    match o with
+    | none =>
+      if catch_up || m.run.objects_turned_on
+      then
+        let (o1, p3, m2, out2, dot1) ←
+          ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
+            ppu.display.mode3.Step.Objects
+        match o1 with
+        | none =>
+          let (flow, p4, m3, out3, _) ←
+            ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
+              ppu.display.mode3.Step.Objects
+          let b := core.option.Option.is_some flow
+          massert b
+          let flow1 ←
+            lift (core.option.Option.unwrap_or flow
+              ppu.display.mode3.Mode3Flow.Slept)
+          ok (flow1, p4, m3, out3)
+        | some flow => ok (flow, p3, m2, out2)
+      else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+    | some flow => ok (flow, p2, m1, out1)
+  | ppu.display.mode3.Step.NextObject =>
+    let (o, p2, m1, out1, dot) ←
+      ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr } out
+        {
+          catch_up,
+          can_count_again := (catch_up || m.run.objects_turned_on),
+          stepped := false
+        } ppu.display.mode3.Step.NextObject
+    match o with
+    | none =>
+      if catch_up || m.run.objects_turned_on
+      then
+        let (o1, p3, m2, out2, dot1) ←
+          ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
+            ppu.display.mode3.Step.Objects
+        match o1 with
+        | none =>
+          let (flow, p4, m3, out3, _) ←
+            ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
+              ppu.display.mode3.Step.Objects
+          let b := core.option.Option.is_some flow
+          massert b
+          let flow1 ←
+            lift (core.option.Option.unwrap_or flow
+              ppu.display.mode3.Mode3Flow.Slept)
+          ok (flow1, p4, m3, out3)
+        | some flow => ok (flow, p3, m2, out2)
+      else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+    | some flow => ok (flow, p2, m1, out1)
+  | ppu.display.mode3.Step.WaitForTile =>
+    ppu.display.mode3.wait_for_tile Mode3PpuInst p1 vram { m with run := mr }
+      out false
+  | ppu.display.mode3.Step.ReadObjectAttributes =>
+    let (p2, m1, out1) ←
+      ppu.display.mode3.advance_fetcher Mode3PpuInst p1 vram
+        { m with run := mr } out
+    let p3 ← Mode3PpuInst.read_object_attributes p2 m1.run out1
+    let m2 ←
+      ppu.display.Mode3.sleep m1 ppu.display.state.State.Mode3ObjectAttributes
+        2#i32
+    ok (ppu.display.mode3.Mode3Flow.Slept, p3, m2, out1)
+  | ppu.display.mode3.Step.ReadObjectLow =>
+    let (p2, out1) ← Mode3PpuInst.read_object_low p1 vram mr out
+    let m1 ←
+      ppu.display.Mode3.sleep { m with run := mr }
+        ppu.display.state.State.Mode3ObjectLow 2#i32
+    ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+  | ppu.display.mode3.Step.ReadObjectHigh =>
+    let (p2, out1) ←
+      Mode3PpuInst.read_object_high p1 vram
+        { mr with fetching_object := false } out
+    let m1 ←
+      ppu.display.Mode3.sleep
+        { m with run := { mr with fetching_object := false } }
+        ppu.display.state.State.Mode3ObjectHigh 1#i32
+    ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+  | ppu.display.mode3.Step.PushObject =>
+    let (p2, f) ← Mode3PpuInst.push_object p1 vram mr m.fetcher
+    let i ← mr.objs.count - 1#usize
+    let b ← Mode3PpuInst.cgb_hardware p2
+    let (w, step1) ←
+      if b
+      then ok (mr.window, ppu.display.mode3.Step.NextObject)
+      else
+        do
+        let i1 ← Mode3PpuInst.wx p2
+        if i1 = 0#u8
+        then
+          let s ←
+            if mr.window.wx_triggered
+            then ok ppu.display.mode3.Step.NextObject
+            else ok ppu.display.mode3.Step.WindowCheck
+          ok (mr.window, s)
+        else ok (mr.window, ppu.display.mode3.Step.NextObject)
+    let b1 ←
+      match step1 with
+      | ppu.display.mode3.Step.WindowCheck => ok true
+      | ppu.display.mode3.Step.Objects => ok false
+      | ppu.display.mode3.Step.NextObject => ok false
+      | ppu.display.mode3.Step.WaitForTile => ok false
+      | ppu.display.mode3.Step.ReadObjectAttributes => ok false
+      | ppu.display.mode3.Step.ReadObjectLow => ok false
+      | ppu.display.mode3.Step.ReadObjectHigh => ok false
+      | ppu.display.mode3.Step.PushObject => ok false
+      | ppu.display.mode3.Step.OutputPixel => ok false
+      | ppu.display.mode3.Step.AfterPixel => ok false
+    if b1
+    then
+      let enabled ← Mode3PpuInst.window_enabled p2
+      let wx ← Mode3PpuInst.wx p2
+      let scx ← Mode3PpuInst.mixer_scx p2
+      let wy ← Mode3PpuInst.wy_triggered p2
+      let writes ← Mode3PpuInst.writes p2
+      let object_first ←
+        if b
+        then ok false
+        else
+          if wx = 0#u8
+          then
+            do
+            let b2 ← Mode3PpuInst.objects_enabled p2
+            if b2
+            then
+              let o ←
+                ppu.display.objects.ObjectSearch.next
+                  { mr.objs with count := i }
+              core.option.Option.is_some_and
+                (ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
+                Mode3PpuInst) o ()
+            else ok false
+          else ok false
+      if object_first
+      then
+        let (o, p3, m1, out1, dot) ←
+          ppu.display.mode3.count Mode3PpuInst p2 vram
+            {
+              m
+                with
+                run :=
+                  { mr with objs := { mr.objs with count := i }, window := w },
+                fetcher := f
+            } out
+            {
+              catch_up,
+              can_count_again := (catch_up || m.run.objects_turned_on),
+              stepped := false
+            } ppu.display.mode3.Step.Objects
+        match o with
+        | none =>
+          if catch_up || m.run.objects_turned_on
+          then
+            let (o1, p4, m2, out2, dot1) ←
+              ppu.display.mode3.count Mode3PpuInst p3 vram m1 out1 dot
+                ppu.display.mode3.Step.Objects
+            match o1 with
+            | none =>
+              let (flow, p5, m3, out3, _) ←
+                ppu.display.mode3.count Mode3PpuInst p4 vram m2 out2 dot1
+                  ppu.display.mode3.Step.Objects
+              let b2 := core.option.Option.is_some flow
+              massert b2
+              let flow1 ←
+                lift (core.option.Option.unwrap_or flow
+                  ppu.display.mode3.Mode3Flow.Slept)
+              ok (flow1, p5, m3, out3)
+            | some flow => ok (flow, p4, m2, out2)
+          else ok (ppu.display.mode3.Mode3Flow.Slept, p3, m1, out1)
+        | some flow => ok (flow, p3, m1, out1)
+      else
+        let (b2, mr1) ←
+          ppu.display.window.Mode3Run.mode3_window
+            { mr with objs := { mr.objs with count := i }, window := w }
+            enabled wx scx b f wy writes
+        if b2
+        then
+          let m1 ←
+            ppu.display.Mode3.sleep { m with run := mr1, fetcher := f }
+              ppu.display.state.State.Mode3WindowDelay 1#i32
+          ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out)
+        else
+          let (o, p3, m1, out1, dot) ←
+            ppu.display.mode3.count Mode3PpuInst p2 vram
+              { m with run := mr1, fetcher := f } out
+              {
+                catch_up,
+                can_count_again := (catch_up || m.run.objects_turned_on),
+                stepped := false
+              } ppu.display.mode3.Step.Objects
+          match o with
+          | none =>
+            if catch_up || m.run.objects_turned_on
+            then
+              let (o1, p4, m2, out2, dot1) ←
+                ppu.display.mode3.count Mode3PpuInst p3 vram m1 out1 dot
+                  ppu.display.mode3.Step.Objects
+              match o1 with
+              | none =>
+                let (flow, p5, m3, out3, _) ←
+                  ppu.display.mode3.count Mode3PpuInst p4 vram m2 out2 dot1
+                    ppu.display.mode3.Step.Objects
+                let b3 := core.option.Option.is_some flow
+                massert b3
+                let flow1 ←
+                  lift (core.option.Option.unwrap_or flow
+                    ppu.display.mode3.Mode3Flow.Slept)
+                ok (flow1, p5, m3, out3)
+              | some flow => ok (flow, p4, m2, out2)
+            else ok (ppu.display.mode3.Mode3Flow.Slept, p3, m1, out1)
+          | some flow => ok (flow, p3, m1, out1)
+    else
+      let (o, p3, m1, out1, dot) ←
+        ppu.display.mode3.count Mode3PpuInst p2 vram
+          {
+            m
+              with
+              run :=
+                { mr with objs := { mr.objs with count := i }, window := w },
+              fetcher := f
+          } out
+          {
+            catch_up,
+            can_count_again := (catch_up || m.run.objects_turned_on),
+            stepped := false
+          } step1
+      match o with
+      | none =>
+        if catch_up || m.run.objects_turned_on
+        then
+          let (o1, p4, m2, out2, dot1) ←
+            ppu.display.mode3.count Mode3PpuInst p3 vram m1 out1 dot
+              ppu.display.mode3.Step.Objects
+          match o1 with
+          | none =>
+            let (flow, p5, m3, out3, _) ←
+              ppu.display.mode3.count Mode3PpuInst p4 vram m2 out2 dot1
+                ppu.display.mode3.Step.Objects
+            let b2 := core.option.Option.is_some flow
+            massert b2
+            let flow1 ←
+              lift (core.option.Option.unwrap_or flow
+                ppu.display.mode3.Mode3Flow.Slept)
+            ok (flow1, p5, m3, out3)
+          | some flow => ok (flow, p4, m2, out2)
+        else ok (ppu.display.mode3.Mode3Flow.Slept, p3, m1, out1)
+      | some flow => ok (flow, p3, m1, out1)
+  | ppu.display.mode3.Step.OutputPixel =>
+    let (o, p2, m1, out1, dot) ←
+      ppu.display.mode3.count Mode3PpuInst p1 vram { m with run := mr } out
+        {
+          catch_up,
+          can_count_again := (catch_up || m.run.objects_turned_on),
+          stepped := false
+        } ppu.display.mode3.Step.OutputPixel
+    match o with
+    | none =>
+      if catch_up || m.run.objects_turned_on
+      then
+        let (o1, p3, m2, out2, dot1) ←
+          ppu.display.mode3.count Mode3PpuInst p2 vram m1 out1 dot
+            ppu.display.mode3.Step.Objects
+        match o1 with
+        | none =>
+          let (flow, p4, m3, out3, _) ←
+            ppu.display.mode3.count Mode3PpuInst p3 vram m2 out2 dot1
+              ppu.display.mode3.Step.Objects
+          let b := core.option.Option.is_some flow
+          massert b
+          let flow1 ←
+            lift (core.option.Option.unwrap_or flow
+              ppu.display.mode3.Mode3Flow.Slept)
+          ok (flow1, p4, m3, out3)
+        | some flow => ok (flow, p3, m2, out2)
+      else ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out1)
+    | some flow => ok (flow, p2, m1, out1)
+  | ppu.display.mode3.Step.AfterPixel =>
+    let p2 ←
+      if mr.window.wx_166_interrupt_glitch
+      then Mode3PpuInst.signal_mode3_end p1 false
+      else ok p1
+    let enabled ← Mode3PpuInst.window_enabled p2
+    let wx ← Mode3PpuInst.wx p2
+    let scx ← Mode3PpuInst.mixer_scx p2
+    let hw ← Mode3PpuInst.cgb_hardware p2
+    let wy ← Mode3PpuInst.wy_triggered p2
+    let writes ← Mode3PpuInst.writes p2
+    let object_first ←
+      if hw
+      then ok false
+      else
+        if wx = 0#u8
+        then
+          do
+          let b ← Mode3PpuInst.objects_enabled p2
+          if b
+          then
+            let o ← ppu.display.objects.ObjectSearch.next mr.objs
+            core.option.Option.is_some_and
+              (ppu.display.mode3.mode3.closure_1.Insts.CoreOpsFunctionFnOnceTupleEntryBool
+              Mode3PpuInst) o ()
+          else ok false
+        else ok false
+    if object_first
+    then
+      let (o, p3, m1, out1, dot) ←
+        ppu.display.mode3.count Mode3PpuInst p2 vram { m with run := mr } out
+          {
+            catch_up,
+            can_count_again := (catch_up || m.run.objects_turned_on),
+            stepped := false
+          } ppu.display.mode3.Step.Objects
+      match o with
+      | none =>
+        if catch_up || m.run.objects_turned_on
+        then
+          let (o1, p4, m2, out2, dot1) ←
+            ppu.display.mode3.count Mode3PpuInst p3 vram m1 out1 dot
+              ppu.display.mode3.Step.Objects
+          match o1 with
+          | none =>
+            let (flow, p5, m3, out3, _) ←
+              ppu.display.mode3.count Mode3PpuInst p4 vram m2 out2 dot1
+                ppu.display.mode3.Step.Objects
+            let b := core.option.Option.is_some flow
+            massert b
+            let flow1 ←
+              lift (core.option.Option.unwrap_or flow
+                ppu.display.mode3.Mode3Flow.Slept)
+            ok (flow1, p5, m3, out3)
+          | some flow => ok (flow, p4, m2, out2)
+        else ok (ppu.display.mode3.Mode3Flow.Slept, p3, m1, out1)
+      | some flow => ok (flow, p3, m1, out1)
+    else
+      let (b, mr1) ←
+        ppu.display.window.Mode3Run.mode3_window mr enabled wx scx hw 
+          m.fetcher wy writes
+      if b
+      then
+        let m1 ←
+          ppu.display.Mode3.sleep { m with run := mr1 }
+            ppu.display.state.State.Mode3WindowDelay 1#i32
+        ok (ppu.display.mode3.Mode3Flow.Slept, p2, m1, out)
+      else
+        let (o, p3, m1, out1, dot) ←
+          ppu.display.mode3.count Mode3PpuInst p2 vram { m with run := mr1 }
+            out
+            {
+              catch_up,
+              can_count_again := (catch_up || m.run.objects_turned_on),
+              stepped := false
+            } ppu.display.mode3.Step.Objects
+        match o with
+        | none =>
+          if catch_up || m.run.objects_turned_on
+          then
+            let (o1, p4, m2, out2, dot1) ←
+              ppu.display.mode3.count Mode3PpuInst p3 vram m1 out1 dot
+                ppu.display.mode3.Step.Objects
+            match o1 with
+            | none =>
+              let (flow, p5, m3, out3, _) ←
+                ppu.display.mode3.count Mode3PpuInst p4 vram m2 out2 dot1
+                  ppu.display.mode3.Step.Objects
+              let b1 := core.option.Option.is_some flow
+              massert b1
+              let flow1 ←
+                lift (core.option.Option.unwrap_or flow
+                  ppu.display.mode3.Mode3Flow.Slept)
+              ok (flow1, p5, m3, out3)
+            | some flow => ok (flow, p4, m2, out2)
+          else ok (ppu.display.mode3.Mode3Flow.Slept, p3, m1, out1)
+        | some flow => ok (flow, p3, m1, out1)
 
 /-- [ceres_core::ppu::display::window::{ceres_core::ppu::display::Mode3Run}::note_window_disable]:
     Source: 'ceres-core/src/ppu/display/window.rs', lines 111:4-115:5 -/
@@ -31978,7 +32049,7 @@ def ppu.display.pixels.PpuCore.desync_color
   | CgbMode.Dmg => ppu.display.pixels.PpuCore.mono_rgb 0#u8
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]: loop body 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 609:8-621:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 638:8-650:9 -/
 @[rust_loop_body]
 def ppu.display.mode3.PpuCore.fill_desynced_line_loop.body
   (self : ppu.PpuCore) :
@@ -32029,7 +32100,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop.body
       self.skip_units))
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]: loop 0:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 609:8-621:9 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 638:8-650:9 -/
 @[rust_loop]
 def ppu.display.mode3.PpuCore.fill_desynced_line_loop
   (self : ppu.PpuCore) :
@@ -32049,7 +32120,7 @@ def ppu.display.mode3.PpuCore.fill_desynced_line_loop
     self
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::fill_desynced_line]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 608:4-622:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 637:4-651:5 -/
 def ppu.display.mode3.PpuCore.fill_desynced_line
   (self : ppu.PpuCore) : Result ppu.PpuCore := do
   let (m, cp, i, ccm, cm, b, i1, i2, i3, o, i4, i5, cp1, b1, f, i6, i7, i8, i9,
@@ -32113,7 +32184,7 @@ def ppu.display.Mode3.start_loop
   ok { self with resume := ppu.display.state.State.Mode3, wait := 0#i32 }
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::Ppu}::mode3_start]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 520:4-538:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 549:4-567:5 -/
 def ppu.display.mode3.Ppu.mode3_start (self : ppu.Ppu) : Result ppu.Ppu := do
   let m ← ppu.display.Mode3.start_loop self.mode3
   let b ← ppu.display.background.Background.start m.run.bg
@@ -33676,7 +33747,7 @@ def ppu.display.window.Window.line_done
     else ok { self with wx_triggered := false, wx_166_carry := false }
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::Ppu}::mode3_done]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 541:4-562:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 570:4-591:5 -/
 def ppu.display.mode3.Ppu.mode3_done (self : ppu.Ppu) : Result ppu.Ppu := do
   let (b, b1) ← ppu.display.background.Background.end_line self.mode3.run.bg
   let f ←
@@ -33768,7 +33839,7 @@ def ppu.display.mode3.Ppu.mode3_done (self : ppu.Ppu) : Result ppu.Ppu := do
   ppu.display.Ppu.sleep_in_line self4 ppu.display.state.State.HBlankStart 1#i32
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::signal_mode3_end]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 510:4-516:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 539:4-545:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.signal_mode3_end
   (self : ppu.PpuCore) (by_object : Bool) : Result ppu.PpuCore := do
   if by_object
@@ -33944,7 +34015,7 @@ def ppu.display.pixels.PpuCore.mixed_pixel
       }, { self with d := { self.d with lcd_x := i2, oam_fifo := f } })
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::mix_pixel]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 494:4-500:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 523:4-529:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mix_pixel
   (self : ppu.PpuCore) (item : ppu.display.fifo.Item)
   (popped : ppu.display.background.Popped) :
@@ -33979,7 +34050,7 @@ def ppu.display.objects.ObjectSearch.fetched
   Array.index_usize self.entries i1
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::overlay_object_row]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 575:4-606:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 604:4-635:5 -/
 def ppu.display.mode3.PpuCore.overlay_object_row
   (self : ppu.PpuCore) (vram : ppu.vram.Vram) (run : ppu.display.Mode3Run)
   (fetcher : ppu.display.fetcher.Fetcher) :
@@ -34020,7 +34091,7 @@ def ppu.display.mode3.PpuCore.overlay_object_row
       { fetcher with sel_glitch_data := i3 })
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::push_object]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 490:4-492:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 519:4-521:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.push_object
   (self : ppu.PpuCore) (vram : ppu.vram.Vram) (run : ppu.display.Mode3Run)
   (fetcher : ppu.display.fetcher.Fetcher) :
@@ -34062,7 +34133,7 @@ def ppu.display.objects.PpuCore.object_line_address
   else ok address
 
 /-- [ceres_core::ppu::display::mode3::{ceres_core::ppu::PpuCore}::current_object_line_address]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 566:4-572:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 595:4-601:5 -/
 def ppu.display.mode3.PpuCore.current_object_line_address
   (self : ppu.PpuCore) (run : ppu.display.Mode3Run) : Result Std.U16 := do
   let e ← ppu.display.objects.ObjectSearch.fetched run.objs
@@ -34070,7 +34141,7 @@ def ppu.display.mode3.PpuCore.current_object_line_address
     self.d.obj_fetch.tile self.d.obj_fetch.flags
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::read_object_high]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 485:4-488:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 514:4-517:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.read_object_high
   (self : ppu.PpuCore) (vram : ppu.vram.Vram) (run : ppu.display.Mode3Run)
   (out : ppu.display.bus.ReadOutputs) :
@@ -34105,7 +34176,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.read_object_high
      }, out1)
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::read_object_low]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 480:4-483:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 509:4-512:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.read_object_low
   (self : ppu.PpuCore) (vram : ppu.vram.Vram) (run : ppu.display.Mode3Run)
   (out : ppu.display.bus.ReadOutputs) :
@@ -34167,7 +34238,7 @@ def ppu.display.objects.PpuCore.oam_read_fetch
       else ppu.display.objects.PpuCore.oam_read_seeing self addr out
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::read_object_attributes]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 470:4-478:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 499:4-507:5 -/
 def
   ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.read_object_attributes
   (self : ppu.PpuCore) (run : ppu.display.Mode3Run)
@@ -34202,7 +34273,7 @@ def
     }
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::latch_object]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 461:4-468:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 490:4-497:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.latch_object
   (self : ppu.PpuCore) (run : ppu.display.Mode3Run)
   (out : ppu.display.bus.ReadOutputs) :
@@ -34230,7 +34301,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.latch_object
     ok { self with d := { self.d with oam_latches := { y := i2, x := i4 } } }
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::fetcher_read]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 442:4-454:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 473:4-485:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.fetcher_read
   (self : ppu.PpuCore) (vram : ppu.vram.Vram) (run : ppu.display.Mode3Run)
   (fetcher : ppu.display.fetcher.Fetcher) (out : ppu.display.bus.ReadOutputs) :
@@ -34242,44 +34313,44 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.fetcher_read
   ok (self, fetcher1, out1)
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::cgb_hardware]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 438:4-440:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 469:4-471:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.cgb_hardware
   (self : ppu.PpuCore) : Result Bool := do
   ppu.display.PpuCore.is_cgb_hardware self
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::writes]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 433:4-435:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 464:4-466:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.writes
   (self : ppu.PpuCore) : Result ppu.display.Mode3Writes := do
   ok self.d.mode3_writes
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::wy_triggered]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 428:4-430:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 459:4-461:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered
   (self : ppu.PpuCore) : Result Bool := do
   ok self.d.wy_match.triggered
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::wx]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 423:4-425:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 454:4-456:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx
   (self : ppu.PpuCore) : Result Std.U8 := do
   ok self.wx
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::window_enabled]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 418:4-420:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 449:4-451:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled
   (self : ppu.PpuCore) : Result Bool := do
   let i ← lift (self.lcdc &&& ppu.LCDC_WIN_EN_B)
   ok (i != 0#u8)
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::mixer_scx]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 413:4-415:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 444:4-446:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx
   (self : ppu.PpuCore) : Result Std.U8 := do
   ok self.mixer_scx
 
 /-- [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}::objects_enabled]:
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 408:4-410:5 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 439:4-441:5 -/
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
   (self : ppu.PpuCore) : Result Bool := do
   let i ← lift (self.lcdc &&& ppu.LCDC_OBJ_EN_B)
@@ -34288,7 +34359,7 @@ def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
   else ppu.display.PpuCore.is_cgb_hardware self
 
 /-- Trait implementation: [ceres_core::ppu::display::mode3::{impl ceres_core::ppu::display::mode3::Mode3Ppu<ceres_core::ppu::vram::Vram> for ceres_core::ppu::PpuCore}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 404:0-517:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 435:0-546:1 -/
 @[reducible]
 def ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram :
   ppu.display.mode3.Mode3Ppu ppu.PpuCore ppu.vram.Vram := {

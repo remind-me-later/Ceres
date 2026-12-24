@@ -312,6 +312,12 @@ neither pipeline reads the bit, so the write needs no input of the dot's:
   that end: `objects_turned_with_none_at_hand` runs both and finds the same
   loop and the same netlist at every dot after, on 216 lines, each way.
 
+**What it changed in ceres** (2026-12-24, `netlist_over_sameboy_in_aborted_fetch`):
+fitting the abort natively showed two departures from the netlist, which the
+maintainer chose to follow. A second object at the same X was not marked as
+fetched, as in SameBoy, so a clear did not abort it; and OAM's latches took an
+object as it waited for its tile, though the netlist's fetch never started.
+
 **With an object at hand: next.** A write that clears the bit in an object's
 fetch aborts ceres's (`object_fetch_aborted`, which `related` asks to be
 off), while the netlist's sprite fetch runs on by itself as its pixels go on.

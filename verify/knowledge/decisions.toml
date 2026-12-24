@@ -932,3 +932,32 @@ refs = [
   "fact:unusable-area-writes",
   "document:doc/hardware-tests.md",
 ]
+
+[[decision]]
+id = "netlist_over_sameboy_in_aborted_fetch"
+date = "2026-12-24"
+title = "An object's fetch the DMG aborts follows the netlist, not SameBoy"
+by = "the maintainer, on the agent's proposal"
+context = """
+Fitting mode 3's relation to a write that clears LCDC's object bit in a fetch
+showed two places where ceres departed from the netlist. A second object at
+the same X was fetched to its end, as in SameBoy; and OAM's latches took an
+object the netlist had not begun to fetch, by a rule measured on the ROMs. No
+ROM here reaches either, and no console test settles them."""
+options = [
+  "Follow the netlist in both.",
+  "Keep both as they are, and name them as known differences of the top theorem.",
+]
+decision = """
+The first ("Let's keep both fixes", 2026-12-24). The A/V hash is the same on
+all 342 runs."""
+consequences = """
+The proof has no known difference to name for either. Ceres departs from
+SameBoy in the first on the DMG; the CGB, which has no netlist, keeps
+SameBoy's. A console that answers otherwise overrules the netlist."""
+refs = [
+  "fact:object-fetch-aborted-at-same-x",
+  "fact:oam-latches-in-aborted-fetch",
+  "decision:netlist_over_sameboy_untested",
+  "document:doc/hardware-tests.md",
+]

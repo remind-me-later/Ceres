@@ -6,6 +6,35 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-24: An object's fetch the DMG aborts follows the netlist, not SameBoy
+
+**By:** the maintainer, on the agent's proposal.
+
+**Context:** Fitting mode 3's relation to a write that clears LCDC's object
+bit in a fetch showed two places where ceres departed from the netlist. A
+second object at the same X was fetched to its end, as in SameBoy; and OAM's
+latches took an object the netlist had not begun to fetch, by a rule measured
+on the ROMs. No ROM here reaches either, and no console test settles them.
+
+**Options:**
+
+- Follow the netlist in both.
+- Keep both as they are, and name them as known differences of the top
+  theorem.
+
+**Decision:** The first ("Let's keep both fixes", 2026-12-24). The A/V hash is
+the same on all 342 runs.
+
+**Consequences:** The proof has no known difference to name for either. Ceres
+departs from SameBoy in the first on the DMG; the CGB, which has no netlist,
+keeps SameBoy's. A console that answers otherwise overrules the netlist.
+
+**It changes or rests on:** the fact `object-fetch-aborted-at-same-x`, the
+fact `oam-latches-in-aborted-fetch`, [On the DMG, four cases that no console
+test settles follow the
+netlist](#2026-12-24-on-the-dmg-four-cases-that-no-console-test-settles-follow-the-netlist),
+[doc/hardware-tests.md](../doc/hardware-tests.md).
+
 ## 2026-12-24: On the DMG, four cases that no console test settles follow the netlist
 
 **By:** the maintainer, on the agent's proposal.

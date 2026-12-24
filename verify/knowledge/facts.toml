@@ -333,6 +333,26 @@ netlist = "same"
 hardware = "none"
 note = "The enable, latched 3 ns into the CPU's write (lcdc-write-latch-delay), changes the object match (FEPO) within the dot. Set as the counter is at an object the dot before passed with the objects off, the match rises, the counter counts, the match falls (VYBO lets the clock through again) and it counts again at the clock's fall: the object is not fetched and the line is a dot shorter. Cleared in the dot after ceres's loop decided a fetch, by the write's late landing, the match rises and falls with no stop. Ceres's loop counts twice in that dot (catch_up in mode3.rs), the fetcher's step first if the second count would find the FIFO empty, as its load is. On dmg-sim (hdl/probes/obj_en_mode3.asm, frames 8 to 10 and 80 to 82) the model and NetChip end all 1258 lines where dmg-sim does; the cosim objects_enable_written_in_mode3 disagrees with ceres on 310 of 256218 lines (2151 before, 2026-12-18), the lockstep run on 60 of 64077 ends on hdl/build/obj_en_mode3.gb (120 before), all of them at X 166 and 167, where the write ends mode 3 at its latch, half a dot from ceres's end (doc/mode3-writes.md)."
 
+[object-fetch-aborted-at-same-x]
+title = "LCDC's object bit cleared in the fetch of a second object at the same X stops it as it stops the first's"
+models = ["dmg"]
+netlist = "same"
+hardware = "none"
+emulators = "disagree"
+open = ["doc/hardware-tests.md#the-objects-turned-off-in-an-objects-fetch"]
+needs = ["flash-cart", "dmg-b"]
+note = "The match that holds the pixels (FEPO) is one for every object at the counter's X, and falls with the enable whichever is being fetched. Ceres marks each object's fetch since 2026-12-24. Before, as SameBoy does (during_object_fetch in Core/display.c, set before its loop over the objects and cleared in it), it marked the first's alone, and the fetch of a second ran to its end. In a cosim of 366003 clears (2026-12-24), the 2256 in a second object's fetch all parted from the netlist; the test objects_at_the_same_x_aborted has some of them, which agree now."
+
+[oam-latches-in-aborted-fetch]
+title = "An object's fetch aborted before its tile was done leaves OAM's latches alone"
+models = ["dmg"]
+netlist = "same"
+hardware = "none"
+emulators = "disagree"
+open = ["doc/hardware-tests.md#the-objects-turned-off-in-an-objects-fetch"]
+needs = ["flash-cart", "dmg-b"]
+note = "The sprite fetch starts (SOBU) as the background's fetch is done and the match holds, and opens OAM's latches on the sprite's tile and attributes; the enable falls at its latch, up to two dots after ceres's abort. So the latches take them only if the tile is done by then. Ceres decides that as it aborts since 2026-12-24; from 2026-12-10 it latched them as the object waited, from the tile's second low-data step on, which matched the 165 scan starts that a run of 354 ROMs met, but not some 38 of 360 aborts at each SCX in a cosim over 28 lines (2026-12-24). SameBoy never latches them so. Only a scan that an OAM DMA hides from OAM compares them (oam-scan-during-dma)."
+
 # The STAT interrupt
 
 [stat-or-at-vblank-end]

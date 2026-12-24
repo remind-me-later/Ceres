@@ -1587,25 +1587,25 @@ structure ppu.display.mode3.Mode3Ppu (Self : Type _) (Self_Memory : Type _)
   signal_mode3_end : Self → Bool → Result Self
 
 /-- [ceres_core::ppu::display::mode3::count::{closure#2}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 342:56-342:68 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 350:56-350:68 -/
 @[reducible]
 def ppu.display.mode3.count.closure_2 (P : Type _) (Clause0_Memory : Type _) :=
 Unit
 
 /-- [ceres_core::ppu::display::mode3::count::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 305:29-305:63 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 308:29-308:63 -/
 @[reducible]
 def ppu.display.mode3.count.closure_1 (P : Type _) (Clause0_Memory : Type _) :=
   Std.U8
 
 /-- [ceres_core::ppu::display::mode3::count::{closure}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 300:44-300:61 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 303:44-303:61 -/
 @[reducible]
 def ppu.display.mode3.count.closure (P : Type _) (Clause0_Memory : Type _) :=
   Std.U8
 
 /-- [ceres_core::ppu::display::mode3::Dot]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 272:0-279:1 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 275:0-282:1 -/
 structure ppu.display.mode3.Dot where
   catch_up : Bool
   can_count_again : Bool
@@ -1627,7 +1627,7 @@ inductive ppu.display.mode3.Step where
 | AfterPixel : ppu.display.mode3.Step
 
 /-- [ceres_core::ppu::display::mode3::mode3::{closure#1}]
-    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 240:83-240:95 -/
+    Source: 'ceres-core/src/ppu/display/mode3.rs', lines 243:83-243:95 -/
 @[reducible]
 def ppu.display.mode3.mode3.closure_1 (P : Type _) (Clause0_Memory : Type _) :=
 Unit

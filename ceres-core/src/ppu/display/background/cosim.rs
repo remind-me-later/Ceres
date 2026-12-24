@@ -136,7 +136,9 @@ impl Walk {
             mixer_scx: line.scx,
             objects_enabled: !line.objects.is_empty(),
             window_enabled: armed,
-            wx: line.wx.unwrap_or(0),
+            // At WX 0 the loop checks the window again after each object,
+            // though it is off: any other X shows what most lines do.
+            wx: line.wx.unwrap_or(7),
             wy_triggered: armed,
             writes: Mode3Writes::default(),
         };
@@ -1340,6 +1342,31 @@ fn objects_turned_with_none_at_hand() {
         }
     }
     assert!(taken > 3 * left, "{taken} writes taken, {left} left");
+}
+
+/// The objects' enable cleared at each dot of a line with two or three objects
+/// at the same X: a clear in the fetch of any of them aborts it, and the line
+/// ends with the netlist's (`object-fetch-aborted-at-same-x`).
+#[test]
+fn objects_at_the_same_x_aborted() {
+    for scx in 0..8 {
+        for xs in [&[24, 24][..], &[24, 24, 24], &[81, 81], &[47, 100, 100]] {
+            let line = Line {
+                scx,
+                wx: None,
+                objects: xs,
+            };
+            let (unwritten, _, _) = objects_written(&line, true, u32::MAX);
+            for at in 3..=unwritten.drawn {
+                let (end, _, table) = objects_written(&line, true, at);
+                assert_eq!(
+                    end.late(),
+                    0,
+                    "SCX {scx}, objects {xs:?}, cleared at {at}\n{table}"
+                );
+            }
+        }
+    }
 }
 
 /// The objects' enable written at each dot of mode 3, each way, against
