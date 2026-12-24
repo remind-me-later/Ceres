@@ -13,8 +13,11 @@ With [elan](https://github.com/leanprover/elan) (which installs the Lean of
 ```sh
 cd lean
 lake exe cache get   # Mathlib's built files, instead of building it
-lake build
+./build.sh           # lake build, when no Kani run has the machine
 ```
+
+`build.sh` passes its arguments to `lake build` and takes turns with
+`verify/kani/kani.sh`: the two together run out of memory.
 
 Lake fetches Aeneas's Lean library at the nightly that `lakefile.toml`
 names, and downloads its built files when that release has them.
@@ -39,7 +42,7 @@ pinned, run by `uvx` in the dev shell): a proof's goal at a line, several
 tactics tried at one spot, a file's messages, without rebuilding it. Its
 tools that query services outside the machine (LeanSearch, Loogle, Lean
 Finder, the premise hammer) are disabled. It reads the built files, so
-`lake build` after a translation first. With one file of the proofs open it
+`build.sh` after a translation first. With one file of the proofs open it
 takes about 5 GB (two `lean` processes and `lake`), as a Lean build does:
 start it before a Kani run, or set Kani's counts lower.
 

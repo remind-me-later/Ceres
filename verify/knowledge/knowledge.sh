@@ -62,7 +62,7 @@ build() {
 	# (lean/scripts/Uses.lean), on the proofs as they are: built first (a
 	# second when they are).
 	# shellcheck disable=SC2086 # one root a word
-	(cd "$ROOT/lean" && lake build -q Ceres Sketch >/dev/null &&
+	(cd "$ROOT/lean" && ./build.sh -q Ceres Sketch >/dev/null &&
 		lake env lean --run scripts/Uses.lean "$TABLES" $LEAN_ROOTS)
 	# The measurements, each record's state (fresh or stale: of other
 	# sources) and figures (verify/probe), and the figures the docs take

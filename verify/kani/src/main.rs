@@ -402,9 +402,74 @@ fn main() -> ExitCode {
     }
 }
 
+/// Refuses, before anything compiles, an option the command has not and a name
+/// that no harness (or planted fault) contains: `run --help` once took it for a
+/// name and compiled every harness to run none.
+fn check_names(config: &Config, command: Option<&str>, rest: &[String]) -> Result<()> {
+    let faults = command == Some("faults");
+    if !faults && !matches!(command, Some("run" | "rerun")) {
+        return Ok(());
+    }
+    let known: Vec<String> = if faults {
+        config
+            .patches()?
+            .iter()
+            .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .collect()
+    } else {
+        config.harnesses()?
+    };
+    for name in rest {
+        if faults && name == "--due" {
+            continue;
+        }
+        if name.starts_with('-') {
+            bail!("no option {name} (kani.sh help)");
+        }
+        if !known.iter().any(|k| k.contains(name.as_str())) {
+            bail!("no harness or fault has {name} in its name (kani.sh list)");
+        }
+    }
+    Ok(())
+}
+
+/// Takes the machine's turn, which a Kani run and a Lean build (lean/build.sh)
+/// do not share: both fill its memory. Waits for the holder, and says who it is.
+/// The turn lasts as long as the file is open.
+fn take_turn(root: &Path, args: &[String]) -> Result<std::fs::File> {
+    let path = root.join("target/turn");
+    std::fs::create_dir_all(root.join("target"))?;
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .append(true)
+        .create(true)
+        .open(&path)
+        .with_context(|| format!("opening {}", path.display()))?;
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(std::fs::TryLockError::WouldBlock) => {
+            let holder = std::fs::read_to_string(&path).unwrap_or_default();
+            eprintln!("waiting for the machine's turn, held by: {}", holder.trim());
+            file.lock()?;
+        }
+        Err(std::fs::TryLockError::Error(e)) => return Err(e).context("locking target/turn"),
+    }
+    file.set_len(0)?;
+    writeln!(file, "kani.sh {}", args.join(" "))?;
+    Ok(file)
+}
+
 fn dispatch(args: &[String]) -> Result<ExitCode> {
     let config = Config::from_env()?;
     let rest = args.get(1..).unwrap_or_default();
+    let first = args.first().map(String::as_str);
+    check_names(&config, first, rest)?;
+    // Held until this process ends.
+    let _turn = if matches!(first, Some("run" | "rerun" | "faults" | "programs")) {
+        Some(take_turn(&config.root, args)?)
+    } else {
+        None
+    };
     if matches!(
         args.first().map(String::as_str),
         Some("run" | "rerun" | "faults" | "batch")

@@ -215,7 +215,7 @@ verify/kani/kani.sh status        # which verdicts the change made stale
 verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)
 lean/translate.sh check           # whether lean/Ceres/Gen is the sources'
 lean/translate.sh                 # retranslate
-(cd lean && lake build && lake build Sketch)
+lean/build.sh && lean/build.sh Sketch
 verify/knowledge/knowledge.sh check   # the assumptions and facts hold together (builds Lean,
                                       # reads kani.sh status: a stale harness fails it, but
                                       # those plan.toml's `wait` sets aside)
@@ -232,7 +232,7 @@ proof's claims are
 written for Aeneas: [lean/how-to.md](lean/how-to.md#translating-the-rust)
 says what it takes. A Kani run takes its memory budget from what the
 machine has free as it starts ([verify/kani/reference.md](verify/kani/reference.md#memory)):
-start a Lean build before it, not beside it, or set its counts lower.
+build Lean with `lean/build.sh`, which takes turns with it.
 
 A check that passes the first time it runs has shown nothing yet: a Kani
 harness, a replay, a measuring test or a ceres test over every address can

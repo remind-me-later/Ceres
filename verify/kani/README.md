@@ -97,12 +97,14 @@ covers, the planted faults and the co-simulations before Kani are in
 How many harnesses run at a time, and under what cap, is the budget's
 ([Memory](reference.md#memory)). A harness that reaches the cap is better split (by a
 symbolic input's range, as mode 3's dot harnesses are) than given more
-memory. `lean/translate.sh` fits beside a run; a Lean build is better
-started before it, and the Lean language server is not started beside it.
+memory. `lean/translate.sh` fits beside a run. A Lean build does not: a run and
+[lean/build.sh](../../lean/build.sh) take turns (a lock on `target/turn`), and
+the one that waits says for whom. The Lean language server takes no turn: do
+not start it beside a run.
 
-The worktree takes the tracked files and their changes: stage a new file
-(`git add`) before a run. The workspace's `Cargo.toml` is hashed whole, so
-adding a crate to the workspace makes every verdict stale.
+The worktree takes the tracked files and their changes, and new files among
+the sources hashed, staged or not. The workspace's `Cargo.toml` is hashed
+whole, so adding a crate to the workspace makes every verdict stale.
 
 `sync` also writes the worktree's `.cargo/config.toml`, which builds
 ceres-core and ceres-netlist at the dev profile's opt-level, incremental,
