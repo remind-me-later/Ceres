@@ -782,6 +782,12 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   each claim of the glue has it (`glue::wy::wy_follows`), which the line's
   relation carries (`OamCopy`). The top theorem's relation does not carry the
   netlist's yet.
+- `Sketch/DmgProbe.lean`: the closed machine's probe finds the access each CPU
+  makes next (`probe_is_next`). The netlist's line gives the CPU the same
+  whatever it does next (`netSVF_ahead`), its strobe being low while the next
+  address is on the bus (`edge_quiet`, `lineDotDL_quiet_end`,
+  `Ceres/Bisim/EdgeQuiet.lean`); so do the M-cycle blocks (`perN_last`,
+  `Ceres/Bisim/LastEdge.lean`), and so the bus (`bus_ahead`).
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle, with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part

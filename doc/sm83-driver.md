@@ -195,5 +195,5 @@ choice looks at them as its last M-cycle ends (`claim::last_line_free`), so
 they reach the next stage only as its lines before, where they decide at
 most a read (HALT's sample, the vector's fetch). STOP is the exception, and
 a known difference. The blocks' half of `next-access-from-reads`, that the
-probe gives the CPU the real step's byte and IF from E to H, is open
-(`proof-plan.md`, 6).
+probe gives the CPU the real step's byte and IF from E to H, is proved too
+(`bus_ahead`, `probe_is_next`, `Sketch/DmgProbe.lean`; `proof-plan.md`, 6).

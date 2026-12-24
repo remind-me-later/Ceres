@@ -21,7 +21,7 @@ and says how each part would be done. Each part says what is done.
 | [3](#3-vram-into-the-line-and-the-memory-block-gone) VRAM, the memory block | done |
 | [4](#4-the-line-timing-once) timing once | not started: assessed, little gain |
 | [5](#5-the-joypad-and-the-serial-port) joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
-| [6](#6-the-cpus-remaining-cases) CPU cases | under way: illegal opcodes, a request raised again in an entry, and the CPU's half of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
+| [6](#6-the-cpus-remaining-cases) CPU cases | under way: illegal opcodes, a request raised again in an entry, and both halves of `next-access-from-reads` done; STOP and a halted CPU that does not stay left |
 | [6b](#6b-the-theorems-parameters) the theorem's parameters | under way: `lineRegN`, `lineRegC` and `freeAt` done, `bytesC` left |
 | [7](#7-the-pixels-designed-with-25-built-after-it) pixels | not started; the pipeline Kani takes has no fetch address yet |
 | [8](#8-the-apu) APU | not started |
@@ -724,11 +724,18 @@ driver's buttons in the access is the next step if wanted.
   out: STOP left by the joypad halts after its operand's read and samples
   IF as that M-cycle ends, so its next access does depend on that line,
   STOP being a known difference already.
-- `next-access-from-reads`, the blocks' half: open. The probe's step and
-  the real one must give the CPU the same byte and the same IF from E to H.
-  The M-cycle blocks' are proved (`reads-before-the-last-dot`); the line's
-  read and its STAT lines before the last dot not taking the next write,
-  and the other blocks not taking it, are to be stated of `busAhead`.
+- `next-access-from-reads`, the blocks' half: done, of any state of the
+  netlist's and in Lean alone (`Sketch/DmgProbe.lean`). The next access's
+  address is on the bus from the third dot on, the strobe low, and render's
+  pipeline does not take it there (`edge_quiet`, `Ceres/Bisim/EdgeQuiet.lean`),
+  so the line gives the same byte and ends mode 3 in the same of the first
+  three dots (`netSVF_ahead`); the M-cycle blocks' reads and IF as H ends do
+  not depend on the last (`perN_last`, `Ceres/Bisim/LastEdge.lean`). So the bus
+  gives the CPU the same whatever it does next (`bus_ahead`), and the probe
+  finds the access both CPUs make (`probe_is_next`). Left is carrying it in
+  the top theorem's relation, which mode 3's start needs too: the netlist's
+  latches are held from one M-cycle to the next only if the address the bus
+  ends on is the next access's.
 
 ## 6b. The theorem's parameters
 
@@ -908,7 +915,7 @@ entry. What is left, in order:
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | written: `mode3-writes.md` |
 | 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
 | 5 | STOP (6) | yes | medium, after its design | 27 ROMs |
-| 6 | the rest of the CPU's driver: the blocks' half of `next-access-from-reads`, a halted CPU that stays (6) | perhaps | medium | |
+| 6 | the rest of the CPU's driver: `next-access-from-reads` in the top theorem's relation, a halted CPU that stays (6) | perhaps | medium | |
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |

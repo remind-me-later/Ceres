@@ -182,9 +182,11 @@ only if the CPU's next write does not depend on the M-cycle's last dot
 ({assumption:next-access-from-reads}). The CPU's half is proved
 ({lean:probe_ahead_cpu}, {file:lean/Sketch/DmgCpu.lean}): on inputs alike in the byte
 and in IF from E to H, both CPUs' next accesses write the same, IF as the
-M-cycle ends aside. Left is the blocks' half: that the probe's step and
-the real one give the CPU that byte and that IF, which needs the line's
-read and its STAT lines before the last dot not to take the next write.
+M-cycle ends aside. So is the blocks' ({lean:bus_ahead},
+{file:lean/Sketch/DmgProbe.lean}): the netlist's bus gives the CPU that byte and
+that IF whatever it does next, and ceres's gives what the netlist's does, so
+the probe finds the access both CPUs make ({lean:probe_is_next}). Left is
+carrying it in the top theorem's relation.
 '''
 
 [[section.part]]
@@ -504,8 +506,9 @@ text = "{assumption:dmg-cut-line-fetch-ends} (a DMG line cut off, which the proo
 [[section.part.item]]
 lead = "The composition:"
 after = '''
-{assumption:next-access-from-reads} is half proved: the CPU's side
-({assumption:sm83-writes-lines-free}), not yet the blocks'.
+{assumption:next-access-from-reads} is proved in both its halves, the CPU's
+({assumption:sm83-writes-lines-free}) and the blocks', and not yet carried in the
+top theorem's relation.
 '''
 
 [[section.part.item.item]]
@@ -640,8 +643,8 @@ status = "open"
 lead = "The CPU's driver:"
 text = '''
 STOP (27 ROMs), which does not depend on step 1
-and can come first, and the blocks' half of {assumption:next-access-from-reads} (the
-CPU's half is done).
+and can come first, and {assumption:next-access-from-reads} in the top theorem's
+relation (its two halves are done).
 '''
 
 [[section.part.item]]

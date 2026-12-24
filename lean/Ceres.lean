@@ -25,6 +25,8 @@ import Ceres.Bisim.ScanDots
 import Ceres.Bisim.ScanDotsDma
 import Ceres.Bisim.LineDotDma
 import Ceres.Bisim.LineLatches
+import Ceres.Bisim.EdgeQuiet
+import Ceres.Bisim.LastEdge
 import Ceres.Bisim.Ghosts
 import Ceres.Bisim.ScanGhostsDma
 import Ceres.Bisim.Rest

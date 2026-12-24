@@ -81,7 +81,7 @@ text = "in the top theorem (`hJoySerial` is gone); the buttons held are a known 
 number = "6"
 title = "CPU cases"
 status = "under-way"
-text = ": illegal opcodes, a request raised again in an entry, and the CPU's half of {assumption:next-access-from-reads} done; STOP and a halted CPU that does not stay left"
+text = ": illegal opcodes, a request raised again in an entry, and both halves of {assumption:next-access-from-reads} done; STOP and a halted CPU that does not stay left"
 
 [[part]]
 number = "6b"

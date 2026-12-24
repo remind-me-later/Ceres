@@ -3,6 +3,7 @@ import Sketch.DmgNotK
 import Sketch.DmgScx
 import Sketch.DmgLatchRegs
 import Sketch.DmgWy
+import Sketch.DmgProbe
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -780,3 +781,15 @@ info: 'ceres_core.sketch.dmg.line.netSVF_wy' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.netSVF_wy
+
+/--
+info: 'ceres_core.sketch.dmg.line.bus_ahead' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.bus_ahead
+
+/--
+info: 'ceres_core.sketch.dmg.line.probe_is_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.probe_is_next

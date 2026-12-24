@@ -102,9 +102,11 @@ others:
   (`next-access-from-reads`). The CPU's half is proved (`probe_ahead_cpu`,
   [`lean/Sketch/DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)): on inputs alike in
   the byte and in IF from E to H, both CPUs' next accesses write the same, IF
-  as the M-cycle ends aside. Left is the blocks' half: that the probe's step
-  and the real one give the CPU that byte and that IF, which needs the line's
-  read and its STAT lines before the last dot not to take the next write.
+  as the M-cycle ends aside. So is the blocks' (`bus_ahead`,
+  [`lean/Sketch/DmgProbe.lean`](../lean/Sketch/DmgProbe.lean)): the netlist's
+  bus gives the CPU that byte and that IF whatever it does next, and ceres's
+  gives what the netlist's does, so the probe finds the access both CPUs make
+  (`probe_is_next`). Left is carrying it in the top theorem's relation.
 
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
 the netlist's OAM latches and ceres's the same as each scan starts. The
@@ -275,8 +277,9 @@ harnesses put in its place, panics included (`glue-stubs-cover-hooks`).
   - `sm83-requests-at-e`;
   - `joypad-phase-at-m-cycle-start`.
 
-  `next-access-from-reads` is half proved: the CPU's side
-  (`sm83-writes-lines-free`), not yet the blocks'.
+  `next-access-from-reads` is proved in both its halves, the CPU's
+  (`sm83-writes-lines-free`) and the blocks', and not yet carried in the top
+  theorem's relation.
 
 - **Transcriptions not yet replayed:** `transcription-net-line-off`,
   `transcription-joypad`.
@@ -339,8 +342,8 @@ The order follows what each step frees, measured over the test ROMs
    dot from ceres's end (306 of the cosim's 256,218 lines); next, the relation
    with the write.
 2. **The CPU's driver:** STOP (27 ROMs), which does not depend on step 1 and
-   can come first, and the blocks' half of `next-access-from-reads` (the CPU's
-   half is done).
+   can come first, and `next-access-from-reads` in the top theorem's relation
+   (its two halves are done).
 3. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
 4. *Under way.* **The OAM DMA in a visible line's scan** ([`memory-block.md`
    step 2](memory-block.md#2-oam-the-rest-of-the-lines-slice-3)), the latch
