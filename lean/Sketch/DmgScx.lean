@@ -8,7 +8,8 @@ open Aeneas Aeneas.Std Result ControlFlow
 What mode 3's guards (`writes`, `quiet`) ask of a dot is that the pipeline's
 latch of SCX and the mixer's are alike in their low bits, that LCDC's object
 and window bits are the loop's, and that a write's strobe is not on WX. Here:
-SCX's latch changes by the CPU's strobe alone (`edge_scx`), and a dot of mode 3
+the latches of SCX, WY and WX change by the CPU's strobe alone (`edge_latch`), and
+over M-cycles hold the registers' bytes (`netSVF_ready`); and a dot of mode 3
 for which those hold is a known difference only where the lead-in does not
 match SCX or the line restarted it too often, or matches WY (`mode3_not_kdot`,
 `start_not_kdot`).
@@ -23,51 +24,82 @@ open ceres_netlist.oam_scan (NetScan)
 open ceres_core.ppu.display.objects.relation (Line scan_ended ended_agrees scan_edge_at)
 open ceres_core.rest (outInputs KaniScanEnded ScanIdle)
 
-/-! ### SCX's latch -/
+/-! ### The latches of SCX, WY and WX -/
 
-/-- What a nanosecond's changes leave of SCX's latch: it as it was. -/
-theorem apply_scx {p q : NetPipeline} {c n m i} (h : NetPipeline.apply p c n i = ok (q, m)) :
-    q.scx = p.scx := by
+/-- The registers whose latches the pipeline has: SCX, WY and WX. -/
+inductive RegLatch where
+  | scx
+  | wy
+  | wx
+
+/-- The register's address. -/
+abbrev RegLatch.addr : RegLatch → U16
+  | .scx => 65347#u16
+  | .wy => 65354#u16
+  | .wx => 65355#u16
+
+/-- Its latch. -/
+abbrev RegLatch.get : RegLatch → NetPipeline → U8
+  | .scx => (·.scx)
+  | .wy => (·.wy)
+  | .wx => (·.wx)
+
+/-- What a nanosecond's changes leave of the latch: it as it was. -/
+theorem apply_latch (r : RegLatch) {p q : NetPipeline} {c n m i}
+    (h : NetPipeline.apply p c n i = ok (q, m)) : r.get q = r.get p := by
   unfold NetPipeline.apply at h
   repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   split_ifs at h
   · repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
     simp only [Result.ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
-    rfl
+    cases r <;> rfl
   · simp only [Result.ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
-    rfl
+    cases r <;> rfl
 
 /-- And what the latches' settling leaves, but for the hard reset. -/
-theorem settle_scx {p q : NetPipeline} {i} (hr : i.hard_reset = false)
-    (h : NetPipeline.settle p i = ok q) : q.scx = p.scx := by
+theorem settle_latch (r : RegLatch) {p q : NetPipeline} {i} (hr : i.hard_reset = false)
+    (h : NetPipeline.settle p i = ok q) : r.get q = r.get p := by
   unfold NetPipeline.settle at h
   obtain ⟨p1, h1, h⟩ := bind_eq_ok h
-  have e : p1.scx = p.scx := by
-    split at h1 <;> rw [Result.ok.injEq] at h1 <;> subst h1 <;> rfl
+  have e : r.get p1 = r.get p := by
+    split at h1 <;> rw [Result.ok.injEq] at h1 <;> subst h1 <;> cases r <;> rfl
   rw [← e]
   clear h1 e
   simp only [hr, Bool.false_eq_true, ↓reduceIte, bind_ok] at h
   repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
   split_ifs at h
-  · rw [Result.ok.injEq] at h; subst h; rfl
+  · rw [Result.ok.injEq] at h; subst h; cases r <;> rfl
   · obtain ⟨_, -, h⟩ := bind_eq_ok h
-    split_ifs at h <;> rw [Result.ok.injEq] at h <;> subst h <;> rfl
+    split_ifs at h <;> rw [Result.ok.injEq] at h <;> subst h <;> cases r <;> rfl
 
-/-- The latch open on SCX's strobe takes the data bus. -/
-theorem latch_scx_scx {p q : NetPipeline} {i : EdgeInputs} (hr : i.hard_reset = false)
+/-- The latch open on the register's strobe takes the data bus. -/
+theorem latch_open (r : RegLatch) {p q : NetPipeline} {i : EdgeInputs} (hr : i.hard_reset = false)
     (h : NetPipeline.latch_scx p i = ok q) :
-    q.scx = if i.cpu_wr_sync = true ∧ i.addr = 65347#u16 then i.data else p.scx := by
+    r.get q = if i.cpu_wr_sync = true ∧ i.addr = r.addr then i.data else r.get p := by
   unfold NetPipeline.latch_scx at h
   simp only [hr, Bool.false_eq_true, ↓reduceIte] at h
   split_ifs at h with hs
   · split at h <;> rw [Result.ok.injEq] at h <;> subst h
-    · rename_i hx; rw [ite_eq_left ⟨hs, hx⟩]
-    · rename_i hx; rw [ite_eq_right (fun k => absurd (hx.symm.trans k.2) (by decide))]
-    · rename_i hx; rw [ite_eq_right (fun k => absurd (hx.symm.trans k.2) (by decide))]
-    · rename_i h1 _ _
-      rw [ite_eq_right (fun k => h1 (by rw [k.2]; rfl))]
+    · rename_i hx
+      cases r <;> first
+        | exact (ite_eq_left ⟨hs, hx⟩).symm
+        | exact (ite_eq_right fun k => absurd (hx.symm.trans k.2) (by decide)).symm
+    · rename_i hx
+      cases r <;> first
+        | exact (ite_eq_left ⟨hs, hx⟩).symm
+        | exact (ite_eq_right fun k => absurd (hx.symm.trans k.2) (by decide)).symm
+    · rename_i hx
+      cases r <;> first
+        | exact (ite_eq_left ⟨hs, hx⟩).symm
+        | exact (ite_eq_right fun k => absurd (hx.symm.trans k.2) (by decide)).symm
+    · rename_i h1 h2 h3
+      rw [ite_eq_right (fun k => ?_)]
+      cases r
+      · exact h1 (by rw [k.2]; rfl)
+      · exact h2 (by rw [k.2]; rfl)
+      · exact h3 (by rw [k.2]; rfl)
   · rw [Result.ok.injEq] at h; subst h; simp [hs]
 
 /-- What a loop that ends leaves: an invariant of its body's steps, as they
@@ -90,13 +122,14 @@ theorem loop_leaves {α β : Type} (measure : α → Nat) (inv : α → Prop) (p
       exact ih _ (hm ▸ h2) x' rfl r h1 h
 
 set_option maxHeartbeats 1000000 in
-/-- SCX's latch after an edge: what the strobe writes into it, or as it was.
-A strobe that rises on SCX's address must stay on it (`keeps_address`). -/
-theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset = false)
+/-- The latch after an edge: what the strobe writes into it, or as it was.
+A strobe that rises on its address must stay on it (`keeps_address`). -/
+theorem edge_latch (r : RegLatch) {p q : NetPipeline} {e : EdgeInputs}
+    (h0 : p.inputs.hard_reset = false)
     (h1 : e.hard_reset = false)
-    (hk : e.cpu_wr_sync = true → p.inputs.addr = 65347#u16 → e.addr = 65347#u16)
+    (hk : e.cpu_wr_sync = true → p.inputs.addr = r.addr → e.addr = r.addr)
     (h : NetPipeline.edge p e = ok q) :
-    q.scx = if e.cpu_wr_sync = true ∧ e.addr = 65347#u16 then e.data else p.scx := by
+    r.get q = if e.cpu_wr_sync = true ∧ e.addr = r.addr then e.data else r.get p := by
   unfold NetPipeline.edge at h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   obtain ⟨_, -, h⟩ := bind_eq_ok h
@@ -107,8 +140,10 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
   obtain ⟨p2, hp2, h⟩ := bind_eq_ok h
   rw [Result.ok.injEq] at h
   subst h
-  have hs1 := latch_scx_scx (by exact h0) hp1
-  simp only at hs1 ⊢
+  have hs1 := latch_open r (by exact h0) hp1
+  simp only at hs1
+  suffices hh : r.get p2 = if e.cpu_wr_sync = true ∧ e.addr = r.addr then e.data else r.get p by
+    cases r <;> exact hh
   unfold NetPipeline.edge_loop at hp2
   refine loop_leaves
     (fun x => 7 - x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val)
@@ -116,9 +151,9 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
       (x.2.2.2.2.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2.2.2.2.2.1) =
         (if x.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.val ≤ 4 then (p.inputs.addr, p.inputs.data)
           else (e.addr, e.data)) ∧
-      x.1.scx = if e.cpu_wr_sync = true ∧ x.2.2.2.2.2.2.2.2.2.2.1 = 65347#u16 then
-        x.2.2.2.2.2.2.2.2.2.2.2.1 else p.scx)
-    (fun r => r.scx = if e.cpu_wr_sync = true ∧ e.addr = 65347#u16 then e.data else p.scx)
+      r.get x.1 = if e.cpu_wr_sync = true ∧ x.2.2.2.2.2.2.2.2.2.2.1 = r.addr then
+        x.2.2.2.2.2.2.2.2.2.2.2.1 else r.get p)
+    (fun q => r.get q = if e.cpu_wr_sync = true ∧ e.addr = r.addr then e.data else r.get p)
     _ ?_ ?_ _ p2 ?_ hp2
   · rintro ⟨x, b18, b19, i8, i9, b20, b21, b22, b23, b24, i10, i11, held, ha, bf, w, fa, c, ns⟩ y
       ⟨-, -, ha, hs⟩ hb
@@ -165,16 +200,17 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
         · rw [← hq1.2.1]; exact h1
         · rw [← hq1.2.1]; exact hr
       subst hc19
-      have e1 := apply_scx ha1
-      have e2 := settle_scx (by rfl) hs2
-      have e3 := latch_scx_scx (by rfl) hs3
+      have e1 := apply_latch r ha1
+      have e2 := settle_latch r (by rfl) hs2
+      have e3 := latch_open r (by rfl) hs3
       simp only at e3 ⊢
       have hn7 : ns.val < 7 := by simpa [ceres_netlist.render_edge.NS] using hn
       refine ⟨⟨trivial, by omega, ?_, ?_⟩, by omega⟩
       · split at hq2 <;> rename_i hd <;> simp only [Result.ok.injEq] at hq2 <;> rw [← hq2]
         · have : ns.val = 4 := by rw [hd]; simp [ceres_netlist.render_edge.DATA_AT]
           rw [ite_eq_right (by omega)]
-        · have : ns.val ≠ 4 := fun k => hd (UScalar.eq_of_val_eq (by rw [k]; simp [ceres_netlist.render_edge.DATA_AT]))
+        · have : ns.val ≠ 4 := fun k =>
+            hd (UScalar.eq_of_val_eq (by rw [k]; simp [ceres_netlist.render_edge.DATA_AT]))
           rw [ha]
           by_cases k : ns.val ≤ 4
           · rw [ite_eq_left k, ite_eq_left (by omega)]
@@ -189,7 +225,7 @@ theorem edge_scx {p q : NetPipeline} {e : EdgeInputs} (h0 : p.inputs.hard_reset 
         · split_ifs <;> rfl
     · cases Result.ok_injective hb
   · refine ⟨h0, le_refl 1, rfl, ?_⟩
-    exact hs1
+    cases r <;> exact hs1
 
 /-! ### The guards -/
 
@@ -469,7 +505,7 @@ theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
   · rw [hl'] at h; simp at h
   · exact hk h
 
-/-! ### SCX's latch over an M-cycle -/
+/-! ### The latches over an M-cycle -/
 
 /-- Two edges of the pipeline on the free inputs `f`, the store's X set
 between and after them: what any dot of the line does to it. -/
@@ -577,42 +613,45 @@ theorem netDDotR_pipe {l l' : NetLcdLine} {x : DIn} {o} (h : netDDotR l x = ok (
   · have h2 := netLcdDotR_pipe h
     rwa [netPut_pipe] at h2
 
-/-- What a dot leaves in SCX's latch, the strobe's address kept as it rises. -/
-theorem PipeStep.scx {p p' : NetPipeline} {f : Free × Free} (h : PipeStep p f p')
+/-- What a dot leaves in the latch, the strobe's address kept as it rises. -/
+theorem PipeStep.latch (r : RegLatch) {p p' : NetPipeline} {f : Free × Free} (h : PipeStep p f p')
     (hr : p.inputs.hard_reset = false)
-    (h1 : f.1.cpu_wr_sync = true → p.inputs.addr = 65347#u16 → f.1.addr = 65347#u16)
-    (h2 : f.2.cpu_wr_sync = true → f.1.addr = 65347#u16 → f.2.addr = 65347#u16) :
-    p'.scx = (if f.2.cpu_wr_sync = true ∧ f.2.addr = 65347#u16 then f.2.data else
-      if f.1.cpu_wr_sync = true ∧ f.1.addr = 65347#u16 then f.1.data else p.scx) ∧
+    (h1 : f.1.cpu_wr_sync = true → p.inputs.addr = r.addr → f.1.addr = r.addr)
+    (h2 : f.2.cpu_wr_sync = true → f.1.addr = r.addr → f.2.addr = r.addr) :
+    r.get p' = (if f.2.cpu_wr_sync = true ∧ f.2.addr = r.addr then f.2.data else
+      if f.1.cpu_wr_sync = true ∧ f.1.addr = r.addr then f.1.data else r.get p) ∧
       p'.inputs.hard_reset = false ∧ p'.inputs.cpu_wr_sync = f.2.cpu_wr_sync ∧
       p'.inputs.addr = f.2.addr := by
   obtain ⟨e1, e2, p1, p2, xs, xs', hp1, hp2, rfl, ⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3, b4⟩⟩ := h
   have i1 := edge_inputs hp1
   have i2 := edge_inputs hp2
-  have s1 := edge_scx hr a1 (by rw [a2, a3]; exact h1) hp1
-  have s2 := edge_scx (by simp only [i1]; exact a1) b1
+  have s1 := edge_latch r hr a1 (by rw [a2, a3]; exact h1) hp1
+  have s2 := edge_latch r (by simp only [i1]; exact a1) b1
     (by simp only [i1, b2, b3, a3]; exact h2) hp2
-  simp only at s2 ⊢
+  have x1 : ∀ (m : NetPipeline) ys, r.get { m with xs := ys } = r.get m := fun m ys => by
+    cases r <;> rfl
+  rw [x1 p1 xs] at s2
   refine ⟨?_, by rw [i2]; exact b1, by rw [i2]; exact b2, by rw [i2]; exact b3⟩
-  rw [s2, s1, a2, a3, a4, b2, b3, b4]
+  rw [x1 p2 xs', s2, s1, a2, a3, a4, b2, b3, b4]
 
-/-- The pipeline as an M-cycle of the access `o` starts, the mixer's SCX `s`:
-the strobe low, SCX's or WX's address on the bus only where `o` writes it, and
-SCX's latch at `s`, or about to take it. -/
-structure Ready (o : Option sm83.relation.Access) (s : U8) (p : NetPipeline) : Prop where
+/-- The pipeline as an M-cycle of the access `o` starts, the register `q`'s
+byte `s` (SCX's the mixer's): the strobe low, SCX's, WY's or WX's address on the
+bus only where `o` writes it, and the latch of `q` at `s`, or about to take it. -/
+structure Ready (q : RegLatch) (o : Option sm83.relation.Access) (s : U8) (p : NetPipeline) :
+    Prop where
   reset : p.inputs.hard_reset = false
   strobe : p.inputs.cpu_wr_sync = false
-  addr : ∀ r : U16, (r = 65347#u16 ∨ r = 65355#u16) → p.inputs.addr = r → ∃ v, o = some (.Write r v)
-  scx : (∃ v, o = some (.Write 65347#u16 v)) ∨ p.scx = s
-  writes : ∀ v, o = some (.Write 65347#u16 v) → v = s
+  addr : ∀ r : RegLatch, p.inputs.addr = r.addr → ∃ v, o = some (.Write r.addr v)
+  latch : (∃ v, o = some (.Write q.addr v)) ∨ q.get p = s
+  writes : ∀ v, o = some (.Write q.addr v) → v = s
 
 /-- The same past its dots `1` to `3`: the latch at `s`, the bus the access's. -/
-structure Going (o : Option sm83.relation.Access) (nx : U16) (s : U8) (e : Nat)
+structure Going (q : RegLatch) (o : Option sm83.relation.Access) (nx : U16) (s : U8) (e : Nat)
     (p : NetPipeline) : Prop where
   reset : p.inputs.hard_reset = false
   strobe : p.inputs.cpu_wr_sync = (busAt o nx e).1
   addr : p.inputs.addr = (busAt o nx e).2.1
-  scx : p.scx = s
+  latch : q.get p = s
 
 /-- The free inputs of the dot `d` are on the bus as `busAt` has it. -/
 def OnBus (o : Option sm83.relation.Access) (nx : U16) (d : Nat) (f : Free × Free) : Prop :=
@@ -622,9 +661,9 @@ def OnBus (o : Option sm83.relation.Access) (nx : U16) (d : Nat) (f : Free × Fr
 theorem freeAt_bus (o l a) (d : Fin 4) : OnBus o (aheadAddr a) d.val (freeAt o l a d) :=
   ⟨rfl, rfl⟩
 
-/-- The first dot takes the access's SCX into the latch. -/
-theorem Ready.step {o nx s p f p'} (h : Ready o s p) (hs : PipeStep p f p')
-    (hf : OnBus o nx 0 f) : Going o nx s 1 p' := by
+/-- The first dot takes the access's byte into the latch. -/
+theorem Ready.step {q o nx s p f p'} (h : Ready q o s p) (hs : PipeStep p f p')
+    (hf : OnBus o nx 0 f) : Going q o nx s 1 p' := by
   obtain ⟨f1, f2⟩ := hf
   simp only [busAt, Nat.mul_zero, Nat.zero_add, show (0:Nat) < 4 from by omega,
     show (1:Nat) < 4 from by omega, show (0:Nat) < 3 from by omega,
@@ -632,35 +671,36 @@ theorem Ready.step {o nx s p f p'} (h : Ready o s p) (hs : PipeStep p f p')
   rcases o with _ | (_ | ⟨r, w⟩ | ⟨r, v⟩) <;> simp only [Prod.mk.injEq] at f1 f2 <;>
     obtain ⟨g1, g2, g3⟩ := f1 <;> obtain ⟨k1, k2, k3⟩ := f2
   case some.Write =>
-    have := hs.scx h.reset (fun _ ha => by
-        obtain ⟨v', hv⟩ := h.addr _ (Or.inl rfl) ha
+    have := hs.latch q h.reset (fun _ ha => by
+        obtain ⟨v', hv⟩ := h.addr q ha
         simp only [Option.some.injEq, sm83.relation.Access.Write.injEq] at hv
         rw [g2, hv.1]) (fun _ ha => by rw [k2, ← g2]; exact ha)
     obtain ⟨t1, t2, t3, t4⟩ := this
     refine ⟨t2, by rw [t3, k1]; rfl, by rw [t4, k2]; rfl, ?_⟩
     rw [t1, k1, k2, k3, g1, g2, g3]
-    by_cases hr : r = 65347#u16
+    by_cases hr : r = q.addr
     · subst hr
       simp [h.writes v rfl]
     · simp only [hr, and_false, ↓reduceIte]
-      rcases h.scx with ⟨v', hv⟩ | hp
+      rcases h.latch with ⟨v', hv⟩ | hp
       · simp only [Option.some.injEq, sm83.relation.Access.Write.injEq] at hv
         exact absurd hv.1 hr
       · exact hp
   all_goals
-    have := hs.scx h.reset (fun hc => by rw [g1] at hc; cases hc) (fun hc => by rw [k1] at hc; cases hc)
+    have := hs.latch q h.reset (fun hc => by rw [g1] at hc; cases hc)
+      (fun hc => by rw [k1] at hc; cases hc)
     obtain ⟨t1, t2, t3, t4⟩ := this
     refine ⟨t2, by rw [t3, k1]; rfl, by rw [t4, k2]; rfl, ?_⟩
     rw [t1, k1, g1]
     simp only [Bool.false_eq_true, false_and, ↓reduceIte]
-    rcases h.scx with ⟨v', hv⟩ | hp
+    rcases h.latch with ⟨v', hv⟩ | hp
     · simp at hv
     · exact hp
 
 /-- The others leave it there. -/
-theorem Going.step {o nx s p f p'} {d : Nat} (hd : 1 ≤ d)
-    (h : Going o nx s (2 * d - 1) p) (hw : ∀ v, o = some (.Write 65347#u16 v) → v = s)
-    (hs : PipeStep p f p') (hf : OnBus o nx d f) : Going o nx s (2 * d + 1) p' := by
+theorem Going.step {q o nx s p f p'} {d : Nat} (hd : 1 ≤ d)
+    (h : Going q o nx s (2 * d - 1) p) (hw : ∀ v, o = some (.Write q.addr v) → v = s)
+    (hs : PipeStep p f p') (hf : OnBus o nx d f) : Going q o nx s (2 * d + 1) p' := by
   obtain ⟨f1, f2⟩ := hf
   have b2 : (busAt o nx (2 * d + 1)).1 = false := by
     rw [Bool.eq_false_iff]
@@ -680,7 +720,7 @@ theorem Going.step {o nx s p f p'} {d : Nat} (hd : 1 ≤ d)
     refine ⟨r, v, ho, f1.2.1, f1.2.2, ?_⟩
     rw [h.addr, ho]
     rfl
-  obtain ⟨t1, t2, t3, t4⟩ := hs.scx h.reset
+  obtain ⟨t1, t2, t3, t4⟩ := hs.latch q h.reset
     (fun hc ha => by obtain ⟨r, v, -, h1, -, h2⟩ := key hc; rw [h1, ← h2]; exact ha)
     (fun hc => by rw [g2] at hc; cases hc)
   refine ⟨t2, t3.trans (congrArg Prod.fst f2), t4.trans (congrArg (·.2.1) f2), ?_⟩
@@ -690,13 +730,13 @@ theorem Going.step {o nx s p f p'} {d : Nat} (hd : 1 ≤ d)
   · obtain ⟨r, v, ho, h1, h2, -⟩ := key hc.1
     rw [h2]
     exact hw v (by rw [ho, ← h1, hc.2])
-  · exact h.scx
+  · exact h.latch
 
 /-- So the M-cycle leaves the latch at `s`, the next access's address on the
 bus. -/
-theorem netM_going {o nx s} {l l' : NetLcdLine} {x : McIn} {os}
-    (h : Ready o s l.blocks.pipe) (hf : ∀ d : Fin 4, OnBus o nx d.val (x.dots d).2.1)
-    (hn : netM l x = ok (os, l')) : Going o nx s 7 l'.blocks.pipe := by
+theorem netM_going {q o nx s} {l l' : NetLcdLine} {x : McIn} {os}
+    (h : Ready q o s l.blocks.pipe) (hf : ∀ d : Fin 4, OnBus o nx d.val (x.dots d).2.1)
+    (hn : netM l x = ok (os, l')) : Going q o nx s 7 l'.blocks.pipe := by
   unfold netM mDotsN at hn
   simp only [iterate] at hn
   obtain ⟨⟨o0, l0⟩, h0, hn⟩ := bind_eq_ok hn
@@ -716,47 +756,74 @@ theorem netM_going {o nx s} {l l' : NetLcdLine} {x : McIn} {os}
   have g2 := Going.step (d := 2) (by omega) g1 h.writes (netDDotR_pipe h2) (hf 2)
   exact Going.step (d := 3) (by omega) g2 h.writes (netDDotR_pipe h3) (hf 3)
 
-theorem netRegW_pipe (l : NetLcdLine) (w : Option (U16 × U8)) :
-    (netRegW l w).blocks.pipe.scx = l.blocks.pipe.scx ∧
+/-- The byte of the register, the netlist's. -/
+def regN (l : NetLcdLine × U8) : RegLatch → U8
+  | .scx => l.2
+  | .wy => l.1.blocks.regs.wy
+  | .wx => l.1.blocks.regs.wx
+
+/-- A write of a register leaves the latch, or gives it the register's byte
+(with the LCD off, `netRegs`). -/
+theorem netRegW_pipe (q : RegLatch) (l : NetLcdLine) (w : Option (U16 × U8)) :
+    (q.get (netRegW l w).blocks.pipe = q.get l.blocks.pipe ∨
+      ∀ s, q.get (netRegW l w).blocks.pipe = regN (netRegW l w, s) q) ∧
       (netRegW l w).blocks.pipe.inputs = l.blocks.pipe.inputs := by
   cases w with
-  | none => exact ⟨rfl, rfl⟩
+  | none => exact ⟨Or.inl rfl, rfl⟩
   | some w =>
     simp only [netRegW, netRegOn, netWith, netRegs]
-    split_ifs <;> exact ⟨rfl, rfl⟩
+    split_ifs <;> refine ⟨?_, rfl⟩ <;> cases q <;>
+      first | exact Or.inl rfl | exact Or.inr fun _ => rfl
 
-theorem netPre_pipe (l : NetLcdLine) (w : Option (U16 × U8)) :
-    (netPre l w).blocks.pipe.scx = l.blocks.pipe.scx ∧
-      (netPre l w).blocks.pipe.inputs = l.blocks.pipe.inputs := by
-  unfold netPre
+/-- A write of another register leaves the register's byte. -/
+theorem regN_regW (q : RegLatch) (l : NetLcdLine) (o : CpuOut) (s : U8)
+    (hw : ¬ ∃ v, o.1 = some (.Write q.addr v)) :
+    regN (netRegW l (aheadOf o).regWrite, s) q = regN (l, s) q := by
+  obtain ⟨a, b⟩ := o
+  rcases a with _ | (_ | ⟨_, _⟩ | ⟨r, v⟩) <;> try rfl
+  have hr : r ≠ q.addr := fun e => hw ⟨v, by rw [e]⟩
+  simp only [aheadOf]
   split_ifs
-  · exact ⟨rfl, rfl⟩
-  · exact netRegW_pipe l w
+  · cases q <;> simp only [regN, netRegW, netRegOn, netWith, netRegs, regsW] <;>
+      split_ifs <;> first | rfl | (exfalso; simp_all [RegLatch.addr])
+  · rfl
 
-theorem netPost_pipe (l l' : NetLcdLine) (w : Option (U16 × U8)) :
-    (netPost l l' w).blocks.pipe.scx = l'.blocks.pipe.scx ∧
-      (netPost l l' w).blocks.pipe.inputs = l'.blocks.pipe.inputs := by
-  unfold netPost
-  split_ifs
-  · exact netRegW_pipe l' w
-  · exact ⟨rfl, rfl⟩
+/-- The dots leave the registers. -/
+theorem netM_regs {l l' : NetLcdLine} {x : McIn} {os} (hn : netM l x = ok (os, l')) :
+    l'.blocks.regs = l.blocks.regs := by
+  unfold netM mDotsN at hn
+  simp only [iterate] at hn
+  obtain ⟨⟨o0, l0⟩, h0, hn⟩ := bind_eq_ok hn
+  obtain ⟨⟨os1, l1'⟩, hn1, hn⟩ := bind_eq_ok hn
+  obtain ⟨⟨o1, l1⟩, h1, hn1⟩ := bind_eq_ok hn1
+  obtain ⟨⟨os2, l2'⟩, hn2, hn1⟩ := bind_eq_ok hn1
+  obtain ⟨⟨o2, l2⟩, h2, hn2⟩ := bind_eq_ok hn2
+  obtain ⟨⟨os3, l3'⟩, hn3, hn2⟩ := bind_eq_ok hn2
+  obtain ⟨⟨o3, l3⟩, h3, hn3⟩ := bind_eq_ok hn3
+  simp only [bind_ok] at hn3
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn3)
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn2)
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn1)
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
+  rw [netDDotR_regs h3, netDDotR_regs h2, netDDotR_regs h1, netDDotR_regs h0]
 
 theorem netVW_pipe {l l' : NetLcdLine} {x : McIn} {w} (h : netVW l x w = ok l') :
-    l'.blocks.pipe = l.blocks.pipe := by
+    l'.blocks.pipe = l.blocks.pipe ∧ l'.blocks.regs = l.blocks.regs ∧ l'.on = l.on := by
   cases w with
-  | none => cases Result.ok_injective h; rfl
+  | none => cases Result.ok_injective h; exact ⟨rfl, rfl, rfl⟩
   | some w =>
     unfold netVW netVramWriteS at h
     obtain ⟨b, -, h⟩ := bind_eq_ok h
     cases Result.ok_injective h
-    cases b <;> rfl
+    cases b <;> exact ⟨rfl, rfl, rfl⟩
 
-/-- The address the next access puts on the bus is SCX's or WX's only where it
-writes it. -/
-theorem aheadAddr_of (o : CpuOut) (r : U16) (hr : r = 65347#u16 ∨ r = 65355#u16)
-    (h : aheadAddr (aheadOf o) = r) : ∃ v, o.1 = some (.Write r v) := by
+/-- The address the next access puts on the bus is SCX's, WY's or WX's only where
+it writes it. -/
+theorem aheadAddr_of (o : CpuOut) (q : RegLatch)
+    (h : aheadAddr (aheadOf o) = q.addr) : ∃ v, o.1 = some (.Write q.addr v) := by
   obtain ⟨a, b⟩ := o
-  have h0 : r ≠ 0#u16 := by rcases hr with rfl | rfl <;> decide
+  have h0 : q.addr ≠ 0#u16 := by cases q <;> decide
+  generalize q.addr = r at h h0 ⊢
   rcases a with _ | (_ | ⟨x, y⟩ | ⟨x, v⟩)
   case some.Write =>
     refine ⟨v, ?_⟩
@@ -774,12 +841,16 @@ theorem aheadAddr_of (o : CpuOut) (r : U16) (hr : r = 65347#u16 ∨ r = 65355#u1
   all_goals exact absurd h.symm h0
 
 /-- The line's M-cycle on the access `o`'s bus, the next access `o'` ahead,
-leaves the pipeline ready for `o'`, SCX the register's: in mode 3 and out of
-it, the LCD on or off, beside a DMA or not. -/
-theorem netSVF_ready {l l' : NetLcdLine × U8} {x : AccF} {o : Option sm83.relation.Access}
-    {o' : CpuOut} {p} (h : Ready o l.2 l.1.blocks.pipe)
+leaves the pipeline ready for `o'`, the latch of `q` its register's byte: in
+mode 3 and out of it, the LCD on or off, beside a DMA or not. A write of the
+register by `o'` is one it took (`hk`: not one of `KReg`'s). -/
+theorem netSVF_ready (q : RegLatch) {l l' : NetLcdLine × U8} {x : AccF}
+    {o : Option sm83.relation.Access} {o' : CpuOut} {p}
+    (h : Ready q o (regN l q) l.1.blocks.pipe)
     (hx : (x l.1 (aheadOf o')).1.1.free = freeAt o l.1 (aheadOf o'))
-    (hn : netSVF l (x, aheadOf o') = ok (p, l')) : Ready o'.1 l'.2 l'.1.blocks.pipe := by
+    (hn : netSVF l (x, aheadOf o') = ok (p, l'))
+    (hk : ∀ v, o'.1 = some (.Write q.addr v) → v = regN l' q) :
+    Ready q o'.1 (regN l' q) l'.1.blocks.pipe := by
   have hx' : (dmaVramN l.1 (x l.1 (aheadOf o'))).1.free = freeAt o l.1 (aheadOf o') := by
     rw [← hx]; unfold dmaVramN; split <;> rfl
   unfold netSVF netSVD netSV at hn
@@ -801,31 +872,103 @@ theorem netSVF_ready {l l' : NetLcdLine × U8} {x : AccF} {o : Option sm83.relat
     · obtain ⟨_, -, h2⟩ := bind_eq_ok h2
       exact (Prod.mk.inj (Result.ok_injective h2)).2
   subst hl3
-  have e0 := netVW_pipe h0
-  obtain ⟨q1, q2⟩ := netPre_pipe l0 (aheadOf o').regWrite
-  have hr : Ready o l.2 (netPre l0 (aheadOf o').regWrite).blocks.pipe :=
-    ⟨by rw [q2, e0]; exact h.reset, by rw [q2, e0]; exact h.strobe,
-      by rw [q2, e0]; exact h.addr, by rw [q1, e0]; exact h.scx, h.writes⟩
+  obtain ⟨e0, r0, -⟩ := netVW_pipe h0
+  -- The write to come, before the dots or after them (`netPre`, `netPost`):
+  -- it leaves the latch or gives it the register's byte.
+  have pre : (q.get (netPre l0 (aheadOf o').regWrite).blocks.pipe = q.get l0.blocks.pipe ∨
+      ∀ s, q.get (netPre l0 (aheadOf o').regWrite).blocks.pipe =
+        regN (netPre l0 (aheadOf o').regWrite, s) q) ∧
+      (netPre l0 (aheadOf o').regWrite).blocks.pipe.inputs = l0.blocks.pipe.inputs := by
+    unfold netPre
+    split_ifs
+    · exact ⟨Or.inl rfl, rfl⟩
+    · exact netRegW_pipe q _ _
+  have post : (q.get (netPost l0 l3 (aheadOf o').regWrite).blocks.pipe = q.get l3.blocks.pipe ∨
+      ∀ s, q.get (netPost l0 l3 (aheadOf o').regWrite).blocks.pipe =
+        regN (netPost l0 l3 (aheadOf o').regWrite, s) q) ∧
+      (netPost l0 l3 (aheadOf o').regWrite).blocks.pipe.inputs = l3.blocks.pipe.inputs := by
+    unfold netPost
+    split_ifs
+    · exact netRegW_pipe q _ _
+    · exact ⟨Or.inl rfl, rfl⟩
+  obtain ⟨q1, q2⟩ := pre
+  obtain ⟨p1, p2⟩ := post
+  have hreg0 : ∀ s, regN (l0, s) q = regN (l.1, s) q := fun s => by
+    cases q <;> simp [regN, r0]
+  have hreg3 : ∀ s, regN (l3, s) q = regN (netPre l0 (aheadOf o').regWrite, s) q := fun s => by
+    cases q <;> simp [regN, netM_regs h3]
+  have hpre : (¬ ∃ v, o'.1 = some (.Write q.addr v)) → ∀ s,
+      regN (netPre l0 (aheadOf o').regWrite, s) q = regN (l0, s) q := fun hw s => by
+    unfold netPre
+    split_ifs
+    · rfl
+    · exact regN_regW q _ _ _ hw
+  have hpost : (¬ ∃ v, o'.1 = some (.Write q.addr v)) → ∀ s,
+      regN (netPost l0 l3 (aheadOf o').regWrite, s) q = regN (l3, s) q := fun hw s => by
+    unfold netPost
+    split_ifs
+    · exact regN_regW q _ _ _ hw
+    · rfl
+  -- The byte the dots leave in the latch: the register's, but where the write
+  -- to come is of it.
+  obtain ⟨s', hr, hs'⟩ : ∃ s', Ready q o s' (netPre l0 (aheadOf o').regWrite).blocks.pipe ∧
+      ((∃ v, o'.1 = some (.Write q.addr v)) ∨ s' = regN l q) := by
+    have mk : ∀ s', ((∃ v, o = some (.Write q.addr v)) ∨
+        q.get (netPre l0 (aheadOf o').regWrite).blocks.pipe = s') →
+        (∀ v, o = some (.Write q.addr v) → v = s') →
+        Ready q o s' (netPre l0 (aheadOf o').regWrite).blocks.pipe := fun s' h1 h2 =>
+      ⟨by rw [q2, e0]; exact h.reset, by rw [q2, e0]; exact h.strobe,
+        by rw [q2, e0]; exact h.addr, h1, h2⟩
+    by_cases ho : ∃ v, o = some (.Write q.addr v)
+    · obtain ⟨v, hv⟩ := ho
+      exact ⟨_, mk _ (Or.inl ⟨v, hv⟩) h.writes, Or.inr rfl⟩
+    · refine ⟨_, mk _ (Or.inr rfl) (fun v hv => absurd ⟨v, hv⟩ ho), ?_⟩
+      by_cases hw : ∃ v, o'.1 = some (.Write q.addr v)
+      · exact Or.inl hw
+      · right
+        rcases q1 with q1 | q1
+        · rw [q1, e0]; exact h.latch.resolve_left ho
+        · rw [q1 l.2, hpre hw, hreg0]
   have hg := netM_going (nx := aheadAddr (aheadOf o')) hr
     (fun d => by simp only [mcN, hx']; exact freeAt_bus _ _ _ d) h3
-  obtain ⟨r1, r2⟩ := netPost_pipe l0 l3 (aheadOf o').regWrite
-  refine ⟨by rw [r2]; exact hg.reset, by rw [r2, hg.strobe]; rfl, ?_, ?_, ?_⟩
-  · intro r hr' ha
-    rw [r2, hg.addr] at ha
-    exact aheadAddr_of o' r hr' ha
-  · by_cases hw : ∃ v, o'.1 = some (.Write 65347#u16 v)
+  refine ⟨by rw [p2]; exact hg.reset, by rw [p2, hg.strobe]; rfl, ?_, ?_, hk⟩
+  · intro r ha
+    rw [p2, hg.addr] at ha
+    exact aheadAddr_of o' r ha
+  · by_cases hw : ∃ v, o'.1 = some (.Write q.addr v)
     · exact Or.inl hw
     · right
-      rw [r1, hg.scx]
-      obtain ⟨a, b⟩ := o'
-      rcases a with _ | (_ | ⟨_, _⟩ | ⟨r, v⟩) <;> try rfl
-      have : r ≠ 65347#u16 := fun e => hw ⟨v, by rw [e]⟩
-      simp [aheadOf, this]
-  · intro v hv
-    obtain ⟨a, b⟩ := o'
-    simp only at hv
-    subst hv
-    rfl
+      have hs := hs'.resolve_left hw
+      have e : regN l q = regN (netPost l0 l3 (aheadOf o').regWrite,
+          (aheadOf o').scx.getD l.2) q := by
+        rw [hpost hw, hreg3, hpre hw, hreg0]
+        obtain ⟨a, b⟩ := o'
+        cases q <;> try rfl
+        rcases a with _ | (_ | ⟨_, _⟩ | ⟨r, v⟩) <;> try rfl
+        have : r ≠ 65347#u16 := fun e => hw ⟨v, by rw [e]⟩
+        simp [aheadOf, regN, this]
+      rcases p1 with p1 | p1
+      · rw [p1, hg.latch, hs, e]
+      · exact p1 _
+
+/-- SCX's latch takes every write: the register's byte and the mixer's. -/
+theorem netSVF_ready_scx {l l' : NetLcdLine × U8} {x : AccF} {o : Option sm83.relation.Access}
+    {o' : CpuOut} {p} (h : Ready .scx o l.2 l.1.blocks.pipe)
+    (hx : (x l.1 (aheadOf o')).1.1.free = freeAt o l.1 (aheadOf o'))
+    (hn : netSVF l (x, aheadOf o') = ok (p, l')) : Ready .scx o'.1 l'.2 l'.1.blocks.pipe := by
+  refine netSVF_ready .scx h hx hn fun v hv => ?_
+  unfold netSVF netSVD netSV at hn
+  obtain ⟨l0, -, hn⟩ := bind_eq_ok hn
+  obtain ⟨⟨o1, l1⟩, h1, hn⟩ := bind_eq_ok hn
+  obtain ⟨_, -, hn⟩ := bind_eq_ok hn
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
+  unfold netS at h1
+  obtain ⟨⟨o2, l2⟩, -, h1⟩ := bind_eq_ok h1
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective h1)
+  obtain ⟨a, b⟩ := o'
+  simp only at hv
+  subst hv
+  rfl
 
 /-! ### The inputs fit -/
 
@@ -839,7 +982,7 @@ theorem writes_quiet {p : NetPipeline} {r f : EdgeInputs} {s : U8} (hr : r.cpu_w
 WX in it. -/
 theorem going_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead} {d : Fin 4}
     {p : NetPipeline} {c : CerFull} {s : U8} (hd : 1 ≤ d.val)
-    (h : Going o (aheadAddr a) s (2 * d.val - 1) p) (hm : c.loop.mixer_scx = s)
+    (h : Going .scx o (aheadAddr a) s (2 * d.val - 1) p) (hm : c.loop.mixer_scx = s)
     (hs : ∀ v, o = some (.Write 65347#u16 v) → v = s)
     (hw : ∀ v, o ≠ some (.Write 65355#u16 v))
     (hl : ∀ e, 2 * d.val ≤ e → e ≤ 2 * d.val + 1 →
@@ -870,14 +1013,14 @@ theorem going_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
     exact (hsx h1 h2).2 v (by rw [ho, ← f3, ha'])
   · rw [hm]
     cases hc : (busAt o (aheadAddr a) (2 * d.val)).1
-    · exact writes_quiet hc b2 h.scx
+    · exact writes_quiet hc b2 h.latch
     · obtain ⟨-, r, v, ho, hb, ha, hst⟩ := key hc
       have f1 : (freeAt o l a d).1.cpu_wr_sync = true := hc
       have f2 : (freeAt o l a d).2.cpu_wr_sync = false := b2
       have f3 : (freeAt o l a d).1.addr = r := congrArg (·.2.1) hb
       have f4 : (freeAt o l a d).1.data = v := congrArg (·.2.2) hb
       simp only [writes.writes, writes.strobe_misses_start, writes.strobes_scx,
-        writes.keeps_address, lift, edgeOf, SCX, f1, f2, f3, f4, hst, h.scx, bind_ok]
+        writes.keeps_address, lift, edgeOf, SCX, f1, f2, f3, f4, hst, h.latch, bind_ok]
       by_cases hr : r = 65347#u16
       · subst hr
         simp [hs v ho]
@@ -894,7 +1037,7 @@ theorem going_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
 /-- So does its first, the dot clock not started under the strobe
 (`strobe_misses_start`). -/
 theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead}
-    {p : NetPipeline} {c : CerFull} {s : U8} (h : Ready o s p) (hm : c.loop.mixer_scx = s)
+    {p : NetPipeline} {c : CerFull} {s : U8} (h : Ready .scx o s p) (hm : c.loop.mixer_scx = s)
     (hw : ∀ v, o ≠ some (.Write 65355#u16 v))
     (hst : (∃ r v, o = some (.Write r v)) →
       (p.mode3 && p.fetcher.pory && !p.fetcher.started) = false)
@@ -907,7 +1050,7 @@ theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
   have nwx : ∀ {r v}, o = some (.Write r v) → r ≠ 65355#u16 ∧ p.inputs.addr ≠ 65355#u16 := by
     intro r v ho
     refine ⟨fun e => hw v (by rw [ho, e]), fun ha => ?_⟩
-    obtain ⟨v', hv⟩ := h.addr _ (Or.inr rfl) ha
+    obtain ⟨v', hv⟩ := h.addr .wx ha
     exact hw v' hv
   refine ⟨(hl 0 (by omega)).1, (hl 1 (by omega)).1,
     fun h1 h2 => ⟨(hsx h1 h2).1, fun ⟨hc, ha'⟩ => ?_⟩, ⟨(hl 0 (by omega)).2, (hl 1 (by omega)).2⟩,
@@ -920,7 +1063,7 @@ theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
     case some.Write =>
       have hm3 := hst ⟨r, v, rfl⟩
       have hk : p.inputs.addr = 65347#u16 → r = 65347#u16 := fun ha => by
-        obtain ⟨v', hv⟩ := h.addr _ (Or.inl rfl) ha
+        obtain ⟨v', hv⟩ := h.addr .scx ha
         simp only [Option.some.injEq, sm83.relation.Access.Write.injEq] at hv
         exact hv.1
       simp only [writes.writes, writes.strobe_misses_start, writes.strobes_scx,
@@ -932,7 +1075,7 @@ theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
         revert hm3
         cases p.mode3 <;> cases p.fetcher.pory <;> cases p.fetcher.started <;> simp
       · have hsx : p.scx = s := by
-          rcases h.scx with ⟨v', hv⟩ | hp
+          rcases h.latch with ⟨v', hv⟩ | hp
           · simp only [Option.some.injEq, sm83.relation.Access.Write.injEq] at hv
             exact absurd hv.1 hr
           · exact hp
@@ -941,7 +1084,7 @@ theorem ready_fits {o : Option sm83.relation.Access} {l : NetLcdLine} {a : Ahead
         cases p.mode3 <;> cases p.fetcher.pory <;> cases p.fetcher.started <;> simp [hr, ha, hsx]
     all_goals
       refine writes_quiet rfl rfl ?_
-      rcases h.scx with ⟨v', hv⟩ | hp
+      rcases h.latch with ⟨v', hv⟩ | hp
       · simp at hv
       · exact hp
   · intro hc

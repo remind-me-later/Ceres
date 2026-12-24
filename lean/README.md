@@ -765,11 +765,16 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgMixer.lean`: ceres's line takes the mixer's SCX after an M-cycle
   outside mode 3 (`cerMixer`), as `write_scx` does; nothing the line's
   relation reads there reads it (`rm_mixer`).
-- `Sketch/DmgScx.lean`: mode 3's guards let an ordinary dot through. SCX's
-  latch changes by the strobe alone (`edge_scx`) and the line's M-cycle leaves
-  it at the register (`netSVF_ready`); the dots' inputs fit (`ready_fits`,
-  `going_fits`); a dot that fits is a known difference only by the lead-in,
-  the restarts or WY (`mode3_not_kdot`, `start_not_kdot`).
+- `Sketch/DmgScx.lean`: mode 3's guards let an ordinary dot through. The
+  latches of SCX, WY and WX (`RegLatch`) change by the strobe alone
+  (`edge_latch`) and the line's M-cycle leaves each at its register
+  (`netSVF_ready`); the dots' inputs fit (`ready_fits`, `going_fits`); a dot
+  that fits is a known difference only by the lead-in, the restarts or WY
+  (`mode3_not_kdot`, `start_not_kdot`).
+- `Sketch/DmgLatchRegs.lean`: the three latches at the registers' bytes as each
+  M-cycle starts (`HeldRegs`), kept from one to the next (`HeldRegs.step`)
+  but for a write that no block takes (`KReg`). The top theorem's relation
+  does not carry it yet.
 - `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
   M-cycle, with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part

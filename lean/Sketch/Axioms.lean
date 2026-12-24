@@ -1,6 +1,7 @@
 import Sketch.Chip
 import Sketch.DmgNotK
 import Sketch.DmgScx
+import Sketch.DmgLatchRegs
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -720,10 +721,10 @@ info: 'ceres_core.sketch.dmg.line.settled_not_kLand' depends on axioms: [propext
 #print axioms ceres_core.sketch.dmg.line.settled_not_kLand
 
 /--
-info: 'ceres_core.sketch.dmg.line.edge_scx' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.sketch.dmg.line.edge_latch' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.edge_scx
+#print axioms ceres_core.sketch.dmg.line.edge_latch
 
 /--
 info: 'ceres_core.sketch.dmg.line.netSVF_ready' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -766,3 +767,9 @@ info: 'ceres_core.sketch.dmg.line.rm_mixer' depends on axioms: [propext, Classic
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.rm_mixer
+
+/--
+info: 'ceres_core.sketch.dmg.line.HeldRegs.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.HeldRegs.step

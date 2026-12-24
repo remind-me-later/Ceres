@@ -186,7 +186,7 @@ old one while the netlist's latch held the new, and the start's guard failed
 (`start_stale`, proved before the fix). Ceres itself is right
 (`write_scx` sets the mixer always); the model now takes it after each
 M-cycle outside mode 3 (`cerMixer`, `rm_mixer`, `Sketch/DmgMixer.lean`). Then
-`Sketch/DmgScx.lean`: SCX's latch changes by the strobe alone (`edge_scx`), the
+`Sketch/DmgScx.lean`: SCX's latch changes by the strobe alone (`edge_latch`), the
 line's M-cycle leaves it at the register, the LCD on or off, with a DMA or not
 (`netSVF_ready`), each dot's inputs fit the guards (`ready_fits`,
 `going_fits`) and a dot that fits is a known difference only by the lead-in at
@@ -197,6 +197,15 @@ step across the M-cycle's dots is not written out), that no CPU write's
 strobe rises with the dot clock's start at 167 (`strobe_misses_start`,
 measured 0 by the probe), the CPU writing no WX in mode 3 with the window on,
 and the top theorem's `Agree` carrying `Ready` from power-on.
+
+*The registers from line to line (2026-12-24).* A ready start asks that the
+netlist's latches of the registers are ceres's (`start_fits`). The argument on
+SCX's latch now takes WY's and WX's too (`edge_latch`, `netSVF_ready`), and
+`HeldRegs.step` (`Sketch/DmgLatchRegs.lean`) keeps the three from M-cycle to
+M-cycle: a write of WY or WX that the line does not take is `KReg`'s, which the
+top theorem leaves out already. Next: LCDC's window bit at the edge before a
+start, the window's WY match (Kani's claims `frame_window`, `window_at`), then
+the top theorem's relation carrying them.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
