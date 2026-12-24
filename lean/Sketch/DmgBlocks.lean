@@ -99,11 +99,10 @@ def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc 
 `s_steps` on `oam_phases` and `lcd_phases`), the next access's register
 writes found by a probe (`closeAhead`), any M-cycle blocks and any block
 in the bus side's slot, after the line (`hSide`). -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_parts (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_parts (kc : LineKani)
     (kDS : KaniDmaScan) (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccF (lineN a) (lineC b))
@@ -140,9 +139,9 @@ theorem dmg_agrees_parts (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
           (busAheadK locksN locksC netSVF cerSVD lineN lineC memN memC
             perN perC sideN sideC joyN joyC
             KSVF KMem KP KBus KJoy KApu) KD KN) n c := by
-  have hL := lcd_phases kc hStart hFirstStart
+  have hL := lcd_phases kc
   have hLL := lcd_phases_latched kc
-    (lcd_phases_first kc hStart hFirstStart)
+    (lcd_phases_first kc)
   have hP := svf_steps <| svd_steps <| sv_steps (s_steps (oam_phases hLL hL kc) (fun _ _ _ _ _ _ hr hi hx hK =>
       ⟨dma_dot kc hL hr hi hx hK,
         dma_dot_run kc hL hr hi hx hK⟩) (dscan_step kDS kc) kc) kc

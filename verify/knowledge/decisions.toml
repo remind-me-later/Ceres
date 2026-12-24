@@ -961,3 +961,36 @@ refs = [
   "decision:netlist_over_sameboy_untested",
   "document:doc/hardware-tests.md",
 ]
+
+[[decision]]
+id = "no_measured_hypothesis"
+date = "2026-12-24"
+title = "No measured fact is a hypothesis of the top theorem"
+by = "the maintainer, on the agent's proposal"
+context = """
+The top theorem took three measured mappings as hypotheses, that the two sides
+are ready to start mode 3 wherever the scan ends (StartMap, FirstStartMap, and
+StartMapD beside a DMA). Each spoke of every state its premises allow, not of
+those a machine reaches, and asked for more than the premises gave (the
+netlist's clock input low in the dot before). So one state that meets the
+premises contradicts it, and the theorem said nothing."""
+options = [
+  "Drop the hypotheses; a start the two are not ready for is a known difference.",
+  "Add the missing premises to each hypothesis, and keep them.",
+]
+decision = """
+The first ("Please do", 2026-12-24), and the rule for the next: a measured
+fact enters as a known difference or as part of the relation. The guard of mode 3's first dot already
+asks whether the two are ready, so the known difference is the one there was
+(KDot, through FedStartK)."""
+consequences = """
+A state the two are not ready in is left out, and nothing says yet how often
+one is met: the window's match, the latches and the last inputs are to be
+carried from line to line, so that the difference goes. What is left of the
+theorem's hypotheses is Kani's claims, which harnesses show for every state,
+and the sound's, which the reader picks. A new hypothesis comes with a proof
+that a state meets it."""
+refs = [
+  "assumption:mapping-mode3-start",
+  "document:lean/README.md",
+]

@@ -138,7 +138,7 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
     unfold KM; rw [hon]
     exact Or.inl (KDDot.first (Or.inl ⟨.mode3, hon', hrl⟩)
       ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
-        fun _ hs => absurd hs (m3_not_dscan hrl)⟩))
+        fun hs => absurd hs (m3_not_dscan hrl)⟩))
   obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kc hrl (hd 0) hK0 hb2
   obtain ⟨hen, hlon, hhin⟩ := rl_ended (Or.inr (Or.inr (Or.inl rfl))) hrl
   have hcut0 : l.blocks.h.val ≤ 901 := by
@@ -168,7 +168,7 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
         by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
         Or.inl (KDDot.first (Or.inl ⟨.mode3, rfl, hrl1⟩) ⟨fun _ => Or.inr ⟨hd1',
             Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
-          fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
+          fun hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
   have hcut : n1.h.val ≤ 901 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, h873, -⟩ := hrl1.2.2
     omega
@@ -183,7 +183,6 @@ theorem m3_dots_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {
 -- @assumes pipeline-rests
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
--- @assumes mapping-mode3-start
 theorem heldV_dots (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {os l'}
     (hrk : HeldV l c) (hxy : RMc x y) (hw : x.write = none) (hwm : ¬ CerKV c)
     (hd0' : x.dma 0 = none) (hd1' : x.dma 1 = none) (hy0' : y.dma 0 = none)

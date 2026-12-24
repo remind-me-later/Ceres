@@ -44,7 +44,7 @@ def LatchQuiet (n : NetLcdLine) (c : CerFull) (i : LcdIn) : Prop :=
 -- @assumes scan-first-dot-latches-only
 -- @assumes mapping-lcd-switch-dot
 -- @assumes pipeline-rests
-theorem latch_run_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
+theorem latch_run_step (kc : LineKani) (kS : KaniStartHoldsIds)
     (kL3S : KaniMode3LatchesStart) (kL3 : KaniMode3Latches)
     (hL : ∀ k, StepsInto netLcdDot cerLcdDot RDILcd (fun o p => o = p) KLcd (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
@@ -59,7 +59,7 @@ theorem latch_run_step (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsI
   rcases hL k n c hr i j hij with h | ⟨o, n', p, c', hn, hc, ho, k', hr', -, hff, hoo⟩
   · exact absurd h hk
   subst ho
-  have hres := latch_lcd kc hStart kS kL3S kL3
+  have hres := latch_lcd kc kS kL3S kL3
       hr hl hix hij (fun h => hk (Or.inl h)) (fun e => hs (e ▸ hr)) (fun hi hon => hq hi hon k hr)
       (fun _ hi hon hT => hk (Or.inr ⟨hi, hon, hT⟩)) hn hc hr' hoo hff
   exact Or.inr ⟨o, n', o, c', hn, hc, rfl, hres.2, k', hr', hres.1⟩
@@ -137,7 +137,8 @@ theorem latch_dma_dot (kc : LineKani) {k k' : Phase} (hk : k = .hblank ∨ k = .
   | hblank => exact hH
   | vblank => exact hH
   | start =>
-    have h1 : n'.pipe.mode3 = true := starting_mode3 hr'.2.1
+    intro hs
+    have h1 : n'.pipe.mode3 = true := starting_mode3 hs
     rw [hm] at h1
     simp at h1
   | mode3 =>

@@ -1,6 +1,7 @@
 import Sketch.DmgLatchDma
-import Ceres.Bisim.StartDma
-import Ceres.Bisim.StartDma
+import Ceres.Bisim.ScanGhostsDma
+import Ceres.Bisim.ScanGlue
+import Ceres.Bisim.Mode3
 open Aeneas Aeneas.Std Result ceres_core
 
 /-!
@@ -9,9 +10,9 @@ open Aeneas Aeneas.Std Result ceres_core
 The scan's dots beside a DMA carry the netlist's store on its ghost of the
 X each read latched, and ceres's ghost beside it
 (`Ceres/Bisim/ScanGhostsDma.lean`, `scan_ghost_steps_dma`). At the scan's
-end the two ghosts are alike on all 40 sprites (`GEnd`), and mode 3's
-start takes them (`Ceres/Bisim/StartDma.lean`). Here: ceres's ghost step
-in the claims is the glue's (`ghost_dot_eq_read`).
+end the two ghosts are alike on all 40 sprites (`GEnd`), and the line is at
+mode 3's start (`gscan_end`). Here: ceres's ghost step in the claims is the
+glue's (`ghost_dot_eq_read`).
 -/
 
 open ceres_core.ppu.display.objects.relation (CeresSide Line NetSide)
@@ -1405,16 +1406,13 @@ theorem store_at_dma_scanned {net : NetSide} {odd : ceres_netlist.oam.NetOamLatc
   rw [← e, ← hi, h.1.1.1.2, hs]
 
 /-- At the scan's end beside a DMA, the two lines are related as mode 3's
-start takes them (`RL .start`): the store through both ghosts (`StartMapD`),
-the rest as after a plain scan. -/
--- @assumes mapping-mode3-start-dma
-theorem gscan_end (hS : StartMapD) {n : NetLine} {c : CerFull}
+start takes them (`RL .start`), as after a plain scan. -/
+theorem gscan_end {n : NetLine} {c : CerFull}
     {gx gc : Std.Array U8 40#usize}
     (hg : GEnd n.line ((((scanSide n, pipeOf n), oddOf n), gx)) ((c.model, c.mh), gc))
     (hp : ScanPpu c) (hmh : c.mh.val = n.h.val)
     (hline : ppu.display.glue.scan.line_of c.ppu = ok n.line) (hcopy : OamCopy c.ppu n)
     (hgd : GhostD c gc) (hly : n.line.ly < 144#u8) : RL .start n c := by
-  have hg0 := hg
   obtain ⟨hend, -, hfl, -, ⟨rb, hsa⟩, -⟩ := hg
   have h163 : n.h.val = 163 := hend.2.1
   have hc163 : c.mh.val = 163 := by omega
@@ -1448,10 +1446,9 @@ theorem gscan_end (hS : StartMapD) {n : NetLine} {c : CerFull}
     obtain ⟨h', hv, hsa⟩ := hsa
     dsimp only [scanSide] at hv hsa
     exact store_at_dma_scanned hsa (by omega)
-  have hstart := gEnd_starting hS hg0 hm3 hlp (hgd.2 (by omega))
   have hsp : ceres_core.mode3.slept c.loop = c.loop.pace :=
     ceres_core.mode3.slept_pace (by rw [show c.loop.pace.state = _ from hls.trans hstate]; simp)
-  refine ⟨hstart,
+  refine ⟨Or.inl (by rw [hsp]; exact hls.trans hstate),
     ⟨⟨hse, by simp only [fedOf]; omega, by simp only [fedOf]; omega, by simp only [fedOf]; omega⟩,
       by simp only [fedOf]; omega⟩,
     IScalar.eq_of_val_eq hmh, by rw [hstate]; rfl, hline, hly, by
@@ -1544,8 +1541,7 @@ theorem gscan_set {n m : NetLine} {c : CerFull} (h : GScan n c) {k : Nat} {v : U
 /-- A dot of the scan beside a DMA, in `GScan`: both sides step, into the
 scan beside it a dot on, or, from its last dot, into mode 3's start
 (`RL .start`). -/
--- @assumes mapping-mode3-start-dma
-theorem gscan_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+theorem gscan_step (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
     (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
@@ -1575,7 +1571,7 @@ theorem gscan_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
   · have hmh' : c'.mh = n'.h := by
       have := hrel.1.1
       exact this.symm
-    exact Or.inr (gscan_end hS (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hc' hgd' (hl ▸ hly))
+    exact Or.inr (gscan_end (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hc' hgd' (hl ▸ hly))
 
 end dots
 

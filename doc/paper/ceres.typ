@@ -1374,7 +1374,6 @@ high memory, the boot ROM and the external bus, with any cartridge on it.
 #theorem(name: [the DMG at the CPU], lean: dmgcpu("dmg_agrees_cpu_map"))[
   Assume
   + what the Kani harnesses prove, as statements about the translated functions;
-  + two measured mappings, of how each side starts mode 3;
   + that there is a bisimulation, outside some known differences, between the
     two sound units, and that related outputs give the CPU the same byte.
 
@@ -1385,7 +1384,7 @@ high memory, the boot ROM and the external bus, with any cartridge on it.
 ] <thm-top>
 
 #proof[
-  In outline. The first two assumptions give each block its bisimulation, as in
+  In outline. The assumptions give each block its bisimulation, as in
   @prop-timer. The blocks are wired by @thm-wire, and the PPU to its memories by
   @thm-feedback; @thm-probe closes them with the CPU; and @thm-agree goes on for
   ever.
@@ -1485,8 +1484,8 @@ patch or the harness's program changes.
 Harnesses also carry _covers_, states they must be shown to reach. A harness
 that reaches none of its covers is recorded as vacuous, not as verified.
 
-== The day the theorem was empty <empty>
-These checks did not catch our worst mistake. The step of the PPU's line had a
+== The days the theorem was empty <empty>
+These checks did not catch our two worst mistakes. The first was in an exception. The step of the PPU's line had a
 known difference for dots of mode 3 whose inputs broke a certain condition, the
 _guard_. The condition was written so that it asked only for the guard to be
 false. The guard for the first dot of mode 3 is false at every other dot. So
@@ -1507,6 +1506,23 @@ it _false_ somewhere it should be (`DmgNotK.lean`). And the theorem's reach is
 measured, not argued. The first rule is not yet met everywhere: of the known
 differences the main theorem uses, #figure-of("kb.differences.unshown_top") have
 no such lemma, and the reach probe is what speaks for them.
+
+The second mistake was in a hypothesis, and the measurements could not show it.
+The theorem assumed two mappings, seen in every run we had: that where the scan
+ends, the two sides are ready for the first dot of mode 3. Ready means, among
+other things, that the netlist's clock input was low in the step before. The
+hypothesis did not say where that came from. It claimed it of every state in
+which the scan had ended, and such a state stays one if its clock input is set.
+So one scan that ends, anywhere, contradicts the hypothesis, which Lean confirms
+in a few lines. A theorem with a false hypothesis says nothing, and ours had
+carried this one since the PPU's line went into it.
+
+The measurements were right, and did not help: they were of states that a machine
+reaches, and the hypothesis was about all states. The two mappings are gone. A
+line that is not ready to start mode 3 is now a known difference, which can be
+narrowed and removed. The rule that came of it is that a measured fact enters
+the theorem as a known difference or as part of the relation, and not as a
+hypothesis.
 
 == How far programs get
 The probe runs #figure-of("reach.roms") test programs for 300 frames each.

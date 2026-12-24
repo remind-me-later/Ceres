@@ -132,7 +132,6 @@ theorem store_at_end {net : NetSide} {odd : NetOamLatches} {xs oamX} {hp : I32}
 
 /-- The facts at the scan's end give the relation of the latches its start:
 `ids_at_rest`, and both sides' latches the same sprite's bytes. -/
--- @assumes mapping-mode3-start
 theorem start_latches (kS : KaniStartHoldsIds) (kTail : ceres_core.scan.KaniScanTail)
     {line s t p o l} {oamX : Std.Array U8 40#usize} {q : ppu.Ppu}
     (he : ceres_core.scan.ScanEnd line s t) (hp : Starting p l) (hs : StoreAt oamX s p o)

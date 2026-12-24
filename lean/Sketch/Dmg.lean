@@ -392,14 +392,14 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     than its window's). The instance proves ceres's model reads the same
     Ys (`DmgLineInst.lean`'s `scan_model_eq`, the line's OAM holding
     ceres's, `OamCopy`).
-  - `scan` into `start`: `hEnd` in `ScanInLine`, the store's mapping onto
-    mode 3's loop, ceres's objects (`Starting`), given the pipeline as
-    `before_start` has it and the store's slots holding the X of the
-    sprites in them (proved: the pipeline steps after the scan, fed its
+  - `scan` into `start`: `hEnd` in `ScanInLine`, ceres's loop at its first
+    dot, given the pipeline as `before_start` has it and the store's slots
+    holding the X of the sprites in them (proved: the pipeline steps after the scan, fed its
     outputs, and the store after both, taking OAM's X through its odd
     latches as the scan saves, `line_store_dot`, on Kani's
-    `netlist_store_edge` and `netlist_rest_scan_xs`); for a whole scan the
-    same hypothesis gives `scan_into_mode3` (`Line.lean`).
+    `netlist_store_edge` and `netlist_rest_scan_xs`). That the two are ready
+    for that dot (`Starting`) is its guard's to ask: where they are not, the
+    dot is a known difference (`FedStartK`).
   - `start`, mode 3's first dot: plugged in, `start_phase`
     (`DmgMode3.lean`), on Kani's `netlist_mode3_start` through
     `mode3_start_steps`, into `mode3`.
@@ -466,8 +466,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     longer counted as a restart of the lead-in (Kani's
     `ceres_mode3_length_first_line`), the glue's mode 3 and HBlank on the
     line's clock (`lineClock`, ceres's clock less its lead up to the line
-    end's resync), the start's mapping measured as a visible line's is
-    (`mapping-first-line-start`); line 1 on, the lines as any.
+    end's resync); line 1 on, the lines as any.
   - On the real lines: `DmgLineInst.lean` builds the three structures on
     the netlist's line (`DmgLine.lean`'s `NetLine`, `lineDot`) and ceres's
     (`DmgLineCeres.lean`'s `CerFull`, `cerFullDot`, the PPU through the
@@ -475,9 +474,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     is `hPhase` for them, the frame from line 0's scan to line 153's end:
     the LCD off's and line 0's (after the LCD is turned on) relations are
     empty.
-    The one claim it takes as it is is the store's mapping onto mode 3's
-    loop at its start (`StartMap`, `mapping-mode3-start`, measured). Its
-    dot input is the netlist's line's (the inputs render takes, the
+    Its dot input is the netlist's line's (the inputs render takes, the
     mixer's SCX); the line holds OAM's X and Y (`NetLine`'s `oamX`,
     `oamY`), and its scan reads the Ys from them. Ceres's dot takes the
     mixer's SCX alone; its OAM is the line's (`OamCopy`), so its model reads

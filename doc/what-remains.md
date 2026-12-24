@@ -40,14 +40,11 @@ What it rests on:
   81<!-- @figure kb.kani.faults --> planted faults,
   81<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
-  proved, 33<!-- @figure kb.assumptions.measured --> measured,
+  proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
   5<!-- @figure kb.assumptions.typed --> typed,
   2<!-- @figure kb.assumptions.fact --> facts and
-  19<!-- @figure kb.assumptions.open --> open;
-- two measured mappings taken as hypotheses, how each side starts mode 3
-  (`StartMap`, `FirstStartMap`: `mapping-mode3-start`,
-  `mapping-first-line-start`);
+  18<!-- @figure kb.assumptions.open --> open;
 - the hypotheses below, which stand for the blocks that have no claim yet.
 
 ## 1. Blocks with no claim (the theorem's hypotheses)
@@ -153,16 +150,15 @@ in the scan (`KDma`).
     (`gscan_of_line`,
     [`lean/Sketch/DmgScanDma.lean`](../lean/Sketch/DmgScanDma.lean)), as are
     all its dots, `-7` to `161` (`gscan_dot`), and its end into mode 3's start
-    (`gscan_end`, assuming `mapping-mode3-start-dma`), as one step with the
-    DMA's writes (`gscan_step`, `gscan_set`), which a DMA starting at any dot
-    enters from a plain scan (`GPin`,
-    [`lean/Sketch/DmgScanPin.lean`](../lean/Sketch/DmgScanPin.lean)). The top
-    theorem takes it
+    (`gscan_end`), as one step with the DMA's writes (`gscan_step`,
+    `gscan_set`), which a DMA starting at any dot enters from a plain scan
+    (`GPin`, [`lean/Sketch/DmgScanPin.lean`](../lean/Sketch/DmgScanPin.lean)).
+    The top theorem takes it
     ([`lean/Sketch/DmgScanLcd.lean`](../lean/Sketch/DmgScanLcd.lean)): a dot
     is left out only where no way through it holds (`KDDot`), the line's
-    phases' nor, assuming `mapping-mode3-start-dma`, the scan's beside a DMA
-    (`DScanL`, `KScanDot`). A dot's known difference (`KScan`) is the DMA's
-    run changing where the scan does not take it;
+    phases' nor the scan's beside a DMA (`DScanL`, `KScanDot`). A dot's known
+    difference (`KScan`) is the DMA's run changing where the scan does not
+    take it;
   - the same along an M-cycle: `latch_run_step` is on the line and the LCD's
     switch, without the CPU's OAM writes and the DMA's;
   - the X twin (`scan-x-latches-equal-at-start`) measured by a probe kept in
@@ -186,12 +182,16 @@ in the top theorem, as Lean says what it uses: on 2026-12-17 all but
 `ScanDotK` and `ScanK`), 28<!-- @figure kb.differences.composes --> only join
 others. What the top theorem rests on, through the declarations it uses and
 the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
-104<!-- @figure kb.top.assumptions --> assumptions,
-17<!-- @figure kb.top.open --> of the 19<!-- @figure kb.assumptions.open -->
+102<!-- @figure kb.top.assumptions --> assumptions,
+16<!-- @figure kb.top.open --> of the 18<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 
 - **The line** (`KDot`, `KLcd`):
-  - mode 3's guards;
+  - mode 3's guards, the first dot's among them, which asks that the two are
+    ready to start (`Starting`: the window's match, the latches and the inputs
+    of the dot before alike). The line's relation does not say so yet, so
+    nothing shows how often a start is left out; carrying them from line to
+    line is the next step;
   - the lead-in not matching the mixer's SCX;
   - ceres's own `CerK` cases;
   - the LCD turned off in mode 3 (`lcd-off-in-mode3`, until `NetPipeline`
@@ -254,7 +254,6 @@ harnesses put in its place, panics included (`glue-stubs-cover-hooks`).
   - `scan-x-latches-equal-at-start` (being retired, section 2).
 
 - **Cases left out of scope:**
-  - `mapping-mode3-start-dma`;
   - `lead-in-objects`;
   - `wx0-lead-in-matches`;
   - `window-armed-in-mode3`;

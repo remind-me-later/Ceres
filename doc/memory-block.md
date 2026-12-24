@@ -166,25 +166,23 @@ Instead:
        the X too, and leaves out a DMA that has written a byte but does
        not hide OAM (the search reads the DMA's row then).
        Without a DMA, ceres's ghost is OAM's X of each sprite read, which
-       Lean carries through the scan to `StartMap`.
-    3. Lean: the scan's relation carries `∃ gx`, set at each read;
-       `StartMap` joins the store and the entries through `gx`, not OAM;
-       then the scan's phase beside a DMA, as mode 3's.
-       Started: ceres's half without a DMA. The scan's relation holds
-       `GhostOam` (`Sketch/DmgLineInst.lean`): a ghost `ghost_at` keeps,
-       OAM's X for each sprite read, from `-3` (`ghost_starts_at`) through
-       each dot (`ghost_step`, the model's read taking OAM's X,
-       `cer_model_reads`), and `StartMap` takes it as a premise. The
-       netlist's scan a dot at a time beside a DMA is done
-       (`Ceres/Bisim/ScanDotsDma.lean`, `scan_dot_steps_dma`: a dot's input
-       carries the run, one per dot, and whether ceres's read is hidden).
-       The netlist's line dot with the run is done
-       (`Ceres/Bisim/LineDotDma.lean`: `lineDotD`, the plain dot with the
+       Lean carries through the scan to mode 3's start.
+    3. Lean: the scan's relation carries `∃ gx`, set at each read, which
+       joins the store and the entries at mode 3's start, not OAM; then the
+       scan's phase beside a DMA, as mode 3's. Started: ceres's half without a
+       DMA. The scan's relation holds `GhostOam` (`Sketch/DmgLineInst.lean`): a
+       ghost `ghost_at` keeps, OAM's X for each sprite read, from `-3`
+       (`ghost_starts_at`) through each dot (`ghost_step`, the model's read
+       taking OAM's X, `cer_model_reads`). The netlist's scan a dot at a time
+       beside a DMA is done (`Ceres/Bisim/ScanDotsDma.lean`,
+       `scan_dot_steps_dma`: a dot's input carries the run, one per dot, and
+       whether ceres's read is hidden). The netlist's line dot with the run is
+       done (`Ceres/Bisim/LineDotDma.lean`: `lineDotD`, the plain dot with the
        DMA off; the scan's flip-flops are the plain edge's beside it;
-       `line_store_dot_dma` carries the store on the netlist's ghost,
-       from `store_dma_agrees`, a dot at a time).
-       Left, to put the scan in the line beside a DMA:
-       - `StartMap` joining the netlist's ghost to ceres's. Kani proves
+       `line_store_dot_dma` carries the store on the netlist's ghost, from
+       `store_dma_agrees`, a dot at a time). Left, to put the scan in the line
+       beside a DMA:
+       - the netlist's ghost joined to ceres's. Kani proves
          them alike over the lead-in, each window and the tail
          (`ghosts_lead_in_agree`, `ghosts_window_agree`,
          `ghosts_tail_agree`; the lead-in takes
@@ -194,9 +192,8 @@ Instead:
          (`Ceres/Bisim/ScanGhostsDma.lean`, `scan_ghost_steps_dma`): at
          the scan's end they are alike on all 40 sprites (`GEnd`); the
          first dot takes any run, the store at the line's end taking any
-         (`storeAtD_m8_run`). `StartMap` beside the DMA is stated on the
-         two ghosts (`Ceres/Bisim/StartDma.lean`, `StartMapD`, taken as
-         `mapping-mode3-start-dma`, open until measured). Ceres's ghost
+         (`storeAtD_m8_run`). That mode 3 then starts alike is not shown:
+         a start where it does not is a known difference. Ceres's ghost
          step in the claims (`ceres_ghost_read`) is the glue's
          (`ghost_dot_eq_read`), and the PPU's scan dot beside any DMA
          `d` it sees is the glue's claims' (`scan_dot_at_dma`,

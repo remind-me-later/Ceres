@@ -42,8 +42,9 @@ blocks (`Mode3InLine`):
 - `hI`: related dot inputs give the same mixer's SCX (`FedRel`: ceres's dot
   reads no other part of the dot's input; the inputs render takes and the
   scan's Ys are the netlist's alone, ceres's reads its own).
-- `hRS`, `hRL`: the phases' relations are the blocks' (`Starting`: the scan's
-  end as `start_before` has it; `Related`) and the scan's (`ScanIdle`, at
+- `hRS`, `hRL`: the phases' relations are the blocks' (at the start, ceres's
+  loop at its first dot, `atS`: that the two are ready for it, `Starting`, is
+  the guard's to ask, `starting_of_not_fedStartK`; `Related`) and the scan's (`ScanIdle`, at
   `163` for the first dot, `167` on line 0 after the LCD is turned on) with
   the rest of the line's (`F`), which a mode 3 dot keeps (`hFrame`, told the netlist's step, `netFed`, and the pair
   after it, the scan idle, as `hStep` and `hEnd` are). `after` is told ceres's output, whether
@@ -94,10 +95,11 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
   endN : Bool → DO
   outN : Bool × Bool → DO
   F : Ln → Lc → Prop
+  atS : Lc → Prop
   lag : Lc → ℕ
   hGetN : ∀ n s, pn (setN n s) = s
   hI : ∀ n c i j, RDI i j → FedRel (inN n i) (inC c j)
-  hRS : ∀ n c, RL .start n c ↔ Starting (pn n).1 (pc c) ∧
+  hRS : ∀ n c, RL .start n c ↔ atS c ∧
     (ceres_core.rest.ScanIdle (pn n).2 ∧ (pn n).2.2.2.val ≤ 167) ∧ F n c
   hRL : ∀ n c, RL .mode3 n c ↔ Related (lag c) (pn n).1 (pc c) ∧ ceres_core.rest.ScanIdle (pn n).2 ∧ F n c
   hLagS : ∀ n c p t c', RL .start n c → after c p t c' → lag c' = 0
@@ -111,7 +113,8 @@ structure Mode3InLine {Ln Lc DIn DIc DO : Type}
     netFed (pn n) (inN n i) = ok (o, s) → cerStep (pc c) (inC c j) = ok (p, t) → DotOut o p →
     dotN n i = ok (outN o, setN (restN n i) s)
   hOut : ∀ o p, DotOut o p → outN o = endN p
-  hCs : ∀ n c j p t, RL .start n c → cerStart (pc c) (inC c j) = ok (p, t) →
+  hCs : ∀ n c j p t, RL .start n c → Starting (pn n).1 (pc c) →
+    cerStart (pc c) (inC c j) = ok (p, t) →
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
   hC : ∀ n c j p t, RL .mode3 n c → cerStep (pc c) (inC c j) = ok (p, t) →
     (∀ i, KDot n c i j) ∨ ∃ c', dotC c j = ok (endN p, c') ∧ after c p t c'
@@ -206,7 +209,6 @@ theorem after_related (m : Mode3InLine dotN dotC RDI KDot RL) {n c i o s t c'} (
 
 /-- Mode 3's first dot in the line, from Kani's start harness: from the
 scan's end, a dot leaves the line in mode 3. -/
--- @assumes mapping-mode3-start
 theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
     (kE : ceres_core.rest.KaniScanEnded)
     (m : Mode3InLine dotN dotC RDI KDot RL) :
@@ -217,7 +219,7 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
     m.outN m.endN (RL .start) (fun n c => ∃ k', RL k' n c) m.after
     (fun n c j => ∀ i, KDot n c i j)
     (fun n c i j o s p t _ hf hk hn hc ho => m.hNs n c i j o s p t hf hk hn hc ho)
-    (fun n c j p t _ hf hc => m.hCs n c j p t hf hc)
+    (fun n c j p t hb hf hc => m.hCs n c j p t hf hb.1 hc)
     (RI' := RDI) (fun n c i j _ _ h => m.hI n c i j h) (RO' := fun o p => o = p)
     m.hOut
     (fun n c i s t c' o p hf hn ho hr ha => by
@@ -225,7 +227,10 @@ theorem start_phase (kStart : KaniMode3Start) (kR : ceres_core.mode3.KaniRuns)
       exact after_related (i := i) m ((m.hRS n c).1 hf).2.2 hn ha
         ((m.hLagS n c _ t c' hf ha).symm ▸ hr.1) hr.2)
   intro n c hr i j hij
-  obtain ⟨h1, h2, -⟩ := (m.hRS n c).1 hr
+  obtain ⟨-, h2, -⟩ := (m.hRS n c).1 hr
+  by_cases hk : FedStartK (m.pn n) (m.pc c) (m.inN n i) (m.inC c j)
+  · exact Or.inl (m.hKs n c i j hr hk)
+  have h1 := starting_of_not_fedStartK kStart kE h2.1 h2.2 hk
   rcases e n c ⟨⟨h1, h2.1, h2.2⟩, hr⟩ i j hij with (k | k) | x
   · exact Or.inl (m.hKs n c i j hr k)
   · exact Or.inl (k i)

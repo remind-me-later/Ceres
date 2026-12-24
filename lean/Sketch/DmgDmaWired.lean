@@ -335,11 +335,10 @@ structure BlocksKani : Prop extends LineKani where
 /-- The whole DMG with the real line over whole M-cycles, the real M-cycle
 blocks, and the OAM DMA's M-cycle before the memory and the line; nothing
 after the line but the M-cycle blocks and the APU (`noSide`). -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_blocks (kc : BlocksKani)
     (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
     (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
@@ -416,7 +415,7 @@ theorem dmg_agrees_blocks (kc : BlocksKani) (hStart : StartMap) (hFirstStart : F
         have hfe : fx = fy := forall2_eq_list hf
         subst hfe
         exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, ⟨rfl, h8⟩⟩, h9, h10, h11⟩)
-  exact dmg_agrees_parts kc.toLineKani hStart hFirstStart kc.dmaScan
+  exact dmg_agrees_parts kc.toLineKani kc.dmaScan
     hLocks (hD.wire hMem)
     (fun a b h l ah => by
       obtain ⟨h1, h2, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩

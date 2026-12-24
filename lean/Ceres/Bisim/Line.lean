@@ -47,7 +47,6 @@ mapping onto mode 3's blocks), and from there mode 3's first dot, on any
 input the start's guard lets through, leaves them related (Kani's
 `netlist_mode3_start`, `mode3_start_steps`), mode 3 going on in the
 netlist, whatever the PPU's reads in it. -/
--- @assumes mapping-mode3-start
 theorem scan_into_mode3 (startN : NetSide → ceres_netlist.render_edge.NetPipeline)
     (startC : CeresSide → ceres_core.ppu.display.background.relation.Mode3Loop)
     (kStep : KaniScanStep) (kLead : KaniScanLeadIn) (kTail : KaniScanTail)

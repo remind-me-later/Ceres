@@ -89,15 +89,8 @@ the Lean proofs on the translation of the same sources. Of
 
 [[section.part.item]]
 text = '''
-the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved --> proved, 33<!-- @figure kb.assumptions.measured --> measured, 11<!-- @figure kb.assumptions.replayed --> replayed, 5<!-- @figure kb.assumptions.typed --> typed, 2<!-- @figure kb.assumptions.fact --> facts
-and 19<!-- @figure kb.assumptions.open --> open;
-'''
-
-[[section.part.item]]
-text = '''
-two measured mappings taken as hypotheses, how each side starts mode 3
-({lean:StartMap}, {lean:FirstStartMap}: {assumption:mapping-mode3-start},
-{assumption:mapping-first-line-start});
+the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved --> proved, 32<!-- @figure kb.assumptions.measured --> measured, 11<!-- @figure kb.assumptions.replayed --> replayed, 5<!-- @figure kb.assumptions.typed --> typed, 2<!-- @figure kb.assumptions.fact --> facts
+and 18<!-- @figure kb.assumptions.open --> open;
 '''
 
 [[section.part.item]]
@@ -280,13 +273,11 @@ text = '''
 the scan beside a DMA on the line. Its start is done: with the latches
 equal, the line's relation gives the DMA scan's ({lean:gscan_of_line},
 {file:lean/Sketch/DmgScanDma.lean}), as are all its dots, `-7` to `161`
-({lean:gscan_dot}), and its end into mode 3's start ({lean:gscan_end}, assuming
-{assumption:mapping-mode3-start-dma}), as one step with the DMA's writes
+({lean:gscan_dot}), and its end into mode 3's start ({lean:gscan_end}), as one step with the DMA's writes
 ({lean:gscan_step}, {lean:gscan_set}), which a DMA starting at any dot enters from
 a plain scan ({lean:GPin}, {file:lean/Sketch/DmgScanPin.lean}). The top theorem takes it
 ({file:lean/Sketch/DmgScanLcd.lean}): a dot is left out only where no way through
-it holds ({lean:KDDot}), the line's phases' nor, assuming
-{assumption:mapping-mode3-start-dma}, the scan's beside a DMA ({lean:DScanL},
+it holds ({lean:KDDot}), the line's phases' nor the scan's beside a DMA ({lean:DScanL},
 {lean:KScanDot}). A dot's known difference ({lean:KScan}) is the DMA's run changing
 where the scan does not take it;
 '''
@@ -334,9 +325,9 @@ of them in the top theorem, as Lean says what it uses: on 2026-12-17 all but
 join others. What the top theorem rests on, through the declarations it
 uses and the Kani harnesses of its claims, is `knowledge.sh
 top-assumptions`:
-104<!-- @figure kb.top.assumptions --> assumptions,
-17<!-- @figure kb.top.open --> of the
-19<!-- @figure kb.assumptions.open -->
+102<!-- @figure kb.top.assumptions --> assumptions,
+16<!-- @figure kb.top.open --> of the
+18<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but {assumption:locks-with-wx-166-glitch}).
 '''
 
@@ -347,7 +338,12 @@ lead = "The line"
 text = "({lean:KDot}, {lean:KLcd}):"
 
 [[section.part.item.item]]
-text = "mode 3's guards;"
+text = '''
+mode 3's guards, the first dot's among them, which asks that the two are ready
+to start ({lean:Starting}: the window's match, the latches and the inputs of the
+dot before alike). The line's relation does not say so yet, so nothing shows how
+often a start is left out; carrying them from line to line is the next step;
+'''
 
 [[section.part.item.item]]
 text = "the lead-in not matching the mixer's SCX;"
@@ -477,9 +473,6 @@ text = "{assumption:scan-x-latches-equal-at-start} (being retired, section 2)."
 [[section.part.item]]
 lead = "Cases left out of scope:"
 after = "Each shrinks with a known difference proved or narrowed."
-
-[[section.part.item.item]]
-text = "{assumption:mapping-mode3-start-dma};"
 
 [[section.part.item.item]]
 text = "{assumption:lead-in-objects};"

@@ -697,7 +697,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
       unfold KM; rw [hon]
       exact Or.inl (KDDot.first (Or.inl ⟨.mode3, hon', hrl⟩)
         ⟨fun _ => Or.inr ⟨hd0', Or.inl (Or.inl (Or.inl ⟨by rw [hon'], hon', h⟩))⟩,
-          fun _ hs => absurd hs (m3_not_dscan hrl)⟩))
+          fun hs => absurd hs (m3_not_dscan hrl)⟩))
     obtain ⟨n0, c1, hdn, hdc, hrl0⟩ := mode3_stay kc hrl (hd 0) hK0 hb2
     obtain ⟨hen, hlon, hhin⟩ := rl_ended (Or.inr (Or.inr (Or.inl rfl))) hrl
     rw [← lineDotD_off _ _ (by omega)] at hdn
@@ -719,7 +719,7 @@ theorem read_agrees (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y
           by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
           Or.inl (KDDot.first (Or.inl ⟨.mode3, rfl, hrl1⟩) ⟨fun _ => Or.inr ⟨hd1',
               Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, kdot_m3 hrl1 h⟩))⟩,
-            fun _ hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
+            fun hs => absurd hs (m3_not_dscan (n := ⟨n1, true⟩) hrl1)⟩)⟩)
     have hl2' : lineDotDL n1 (x.dots 1) false = ok (o1, l2.blocks) := by
       simp only [netLcdDot, hon', Bool.and_self, ↓reduceIte] at hl2
       obtain ⟨⟨o', n2⟩, hn2, hl2⟩ := bind_eq_ok hl2

@@ -1182,10 +1182,9 @@ writes: `dmg_agrees_lcd` with the line's dots taking the write too
 (`netWDot`, `cerWDot`), `hPhase` discharged (`oam_phases` on
 `lcd_phases`). The M-cycle's dots give the write, in the dot that starts at
 E (`hDots`, `mapping-oam-write`). -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
-theorem dmg_agrees_oam (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_oam (kc : LineKani)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDIW (dotsN a) (dotsC b))
@@ -1214,8 +1213,7 @@ theorem dmg_agrees_oam (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstS
             busN busC joyN joyC KW KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
     (oam_phases (lcd_phases_latched kc
-        (lcd_phases_first kc hStart
-          hFirstStart)) (lcd_phases kc hStart hFirstStart) kc)
+        (lcd_phases_first kc)) (lcd_phases kc) kc)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

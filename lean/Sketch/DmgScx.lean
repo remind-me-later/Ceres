@@ -419,14 +419,16 @@ theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
   · rw [hl'] at h; simp at h
   · exact hk h
 
-/-- The same of mode 3's first dot. -/
+/-- The same of mode 3's first dot, from where `start_before` has the two
+sides. -/
 -- @assumes scan-outputs
 -- @not-here KDot
 theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
-    (hr : RL .start n c) (h0 : c.lag = 0) (hf : DotFits n.pipe c i.2.2 i.2.1)
+    (hr : RL .start n c) (hst : ceres_core.mode3.Starting n.pipe c.loop) (h0 : c.lag = 0)
+    (hf : DotFits n.pipe c i.2.2 i.2.1)
     (hl' : window.lead_in_matches c.loop j = ok true) (hk : ¬ CerK (toLine c) (dotIn j)) :
     ¬ KDot n c i j := by
-  obtain ⟨hst, ⟨hid, h167⟩, hm⟩ := hr
+  obtain ⟨hat, ⟨hid, h167⟩, hm⟩ := hr
   obtain ⟨bo, bw, -⟩ := m3f_bits hm
   rintro (⟨-, -, e, s', he, hg⟩ | ⟨-, ha, -⟩ | ⟨-, h | h⟩)
   · obtain rfl := fed_edges_of kE hid (by omega) _ he
@@ -437,7 +439,7 @@ theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
       holds_of (b := n.pipe.inputs) (n := edgeOf true i.2.1.1) hf.wx1,
       holds_of (b := edgeOf true i.2.1.1) (n := edgeOf false i.2.1.2) hf.wx2, bind_ok] at hg
     simp [edgeOf] at hg
-  · exact ha (start_before_at hst)
+  · exact ha hat
   · rw [hl'] at h; simp at h
   · exact hk h
 

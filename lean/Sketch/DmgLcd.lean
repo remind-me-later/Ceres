@@ -166,22 +166,6 @@ def KLcdP (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
   (i.1 = false ∧ n.on = true ∧
     (n.blocks.pipe.mode3 = true ∨ Stops n.blocks.pipe ∨ cerMode3.M3 c))
 
-/-- Line 0's mode 3 start after the LCD is turned on
-(`mapping-first-line-start`, measured): the netlist's line at `167`, its
-pipeline as `before_start` has it after the edge `166` and its scan's side
-line 0's there (no sprites), beside ceres's PPU at line 0's dot 84 (its last
-lock, `first_at`) holding the loop `l`, the line drawn the netlist's and
-OAM's X and Y as in the scan: the two start mode 3 as `start_before` has it, as on
-a visible line (`StartMap`). -/
-def FirstStartMap : Prop :=
-  ∀ (n : NetLine) (q : ppu.Ppu) (l : ppu.display.background.relation.Mode3Loop),
-    first_side_at n.side 166#i32 = ok true →
-    (∃ q', ppu.display.background.relation.pipeline.before_start n.pipe = ok q' ∧
-      ceres_netlist.render_edge.NetPipeline.Insts.CoreCmpPartialEqNetPipeline.eq n.pipe q' =
-        ok true) →
-    first_at q = ok true → first_dot_of q = ok 84#i32 → ppu.display.glue.loop_of q = ok l →
-    line_of q = ok n.line → OamXY q n.oamX n.oamY → ceres_core.mode3.Starting n.pipe l
-
 /-! ### What the line's relation holds of ceres's PPU -/
 
 open ceres_core.ppu.display.glue.scan (frame_ok)
@@ -223,7 +207,7 @@ theorem rl_lcd_on {k : Phase} {n : NetLine} {c : CerFull} (hr : RL k n c) :
   cases k
   · exact (frame_lcd_off_from (rl_frame hr (Or.inl rfl))).2
   · obtain ⟨-, -, -, -, -, hst, -⟩ := hr.2.2
-    exact in_frame_lcd (dot_done_parts (hst (start_before_at hr.1)).1).1
+    exact in_frame_lcd (dot_done_parts (hst hr.1).1).1
   · obtain ⟨-, -, -, -, -, hst, hinv, -⟩ := hr.2.2
     by_cases hat : AtStart (ceres_core.mode3.slept c.loop).state
     · exact in_frame_lcd (dot_done_parts (hst hat).1).1
@@ -368,7 +352,7 @@ theorem rl_not_first (kX : KaniFirstExcl) {k : Phase} {n : NetLine} {c : CerFull
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inl h)))
     · exact first_excl kX (Or.inl (scan_glue_state (Or.inr (Or.inl h))))
     · exact first_excl kX (Or.inl (scan_glue_state (h := c.mh) (Or.inr (Or.inr h))))
-  · obtain ⟨hdd, hL, hfd, hcase⟩ := hr.2.2.2.2.2.2.2.1 (start_before_at hr.1)
+  · obtain ⟨hdd, hL, hfd, hcase⟩ := hr.2.2.2.2.2.2.2.1 hr.1
     have hw := first_dot_wait hfd
     rcases hcase with ⟨-, -, hs⟩ | ⟨-, -, hs⟩
     · exact first_excl kX (Or.inr (Or.inl (mode3_states_of hr.2.2.2.1 (by
@@ -455,7 +439,7 @@ and line 0's mode 3. -/
 -- @assumes lcd-off-clears-frame
 -- @assumes lcd-off-in-mode3
 -- @assumes mapping-lcd-switch-dot
-theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap) :
+theorem lcd_phases_first (kc : LineKani) :
     ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c ∧ (k = .first → k' ≠ .scan) ∧
         (k' = .first → k = .off ∨ k = .first) ∧
@@ -463,7 +447,7 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
   have hL := line_phases kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan kc.scanFlags
     kc.scanKeepsXs kc.storeEdge kc.scanEnded kc.restEnd kc.restHBlank kc.mode3Dot kc.mode3Start
     kc.runs kc.glue kc.drawn kc.length kc.firstLength kc.drawnRests kc.hblank kc.scanGlue
-    kc.modelReads kc.glueScanTail kc.storeStart kc.vblank hStart
+    kc.modelReads kc.glueScanTail kc.storeStart kc.vblank
   intro k n c hr i j hij
   obtain ⟨hb, hrdi⟩ := hij
   -- The LCD off: held off while the bit stays clear, turned on else.
@@ -551,16 +535,13 @@ theorem lcd_phases_first (kc : LineKani) (hStart : StartMap) (hFirstStart : Firs
       have hp166 : hp = 166#i32 := IScalar.eq_of_val_eq (by simp; omega)
       subst hp166
       obtain ⟨hse, hsc⟩ := ceres_core.rest.first_side_ended kc.firstSideEnds hside
-      have hstart := hFirstStart l p' l0 hside (hbs hl167) hfa' hdo'' hl0 hline'' hxs'.1
       obtain ⟨hls, hlw, hlc⟩ := loop_of_sleep hl0
       have hw := first_dot_wait hfd
       have hlo0 : loopOr p' c.loop = l0 := loopOr_eq hl0
       have hsp : ceres_core.mode3.slept l0 = l0.pace :=
         ceres_core.mode3.slept_pace (by rw [hls, hst]; simp)
       refine Or.inr ⟨false, ⟨l, true⟩, false, _, hnet, hcer, rfl, .start, ⟨rfl, ?_, ?_, ?_⟩, by simp, by simp [*]⟩
-      · show ceres_core.mode3.Starting l.pipe (loopOr p' c.loop)
-        rw [hlo0]
-        exact hstart
+      · exact Or.inr (by simp [hlo0, hsp, hls, hst])
       · exact ⟨⟨hse, hodd, by show 163 ≤ l.h.val; omega, by show l.h.val ≤ 903; omega⟩,
           by show l.h.val ≤ 167; omega⟩
       · refine ⟨hmh', by simp [m3State, hst], hline'', by rw [hly]; decide, ?_, fun _ =>
@@ -627,11 +608,11 @@ only it or the LCD off go on to it). -/
 -- @assumes lcd-off-clears-frame
 -- @assumes lcd-off-in-mode3
 -- @assumes mapping-lcd-switch-dot
-theorem lcd_phases (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap) :
+theorem lcd_phases (kc : LineKani) :
     ∀ k, StepsInto netLcdDotP cerLcdDot RDILcd (fun o p => o = p) KLcdP (RLcd k)
       (fun n c => ∃ k', RLcd k' n c) := by
   intro k n c hr i j hij
-  rcases lcd_phases_first kc hStart hFirstStart k n c hr i j hij with
+  rcases lcd_phases_first kc k n c hr i j hij with
     h | ⟨o, n', p, c', hn, hc, ho, k', hk, -, -, -⟩
   · exact Or.inl h
   · exact Or.inr ⟨o, n', p, c', hn, hc, ho, k', hk⟩
@@ -672,9 +653,8 @@ with the line's dots taking the LCD's bit (`netLcdDotP`, `cerLcdDot`), its
 relation the LCD off's too (`RLcd`), and `hPhase` discharged
 (`lcd_phases`). The M-cycle's dots give the bit (`hDots`, where the
 LCDC write lands: `mapping-lcd-switch-dot`). -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
-theorem dmg_agrees_lcd (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_lcd (kc : LineKani)
     (hLocks : ∀ n c, (∃ k, RLcd k n c) → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RM)
     (hDots : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → List.Forall₂ RDILcd (dotsN a) (dotsC b))
@@ -702,7 +682,7 @@ theorem dmg_agrees_lcd (kc : LineKani) (hStart : StartMap) (hFirstStart : FirstS
           (busK locksN locksC netLcdDotP cerLcdDot dotsN dotsC memN memC ended perN perC
             busN busC joyN joyC KLcdP KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
-    (lcd_phases kc hStart hFirstStart)
+    (lcd_phases kc)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext
 
 end

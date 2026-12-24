@@ -522,7 +522,6 @@ def startGuard (l : Mode3Loop) (net : NetPipeline) (rising falling : EdgeInputs)
 before (`before_start`, `mapping-mode3-start`) and the scan's objects,
 with the mixer's SCX `mixer`: both sides step, mode 3 going on in the
 netlist, and the pair is related, with some ghost. -/
--- @assumes mapping-mode3-start
 theorem mode3_start (kani : KaniMode3Start) {l net mixer reads rising falling}
     (hg : startGuard l net rising falling = ok true) :
     ∃ l' net', ceres_first_dot { l with mixer_scx := mixer } reads = ok l' ∧
@@ -574,10 +573,42 @@ input away. -/
 def StartK (net : NetPipeline) (l : Mode3Loop) (i : DotIn) (_ : CerIn) : Prop :=
   startGuard l net i.2.1 i.2.2 = ok false
 
+/-- The first dot's guard is total. -/
+theorem startGuard_total (kani : KaniMode3Start) (l : Mode3Loop)
+    (net : ceres_netlist.render_edge.NetPipeline) (reads : ppu.display.background.relation.Reads)
+    (rising falling : ceres_netlist.render_edge.EdgeInputs) :
+    ∃ b, startGuard l net rising falling = ok b := by
+  obtain ⟨l', net', k⟩ := kani l net 0#u8 reads rising falling
+  unfold ceres_core.ppu.display.background.relation.start_agrees at k
+  obtain ⟨b, hb, k⟩ := bind_eq_ok k
+  obtain ⟨b1, hb1, k⟩ := bind_eq_ok k
+  obtain ⟨b2, hb2, k⟩ := bind_eq_ok k
+  obtain ⟨b3, hb3, k⟩ := bind_eq_ok k
+  obtain ⟨b4, hb4, k⟩ := bind_eq_ok k
+  obtain ⟨b5, hb5, k⟩ := bind_eq_ok k
+  exact ⟨_, by simp only [startGuard, hb, hb1, hb2, hb3, hb4, hb5, bind_ok]; rfl⟩
+
+/-- The start's guard letting the edges through starts from the scan's end
+(`start_before`). -/
+theorem startGuard_starting {l : Mode3Loop}
+    {net : NetPipeline} {rising falling}
+    (hg : startGuard l net rising falling = ok true) :
+    Starting net l := by
+  unfold startGuard at hg
+  obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
+  obtain ⟨b1, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b2, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b3, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b4, -, hg⟩ := bind_eq_ok hg
+  obtain ⟨b5, -, hg⟩ := bind_eq_ok hg
+  have e := Result.ok_injective hg
+  simp only [Bool.and_eq_true] at e
+  unfold Starting
+  rw [hb, e.1.1.1.1.1.1]
+
 /-- The first dot as a block: from the scan's end, the netlist's dot (the
 same as in the rest of mode 3, `netStep`) and ceres's first (`cerStart`)
 leave the pair in mode 3's relation, neither side's mode 3 ending. -/
--- @assumes mapping-mode3-start
 theorem mode3_start_steps (kani : KaniMode3Start) :
     StepsInto netStep cerStart SameDot DotOut StartK Starting (Related 0) := by
   rintro net l hs i ⟨⟨mixer, rising, falling⟩, reads⟩ hij

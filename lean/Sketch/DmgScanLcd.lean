@@ -51,9 +51,8 @@ theorem DScan.of_line {n : NetLine} {c : CerFull} (hr : RL .scan n c) (hh : n.h.
 /-- A dot of the scan with the DMA on: its write at the dot's start, then
 the dot, the netlist's with the run `r` (`netDDotR`'s true), ceres's the
 scan's beside the DMA its PPU sees (`cerDDot`'s). -/
--- @assumes mapping-mode3-start-dma
 -- @assumes dma-seen-is-input
-theorem dscan_dma_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+theorem dscan_dma_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
     (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
@@ -72,14 +71,13 @@ theorem dscan_dma_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     ∃ n' c', lineDotDL (netPut ⟨n, on⟩ w).blocks i r = ok (false, n') ∧
       cerScanBeside (cerPut c w) d = ok (false, c') ∧ (DScan n' c' ∨ RL .start n' c') := by
   obtain ⟨hg, hrd⟩ := dscan_write h on w hw
-  obtain ⟨n', c', hn, hc, hrd', hr⟩ := gscan_step hS kStep kLead kTail kG kL kT kc kS hg hdmg hio
+  obtain ⟨n', c', hn, hc, hrd', hr⟩ := gscan_step kStep kLead kTail kG kL kT kc kS hg hdmg hio
       hnw h1 h2 (Or.inl hrd) hK
   exact ⟨n', c', hn, hc, hr.imp (⟨·, hrd'⟩) id⟩
 
 /-- A dot of the scan with the DMA off, after it or before: ceres's own
 dot (`cerFullDot`). -/
--- @assumes mapping-mode3-start-dma
-theorem dscan_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+theorem dscan_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
     (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
@@ -103,7 +101,7 @@ theorem dscan_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     intro _
     rw [show (seenDma c.ppu).phase = .Idle from hidle]
     rfl
-  obtain ⟨n', c', hn, hc, hrd', hrel⟩ := gscan_step hS kStep kLead kTail kG kL kT kc kS hg (d :=
+  obtain ⟨n', c', hn, hc, hrd', hrel⟩ := gscan_step kStep kLead kTail kG kL kT kc kS hg (d :=
       seenDma c.ppu) (r := false) hdmg hio hnw h1 h2 (Or.inl hrd)
     (fun gx gc hx => by rw [hr]; exact hK gx gc hx)
   rw [cerFullDot_pin kc.hblank kc.scanGlue kc.glueScanTail j hp (by omega) (by omega) (by omega)
@@ -236,9 +234,8 @@ theorem cerDDot_scan {c e : CerFull} {y : CerDIn} {d : ppu.display.glue.dma.DmaS
 
 /-- A dot of the M-cycle from `DScanL`, whatever the DMA does: both sides
 step, into the scan again or mode 3's start. -/
--- @assumes mapping-mode3-start-dma
 -- @assumes dma-seen-is-input
-theorem dscan_m_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+theorem dscan_m_dot (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
     (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
@@ -269,7 +266,7 @@ theorem dscan_m_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
       · rw [h, hy]; rfl
       · exact h
     rw [hy] at hK
-    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dot hS kStep kLead kTail kG kL kT kc kS hd (i := x.2.2.2)
+    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dot kStep kLead kTail kG kL kT kc kS hd (i := x.2.2.2)
         y.2.2.2 (scanPpu_dmg hp h161) h1 h2
       (fun gx gc hg hk => hK ⟨gx, gc, hg, hk⟩)
     have hyw : y.2.1 = none := hj.symm.trans hw
@@ -294,7 +291,7 @@ theorem dscan_m_dot (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     obtain ⟨hpp, hp'⟩ := cerPut_scan hp w
     have h161' : (cerPut c w).mh.val ≤ 161 := by rw [hp']; exact h161
     have hdmg := scanPpu_dmg hpp h161'
-    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dma_dot hS kStep kLead kTail kG kL kT kc kS hd no w hwb (i
+    obtain ⟨n', c', hn, hc, hr⟩ := dscan_dma_dot kStep kLead kTail kG kL kT kc kS hd no w hwb (i
         := x.2.2.2) (d := d) (r := x.1.isSome) hdmg hio
       hnw h1 h2 (fun gx gc hg hk => hK ⟨gx, gc, hg, hk⟩)
     have hin : inScan c.mh = true := by

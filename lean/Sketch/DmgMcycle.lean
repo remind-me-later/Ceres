@@ -368,12 +368,10 @@ def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
   ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
 
 /-- A dot's known differences: left out only where no way through it holds,
-the line's phases' (`KPhaseDot`) nor, with the DMA scan's mode 3 start
-(`StartMapD`), the scan's beside a DMA (`KScanDot`). -/
--- @assumes mapping-mode3-start-dma
+the line's phases' (`KPhaseDot`) nor the scan's beside a DMA (`KScanDot`). -/
 -- @difference
 def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
-  ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (StartMapD → DScanL n c → KScanDot n c x y)
+  ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (DScanL n c → KScanDot n c x y)
 
 /-- With the landing before the dot: the landing's, or the dot's past it. -/
 -- @composes
@@ -429,7 +427,7 @@ def DmaStep : Prop :=
 
 /-- The dot from the scan beside or after a DMA, as `dscan_m_dot` has it. -/
 def DScanStep : Prop :=
-  StartMapD → ∀ (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn),
+  ∀ (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn),
     DScanL n c → RDID x y → ¬ KScanDot n c x y →
     ∃ o n' c', netDDotR n x = ok (o, n') ∧ cerDDot c y = ok (o, c') ∧
       (DScanL n' c' ∨ RLcd .start n' c')
@@ -444,8 +442,8 @@ structure KaniDmaScan : Prop where
   tailGhosts : ceres_core.rest.KaniGhostsTail
   storeEdge : ceres_core.rest.KaniStoreEdgeDma
 
-theorem dscan_step (k : KaniDmaScan) (kc : LineKani) : DScanStep := fun hS _ _ _ _ h hi hK =>
-  dscan_m_dot hS k.step k.lead k.tail k.window k.leadIn k.tailGhosts kc k.storeEdge h hi hK
+theorem dscan_step (k : KaniDmaScan) (kc : LineKani) : DScanStep := fun _ _ _ _ h hi hK =>
+  dscan_m_dot k.step k.lead k.tail k.window k.leadIn k.tailGhosts kc k.storeEdge h hi hK
 
 theorem landIn_byte {v : Option U8} {b e : Bool} {w : U8} (h : v.map (b, ·) = some (e, w)) :
     v = some w := by
@@ -489,11 +487,11 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
       KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
         o = p ∧ LineRel n' d' := by
     intro j n d i i' hrel hon' hh hi hnone hbit hadr' hj3
-    · by_cases hsc : StartMapD ∧ DScanL n d ∧ ¬ KScanDot n d i i'
-      · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS hsc.1 n d i i' hsc.2.1 hi hsc.2.2
+    · by_cases hsc : DScanL n d ∧ ¬ KScanDot n d i i'
+      · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS n d i i' hsc.1 hi hsc.2
         exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2.symm.imp (fun h => ⟨.start, h⟩) id⟩
-      have hsc' : StartMapD → DScanL n d → KScanDot n d i i' :=
-        fun h1 h2 => Classical.byContradiction fun h3 => hsc ⟨h1, h2, h3⟩
+      have hsc' : DScanL n d → KScanDot n d i i' :=
+        fun h1 => Classical.byContradiction fun h2 => hsc ⟨h1, h2⟩
       by_cases hph : ∃ k, RLcd k n d
       case neg => exact Or.inl ⟨fun h => absurd h hph, hsc'⟩
       obtain ⟨k', hr'⟩ := hph

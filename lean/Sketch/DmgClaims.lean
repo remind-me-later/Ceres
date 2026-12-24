@@ -12,9 +12,7 @@ open Aeneas Aeneas.Std Result
 Each claim is a `Prop` that a Kani harness proves of the Rust (its harness is
 named in the claim's doc comment). The line's theorems take them together as
 `LineKani`, one field a claim, so a proof names the claim it uses
-(`kc.mode3Start`), whatever the theorem. What the line takes besides them,
-the measured mappings (`StartMap`, `FirstStartMap`), stays apart, each a
-hypothesis of its own, so a theorem's open assumptions show in its statement.
+(`kc.mode3Start`), whatever the theorem.
 The blocks' and the CPU's claims extend it (`PeriphKani` in `DmgDmaWired.lean`,
 `KaniClaims` in `DmgCpu.lean`).
 -/

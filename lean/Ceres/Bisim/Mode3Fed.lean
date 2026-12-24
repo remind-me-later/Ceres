@@ -136,8 +136,6 @@ theorem cerStart_mixer (l : Mode3Loop) (j j' : CerIn) (h : j.1.1 = j'.1.1) (hr :
 scan's end as `start_before` has it, the scan ended (at `163`, or on line 0
 after the LCD is turned on at `167`), the dot leaves the pair related, the
 scan still ended. -/
--- @assumes mapping-first-line-start
--- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
     StepsInto netFed cerStart FedRel DotOut FedStartK
@@ -167,6 +165,30 @@ theorem mode3_start_fed_steps (kStart : KaniMode3Start) (kE : KaniScanEnded) :
       exact hc
     · refine ⟨hr', he2, ?_, ?_, ?_⟩ <;>
         simp only [show ((2#i32 : I32).val) = 2 from rfl] at hbv ⊢ <;> omega
+
+/-- Once the scan ended, a first dot that is no known difference starts where
+`start_before` has the two sides: the guard reads it. -/
+theorem starting_of_not_fedStartK (kStart : KaniMode3Start) (kE : KaniScanEnded)
+    {x : NetPipeline × (Line × (NetScan × I32))} {l : Mode3Loop} {i : FedIn} {j : CerIn}
+    (hs : ScanIdle x.2) (h167 : x.2.2.2.val ≤ 167) (hk : ¬ FedStartK x l i j) :
+    Starting x.1 l := by
+  obtain ⟨p, line, n, h⟩ := x
+  obtain ⟨he, hodd, hlo, hhi⟩ := hs
+  simp only at he hodd hlo hhi h167
+  obtain ⟨n1, e1, hn1, he1, ho1, -, -⟩ :=
+    ended_edge (line := line) kE i.2.2.1 he (Or.inl hlo) (by omega) i.2.1.1
+  obtain ⟨a, ha, hav⟩ := ceres_core.scan.i32_add (x := h) (y := 1#i32) (by scalar_tac)
+    (by scalar_tac)
+  obtain ⟨n2, e2, hn2, he2, ho2, -, -⟩ := ended_edge (line := line) (h := a) kE i.2.2.2 he1
+    (Or.inl (by simp at hav; omega)) (by simp at hav; omega) i.2.1.2
+  obtain ⟨b, hb, hbv⟩ := ceres_core.scan.i32_add (x := h) (y := 2#i32) (by scalar_tac)
+    (by scalar_tac)
+  have hfe : fedEdges (line, (n, h)) i = ok ((e1, e2), (n2, b)) := by
+    simp [fedEdges, hn1, ho1, ha, hn2, ho2, hb]
+  obtain ⟨g, hg⟩ := startGuard_total kStart l p j.2 e1 e2
+  cases g with
+  | false => exact absurd ⟨(e1, e2), (n2, b), hfe, hg⟩ hk
+  | true => exact startGuard_starting hg
 
 /-- The netlist's mode 3 dot's second output is whether its mode 3 stopped
 after it. -/

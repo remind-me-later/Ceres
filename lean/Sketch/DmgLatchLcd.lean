@@ -492,8 +492,6 @@ phase it reaches. The scan's start is the one dot of the scan the LCD may be
 turned off at. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes mode3-hooks-keep-pace
--- @assumes mapping-mode3-start
--- @assumes mapping-first-line-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes lcd-off-clears-frame
 -- @assumes scan-first-dot-latches-only
@@ -502,7 +500,7 @@ turned off at. -/
 -- @assumes pipeline-rests
 -- @assumes pipeline-first-line
 -- @assumes store-saves-x
-theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
+theorem latch_lcd (kc : LineKani) (kS : KaniStartHoldsIds)
     (kL3S : KaniMode3LatchesStart) (kL3 : KaniMode3Latches) {k k' : Phase} {n n' : NetLcdLine}
     {c c' : CerFull} {i : LcdIn} {j : CerLcdIn} {o : Bool} (hr : RLcd k n c) (hl : LatchLcd k n c)
     (hix : IndexOk n.blocks) (hij : RDILcd i j) (hk : ¬ KLcdP n c i j)
@@ -651,6 +649,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       | hblank => exact alike _ rfl
       | vblank => exact alike _ rfl
       | start =>
+        intro hstart
         obtain ⟨-, hst, hsi, hf⟩ := hr'
         have hm3 : m3State p'.pace.state = true := (rl_m3_phase (Or.inl rfl)
           (show RL .start l _ from ⟨hst, hsi, hf⟩)).1
@@ -680,7 +679,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
         have hslots := (no_slots_from _ 0#usize true rfl hb1).2
         have hxs0 := (xs_empty_from _ 0#usize true rfl (first_pipe_xs hpipe)).2
         have hgh : ∃ g, ppu.display.background.relation.ghost.Ghost.at_rest
-            (loopOr p' c.loop).mode3.run.bg = ok g := starting_ghost hst
+            (loopOr p' c.loop).mode3.run.bg = ok g := starting_ghost hstart
         obtain ⟨g, hg⟩ := hgh
         refine ids_at_rest_empty hg ?_ (fun j hj => hslots j (by simp) hj)
           (fun j hj => hxs0 j (by simp) hj)
@@ -712,7 +711,7 @@ theorem latch_lcd (kc : LineKani) (hStart : StartMap) (kS : KaniStartHoldsIds)
       have hlk : LatchOk k n.blocks c := by
         cases k <;> first | exact hl | exact absurd rfl hk0 | exact absurd rfl hkf
       have hkd : ¬ KDot n.blocks c i.2 j.2 := fun h => hk (Or.inl ⟨hi, hnon, h⟩)
-      have res := (latch_step kc hStart kS kL3S kL3 hrl hlk hix hrdi hkd hq' (fun h => hT h hi hnon)
+      have res := (latch_step kc kS kL3S kL3 hrl hlk hix hrdi hkd hq' (fun h => hT h hi hnon)
         hdl hcf hrl').1
       cases k' <;> first | exact res | exact absurd rfl hk'0 | exact absurd rfl hk'f
 

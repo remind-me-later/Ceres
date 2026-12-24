@@ -794,7 +794,6 @@ the store holding ceres's objects, and each side's latches the same bytes
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes mode3-hooks-keep-pace
--- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
     (kL3 : ceres_core.mode3.KaniMode3LatchesStart) (kRuns : ceres_core.mode3.KaniRuns)

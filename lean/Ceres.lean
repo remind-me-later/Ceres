@@ -27,7 +27,6 @@ import Ceres.Bisim.LineDotDma
 import Ceres.Bisim.LineLatches
 import Ceres.Bisim.Ghosts
 import Ceres.Bisim.ScanGhostsDma
-import Ceres.Bisim.StartDma
 import Ceres.Bisim.Rest
 import Ceres.Bisim.LineRest
 import Ceres.Bisim.Store

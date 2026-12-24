@@ -569,14 +569,13 @@ structure KaniClaims : Prop extends BlocksKani where
 /-- The whole DMG with its CPU: `dmg_agrees_blocks` with the SM83's step as the
 driver (`cpu_driver`), its known differences `KCpu` on the zeros' M-cycle and on
 the real one. -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
 -- @assumes sm83-instruction-agrees
 -- @assumes sm83-stages-agree
 -- @assumes sm83-reads-ahead-free
-theorem dmg_agrees_cpu (kc : KaniClaims) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_cpu (kc : KaniClaims)
     (perAccN : CpuOut → periph.PInN) (perAccC : CpuOut → periph.PInC)
     (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
@@ -628,7 +627,7 @@ theorem dmg_agrees_cpu (kc : KaniClaims) (hStart : StartMap) (hFirstStart : Firs
     hRead
   exact dmg_agrees_blocks (outN := cpuOutN) (outC := cpuOutC) (RC := RCpu) (nextN := cpuNextN
       readN) (nextC := cpuNextC readC) (KD := fun dn dc _ => KCpu dn dc zeroIn zeroIn) (KN :=
-      KCpuIn readN readC) kc.toBlocksKani hStart hFirstStart perAccN perAccC hPart hLocks hMem
+      KCpuIn readN readC) kc.toBlocksKani perAccN perAccC hPart hLocks hMem
       hLine hByte
     (fun i j h => ⟨hOamRd i j h, fun _ hr h => lineReadOf_bound hr h⟩) hAhead hApu
     (fun dn dc x hr => (hO dn dc x hr).imp id (fun (h : cpuOutN dn x = cpuOutC dc x) => h ▸ hRefl _))
@@ -839,7 +838,6 @@ render's) are its own (`lineRegN`, `lineRegC`), alike on related lines
 A write to a PPU register that no block takes is a known difference
 (`KReg`), and so is a CPU access of the board beside the DMA's read of it
 (`busMemK`). -/
--- @assumes mapping-mode3-start
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
@@ -848,7 +846,7 @@ A write to a PPU register that no block takes is a known difference
 -- @assumes sm83-instruction-agrees
 -- @assumes sm83-stages-agree
 -- @assumes sm83-reads-ahead-free
-theorem dmg_agrees_cpu_map (kc : KaniClaims) (hStart : StartMap) (hFirstStart : FirstStartMap)
+theorem dmg_agrees_cpu_map (kc : KaniClaims)
     {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (hApu : Steps apuN apuC RAccEq RAO KApu RA)
     (apuReadN : AON → U8) (apuReadC : AOC → U8)
@@ -894,7 +892,7 @@ theorem dmg_agrees_cpu_map (kc : KaniClaims) (hStart : StartMap) (hFirstStart : 
   exact dmg_agrees_cpu (RAcc := RAccEq) (aheadN := aheadOf) (aheadC := aheadOf) (RMO := fun o p =>
       o = p) (KMem := busMemK) (RMem := bus_side.SideRelated) (writeN := fun a => oamWriteOf a.1)
       (writeC := fun a => oamWriteOf a.1) (vwriteN := fun a => vramWriteOf a.1) (vwriteC := fun a
-      => vramWriteOf a.1) kc hStart hFirstStart decodeN decodeC (fun i j h => (decode_alike i j
+      => vramWriteOf a.1) kc decodeN decodeC (fun i j h => (decode_alike i j
       h).1) (fun _ _ h => lineReg_alike h) (bus_mem_steps kc.busSide board image) (fun a b h => by
       have he : a.1 = b.1 := h.1
       exact ⟨by rw [he], (writesOf_bound a.1).1, by rw [he], (writesOf_bound a.1).2⟩) (fun _ _ _ _ _ _ h => by simp only [boardByte, h]) (fun _ _ h => by rw [h]) hApu (readOfN id apuReadN)

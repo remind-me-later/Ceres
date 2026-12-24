@@ -21,11 +21,12 @@ E, where ceres's begins (the line timing's at the D edge before it, `h = 0` mod
 8 of ceres's half dots). Kani proves each step true for every argument, every
 field of both states free (`netlist_timer_bisimulation`,
 `netlist_if_bisimulation`, `netlist_dma_bisimulation`, `netlist_lcd_access`),
-and also `timer_if::relation::in_sequence` (`ceres-core/src/timer_if/relation.rs`,
-`ceres_timer_and_if_in_sequence`): ceres's M-cycle of the two blocks, run
-T-cycle by T-cycle as ceres runs them, is the timer's step and then IF's. Aeneas
-translates the same functions to Lean (`Ceres/Gen`), where those are the
-hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
+and also `timer_if::relation::in_sequence`
+(`ceres-core/src/timer_if/relation.rs`, `ceres_timer_and_if_in_sequence`):
+ceres's M-cycle of the two blocks, run T-cycle by T-cycle as ceres runs them,
+is the timer's step and then IF's. Aeneas translates the same functions to Lean
+(`Ceres/Gen`), where those are the hypotheses (`KaniTimer`, `KaniIf`,
+`KaniDma`, `KaniLcd`, `KaniSeq`).
 
 - `Ceres/Bisim/Compose.lean`: `Agree`, the greatest relation such that,
   for related inputs, both steps succeed with related outputs and states
@@ -160,10 +161,6 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   It ends with the scan on a frozen copy of OAM's X, which the DMA
   writes during the scan (`scan_ghost_steps_dmaX`, `KGX`, `NetFresh`,
   `AgreeAt`).
-- `Ceres/Bisim/StartDma.lean`: mode 3's start after the scan beside an
-  OAM DMA (`StartMapD`, `mapping-mode3-start-dma`, open until measured):
-  the store and ceres's objects joined through the two ghosts, alike on
-  all 40 sprites at the scan's end (`gEnd_starting`), not through OAM's X.
 - `Ceres/Bisim/Rest.lean`: the netlist's pixel pipeline outside mode 3,
   where it rests rather than following ceres (`background::relation::rest`):
   from a pair related where ceres has drawn the line, mode 3's stop and
@@ -211,19 +208,19 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   (`ceres-core/src/ppu/display/background/relation`): Kani's dot harnesses
   together (`KaniMode3DotAt`, the objects at one X, any; `ObjectsAt.lean`
   makes it all of them, `Mode3Dot`) give `mode3_dot_steps`, the dot as a
-  block, the netlist's two edges against ceres's dot, from related states into related
-  ones or the line's end (ceres drawn, the netlist's mode 3 stopped at the
-  dot's second edge); `netlist_mode3_start` (`KaniMode3Start`) gives
-  `mode3_start_steps`, the loop's first dot as a block (the same netlist
-  dot against ceres's first, `cerStart`), from the scan's end as
-  `start_before` has it (`Starting`) into related states, mode 3 going on in
-  the netlist. The harnesses are split by ceres's sleep and the window;
-  `netlist_mode3_dot_split` checks that together they take every related
-  pair and every input the guard lets through. The block's known difference
-  is the guard (quiet inputs, WX held, the lead-in matched) failing on the
-  pair: the framework's known differences read both sides' states and
-  inputs. Through every dot the netlist's mode 3 latch (XYMU) is still set
-  past the first edge (`mode3_dot`), so OAM stays mode 3's there.
+  block, the netlist's two edges against ceres's dot, from related states into
+  related ones or the line's end (ceres drawn, the netlist's mode 3 stopped at
+  the dot's second edge); `netlist_mode3_start` (`KaniMode3Start`) gives
+  `mode3_start_steps`, the loop's first dot as a block (the same netlist dot
+  against ceres's first, `cerStart`), from the scan's end as `start_before` has
+  it (`Starting`) into related states, mode 3 going on in the netlist. The
+  harnesses are split by ceres's sleep and the window;
+  `netlist_mode3_dot_split` checks that together they take every related pair
+  and every input the guard lets through. The block's known difference is the
+  guard (quiet inputs, WX held, the lead-in matched) failing on the pair: the
+  framework's known differences read both sides' states and inputs. Through
+  every dot the netlist's mode 3 latch (XYMU) is still set past the first edge
+  (`mode3_dot`), so OAM stays mode 3's there.
 - `Ceres/Bisim/Mode3Fed.lean`: mode 3 as the line runs it, the pipeline's
   edges fed by the scan's, ended (`netFed`), as in HBlank and the scan, and
   ceres's dot related by the mixer's SCX alone (`FedRel`):
@@ -341,7 +338,7 @@ hypotheses (`KaniTimer`, `KaniIf`, `KaniDma`, `KaniLcd`, `KaniSeq`).
   it at the dot's start (`glue_scan_model_reads`, `KaniModelReads`), and
   the X with it, which ceres's ghost of the latched X takes, so the ghost
   is OAM's X for each sprite read (`GhostOam`, from
-  `glue_scan_ghost_starts` at `-3`; `StartMap` takes it).
+  `glue_scan_ghost_starts` at `-3`).
 - `Ceres/Bisim/DmaSeen.lean`: the OAM DMA as the PPU sees it, a get and a
   put of its bus's fields (`seenDma`, `putDma`), and the claims' `same_dma`
   as equality.
@@ -523,10 +520,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `glue_scan_model_reads`, `scan_model_eq`), and the four phases'
   structures built on them (`scanInLine`, `mode3InLine`, `hblankInLine`,
   `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
-  for the whole frame, from the Kani claims and one measured claim taken
-  as it is, the store's mapping onto mode 3's loop at its start
-  (`StartMap`, `mapping-mode3-start`); `dmg_agrees_line` is `dmg_agrees`
-  on those two lines, `hPhase` discharged.
+  for the whole frame, from the Kani claims; a mode 3 the two sides are not
+  ready to start (`Starting`) is a known difference of its first dot
+  (`FedStartK`, in `KDot`); `dmg_agrees_line` is `dmg_agrees` on those two
+  lines, `hPhase` discharged.
 - `Sketch/DmgClaims.lean`: the line's Kani claims together (`LineKani`),
   one field a claim; the blocks' extend them (`BlocksKani`, in
   `DmgDmaWired.lean`) and so do the CPU's and the bus side's (`KaniClaims`, in
@@ -535,29 +532,25 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `LineKani` (`kc`) and names each claim it uses (`kc.mode3Start`); one taking
   fewer takes them one by one. The claims outside the bundles stay apart: the
   latch layer's (`KaniMode3Latches` and the like), which the top theorem does
-  not take, and the scan's beside a DMA, one by one below `KaniDmaScan`. So
-  do the measured mappings (`StartMap`, `FirstStartMap`), each a hypothesis
-  of its own, so a theorem's open assumptions show in its statement.
+  not take, and the scan's beside a DMA, one by one below `KaniDmaScan`.
 - `Sketch/DmgLcd.lean`: the line with the LCD's switch, a bit of each
   dot's input on both sides (`mapping-lcd-switch-dot`). The netlist's line
   holds whether its LCD is on (`NetLcdLine`), its plain dot (`netLcdDotP`)
   the line's or, the bit clear, the dot under the reset (`offDot`); ceres's is
-  the line's, or the CPU's LCDC write, or nothing while the LCD is off (`cerLcdDot`).
-  The LCD off's relation (`RLcd .off`: the netlist's scan's side as line 0
-  starts, its pipeline as the reset holds it, LY 0, the line held at
-  `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X
-  and Y as in the scan), and the known differences (`KLcdP`: the line's, the
-  LCD turned off in mode 3, `lcd-off-in-mode3`). Line 0 after the LCD is
-  turned on (`RLcd .first`: the netlist's line from `h = 1`, its reset a
-  dot behind ceres's write, beside ceres's line 0 states) to its dot 83;
-  from there mode 3's start, the line's own (`RL .start` at `h = 167`:
-  ceres's loop from line 0's last lock, the line 91 dots long, its two dots
-  more counted as a restart of the lead-in; the start's mapping
-  `FirstStartMap`, `mapping-first-line-start`, measured as
-  `mapping-mode3-start` is). `lcd_phases` is the line's `hPhase` with the
-  switch: `line_phases` with the LCD on, the LCD turned off from the scan,
-  HBlank, VBlank and line 0 and held off, and turned on into line 0 and its
-  mode 3; `dmg_agrees_lcd` is `dmg_agrees` on those lines.
+  the line's, or the CPU's LCDC write, or nothing while the LCD is off
+  (`cerLcdDot`). The LCD off's relation (`RLcd .off`: the netlist's scan's side
+  as line 0 starts, its pipeline as the reset holds it, LY 0, the line held at
+  `h = 1`; ceres's PPU at `LcdOn`, the line drawn the netlist's; OAM's X and Y
+  as in the scan), and the known differences (`KLcdP`: the line's, the LCD
+  turned off in mode 3, `lcd-off-in-mode3`). Line 0 after the LCD is turned on
+  (`RLcd .first`: the netlist's line from `h = 1`, its reset a dot behind
+  ceres's write, beside ceres's line 0 states) to its dot 83; from there mode
+  3's start, the line's own (`RL .start` at `h = 167`: ceres's loop from line
+  0's last lock, the line 91 dots long, its two dots more counted as a restart
+  of the lead-in). `lcd_phases` is the line's `hPhase` with the switch:
+  `line_phases` with the LCD on, the LCD turned off from the scan, HBlank,
+  VBlank and line 0 and held off, and turned on into line 0 and its mode 3;
+  `dmg_agrees_lcd` is `dmg_agrees` on those lines.
 - `Sketch/DmgLatched.lean`: the LCD's dot with OAM's latches as the
   netlist settles them after each edge (`netLcdDot`, on `lineDotDL`), the
   dot the layers above step with. It is the plain dot but for the latches,
@@ -608,10 +601,9 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   where the scan does not take it, or, without a DMA, the netlist's OAM Y not
   the window's). With the DMA running the Ys are free, so its writes to OAM's
   Ys are no difference. `gscan_end`: at the scan's end
-  the two are related as mode 3's start takes them (`RL .start`), by the
-  assumption `mapping-mode3-start-dma`. `gscan_step` puts a dot and the end
-  together on the relation `GScan` (the DMA scan's on some copy of OAM's X,
-  `GRelX`), which the DMA's writes keep (`gscan_set`).
+  the two are related as mode 3's start takes them (`RL .start`). `gscan_step`
+  puts a dot and the end together on the relation `GScan` (the DMA scan's on
+  some copy of OAM's X, `GRelX`), which the DMA's writes keep (`gscan_set`).
 - `DmgScanPin.lean`: a DMA starting mid-scan. `GScan` keeps what each read
   latched, which the pinned relation of a plain scan cannot give back after
   the fact, so a plain scan carries `GPin` beside it: `GPin.of_line` from the
@@ -628,9 +620,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   line's start with the latches alike (`DScan.of_line`). `dscan_m_dot` is the
   dot at the M-cycle's input, which `DmgMcycle.lean` takes beside the line's
   phases: its relation is `LineRel` (a phase, or `DScanL`), and a dot is a
-  known difference (`KDDot`) only where neither way holds. The scan's way
-  assumes `mapping-mode3-start-dma` inside the difference, so the theorem
-  without it says what it said before; its Kani claims are `KaniDmaScan`.
+  known difference (`KDDot`) only where neither way holds. The scan's Kani
+  claims are `KaniDmaScan`.
 - The netlist's sprite
   indices stay OAM's through any dot (`Ceres/Bisim/IndexLines.lean`).
 - `Sketch/DmgOam.lean`: the CPU's OAM writes in the line, the locks
@@ -656,11 +647,10 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   the scan's (`scan_write_state`: the OAM bug and the moment between the
   scan and mode 3), ceres's glitches (`CerOdd`), mode 3's last dot, line 0
   from its OAM lock, and the LCD's line's known differences on the
-  written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. The netlist's line
-  holds all of OAM (`NetLine`'s `oamT`, `oamA` beside `oamX`, `oamY`,
+  written pair. `dmg_agrees_oam` is `dmg_agrees` on those lines. The netlist's
+  line holds all of OAM (`NetLine`'s `oamT`, `oamA` beside `oamX`, `oamY`,
   which its dots leave), which a write sets byte by byte (`netOamByte`,
-  `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is
-  `DmgDma.lean`'s.
+  `oamCopy_iff`); the CPU's reads are next, and the OAM DMA is `DmgDma.lean`'s.
 - `Sketch/DmgDma.lean`: the line beside an OAM DMA (`netDDot`, `cerDDot`;
   ceres's dot in a visible line's scan is the scan's model's beside it,
   `cerScanBeside`, as `cerFullDot` takes it there, `rl_noscan` elsewhere).
@@ -731,24 +721,23 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   its dots, so the write turning the LCD on carries them into its first dot,
   `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
 - `Sketch/DmgVram.lean`, `DmgVramWrite.lean`,
-  `DmgVramScan.lean`, `DmgVramStart.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`: the CPU's VRAM
-  reads and writes in the
-  line (`mapping-vram-access`, measured: a write lands if mode 3's latch is
-  low as E, F or G ends, a read takes VRAM's byte if it is low as H ends; ceres
-  reads and writes at the M-cycle's start under its locks, `vram_lock`). VRAM
-  is a page of the netlist's line (`NetLine.vram`) and `VramCopy` ties it to
-  ceres's, which its PPU's dots take as `&Vram` and so keep (`cerM_vram`). The
-  write is a state change on both sides before the M-cycle (the
-  line's edges read no VRAM), so the relation survives it (`rm_withVrams`);
-  the open-lock phases agree (`vram_read_agrees`, `vram_write_agrees`: LCD off,
-  line 0 before its OAM lock, HBlank, VBlank), the scan's (ceres's read lock
-  from sprite 38's step against mode 3's latch from the edge 154, at the
-  M-cycle's E: `scan_vram_locks`, `scan_dot_mode3`), and mode 3's too
-  (`vram_read_m3`, `vram_write_m3`: ceres's locks on, the latch set through H,
-  which `step_agrees` asserts of the dot's second edge, `mode3_dot`,
-  `mode3_held_both`), with the scan's last E (161) beside them (`HeldV`:
-  `Sketch/DmgVramStart.lean`, the latch through mode 3's first dot from
-  `start_agrees`, `start_held_both`, `scan_last_held`). `sv_steps` wraps
+  `DmgVramScan.lean`, `DmgVramStart.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`:
+  the CPU's VRAM reads and writes in the line (`mapping-vram-access`, measured:
+  a write lands if mode 3's latch is low as E, F or G ends, a read takes VRAM's
+  byte if it is low as H ends; ceres reads and writes at the M-cycle's start
+  under its locks, `vram_lock`). VRAM is a page of the netlist's line
+  (`NetLine.vram`) and `VramCopy` ties it to ceres's, which its PPU's dots take
+  as `&Vram` and so keep (`cerM_vram`). The write is a state change on both
+  sides before the M-cycle (the line's edges read no VRAM), so the relation
+  survives it (`rm_withVrams`); the open-lock phases agree (`vram_read_agrees`,
+  `vram_write_agrees`: LCD off, line 0 before its OAM lock, HBlank, VBlank),
+  the scan's (ceres's read lock from sprite 38's step against mode 3's latch
+  from the edge 154, at the M-cycle's E: `scan_vram_locks`, `scan_dot_mode3`),
+  and mode 3's too (`vram_read_m3`, `vram_write_m3`: ceres's locks on, the
+  latch set through H, which `step_agrees` asserts of the dot's second edge,
+  `mode3_dot`, `mode3_held_both`), with the scan's last E (161) beside them
+  (`HeldV`: `Sketch/DmgVramStart.lean`, the latch through mode 3's first dot
+  from `start_agrees`, `start_held_both`, `scan_last_held`). `sv_steps` wraps
   `s_steps` with them (`netSV`, `cerSV`); left out (`AccK0`, ceres's part
   `CerKV`): mode 3's last dot, line 0 from its mode 3 step, an OAM DMA in the
   M-cycle.
@@ -803,13 +792,14 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
   line (`lineReadOf`, `lineRead`), VRAM's page too; LCDC, SCX,
   WY and WX from the line's registers (`lineRegN`, `lineRegC`, alike by
-  `lineReg_alike`); the APU's read is a hypothesis. The CPU's writes to OAM (below FEA0) and VRAM reach the line
-  from the access alone (`oamWriteOf`, `vramWriteOf`). The bus side is in
-  the memory's place (`busMemN`, `busMemC`, `bus_mem_steps`): it takes the
-  CPU's access and the DMA's read of the board, whose answer is the byte
-  the DMA copies from the cartridge or work RAM (`boardByte`); from VRAM
-  the line takes it. Its known difference is a CPU access of the board
-  beside the DMA's read (`busMemK`). `doc/memory-block.md` tells how.
+  `lineReg_alike`); the APU's read is a hypothesis. The CPU's writes to OAM
+  (below FEA0) and VRAM reach the line from the access alone (`oamWriteOf`,
+  `vramWriteOf`). The bus side is in the memory's place (`busMemN`, `busMemC`,
+  `bus_mem_steps`): it takes the CPU's access and the DMA's read of the board,
+  whose answer is the byte the DMA copies from the cartridge or work RAM
+  (`boardByte`); from VRAM the line takes it. Its known difference is a CPU
+  access of the board beside the DMA's read (`busMemK`). `doc/memory-block.md`
+  tells how.
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry` (the pins from before 2026-12-17; the knowledge
   check now covers every declaration).

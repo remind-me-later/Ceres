@@ -175,10 +175,9 @@ theorem cerFullDot_pin (kHB : KaniHBlank) (kSG : KaniScanGlue)
 /-- A dot of a scan no DMA has run in, the CPU off OAM's page: both sides
 step, keeping `GPin` a dot on, or, from the scan's last dot, into mode 3's
 start. No known difference. -/
--- @assumes mapping-mode3-start-dma
 -- @assumes scan-outputs
 -- @assumes pipeline-rests
-theorem gpin_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
+theorem gpin_step (kStep : ceres_core.scan.KaniScanStepDma)
     (kLead : ceres_core.scan.KaniScanLeadInDma) (kTail : ceres_core.scan.KaniScanTailDma)
     (kG : ceres_core.rest.KaniGhostsWindow) (kL : ceres_core.rest.KaniGhostsLeadIn)
     (kT : ceres_core.rest.KaniGhostsTail) (kc : LineKani) (kS : ceres_core.rest.KaniStoreEdgeDma)
@@ -239,6 +238,6 @@ theorem gpin_step (hS : StartMapD) (kStep : ceres_core.scan.KaniScanStepDma)
     exact hrel
   · rw [es] at hrel
     have hmh' : c'.mh = n'.h := hrel.1.1.symm
-    exact Or.inr (gscan_end hS (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hcopy' hgd' (hl ▸ hly))
+    exact Or.inr (gscan_end (hl ▸ hrel) hp' (by rw [hmh']) (hl ▸ hl') hcopy' hgd' (hl ▸ hly))
 
 end ceres_core.sketch.dmg.line

@@ -45,28 +45,9 @@ theorem lineMode3_of_lineDot {n : NetLine} {i : LineIn} {r} (h : lineDot n i = o
   unfold endLine
   split <;> rfl
 
-/-- The start's guard letting the edges through starts from the scan's end
-(`start_before`). -/
-theorem startGuard_starting {l : ppu.display.background.relation.Mode3Loop}
-    {net : ceres_netlist.render_edge.NetPipeline} {rising falling}
-    (hg : ceres_core.mode3.startGuard l net rising falling = ok true) :
-    ceres_core.mode3.Starting net l := by
-  unfold ceres_core.mode3.startGuard at hg
-  obtain ⟨b, hb, hg⟩ := bind_eq_ok hg
-  obtain ⟨b1, -, hg⟩ := bind_eq_ok hg
-  obtain ⟨b2, -, hg⟩ := bind_eq_ok hg
-  obtain ⟨b3, -, hg⟩ := bind_eq_ok hg
-  obtain ⟨b4, -, hg⟩ := bind_eq_ok hg
-  obtain ⟨b5, -, hg⟩ := bind_eq_ok hg
-  have e := Result.ok_injective hg
-  simp only [Bool.and_eq_true] at e
-  unfold ceres_core.mode3.Starting
-  rw [hb, e.1.1.1.1.1.1]
-
 /-- Where the start's guard lets the edges through, the guard's run (Kani's
 `start_agrees`) has the netlist's mode 3 latch set past the dot's first
 edge. -/
--- @assumes mapping-mode3-start
 theorem start_held (kStart : ceres_core.mode3.KaniMode3Start)
     {l : ppu.display.background.relation.Mode3Loop}
     {net : ceres_netlist.render_edge.NetPipeline} {rising falling} (mixer : U8)
@@ -104,7 +85,6 @@ theorem start_held (kStart : ceres_core.mode3.KaniMode3Start)
 /-- At mode 3's start, the scan ended short of `167`, where the start's guard
 lets the dot's edges through, the netlist's mode 3 latch is set as both of the
 line's dot's edges end. -/
--- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
     (kR : ceres_core.mode3.KaniRuns) (kE : ceres_core.rest.KaniScanEnded)
@@ -141,7 +121,7 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
   cases gb with
   | false => exact absurd ⟨(e1, e2), (s2, b), hfe, hgb⟩ hk
   | true =>
-  have hst := startGuard_starting hgb
+  have hst := ceres_core.mode3.startGuard_starting hgb
   rcases ceres_core.mode3.mode3_start_fed_steps kStart kE (fedOf n) l
       ⟨hst, ⟨he, hodd, hlo, hhi⟩, h167⟩ (fedIn n i) j hij with hk' | ⟨o, s, p, t, hn, hc, ho, hR⟩
   · exact absurd hk' hk
@@ -167,7 +147,6 @@ theorem start_held_both (kStart : ceres_core.mode3.KaniMode3Start)
 M-cycle's dots: mode 3's latch is set as E, F, G and H end. The scan's last dot
 sets it as it does from `154`; mode 3's first, its guard letting the edges
 through, holds it (`start_held_both`). -/
--- @assumes mapping-mode3-start
 -- @assumes scan-outputs
 -- @assumes glue-memories-through-hooks
 theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn}
@@ -253,7 +232,7 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
       Or.inl (Or.inr ⟨_, rfl, by
         unfold seenBy; split <;> exact ⟨fun _ => Or.inr ⟨hd1',
           Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hst.1, hst.2, h⟩⟩))⟩,
-        fun _ hs => by
+        fun hs => by
           obtain ⟨-, hg, -⟩ := hs
           obtain ⟨-, -, -, -, h161', -⟩ := hg
           replace h161' : n1.h.val ≤ 161 := h161'

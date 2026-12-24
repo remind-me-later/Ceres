@@ -40,8 +40,7 @@ holds the scan's blocks (`ScanInLine`):
   hold ceres's first ten sprites, `scan_end_saves`, and the pipeline is as
   `before_start` has it, and the scan ended, and the store's slots hold
   the X of the sprites in them: `line_store_dot`), the line is at mode 3's
-  start, as `RL start` has it: the store's mapping onto mode 3's loop,
-  ceres's objects (`scan_into_mode3`'s `hStart`).
+  start, as `RL start` has it (ceres's loop at its first dot).
 - `oamY`, `hIn`: the line holds a copy of OAM's Ys, and the scan's dot
   input is the Ys it holds for the dot's sprites (`ysAt`), so the scan's
   relation is the pinned one (`ScanRelY`, `scan_dot_pinned`) and OAM
