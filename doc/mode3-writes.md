@@ -347,6 +347,27 @@ as its pixels go on.
 decided on the object with the old bit and the other has not, and ceres's
 second count in a dot as the objects turn on (`objects_turned_on`).
 
+Measured with a temporary test (2026-12-24, not kept): the bit set at each
+dot of eight lines with one to three objects, each SCX, the window off, and
+the dots after it in which the pair is not `related` as it now stands, by
+the nearest object's X less 8 and less ceres's position:
+
+| X | Dots apart | Lines |
+|---|---|---|
+| -2 | the write's own | 72 |
+| -1, just passed | 3 to 8, or to the line's end or the next object (12) | 80 |
+| 0 | the write's and the next | 96 |
+| 1 | the one after the write's | 72 |
+| any other to 6 | none | 592 |
+
+So X -2, 0 and 1 are the netlist's latch trailing ceres's write, which `lag`
+already counts for a clear. At X -1 both sides count twice
+(`objects-enable-written-in-a-dot`), and are apart the longer the earlier
+the fetcher is in its tile. On 2 of those 80 the line ended a dot apart, both
+with the write as a tile ends and another object 2 or 6 past the first: these
+need a clause that leaves them out, unless ceres is changed to follow the
+netlist there.
+
 The window's three (bit 5, WY, WX) and the objects' size come after, each
 with an addendum here, from what the objects' enable teaches: the window
 has state of its own (WY's match, `sary` against ceres's `WyMatched`, where
