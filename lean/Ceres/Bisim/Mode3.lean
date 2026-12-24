@@ -50,6 +50,13 @@ def KaniMode3DotAt : Prop :=
   ∀ l net g mixer reads rising falling x, related_near l net g x = ok true →
     ∃ l' net', step_agrees_at l net g mixer reads rising falling x = ok (true, l', net')
 
+/-- What Kani proves of the CPU's write of LCDC's object bit between two of
+mode 3's dots: a related pair with no object at hand (`clear_of_objects`)
+stays related, the bit turned. -/
+-- @kani ppu::display::background::bisim::netlist_mode3_objects_turned
+def KaniObjectsTurned : Prop :=
+  ∀ l net g, ∃ l', turning_objects_agrees l net g = ok (true, l')
+
 /-- A dot from every related pair keeps it related: the harnesses' claim at
 every X (`mode3_dot_of_at`). -/
 def Mode3Dot : Prop :=

@@ -282,27 +282,46 @@ them.
 
 ## The relation for the objects' enable
 
-Following SCX:
+**With no object at hand: done** (2026-12-24). A native run of the relation
+over a line with the bit written at each dot (window off) showed where the
+two sides part: only with an object at hand, a set 0 to 2 dots after ceres's
+decision or a clear from the decision until its fetch is over. Elsewhere
+neither pipeline reads the bit, so the write needs no input of the dot's:
 
-- **The dot's input** carries the loop's object enable for the dot, as it
-  carries the mixer's SCX: the loop has the dot before's, and the write
-  lands in the dot ceres takes it.
-- **`quiet`** loses its clause on LCDC's bit 1. A new clause, written as
-  `writes` is, ties the netlist's latched bit and any strobe of FF40 to the
-  loop's value: either the same, or the write pending for the netlist's
-  latch at its E.
-- **The ghost** keeps the enable each side decided an object with, where
-  ceres decided and the netlist has not yet (two dots), as it keeps the
-  objects' history today (`objects_agree`).
-- **The abort**: `related_but_pipeline` asks `!object_fetch_aborted`. A
-  write that clears the bit in an object's fetch aborts ceres's; the
-  relation needs the netlist's sprite fetch at that point, which the cosim
-  of step 2 shows.
-- **Outside mode 3** the bit is carried, read by nothing: a Lean lemma as
-  the palettes' (`rm_with`, `Sketch/DmgRegs.lean`), with no claim.
-- **Lean**: `netRegW` and `cerRegW` take bit 1 with the LCD on, `KReg`'s mask
-  drops it (38 to 36), the guard's clause goes, and the mode 3 bundles
-  (`KaniMode3DotAt`, `KaniMode3Start`) are restated.
+- **The relation holds whichever way the bit is** (`relation::related`). The
+  sprite store agrees with ceres's objects with the objects off too, from
+  ceres's position on (`compared_from`): what lies behind it is passed, by
+  ceres a dot after and by the netlist two dots later.
+- **`clear_of_objects`** says no object is at hand: ceres fetches none, the
+  netlist's pixels stand where its own do, and neither side holds one from
+  the netlist's pixel counter to ceres's position. A line with objects at X 0
+  to 7 is taken past its lead-in only, and not with the window armed; so is
+  the window once it has drawn past WX: their clauses read the bit.
+- **The claim** (`turning_objects_agrees`,
+  `netlist_mode3_objects_turned`): a related pair clear of objects stays
+  related, the bit turned. The netlist's latch takes the write with the next
+  dot's first edge, so between the two the last inputs' bit may be the old
+  one, only while no object is at hand. The planted fault
+  `objects-turned-beside-one` leaves out an object the netlist still holds.
+- **Ceres** notes the objects turned on (`Mode3Run::turn_objects_on`) only
+  where it matters, an object just passed: elsewhere the flag changed
+  nothing, and the write now leaves the loop as it is but for the bit.
+- **Lean**: the line takes the write after its M-cycle's dots
+  (`loopAfter`, `rm_regOn`), and `KObj` names one with an object at hand
+  at the M-cycle's end (`Clear` fails). Ceres lands it up to two dots before
+  that end: `objects_turned_with_none_at_hand` runs both and finds the same
+  loop and the same netlist at every dot after, on 216 lines, each way.
+
+**With an object at hand: next.** A write that clears the bit in an object's
+fetch aborts ceres's (`object_fetch_aborted`, which `related` asks to be
+off), while the netlist's sprite fetch runs on by itself as its pixels go on.
+The relation has to follow:
+
+- the netlist's sprite fetch past the abort, some 6 dots, in the ghost;
+- the dot or two in which one side has decided on the object with the old
+  bit and the other has not: the dot's input carries the bit, as it carries
+  the mixer's SCX;
+- ceres's second count in a dot (`catch_up`, `objects_turned_on`).
 
 The window's three (bit 5, WY, WX) and the objects' size come after, each
 with an addendum here, from what the objects' enable teaches: the window
@@ -339,7 +358,7 @@ pattern.
   330 s a ROM on one thread at 300 frames; 16 jobs on this machine do about
   4 times one thread's work. The 64 took 86 minutes, all the free ROMs would
   take about 21 hours (`ceres-core/src/lockstep.rs`, "What it costs").
-- **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 86
+- **Kani**: changing mode 3's relation reruns `ppu::display::background`'s 87
   harnesses (1.2 hours of solver time) and the glue's 66 (2.2 hours), with new
   dot harnesses for the write (`results.tsv`, on 2026-12-23).
 - **Lean**: `Ceres/Bisim/Mode3.lean` and `Mode3Fed.lean`, a lemma file as
@@ -360,7 +379,8 @@ pattern.
 3. The relation's new clauses and dot harnesses, in Rust; their planted
    faults; the reruns.
 4. Lean: the per-dot input, the line's write, `KReg` and the guard. **Outside
-   mode 3: done** (2026-12-24): `KReg` no longer names bit 1, and `KObj` names
-   its change in mode 3, which steps 3 and 4 are to retire.
+   mode 3: done**, and **in mode 3 with no object at hand: done** (both
+   2026-12-24): `KReg` no longer names bit 1, and `KObj` names its change
+   with an object at hand, which steps 3 and 4 are to retire.
 5. The probe run again: the figures should gain the 44.
 6. The window's three, the size and WX parked, each designed here first.

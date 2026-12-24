@@ -111,10 +111,10 @@
 
 use {
     super::relation::{
-        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, expected, fetch_goes_on,
-        fetched_index, ids_held, latch_dot, latch_first_dot, latch_related, quiet,
-        related_but_pipeline, related_near, related_near_but_pipeline, signed, start_agrees,
-        start_before, step_agrees_at, writes,
+        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, clear_of_objects, expected,
+        fetch_goes_on, fetched_index, ids_held, latch_dot, latch_first_dot, latch_related, quiet,
+        related, related_but_pipeline, related_near, related_near_but_pipeline, signed,
+        start_agrees, start_before, step_agrees_at, turning_objects_agrees, writes,
     },
     crate::ppu::display::{
         Mode3, Mode3Writes,
@@ -184,6 +184,10 @@ fn quiet_inputs(l: &Mode3Loop, clk: bool) -> EdgeInputs {
 /// them once the window started).
 fn any_carried(l: &Mode3Loop) -> NetPipeline {
     let armed = l.window_enabled;
+    // The objects' bit any: the CPU's write of it, with no object at hand,
+    // reaches the netlist's latch with the next edge (`relation::related`).
+    let mut inputs = quiet_inputs(l, false);
+    inputs.lcdc ^= LCDC_OBJ_EN * u8::from(kani::any::<bool>());
     NetPipeline {
         wx: if armed { l.wx } else { kani::any() },
         sary: armed & kani::any::<bool>(),
@@ -195,7 +199,7 @@ fn any_carried(l: &Mode3Loop) -> NetPipeline {
         win_x: 0,
         rydy: false,
         sovy: false,
-        inputs: quiet_inputs(l, false),
+        inputs,
         ..any_pipeline()
     }
 }
@@ -1401,6 +1405,30 @@ fn free_ghost() -> Ghost {
     }
 }
 
+/// The CPU turns the objects on or off between two dots of mode 3, with none
+/// at hand: a related pair stays related
+/// (`relation::turning_objects_agrees`).
+// @assumes transcription-render-edge
+// @assumes mapping-lcdc-write
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_objects_turned() {
+    let mut l = any_loop();
+    let g = any_ghost();
+    // Every related pair's netlist is `expected` of what it carries over
+    // (`netlist_mode3_expected_carries`).
+    let net = expected(&l, &any_carried(&l), g);
+    // Some pair is taken, each way, so the proof is not vacuous.
+    let taken = related(&l, &net, g) && clear_of_objects(&l, &net, g);
+    kani::cover!(taken & l.objects_enabled, "the objects turned off");
+    kani::cover!(taken & !l.objects_enabled, "the objects turned on");
+    kani::cover!(
+        taken & l.window_enabled & (g.window == INSIDE),
+        "in the window"
+    );
+    assert!(turning_objects_agrees(&mut l, &net, g));
+}
+
 /// Ceres's first dot of the loop, from the netlist's state before it.
 // @assumes transcription-render-edge
 // @assumes mapping-mode3-start
@@ -1521,18 +1549,22 @@ fn carried(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
         & (armed | !c.sary)
         & (c.wy_latch == armed)
         & !c.inputs.clk
-        & quiet_built(l, &c.inputs)
+        & quiet_built_but_objects(l, &c.inputs)
         & (*net == expected(l, &c, g))
 }
 
 /// The inputs as `quiet_inputs` builds them, but for the clock.
 fn quiet_built(l: &Mode3Loop, i: &EdgeInputs) -> bool {
+    quiet_built_but_objects(l, i) & ((i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled)
+}
+
+/// The inputs as `any_carried` builds the last dot's: the objects' bit any.
+fn quiet_built_but_objects(l: &Mode3Loop, i: &EdgeInputs) -> bool {
     !i.ppu_reset
         & !i.hard_reset
         & !i.line_start
         & !i.stop_scan
         & !i.ceno
-        & ((i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled)
         & ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
         & (!l.window_enabled | !i.mode1)
 }

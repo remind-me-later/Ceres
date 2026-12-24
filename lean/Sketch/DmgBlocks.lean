@@ -200,7 +200,8 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
 - Render's registers. With the LCD on, no block takes a write of LCDC's
   bits 2 or 5, WY or WX; the top theorem names them (`KReg`,
   `DmgCpu.lean`). The line takes one of LCDC's bit 1 (the objects), but in
-  mode 3, which its known differences name (`KObj`, `DmgOamRead.lean`).
+  mode 3 with an object at hand, which its known differences name (`KObj`,
+  `DmgOamRead.lean`).
 - The line timing, twice. The M-cycle blocks hold the line timing
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says

@@ -354,6 +354,19 @@ impl Mode3Run {
     pub(super) const fn lcdc_landed_early(&mut self) {
         self.object_just_decided = false;
     }
+
+    /// The loop passed an object in its last dot, with the objects off. It
+    /// has not dropped that one yet, which is the next.
+    pub(super) fn passed_object(&self) -> bool {
+        let at = self.bg.object_match_x();
+        self.objs.next().is_some_and(|e| e.x.wrapping_add(1) == at)
+    }
+
+    /// The DMG's objects are turned on: if the loop has just passed one, its
+    /// next dot can count twice (`mode3::mode3`).
+    pub(super) fn turn_objects_on(&mut self) {
+        self.objects_turned_on = self.passed_object();
+    }
 }
 
 impl Display {

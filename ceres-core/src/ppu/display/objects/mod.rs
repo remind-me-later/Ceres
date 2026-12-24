@@ -434,14 +434,14 @@ impl Ppu {
     }
 
     /// DMG: the objects turned on in mode 3, where the loop's next dot can
-    /// count twice (`Mode3Run::objects_turned_on`).
-    pub(in crate::ppu) const fn note_objects_turned_on(&mut self, val: u8) {
+    /// count twice (`Mode3Run::turn_objects_on`).
+    pub(in crate::ppu) fn note_objects_turned_on(&mut self, val: u8) {
         if !self.core.is_cgb_hardware()
             && self.core.lcdc & LCDC_OBJ_EN_B == 0
             && val & LCDC_OBJ_EN_B != 0
             && matches!(self.pace.state, State::Mode3)
         {
-            self.mode3.run.objects_turned_on = true;
+            self.mode3.run.turn_objects_on();
         }
     }
 }

@@ -12,8 +12,8 @@ use core::fmt::Write as _;
 use {
     super::relation::{
         Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, before_start, ceres_dot,
-        ceres_first_dot, expected, latch_dot, latch_first_dot, latch_related, related, signed,
-        start_agrees, start_before, step_agrees,
+        ceres_first_dot, clear_of_objects, expected, latch_dot, latch_first_dot, latch_related,
+        related, signed, start_agrees, start_before, step_agrees,
     },
     ceres_netlist::render_edge::{
         EdgeInputs, NO_X, NetFetcher, NetPipeline, NetSpriteFetch, SLOTS,
@@ -651,15 +651,23 @@ impl Walk {
         if self.net.inputs.cpu_wr_sync && self.net.inputs.addr == SCX {
             self.net.inputs.data = self.net.scx;
         }
-        for x in &mut self.net.xs {
-            *x = free.byte();
-        }
         self.l.mode3.run.objs.count = usize::from(free.byte() % 11);
         self.l.mode3.run.objs.found = self.l.mode3.run.objs.count;
         let mut x = 8 + free.byte() % 160;
         for i in (0..self.l.mode3.run.objs.count).rev() {
             self.l.mode3.run.objs.entries[i].x = x;
             x = x.saturating_add(free.byte() % 4);
+        }
+        // The store holds the same, in slots of its own order, whether the
+        // objects are on or off.
+        let turn = usize::from(free.byte()) % SLOTS;
+        for slot in 0..SLOTS {
+            let objs = &self.l.mode3.run.objs;
+            self.net.xs[(slot + turn) % SLOTS] = if slot < objs.count {
+                objs.entries[slot].x
+            } else {
+                NO_X
+            };
         }
     }
 
@@ -1116,7 +1124,9 @@ impl Walk {
         if early {
             l.mode3.run.lcdc_landed_early();
         }
-        self.l.mode3.run.objects_turned_on |= on && !self.l.objects_enabled;
+        if on && !self.l.objects_enabled {
+            self.l.mode3.run.turn_objects_on();
+        }
         self.l.objects_enabled = on;
     }
 
@@ -1201,6 +1211,135 @@ fn objects_written(line: &Line<'_>, from: bool, at: u32) -> (LineEnd, Vec<u32>, 
         stopped: stopped.unwrap_or(0),
     };
     (end, decided, w.table)
+}
+
+/// What ceres's loop goes on from, and the netlist's pipeline, are the same
+/// in the two walks.
+fn same_line(a: &Walk, b: &Walk) -> bool {
+    let (pace, other) = (a.l.sleep(), b.l.sleep());
+    let (mode3, theirs) = (&a.l.mode3, &b.l.mode3);
+    std::mem::discriminant(&pace.state) == std::mem::discriminant(&other.state)
+        && (pace.wait, pace.cfl) == (other.wait, other.cfl)
+        && mode3.fetcher == theirs.fetcher
+        && mode3.run.bg == theirs.run.bg
+        && mode3.run.objs.count == theirs.run.objs.count
+        && mode3.run.fetching_object == theirs.run.fetching_object
+        && mode3.run.object_fetch_aborted == theirs.run.object_fetch_aborted
+        && mode3.run.object_just_decided == theirs.run.object_just_decided
+        && mode3.run.objects_turned_on == theirs.run.objects_turned_on
+        && a.l.objects_enabled == b.l.objects_enabled
+        && a.net == b.net
+}
+
+/// The objects' enable written with no object at hand (`clear_of_objects`),
+/// at each dot of a line with the objects `from` at first, landed as the
+/// CPU's write lands on each side (`objects_written`): ceres's loop is as if
+/// the write landed at its M-cycle's end, where Lean's line takes it, and the
+/// two stay related, the line's end with them. The writes it takes, and
+/// those with an object at hand.
+fn objects_turned(line: &Line<'_>, from: bool) -> (u32, u32) {
+    let (mut taken, mut left) = (0, 0);
+    let start = || {
+        let mut w = Walk::start(line);
+        w.l.objects_enabled = from;
+        w.net.inputs.lcdc = inputs(&w.l, false).lcdc;
+        w.first_dot();
+        w
+    };
+    let drawn = |w: &Walk| matches!(w.l.sleep().state, State::HBlankStart);
+    for at in 3.. {
+        // The write's M-cycle as Lean's line has it, unwritten to its end.
+        let mut unwritten = start();
+        while unwritten.dot < at && !drawn(&unwritten) {
+            unwritten.dot_objects(from);
+        }
+        if drawn(&unwritten) {
+            return (taken, left);
+        }
+        if !clear_of_objects(&unwritten.l, &unwritten.net, unwritten.g) {
+            left += 1;
+            continue;
+        }
+        taken += 1;
+        let mut w = start();
+        while w.dot + 2 < at {
+            w.dot_objects(from);
+        }
+        if w.dot + 1 < at {
+            let clears = w.l.mode3.run.fetching_object || signed(w.l.mode3.run.bg.position) == 0;
+            w.write_objects(from && !clears, true);
+            w.dot_objects(from);
+        }
+        w.write_objects(!from, false);
+        w.dot_objects(from);
+        unwritten.write_objects(!from, false);
+        let mut stopped = None;
+        while stopped.is_none() {
+            assert!(
+                same_line(&w, &unwritten),
+                "SCX {}, WX {:?}, objects {:?}, written at {at}\n{}\nat the end:\n{}",
+                line.scx,
+                line.wx,
+                line.objects,
+                w.table,
+                unwritten.table
+            );
+            for w in [&w, &unwritten] {
+                assert!(
+                    related(&w.l, &w.net, w.g),
+                    "SCX {}, WX {:?}, objects {:?}, written at {at}\n{}",
+                    line.scx,
+                    line.wx,
+                    line.objects,
+                    w.table
+                );
+            }
+            if drawn(&w) {
+                stopped = w.dot_objects(!from);
+                assert_eq!(stopped, Some(2 * w.dot + 1), "{}", w.table);
+                assert_eq!(unwritten.dot_objects(!from), stopped);
+            } else {
+                assert_eq!(w.dot_objects(!from), None, "{}", w.table);
+                assert_eq!(unwritten.dot_objects(!from), None, "{}", unwritten.table);
+            }
+        }
+    }
+    (taken, left)
+}
+
+/// The two stay related through the objects' enable written in mode 3 with
+/// no object at hand, most of a line's dots, on lines with the window off,
+/// armed and started.
+#[test]
+fn objects_turned_with_none_at_hand() {
+    let (mut taken, mut left) = (0, 0);
+    for scx in [0, 3, 5, 7] {
+        for wx in [None, Some(0), Some(4), Some(7), Some(40), Some(165)] {
+            for xs in [
+                &[][..],
+                &[3],
+                &[8],
+                &[12, 13],
+                &[24, 24],
+                &[41, 47, 60],
+                &[80, 90],
+                &[160, 166],
+                &[167],
+            ] {
+                for from in [true, false] {
+                    let line = Line {
+                        scx,
+                        wx,
+                        objects: xs,
+                    };
+                    let (t, l) = objects_turned(&line, from);
+                    taken += t;
+                    left += l;
+                }
+            }
+        }
+    }
+    assert!(taken > 3 * left, "{taken} writes taken, {left} left");
 }
 
 /// The objects' enable written at each dot of mode 3, each way, against

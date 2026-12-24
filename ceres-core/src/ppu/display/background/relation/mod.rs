@@ -100,6 +100,7 @@ mod writes;
 pub(crate) use latches::*;
 pub(crate) use {
     ghost::*,
+    objects::clear_of_objects,
     pipeline::*,
     window::*,
     writes::{quiet, writes},
@@ -499,11 +500,25 @@ pub(crate) fn related_but_pipeline(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -
     related_but_objects(l, net, g) && objects_agree(l, net, g)
 }
 
+/// Turning the objects on or off with none at hand (`clear_of_objects`), as
+/// the CPU's write lands between two dots, leaves a related pair related, the
+/// netlist's inputs those of the dot before.
+pub(crate) fn turning_objects_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+    if !(related(l, net, g) && clear_of_objects(l, net, g)) {
+        return true;
+    }
+    l.objects_enabled = !l.objects_enabled;
+    related(l, net, g)
+}
+
 /// `related_but_pipeline` but for the objects (`objects_agree`).
 fn related_but_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     shaped(l, g)
         && (!net.inputs.clk
-            & quiet(&net.inputs, l)
+            & quiet_but_objects(&net.inputs, l)
+            // The CPU's write reaches the netlist's latch with the next
+            // dot's first edge.
+            & (objects_as(&net.inputs, l) | clear_of_objects(l, net, g))
             & latch_holds(net)
             & store_holds(net)
             & window_agrees(l, net, g)

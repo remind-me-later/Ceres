@@ -101,19 +101,29 @@ bit. -/
 -- @not-here KObj
 theorem rest_not_kObj {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k ≠ .off)
     {n n' : NetLcdLine} {c c' : CerFull} (hr : RLcd k n c) (hr' : RLcd k' n' c')
-    (w : Option (U16 × U8)) : ¬ KObj c c' w := by
-  rintro ⟨-, -, h | h⟩
-  · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
-    · exact hoff h'
-    · rw [hm] at h; cases h
+    (w : Option (U16 × U8)) : ¬ KObj n' c c' w := by
+  rintro ⟨-, -, ⟨h, -⟩ | ⟨h, -⟩⟩
   · rcases rest_states hk' hr' with rfl | ⟨hm, -, -⟩
     · rw [(off_at_parts hr'.2.2.1).1] at h; cases h
     · rw [hm] at h; cases h
+  · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
+    · exact hoff h'
+    · rw [hm] at h; cases h
 
-/-- In mode 3 as anywhere, one that leaves the bit as it is is taken. -/
+/-- In mode 3 one that ends with no object at hand takes any, whatever the
+M-cycle started from. -/
 -- @not-here KObj
-theorem same_not_kObj {c c' : CerFull} {v : U8}
-    (h : v &&& 2#u8 = c'.ppu.core.lcdc &&& 2#u8) : ¬ KObj c c' (some (65344#u16, v)) := by
+theorem clear_not_kObj {n' : NetLcdLine} {c c' : CerFull} (h : Clear n' c')
+    (w : Option (U16 × U8)) : ¬ KObj n' c c' w := by
+  have hm : m3State c'.ppu.pace.state = true := h.1.2.2.2.2.1
+  rintro ⟨-, -, ⟨-, hn⟩ | ⟨-, hn⟩⟩
+  · exact hn h
+  · rw [hm] at hn; cases hn
+
+/-- And one that leaves the bit as it is is taken anywhere. -/
+-- @not-here KObj
+theorem same_not_kObj {n' : NetLcdLine} {c c' : CerFull} {v : U8}
+    (h : v &&& 2#u8 = c'.ppu.core.lcdc &&& 2#u8) : ¬ KObj n' c c' (some (65344#u16, v)) := by
   rintro ⟨-, ⟨v', hv, hne⟩, -⟩
   cases hv
   exact hne h

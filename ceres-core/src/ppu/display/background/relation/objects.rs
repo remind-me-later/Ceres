@@ -14,7 +14,7 @@ pub(super) fn starting_objects(l: &Mode3Loop, net: &NetPipeline) -> bool {
         & !l.mode3.run.object_fetch_aborted
         & !l.mode3.run.objects_turned_on
         & objects_ok(l, rest)
-        & (!l.objects_enabled | objects_agree(l, net, rest))
+        & objects_agree(l, net, rest)
 }
 
 /// Ceres's objects: left to draw from the nearest, of those the search
@@ -55,22 +55,9 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
         Some(e) => l.objects_enabled & (e.x == at),
         None => false,
     };
-    let (_, net_len) = shifted(&l.mode3.run.bg, g.extra);
-    // The fetcher at its fine scroll's count: in the window's first two
-    // dots ceres's FIFO is cleared, and the count is the ghost's.
-    let rest_age = match g.window {
-        1 => g.window_fine,
-        2 => {
-            if g.window_fine < 7 {
-                g.window_fine + 1
-            } else {
-                7
-            }
-        }
-        _ => fine_of(net_len),
-    };
-    let quiet_line = l.objects_enabled
-        | ((g.since_push == 2) & (g.extra == 0) & !g.frozen & (g.age == rest_age));
+    // With the objects off nothing stops the pixels; the netlist's fetcher
+    // may have run ahead in a fetch before they were turned off.
+    let quiet_line = l.objects_enabled | at_ease(g);
     // The fetch waits for the tile while the fetcher has not reached its
     // high byte's second dot, a step a dot (or the FIFO ran out and got its
     // row).
@@ -82,24 +69,41 @@ pub(super) fn objects_ok(l: &Mode3Loop, g: Ghost) -> bool {
     ok & ahead & (!fetching(&l.sleep()) | fetched) & quiet_line & waits
 }
 
-/// The netlist's sprite store against ceres's objects: at each X up to 167,
+/// No object's fetch holds the netlist's pixels, nor did in the last dots:
+/// they stand where ceres's do.
+const fn at_ease(g: Ghost) -> bool {
+    (g.since_push == 2) & (g.extra == 0) & !g.frozen
+}
+
+/// The first X at which the two sides' objects are compared: with the
+/// objects off, the one ceres's position is at. It drops an object it passed
+/// a dot later, and the netlist's pixel counter, two dots behind, passes it
+/// two dots later.
+const fn compared_from(l: &Mode3Loop) -> u8 {
+    if l.objects_enabled {
+        0
+    } else {
+        l.mode3.run.bg.object_match_x()
+    }
+}
+
+/// The netlist's sprite store against ceres's objects: at each X up to 167
+/// (with the objects off, from ceres's position on, `compared_from`),
 /// as many slots not fetched yet whose X its pixel counter has not passed as
 /// ceres has objects left (and the one ceres pushed in this dot, which the
 /// netlist fetches a dot later).
 pub(super) fn objects_agree(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
-    if !l.objects_enabled {
-        return true;
-    }
     // The object ceres pushed in this dot, still in the netlist's store.
-    let mut ok = (g.since_push != 0) | same_at(l, net, g, net.px);
+    let from = compared_from(l);
+    let mut ok = (g.since_push != 0) | (net.px < from) | same_at(l, net, g, net.px);
     let mut slot = 0;
     while slot < SLOTS {
-        ok &= slot_agrees(l, net, g, slot);
+        ok &= (net.xs[slot] < from) | slot_agrees(l, net, g, slot);
         slot += 1;
     }
     let mut i = 0;
     while i < MAX_OBJECTS {
-        ok &= object_agrees(l, net, g, i);
+        ok &= (l.mode3.run.objs.entries[i].x < from) | object_agrees(l, net, g, i);
         i += 1;
     }
     ok
@@ -126,7 +130,48 @@ fn same_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
 /// take one, any, for the 21 that `objects_agree` looks at.
 pub(super) fn objects_agree_at(l: &Mode3Loop, net: &NetPipeline, g: Ghost, x: u8) -> bool {
     let looked_at = (x <= LAST_OBJECT_X) | (g.since_push == 0) & (x == net.px);
-    !(l.objects_enabled & looked_at) || same_at(l, net, g, x)
+    !(looked_at & (x >= compared_from(l))) || same_at(l, net, g, x)
+}
+
+/// No object is at hand on either side: ceres fetches none and the netlist's
+/// pixels stand where its own do, and neither side holds one from the
+/// netlist's pixel counter to ceres's position; on a line with objects at X 0
+/// to 7 the position is past the lead-in, too. There LCDC's object bit is read
+/// by neither pipeline, so the CPU can turn the objects on or off
+/// (`turning_objects_agrees`), and the netlist's latch of the bit can lag
+/// ceres's (`related`). Such a line with the window armed is left out, and the
+/// window until it has drawn past WX: their shapes read the bit.
+pub(crate) fn clear_of_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+    let run = &l.mode3.run;
+    let p = signed(run.bg.position);
+    // What ceres's write asks of the loop: no fetch to abort, no object just
+    // passed (`Ppu::write_lcdc`).
+    !run.fetching_object
+        & !run.passed_object()
+        & !fetching(&l.sleep())
+        & at_ease(g)
+        & ((p >= 0) | !lead_in_objects(l))
+        & (!l.window_enabled
+            | !lead_in_objects(l)
+                & ((g.window == 0) | (g.window == INSIDE) & (p + 3 >= wide(l.wx))))
+        & none_up_to(l, net, run.bg.object_match_x())
+}
+
+/// Neither side holds an object at X `at` or before that it has not passed.
+const fn none_up_to(l: &Mode3Loop, net: &NetPipeline, at: u8) -> bool {
+    let objs = &l.mode3.run.objs;
+    let mut none = true;
+    let mut i = 0;
+    while i < MAX_OBJECTS {
+        none &= !(i < objs.count && objs.entries[i].x <= at);
+        i += 1;
+    }
+    let mut slot = 0;
+    while slot < SLOTS {
+        none &= !(net_object(net, slot) & (net.xs[slot] <= at));
+        slot += 1;
+    }
+    none
 }
 
 /// A slot of the store holds an object the netlist will still fetch.

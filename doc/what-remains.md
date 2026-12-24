@@ -34,11 +34,11 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 282<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  282<!-- @figure kb.kani.verified --> of them verified on the current
+- 283<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  283<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  76<!-- @figure kb.kani.faults --> planted faults,
-  76<!-- @figure kb.kani.caught --> are caught;
+  77<!-- @figure kb.kani.faults --> planted faults,
+  77<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 48<!-- @figure kb.assumptions.proved -->
   proved, 33<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
@@ -80,8 +80,9 @@ The order and design of the work is in [`proof-plan.md`](proof-plan.md).
   ([`proof-plan.md`, 2.5](proof-plan.md#25-the-rest-by-phase-new-claims)).
   SCY, the palettes and LCDC's bits 0, 3, 4 and 6 are taken
   ([`lean/Sketch/DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)), and so is bit 1
-  (the objects) but in mode 3 (`KObj`, a known difference of the line's own
-  step); and with the LCD off, or turned off or on by the write, the rest too
+  (the objects) but in mode 3 with an object at hand (`KObj`, a known
+  difference of the line's own step); and with the LCD off, or turned off or
+  on by the write, the rest too
   ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),
   [2.3](proof-plan.md#23-anything-with-the-lcd-off-lean-and-a-small-rust-change)),
   but WX parked at 166, or above 165 with the window on.

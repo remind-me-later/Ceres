@@ -1,4 +1,4 @@
-import Sketch.DmgMcycle
+import Sketch.DmgTurn
 open Aeneas Aeneas.Std Result
 open ceres_core
 open ceres_core.linedot (NetLine)
@@ -11,7 +11,8 @@ SCY, BGP, OBP0, OBP1 and LCDC's bits 0, 3, 4 and 6 are held with the line
 (`NetLine`'s `regs`, ceres's `PpuCore`), and nothing the line's relation states
 reads them but `OamCopy`, which holds the two sides' alike. So a write of one
 applied on both sides keeps the relation (`rm_with`). So does one of LCDC's
-bit 1 (the objects), but in mode 3, whose loop holds it. LCDC's write is ceres's
+bit 1 (the objects), but in mode 3, whose loop holds it: there with no object
+at hand (`Clear`, `m3f_turned`, `DmgTurn.lean`). LCDC's write is ceres's
 `Ppu::write_lcdc`, which also sets caches and schedules a WY check, none read
 by the relation (`write_lcdc_alike`).
 -/
@@ -210,7 +211,102 @@ theorem modelStart_with : modelStart (ppuWith p w) = modelStart p := by
 
 end
 
-/-! In mode 3 the loop reads the objects' bit. -/
+/-! In mode 3 the loop reads the objects' bit, and only the loop does. -/
+
+/-- The loop the PPU holds with them, the objects' bit LCDC's. -/
+theorem loop_of_objects (p : ppu.Ppu) (w : Held) (hw : Alike p w) :
+    ∃ b, ppu.display.glue.loop_of (ppuWith p w) =
+        (do let l ← ppu.display.glue.loop_of p; ok (withObjects l b)) ∧
+      (p.core.model = .DmgB → b = (w.lcdc &&& 2#u8 != 0#u8)) := by
+  obtain ⟨b, hb⟩ : ∃ b, ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
+      (ppuWith p w).core = ok b := by
+    unfold ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
+      ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
+    simp only [lift, bind_ok]
+    split
+    · exact ⟨_, rfl⟩
+    · cases (ppuWith p w).core.model <;> exact ⟨_, rfl⟩
+  obtain ⟨b0, hb0⟩ : ∃ b, ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
+      p.core = ok b := by
+    unfold ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled
+      ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
+    simp only [lift, bind_ok]
+    split
+    · exact ⟨_, rfl⟩
+    · cases p.core.model <;> exact ⟨_, rfl⟩
+  have em : ppu.display.glue.mode3_of (ppuWith p w) = ppu.display.glue.mode3_of p := by
+    simp only [ppu.display.glue.mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppuWith,
+      bind_ok]
+  refine ⟨b, ?_, fun hm => ?_⟩
+  · unfold ppu.display.glue.loop_of
+    rw [em, hb, hb0]
+    simp only [ppu.display.glue.copy_pace,
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx,
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled,
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx,
+      ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered,
+      ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppuWith, lift, ppu.LCDC_WIN_EN_B,
+      AlikeOn.mask hw 32#u8 (by decide), Aeneas.Std.bind_ok, Aeneas.Std.bind_assoc]
+    rfl
+  · have hm' : (ppuWith p w).core.model = .DmgB := hm
+    unfold ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled at hb
+    simp only [lift, bind_ok, ppu.display.PpuCore.is_cgb_hardware, hm', Model.is_cgb_hardware,
+      ppu.LCDC_OBJ_EN_B] at hb
+    have e : (ppuWith p w).core.lcdc = w.lcdc := rfl
+    rw [e] at hb
+    cases hc : (w.lcdc &&& 2#u8 != 0#u8) <;> simp [hc] at hb <;> exact hb
+
+/-- Between two dots, or at the loop's first, whatever the objects' bit. -/
+theorem dot_done_with (p : ppu.Ppu) (w : Held) (hw : Alike p w) :
+    ppu.display.glue.dot_done (ppuWith p w) = ppu.display.glue.dot_done p := by
+  have inner : ∀ q : ppu.Ppu, Alike q w →
+      ppu.display.glue.in_frame (ppuWith q w) = ppu.display.glue.in_frame q ∧
+      ppu.display.glue.rests_in_loop (ppuWith q w) = ppu.display.glue.rests_in_loop q ∧
+      ppu.display.glue.loop_ready (ppuWith q w) = ppu.display.glue.loop_ready q ∧
+      ppu.display.glue.first_dot (ppuWith q w) = ppu.display.glue.first_dot q ∧
+      ppu.display.glue.clock_at (ppuWith q w) false = ppu.display.glue.clock_at q false ∧
+      ppu.display.glue.scan.ended_ready (ppuWith q w) = ppu.display.glue.scan.ended_ready q := by
+    intro q hq
+    obtain ⟨b, hl, -⟩ := loop_of_objects q w hq
+    refine ⟨?_, ?_, ?_, first_dot_with q w hq, ?_, ?_⟩
+    · unfold ppu.display.glue.in_frame
+      rw [hl]
+      simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok,
+        ppu.display.background.relation.objects_fit, withObjects]
+      blind
+      alike hq
+    · unfold ppu.display.glue.rests_in_loop
+      rw [hl]
+      simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+      rfl
+    · unfold ppu.display.glue.loop_ready
+      rw [hl]
+      simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+      rfl
+    · unfold ppu.display.glue.clock_at
+      blind
+      alike hq
+    · unfold ppu.display.glue.scan.ended_ready
+      blind
+      alike hq
+  unfold ppu.display.glue.dot_done
+  congr 1
+  funext ⟨s, d⟩
+  have h := inner { p with pace := { p.pace with state := s } } hw
+  rw [show ppuWith { p with pace := { p.pace with state := s } } w =
+    { ppuWith p w with pace := { (ppuWith p w).pace with state := s } } from rfl] at h
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+  rw [Aeneas.Std.uncurry_apply_pair, Aeneas.Std.uncurry_apply_pair, h1, h2, h3, h4, h5, h6]
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rfl
+
+theorem mode3_start_at_with (p : ppu.Ppu) (w : Held) (hw : Alike p w) (m) :
+    ppu.display.glue.scan.mode3_start_at (ppuWith p w) m =
+      ppu.display.glue.scan.mode3_start_at p m := by
+  unfold ppu.display.glue.scan.mode3_start_at
+  try simp only [dot_done_with p w hw, first_dot_with p w hw]
+  blind
+  alike hw
 
 section
 
@@ -227,22 +323,6 @@ theorem loop_of_with : ppu.display.glue.loop_of (ppuWith p w) =
   blind
   rcases p.mode3.run.window.saved with _ | ⟨fifo, step, f⟩ <;>
     simp only [Bind.bind, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok] <;> alike hw
-
-theorem dot_done_with : ppu.display.glue.dot_done (ppuWith p w) =
-    ppu.display.glue.dot_done p := by
-  unfold ppu.display.glue.dot_done
-  blind
-  have e := fun s => loop_of_with { p with pace := { p.pace with state := s } } w hw
-  simp only [ppuWith] at e
-  try simp only [e]
-  alike hw
-
-theorem mode3_start_at_with (m) : ppu.display.glue.scan.mode3_start_at (ppuWith p w) m =
-    ppu.display.glue.scan.mode3_start_at p m := by
-  unfold ppu.display.glue.scan.mode3_start_at
-  try simp only [dot_done_with p w hw, first_dot_with p w hw.out]
-  blind
-  alike hw
 
 end
 
@@ -271,7 +351,7 @@ theorem scanPpu_with {c : CerFull} (h : ScanPpu c) (w : Held) (hw : Alike c.ppu 
   · exact Or.inr (Or.inr (Or.inl h))
   · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
   · have h3w := hm (mode3_start_state h2)
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, (mode3_start_at_with c.ppu w h3w _).trans h2,
+    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, (mode3_start_at_with c.ppu w hw _).trans h2,
       (loop_of_with c.ppu w h3w).trans h3, h4⟩)))
 
 theorem m3f_with {n : NetLine} {c : CerFull} (h : M3F n c) (w : Held) (hw : Alike3 c.ppu w) :
@@ -280,13 +360,49 @@ theorem m3f_with {n : NetLine} {c : CerFull} (h : M3F n c) (w : Held) (hw : Alik
       lcdc := w.lcdc &&& ~~~ ppu.LCDC_ON_B } } (cerWith c w) := by
   simp only [M3F, ceres_core.glue.CerInv, ceres_core.glue.CerStartInv, toLine, cerWith,
     line_of_with c.ppu w hw.out, first_dot_with c.ppu w hw.out, loop_of_with c.ppu w hw,
-    dot_done_with c.ppu w hw, registers_with c.ppu w hw.out] at h ⊢
+    dot_done_with c.ppu w hw.out, registers_with c.ppu w hw.out] at h ⊢
   obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, m9⟩ := h
   exact ⟨m1, m2, m3, m4, m5, m6, fun hs =>
     have ⟨r, hr, hf⟩ := (m7 hs).2.1
     ⟨(m7 hs).1, ⟨{ r with lcdc := w.lcdc }, by
       simp only [hr, Bind.bind, Aeneas.Std.bind_ok], hf⟩, (m7 hs).2.2⟩,
     oamCopy_with m8 w hw.out, m9⟩
+
+/-- Nothing between two dots that ceres's loop has reads the objects' bit but
+the loop itself: with it turned the PPU holds the loop, the bit turned. -/
+theorem m3f_turned {n : NetLine} {c : CerFull} (h : M3F n c)
+    (hs : ¬ AtStart (ceres_core.mode3.slept c.loop).state)
+    (w : Held) (hw : Alike c.ppu w) (hb : w.lcdc &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8) :
+    M3F { n with regs := { n.regs with
+      scy := w.scy, bgp := w.bgp, obp0 := w.obp0, obp1 := w.obp1,
+      lcdc := w.lcdc &&& ~~~ ppu.LCDC_ON_B } }
+      { cerWith c w with loop := withObjects c.loop (!c.loop.objects_enabled) } := by
+  obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, m9⟩ := h
+  refine ⟨m1, m2, (line_of_with c.ppu w hw).trans m3, m4, m5, fun h => absurd h hs, fun _ => ?_,
+    oamCopy_with m8 w hw, m9⟩
+  obtain ⟨hd, ⟨r, hr, hf⟩, hbud, hre⟩ := m7 hs
+  simp only [toLine] at hd hr hf hbud hre
+  obtain ⟨l, hl⟩ := ceres_core.glue.dot_done_loop hd
+  have hm := in_frame_model (ceres_core.glue.dot_done_parts hd).1
+  obtain ⟨b, hlo, hbit⟩ := loop_of_objects c.ppu w hw
+  rw [hl] at hf
+  have hbits := (loop_of_bits hm hl).1
+  have hfb := (finish_bits hf).1
+  have eb : b = !c.loop.objects_enabled := by
+    rw [hbit hm, ← hfb, hbits]
+    revert hb
+    have two : ∀ x : U8, x &&& 2#u8 = 0#u8 ∨ x &&& 2#u8 = 2#u8 := fun x => by
+      have : ∀ y : BitVec 8, y &&& 2#8 = 0#8 ∨ y &&& 2#8 = 2#8 := by decide
+      rcases this x.bv with h | h
+      · exact Or.inl (U8.bv_eq_imp_eq _ _ (by simpa [UScalar.bv_and] using h))
+      · exact Or.inr (U8.bv_eq_imp_eq _ _ (by simpa [UScalar.bv_and] using h))
+    rcases two w.lcdc with h1 | h1 <;> rcases two c.ppu.core.lcdc with h2 | h2 <;>
+      simp [h1, h2]
+  refine ⟨(dot_done_with c.ppu w hw).trans hd, ⟨{ r with lcdc := w.lcdc }, ?_, ?_⟩, hbud, hre⟩
+  · simp only [toLine, cerWith, registers_with c.ppu w hw, hr, Bind.bind, Aeneas.Std.bind_ok]
+  · simp only [toLine, cerWith]
+    rw [hlo, hl, bind_ok, eb]
+    exact finish_objects _ hf
 
 /-- The registers set on both sides keep the line's relation, the objects' bit
 as held where ceres's PPU is in mode 3. -/
@@ -365,12 +481,26 @@ def cerRegVal (p : ppu.Ppu) (a : U16) : U8 :=
   else if a = 65351#u16 then p.core.bgp
   else if a = 65352#u16 then p.core.obp0 else p.core.obp1
 
+/-- Ceres's loop between two of mode 3's dots, and the netlist's line related
+to it with no object at hand (`clear_of_objects`), for some ghost. -/
+def Clear (n : NetLcdLine) (c : CerFull) : Prop :=
+  RLcd .mode3 n c ∧ ∃ g,
+    ppu.display.background.relation.related c.loop n.blocks.pipe g = ok true ∧
+    ppu.display.background.relation.objects.clear_of_objects c.loop n.blocks.pipe g = ok true
+
+/-- The loop beside ceres's PPU as LCDC is written: in mode 3 its objects' bit
+turns with LCDC's. -/
+def loopAfter (c : CerFull) (v : U8) : ppu.display.background.relation.Mode3Loop :=
+  if m3State c.ppu.pace.state = true ∧ v &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8 then
+    withObjects c.loop (!c.loop.objects_enabled)
+  else c.loop
+
 /-- The write with the LCD on: LCDC's bits that choose pixels and tiles only
 (0, 3, 4 and 6) and the objects' (1), a write whose others but bit 7 are as
 held is taken; one that changes them is a known difference (`KReg`), and
 nothing is taken of it, nor of WY and WX. In mode 3 the objects' bit is the
-loop's, and the line's M-cycle names its change there a known difference
-(`KObj`, `DmgOamRead.lean`). With the LCD off, `netRegW`
+loop's (`loopAfter`), and the line's M-cycle names its change with an object
+at hand a known difference (`KObj`, `DmgOamRead.lean`). With the LCD off, `netRegW`
 (`DmgRegsOff.lean`) takes the rest. -/
 def netRegOn (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
   | none => l
@@ -393,7 +523,7 @@ noncomputable def cerRegOn (c : CerFull) : Option (U16 × U8) → Result CerFull
       if v &&& 36#u8 = c.ppu.core.lcdc &&& 36#u8 then do
         let (p, _) ← ppu.Ppu.write_lcdc c.ppu
           ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) ceres_core.glue.noInts
-        ok { c with ppu := p }
+        ok { c with ppu := p, loop := loopAfter c v }
       else ok c
     else do
       let core ←
@@ -422,6 +552,11 @@ theorem bits_read3 {v x : BitVec 8} (h : v &&& 36#8 = x &&& 36#8) (h2 : v &&& 2#
     BitVec.and_or_distrib_right, BitVec.and_assoc, BitVec.and_assoc,
     show 127#8 &&& 2#8 = 2#8 by decide, show 128#8 &&& 2#8 = 0#8 by decide, h2, BitVec.and_zero,
     BitVec.or_zero, ← BitVec.and_or_distrib_left]
+
+theorem bits_objects (v x : BitVec 8) : ((v &&& 127#8) ||| (x &&& 128#8)) &&& 2#8 = v &&& 2#8 := by
+  rw [BitVec.and_or_distrib_right, BitVec.and_assoc, BitVec.and_assoc,
+    show 127#8 &&& 2#8 = 2#8 by decide, show 128#8 &&& 2#8 = 0#8 by decide, BitVec.and_zero,
+    BitVec.or_zero]
 
 theorem bits_kept (v x : BitVec 8) :
     ((v &&& 127#8) ||| (x &&& 128#8)) &&& ~~~128#8 = v &&& 127#8 := by
@@ -484,7 +619,7 @@ has the loop count twice), changes only what `Held` holds, and asks for no
 interrupt. -/
 theorem write_lcdc_alike (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
     (h : val &&& 164#u8 = p.core.lcdc &&& 164#u8)
-    (hm : p.pace.state = .Mode3 → val &&& 2#u8 = p.core.lcdc &&& 2#u8) :
+    (hm : p.pace.state = .Mode3 → val &&& 2#u8 = p.core.lcdc &&& 2#u8 ∨ Unread p) :
     ∃ w : Held, w.lcdc = val ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
       w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
       ppu.Ppu.write_lcdc p val ints = ok (ppuWith p w, ints) := by
@@ -497,17 +632,24 @@ theorem write_lcdc_alike (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
   have bon := bit 128#u8 (by decide)
   have bwin := bit 32#u8 (by decide)
   have abort : ∀ q : ppu.Ppu, q.core.lcdc = p.core.lcdc → q.pace.state = p.pace.state →
-      ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable q val = ok q :=
-    fun q hq hs => no_abort q val fun h3 => by rw [hq]; exact hm (hs ▸ h3)
+      q.mode3 = p.mode3 →
+      ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable q val = ok q := by
+    intro q hq hs hq3
+    by_cases hu : Unread p
+    · exact abort_idle q val (hq3 ▸ hu.1)
+    · exact no_abort q val fun h3 => by rw [hq]; exact (hm (hs ▸ h3)).resolve_right hu
   have note : ∀ q : ppu.Ppu, q.core.lcdc = p.core.lcdc → q.pace.state = p.pace.state →
-      ppu.display.objects.Ppu.note_objects_turned_on q val = ok q :=
-    fun q hq hs => no_note q val fun h3 => by rw [hq]; exact hm (hs ▸ h3)
+      q.mode3 = p.mode3 → ppu.display.objects.Ppu.note_objects_turned_on q val = ok q := by
+    intro q hq hs hq3
+    by_cases hu : Unread p
+    · exact note_unread q val (by unfold Unread; rw [hq3]; exact hu)
+    · exact no_note q val fun h3 => by rw [hq]; exact (hm (hs ▸ h3)).resolve_right hu
   refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, val,
     if p.core.d.cgb_c.lcdc_tracked then p.core.d.cgb_c else
       { p.core.d.cgb_c with lcdc := ⟨val, Array.make 4#usize [none, none, none, none]⟩ },
     { p.core.d.obj_fetch with size_16 := (val &&& 4#u8 != 0#u8) }, true⟩,
     rfl, rfl, rfl, rfl, rfl, ?_⟩
-  have a1 := abort p rfl rfl
+  have a1 := abort p rfl rfl rfl
   unfold ppu.Ppu.write_lcdc
   have em : Model.is_cgb_hardware p.core.model = ok hw := by
     simpa [ppu.display.PpuCore.is_cgb_hardware] using ehw
@@ -535,9 +677,10 @@ def ObjW (p : ppu.PpuCore) (w : Option (U16 × U8)) : Prop :=
   ∃ v, w = some (65344#u16, v) ∧ v &&& 2#u8 ≠ p.lcdc &&& 2#u8
 
 /-- A write of one of them on both sides keeps the line's relation, but the
-objects' bit changed in mode 3. -/
-theorem rm_regOn {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8))
-    (hw : m3State c.ppu.pace.state = true → ¬ ObjW c.ppu.core w) :
+objects' bit changed in mode 3 with an object at hand. -/
+theorem rm_regOn (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
+    (h : RM l c) (w : Option (U16 × U8))
+    (hw : m3State c.ppu.pace.state = true → ObjW c.ppu.core w → Clear l c) :
     ∃ c', cerRegOn c w = ok c' ∧ RM (netRegOn l w) c' := by
   cases w with
   | none => exact ⟨c, rfl, h⟩
@@ -561,28 +704,51 @@ theorem rm_regOn {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 ×
           have := congrArg UScalar.bv hv
           simp only [UScalar.bv_and, UScalar.bv_or] at this ⊢
           exact bits_read this
-        have hb3 : m3State c.ppu.pace.state = true →
-            ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& 166#u8
-              = c.ppu.core.lcdc &&& 166#u8 := fun h3 => by
-          have h2 : v &&& 2#u8 = c.ppu.core.lcdc &&& 2#u8 :=
-            Classical.byContradiction fun hne => hw h3 ⟨v, by rw [hl], hne⟩
-          apply U8.bv_eq_imp_eq
-          have h1 := congrArg UScalar.bv hv
-          have h2 := congrArg UScalar.bv h2
-          simp only [UScalar.bv_and, UScalar.bv_or] at h1 h2 ⊢
-          exact bits_read3 h1 h2
         have h127 : ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& ~~~ ppu.LCDC_ON_B
             = v &&& 127#u8 := by
           apply U8.bv_eq_imp_eq
           simp only [ppu.LCDC_ON_B, UScalar.bv_and, UScalar.bv_or, UScalar.bv_not]
           exact bits_kept _ _
+        have h2v : ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& 2#u8 = v &&& 2#u8 := by
+          apply U8.bv_eq_imp_eq
+          simp only [UScalar.bv_and, UScalar.bv_or]
+          exact bits_objects _ _
+        by_cases hT : m3State c.ppu.pace.state = true ∧ v &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8
+        · -- The bit turned in mode 3, no object at hand.
+          obtain ⟨h3, hne⟩ := hT
+          obtain ⟨⟨hon, -, hidle, hf⟩, g, hr, hcl⟩ := hw h3 ⟨v, by rw [hl], hne⟩
+          have hrel : ceres_core.mode3.Related l.blocks.pipe c.loop := ⟨g, hr⟩
+          obtain ⟨w', hw', h1, h2, h3', h4, hwr⟩ := write_lcdc_alike c.ppu
+            ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) ceres_core.glue.noInts hb
+            (fun hs => Or.inr (clear_unread (m3_inv hrel hf) hcl hs))
+          have hal : Alike c.ppu w' := by unfold Alike AlikeOn; rw [hw']; exact hb
+          refine ⟨{ cerWith c w' with loop := withObjects c.loop (!c.loop.objects_enabled) }, ?_,
+            Or.inl ⟨.mode3, hon, ⟨g, related_turned kT hr hcl⟩, hidle, ?_⟩, h.2⟩
+          · simp only [hwr, bind_ok, loopAfter, if_pos (And.intro h3 hne)]; rfl
+          · have := m3f_turned hf (related_not_start hrel) w' hal (by rw [hw', h2v]; exact hne)
+            have hv' : w'.lcdc &&& ~~~ ppu.LCDC_ON_B = v &&& 127#u8 := by rw [hw']; exact h127
+            rw [h1, h2, h3', h4, hv', show c.ppu.core.scy = l.blocks.regs.scy by rw [hg],
+              show c.ppu.core.bgp = l.blocks.regs.bgp by rw [hg],
+              show c.ppu.core.obp0 = l.blocks.regs.obp0 by rw [hg],
+              show c.ppu.core.obp1 = l.blocks.regs.obp1 by rw [hg]] at this
+            exact this
+        have hb3 : m3State c.ppu.pace.state = true →
+            ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& 166#u8
+              = c.ppu.core.lcdc &&& 166#u8 := fun h3 => by
+          have h2 : v &&& 2#u8 = c.ppu.core.lcdc &&& 2#u8 :=
+            Classical.byContradiction fun hne => hT ⟨h3, hne⟩
+          apply U8.bv_eq_imp_eq
+          have h1 := congrArg UScalar.bv hv
+          have h2 := congrArg UScalar.bv h2
+          simp only [UScalar.bv_and, UScalar.bv_or] at h1 h2 ⊢
+          exact bits_read3 h1 h2
         obtain ⟨w', hw, h1, h2, h3, h4, hwr⟩ := write_lcdc_alike c.ppu
           ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) ceres_core.glue.noInts hb
-          (fun hs => AlikeOn.mask (k := 166#u8) (p := c.ppu)
+          (fun hs => Or.inl (AlikeOn.mask (k := 166#u8) (p := c.ppu)
             (w := ⟨c.ppu.core.scy, c.ppu.core.bgp, c.ppu.core.obp0, c.ppu.core.obp1, _,
               c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch, false⟩)
-            (hb3 (by rw [hs]; rfl)) 2#u8 (by decide))
-        refine ⟨cerWith c w', by simp only [hwr, bind_ok]; rfl, ?_⟩
+            (hb3 (by rw [hs]; rfl)) 2#u8 (by decide)))
+        refine ⟨cerWith c w', by simp only [hwr, bind_ok, loopAfter, if_neg hT]; rfl, ?_⟩
         have := rm_with h w' (by unfold Alike AlikeOn; rw [hw]; exact hb)
           (fun h3 => by unfold Alike3 AlikeOn; rw [hw]; exact hb3 h3)
         have hv' : w'.lcdc &&& ~~~ ppu.LCDC_ON_B = v &&& 127#u8 := by

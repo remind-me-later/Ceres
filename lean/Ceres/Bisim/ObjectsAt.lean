@@ -234,104 +234,160 @@ theorem same_at_none {l : Mode3Loop} {net : NetPipeline} {g : Ghost} {x : U8}
 
 /-! ### `objects_agree`, X by X -/
 
+/-- The first X compared is always one (`compared_from`). -/
+theorem compared_from_ok (l : Mode3Loop) : ∃ r, compared_from l = ok r := by
+  unfold compared_from ppu.display.background.Background.object_match_x
+  simp only [lift, bind_ok]
+  split
+  · exact ⟨_, rfl⟩
+  · split <;> exact ⟨_, rfl⟩
+
+/-- A slot's objects agree, if its X is compared. -/
+def slotFrom (l : Mode3Loop) (net : NetPipeline) (g : Ghost) (r : U8) (i : Usize) :
+    Result Bool := do
+  let y ← Array.index_usize net.xs i
+  let b ← slot_agrees l net g i
+  ok (decide (y < r) || b)
+
+/-- One of ceres's objects agrees, if its X is compared. -/
+def objectFrom (l : Mode3Loop) (net : NetPipeline) (g : Ghost) (r : U8) (i : Usize) :
+    Result Bool := do
+  let e ← Array.index_usize l.mode3.run.objs.entries i
+  let b ← object_agrees l net g i
+  ok (decide (e.x < r) || b)
+
 theorem objects_agree_eq (l : Mode3Loop) (net : NetPipeline) (g : Ghost) :
-    objects_agree l net g = if l.objects_enabled then do
+    objects_agree l net g = (do
+        let r ← compared_from l
         let b ← same_at l net g net.px
-        let b1 ← loop (allBody (slot_agrees l net g)) (g.since_push != 0#u8 || b, 0#usize)
-        loop (allBody (object_agrees l net g)) (b1, 0#usize)
-      else ok true := by
+        let b1 ← loop (allBody (slotFrom l net g r))
+          (g.since_push != 0#u8 || decide (net.px < r) || b, 0#usize)
+        loop (allBody (objectFrom l net g r)) (b1, 0#usize)) := by
+  have e : ∀ r, allBody (slotFrom l net g r) = fun (b, i) =>
+      if i < 10#usize then do
+        let y ← Array.index_usize net.xs i
+        let c ← slot_agrees l net g i
+        let i1 ← i + 1#usize
+        ok (.cont (b && (decide (y < r) || c), i1))
+      else ok (.done b) := by
+    intro r; funext ⟨b, i⟩
+    simp only [allBody, slotFrom, Bind.bind, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+  have e' : ∀ r, allBody (objectFrom l net g r) = fun (b, i) =>
+      if i < 10#usize then do
+        let y ← Array.index_usize l.mode3.run.objs.entries i
+        let c ← object_agrees l net g i
+        let i1 ← i + 1#usize
+        ok (.cont (b && (decide (y.x < r) || c), i1))
+      else ok (.done b) := by
+    intro r; funext ⟨b, i⟩
+    simp only [allBody, objectFrom, Bind.bind, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+  simp only [e, e']
   unfold objects_agree objects_agree_loop0 objects_agree_loop1
   unfold objects_agree_loop0.body objects_agree_loop1.body
   simp only [SLOTS, MAX_OBJECTS]
-  rfl
 
 /-- `objects_agree` holds if and only if `objects_agree_at` does at every X. -/
 theorem objects_agree_iff (l : Mode3Loop) (net : NetPipeline) (g : Ghost) :
     objects_agree l net g = ok true ↔ ∀ x, objects_agree_at l net g x = ok true := by
   rw [objects_agree_eq]
-  cases hen : l.objects_enabled with
-  | false => simp [objects_agree_at, hen]
-  | true =>
-    obtain ⟨b, hb⟩ := same_at_ok l net g net.px
-    simp only [↓reduceIte, hb, bind_ok]
-    constructor
-    · intro h x
-      obtain ⟨b1, h1, h2⟩ := bind_eq_ok h
-      rw [all_loop _ 10 _ _ (by simp)] at h2
-      obtain ⟨rfl, h2⟩ := h2
-      rw [all_loop _ 10 _ _ (by simp)] at h1
-      obtain ⟨h0, h1⟩ := h1
-      unfold objects_agree_at
-      split
-      swap
-      · rfl
-      next hx =>
-      by_cases hp : g.since_push = 0#u8 ∧ x = net.px
-      · obtain ⟨hs, rfl⟩ := hp
-        simp only [hs, bne_self_eq_false, Bool.false_or] at h0
-        rw [hb, h0]
-      have hx : x ≤ LAST_OBJECT_X := by
-        simp only [hen, Bool.true_and, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true] at hx
-        exact hx.resolve_right hp
-      by_cases hn : ∃ i : Usize, i.val < 10 ∧ netHit net x i = ok true
-      · obtain ⟨i, hi, hn⟩ := hn
-        have k := h1 i (by simp) hi
+  obtain ⟨r, hr⟩ := compared_from_ok l
+  obtain ⟨b, hb⟩ := same_at_ok l net g net.px
+  simp only [hr, hb, bind_ok]
+  constructor
+  · intro h x
+    obtain ⟨b1, h1, h2⟩ := bind_eq_ok h
+    rw [all_loop _ 10 _ _ (by simp)] at h2
+    obtain ⟨rfl, h2⟩ := h2
+    rw [all_loop _ 10 _ _ (by simp)] at h1
+    obtain ⟨h0, h1⟩ := h1
+    unfold objects_agree_at
+    simp only [hr, bind_ok]
+    split
+    swap
+    · rfl
+    next hx =>
+    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hx
+    obtain ⟨hx, hge⟩ := hx
+    have hlt : ¬ x < r := by scalar_tac
+    by_cases hp : g.since_push = 0#u8 ∧ x = net.px
+    · obtain ⟨hs, rfl⟩ := hp
+      simp only [hs, bne_self_eq_false, Bool.false_or, hlt, decide_false] at h0
+      rw [hb, h0]
+    have hx : x ≤ LAST_OBJECT_X := hx.resolve_right hp
+    by_cases hn : ∃ i : Usize, i.val < 10 ∧ netHit net x i = ok true
+    · obtain ⟨i, hi, hn⟩ := hn
+      have k := h1 i (by simp) hi
+      obtain ⟨c, hc⟩ := net_object_ok net i hi
+      obtain ⟨y, hy⟩ := index_ok net.xs i hi
+      simp only [netHit, hc, hy, bind_ok, Result.ok.injEq, Bool.and_eq_true,
+        decide_eq_true_eq] at hn
+      obtain ⟨rfl, rfl⟩ := hn
+      obtain ⟨d, hd⟩ := same_at_ok l net g y
+      simpa only [slotFrom, slot_agrees, hc, hy, hd, bind_ok, ↓reduceIte, hlt, decide_false,
+        Bool.false_or] using k
+    by_cases hc : ∃ i : Usize, i.val < 10 ∧ cerHit l.mode3.run.objs x i = ok true
+    · obtain ⟨i, hi, hc⟩ := hc
+      have k := h2 i (by simp) hi
+      obtain ⟨e, he⟩ := index_ok l.mode3.run.objs.entries i hi
+      unfold cerHit at hc
+      split at hc
+      · next hl =>
+        simp only [he, bind_ok, Result.ok.injEq, decide_eq_true_eq] at hc
+        subst hc
+        obtain ⟨d, hd⟩ := same_at_ok l net g e.x
+        simpa only [objectFrom, object_agrees, hl, he, hx, hd, bind_ok, ↓reduceIte, hlt,
+          decide_false, Bool.false_or] using k
+      · simp at hc
+    exact same_at_none (fun i hi h => hn ⟨i, hi, h⟩) (fun i hi h => hc ⟨i, hi, h⟩) hp
+  · intro h
+    have near : ∀ x, x ≤ LAST_OBJECT_X → ¬ x < r → same_at l net g x = ok true := by
+      intro x hx hge
+      have hge : x ≥ r := by scalar_tac
+      simpa only [objects_agree_at, hr, bind_ok, hx, hge, decide_true, Bool.true_or, Bool.and_self,
+        ↓reduceIte] using h x
+    have h1 : loop (allBody (slotFrom l net g r))
+        (g.since_push != 0#u8 || decide (net.px < r) || b, 0#usize) = ok true := by
+      rw [all_loop _ 10 _ _ (by simp)]
+      constructor
+      · by_cases hs : g.since_push = 0#u8
+        · by_cases hlt : net.px < r
+          · simp [hlt]
+          · have hge : net.px ≥ r := by scalar_tac
+            have := h net.px
+            simp only [objects_agree_at, hr, hs, hb, hge, bind_ok, decide_true, Bool.and_self,
+              Bool.or_true, ↓reduceIte, Result.ok.injEq] at this
+            simp [this]
+        · simp [hs]
+      · intro i _ hi
         obtain ⟨c, hc⟩ := net_object_ok net i hi
         obtain ⟨y, hy⟩ := index_ok net.xs i hi
-        simp only [netHit, hc, hy, bind_ok, Result.ok.injEq, Bool.and_eq_true,
-          decide_eq_true_eq] at hn
-        obtain ⟨rfl, rfl⟩ := hn
-        simpa only [slot_agrees, hc, hy, bind_ok, ↓reduceIte] using k
-      by_cases hc : ∃ i : Usize, i.val < 10 ∧ cerHit l.mode3.run.objs x i = ok true
-      · obtain ⟨i, hi, hc⟩ := hc
-        have k := h2 i (by simp) hi
-        obtain ⟨e, he⟩ := index_ok l.mode3.run.objs.entries i hi
-        unfold cerHit at hc
-        split at hc
-        · next hl =>
-          simp only [he, bind_ok, Result.ok.injEq, decide_eq_true_eq] at hc
-          subst hc
-          simpa only [object_agrees, hl, he, hx, bind_ok, ↓reduceIte] using k
-        · simp at hc
-      exact same_at_none (fun i hi h => hn ⟨i, hi, h⟩) (fun i hi h => hc ⟨i, hi, h⟩) hp
-    · intro h
-      have near : ∀ x, x ≤ LAST_OBJECT_X → same_at l net g x = ok true := by
-        intro x hx
-        simpa only [objects_agree_at, hen, hx, decide_true, Bool.true_or, Bool.and_self,
-          ↓reduceIte] using h x
-      have h1 : loop (allBody (slot_agrees l net g)) (g.since_push != 0#u8 || b, 0#usize)
-          = ok true := by
-        rw [all_loop _ 10 _ _ (by simp)]
-        constructor
-        · by_cases hs : g.since_push = 0#u8
-          · have := h net.px
-            simp only [objects_agree_at, hen, hs, hb, decide_true, Bool.and_self, Bool.or_true,
-              ↓reduceIte, Result.ok.injEq] at this
-            simp [this]
-          · simp [hs]
-        · intro i _ hi
-          obtain ⟨c, hc⟩ := net_object_ok net i hi
-          obtain ⟨y, hy⟩ := index_ok net.xs i hi
-          simp only [slot_agrees, hc, hy, bind_ok]
-          split
-          · next hct =>
-            subst hct
-            refine near y ?_
-            unfold net_object at hc
-            obtain ⟨_, -, hc⟩ := bind_eq_ok hc
-            obtain ⟨_, -, hc⟩ := bind_eq_ok hc
-            rw [hy, bind_ok, Result.ok.injEq] at hc
-            simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-            exact hc.2
-          · rfl
-      rw [h1, bind_ok, all_loop _ 10 _ _ (by simp)]
-      refine ⟨rfl, fun i _ hi => ?_⟩
-      obtain ⟨e, he⟩ := index_ok l.mode3.run.objs.entries i hi
-      simp only [object_agrees, he, bind_ok]
-      split
+        obtain ⟨d, hd⟩ := same_at_ok l net g y
+        simp only [slotFrom, slot_agrees, hc, hy, bind_ok]
+        by_cases hlt : y < r
+        · cases c <;> simp [hd, hlt]
+        cases c
+        · simp
+        have hle : y ≤ LAST_OBJECT_X := by
+          unfold net_object at hc
+          obtain ⟨_, -, hc⟩ := bind_eq_ok hc
+          obtain ⟨_, -, hc⟩ := bind_eq_ok hc
+          rw [hy, bind_ok, Result.ok.injEq] at hc
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+          exact hc.2
+        simp [near y hle hlt]
+    rw [h1, bind_ok, all_loop _ 10 _ _ (by simp)]
+    refine ⟨rfl, fun i _ hi => ?_⟩
+    obtain ⟨e, he⟩ := index_ok l.mode3.run.objs.entries i hi
+    obtain ⟨d, hd⟩ := same_at_ok l net g e.x
+    simp only [objectFrom, object_agrees, he, bind_ok]
+    by_cases hlt : e.x < r
+    · split
+      · split <;> simp [hd, hlt]
+      · simp
+    · split
       · split
-        · next hx => exact near _ hx
-        · rfl
-      · rfl
+        · next hx => simp [near _ hx hlt]
+        · simp
+      · simp
 
 end ceres_core.objects_at

@@ -639,7 +639,7 @@ theorem dmg_agrees_cpu (kc : KaniClaims) (hStart : StartMap) (hFirstStart : Firs
 
 The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0, OBP1 and LCDC's
 bits 0, 1, 3, 4 and 6 of the next access (`Ahead`; bit 1, the objects, but in
-mode 3, `KObj`), and the line timing takes STAT, LY and LYC. With the LCD off,
+mode 3 with one at hand, `KObj`), and the line timing takes STAT, LY and LYC. With the LCD off,
 or turned off by the write, the line takes LCDC's bits 2 and 5 (the objects'
 size, the window), WY and WX too
 (`netRegW`), but WX left at 166, or above 165 with the window on, which

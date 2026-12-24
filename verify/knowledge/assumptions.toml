@@ -223,7 +223,7 @@ how = "All 28 accesses to these registers in 60 gbmicrotest ROMs; in that first 
 [mapping-lcdc-write]
 title = "Ceres lands a DMG LCDC write 2 half dots before its access (OBJ_SIZE with DmgLcdc's second write); the netlist's latch opens in E"
 evidence = "measured"
-how = "Ceres's writes at h = 8m + 6 (temporary prints over six late_sizechange runs); all 46 changes of LCDC bit 2 in the model's traces in E."
+how = "Ceres's writes at h = 8m + 6 (temporary prints over six late_sizechange runs); all 46 changes of LCDC bit 2 in the model's traces in E. The line takes the write as its M-cycle ends, up to two dots after ceres lands it: for the objects' bit in mode 3 with no object at hand, both landings leave the same loop and the same netlist at every dot after (the test objects_turned_with_none_at_hand, 216 lines, each way)."
 rests_on = ["readable-model-is-dmg-sim"]
 
 [mapping-lcd-switch-dot]

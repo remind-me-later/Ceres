@@ -1,0 +1,14 @@
+# The objects are turned on beside one ceres has passed and the netlist has not.
+# harness: netlist_mode3_objects_turned
+diff --git a/ceres-core/src/ppu/display/background/relation/objects.rs b/ceres-core/src/ppu/display/background/relation/objects.rs
+--- a/ceres-core/src/ppu/display/background/relation/objects.rs
++++ b/ceres-core/src/ppu/display/background/relation/objects.rs
+@@ -168,7 +168,7 @@
+     }
+     let mut slot = 0;
+     while slot < SLOTS {
+-        none &= !(net_object(net, slot) & (net.xs[slot] <= at));
++        none &= !(net_object(net, slot) & (net.xs[slot] < net.px));
+         slot += 1;
+     }
+     none

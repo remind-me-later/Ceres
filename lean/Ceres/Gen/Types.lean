@@ -1491,7 +1491,7 @@ structure ppu.display.Mode3Writes where
   tile_sel_glitch : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Mode3Loop]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 126:0-139:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 127:0-140:1 -/
 structure ppu.display.background.relation.Mode3Loop where
   pace : ppu.display.Pace
   mode3 : ppu.display.Mode3
@@ -1537,7 +1537,7 @@ inductive ppu.display.mode3.Mode3Flow where
 | Done : ppu.display.mode3.Mode3Flow
 
 /-- [ceres_core::ppu::display::background::relation::Reads]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 243:0-246:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 244:0-247:1 -/
 structure ppu.display.background.relation.Reads where
   read : ppu.display.fetcher.Fetcher
   pushed : ppu.display.fetcher.Fetcher
@@ -1648,7 +1648,7 @@ structure ppu.display.Mode3Events where
   wy_just_checked : Bool
 
 /-- [ceres_core::ppu::display::background::relation::Hooks]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 261:0-269:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 262:0-270:1 -/
 structure ppu.display.background.relation.Hooks where
   reads : ppu.display.background.relation.Reads
   mixer_scx : Std.U8
@@ -1657,6 +1657,11 @@ structure ppu.display.background.relation.Hooks where
   wx : Std.U8
   wy_triggered : Bool
   writes : ppu.display.Mode3Writes
+
+/-- [ceres_core::ppu::display::{ceres_core::ppu::display::Mode3Run}::passed_object::{closure}]
+    Source: 'ceres-core/src/ppu/display/mod.rs', lines 362:37-362:66 -/
+@[reducible]
+def ppu.display.Mode3Run.passed_object.closure := Std.U8
 
 /-- [ceres_core::ppu::display::background::relation::pipeline::SpritePhase]
     Source: 'ceres-core/src/ppu/display/background/relation/pipeline.rs', lines 153:0-160:1 -/

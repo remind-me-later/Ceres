@@ -256,43 +256,6 @@ theorem fed_edges_of (kE : KaniScanEnded) {x : Line × (NetScan × I32)} (hi : S
   rw [← h.1, hodd, show a.val % 2 = 0 by omega]
   rfl
 
-/-- The loop's LCDC bits are those of the PPU that holds it. -/
-theorem loop_of_bits {p : ppu.Ppu} {l} (hm : p.core.model = .DmgB) (h : ppu.display.glue.loop_of p = ok l) :
-    l.objects_enabled = (p.core.lcdc &&& 2#u8 != 0#u8) ∧
-      l.window_enabled = (p.core.lcdc &&& 32#u8 != 0#u8) ∧ l.mixer_scx = p.core.mixer_scx := by
-  unfold ppu.display.glue.loop_of at h
-  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled, lift, bind_ok,
-    ppu.LCDC_OBJ_EN_B, ppu.LCDC_WIN_EN_B, ppu.display.PpuCore.is_cgb_hardware, hm,
-    Model.is_cgb_hardware] at h
-  have e : (if (p.core.lcdc &&& 2#u8 != 0#u8) = true then ok true else ok false) =
-      ok (α := Bool) (p.core.lcdc &&& 2#u8 != 0#u8) := by
-    cases (p.core.lcdc &&& 2#u8 != 0#u8) <;> rfl
-  simp only [e, bind_ok] at h
-  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
-  rw [Result.ok.injEq] at h
-  subst h
-  exact ⟨rfl, rfl, rfl⟩
-
-/-- The line's end leaves them. -/
-theorem finish_bits {l l' : Mode3Loop} {line} (h : ceres_core.glue.finish l line = ok l') :
-    l'.objects_enabled = l.objects_enabled ∧ l'.window_enabled = l.window_enabled ∧
-      l'.mixer_scx = l.mixer_scx := by
-  unfold ceres_core.glue.finish at h
-  obtain ⟨d, -, h⟩ := bind_eq_ok h
-  cases d
-  · simp only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at h
-    subst h
-    exact ⟨rfl, rfl, rfl⟩
-  · simp only [↓reduceIte] at h
-    unfold ppu.display.glue.line_done at h
-    obtain ⟨⟨b, bg⟩, -, h⟩ := bind_eq_ok h
-    repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
-    rw [Result.ok.injEq] at h
-    subst h
-    exact ⟨rfl, rfl, rfl⟩
-
 /-- In mode 3 the line's loop has the PPU's LCDC bits and mixer's SCX. -/
 theorem m3f_bits {n : NetLine} {c : CerFull} (h : M3F n c) :
     c.loop.objects_enabled = (c.ppu.core.lcdc &&& 2#u8 != 0#u8) ∧
@@ -325,7 +288,8 @@ theorem quiet_of {l : Mode3Loop} {clk : Bool} {f : Free} {x : U8} (hx : f.lcdc =
     (hm : f.mode1 = false) (hs : f.cpu_wr_sync = true → f.addr ≠ 65355#u16) :
     writes.quiet (edgeOf clk f) l = ok true := by
   subst hx
-  simp only [writes.quiet, edgeOf, lift, bind_ok, LCDC_OBJ_EN, LCDC_WIN_EN, WX, ho, hw, hm]
+  simp only [writes.quiet, writes.quiet_but_objects, writes.objects_as, edgeOf, lift, bind_ok,
+    LCDC_OBJ_EN, LCDC_WIN_EN, WX, ho, hw, hm]
   cases hc : f.cpu_wr_sync
   · simp
   · simp [hs hc]

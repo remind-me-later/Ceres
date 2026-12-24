@@ -38,6 +38,7 @@ structure LineKani : Prop where
   restHBlank : ceres_core.rest.KaniRestHBlank
   mode3DotAt : ceres_core.mode3.KaniMode3DotAt
   mode3Start : ceres_core.mode3.KaniMode3Start
+  objectsTurned : ceres_core.mode3.KaniObjectsTurned
   runs : ceres_core.mode3.KaniRuns
   glue : KaniGlue
   drawn : KaniDrawn

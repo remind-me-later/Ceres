@@ -53,12 +53,14 @@ theorem related_between {l net g}
   obtain ⟨b2, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b3, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
-  rw [sleep_eq, bind_ok] at hb
-  obtain ⟨b5, h5, hb⟩ := bind_eq_ok hb
+  obtain ⟨b5, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨b7, -, hb⟩ := bind_eq_ok hb
+  rw [sleep_eq, bind_ok] at hb
+  obtain ⟨b7, h7, hb⟩ := bind_eq_ok hb
+  obtain ⟨b8, -, hb⟩ := bind_eq_ok hb
+  obtain ⟨b9, -, hb⟩ := bind_eq_ok hb
   simp only [Result.ok.injEq, Bool.and_eq_true] at hb
-  rw [h5]
+  rw [h7]
   simp [hb]
 
 /-- Between two of its dots, the line not drawn, the loop is between two

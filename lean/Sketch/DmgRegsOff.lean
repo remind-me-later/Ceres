@@ -135,16 +135,6 @@ theorem off_at_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
   simp only [ppu.LCDC_ON_B, h7, ppu.display.Mode3Run.impl.fetching_object]
   rfl
 
-/-- With no object fetched, a write of LCDC aborts none. -/
-theorem abort_idle (q : ppu.Ppu) (val : U8) (hf : q.mode3.run.fetching_object = false) :
-    ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable q val = ok q := by
-  obtain ⟨hw, ehw⟩ : ∃ b, ppu.display.PpuCore.is_cgb_hardware q.core = ok b := by
-    unfold ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
-    cases q.core.model <;> exact ⟨_, rfl⟩
-  unfold ppu.display.objects.Ppu.abort_object_fetch_on_obj_disable
-  simp only [Aeneas.Std.bind_ok, lift, hf, ehw]
-  split_ifs <;> simp_all
-
 /-- Out of mode 3, a write of LCDC turns no objects on for its loop. -/
 theorem note_idle (q : ppu.Ppu) (val : U8) (hs : q.pace.state = .LcdOn) :
     ppu.display.objects.Ppu.note_objects_turned_on q val = ok q := by
@@ -450,9 +440,10 @@ noncomputable def cerRegW (c : CerFull) : Option (U16 × U8) → Result CerFull
       if offOk g.lcdc g.wx then cerOffW c a v else ok c
 
 /-- A write on both sides keeps the line's relation, but the objects' bit
-changed in mode 3 with the LCD on. -/
-theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × U8))
-    (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ¬ ObjW c.ppu.core w) :
+changed in mode 3 with an object at hand and the LCD on. -/
+theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
+    (h : RM l c) (w : Option (U16 × U8))
+    (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ObjW c.ppu.core w → Clear l c) :
     ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
   cases w with
   | none => exact ⟨c, rfl, h⟩
@@ -474,6 +465,6 @@ theorem rm_regW {l : NetLcdLine} {c : CerFull} (h : RM l c) (w : Option (U16 × 
       · exact ⟨c, rfl, h⟩
     · rw [hl] at hon
       simp only [netRegW, cerRegW, hl, hon, ↓reduceIte]
-      exact rm_regOn h (some (a, v)) (hw hon)
+      exact rm_regOn kT h (some (a, v)) (hw hon)
 
 end ceres_core.sketch.dmg.line

@@ -10,12 +10,21 @@ use super::*;
 /// stopped (CENO low), the objects and the window on or off as ceres has
 /// them; with the window on, not in VBlank and WX not written.
 pub(crate) const fn quiet(i: &EdgeInputs, l: &Mode3Loop) -> bool {
+    quiet_but_objects(i, l) & objects_as(i, l)
+}
+
+/// The netlist has the objects on or off as ceres does.
+pub(super) const fn objects_as(i: &EdgeInputs, l: &Mode3Loop) -> bool {
+    (i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled
+}
+
+/// `quiet` but for the objects' bit.
+pub(super) const fn quiet_but_objects(i: &EdgeInputs, l: &Mode3Loop) -> bool {
     !i.ppu_reset
         & !i.hard_reset
         & !i.line_start
         & !i.stop_scan
         & !i.ceno
-        & ((i.lcdc & LCDC_OBJ_EN != 0) == l.objects_enabled)
         & ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
         & (!l.window_enabled | !i.mode1 & !(i.cpu_wr_sync & (i.addr == WX)))
 }
