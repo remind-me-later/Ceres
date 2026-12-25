@@ -28,8 +28,8 @@ and says how each part would be done. Each part says what is done.
 | [10](#10-cheaper-proofs) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: [`cheaper-proofs.md`](cheaper-proofs.md)); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ([10.1](proof-plan.md#101-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 315<!-- @figure kb.kani.verified --> of
-315<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
+The Kani claims behind this: 314<!-- @figure kb.kani.verified --> of
+314<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
 87<!-- @figure kb.kani.caught --> of 87<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
@@ -258,16 +258,24 @@ Before it they do not:
   each before it reads it, so no program sees them.
 - At the first fetch the core is still leaving its power-on halt.
 
-The netlist's start is the chip's power-on with five things as ceres has
+The netlist's start is the chip's power-on with six things as ceres has
 them, where the model's are a choice of dmg-sim's or unknown:
 
 | What | Netlist | Start |
 |---|---|---|
 | `NetTimer::enable_race_counts` | set | clear, as the DMG ceres follows (fact `timer-enable-race`) |
 | FF46 | 00 (dmg-sim's cells start at 0) | FF, ceres's (fact `power-on-state`) |
+| OBP0 and OBP1 | 00 (the same) | FF, ceres's (fact `power-on-state`) |
 | OAM's bytes | FF (the same) | 00, ceres's (fact `power-on-state`) |
 | the serial port's half clock | unknown until SC is written | 0, ceres's |
 | VRAM's bytes | the testbench's pattern | 00, ceres's; the boot ROM clears VRAM |
+
+Until 2026-12-25 the test left out part of the line's relation with the LCD off
+(`RLcd`'s `.off`): the scan and the pipeline as the reset holds them, the PPU's
+registers alike, and ceres's WY match. Asking for them found OBP0 and OBP1
+apart, FF in ceres and 00 in the model. No boot ROM writes them and the netlist
+does not say what they hold, so the start takes ceres's. Each new check fails
+on a planted fault.
 
 And two fields stand apart between the machines and the claims, which the
 test maps:

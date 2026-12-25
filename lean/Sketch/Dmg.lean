@@ -433,7 +433,7 @@ M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
     timing, ceres's HBlank: its background rests there, from mode 3's end
     by Kani, `ceres_drawn_rests`, and unit by unit to the next line's loop,
     also by Kani, `background_rests_between_lines`; its window's WY match too,
-    `ceres_drawn_window_*` and `window_rests_between_lines`, and the netlist's,
+    `ceres_drawn_window_*` and `glue::wy::wy_follows`, and the netlist's,
     `netlist_wy_edge`, with LY and hclk on the line's timing, measured,
     `mapping-line-inputs`: `DmgWy.lean`) and the line's end into the scan's start (`hEnd`: the scan's lead-in from there is Kani's,
     `netlist_scan_lead_in`, and the pipeline at rest is where the scan's

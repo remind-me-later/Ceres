@@ -551,13 +551,45 @@ impl Ppu {
 }
 
 #[cfg(all(test, feature = "verify"))]
-use ceres_netlist::{lcd_control::NetLcdControl, lcd_timing::NetLcd};
+use ceres_netlist::{
+    chip::NetChip, lcd_control::NetLcdControl, lcd_timing::NetLcd, render_edge::NetPipeline,
+};
 
 /// The display's relations at the machines' start (`crate::power_on`).
 #[cfg(all(test, feature = "verify"))]
 impl Display {
-    pub(crate) fn off_at_start(ppu: &super::Ppu) -> bool {
-        glue::lcd::off_at(ppu)
+    /// What the line's relation asks with the LCD off (`RLcd .off` in
+    /// `lean/Sketch/DmgLcd.lean`), by name, OAM's and VRAM's bytes aside: the
+    /// PPU off, the chip's scan and pipeline as the LCD's reset holds them,
+    /// the registers alike, ceres's WY match the line's.
+    pub(crate) fn off_at_start(ppu: &super::Ppu, chip: &NetChip) -> [(&'static str, bool); 5] {
+        let render = &chip.render;
+        let registers = glue::CpuRegisters {
+            lcdc: chip.control.lcdc & !super::LCDC_ON_B,
+            scy: render.scy,
+            scx: render.scx,
+            wy: render.wy,
+            wx: render.wx,
+            bgp: render.bgp,
+            obp0: render.obp0,
+            obp1: render.obp1,
+        };
+        [
+            ("PPU", glue::lcd::off_at(ppu)),
+            (
+                "the scan under the reset",
+                chip.scan == objects::relation::first_scan(0),
+            ),
+            (
+                "the pipeline under the reset",
+                background::relation::rest::reset_rest(&NetPipeline::of(render)),
+            ),
+            (
+                "the PPU's registers",
+                glue::same_cpu_registers(glue::cpu_registers_of(ppu), registers),
+            ),
+            ("ceres's WY match", glue::wy::wy_follows(ppu)),
+        ]
     }
 
     pub(crate) fn lcd_off_related(&self, lcd: NetLcd, control: NetLcdControl) -> bool {

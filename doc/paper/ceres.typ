@@ -1410,7 +1410,7 @@ line of the picture needs it: the copies are what the line starts from.
 The theorem takes matching states and does not say that any exist. We check this
 by running: both machines start from power-on and run the boot ROM, and every
 relation the theorem asks for, the sound's aside, holds at the boot ROM's third
-instruction, and the registers are held. The run gives the netlist five values
+instruction, and the registers are held. The run gives the netlist six values
 that Ceres has at power-on and that the chip leaves open or the simulator
 chooses. This is a test in Rust, not a theorem.
 

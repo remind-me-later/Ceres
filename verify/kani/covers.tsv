@@ -311,8 +311,6 @@ ppu::display::proofs::background_rests_between_lines	4e5712f7b11d2306	ppu::displ
 ppu::display::proofs::background_rests_between_lines	4e5712f7b11d2306	ppu::display::proofs::background_rests_between_lines	the next line	SATISFIED
 ppu::display::proofs::background_rests_between_lines	4e5712f7b11d2306	ppu::display::proofs::background_rests_between_lines	the scan	SATISFIED
 ppu::display::proofs::background_rests_between_lines	4e5712f7b11d2306	ppu::display::proofs::background_rests_between_lines	the scan's end	SATISFIED
-ppu::display::proofs::window_rests_between_lines	8aef999b2def5c57	ppu::display::proofs::window_rests_between_lines	WY matches the line	SATISFIED
-ppu::display::proofs::window_rests_between_lines	8aef999b2def5c57	ppu::display::proofs::window_rests_between_lines	the next line starts	SATISFIED
 ppu::display::timing::bisim::lcd_reads_before_the_last_dot	d4260adbc2407161	ppu::display::timing::bisim::lcd_reads_before_the_last_dot	a read in an M-cycle whose last edge raises the line as mode 3 ends	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	c887778fe964014a	ppu::display::timing::relation::step_agrees	LY reads 0 in line 153	SATISFIED
 ppu::display::timing::bisim::netlist_lcd_access	c887778fe964014a	ppu::display::timing::relation::step_agrees	a STAT read sees LY = LYC	SATISFIED

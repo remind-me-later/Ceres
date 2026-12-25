@@ -34,8 +34,8 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 315<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  315<!-- @figure kb.kani.verified --> of them verified on the current
+- 314<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  314<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
   87<!-- @figure kb.kani.faults --> planted faults,
   87<!-- @figure kb.kani.caught --> are caught;
@@ -298,8 +298,7 @@ harnesses put in its place, panics included (`glue-stubs-cover-hooks`).
   [`ceres-core/src/power_on.rs`](../ceres-core/src/power_on.rs) runs both
   machines from the power-on and finds every relation of the top theorem's
   premise holding at the boot ROM's third instruction (the APU's aside), with
-  the netlist's start taking five power-on values from ceres
-  ([`proof-plan.md`,
+  the netlist's start taking six power-on values from ceres ([`proof-plan.md`,
   1c](proof-plan.md#1c-the-starting-states-checked-in-rust-not-stated-in-lean)).
   No Lean theorem states it: neither machine's run is translated. The power-on
   contents of OAM and the registers no boot ROM writes are an open fact

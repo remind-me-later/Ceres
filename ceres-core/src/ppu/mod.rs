@@ -595,12 +595,12 @@ impl Ppu {
 
 /// The PPU's relations at the machines' start (`crate::power_on`).
 #[cfg(all(test, feature = "verify"))]
-use ceres_netlist::{lcd_control::NetLcdControl, lcd_timing::NetLcd};
+use ceres_netlist::{chip::NetChip, lcd_control::NetLcdControl, lcd_timing::NetLcd};
 
 #[cfg(all(test, feature = "verify"))]
 impl Ppu {
-    pub(crate) fn off_at_start(&self) -> bool {
-        display::Display::off_at_start(self)
+    pub(crate) fn off_at_start(&self, chip: &NetChip) -> [(&'static str, bool); 5] {
+        display::Display::off_at_start(self, chip)
     }
 
     pub(crate) fn lcd_off_related(&self, lcd: NetLcd, control: NetLcdControl) -> bool {

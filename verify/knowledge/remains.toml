@@ -81,8 +81,8 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-315<!-- @figure kb.kani.harnesses --> Kani harnesses,
-315<!-- @figure kb.kani.verified --> of them verified on the current sources, and
+314<!-- @figure kb.kani.harnesses --> Kani harnesses,
+314<!-- @figure kb.kani.verified --> of them verified on the current sources, and
 the Lean proofs on the translation of the same sources. Of
 87<!-- @figure kb.kani.faults --> planted faults, 87<!-- @figure kb.kani.caught --> are caught;
 '''
@@ -564,7 +564,7 @@ text = '''
 {file:ceres-core/src/power_on.rs} runs both
 machines from the power-on and finds every relation of the top theorem's
 premise holding at the boot ROM's third instruction (the APU's aside),
-with the netlist's start taking five power-on values from ceres
+with the netlist's start taking six power-on values from ceres
 ({section:doc/proof-plan.md#1c}). No Lean theorem states it: neither machine's run
 is translated. The power-on contents of OAM and the registers no boot ROM
 writes are an open fact ({fact:power-on-state}).

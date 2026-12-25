@@ -56,12 +56,14 @@
 //! `Mode3Abort`, which skips `mode3_done` and the next line's scan, so that
 //! the locks stay on): `dmg-lines-not-cut`.
 
+#[cfg(test)]
+use crate::ppu::LCDC_WIN_EN_B;
 use {
     super::state::State,
     crate::{
         Model,
         interrupts::Interrupts,
-        ppu::{LCDC_WIN_EN_B, Ppu, vram::Vram},
+        ppu::{Ppu, vram::Vram},
     },
 };
 
@@ -347,7 +349,7 @@ fn rests(ppu: &Ppu) -> bool {
 /// (`f` already holds a match of the line ending, so the next line's first
 /// check, against it, changes nothing); from the scan's start, `f` or the new
 /// line's match. Line 0 starts from line 153, not from a line before.
-#[cfg(any(test, kani))]
+#[cfg(test)]
 fn window_rests(ppu: &Ppu, f: bool) -> bool {
     let w = &ppu.mode3.run.window;
     let m = &ppu.d.wy_match;
@@ -471,50 +473,6 @@ fn background_rests_between_lines() {
     ppu.run_display(&vram, &mut ints);
     kani::cover!(loop_starts(&ppu), "the loop starts next");
     assert!(rests(&ppu) | loop_starts(&ppu));
-}
-
-/// The window between lines (`window_rests`): from any state between lines
-/// (`rests`), with any WY, LCDC and frame's match `f`, a unit keeps the
-/// window's flags at rest and the match where `window_rests` has it: `f` to
-/// the scan's start, then `f` or the new line's match, as mode 3's first dot
-/// takes it (`ceres_window_waits`).
-// @assumes scan-match-only-in-the-store
-// @discharges ceres-window-between-lines
-#[cfg(kani)]
-#[kani::proof]
-#[kani::unwind(11)]
-#[kani::stub(super::mode3::dot, no_loop)]
-#[kani::stub(Ppu::mode3_done, no_mode3_end)]
-#[kani::stub(Ppu::vblank, no_vblank)]
-#[kani::stub(Ppu::line_153, no_other_line)]
-#[kani::stub(Ppu::first_line, no_other_line)]
-#[kani::stub(Ppu::add_object_from_index, store_only)]
-fn window_rests_between_lines() {
-    let line: u8 = kani::any();
-    let mut ppu = dmg_on_line(line, kani::any());
-    ppu.mode3.run.bg = kani::any();
-    ppu.pace.state = kani::any();
-    ppu.pace.wait = kani::any();
-    ppu.pace.cfl = kani::any();
-    ppu.pace.scan_index = kani::any();
-    ppu.mode3.run.object_fetch_aborted = kani::any();
-    ppu.mode3.run.objects_turned_on = kani::any();
-    ppu.mode3.run.window = kani::any();
-    ppu.wy = kani::any();
-    ppu.d.ly_for_comparison = kani::any();
-    ppu.d.half_dot = kani::any();
-    let f: bool = kani::any();
-    kani::assume(rests(&ppu) & !loop_starts(&ppu) & window_rests(&ppu, f));
-    kani::cover!(
-        matches!(ppu.pace.state, State::NextLine) & (ppu.pace.wait == 1),
-        "the next line starts"
-    );
-    let arms = !f & (ppu.lcdc & LCDC_WIN_EN_B != 0) & (ppu.wy == line);
-    let vram = Vram::default();
-    let mut ints = Interrupts::default();
-    ppu.run_display(&vram, &mut ints);
-    kani::cover!(arms & ppu.d.wy_match.triggered, "WY matches the line");
-    assert!(window_rests(&ppu, f));
 }
 
 #[cfg(test)]

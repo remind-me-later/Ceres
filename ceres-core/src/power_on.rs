@@ -8,13 +8,13 @@
 //! composition's instant, where an M-cycle's CPU and blocks meet. OAM's and
 //! VRAM's bytes are compared whole.
 //!
-//! The netlist's start is the chip's power-on with five things as ceres has
+//! The netlist's start is the chip's power-on with six things as ceres has
 //! them, where the model's are a choice of dmg-sim's or unknown:
 //! `NetTimer`'s `enable_race_counts` clear, as on the DMG ceres follows
-//! (fact `timer-enable-race`); FF46 FF and OAM's bytes 00, where dmg-sim's
-//! cells start at 0 (fact `power-on-state`); the serial port's half clock 0,
-//! unknown until SC is written; and VRAM's bytes 00, which the boot ROM
-//! clears.
+//! (fact `timer-enable-race`); FF46, OBP0 and OBP1 FF and OAM's bytes 00,
+//! where dmg-sim's cells start at 0 (fact `power-on-state`); the serial
+//! port's half clock 0, unknown until SC is written; and VRAM's bytes 00,
+//! which the boot ROM clears.
 //!
 //! Two things stand apart between the machines and the claims, which the
 //! test maps: the chip's core holds its ready latches set, the claims' clear
@@ -92,6 +92,8 @@ mod tests {
         run.chip.render.oam.ram_odd = [0; 80];
         run.chip.timer.enable_race_counts = false;
         run.chip.dma.source = 0xFF;
+        run.chip.render.obp0 = 0xFF;
+        run.chip.render.obp1 = 0xFF;
         run.chip.bus.serial.half = Some(false);
         let (before_h, access) = loop {
             let before = run.chip;
@@ -134,7 +136,7 @@ mod tests {
             gb.ints.read_ie(),
             gb.ints.read_if() & 0x1F,
         );
-        vec![
+        let mut relations = vec![
             ("the opcode", op == access.value),
             ("the core's ready latches", unready),
             ("the CPU: boundary", boundary),
@@ -152,7 +154,6 @@ mod tests {
                 "line timing",
                 gb.ppu.lcd_off_related(at_d.lcd, at_d.control),
             ),
-            ("PPU", gb.ppu.off_at_start()),
             ("the line's registers", registers_held(&at_d, &gb.ppu)),
             ("OAM's bytes", oam_alike),
             ("VRAM's bytes", vram_alike),
@@ -160,7 +161,9 @@ mod tests {
                 "bus side",
                 bus_related(&at_d.bus, &CeresBus::new(mem::take(&mut gb.hram), true)),
             ),
-        ]
+        ];
+        relations.extend(gb.ppu.off_at_start(&at_d));
+        relations
     }
 
     /// The boot ROM's first two instructions, `LD SP,FFFE` and `XOR A`,

@@ -166,7 +166,7 @@ pub(crate) fn cpu_registers_of(dmg: &Ppu) -> CpuRegisters {
 }
 
 /// Two sets of registers alike.
-const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool {
+pub(crate) const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool {
     (a.lcdc == b.lcdc)
         & (a.scy == b.scy)
         & (a.scx == b.scx)
