@@ -80,6 +80,13 @@ run() {
 		echo "ok    $check ($(($(date +%s) - start)) s)"
 	else
 		echo "FAIL  $check ($(($(date +%s) - start)) s): $OUT/$check.log"
+		# The last lines, and what they leave out: each check of the knowledge
+		# base's that failed, and how many lines are only in the log.
+		cut=$(($(wc -l <"$OUT/$check.log") - 15))
+		if [ "$cut" -gt 0 ]; then
+			head -n "$cut" "$OUT/$check.log" | sed -n 's/^\(check [a-z-]*\):.*/      \1/p'
+			echo "      ($cut lines more in the log)"
+		fi
 		tail -n 15 "$OUT/$check.log" | sed 's/^/      /'
 		failed=1
 	fi
