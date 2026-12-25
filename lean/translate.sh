@@ -8,8 +8,9 @@
 # and scan, ppu::display::background::relation::step_agrees and
 # start_agrees (mode 3), its line's length (relation::length) and that a
 # related pair runs (related_runs) and stays related as the CPU turns the
-# objects on or off (turning_objects_agrees) or off in an object's fetch
-# (clearing_agrees, latches::clearing_keeps_latches), and
+# objects on or off (turning_objects_agrees), off in an object's fetch
+# (clearing_agrees, latches::clearing_keeps_latches) or moves WX
+# (moving_wx_agrees), and
 # timer_if::relation::in_sequence, joypad::relation::step_agrees,
 # serial::relation::step_agrees, with what they call (ceres-netlist's
 # transcriptions included), and ceres's PPU unit (ppu::Ppu::run_display),
@@ -100,6 +101,7 @@ CARGO_TARGET_DIR=$ROOT/target/charon "$CHARON" cargo --preset=aeneas \
 	--start-from crate::ppu::display::background::relation::rest::scan_keeps_xs \
 	--start-from crate::ppu::display::background::relation::related_runs \
 	--start-from crate::ppu::display::background::relation::turning_objects_agrees \
+	--start-from crate::ppu::display::background::relation::moving_wx_agrees \
 	--start-from crate::ppu::display::background::relation::clearing_agrees \
 	--start-from crate::ppu::display::background::relation::latches::clearing_keeps_latches \
 	--start-from crate::ppu::display::background::relation::rest::drawn_agrees \

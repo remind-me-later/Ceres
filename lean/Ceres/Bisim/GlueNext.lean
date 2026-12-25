@@ -55,9 +55,11 @@ theorem related_between {l net g}
   obtain ⟨b4, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b5, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b6, -, hb⟩ := bind_eq_ok hb
-  rw [sleep_eq, bind_ok] at hb
-  obtain ⟨b7, h7, hb⟩ := bind_eq_ok hb
+  obtain ⟨b7, -, hb⟩ := bind_eq_ok hb
   obtain ⟨b8, -, hb⟩ := bind_eq_ok hb
+  rw [sleep_eq, bind_ok] at hb
+  obtain ⟨b9, h7, hb⟩ := bind_eq_ok hb
+  obtain ⟨b10, -, hb⟩ := bind_eq_ok hb
   repeat (obtain ⟨_, -, hb⟩ := bind_eq_ok hb)
   simp only [Result.ok.injEq, Bool.and_eq_true] at hb
   rw [h7]

@@ -1,4 +1,4 @@
-import Sketch.DmgRegsOff
+import Sketch.DmgWxMoved
 open Aeneas Aeneas.Std Result
 open ceres_core
 open ceres_core.linedot (NetLine)
@@ -305,14 +305,21 @@ def netRegW (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
       if l.on then netHeld l (regsW l.blocks.regs a v) else netRegs l (regsW l.blocks.regs a v)
     else l
 
-/-- Ceres's: its own (`cerWrite`), the objects' bit the loop's in mode 3
-(`loopAfter`). -/
+/-- The loop beside ceres's PPU as the CPU writes `v` to the register `a`: in mode
+3 its objects' bit turns with LCDC's (`loopAfter`), and its WX is the PPU's. -/
+def loopW (c : CerFull) (a : U16) (v : U8) : ppu.display.background.relation.Mode3Loop :=
+  if a = 65344#u16 then loopAfter c v
+  else if a = 65355#u16 ∧ m3State c.ppu.pace.state = true ∧ v ≠ c.ppu.core.wx then
+    withWx c.loop v
+  else c.loop
+
+/-- Ceres's: its own (`cerWrite`), the loop beside it as `loopW` has it. -/
 noncomputable def cerRegW (c : CerFull) : Option (U16 × U8) → Result CerFull
   | none => ok c
   | some (a, v) =>
     if takes (lcdOn c.ppu) c.ppu.core.lcdc c.ppu.core.wx a v then do
       let p ← cerWrite c.ppu a v
-      ok { c with ppu := p, loop := if a = 65344#u16 then loopAfter c v else c.loop }
+      ok { c with ppu := p, loop := loopW c a v }
     else ok c
 
 /-- A write that changes one of the window's registers: LCDC's bit 5, WY or WX. -/
@@ -366,11 +373,13 @@ theorem takes_offOk {on : Bool} {lcdc wx : U8} {a : U16} {v : U8} {p : ppu.Ppu}
 
 /-- A write on both sides keeps the line's relation, but in mode 3 with the LCD
 on: the objects' bit changed with an object at hand, and the window's registers
-changed. -/
-theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
+changed, but WX with the window clear of the move (`ClearWx`). -/
+theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3.KaniWxMoved)
+    {l : NetLcdLine} {c : CerFull}
     (h : RM l c) (w : Option (U16 × U8))
     (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ObjW c.ppu.core w → Clear l c)
-    (hx : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ¬ WinW c.ppu.core w) :
+    (hx : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → WinW c.ppu.core w →
+      ∃ v, w = some (65355#u16, v) ∧ ClearWx l c v) :
     ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
   rcases w with _ | ⟨a, v⟩
   · exact ⟨c, rfl, h⟩
@@ -398,6 +407,36 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
     apply U8.bv_eq_imp_eq
     simp only [UScalar.bv_and, UScalar.bv_or]
     exact bits_on _ _
+  by_cases hW : a = 65355#u16 ∧ m3State c.ppu.pace.state = true ∧ v ≠ c.ppu.core.wx
+  · -- WX moved in mode 3, the window clear of it.
+    obtain ⟨rfl, h3, hne⟩ := hW
+    have hO := h3on h3
+    obtain ⟨v', hv, ⟨hLon, -, hidle, hf⟩, g, hr, hlg, hcl⟩ :=
+      hx hO h3 ⟨_, v, rfl, Or.inr (Or.inr ⟨rfl, hne⟩)⟩
+    obtain rfl : v = v' := by cases hv; rfl
+    have hrel : ceres_core.mode3.Related c.lag l.blocks.pipe c.loop := ⟨g, hr, hlg⟩
+    obtain ⟨h165, h0⟩ := clear_wx_parts hcl
+    obtain ⟨w', wy, wx, hwr, hw', -, he⟩ := cer_write c.ppu 65355#u16 v (rm_model h)
+      (fun ha => absurd ha (by decide))
+    rw [if_neg (by decide)] at hw'
+    obtain rfl : wy = c.ppu.core.wy := congrArg (·.wy) he
+    obtain rfl : wx = v := congrArg (·.wx) he
+    have hal : Alike3 (ppuWx c.ppu wx) w' := by
+      unfold Alike3 AlikeOn
+      rw [hw']; rfl
+    refine ⟨{ cerWith { c with ppu := ppuWx c.ppu wx } w' with loop := withWx c.loop wx }, ?_,
+      Or.inl ⟨.mode3, ?_⟩, by
+        have := h.2; revert this; unfold Aligned; split_ifs <;> exact id⟩
+    · have el : loopW c 65355#u16 wx = withWx c.loop wx := by
+        unfold loopW
+        rw [if_neg (by decide), if_pos ⟨rfl, h3, hne⟩]
+      simp only [hwr, bind_ok, el]
+      rfl
+    · have := m3f_with (m3f_wx hf (related_not_start hrel) h0 h165) w' hal
+      rw [← hg, ← he]
+      rw [← hg] at this
+      simp only [hLon, ↓reduceIte]
+      exact ⟨hLon, ⟨g, related_wx kW hr hcl, hlg⟩, hidle, this⟩
   by_cases hT : a = 65344#u16 ∧ m3State c.ppu.pace.state = true ∧
       v &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8
   · -- The objects' bit turned in mode 3, no object at hand.
@@ -411,7 +450,9 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
     have e4 : v &&& 4#u8 = c.ppu.core.lcdc &&& 4#u8 := by
       exact (by simpa [takes, hO] using ht : _ ∧ _).2
     have e32 : v &&& 32#u8 = c.ppu.core.lcdc &&& 32#u8 :=
-      Classical.byContradiction fun hc => hx hO h3 ⟨_, v, rfl, Or.inl ⟨rfl, hc⟩⟩
+      Classical.byContradiction fun hc => by
+        obtain ⟨_, hv, -⟩ := hx hO h3 ⟨_, v, rfl, Or.inl ⟨rfl, hc⟩⟩
+        cases hv
     obtain rfl : wy = c.ppu.core.wy := congrArg (·.wy) he
     obtain rfl : wx = c.ppu.core.wx := congrArg (·.wx) he
     have hal : Alike c.ppu w' := by
@@ -422,7 +463,7 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
     refine ⟨{ cerWith c w' with loop := withObjects c.loop (!c.loop.objects_enabled) }, ?_,
       Or.inl ⟨.mode3, ?_⟩, by
         have := h.2; revert this; unfold Aligned; split_ifs <;> exact id⟩
-    · simp only [hwr, bind_ok, ↓reduceIte, loopAfter, if_pos (And.intro h3 hne)]; rfl
+    · simp only [hwr, bind_ok, ↓reduceIte, loopW, loopAfter, if_pos (And.intro h3 hne)]; rfl
     · have := m3f_turned hf (related_not_start hrel) w' hal
         (by rw [hw', low 2#u8 (by decide) (by decide)]; exact hne)
       rw [← hg, ← he]
@@ -432,7 +473,8 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
   · obtain ⟨w', wy, wx, hwr, hw', -, he⟩ := cer_write c.ppu a v (rm_model h)
       (fun ha hs => Or.inl (Classical.byContradiction fun hc =>
         hT ⟨ha, by rw [hs]; rfl, hc⟩))
-    have el : (if a = 65344#u16 then loopAfter c v else c.loop) = c.loop := by
+    have el : loopW c a v = c.loop := by
+      unfold loopW
       split_ifs with ha
       · exact if_neg fun hc => hT ⟨ha, hc⟩
       · rfl
@@ -471,7 +513,15 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : 
     · -- In mode 3 the write changes nothing the loop reads.
       have hO := h3on h3
       have hl : l.on = true := by rw [← hon]; exact hO
-      have hX := hx hO h3
+      have hX : ¬ WinW c.ppu.core (some (a, v)) := fun hk => by
+        obtain ⟨_, hv, -⟩ := hx hO h3 hk
+        cases hv
+        obtain ⟨_, _, e, h⟩ := hk
+        cases e
+        rcases h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩
+        · exact absurd h (by decide)
+        · exact absurd h (by decide)
+        · exact hW ⟨rfl, h3, h⟩
       have e : ∀ m, 127#8 &&& m.bv = m.bv → 128#8 &&& m.bv = 0#8 →
           (a = 65344#u16 → v &&& m = c.ppu.core.lcdc &&& m) → AlikeOn m c.ppu w' := by
         intro m h1 h2 h3

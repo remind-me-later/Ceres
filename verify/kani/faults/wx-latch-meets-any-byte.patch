@@ -1,0 +1,13 @@
+# A strobe that rises meets any byte on WX's address, not 0xFF alone.
+# harness: netlist_mode3_aborted_armed_pixel
+diff --git a/ceres-core/src/ppu/display/background/relation/window.rs b/ceres-core/src/ppu/display/background/relation/window.rs
+--- a/ceres-core/src/ppu/display/background/relation/window.rs
++++ b/ceres-core/src/ppu/display/background/relation/window.rs
+@@ -538,7 +538,6 @@
+ pub(super) const fn writes_wx(l: &Mode3Loop, before: &EdgeInputs, now: &EdgeInputs) -> bool {
+     (!strobes_wx(now) | (now.data == l.wx))
+         & keeps_address(before, now, WX)
+-        & (!now.cpu_wr_sync | before.cpu_wr_sync | (before.addr != WX) | (before.data == 0xFF))
+ }
+ 
+ /// The two edges of a dot hold what the window reads: on, WX but for a write

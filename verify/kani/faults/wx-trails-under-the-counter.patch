@@ -1,0 +1,14 @@
+# WX's latch trails with the netlist's pixel counter at the old one.
+# harness: netlist_mode3_armed_pixel
+diff --git a/ceres-core/src/ppu/display/background/relation/window.rs b/ceres-core/src/ppu/display/background/relation/window.rs
+--- a/ceres-core/src/ppu/display/background/relation/window.rs
++++ b/ceres-core/src/ppu/display/background/relation/window.rs
+@@ -610,7 +610,7 @@
+ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
+     let wx_held = net.wy_latch & (net.wx == l.wx) & (l.wx <= LAST_WX);
+     let wx_lands =
+-        net.wy_latch & (l.wx <= LAST_WX) & ((net.wx == l.wx) | settled(g) & (net.px != net.wx));
++        net.wy_latch & (l.wx <= LAST_WX) & ((net.wx == l.wx) | settled(g));
+     match window_phase(l, g) {
+         WindowPhase::Off => {
+             ceres_window_waits(l, false, false)

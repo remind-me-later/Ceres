@@ -34,6 +34,17 @@ theorem loop_of_bits {p : ppu.Ppu} {l} (hm : p.core.model = .DmgB) (h : ppu.disp
   subst h
   exact ⟨rfl, rfl, rfl⟩
 
+/-- The loop's window registers are the PPU's. -/
+theorem loop_of_window {p : ppu.Ppu} {l} (h : ppu.display.glue.loop_of p = ok l) :
+    l.wx = p.core.wx ∧ l.wy_triggered = p.core.d.wy_match.triggered := by
+  unfold ppu.display.glue.loop_of at h
+  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered, bind_ok] at h
+  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
+  rw [Result.ok.injEq] at h
+  subst h
+  exact ⟨rfl, rfl⟩
+
 /-- The line's end leaves them. -/
 theorem finish_bits {l l' : Mode3Loop} {line} (h : ceres_core.glue.finish l line = ok l') :
     l'.objects_enabled = l.objects_enabled ∧ l'.window_enabled = l.window_enabled ∧

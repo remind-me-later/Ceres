@@ -11,9 +11,10 @@ use crate::ppu::display::{Mode3, Mode3Writes, Pace, fetcher::FetcherStep, state:
 use core::fmt::Write as _;
 use {
     super::relation::{
-        Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, abort_ok, before_start, ceres_dot,
-        ceres_first_dot, clear_of_objects, expected, land_clear, latch_dot, latch_first_dot,
-        latch_related, related, signed, start_agrees, start_before, step_agrees,
+        Before, Ghost, INSIDE, Latching, Mode3Loop, Reads, WX, WindowPhase, abort_ok, before_start,
+        ceres_dot, ceres_first_dot, clear_of_objects, clear_of_wx, expected, land_clear, latch_dot,
+        latch_first_dot, latch_related, moving_wx_agrees, related, signed, start_agrees,
+        start_before, step_agrees, window_phase,
     },
     ceres_netlist::render_edge::{
         EdgeInputs, NO_X, NetFetcher, NetPipeline, NetSpriteFetch, SLOTS,
@@ -1663,7 +1664,13 @@ struct WindowEnd {
 /// and WX at it, landing for a dot (`cpu_bus::write`); the netlist's latches
 /// take all three as that dot's first edge comes (`mapping-render-registers`).
 /// WY's match, on both, is made in the M-cycle's middle: seen two dots on.
-fn window_written(line: &Line<'_>, write: WindowWrite, at: u32) -> WindowEnd {
+/// `each` sees the two after each dot up to ceres's last.
+fn window_written(
+    line: &Line<'_>,
+    write: WindowWrite,
+    at: u32,
+    mut each: impl FnMut(&Walk),
+) -> WindowEnd {
     use WindowWrite::{Off, On, OnMatches, Wx, WyMatches};
     let mut w = Walk::start(line);
     w.l.window_enabled = !matches!(write, On | OnMatches);
@@ -1732,6 +1739,9 @@ fn window_written(line: &Line<'_>, write: WindowWrite, at: u32) -> WindowEnd {
         }
         w.g = w.g.after(before, &w.l.sleep(), &w.l.mode3.run);
         w.dot += 1;
+        if drawn.is_none() {
+            each(&w);
+        }
         if drawn.is_none() && matches!(w.l.sleep().state, State::HBlankStart) {
             drawn = Some(w.dot);
         }
@@ -1784,7 +1794,7 @@ impl Partings {
             };
             // The CPU's accesses fall before one dot of four.
             for at in (4..).step_by(4) {
-                let e = window_written(line, write, at);
+                let e = window_written(line, write, at, |_| {});
                 if at > e.end.drawn {
                     break;
                 }
@@ -1860,4 +1870,156 @@ fn window_written_in_mode3() {
             "{name:9} {started:5} from {far:3} late {late:4} starts {more:2} {n:6}  {example}"
         );
     }
+}
+
+/// The window's registers written so that it is on with WX behind the pixels
+/// (`WindowPhase::Passed`), by the state before the write: neither side starts
+/// it, the two are related from the first dot that has the write on both to the
+/// line's end, and the ends are alike.
+#[test]
+fn window_past_wx_stays_related() {
+    let mut taken = 0;
+    std::thread::scope(|threads| {
+        let walks: Vec<_> = (0..8)
+            .map(|scx| threads.spawn(move || past_wx_written(scx)))
+            .collect();
+        for walk in walks {
+            taken += walk.join().expect("the lines stay related");
+        }
+    });
+    assert!(taken > 20_000, "{taken} writes taken");
+}
+
+/// `window_past_wx_stays_related` at an SCX: the writes taken.
+fn past_wx_written(scx: u8) -> u32 {
+    let wxs = [0_u8, 1, 7, 12, 40, 165];
+    let mut taken = 0;
+    for wx in wxs {
+        for objects in [&[][..], &[20], &[60, 61], &[100, 100, 104]] {
+            let line = Line {
+                scx,
+                wx: Some(wx),
+                objects,
+            };
+            let writes = [
+                WindowWrite::On,
+                WindowWrite::OnMatches,
+                WindowWrite::WyMatches,
+            ];
+            let moved = wxs.into_iter().filter(|&to| to != wx);
+            for write in writes.into_iter().chain(moved.map(WindowWrite::Wx)) {
+                // The last dot before ceres has the write, and the first after
+                // both have.
+                let (lands, seen) = match write {
+                    WindowWrite::OnMatches | WindowWrite::WyMatches => (1, 2),
+                    WindowWrite::Wx(_) => (-1, 1),
+                    WindowWrite::On | WindowWrite::Off => (-2, 1),
+                };
+                for at in (4..180_u32).step_by(4) {
+                    let before = at.saturating_add_signed(lands);
+                    let to = if let WindowWrite::Wx(to) = write {
+                        to
+                    } else {
+                        wx
+                    };
+                    let (mut behind, mut passed) = (false, false);
+                    let mut apart = None;
+                    let e = window_written(&line, write, at, |w| {
+                        if w.dot == before {
+                            behind = w.g.window == 0
+                                && !w.l.mode3.run.window.wx_triggered
+                                && signed(w.l.mode3.run.bg.position) + 6 > i16::from(to);
+                        }
+                        if w.dot == at + seen {
+                            passed = matches!(window_phase(&w.l, w.g), WindowPhase::Passed);
+                        }
+                        if w.dot >= at + seen && apart.is_none() && !w.related() {
+                            apart = Some(w.dot);
+                        }
+                    });
+                    if !behind || at + seen > e.end.drawn {
+                        continue;
+                    }
+                    taken += 1;
+                    assert!(
+                        passed && apart.is_none() && e.end.late() == 0,
+                        "SCX {scx}, WX {wx}, {objects:?}, {write:?} at {at}: passed {passed}, \
+                         apart at {apart:?}, late {}",
+                        e.end.late()
+                    );
+                }
+            }
+        }
+    }
+    taken
+}
+
+/// WX moved at each dot of a line with the window on, to each value the window
+/// is clear of (`clear_of_wx`): the pair stays related
+/// (`relation::moving_wx_agrees`), and through the dot that brings the write to
+/// the netlist's latch.
+#[test]
+fn wx_moved_stays_related() {
+    let mut taken = 0;
+    std::thread::scope(|threads| {
+        let walks: Vec<_> = (0..8)
+            .map(|scx| threads.spawn(move || wx_moved(scx)))
+            .collect();
+        for walk in walks {
+            taken += walk.join().expect("the pair stays related");
+        }
+    });
+    assert!(taken > 100_000, "{taken} moves taken");
+}
+
+/// `wx_moved_stays_related` at an SCX: the moves taken.
+fn wx_moved(scx: u8) -> u32 {
+    let mut taken = 0;
+    for wx in [0_u8, 1, 6, 7, 8, 12, 20, 40, 165] {
+        for objects in [&[][..], &[0], &[1, 5], &[8], &[12, 13], &[60, 61], &[160]] {
+            // Left out: `objects_ok`.
+            if wx == 0 && objects.first().is_some_and(|&x| x < 8) {
+                continue;
+            }
+            let mut w = Walk::start(&Line {
+                scx,
+                wx: Some(wx),
+                objects,
+            });
+            w.first_dot();
+            while !matches!(w.l.sleep().state, State::HBlankStart) {
+                let related = w.related();
+                for to in 0..=165 {
+                    if !related || !clear_of_wx(&w.l, &w.net, w.g, to) {
+                        continue;
+                    }
+                    taken += 1;
+                    let (mut l, mut net) = (w.l.clone(), w.net.clone());
+                    let moved = moving_wx_agrees(&mut l, &net, w.g, to);
+                    // No strobe rises as the netlist's dot clock starts
+                    // (`strobe_misses_start`).
+                    let starts = net.fetcher.pory && !net.fetcher.started;
+                    // The netlist's latch takes it with the next dot's edges.
+                    let strobe = |clk| EdgeInputs {
+                        cpu_wr_sync: true,
+                        addr: WX,
+                        data: to,
+                        ..inputs(&l, clk)
+                    };
+                    let (rising, falling) = (strobe(true), strobe(false));
+                    let (reads, scx_now) = (keeping(&l), l.mixer_scx);
+                    let steps = step_agrees(&mut l, &mut net, w.g, scx_now, reads, rising, falling);
+                    assert!(
+                        moved && steps && (starts || net.wx == to),
+                        "SCX {scx}, WX {wx} to {to}, {objects:?} at dot {}, position {}: \
+                         moved {moved}, steps {steps}",
+                        w.dot,
+                        signed(w.l.mode3.run.bg.position)
+                    );
+                }
+                w.dot();
+            }
+        }
+    }
+    taken
 }

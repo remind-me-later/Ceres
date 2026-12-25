@@ -21,6 +21,9 @@ pub(crate) enum WindowPhase {
     Off,
     /// On, WY matched in the frame, ceres's check short of WX or at it.
     Armed,
+    /// On, WY matched in the frame, both sides past WX: the window does not
+    /// start on the line. A write turned it on, or moved WX, too late.
+    Passed,
     /// `dot` dots (1 to 9) after ceres's check fired, with the netlist's
     /// fine scroll's count in the first.
     Starting { dot: u8, fine: u8 },
@@ -40,10 +43,20 @@ pub(super) const fn window_waiting(l: &Mode3Loop) -> bool {
     l.window_enabled & !l.wy_triggered
 }
 
+/// Ceres's position is two past WX's or more: a pixel past it the DMG's check
+/// still starts a window that was off as its WX matched
+/// (`Mode3Run::mode3_window`). The netlist's pixel counter, 6 ahead, is past WX
+/// then too, and its match an equality.
+pub(crate) const fn past_wx(l: &Mode3Loop) -> bool {
+    signed(l.mode3.run.bg.position) + WX_AHEAD > l.wx as i16 + 1
+}
+
 /// The window's phase, from LCDC's bit, WY's match and the ghost's count.
 pub(crate) const fn window_phase(l: &Mode3Loop, g: Ghost) -> WindowPhase {
     if !window_live(l) {
         WindowPhase::Off
+    } else if (g.window == 0) & past_wx(l) {
+        WindowPhase::Passed
     } else if g.window == 0 {
         WindowPhase::Armed
     } else if g.window < INSIDE {
@@ -517,28 +530,48 @@ pub(super) fn window_inside_ok(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         & objects_ok(l, g)
 }
 
-/// The write strobe does not latch WX in an edge: the bus changes its
-/// address a few nanoseconds after the strobe, so the strobe meets the
-/// address of the edge before too.
-pub(super) const fn holds_wx(before: &EdgeInputs, now: &EdgeInputs) -> bool {
-    !now.cpu_wr_sync | ((before.addr != WX) & (now.addr != WX))
+/// The CPU writes WX in an edge with ceres's, which has landed it, if at all.
+/// The bus changes its address and data a few nanoseconds after the strobe, so
+/// a strobe that rises meets those of the edge before too: on WX's address
+/// (`keeps_address`) the latch is at that edge's byte for as long, 0xFF, which no
+/// pixel matches.
+pub(super) const fn writes_wx(l: &Mode3Loop, before: &EdgeInputs, now: &EdgeInputs) -> bool {
+    (!strobes_wx(now) | (now.data == l.wx))
+        & keeps_address(before, now, WX)
+        & (!now.cpu_wr_sync | before.cpu_wr_sync | (before.addr != WX) | (before.data == 0xFF))
 }
 
-/// The two edges of a dot hold what the window reads: on, WX (`holds_wx`); on
-/// with WY not matched, WY, with LY another line's.
+/// The two edges of a dot hold what the window reads: on, WX but for a write
+/// ceres has landed, which comes with the first edge (`writes_wx`); on with WY
+/// not matched, WY, with LY another line's.
 pub(crate) const fn window_holds(
     l: &Mode3Loop,
     net: &NetPipeline,
     rising: &EdgeInputs,
     falling: &EdgeInputs,
 ) -> bool {
-    (!window_live(l) | holds_wx(&net.inputs, rising) & holds_wx(rising, falling))
+    (!window_live(l)
+        | writes_wx(l, &net.inputs, rising)
+            & writes_wx(l, rising, falling)
+            & ((net.wx == l.wx) | strobes_wx(rising)))
         & (!window_waiting(l)
             | keeps_unmatched(net, &net.inputs, rising) & keeps_unmatched(net, rising, falling))
 }
 
+/// What the loop's first dot holds of it: `window_holds`, and with the window on
+/// no write of WX, in the dot's edges or the one before.
+pub(crate) const fn start_holds(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    rising: &EdgeInputs,
+    falling: &EdgeInputs,
+) -> bool {
+    window_holds(l, net, rising, falling)
+        & (!window_live(l) | !strobes_wx(&net.inputs) & !strobes_wx(rising) & !strobes_wx(falling))
+}
+
 /// An edge `now` after `before` with LY not WY and no write strobe on WY,
-/// whose address the edge before the strobe meets too (`holds_wx`).
+/// whose address the edge before the strobe meets too (`writes_wx`).
 pub(super) const fn keeps_unmatched(
     net: &NetPipeline,
     before: &EdgeInputs,
@@ -585,9 +618,16 @@ pub(super) const fn window_unstarted(g: Ghost) -> bool {
 /// clear or LY not WY), or on, WY matched in the frame (ceres's `wy_triggered`, the
 /// netlist's REJO) and WX held up to `LAST_WX`: armed, the
 /// netlist's window waiting and ceres's check not past WX (at it, the
-/// window starts in the next dot), or started.
+/// window starts in the next dot), or started. A write of WX that ceres has
+/// landed reaches the netlist's latch with the next dot's first edge
+/// (`window_holds`): between the two the latch holds the old one, only while the
+/// window waits and the netlist's pixel counter is not at it, where its match
+/// (PYCO) would be taken with that edge, and no aborted fetch runs on (the CPU
+/// writes one register in an M-cycle).
 pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
     let wx_held = net.wy_latch & (net.wx == l.wx) & (l.wx <= LAST_WX);
+    let wx_lands =
+        net.wy_latch & (l.wx <= LAST_WX) & ((net.wx == l.wx) | settled(g) & (net.px != net.wx));
     match window_phase(l, g) {
         WindowPhase::Off => {
             ceres_window_waits(l, false, false)
@@ -599,12 +639,18 @@ pub(super) const fn window_agrees(l: &Mode3Loop, net: &NetPipeline, g: Ghost) ->
             ceres_window_waits(l, true, false)
                 & window_unstarted(g)
                 & net_window_waits(net)
-                & wx_held
+                & wx_lands
                 // At WX the check fires before an object's fetch at the
                 // position: ceres fetches one only short of it.
                 & ((signed(l.mode3.run.bg.position) + WX_AHEAD < l.wx as i16)
                     | (signed(l.mode3.run.bg.position) + WX_AHEAD == l.wx as i16)
                         & !fetching(&l.sleep()))
+        }
+        WindowPhase::Passed => {
+            ceres_window_waits(l, true, false)
+                & window_unstarted(g)
+                & net_window_waits(net)
+                & wx_lands
         }
         // The netlist's window is `expected`'s there. In the start's nine
         // dots ceres reads no object: one it stops for waits for the

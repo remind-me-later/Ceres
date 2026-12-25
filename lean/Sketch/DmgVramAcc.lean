@@ -235,7 +235,7 @@ theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) (KS · · · ·) R
           rw [cerS_vram hc, netS_vram hn]; exact hv.2 i hi
     | some ad =>
       obtain ⟨hlo, hhi, hr0, hw0, -⟩ := hrd ad hrdv
-      obtain ⟨c0, hc0, hrp⟩ := rm_pre kc.objectsTurned hr a.regWrite
+      obtain ⟨c0, hc0, hrp⟩ := rm_pre kc.objectsTurned kc.wxMoved hr a.regWrite
       by_cases hph : ∃ k, RLcd k (netPre l a.regWrite) c0
       case neg => exact Or.inl (Or.inr (Or.inl ⟨ad, hrdv, c0, hc0, Or.inl hph⟩))
       have hrk : RMk (netPre l a.regWrite) c0 := ⟨hph, hrp.2⟩

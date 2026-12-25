@@ -8,7 +8,7 @@ use super::*;
 
 /// The netlist's inputs in mode 3: no reset, no line start, the scan
 /// stopped (CENO low), the objects and the window on or off as ceres has
-/// them; with the window on, not in VBlank and WX not written.
+/// them; with the window on, not in VBlank.
 pub(crate) const fn quiet(i: &EdgeInputs, l: &Mode3Loop) -> bool {
     quiet_but_objects(i, l) & objects_as(i, l)
 }
@@ -38,7 +38,7 @@ pub(super) const fn quiet_but_objects(i: &EdgeInputs, l: &Mode3Loop) -> bool {
         & !i.stop_scan
         & !i.ceno
         & ((i.lcdc & LCDC_WIN_EN != 0) == l.window_enabled)
-        & (!window_live(l) | !i.mode1 & !(i.cpu_wr_sync & (i.addr == WX)))
+        & (!window_live(l) | !i.mode1)
 }
 
 /// The CPU strobes SCX's address in this edge.
@@ -46,10 +46,15 @@ pub(super) const fn strobes_scx(i: &EdgeInputs) -> bool {
     i.cpu_wr_sync & (i.addr == SCX)
 }
 
-/// A write strobe that rises while the bus is on SCX's address keeps it there
-/// (the edge before the strobe carries SCX's address, and 0xFF).
-pub(super) const fn keeps_address(before: &EdgeInputs, now: &EdgeInputs) -> bool {
-    !(now.cpu_wr_sync & !before.cpu_wr_sync & (before.addr == SCX)) | (now.addr == SCX)
+/// The CPU strobes WX's address in this edge.
+pub(super) const fn strobes_wx(i: &EdgeInputs) -> bool {
+    i.cpu_wr_sync & (i.addr == WX)
+}
+
+/// A write strobe that rises while the bus is on `register`'s address keeps it
+/// there (the edge before the strobe carries SCX's address, and 0xFF).
+pub(super) const fn keeps_address(before: &EdgeInputs, now: &EdgeInputs, register: u16) -> bool {
+    !(now.cpu_wr_sync & !before.cpu_wr_sync & (before.addr == register)) | (now.addr == register)
 }
 
 /// The write strobe does not rise with the dot's first edge where the
@@ -75,12 +80,17 @@ pub(crate) const fn writes(
     strobe_misses_start(net, rising)
         & (!strobes_scx(rising) | (rising.data & 7 == scx & 7))
         & (!strobes_scx(falling) | (falling.data & 7 == scx & 7))
-        & keeps_address(&net.inputs, rising)
-        & keeps_address(rising, falling)
+        & keeps_address(&net.inputs, rising, SCX)
+        & keeps_address(rising, falling, SCX)
         & ((net.scx & 7 == scx & 7) | strobes_scx(rising))
 }
 
 /// SCX's latch holds what the last edge strobed into it.
 pub(super) const fn latch_holds(net: &NetPipeline) -> bool {
     !strobes_scx(&net.inputs) | (net.inputs.data == net.scx)
+}
+
+/// WX's latch holds what the last edge strobed into it.
+pub(super) const fn wx_latch_holds(net: &NetPipeline) -> bool {
+    !strobes_wx(&net.inputs) | (net.inputs.data == net.wx)
 }

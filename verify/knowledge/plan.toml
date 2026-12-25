@@ -57,7 +57,7 @@ text = "({file:ceres-netlist/tests/render_regs.rs|`render_regs.rs`})"
 number = "2.5"
 title = "registers, timing"
 status = "under-way"
-text = "(designed in {file:doc/mode3-writes.md|`mode3-writes.md`}, 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object ({lean:KObj}) and a clear in a fetch the netlist ends too late ({lean:KLand}); the window's three taken outside mode 3 ({lean:KWin}); the lockstep run of both machines done, the 64 ROMs agree"
+text = "(designed in {file:doc/mode3-writes.md|`mode3-writes.md`}, 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object ({lean:KObj}) and a clear in a fetch the netlist ends too late ({lean:KLand}); the window's three taken outside mode 3, and WX in it with the window clear of the move ({lean:KWin}); the lockstep run of both machines done, the 64 ROMs agree"
 
 [[part]]
 number = "3"

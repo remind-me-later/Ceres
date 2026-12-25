@@ -1524,11 +1524,12 @@ def ppu.display.objects.ObjectSearch.next.closure :=
   ppu.display.objects.ObjectSearch
 
 /-- [ceres_core::ppu::display::background::relation::window::WindowPhase]
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 19:0-29:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 19:0-32:1 -/
 @[discriminant isize]
 inductive ppu.display.background.relation.window.WindowPhase where
 | Off : ppu.display.background.relation.window.WindowPhase
 | Armed : ppu.display.background.relation.window.WindowPhase
+| Passed : ppu.display.background.relation.window.WindowPhase
 | Starting :
   Std.U8 →
   Std.U8 →

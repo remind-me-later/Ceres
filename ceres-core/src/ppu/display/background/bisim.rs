@@ -131,11 +131,11 @@
 
 use {
     super::relation::{
-        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, clear_of_objects, clearing_agrees,
-        clearing_keeps_latches, clearing_taken, expected, ids_held, latch_dot, latch_first_dot,
-        latch_related, quiet, related, related_but_pipeline, related_near,
-        related_near_but_pipeline, signed, start_agrees, start_before, step_agrees_at,
-        turning_objects_agrees, window_live, writes,
+        Before, DRAWS_AGAIN, Ghost, INSIDE, Latching, Mode3Loop, Reads, ceres_dot,
+        clear_of_objects, clear_of_wx, clearing_agrees, clearing_keeps_latches, clearing_taken,
+        drawn, expected, ids_held, latch_dot, latch_first_dot, latch_related, moving_wx_agrees,
+        quiet, related, related_but_pipeline, related_near, related_near_but_pipeline, signed,
+        start_agrees, start_before, step_agrees_at, turning_objects_agrees, window_live, writes,
     },
     crate::ppu::display::{
         Mode3, Mode3Writes,
@@ -211,7 +211,12 @@ fn any_carried(l: &Mode3Loop, g: Ghost) -> NetPipeline {
     let mut inputs = quiet_inputs(l, g, false);
     inputs.lcdc ^= LCDC_OBJ_EN * u8::from(kani::any::<bool>());
     NetPipeline {
-        wx: if armed { l.wx } else { kani::any() },
+        // The old one, any, where ceres has landed a write (`window_agrees`).
+        wx: if armed & (g.window != 0) {
+            l.wx
+        } else {
+            kani::any()
+        },
         sary: armed & kani::any::<bool>(),
         wy_latch: armed,
         pyco: false,
@@ -361,7 +366,8 @@ fn any_loop() -> Mode3Loop {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Window {
     Off,
-    /// Armed, ceres's check short of WX (at it, the window starts).
+    /// On and not started: ceres's check short of WX (at it, the window
+    /// starts), or past it on both sides (`WindowPhase::Passed`).
     Armed,
     /// Ten dots or more after ceres's check fired.
     Inside,
@@ -399,6 +405,13 @@ fn any_dot(mut l: Mode3Loop, mut net: NetPipeline, g: Ghost) {
     }
 }
 
+/// Ceres's position is short of WX, or two past it or more: the window does not
+/// start in the next dot.
+fn off_wx(l: &Mode3Loop) -> bool {
+    let at = signed(l.mode3.run.bg.position) + 7;
+    (at < i16::from(l.wx)) | (at > i16::from(l.wx) + 1)
+}
+
 /// The pairs `dot_from` takes, related or not: the loop sleeps in `state`,
 /// `since_push` dots after ceres's last object push if given, with the
 /// window where `window` has it.
@@ -432,7 +445,7 @@ fn pair_in(
     l.window_enabled = on | kani::any::<bool>();
     l.wy_triggered = on;
     if window == Window::Armed {
-        kani::assume(signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx));
+        kani::assume(off_wx(&l));
     }
     // Started inside it (its first pixel not drawn for an object at WX + 1,
     // `window_inside_ok`: `being_fetched` any), not before.
@@ -470,7 +483,7 @@ fn pair_in(
 
 /// The sleeps and windows of the `dot_from` harnesses, as `dot_from` takes
 /// them.
-const DOT_PAIRS: [(State, Option<u8>, Window); 24] = [
+const DOT_PAIRS: [(State, Option<u8>, Window); 25] = [
     (State::Mode3Pixel, None, Window::Off),
     (State::Mode3ObjectWait, None, Window::Off),
     (State::Mode3ObjectFetch, Some(0), Window::Off),
@@ -495,6 +508,8 @@ const DOT_PAIRS: [(State, Option<u8>, Window); 24] = [
     (State::Mode3ObjectAttributes, None, Window::Inside),
     (State::Mode3ObjectLow, None, Window::Inside),
     (State::Mode3ObjectHigh, None, Window::Inside),
+    // Past WX alone.
+    (State::HBlankStart, None, Window::Armed),
 ];
 
 /// The sleeps and windows of the `aborted_from` harnesses. The loop sleeps at
@@ -566,6 +581,14 @@ fn netlist_mode3_dot_covers() {
     kani::cover!(
         related & (window == Window::Armed) & (p + 8 == i16::from(l.wx)),
         "WX in the next dot"
+    );
+    kani::cover!(
+        related & (window == Window::Armed) & (p + 7 > i16::from(l.wx)),
+        "the window on, WX passed"
+    );
+    kani::cover!(
+        related & (window == Window::Armed) & (p == 160),
+        "the line drawn, the window on and not started"
     );
     kani::cover!(
         related & (window == Window::Inside) & (g.since_push == 0),
@@ -738,6 +761,16 @@ fn netlist_mode3_latches_high() {
 #[kani::unwind(12)]
 fn netlist_mode3_latches_drawn() {
     latches_from(8);
+}
+
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @assumes lead-in-objects
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_latches_armed_drawn() {
+    latches_from(24);
 }
 
 // @assumes transcription-render-edge
@@ -1365,6 +1398,18 @@ fn netlist_mode3_armed_pixel() {
     dot_from(DOT_PAIRS[9]);
 }
 
+/// The dot after ceres drew the line, the window on and WX passed before it
+/// could start.
+// @assumes transcription-render-edge
+// @assumes mapping-scx-write
+// @assumes mode3-hooks-keep-pace
+// @discharges mode3-end-background
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_armed_drawn() {
+    dot_from(DOT_PAIRS[24]);
+}
+
 /// A dot from every related pair with the window armed where an object's fetch waits for the tile.
 // @assumes transcription-render-edge
 // @assumes mapping-scx-write
@@ -1931,6 +1976,68 @@ fn netlist_mode3_objects_turned() {
     assert!(turning_objects_agrees(&mut l, &net, g));
 }
 
+/// The CPU moves WX between two dots of mode 3, the window on and clear of it
+/// before and after: a related pair stays related
+/// (`relation::moving_wx_agrees`).
+// @assumes transcription-render-edge
+// @assumes mapping-render-registers
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_wx_moved() {
+    let mut l = any_loop();
+    let g = any_ghost();
+    // As `netlist_mode3_objects_turned` has it.
+    let net = expected(&l, &any_carried(&l, g), g);
+    let wx = kani::any();
+    let taken = related(&l, &net, g) && clear_of_wx(&l, &net, g, wx);
+    let at = signed(l.mode3.run.bg.position) + 7;
+    let (before, after) = (at < i16::from(l.wx), at < i16::from(wx));
+    kani::cover!(taken & before & after, "WX moved, both still to come");
+    kani::cover!(taken & before & !after, "WX moved behind the pixels");
+    kani::cover!(taken & !before & after, "WX moved ahead, the old passed");
+    kani::cover!(taken & !before & !after, "WX moved, both passed");
+    assert!(moving_wx_agrees(&mut l, &net, g, wx));
+}
+
+/// Ceres lands a write of WX up to two dots before the M-cycle's end
+/// (`cpu_bus::write`'s `WxDmg`), and the line's claims have it at its end. From
+/// a related pair with the window on and not started, ceres's dot between the
+/// two goes alike with the old WX and the new, where the old does not start the
+/// window, and the new one is not at ceres's position, nor a pixel behind it, as
+/// the dot starts, nor at it as the dot ends (`relation::clear_of_wx`, two dots
+/// before).
+// @assumes transcription-render-edge
+#[kani::proof]
+#[kani::unwind(12)]
+fn netlist_mode3_wx_unread() {
+    let mut l = any_loop();
+    let g = any_ghost();
+    let net = expected(&l, &any_carried(&l, g), g);
+    kani::assume(related(&l, &net, g) && window_live(&l) & (g.window == 0) & !drawn(&l.sleep()));
+    let at = |l: &Mode3Loop| signed(l.mode3.run.bg.position) + 7;
+    let wx = kani::any();
+    let new = i16::from(wx);
+    let mut early = Mode3Loop {
+        mode3: l.mode3.clone(),
+        wx,
+        ..l
+    };
+    // The write is landing in the first of the dots.
+    early.writes.wx_just_changed = kani::any();
+    let reads: Reads = kani::any();
+    let before = at(&l);
+    ceres_dot(&mut l, reads.clone());
+    ceres_dot(&mut early, reads);
+    let after = at(&l);
+    let clear = (wx != 0) & (before < new) & (after < new) | (before > new + 1);
+    if clear & !l.mode3.run.window.wx_triggered {
+        kani::cover!(before > new, "past the new WX");
+        kani::cover!(after + 1 == new, "a pixel short of the new WX");
+        kani::cover!(before != after, "a pixel drawn");
+        assert!((early.pace == l.pace) & (early.mode3 == l.mode3));
+    }
+}
+
 /// The CPU turns the objects off between two dots of mode 3 and ceres's loop
 /// loses a fetch: a related pair is related again, the ghost following the
 /// netlist from there (`relation::clearing_agrees`). `early` lands before the
@@ -1945,7 +2052,7 @@ fn netlist_mode3_fetch_aborted() {
     let g = any_ghost();
     let net = expected(&l, &any_carried(&l, g), g);
     let early: bool = kani::any();
-    let taken = related(&l, &net, g) && clearing_taken(&l, net.scx, g, early);
+    let taken = related(&l, &net, g) && clearing_taken(&l, &net, g, early);
     kani::cover!(taken & early, "landed early");
     kani::cover!(taken & !early, "landed with the rest");
     kani::cover!(taken & (g.window == INSIDE), "in the window");
@@ -1966,7 +2073,7 @@ fn netlist_mode3_latches_landed() {
     let early: bool = kani::any();
     kani::cover!(
         related(&l, &net, g)
-            && clearing_taken(&l, net.scx, g, early)
+            && clearing_taken(&l, &net, g, early)
             && latch_related(&l, &net, &s, g),
         "a fetch aborted"
     );
@@ -2095,7 +2202,7 @@ fn carried(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
         ..*net
     };
     let armed = window_live(l);
-    (!armed | (c.wx == l.wx))
+    (!armed | (g.window == 0) | (c.wx == l.wx))
         & (armed | !c.sary)
         & (c.wy_latch == armed)
         & !c.inputs.clk
@@ -2147,7 +2254,7 @@ fn in_pair(
     (l.sleep().state == state)
         & (l.window_enabled | !on)
         & (l.wy_triggered == on)
-        & ((window != Window::Armed) | (signed(l.mode3.run.bg.position) + 7 < i16::from(l.wx)))
+        & ((window != Window::Armed) | off_wx(l))
         & (w.wx_triggered == inside)
         & (inside | !w.being_fetched)
         & ((l.sleep().wait == 1) | two_dots & (l.sleep().wait == 2))

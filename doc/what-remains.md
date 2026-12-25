@@ -34,11 +34,11 @@ known difference (a `K`) excuses the step.
 
 What it rests on:
 
-- 315<!-- @figure kb.kani.harnesses --> Kani harnesses,
-  315<!-- @figure kb.kani.verified --> of them verified on the current
+- 319<!-- @figure kb.kani.harnesses --> Kani harnesses,
+  319<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  89<!-- @figure kb.kani.faults --> planted faults,
-  89<!-- @figure kb.kani.caught --> are caught;
+  94<!-- @figure kb.kani.faults --> planted faults,
+  94<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 47<!-- @figure kb.assumptions.proved -->
   proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
@@ -79,8 +79,9 @@ The order and design of the work is in [`proof-plan.md`](proof-plan.md).
   ([`lean/Sketch/DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)), and so is bit 1
   (the objects) but in mode 3 for a set near an object (`KObj`) and a clear in
   a fetch that the netlist ends too late (`KLand`), and the window's (bit 5,
-  WY and WX) but in mode 3 (`KWin`,
-  [`lean/Sketch/DmgRegsRest.lean`](../lean/Sketch/DmgRegsRest.lean)), known
+  WY and WX) but in mode 3, where WX is taken with the window clear of the
+  move (`KWin`,
+  [`lean/Sketch/DmgWxMoved.lean`](../lean/Sketch/DmgWxMoved.lean)), known
   differences of the line's own step; and with the LCD off, or turned off or
   on by the write, bit 2 too
   ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),

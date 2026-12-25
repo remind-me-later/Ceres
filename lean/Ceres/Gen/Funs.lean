@@ -19483,7 +19483,7 @@ def ppu.display.background.relation.objects.lead_in_objects
     false 0#usize
 
 /-- [ceres_core::ppu::display::background::relation::window::early_objects]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 660:0-662:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 706:0-708:1 -/
 def ppu.display.background.relation.window.early_objects
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   let b ← ppu.display.background.relation.objects.lead_in_objects l
@@ -20255,7 +20255,7 @@ def ppu.display.background.relation.ghost.settled
   ok ((g.lag = 0#u8) && (g.runs_on = 0#u8))
 
 /-- [ceres_core::ppu::display::background::relation::window::window_live]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 33:0-35:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 36:0-38:1 -/
 def ppu.display.background.relation.window.window_live
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok (l.window_enabled && l.wy_triggered)
@@ -20390,7 +20390,7 @@ def ppu.display.background.relation.ghost.fetching_now
 def ppu.display.background.relation.LAST_DISCARDED : Std.I16 := (-6)#i16
 
 /-- [ceres_core::ppu::display::background::relation::ghost::pending_compares]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 889:0-911:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 892:0-914:1 -/
 def ppu.display.background.relation.ghost.pending_compares
   (p : Std.I16) (len : Std.U8) (latched : Std.U8) (mixer_scx : Std.U8)
   (rerun : Bool) :
@@ -20429,7 +20429,7 @@ def ppu.display.background.relation.LAST_UNMATCHED : Std.I16 := (-9)#i16
 def ppu.display.background.relation.LEAD_IN : Std.I16 := (-16)#i16
 
 /-- [ceres_core::ppu::display::background::relation::ghost::lead_in_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 633:0-641:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 636:0-644:1 -/
 def ppu.display.background.relation.ghost.lead_in_ok
   (p : Std.I16) (len : Std.U8) (latched : Std.U8) (mixer_scx : Std.U8)
   (rerun : Bool) :
@@ -20454,7 +20454,7 @@ def ppu.display.background.relation.ghost.lead_in_ok
   ok (round && b)
 
 /-- [ceres_core::ppu::display::background::relation::ghost::lead_in_compares]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 610:0-626:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 613:0-629:1 -/
 def ppu.display.background.relation.ghost.lead_in_compares
   (pace : ppu.display.Pace) (run : ppu.display.Mode3Run)
   (g : ppu.display.background.relation.ghost.Ghost) (latched : Std.U8)
@@ -20527,7 +20527,7 @@ def ppu.display.background.relation.pipeline.step_for
   | _ => ok ppu.display.fetcher.FetcherStep.Push
 
 /-- [ceres_core::ppu::display::background::relation::ghost::fetcher_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 821:0-881:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 824:0-884:1 -/
 def ppu.display.background.relation.ghost.fetcher_ok
   (pace : ppu.display.Pace) (run : ppu.display.Mode3Run)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -20610,7 +20610,7 @@ def ppu.display.background.relation.ghost.fetcher_ok
                     && (¬ g.rerun)) && (g.window = 0#u8)))))
 
 /-- [ceres_core::ppu::display::background::relation::ghost::fetch_age_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 740:0-814:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 743:0-817:1 -/
 def ppu.display.background.relation.ghost.fetch_age_ok
   (pace : ppu.display.Pace) (run : ppu.display.Mode3Run)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -20973,7 +20973,7 @@ def ppu.display.background.relation.ghost.fetch_age_ok
             else ok true
 
 /-- [ceres_core::ppu::display::background::relation::ghost::ghost_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 684:0-734:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 687:0-737:1 -/
 def ppu.display.background.relation.ghost.ghost_ok
   (pace : ppu.display.Pace) (g : ppu.display.background.relation.ghost.Ghost) :
   Result Bool
@@ -21311,7 +21311,7 @@ def ppu.display.background.relation.ghost.ghost_ok
         else ok ((g.extra = 0#u8) && ((¬ g.frozen) || (g.lag = 1#u8)))
 
 /-- [ceres_core::ppu::display::background::relation::ghost::history_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 563:0-602:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 566:0-605:1 -/
 def ppu.display.background.relation.ghost.history_ok
   (pace : ppu.display.Pace) (run : ppu.display.Mode3Run)
   (g : ppu.display.background.relation.ghost.Ghost) (cut_short : Bool) :
@@ -21815,7 +21815,7 @@ def ppu.display.background.relation.ghost.settling_ok
             frozen) && age) && b2)
 
 /-- [ceres_core::ppu::display::background::relation::window::past_lead_in]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 655:0-657:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 701:0-703:1 -/
 def ppu.display.background.relation.window.past_lead_in
   (l : ppu.display.background.relation.Mode3Loop) (p : Std.I16) :
   Result Bool
@@ -21825,7 +21825,7 @@ def ppu.display.background.relation.window.past_lead_in
   ok ((p >= 0#i16) || ((p >= i) && b))
 
 /-- [ceres_core::ppu::display::background::relation::window::start_position]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 259:0-262:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 272:0-275:1 -/
 def ppu.display.background.relation.window.start_position
   (wx : Std.U8) (dot : Std.U8) : Result Std.I16 := do
   let drawn ← lift (core.num.U8.saturating_sub dot 6#u8)
@@ -21835,7 +21835,7 @@ def ppu.display.background.relation.window.start_position
   i1 + i2
 
 /-- [ceres_core::ppu::display::background::relation::window::first_pixel_held]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 637:0-642:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 683:0-688:1 -/
 def ppu.display.background.relation.window.first_pixel_held
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -21849,7 +21849,7 @@ def ppu.display.background.relation.window.first_pixel_held
     0#u8) && b))) && (p = i))
 
 /-- [ceres_core::ppu::display::background::relation::window::blank_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 297:0-302:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 310:0-315:1 -/
 def ppu.display.background.relation.window.blank_ok
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -21864,7 +21864,7 @@ def ppu.display.background.relation.window.blank_ok
     ppu.display.background.relation.FULL)))))
 
 /-- [ceres_core::ppu::display::background::relation::window::counted_len]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 291:0-293:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 304:0-306:1 -/
 def ppu.display.background.relation.window.counted_len
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -21875,7 +21875,7 @@ def ppu.display.background.relation.window.counted_len
   ok (core.num.U8.saturating_sub i i1)
 
 /-- [ceres_core::ppu::display::background::relation::window::lead_position]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 267:0-269:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 280:0-282:1 -/
 def ppu.display.background.relation.window.lead_position
   (dot : Std.U8) : Result Std.I16 := do
   let i ← lift (core.num.U8.saturating_sub dot 6#u8)
@@ -22106,7 +22106,7 @@ def ppu.display.background.relation.objects.objects_ok
 def ppu.display.background.relation.WIN_X_MASK : Std.U8 := 31#u8
 
 /-- [ceres_core::ppu::display::background::relation::ghost::ghost_rests]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 671:0-679:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 674:0-682:1 -/
 def ppu.display.background.relation.ghost.ghost_rests
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -22124,7 +22124,7 @@ def ppu.display.background.relation.ghost.ghost_rests
     }
 
 /-- [ceres_core::ppu::display::background::relation::window::window_inside_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 466:0-518:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 479:0-531:1 -/
 def ppu.display.background.relation.window.window_inside_ok
   (l : ppu.display.background.relation.Mode3Loop) (latched : Std.U8)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -22202,7 +22202,7 @@ def ppu.display.background.relation.pipeline.len_at
   else ok len
 
 /-- [ceres_core::ppu::display::background::relation::window::start_history_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 442:0-460:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 455:0-473:1 -/
 def ppu.display.background.relation.window.start_history_ok
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) (dot : Std.U8) :
@@ -22228,7 +22228,7 @@ def ppu.display.background.relation.window.start_history_ok
   | _ => ppu.display.background.relation.ghost.ghost_rests l g
 
 /-- [ceres_core::ppu::display::background::relation::window::in_lead]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 273:0-275:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 286:0-288:1 -/
 def ppu.display.background.relation.window.in_lead
   (l : ppu.display.background.relation.Mode3Loop) (dot : Std.U8) :
   Result Bool
@@ -22239,7 +22239,7 @@ def ppu.display.background.relation.window.in_lead
   ok ((l.wx = 0#u8) && (i < i1))
 
 /-- [ceres_core::ppu::display::background::relation::window::window_starting_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 359:0-432:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 372:0-445:1 -/
 def ppu.display.background.relation.window.window_starting_ok
   (l : ppu.display.background.relation.Mode3Loop) (latched : Std.U8)
   (g : ppu.display.background.relation.ghost.Ghost) (dot : Std.U8)
@@ -22442,8 +22442,19 @@ def ppu.display.background.relation.window.window_starting_ok
     lead))) && (p <= i3)) && (fine <= 7#u8)) && (¬
     l.mode3.run.bg.insert_blank)) && b10) && b11)
 
+/-- [ceres_core::ppu::display::background::relation::window::past_wx]:
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 50:0-52:1 -/
+def ppu.display.background.relation.window.past_wx
+  (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
+  let i ←
+    ppu.display.background.relation.pipeline.signed l.mode3.run.bg.position
+  let i1 ← i + ppu.display.background.relation.WX_AHEAD
+  let i2 ← lift (UScalar.hcast .I16 l.wx)
+  let i3 ← i2 + 1#i16
+  ok (i1 > i3)
+
 /-- [ceres_core::ppu::display::background::relation::window::window_phase]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 44:0-57:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 55:0-70:1 -/
 def ppu.display.background.relation.window.window_phase
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -22452,18 +22463,22 @@ def ppu.display.background.relation.window.window_phase
   let b ← ppu.display.background.relation.window.window_live l
   if b
   then
-    if g.window = 0#u8
-    then ok ppu.display.background.relation.window.WindowPhase.Armed
+    let b1 ← ppu.display.background.relation.window.past_wx l
+    if (g.window = 0#u8) && b1
+    then ok ppu.display.background.relation.window.WindowPhase.Passed
     else
-      if g.window < ppu.display.background.relation.window.INSIDE
-      then
-        ok (ppu.display.background.relation.window.WindowPhase.Starting
-          g.window g.window_fine)
-      else ok ppu.display.background.relation.window.WindowPhase.Inside
+      if g.window = 0#u8
+      then ok ppu.display.background.relation.window.WindowPhase.Armed
+      else
+        if g.window < ppu.display.background.relation.window.INSIDE
+        then
+          ok (ppu.display.background.relation.window.WindowPhase.Starting
+            g.window g.window_fine)
+        else ok ppu.display.background.relation.window.WindowPhase.Inside
   else ok ppu.display.background.relation.window.WindowPhase.Off
 
 /-- [ceres_core::ppu::display::background::relation::ghost::window_delay_ok]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 647:0-668:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 650:0-671:1 -/
 def ppu.display.background.relation.ghost.window_delay_ok
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -22490,7 +22505,7 @@ def ppu.display.background.relation.ghost.window_delay_ok
     (l.mode3.run.window.tile_x = 0#u8)) && (i1 != 0#u8)) && b2) && b3)
 
 /-- [ceres_core::ppu::display::background::relation::ghost::reachable]:
-    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 490:0-557:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/ghost.rs', lines 490:0-560:1 -/
 def ppu.display.background.relation.ghost.reachable
   (l : ppu.display.background.relation.Mode3Loop) (latched : Std.U8)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -22505,6 +22520,7 @@ def ppu.display.background.relation.ghost.reachable
       match wp with
       | ppu.display.background.relation.window.WindowPhase.Off => ok false
       | ppu.display.background.relation.window.WindowPhase.Armed => ok false
+      | ppu.display.background.relation.window.WindowPhase.Passed => ok false
       | ppu.display.background.relation.window.WindowPhase.Starting _ _ =>
         ok false
       | ppu.display.background.relation.window.WindowPhase.Inside => ok true
@@ -22516,6 +22532,7 @@ def ppu.display.background.relation.ghost.reachable
         match wp with
         | ppu.display.background.relation.window.WindowPhase.Off => ok false
         | ppu.display.background.relation.window.WindowPhase.Armed => ok true
+        | ppu.display.background.relation.window.WindowPhase.Passed => ok false
         | ppu.display.background.relation.window.WindowPhase.Starting _ _ =>
           ok false
         | ppu.display.background.relation.window.WindowPhase.Inside => ok false
@@ -22548,6 +22565,7 @@ def ppu.display.background.relation.ghost.reachable
             ppu.display.background.relation.ghost.compares_now l g latched
           let b11 ← ppu.display.background.relation.ghost.history_now l g
           let b12 ← ppu.display.background.relation.objects.objects_ok l g
+          let b13 ← ppu.display.background.relation.window.past_wx l
           let i1 ← ppu.display.background.relation.LAST_DISCARDED - 1#i16
           let i2 ← ppu.display.background.relation.FULL - 1#u8
           ok ((((((((((len >= 1#u8) && (len <=
@@ -22560,8 +22578,8 @@ def ppu.display.background.relation.ghost.reachable
             b7) && (g.extra = 1#u8)) || ((¬ (wait && b7)) && (g.extra =
             2#u8))) && (g.frozen != ((wait && b7) || (wait && b8))))))) && (((p
             >= 0#i16) || (b4 && ((¬ b5) || (l.objects_enabled && (l.wx !=
-            0#u8))))) || b6)) && b11) && b12) && (((¬ b5) || (l.wx != 0#u8))
-            || ((p = i1) && (len = i2))))
+            0#u8))))) || b6)) && b11) && b12) && ((((¬ b5) || (l.wx != 0#u8))
+            || ((g.window = 0#u8) && b13)) || ((p = i1) && (len = i2))))
         | ppu.display.background.relation.window.WindowPhase.Armed =>
           if b2
           then ppu.display.background.relation.ghost.window_delay_ok l g
@@ -22593,6 +22611,7 @@ def ppu.display.background.relation.ghost.reachable
               ppu.display.background.relation.ghost.compares_now l g latched
             let b11 ← ppu.display.background.relation.ghost.history_now l g
             let b12 ← ppu.display.background.relation.objects.objects_ok l g
+            let b13 ← ppu.display.background.relation.window.past_wx l
             let i1 ← ppu.display.background.relation.LAST_DISCARDED - 1#i16
             let i2 ← ppu.display.background.relation.FULL - 1#u8
             ok ((((((((((len >= 1#u8) && (len <=
@@ -22606,8 +22625,49 @@ def ppu.display.background.relation.ghost.reachable
               && (g.extra = 1#u8)) || ((¬ (wait && b7)) && (g.extra = 2#u8)))
               && (g.frozen != ((wait && b7) || (wait && b8))))))) && (((p >=
               0#i16) || (b4 && ((¬ b5) || (l.objects_enabled && (l.wx !=
-              0#u8))))) || b6)) && b11) && b12) && (((¬ b5) || (l.wx != 0#u8))
-              || ((p = i1) && (len = i2))))
+              0#u8))))) || b6)) && b11) && b12) && ((((¬ b5) || (l.wx !=
+              0#u8)) || ((g.window = 0#u8) && b13)) || ((p = i1) && (len =
+              i2))))
+        | ppu.display.background.relation.window.WindowPhase.Passed =>
+          let p ←
+            ppu.display.background.relation.pipeline.signed
+              l.mode3.run.bg.position
+          let len ← ppu.display.fifo.Fifo.len l.mode3.run.bg.fifo
+          let i ← ppu.display.background.relation.pipeline.wide ppu.PX_WIDTH
+          let b4 ← ppu.display.background.relation.objects.lead_in_objects l
+          let b5 ← ppu.display.background.relation.window.window_live l
+          let g1 ←
+            ppu.display.background.relation.ghost.Ghost.at_rest l.mode3.run.bg
+          let b6 ←
+            ppu.display.background.relation.ghost.Ghost.Insts.CoreCmpPartialEqGhost.eq
+              g { g1 with rerun := g.rerun }
+          let wait ← ppu.display.background.relation.ghost.object_waits l
+          let b7 ←
+            ppu.display.background.relation.pipeline.matches_step
+              l.mode3.run.bg.step ppu.display.fetcher.FetcherStep.GetTileT2
+          let b8 ←
+            ppu.display.background.relation.pipeline.matches_step
+              l.mode3.run.bg.step ppu.display.fetcher.FetcherStep.DataLowT1
+          let b9 ← ppu.display.background.relation.ghost.fetching_now l
+          let b10 ←
+            ppu.display.background.relation.ghost.compares_now l g latched
+          let b11 ← ppu.display.background.relation.ghost.history_now l g
+          let b12 ← ppu.display.background.relation.objects.objects_ok l g
+          let b13 ← ppu.display.background.relation.window.past_wx l
+          let i1 ← ppu.display.background.relation.LAST_DISCARDED - 1#i16
+          let i2 ← ppu.display.background.relation.FULL - 1#u8
+          ok ((((((((((len >= 1#u8) && (len <=
+            ppu.display.background.relation.FULL)) && (¬
+            l.mode3.run.bg.insert_blank)) && (p >=
+            ppu.display.background.relation.LEAD_IN)) && (p <= i)) && (b10 ||
+            ((((((b4 && ((¬ b5) || (l.objects_enabled && (l.wx != 0#u8)))) &&
+            (¬ g.rerun)) && (p = ppu.display.background.relation.LEAD_IN)) &&
+            (len = ppu.display.background.relation.FULL)) && b9) && ((((wait &&
+            b7) && (g.extra = 1#u8)) || ((¬ (wait && b7)) && (g.extra =
+            2#u8))) && (g.frozen != ((wait && b7) || (wait && b8))))))) && (((p
+            >= 0#i16) || (b4 && ((¬ b5) || (l.objects_enabled && (l.wx !=
+            0#u8))))) || b6)) && b11) && b12) && ((((¬ b5) || (l.wx != 0#u8))
+            || ((g.window = 0#u8) && b13)) || ((p = i1) && (len = i2))))
         | ppu.display.background.relation.window.WindowPhase.Starting dot fine
           =>
           ppu.display.background.relation.window.window_starting_ok l latched g
@@ -26640,20 +26700,23 @@ def ppu.display.background.relation.latches.latch_first_dot
   ok (l1, net2, s3)
 
 /-- [ceres_core::ppu::display::background::relation::clearing_taken]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 615:0-622:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 652:0-665:1 -/
 def ppu.display.background.relation.clearing_taken
-  (l : ppu.display.background.relation.Mode3Loop) (scx : Std.U8)
+  (l : ppu.display.background.relation.Mode3Loop)
+  (net : ceres_netlist.render_edge.NetPipeline)
   (g : ppu.display.background.relation.ghost.Ghost) (early : Bool) :
   Result Bool
   := do
   let b ← ppu.display.background.relation.ghost.settled g
   let i ← lift (l.mixer_scx &&& 7#u8)
-  let i1 ← lift (scx &&& 7#u8)
-  ok ((((b && (i = i1)) && l.objects_enabled) && l.mode3.run.fetching_object)
-    && (early || l.mode3.run.object_just_decided))
+  let i1 ← lift (net.scx &&& 7#u8)
+  let b1 ← ppu.display.background.relation.window.window_live l
+  ok (((((b && (i = i1)) && ((¬ b1) || (net.wx = l.wx))) && l.objects_enabled)
+    && l.mode3.run.fetching_object) && (early ||
+    l.mode3.run.object_just_decided))
 
 /-- [ceres_core::ppu::display::background::relation::land_abort]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 604:0-610:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 639:0-645:1 -/
 def ppu.display.background.relation.land_abort
   (l : ppu.display.background.relation.Mode3Loop) (early : Bool) :
   Result ppu.display.background.relation.Mode3Loop
@@ -26666,7 +26729,7 @@ def ppu.display.background.relation.land_abort
   else ok { l with mode3 := m, objects_enabled := false }
 
 /-- [ceres_core::ppu::display::background::relation::land_clear]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 585:0-601:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 620:0-636:1 -/
 def ppu.display.background.relation.land_clear
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) (early : Bool) :
@@ -26692,7 +26755,7 @@ def ppu.display.background.relation.land_clear
     else ok (g1, { l with objects_enabled := false })
 
 /-- [ceres_core::ppu::display::background::relation::window::window_ryfa_held]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 648:0-650:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 694:0-696:1 -/
 def ppu.display.background.relation.window.window_ryfa_held
   (l : ppu.display.background.relation.Mode3Loop) (net_p : Std.I16) :
   Result Bool
@@ -26707,7 +26770,7 @@ def ppu.display.background.relation.window.window_ryfa_held
 def ppu.display.background.relation.PX_AHEAD : Std.I16 := 6#i16
 
 /-- [ceres_core::ppu::display::background::relation::window::wx_matched]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 280:0-282:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 293:0-295:1 -/
 def ppu.display.background.relation.window.wx_matched
   (l : ppu.display.background.relation.Mode3Loop) (position : Std.I16) :
   Result Bool
@@ -26992,7 +27055,7 @@ def ppu.display.background.relation.pipeline.background
     ok { e2 with sprite := nsf }
 
 /-- [ceres_core::ppu::display::background::relation::window::window_inside]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 310:0-350:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 323:0-363:1 -/
 def ppu.display.background.relation.window.window_inside
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -27058,7 +27121,7 @@ def ppu.display.background.relation.window.window_inside
     }
 
 /-- [ceres_core::ppu::display::background::relation::window::first_dot_after]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 240:0-254:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 253:0-267:1 -/
 def ppu.display.background.relation.window.first_dot_after
   (l : ppu.display.background.relation.Mode3Loop)
   (e : ceres_netlist.render_edge.NetPipeline) (first : Bool)
@@ -27086,7 +27149,7 @@ def ppu.display.background.relation.window.first_dot_after
     ok { e2 with sprite := nsf }
 
 /-- [ceres_core::ppu::display::background::relation::window::first_tile_fetched]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 199:0-234:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 212:0-247:1 -/
 def ppu.display.background.relation.window.first_tile_fetched
   (l : ppu.display.background.relation.Mode3Loop)
   (base : ceres_netlist.render_edge.NetPipeline) (dot : Std.U8)
@@ -27123,7 +27186,7 @@ def ppu.display.background.relation.window.first_tile_fetched
       }
 
 /-- [ceres_core::ppu::display::background::relation::window::window_starting]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 76:0-195:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 89:0-208:1 -/
 def ppu.display.background.relation.window.window_starting
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline) (dot : Std.U8) (fine : Std.U8)
@@ -27348,6 +27411,8 @@ def ppu.display.background.relation.pipeline.expected
   | ppu.display.background.relation.window.WindowPhase.Off =>
     ppu.display.background.relation.pipeline.background l net g
   | ppu.display.background.relation.window.WindowPhase.Armed =>
+    ppu.display.background.relation.pipeline.background l net g
+  | ppu.display.background.relation.window.WindowPhase.Passed =>
     ppu.display.background.relation.pipeline.background l net g
   | ppu.display.background.relation.window.WindowPhase.Starting dot fine =>
     ppu.display.background.relation.window.window_starting l net dot fine g
@@ -27724,6 +27789,24 @@ def ppu.display.background.relation.objects.objects_agree
     g.frozen g.age g.window g.window_fine g.blank g.lag g.runs_on «from» ok1
     0#usize
 
+/-- [ceres_core::ppu::display::background::relation::WX]
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 362:0-362:34 -/
+@[global_simps, irreducible]
+def ppu.display.background.relation.WX : Std.U16 := 65355#u16
+
+/-- [ceres_core::ppu::display::background::relation::writes::strobes_wx]:
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 50:0-52:1 -/
+def ppu.display.background.relation.writes.strobes_wx
+  (i : ceres_netlist.render_edge.EdgeInputs) : Result Bool := do
+  ok (i.cpu_wr_sync && (i.addr = ppu.display.background.relation.WX))
+
+/-- [ceres_core::ppu::display::background::relation::writes::wx_latch_holds]:
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 94:0-96:1 -/
+def ppu.display.background.relation.writes.wx_latch_holds
+  (net : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
+  let b ← ppu.display.background.relation.writes.strobes_wx net.inputs
+  ok ((¬ b) || (net.inputs.data = net.wx))
+
 /-- [ceres_core::ppu::display::background::relation::SCX]
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 360:0-360:24 -/
 @[global_simps, irreducible]
@@ -27736,7 +27819,7 @@ def ppu.display.background.relation.writes.strobes_scx
   ok (i.cpu_wr_sync && (i.addr = ppu.display.background.relation.SCX))
 
 /-- [ceres_core::ppu::display::background::relation::writes::latch_holds]:
-    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 84:0-86:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 89:0-91:1 -/
 def ppu.display.background.relation.writes.latch_holds
   (net : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let b ← ppu.display.background.relation.writes.strobes_scx net.inputs
@@ -27746,11 +27829,6 @@ def ppu.display.background.relation.writes.latch_holds
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 369:0-369:29 -/
 @[global_simps, irreducible]
 def ppu.display.background.relation.LCDC_WIN_EN : Std.U8 := 32#u8
-
-/-- [ceres_core::ppu::display::background::relation::WX]
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 362:0-362:23 -/
-@[global_simps, irreducible]
-def ppu.display.background.relation.WX : Std.U16 := 65355#u16
 
 /-- [ceres_core::ppu::display::background::relation::writes::quiet_but_objects]:
     Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 34:0-42:1 -/
@@ -27763,8 +27841,7 @@ def ppu.display.background.relation.writes.quiet_but_objects
   let b ← ppu.display.background.relation.window.window_live l
   ok (((((((¬ i.ppu_reset) && (¬ i.hard_reset)) && (¬ i.line_start)) && (¬
     i.stop_scan)) && (¬ i.ceno)) && ((i1 != 0#u8) = l.window_enabled)) && ((¬
-    b) || ((¬ i.mode1) && (¬ (i.cpu_wr_sync && (i.addr =
-    ppu.display.background.relation.WX))))))
+    b) || (¬ i.mode1)))
 
 /-- [ceres_core::ppu::display::background::relation::LCDC_OBJ_EN]
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 367:0-367:26 -/
@@ -27782,13 +27859,13 @@ def ppu.display.background.relation.writes.objects_as
   ok ((i1 != 0#u8) = l.objects_enabled)
 
 /-- [ceres_core::ppu::display::background::relation::window::window_unstarted]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 580:0-582:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 613:0-615:1 -/
 def ppu.display.background.relation.window.window_unstarted
   (g : ppu.display.background.relation.ghost.Ghost) : Result Bool := do
   ok ((g.window = 0#u8) && (g.window_fine = 0#u8))
 
 /-- [ceres_core::ppu::display::background::relation::window::ceres_window_waits]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 565:0-577:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 598:0-610:1 -/
 def ppu.display.background.relation.window.ceres_window_waits
   (l : ppu.display.background.relation.Mode3Loop) (wy_triggered : Bool)
   (started : Bool) :
@@ -27804,14 +27881,14 @@ def ppu.display.background.relation.window.ceres_window_waits
     (¬ l.mode3.run.window.cgb_wx_glitch))
 
 /-- [ceres_core::ppu::display::background::relation::window::net_window_waits]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 558:0-560:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 591:0-593:1 -/
 def ppu.display.background.relation.window.net_window_waits
   (net : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   ok (((((((¬ net.pyco) && (¬ net.nunu)) && (¬ net.nopa)) && (¬
     net.in_window)) && (¬ net.rydy)) && (¬ net.sovy)) && (net.win_x = 0#u8))
 
 /-- [ceres_core::ppu::display::background::relation::window::net_window_off]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 552:0-554:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 585:0-587:1 -/
 def ppu.display.background.relation.window.net_window_off
   (net : ceres_netlist.render_edge.NetPipeline) : Result Bool := do
   let b ← ppu.display.background.relation.window.net_window_waits net
@@ -27823,27 +27900,28 @@ def ppu.display.background.relation.window.net_window_off
 def ppu.display.background.relation.LAST_WX : Std.U8 := 165#u8
 
 /-- [ceres_core::ppu::display::background::relation::window::window_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 589:0-619:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 627:0-665:1 -/
 def ppu.display.background.relation.window.window_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
   (g : ppu.display.background.relation.ghost.Ghost) :
   Result Bool
   := do
+  let b ← ppu.display.background.relation.ghost.settled g
   let wp ← ppu.display.background.relation.window.window_phase l g
   match wp with
   | ppu.display.background.relation.window.WindowPhase.Off =>
-    let b ←
+    let b1 ←
       ppu.display.background.relation.window.ceres_window_waits l false false
-    let b1 ← ppu.display.background.relation.window.net_window_off net
-    let b2 ← ppu.display.background.relation.window.window_unstarted g
-    ok (((b && b1) && b2) && ((¬ l.window_enabled) || (net.inputs.ly !=
+    let b2 ← ppu.display.background.relation.window.net_window_off net
+    let b3 ← ppu.display.background.relation.window.window_unstarted g
+    ok (((b1 && b2) && b3) && ((¬ l.window_enabled) || (net.inputs.ly !=
       net.wy)))
   | ppu.display.background.relation.window.WindowPhase.Armed =>
-    let b ←
+    let b1 ←
       ppu.display.background.relation.window.ceres_window_waits l true false
-    let b1 ← ppu.display.background.relation.window.window_unstarted g
-    let b2 ← ppu.display.background.relation.window.net_window_waits net
+    let b2 ← ppu.display.background.relation.window.window_unstarted g
+    let b3 ← ppu.display.background.relation.window.net_window_waits net
     let i ←
       ppu.display.background.relation.pipeline.signed l.mode3.run.bg.position
     let i1 ← i + ppu.display.background.relation.WX_AHEAD
@@ -27851,16 +27929,24 @@ def ppu.display.background.relation.window.window_agrees
     let i3 ← i + ppu.display.background.relation.WX_AHEAD
     let i4 ← lift (UScalar.hcast .I16 l.wx)
     let p ← ppu.display.background.relation.Mode3Loop.sleep l
-    let b3 ← ppu.display.background.relation.ghost.fetching p
-    ok ((((b && b1) && b2) && ((net.wy_latch && (net.wx = l.wx)) && (
-      l.wx <= ppu.display.background.relation.LAST_WX))) && ((i1 < i2) || ((i3
-      = i4) && (¬ b3))))
+    let b4 ← ppu.display.background.relation.ghost.fetching p
+    ok ((((b1 && b2) && b3) && ((net.wy_latch && (l.wx <=
+      ppu.display.background.relation.LAST_WX)) && ((net.wx = l.wx) || (b &&
+      (net.px != net.wx))))) && ((i1 < i2) || ((i3 = i4) && (¬ b4))))
+  | ppu.display.background.relation.window.WindowPhase.Passed =>
+    let b1 ←
+      ppu.display.background.relation.window.ceres_window_waits l true false
+    let b2 ← ppu.display.background.relation.window.window_unstarted g
+    let b3 ← ppu.display.background.relation.window.net_window_waits net
+    ok (((b1 && b2) && b3) && ((net.wy_latch && (l.wx <=
+      ppu.display.background.relation.LAST_WX)) && ((net.wx = l.wx) || (b &&
+      (net.px != net.wx)))))
   | ppu.display.background.relation.window.WindowPhase.Starting _ _ =>
-    let b ←
+    let b1 ←
       ppu.display.background.relation.window.ceres_window_waits l true true
     let p ← ppu.display.background.relation.Mode3Loop.sleep l
-    let b1 ← ppu.display.background.relation.ghost.fetching p
-    let b2 ←
+    let b2 ← ppu.display.background.relation.ghost.fetching p
+    let b3 ←
       match p.state with
       | ppu.display.state.State.LcdOn => ok false
       | ppu.display.state.State.FirstLine => ok false
@@ -27903,12 +27989,12 @@ def ppu.display.background.relation.window.window_agrees
       | ppu.display.state.State.Line153CompareZero => ok false
       | ppu.display.state.State.Line153LycGlitch => ok false
       | ppu.display.state.State.FrameEnd => ok false
-    ok ((b && ((net.wy_latch && (net.wx = l.wx)) && (l.wx <=
-      ppu.display.background.relation.LAST_WX))) && ((¬ b1) || b2))
+    ok ((b1 && ((net.wy_latch && (net.wx = l.wx)) && (l.wx <=
+      ppu.display.background.relation.LAST_WX))) && ((¬ b2) || b3))
   | ppu.display.background.relation.window.WindowPhase.Inside =>
-    let b ←
+    let b1 ←
       ppu.display.background.relation.window.ceres_window_waits l true true
-    ok (b && ((net.wy_latch && (net.wx = l.wx)) && (l.wx <=
+    ok (b1 && ((net.wy_latch && (net.wx = l.wx)) && (l.wx <=
       ppu.display.background.relation.LAST_WX)))
 
 /-- [ceres_core::ppu::display::background::relation::objects::store_holds]: loop body 0:
@@ -28146,14 +28232,14 @@ def ppu.display.fifo.Fifo.sound
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::objects_fit]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 800:0-802:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 844:0-846:1 -/
 def ppu.display.background.relation.objects_fit
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok ((l.mode3.run.objs.count <= l.mode3.run.objs.found) &&
     (l.mode3.run.objs.found <= ppu.display.background.relation.MAX_OBJECTS))
 
 /-- [ceres_core::ppu::display::background::relation::shaped]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 787:0-797:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 831:0-841:1 -/
 def ppu.display.background.relation.shaped
   (l : ppu.display.background.relation.Mode3Loop)
   (g : ppu.display.background.relation.ghost.Ghost) :
@@ -28216,7 +28302,7 @@ def ppu.display.background.relation.between_dots
   | ppu.display.state.State.FrameEnd => ok false
 
 /-- [ceres_core::ppu::display::background::relation::related_but_objects]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 636:0-659:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 679:0-703:1 -/
 def ppu.display.background.relation.related_but_objects
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -28245,19 +28331,22 @@ def ppu.display.background.relation.related_but_objects
         ok (b3 || b4)
     let b3 ← ppu.display.background.relation.ghost.abort_ok l g
     let b4 ← ppu.display.background.relation.writes.latch_holds net
-    let b5 ← ppu.display.background.relation.objects.store_holds net
-    let b6 ← ppu.display.background.relation.window.window_agrees l net g
+    let b5 ← ppu.display.background.relation.window.window_live l
+    let b6 ← ppu.display.background.relation.writes.wx_latch_holds net
+    let b7 ← ppu.display.background.relation.objects.store_holds net
+    let b8 ← ppu.display.background.relation.window.window_agrees l net g
     let p ← ppu.display.background.relation.Mode3Loop.sleep l
-    let b7 ← ppu.display.background.relation.between_dots p
-    let b8 ← ppu.display.background.relation.drawn p
-    let b9 ← ppu.display.background.relation.ghost.settling_ok l net.scx g
-    let b10 ←
+    let b9 ← ppu.display.background.relation.between_dots p
+    let b10 ← ppu.display.background.relation.drawn p
+    let b11 ← ppu.display.background.relation.ghost.settling_ok l net.scx g
+    let b12 ←
       ppu.display.background.relation.objects.aborted_object_held l net g
-    let b11 ← ppu.display.background.relation.ghost.fetch_flags_ok l g
-    let b12 ← ppu.display.background.relation.ghost.reachable l net.scx g
-    ok ((((((((((((((¬ net.inputs.clk) && b1) && b2) && b3) && b4) && b5) &&
-      b6) && b7) && (b8 = (l.mode3.run.bg.position = ppu.PX_WIDTH))) && b9) &&
-      b10) && b11) && (¬ l.mode3.run.objects_turned_on)) && b12)
+    let b13 ← ppu.display.background.relation.ghost.fetch_flags_ok l g
+    let b14 ← ppu.display.background.relation.ghost.reachable l net.scx g
+    ok (((((((((((((((¬ net.inputs.clk) && b1) && b2) && b3) && b4) && ((¬
+      b5) || b6)) && b7) && b8) && b9) && (b10 = (l.mode3.run.bg.position =
+      ppu.PX_WIDTH))) && b11) && b12) && b13) && (¬
+      l.mode3.run.objects_turned_on)) && b14)
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::related_but_pipeline]:
@@ -28290,7 +28379,7 @@ def ppu.display.background.relation.related
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::latches::clearing_keeps_latches]:
-    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 293:0-306:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/latches.rs', lines 293:0-305:1 -/
 def ppu.display.background.relation.latches.clearing_keeps_latches
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -28301,7 +28390,7 @@ def ppu.display.background.relation.latches.clearing_keeps_latches
   let b ← ppu.display.background.relation.related l net g
   if b
   then
-    let b1 ← ppu.display.background.relation.clearing_taken l net.scx g early
+    let b1 ← ppu.display.background.relation.clearing_taken l net g early
     if b1
     then
       let b2 ←
@@ -28679,7 +28768,7 @@ def ppu.display.background.relation.length.within_budget
     ok (b2 && (i9 <= i18))
 
 /-- [ceres_core::ppu::display::background::relation::window::lead_in_matches]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 626:0-633:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 672:0-679:1 -/
 def ppu.display.background.relation.window.lead_in_matches
   (l : ppu.display.background.relation.Mode3Loop) (mixer_scx : Std.U8) :
   Result Bool
@@ -28945,7 +29034,7 @@ def ppu.display.background.relation.length.first_start_keeps_budget
 def ppu.display.background.relation.WY : Std.U16 := 65354#u16
 
 /-- [ceres_core::ppu::display::background::relation::writes::strobe_misses_start]:
-    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 58:0-64:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 63:0-69:1 -/
 def ppu.display.background.relation.writes.strobe_misses_start
   (net : ceres_netlist.render_edge.NetPipeline)
   (rising : ceres_netlist.render_edge.EdgeInputs) :
@@ -28955,18 +29044,17 @@ def ppu.display.background.relation.writes.strobe_misses_start
     rising.cpu_wr_sync) && (¬ net.inputs.cpu_wr_sync)))
 
 /-- [ceres_core::ppu::display::background::relation::writes::keeps_address]:
-    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 51:0-53:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 56:0-58:1 -/
 def ppu.display.background.relation.writes.keeps_address
   (before : ceres_netlist.render_edge.EdgeInputs)
-  (now : ceres_netlist.render_edge.EdgeInputs) :
+  (now : ceres_netlist.render_edge.EdgeInputs) (register : Std.U16) :
   Result Bool
   := do
   ok ((¬ ((now.cpu_wr_sync && (¬ before.cpu_wr_sync)) && (before.addr =
-    ppu.display.background.relation.SCX))) || (now.addr =
-    ppu.display.background.relation.SCX))
+    register))) || (now.addr = register))
 
 /-- [ceres_core::ppu::display::background::relation::writes::writes]:
-    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 69:0-81:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/writes.rs', lines 74:0-86:1 -/
 def ppu.display.background.relation.writes.writes
   (net : ceres_netlist.render_edge.NetPipeline)
   (rising : ceres_netlist.render_edge.EdgeInputs)
@@ -28983,8 +29071,10 @@ def ppu.display.background.relation.writes.writes
   let i3 ← lift (scx &&& 7#u8)
   let b3 ←
     ppu.display.background.relation.writes.keeps_address net.inputs rising
+      ppu.display.background.relation.SCX
   let b4 ←
     ppu.display.background.relation.writes.keeps_address rising falling
+      ppu.display.background.relation.SCX
   let i4 ← lift (net.scx &&& 7#u8)
   let i5 ← lift (scx &&& 7#u8)
   let b5 ← ppu.display.background.relation.writes.strobes_scx rising
@@ -28992,7 +29082,7 @@ def ppu.display.background.relation.writes.writes
     && ((i4 = i5) || b5))
 
 /-- [ceres_core::ppu::display::background::relation::window::keeps_unmatched]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 542:0-548:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 575:0-581:1 -/
 def ppu.display.background.relation.window.keeps_unmatched
   (net : ceres_netlist.render_edge.NetPipeline)
   (before : ceres_netlist.render_edge.EdgeInputs)
@@ -29003,25 +29093,30 @@ def ppu.display.background.relation.window.keeps_unmatched
     ppu.display.background.relation.WY) && (now.addr !=
     ppu.display.background.relation.WY))))
 
-/-- [ceres_core::ppu::display::background::relation::window::holds_wx]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 523:0-525:1 -/
-def ppu.display.background.relation.window.holds_wx
+/-- [ceres_core::ppu::display::background::relation::window::writes_wx]:
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 538:0-542:1 -/
+def ppu.display.background.relation.window.writes_wx
+  (l : ppu.display.background.relation.Mode3Loop)
   (before : ceres_netlist.render_edge.EdgeInputs)
   (now : ceres_netlist.render_edge.EdgeInputs) :
   Result Bool
   := do
-  ok ((¬ now.cpu_wr_sync) || ((before.addr !=
-    ppu.display.background.relation.WX) && (now.addr !=
-    ppu.display.background.relation.WX)))
+  let b ← ppu.display.background.relation.writes.strobes_wx now
+  let b1 ←
+    ppu.display.background.relation.writes.keeps_address before now
+      ppu.display.background.relation.WX
+  ok ((((¬ b) || (now.data = l.wx)) && b1) && ((((¬ now.cpu_wr_sync) ||
+    before.cpu_wr_sync) || (before.addr != ppu.display.background.relation.WX))
+    || (before.data = 255#u8)))
 
 /-- [ceres_core::ppu::display::background::relation::window::window_waiting]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 39:0-41:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 42:0-44:1 -/
 def ppu.display.background.relation.window.window_waiting
   (l : ppu.display.background.relation.Mode3Loop) : Result Bool := do
   ok (l.window_enabled && (¬ l.wy_triggered))
 
 /-- [ceres_core::ppu::display::background::relation::window::window_holds]:
-    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 529:0-538:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 547:0-559:1 -/
 def ppu.display.background.relation.window.window_holds
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29030,15 +29125,35 @@ def ppu.display.background.relation.window.window_holds
   Result Bool
   := do
   let b ← ppu.display.background.relation.window.window_live l
-  let b1 ← ppu.display.background.relation.window.holds_wx net.inputs rising
-  let b2 ← ppu.display.background.relation.window.holds_wx rising falling
-  let b3 ← ppu.display.background.relation.window.window_waiting l
-  let b4 ←
+  let b1 ←
+    ppu.display.background.relation.window.writes_wx l net.inputs rising
+  let b2 ← ppu.display.background.relation.window.writes_wx l rising falling
+  let b3 ← ppu.display.background.relation.writes.strobes_wx rising
+  let b4 ← ppu.display.background.relation.window.window_waiting l
+  let b5 ←
     ppu.display.background.relation.window.keeps_unmatched net net.inputs
       rising
-  let b5 ←
+  let b6 ←
     ppu.display.background.relation.window.keeps_unmatched net rising falling
-  ok (((¬ b) || (b1 && b2)) && ((¬ b3) || (b4 && b5)))
+  ok (((¬ b) || ((b1 && b2) && ((net.wx = l.wx) || b3))) && ((¬ b4) || (b5 &&
+    b6)))
+
+/-- [ceres_core::ppu::display::background::relation::window::start_holds]:
+    Source: 'ceres-core/src/ppu/display/background/relation/window.rs', lines 563:0-571:1 -/
+def ppu.display.background.relation.window.start_holds
+  (l : ppu.display.background.relation.Mode3Loop)
+  (net : ceres_netlist.render_edge.NetPipeline)
+  (rising : ceres_netlist.render_edge.EdgeInputs)
+  (falling : ceres_netlist.render_edge.EdgeInputs) :
+  Result Bool
+  := do
+  let b ←
+    ppu.display.background.relation.window.window_holds l net rising falling
+  let b1 ← ppu.display.background.relation.window.window_live l
+  let b2 ← ppu.display.background.relation.writes.strobes_wx net.inputs
+  let b3 ← ppu.display.background.relation.writes.strobes_wx rising
+  let b4 ← ppu.display.background.relation.writes.strobes_wx falling
+  ok (b && ((¬ b1) || (((¬ b2) && (¬ b3)) && (¬ b4))))
 
 /-- [ceres_core::ppu::display::background::relation::start_agrees]:
     Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 423:0-455:1 -/
@@ -29058,7 +29173,7 @@ def ppu.display.background.relation.start_agrees
     ppu.display.background.relation.writes.writes net rising falling
       l.mixer_scx
   let b4 ←
-    ppu.display.background.relation.window.window_holds l net rising falling
+    ppu.display.background.relation.window.start_holds l net rising falling
   if (((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) && b4
   then
     let snapshot ←
@@ -29217,8 +29332,52 @@ def ppu.display.background.relation.turning_objects_agrees
     else ok (true, l)
   else ok (true, l)
 
+/-- [ceres_core::ppu::display::background::relation::clear_of_wx]:
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 585:0-598:1 -/
+def ppu.display.background.relation.clear_of_wx
+  (l : ppu.display.background.relation.Mode3Loop)
+  (net : ceres_netlist.render_edge.NetPipeline)
+  (g : ppu.display.background.relation.ghost.Ghost) (wx : Std.U8) :
+  Result Bool
+  := do
+  let i ←
+    ppu.display.background.relation.pipeline.signed l.mode3.run.bg.position
+  let «at» ← i + ppu.display.background.relation.WX_AHEAD
+  let b ← ppu.display.background.relation.window.window_live l
+  let b1 ← ppu.display.background.relation.ghost.waits_for_discard l
+  let i1 ← lift (UScalar.hcast .I16 wx)
+  let i2 ← lift (UScalar.hcast .I16 wx)
+  let i3 ← i2 + 3#i16
+  let b2 ← ppu.display.background.relation.window.past_wx l
+  let b3 ← ppu.display.background.relation.objects.lead_in_objects l
+  let b4 ← ppu.display.background.relation.ghost.settled g
+  ok ((((((((((b && (g.window = 0#u8)) && (net.wx = l.wx)) && (l.wx <=
+    ppu.display.background.relation.LAST_WX)) && (net.px != net.wx)) && (¬
+    b1)) && (wx <= ppu.display.background.relation.LAST_WX)) && (((«at» < i1)
+    && (wx != 0#u8)) || («at» > i3))) && ((l.wx != 0#u8) || b2)) && ((wx !=
+    0#u8) || ((¬ b3) && (¬ g.rerun)))) && b4)
+
+/-- [ceres_core::ppu::display::background::relation::moving_wx_agrees]:
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 603:0-609:1 -/
+def ppu.display.background.relation.moving_wx_agrees
+  (l : ppu.display.background.relation.Mode3Loop)
+  (net : ceres_netlist.render_edge.NetPipeline)
+  (g : ppu.display.background.relation.ghost.Ghost) (wx : Std.U8) :
+  Result (Bool × ppu.display.background.relation.Mode3Loop)
+  := do
+  let b ← ppu.display.background.relation.related l net g
+  if b
+  then
+    let b1 ← ppu.display.background.relation.clear_of_wx l net g wx
+    if b1
+    then
+      let b2 ← ppu.display.background.relation.related { l with wx } net g
+      ok (b2, { l with wx })
+    else ok (true, l)
+  else ok (true, l)
+
 /-- [ceres_core::ppu::display::background::relation::clearing_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 627:0-633:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 670:0-676:1 -/
 def ppu.display.background.relation.clearing_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29228,7 +29387,7 @@ def ppu.display.background.relation.clearing_agrees
   let b ← ppu.display.background.relation.related l net g
   if b
   then
-    let b1 ← ppu.display.background.relation.clearing_taken l net.scx g early
+    let b1 ← ppu.display.background.relation.clearing_taken l net g early
     if b1
     then
       let (after, l1) ← ppu.display.background.relation.land_clear l g early
@@ -29242,7 +29401,7 @@ def ppu.display.background.relation.clearing_agrees
   else ok (true, l)
 
 /-- [ceres_core::ppu::display::background::relation::related_at]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 662:0-666:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 706:0-710:1 -/
 def ppu.display.background.relation.related_at
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29263,7 +29422,7 @@ def ppu.display.background.relation.related_at
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::related_near_but_pipeline]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 676:0-681:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 720:0-725:1 -/
 def ppu.display.background.relation.related_near_but_pipeline
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29288,7 +29447,7 @@ def ppu.display.background.relation.related_near_but_pipeline
   else ok false
 
 /-- [ceres_core::ppu::display::background::relation::related_near]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 670:0-672:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 714:0-716:1 -/
 def ppu.display.background.relation.related_near
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29328,7 +29487,7 @@ def ppu.display.background.relation.writes.objects_lag
   ok ((i1 != 0#u8) = (l.objects_enabled || (g.lag >= 2#u8)))
 
 /-- [ceres_core::ppu::display::background::relation::related_in]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 767:0-772:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 811:0-816:1 -/
 def ppu.display.background.relation.related_in
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29340,7 +29499,7 @@ def ppu.display.background.relation.related_in
   | some x => ppu.display.background.relation.related_at l net g x
 
 /-- [ceres_core::ppu::display::background::relation::step_in]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 723:0-764:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 767:0-808:1 -/
 def ppu.display.background.relation.step_in
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29392,7 +29551,7 @@ def ppu.display.background.relation.step_in
   else ok (true, l, net)
 
 /-- [ceres_core::ppu::display::background::relation::step_agrees]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 692:0-702:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 736:0-746:1 -/
 def ppu.display.background.relation.step_agrees
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29407,7 +29566,7 @@ def ppu.display.background.relation.step_agrees
     falling none
 
 /-- [ceres_core::ppu::display::background::relation::step_agrees_at]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 708:0-719:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 752:0-763:1 -/
 def ppu.display.background.relation.step_agrees_at
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)
@@ -29422,7 +29581,7 @@ def ppu.display.background.relation.step_agrees_at
     falling (some x)
 
 /-- [ceres_core::ppu::display::background::relation::related_runs]:
-    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 777:0-779:1 -/
+    Source: 'ceres-core/src/ppu/display/background/relation/mod.rs', lines 821:0-823:1 -/
 def ppu.display.background.relation.related_runs
   (l : ppu.display.background.relation.Mode3Loop)
   (net : ceres_netlist.render_edge.NetPipeline)

@@ -4,11 +4,11 @@ Prints NAME<tab>VALUE: the ROMs run (roms), those that meet no case the top
 theorem leaves out (free), and for each case the ROMs that meet it
 (case.NAME). The cases group the record's columns as the Lean proofs'
 known differences do: a PPU register write no block takes (kreg), the
-objects turned on or off in mode 3 (obj_m3, `KObj`), the window's bit, WY or
-WX changed in it (win_near_m3, `KWin`), mode 3's guards, the three starts of
-mode 3 left out among them (`StartLeft`), and ceres's CerK (guard),
-the VRAM access at mode 3's edge and in line 0 (vram_edge, vram_line0), and the
-rest one column each.
+objects turned on or off in mode 3 (obj_m3, `KObj`), the window's bit or WY
+changed in it, or WX with the window not clear of the move (win_near_m3,
+`KWin`), mode 3's guards, the three starts of mode 3 left out among them
+(`StartLeft`), and ceres's CerK (guard), the VRAM access at mode 3's edge and
+in line 0 (vram_edge, vram_line0), and the rest one column each.
 
 The record's other starts whose registers are not alike (start_on_wy, start_wx)
 are no case of their own: the line holds its registers but after a write no

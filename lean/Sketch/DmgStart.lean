@@ -65,17 +65,6 @@ theorem lead_in_total (l : Mode3Loop) : ∃ b, objects.lead_in_objects l = ok b 
       omega
   exact key 10 false 0#usize (by simp)
 
-/-- The loop's window registers are the PPU's. -/
-theorem loop_of_window {p : ppu.Ppu} {l} (h : ppu.display.glue.loop_of p = ok l) :
-    l.wx = p.core.wx ∧ l.wy_triggered = p.core.d.wy_match.triggered := by
-  unfold ppu.display.glue.loop_of at h
-  simp only [ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx,
-    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered, bind_ok] at h
-  repeat (obtain ⟨_, -, h⟩ := bind_eq_ok h)
-  rw [Result.ok.injEq] at h
-  subst h
-  exact ⟨rfl, rfl⟩
-
 /-- A start's registers and their latches alike, from what the line carries: the
 window's match the same on both sides, and the line's own in it (`hhit`), the
 latches the registers'. Left are an object at X 0 to 7 with the window at WX 0, and
@@ -291,13 +280,15 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
       · rfl
       · exact absurd hbi (k1 (by simpa using h1) h2)
   have q : ∀ {clk : Bool} {f : Free}, f.lcdc &&& 34#u8 = c.ppu.core.lcdc &&& 34#u8 →
-      f.mode1 = false → (f.cpu_wr_sync = true → f.addr ≠ 65355#u16) →
-      writes.quiet (edgeOf clk f) c.loop = ok true := fun {clk f} h1 h2 h3 =>
-    quiet_of (c := { c with lag := 0 }) ⟨(bits_34 h1).1, by simp [(bits_34 h1).2]⟩ rfl bo bw h2 h3
-  have hhold : window.window_holds c.loop n.pipe (edgeOf true i.2.1.1) (edgeOf false i.2.1.2) =
+      f.mode1 = false →
+      writes.quiet (edgeOf clk f) c.loop = ok true := fun {clk f} h1 h2 =>
+    quiet_of (c := { c with lag := 0 }) ⟨(bits_34 h1).1, by simp [(bits_34 h1).2]⟩ rfl bo bw h2
+  have hhold : window.start_holds c.loop n.pipe (edgeOf true i.2.1.1) (edgeOf false i.2.1.2) =
       ok true := by
-    simp only [window.window_holds, window.window_live, window.window_waiting, bind_ok,
-      window.holds_wx, window.keeps_unmatched, edgeOf, WX, WY, hb.over, hly.1, hly.2, hwy]
+    simp only [window.start_holds, window.window_holds, window.window_live,
+      window.window_waiting, bind_ok, window.writes_wx, writes.strobes_wx,
+      writes.keeps_address, lift, window.keeps_unmatched, edgeOf, WX, WY, hb.over, hly.1, hly.2,
+      hwy, hwx.trans lx.symm]
     have h1 : (c.loop.window_enabled && !c.loop.wy_triggered) = true →
         n.line.ly ≠ c.ppu.core.wy := by
       intro h e
@@ -305,6 +296,14 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
       have := hhit (hwin ▸ h.1) e.symm
       rw [← htr, h.2] at this
       cases this
+    -- Nor is WX strobed in the edge before: its strobe is the dot's.
+    have h0 : (n.pipe.inputs.cpu_wr_sync && decide (n.pipe.inputs.addr = 65355#u16)) = false := by
+      cases hc : n.pipe.inputs.cpu_wr_sync
+      · rfl
+      · simp only [Bool.true_and, decide_eq_false_iff_not]
+        rw [hb.held (hb.before hc)]
+        exact (strobe (hb.before hc)).1
+    simp only [h0]
     cases hs : i.2.1.1.cpu_wr_sync
     · cases hz : (c.loop.window_enabled && !c.loop.wy_triggered)
       · revert hz
@@ -319,7 +318,7 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
   rintro ⟨e, s', he, hg⟩
   obtain rfl := fed_edges_of kE hid (by simp only [fedOf]; omega) _ he
   simp only [fedIn, ceres_core.mode3.StartK, ceres_core.mode3.startInputs, fedOf, hfit,
-    q hf1 hm.1 (fun h => (strobe h).1), q hf2 hm.2 (fun h => by simp [hb.over] at h), hb.writes,
+    q hf1 hm.1, q hf2 hm.2, hb.writes,
     hhold, bind_ok] at hg
   simp [edgeOf] at hg
 
@@ -1472,7 +1471,7 @@ theorem ks_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {l : NetLcdL
   subst hst ha
   obtain ⟨c0, hc0, hK⟩ := hK
   refine ⟨c0, hc0, hK.imp_left fun hK => ?_⟩
-  obtain ⟨c1, hc1, hr0⟩ := rm_pre kc.objectsTurned hr a.regWrite
+  obtain ⟨c1, hc1, hr0⟩ := rm_pre kc.objectsTurned kc.wxMoved hr a.regWrite
   obtain rfl := Result.ok_injective (hc1.symm.trans hc0)
   have hsame : MayStart (netPre l a.regWrite) → MayStart l ∧ netPre l a.regWrite = l ∧ c1 = c := by
     rintro ⟨h1, h2⟩

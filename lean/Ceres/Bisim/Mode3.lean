@@ -57,6 +57,13 @@ stays related, the bit turned. -/
 def KaniObjectsTurned : Prop :=
   ∀ l net g, ∃ l', turning_objects_agrees l net g = ok (true, l')
 
+/-- What Kani proves of the CPU's write of WX between two of mode 3's dots: a
+related pair with the window clear of the move (`clear_of_wx`) stays related,
+the netlist's latch at the old one. -/
+-- @kani ppu::display::background::bisim::netlist_mode3_wx_moved
+def KaniWxMoved : Prop :=
+  ∀ l net g x, ∃ l', moving_wx_agrees l net g x = ok (true, l')
+
 /-- What Kani proves of a write that clears LCDC's object bit in an object's
 fetch, between two of mode 3's dots (`land_clear`): ceres's loop aborts the
 fetch, and the pair stays related, the ghost lagging, where the netlist is done
@@ -509,7 +516,7 @@ def startGuard (l : Mode3Loop) (net : NetPipeline) (rising falling : EdgeInputs)
   let b1 ← writes.quiet rising l
   let b2 ← writes.quiet falling l
   let b3 ← writes.writes net rising falling l.mixer_scx
-  let b4 ← window.window_holds l net rising falling
+  let b4 ← window.start_holds l net rising falling
   ok ((((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) && b4)
 
 /-- The loop's first dot, from the netlist's state at the end of the dot
@@ -603,7 +610,7 @@ def startInputs (l : Mode3Loop) (net : NetPipeline) (rising falling : EdgeInputs
   let b1 ← writes.quiet rising l
   let b2 ← writes.quiet falling l
   let b3 ← writes.writes net rising falling l.mixer_scx
-  let b4 ← window.window_holds l net rising falling
+  let b4 ← window.start_holds l net rising falling
   ok ((((((b && rising.clk) && (¬ falling.clk)) && b1) && b2) && b3) && b4)
 
 /-- The first dot's known differences: the registers, or the netlist's latches

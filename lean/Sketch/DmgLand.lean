@@ -206,11 +206,11 @@ yet, which kept the fetch off (`land_clear`'s doc). -/
 def LandOk (n : NetLcdLine) (c : CerFull) (early : Bool) : Prop :=
   RLcd .mode3 n c ∧ (early = true ∨ c.ppu.mode3.run.bg.position ≠ 0#u8) ∧
     ∃ g g' l', related c.loop n.blocks.pipe g = ok true ∧
-      clearing_taken c.loop n.blocks.pipe.scx g early = ok true ∧
+      clearing_taken c.loop n.blocks.pipe g early = ok true ∧
       land_clear c.loop g early = ok (g', l') ∧ ghost.abort_ok l' g' = ok true
 
 theorem land_related (kC : ceres_core.mode3.KaniFetchAborted) {l net g early g' l'}
-    (hr : related l net g = ok true) (ht : clearing_taken l net.scx g early = ok true)
+    (hr : related l net g = ok true) (ht : clearing_taken l net g early = ok true)
     (hl : land_clear l g early = ok (g', l')) (ha : ghost.abort_ok l' g' = ok true) :
     related l' net g' = ok true := by
   obtain ⟨m, h⟩ := kC l net g early
@@ -221,15 +221,13 @@ theorem land_related (kC : ceres_core.mode3.KaniFetchAborted) {l net g early g' 
   exact hb
 
 /-- The landed loop, and how far the netlist's latch lags. -/
-theorem landed_of {l : Mode3Loop} {scx g early g' l'}
-    (ht : clearing_taken l scx g early = ok true) (hl : land_clear l g early = ok (g', l')) :
+theorem landed_of {l : Mode3Loop} {net g early g' l'}
+    (ht : clearing_taken l net g early = ok true) (hl : land_clear l g early = ok (g', l')) :
     l.objects_enabled = true ∧ l.mode3.run.fetching_object = true ∧
       land_abort l early = ok l' ∧
       ceres_core.mode3.LagAt (if early then 2 else 1) g' := by
   unfold clearing_taken at ht
-  obtain ⟨_, -, ht⟩ := bind_eq_ok ht
-  obtain ⟨_, -, ht⟩ := bind_eq_ok ht
-  obtain ⟨_, -, ht⟩ := bind_eq_ok ht
+  repeat (obtain ⟨_, -, ht⟩ := bind_eq_ok ht)
   simp only [Result.ok.injEq, Bool.and_eq_true] at ht
   have ho : l.objects_enabled = true := by tauto
   have hf : l.mode3.run.fetching_object = true := by tauto

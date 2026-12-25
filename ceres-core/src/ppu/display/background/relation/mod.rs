@@ -356,10 +356,10 @@ pub(crate) const fn drawn(pace: &Pace) -> bool {
     matches!(pace.state, State::HBlankStart)
 }
 
-/// SCX's and WX's addresses.
+/// SCX's address.
 const SCX: u16 = 0xFF43;
-
-const WX: u16 = 0xFF4B;
+/// WX's address.
+pub(crate) const WX: u16 = 0xFF4B;
 /// WY's address.
 const WY: u16 = 0xFF4A;
 
@@ -434,7 +434,7 @@ pub(crate) fn start_agrees(
         & quiet(&rising, l)
         & quiet(&falling, l)
         & writes(net, &rising, &falling, l.mixer_scx)
-        & window_holds(l, net, &rising, &falling))
+        & start_holds(l, net, &rising, &falling))
     {
         return true;
     }
@@ -573,6 +573,41 @@ pub(crate) fn turning_objects_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Gh
     related(l, net, g)
 }
 
+/// The window clear of a write that moves WX to `wx`: on and not started, and
+/// ceres's position short of the new WX or two past it, two dots before too:
+/// ceres's bus lands the write up to two dots before the M-cycle's end, and
+/// those dots go alike with either WX (`netlist_mode3_wx_unread`). Nor is the
+/// netlist's pixel counter at the old WX, which an object that stops ceres
+/// short of it lets it reach. An object at X 0 to 7
+/// is left out with WX 0, as the relation has it (`objects_ok`), and so is WX 0,
+/// old or new, before the pixels are past it, where SCX's discard waits for the
+/// window.
+pub(crate) const fn clear_of_wx(l: &Mode3Loop, net: &NetPipeline, g: Ghost, wx: u8) -> bool {
+    let at = signed(l.mode3.run.bg.position) + WX_AHEAD;
+    window_live(l)
+        & (g.window == 0)
+        & (net.wx == l.wx)
+        & (l.wx <= LAST_WX)
+        & (net.px != net.wx)
+        & !waits_for_discard(l)
+        & (wx <= LAST_WX)
+        & ((at < wx as i16) & (wx != 0) | (at > wx as i16 + 3))
+        & ((l.wx != 0) | past_wx(l))
+        & ((wx != 0) | !lead_in_objects(l) & !g.rerun)
+        & settled(g)
+}
+
+/// Moving WX with the window clear of it (`clear_of_wx`), as the CPU's write
+/// lands between two dots, leaves a related pair related, the netlist's latch
+/// at the old one until the next dot's first edge.
+pub(crate) fn moving_wx_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Ghost, wx: u8) -> bool {
+    if !(related(l, net, g) && clear_of_wx(l, net, g, wx)) {
+        return true;
+    }
+    l.wx = wx;
+    related(l, net, g)
+}
+
 /// Ceres's landing of a write that clears LCDC's object bit, as the loop sees
 /// it (`cpu_bus::write`'s `DmgLcdc`, `Ppu::write_lcdc`): `early`, a dot
 /// before the rest, if it aborts a fetch under way. The ghost follows the
@@ -611,11 +646,19 @@ pub(crate) const fn land_abort(l: &mut Mode3Loop, early: bool) {
 
 /// The writes `clearing_agrees` takes: one that aborts a fetch. Landed with the
 /// rest it finds only a fetch the last dot decided: one before was aborted by
-/// the early landing. SCX was not written in the dot before (`scx_holds`).
-pub(crate) const fn clearing_taken(l: &Mode3Loop, scx: u8, g: Ghost, early: bool) -> bool {
+/// the early landing. SCX was not written in the dot before (`scx_holds`), nor is
+/// a write of WX on its way to the netlist's latch (`window_agrees`): the CPU
+/// writes one register in an M-cycle.
+pub(crate) const fn clearing_taken(
+    l: &Mode3Loop,
+    net: &NetPipeline,
+    g: Ghost,
+    early: bool,
+) -> bool {
     let run = &l.mode3.run;
     settled(g)
-        & (l.mixer_scx & 7 == scx & 7)
+        & (l.mixer_scx & 7 == net.scx & 7)
+        & (!window_live(l) | (net.wx == l.wx))
         & l.objects_enabled
         & run.fetching_object
         & (early | run.object_just_decided)
@@ -625,7 +668,7 @@ pub(crate) const fn clearing_taken(l: &Mode3Loop, scx: u8, g: Ghost, early: bool
 /// lands between two dots of mode 3 (`land_clear`): the pair is related still,
 /// where `abort_ok` has the netlist done with the fetch in time.
 pub(crate) fn clearing_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Ghost, early: bool) -> bool {
-    if !(related(l, net, g) && clearing_taken(l, net.scx, g, early)) {
+    if !(related(l, net, g) && clearing_taken(l, net, g, early)) {
         return true;
     }
     let after = land_clear(l, g, early);
@@ -647,6 +690,7 @@ fn related_but_objects(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> bool {
             })
             & abort_ok(l, g)
             & latch_holds(net)
+            & (!window_live(l) | wx_latch_holds(net))
             & store_holds(net)
             & window_agrees(l, net, g)
             & between_dots(&l.sleep())

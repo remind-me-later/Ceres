@@ -1,0 +1,14 @@
+# WX is strobed in the edge before the loop's first dot.
+# harness: netlist_mode3_start
+diff --git a/ceres-core/src/ppu/display/background/relation/window.rs b/ceres-core/src/ppu/display/background/relation/window.rs
+--- a/ceres-core/src/ppu/display/background/relation/window.rs
++++ b/ceres-core/src/ppu/display/background/relation/window.rs
+@@ -567,7 +567,7 @@
+     falling: &EdgeInputs,
+ ) -> bool {
+     window_holds(l, net, rising, falling)
+-        & (!window_live(l) | !strobes_wx(&net.inputs) & !strobes_wx(rising) & !strobes_wx(falling))
++        & (!window_live(l) | !strobes_wx(rising) & !strobes_wx(falling))
+ }
+ 
+ /// An edge `now` after `before` with LY not WY and no write strobe on WY,

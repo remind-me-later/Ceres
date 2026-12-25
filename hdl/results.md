@@ -755,7 +755,8 @@ The eight `netlist_mode3_armed_*` harnesses, one per sleep of the loop
 (none for a drawn line: the window starts first), take 4 to 18 minutes
 and 7 to 8.7 GB each. The one counterexample was a write: a strobe that
 rises while the bus still carries WX's address from the edge before writes
-WX, which the scope excludes (`holds_wx`).
+WX, which the scope excluded until the relation took such writes
+(`writes_wx`).
 
 The dot harnesses now build the netlist's side instead of assuming it.
 `relation::related` is `related_but_pipeline` and the netlist being

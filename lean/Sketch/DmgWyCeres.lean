@@ -542,11 +542,12 @@ theorem write_follow {c c' : CerFull} {w : Option (U16 × U8)} {b : Bool}
   · rw [if_neg ht] at hc
     obtain rfl := Result.ok_injective hc; exact ⟨h, rfl⟩
 
-/-- A write that changes none of the window's registers leaves whether the line's LY
+/-- A write that changes none of the window's registers but WX leaves whether the line's LY
 is WY. -/
 theorem lineHit_same {l : NetLcdLine} {p : ppu.Ppu} {w : Option (U16 × U8)}
     (hy : l.blocks.regs.wy = p.core.wy)
-    (hb : l.blocks.regs.lcdc &&& 32#u8 = p.core.lcdc &&& 32#u8) (hx : ¬ WinW p.core w) (ly : U8) :
+    (hb : l.blocks.regs.lcdc &&& 32#u8 = p.core.lcdc &&& 32#u8) 
+    (hx : WinW p.core w → ∃ v, w = some (65355#u16, v)) (ly : U8) :
     lineHit (winOn (netRegW l w).blocks.regs.lcdc) (netRegW l w).blocks.regs.wy ly =
       lineHit (winOn l.blocks.regs.lcdc) l.blocks.regs.wy ly := by
   rcases w with _ | ⟨a, v⟩
@@ -555,14 +556,18 @@ theorem lineHit_same {l : NetLcdLine} {p : ppu.Ppu} {w : Option (U16 × U8)}
       (regsW l.blocks.regs a v).wy = l.blocks.regs.wy := by
     by_cases h40 : a = 65344#u16
     · have e : v &&& 32#u8 = p.core.lcdc &&& 32#u8 :=
-        Classical.byContradiction fun hc => hx ⟨a, v, rfl, Or.inl ⟨h40, hc⟩⟩
+        Classical.byContradiction fun hc => by
+          obtain ⟨_, hv⟩ := hx ⟨a, v, rfl, Or.inl ⟨h40, hc⟩⟩
+          cases hv; exact absurd h40 (by decide)
       have e' : (v &&& 127#u8) &&& 32#u8 = v &&& 32#u8 :=
         of_byte (f := fun z => (z &&& 127#8) &&& 32#8) (g := fun z => z &&& 32#8) (by decide) v
       subst h40
       exact ⟨by simp only [regsW, ↓reduceIte, winOn, e', e, hb], by simp [regsW]⟩
     by_cases h4a : a = 65354#u16
     · have e : v = p.core.wy :=
-        Classical.byContradiction fun hc => hx ⟨a, v, rfl, Or.inr (Or.inl ⟨h4a, hc⟩)⟩
+        Classical.byContradiction fun hc => by
+          obtain ⟨_, hv⟩ := hx ⟨a, v, rfl, Or.inr (Or.inl ⟨h4a, hc⟩)⟩
+          cases hv; exact absurd h4a (by decide)
       subst h4a
       exact ⟨by simp [regsW], by simp [regsW, e, hy]⟩
     · unfold regsW
@@ -612,7 +617,7 @@ theorem follow_s (hL : LineDot) (kc : LineKani) {l l' : NetLcdLine × U8} {c c' 
   obtain ⟨⟨hwr, hadr, hrd, hrr, hradr, hdma⟩, ha⟩ := hx
   simp only at hst ha hw h hl
   subst hst ha
-  obtain ⟨c0, hc0, hr0⟩ := rm_pre kc.objectsTurned hr a.regWrite
+  obtain ⟨c0, hc0, hr0⟩ := rm_pre kc.objectsTurned kc.wxMoved hr a.regWrite
   unfold cerS at hc
   obtain ⟨c0', hc0', hc⟩ := bind_eq_ok hc
   obtain rfl := Result.ok_injective (hc0'.symm.trans hc0)
@@ -625,7 +630,7 @@ theorem follow_s (hL : LineDot) (kc : LineKani) {l l' : NetLcdLine × U8} {c c' 
   simp only at hc2 hc3 hn2 hw' hl hr' ⊢
   have hKR : ¬ KMR (netPre l a.regWrite) c0' (mcN x a s, x.read) (mcC y a s, y.read) :=
     fun hk => hK ⟨c0', hc0, Or.inl hk⟩
-  have hKW : ¬ (KObj (seenBy l2 c2) c c2 a.regWrite ∨ KWin c c2 a.regWrite) :=
+  have hKW : ¬ (KObj (seenBy l2 c2) c c2 a.regWrite ∨ KWin (seenBy l2 c2) c c2 a.regWrite) :=
     fun hk => hK ⟨c0', hc0, Or.inr ⟨_, _, _, _, hn2, hc2, hk⟩⟩
   have hxy : RMc (mcN x a s) (mcC y a s) := ⟨hwr, hadr, rfl, fun _ => rfl, hdma⟩
   -- The match as the M-cycle begins.
@@ -766,8 +771,9 @@ theorem follow_s (hL : LineDot) (kc : LineKani) {l l' : NetLcdLine × U8} {c c' 
     have h3' : m3State c2.ppu.pace.state = true := by rw [← g2, ← mpace]; exact h3
     obtain ⟨-, i1, i2⟩ := m3_place hs2 h3'
     rw [seenBy_h] at i1
-    have hX : ¬ WinW c2.ppu.core a.regWrite := fun hk =>
-      hKW (Or.inr ⟨hon.trans h1, hk, Or.inr h3'⟩)
+    have hX : WinW c2.ppu.core a.regWrite → ∃ v, a.regWrite = some (65355#u16, v) := fun hk =>
+      Classical.byContradiction fun hc =>
+        hKW (Or.inr ⟨hon.trans h1, hk, Or.inl ⟨h3', fun ⟨v, hv, _⟩ => hc ⟨v, hv⟩⟩⟩)
     have hg := rm_regs hs2
     rw [cpu_registers_of_eq] at hg
     have hg := Result.ok_injective hg

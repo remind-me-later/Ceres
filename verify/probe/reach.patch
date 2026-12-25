@@ -366,7 +366,7 @@ new file mode 100644
 index 00000000..6fb3aeb3
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,325 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -394,6 +394,8 @@ index 00000000..6fb3aeb3
 +static HIT: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
 +/// The proof's loop copy is still at mode 3's end (the boot ROM drew lines).
 +static STALE: AtomicU32 = AtomicU32::new(1);
++/// WX before a write of kind 13, and after it.
++static MOVE: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
 +static NEXT: AtomicU32 = AtomicU32::new(0);
 +static LOOP_DOTS: AtomicU32 = AtomicU32::new(0);
 +static RESTARTS: AtomicU32 = AtomicU32::new(0);
@@ -409,13 +411,25 @@ index 00000000..6fb3aeb3
 +static SETTLED: AtomicU32 = AtomicU32::new(0);
 +
 +// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write,
-+// 11 WY or WX, its value the same or not, 12 the window's bit, WY or WX changed
-+fn slot(kind: u32, lo: u32) {
++// 11 WY or WX, its value the same or not, 12 the window's bit or WY changed, 13 WX
++// changed (`MOVE`)
++fn slot(kind: u32, lo: u32) -> usize {
 +    let i = NEXT.fetch_add(1, Relaxed) as usize % SLOTS;
 +    assert!(KIND[i].load(Relaxed) == 0, "ring full");
 +    KIND[i].store(kind, Relaxed);
 +    LO[i].store(lo, Relaxed);
 +    HIT[i].store(0, Relaxed);
++    i
++}
++
++/// Ceres's side of Lean's `ClearWx`: the window on, WY matched, not started, and
++/// the pixels away from the old WX and the new, two dots before too.
++fn clear_of_wx(b: Snap, from: u8, to: u8, settled: bool) -> bool {
++    let pos = if b.pos >= 240 { i32::from(b.pos) - 256 } else { i32::from(b.pos) };
++    let (at, old, new) = (pos + 7, i32::from(from), i32::from(to));
++    let away = |wx: i32| at < wx && wx != 0 || at > wx + 3;
++    settled && b.win && b.wy_trig && !b.wx_trig && to <= 165 && away(old) && away(new)
++        && (to != 0 || !b.lead_in_object)
 +}
 +
 +pub fn reset() {
@@ -470,7 +484,9 @@ index 00000000..6fb3aeb3
 +                slot(12, base);
 +            }
 +        }
-+        0xFF43 => slot(9, base),
++        0xFF43 => {
++            slot(9, base);
++        }
 +        0xFF4A if v != wy => {
 +            slot(4, base);
 +            slot(12, base);
@@ -478,7 +494,8 @@ index 00000000..6fb3aeb3
 +        0xFF4B => {
 +            slot(if v == wx { 6 } else { 5 }, base + 1);
 +            if v != wx && taken {
-+                slot(12, base);
++                let i = slot(13, base);
++                MOVE[i].store(u32::from(wx) << 8 | u32::from(v), Relaxed);
 +            }
 +        }
 +        _ => {}
@@ -618,8 +635,13 @@ index 00000000..6fb3aeb3
 +            hit(32);
 +        }
 +        // A window's register changed (Lean's `KWin`): the M-cycle before the
-+        // access ends in mode 3, this dot, or started in it.
-+        if now == lo && k == 12 && (b.m3_state || states & 8 != 0) {
++        // access ends in mode 3, this dot, or started in it; but WX, the window
++        // clear of the move as it ends.
++        let moved = MOVE[i].load(Relaxed);
++        let settled = now >= SETTLED.load(Relaxed);
++        let clear = k == 13 && b.m3_state
++            && clear_of_wx(b, (moved >> 8) as u8, moved as u8, settled);
++        if now == lo && matches!(k, 12 | 13) && (b.m3_state || states & 8 != 0) && !clear {
 +            hit(33);
 +        }
 +        // The objects on or off (Lean's `KLand`): cleared in a fetch, which

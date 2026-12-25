@@ -136,19 +136,29 @@ window's registers. -/
 -- @not-here KWin
 theorem rest_not_kWin {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k ≠ .off)
     {n n' : NetLcdLine} {c c' : CerFull} (hr : RLcd k n c) (hr' : RLcd k' n' c')
-    (w : Option (U16 × U8)) : ¬ KWin c c' w := by
-  rintro ⟨-, -, h | h⟩
-  · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
-    · exact hoff h'
-    · rw [hm] at h; cases h
+    (w : Option (U16 × U8)) : ¬ KWin n' c c' w := by
+  rintro ⟨-, -, ⟨h, -⟩ | ⟨h, -⟩⟩
   · rcases rest_states hk' hr' with rfl | ⟨hm, -, -⟩
     · rw [(off_at_parts hr'.2.2.1).1] at h; cases h
+    · rw [hm] at h; cases h
+  · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
+    · exact hoff h'
     · rw [hm] at h; cases h
 
 /-- And one that leaves them as they are is taken anywhere. -/
 -- @not-here KWin
-theorem same_not_kWin {c c' : CerFull} {w : Option (U16 × U8)} (h : ¬ WinW c'.ppu.core w) :
-    ¬ KWin c c' w := fun hk => h hk.2.1
+theorem same_not_kWin {n' : NetLcdLine} {c c' : CerFull} {w : Option (U16 × U8)}
+    (h : ¬ WinW c'.ppu.core w) : ¬ KWin n' c c' w := fun hk => h hk.2.1
+
+/-- In mode 3 one that moves WX with the window clear of the move is taken,
+whatever the M-cycle started from. -/
+-- @not-here KWin
+theorem clear_not_kWin {n' : NetLcdLine} {c c' : CerFull} {v : U8} (h : ClearWx n' c' v) :
+    ¬ KWin n' c c' (some (65355#u16, v)) := by
+  have hm : m3State c'.ppu.pace.state = true := h.1.2.2.2.2.1
+  rintro ⟨-, -, ⟨-, hn⟩ | ⟨-, hn⟩⟩
+  · exact hn ⟨v, rfl, h⟩
+  · rw [hm] at hn; cases hn
 
 /-- With no object's fetch under way in ceres's loop nothing lands before the
 M-cycle's end. -/

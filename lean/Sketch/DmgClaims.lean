@@ -40,6 +40,7 @@ structure LineKani : Prop where
   startReady : ceres_core.mode3.KaniStartReady
   firstStartReady : ceres_core.mode3.KaniFirstStartReady
   objectsTurned : ceres_core.mode3.KaniObjectsTurned
+  wxMoved : ceres_core.mode3.KaniWxMoved
   fetchAborted : ceres_core.mode3.KaniFetchAborted
   runs : ceres_core.mode3.KaniRuns
   glue : KaniGlue

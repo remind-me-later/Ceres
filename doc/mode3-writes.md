@@ -18,7 +18,7 @@ Two known differences stand for these writes, and they fall together:
 - `DotK` (`Ceres/Bisim/Mode3.lean`), mode 3's guard: a dot whose inputs
   `relation::quiet` turns away, among them an edge where the netlist's LCDC
   object or window bit is not ceres's, or a strobe on WX with the window on
-  (`holds_wx`).
+  (until the relation took them: `writes_wx`).
 
 70 ROMs meet `KReg` and 55 the guard, all 55 among the 70: a write in mode 3
 meets both. 64 ROMs meet no other known difference, so taking the writes
@@ -429,13 +429,13 @@ write to the line's end, whether the pair is `related` as it now stands.
 | Moves WX in the dots of the window's start | 7,992 |
 | Any other, most of them at WX 0 | 7,990 |
 
-1. **The window away from the pixels** (the first three rows, 74 % of the lines
-   written). A phase more, the window on and its WX passed: it does not start
-   on the line, the netlist's match being an equality, and both draw the
-   background as with the bit off. And with the bit off WY's match may be held:
-   today's `net_window_off` asks that there be none. The claim is the objects'
-   (`turning_objects_agrees`): a related pair with the window clear of the
-   write stays related, with no input of the dot's.
+1. **The window away from the pixels** (the first two rows, 71 % of the lines
+   written), WX first, as built below. LCDC's bit set and WY's match made come
+   after it, each with its own landing. The third row is not of them, as this
+   list first had it: with the bit off and WY matched the DMG still inserts a
+   blank pixel where the window's WX comes (`Mode3Run::fetcher_glitches`), and
+   the netlist's match (PYCO, NUNU) still rises. It goes with a line that
+   starts so (`start_fits`), a step of its own.
 2. **Inside the window** (the next two): WX moved, where it matches again as a
    tile starts or never, and the bit cleared, which the netlist takes at once
    and ceres as the next tile's fetch starts.
@@ -443,6 +443,40 @@ write to the line's end, whether the pair is `related` as it now stands.
    in `KWin`.
 
 Each step narrows `KWin` by itself, and the probe counts the ROMs it frees.
+
+### WX moved, the window clear of it
+
+- **A phase more** (`WindowPhase::Passed`): the window on, WY matched, and both
+  sides past WX. It does not start on the line, the netlist's match being an
+  equality, and both draw the background as with the bit off.
+- **The latch trails.** Ceres has the new WX as the M-cycle ends, and the
+  netlist's latch takes it with the next dot's first edge. Between the two
+  `related` lets the latch hold the old one while the window waits
+  (`window_agrees`), and the dot must bring ceres's (`window_holds`), as with
+  SCX. Two things it asks, each found by a claim that failed without it: the
+  netlist's pixel counter is not at the old WX, whose match is up by then, and
+  no aborted fetch runs on.
+- **The strobe meets the byte before.** The bus changes its address and data a
+  few nanoseconds after the strobe rises, so a strobe that finds WX's address
+  already there opens the latch on that edge's byte. The guard asks that it be
+  0xFF, which no pixel matches and the bus holds between two accesses
+  (`writes_wx`, `busAt`); with any byte the aborted fetches' claims failed.
+- **Not in the loop's first dot**: there the guard takes no strobe of WX with
+  the window on, in its edges or the one before (`start_holds`).
+  `StartOpen` leaves such a write out already.
+- **`clear_of_wx`**: the window waits, and ceres's position is short of the new
+  WX or four past it. Two past is enough where the M-cycle ends, but ceres
+  lands the write up to two dots before, and would have been at the new WX
+  then.
+- **The claims**: a related pair clear of the move stays related
+  (`moving_wx_agrees`, `netlist_mode3_wx_moved`); the dot that brings the write
+  is any other dot's (`netlist_mode3_armed_pixel` and the rest); and a dot
+  between ceres's landing and the M-cycle's end goes alike with either WX
+  (`netlist_mode3_wx_unread`). Each has a planted fault, and so do the two
+  guards.
+- **Lean**: the line takes the write after its M-cycle's dots (`loopW`,
+  `rm_regW`), and `KWin` names one the window is not clear of (`ClearWx`
+  fails).
 
 **The objects' size** comes after, with an addendum here: the scan reads it as
 well. WX parked past 165 is the glue's `LAST_WX`: taking WX 167 to 255 as a window
@@ -505,5 +539,6 @@ pattern.
 6. The window's three, the size and WX parked, each designed here first. **The
    window's three outside mode 3: done** (2026-12-25): WX in Lean alone, WY and
    bit 5 with WY's match followed through each M-cycle
-   (`glue::wy::wy_follows`). In mode 3: measured and designed the same
-   day, the relation next.
+   (`glue::wy::wy_follows`). In mode 3, measured and designed the same day:
+   **WX moved with the window clear of it: done** (2026-12-25); LCDC's bit set
+   and WY's match made with WX behind come next.

@@ -666,10 +666,10 @@ theorem lineReg_alike {l : NetLcdLine × U8} {c : CerFull × U8} (h : RSV l c) :
   simp only [cerRegs, lcdc_split]
 
 /-- In a visible line with the LCD on, render's inputs are as mode 3's guard
-asks of them (`writes::quiet`) unless the CPU writes WX: LCDC is ceres's, so
-its object and window bits are the loop's; VBlank is low; no strobe is on
-WX. So pinning them (`freeAt`) leaves no M-cycle out for them but WX's
-writes. -/
+asks of them (`writes::quiet`): LCDC is ceres's, so its object and window bits
+are the loop's; VBlank is low. Nor is a strobe on WX unless the CPU writes it, and
+then with ceres's (`going_fits`, `ready_fits`). So pinning them (`freeAt`) leaves
+no M-cycle out for them. -/
 theorem freeEdge_quiet {l : NetLcdLine} {c : CerFull} (hr : RM l c) (hon : l.on = true)
     {o : Option Acc} (hw : ∀ v, o ≠ some (.Write 65355#u16 v)) (a : Ahead) (e : Nat)
     (hly : l.blocks.line.ly.val < 144) (hlo : -4 ≤ l.blocks.h.val + (e : Int)) :

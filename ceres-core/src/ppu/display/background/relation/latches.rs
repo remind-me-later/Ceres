@@ -297,8 +297,7 @@ pub(crate) fn clearing_keeps_latches(
     g: Ghost,
     early: bool,
 ) -> bool {
-    if !(related(l, net, g) && clearing_taken(l, net.scx, g, early) && latch_related(l, net, s, g))
-    {
+    if !(related(l, net, g) && clearing_taken(l, net, g, early) && latch_related(l, net, s, g)) {
         return true;
     }
     let after = land_clear(l, g, early);

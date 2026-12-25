@@ -331,7 +331,7 @@ pub(crate) const fn abort_ok(l: &Mode3Loop, g: Ghost) -> bool {
 }
 
 /// The loop's sleep as `reachable` reads it (`Mode3Loop::sleep`).
-const fn waits_for_discard(l: &Mode3Loop) -> bool {
+pub(super) const fn waits_for_discard(l: &Mode3Loop) -> bool {
     matches!(l.sleep().state, State::Mode3WindowDelay)
 }
 
@@ -513,7 +513,7 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
                 return window_delay_ok(l, g);
             }
         }
-        WindowPhase::Off => {}
+        WindowPhase::Off | WindowPhase::Passed => {}
     }
     let bg = &l.mode3.run.bg;
     let p = signed(bg.position);
@@ -553,7 +553,10 @@ pub(super) fn reachable(l: &Mode3Loop, latched: u8, g: Ghost) -> bool {
         // Armed at WX 0, ceres's check fires in the line's first dot
         // (`window_delay_ok`), or matched SCX and reaches WX in its second,
         // its first pixel popped.
-        & (!window_live(l) | (l.wx != 0) | (p == LAST_DISCARDED - 1) & (len == FULL - 1))
+        & (!window_live(l)
+            | (l.wx != 0)
+            | (g.window == 0) & past_wx(l)
+            | (p == LAST_DISCARDED - 1) & (len == FULL - 1))
 }
 
 /// The objects' history in the ghost against ceres's background: the

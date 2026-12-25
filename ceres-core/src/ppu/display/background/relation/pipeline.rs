@@ -269,7 +269,7 @@ pub(crate) const fn expected(l: &Mode3Loop, net: &NetPipeline, g: Ghost) -> NetP
             return window_starting(l, net, dot, fine, g);
         }
         WindowPhase::Inside => return window_inside(l, net, g),
-        WindowPhase::Off | WindowPhase::Armed => {}
+        WindowPhase::Off | WindowPhase::Armed | WindowPhase::Passed => {}
     }
     background(l, net, g)
 }

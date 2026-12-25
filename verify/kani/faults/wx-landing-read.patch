@@ -1,0 +1,14 @@
+# The DMG's window starts a pixel past WX as its write lands.
+# harness: netlist_mode3_wx_unread
+diff --git a/ceres-core/src/ppu/display/window.rs b/ceres-core/src/ppu/display/window.rs
+--- a/ceres-core/src/ppu/display/window.rs
++++ b/ceres-core/src/ppu/display/window.rs
+@@ -247,7 +247,7 @@
+             } else if u16::from(wx) < 166 + u16::from(hw) {
+                 if wx == position.wrapping_add(7) {
+                     true
+-                } else if !hw && wx == position.wrapping_add(6) && !writes.wx_just_changed {
++                } else if !hw && wx == position.wrapping_add(5) && !writes.wx_just_changed {
+                     // The window starts a pixel after its WX matched, because
+                     // it was off then (or WY had not triggered). SameBoy
+                     // also steps the LCD column back here ("horizontal
