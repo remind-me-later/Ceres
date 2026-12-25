@@ -723,7 +723,8 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   M-cycle's third or last dot, `DmgLand.lean`;
   with the LCD off, LCDC's other bits, WY and WX too, before
   its dots, so the write turning the LCD on carries them into its first dot,
-  `DmgRegsOff.lean`) and the mixer's SCX a register beside the line.
+  `DmgRegsOff.lean`; WX with the LCD on too, but in mode 3,
+  `DmgRegsRest.lean`) and the mixer's SCX a register beside the line.
 - `Sketch/DmgVram.lean`, `DmgVramWrite.lean`,
   `DmgVramScan.lean`, `DmgVramStart.lean`, `DmgVramM3.lean`, `DmgVramAcc.lean`:
   the CPU's VRAM reads and writes in the line (`mapping-vram-access`, measured:

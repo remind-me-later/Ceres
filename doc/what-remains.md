@@ -71,18 +71,20 @@ theorem holds for every one, and speaks of the DMG once it is the DMG's
 The order and design of the work is in [`proof-plan.md`](proof-plan.md).
 
 - **Some PPU register writes are dropped.** With the LCD on and left on, a
-  write to LCDC's bits 2 or 5, WY or WX reaches no block on either side: the
-  two sides agree, but on a machine that is not the DMG. The top theorem names
+  write to LCDC's bits 2 or 5 or WY reaches no block on either side: the two
+  sides agree, but on a machine that is not the DMG. The top theorem names
   such a write a known difference (`KReg`) until the line takes it
   ([`proof-plan.md`, 2.5](proof-plan.md#25-the-rest-by-phase-new-claims)).
   SCY, the palettes and LCDC's bits 0, 3, 4 and 6 are taken
   ([`lean/Sketch/DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)), and so is bit 1
   (the objects) but in mode 3 for a set near an object (`KObj`) and a clear in
-  a fetch that the netlist ends too late (`KLand`), known differences of the
-  line's own step; and with the LCD off, or turned off or on by the write, the
-  rest too ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),
-  [2.3](proof-plan.md#23-anything-with-the-lcd-off-lean-and-a-small-rust-change)),
-  but WX parked at 166, or above 165 with the window on.
+  a fetch that the netlist ends too late (`KLand`), and WX but in mode 3
+  (`KWx`, [`lean/Sketch/DmgRegsRest.lean`](../lean/Sketch/DmgRegsRest.lean)),
+  known differences of the line's own step; and with the LCD off, or turned
+  off or on by the write, the rest too
+  ([`lean/Sketch/DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean),
+  [2.3](proof-plan.md#23-anything-with-the-lcd-off-lean-and-a-small-rust-change)).
+  WX parked at 166, or above 165 with the window on, is taken nowhere.
 
 The closing section of
 [`lean/Sketch/DmgBlocks.lean`](../lean/Sketch/DmgBlocks.lean) lists the
@@ -178,7 +180,7 @@ A `K` that held everywhere would make the theorem empty unnoticed, so each
 says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh check`;
 the figures here are the knowledge base's, which `knowledge.sh figures` writes
-in). 5<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
+in). 6<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
 `CerKV`), 29<!-- @figure kb.differences.unshown --> not yet
 (`@difference-unshown`; 27<!-- @figure kb.differences.unshown_top --> of them
 in the top theorem, as Lean says what it uses: on 2026-12-17 all but

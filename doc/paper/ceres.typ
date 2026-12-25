@@ -1444,7 +1444,7 @@ each part.
     table.hline(stroke: 0.5pt),
     [Registers],
     [With the LCD on: writes to the bits of LCDC that turn on the objects and
-      the window and set the objects' size, and to WY and WX.],
+      the window and set the objects' size, and to WY; and to WX in mode 3.],
     [Mode 3],
     [Turning the LCD off; a window whose line matches in the middle of drawing;
       a few alignments of scrolling.],

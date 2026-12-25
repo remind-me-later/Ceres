@@ -29,7 +29,7 @@ theorem netRegW_vram (l : NetLcdLine) (w : Option (U16 × U8)) :
   | none => rfl
   | some w =>
     obtain ⟨a, v⟩ := w
-    simp only [netRegW, netRegOn, netWith, netRegs]
+    simp only [netRegW, netWx, netHeld, netRegOn, netWith, netRegs]
     split_ifs <;> rfl
 
 theorem netPre_vram (l : NetLcdLine) (w : Option (U16 × U8)) :

@@ -14,24 +14,6 @@ is a known difference of the top theorem already.
 namespace ceres_core.sketch.dmg.line
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 
-/-- The line ready, its WX is as the LCD off takes it. -/
-theorem line_ready_offOk {p : ppu.Ppu} (h : ppu.display.glue.scan.line_ready p = ok true) :
-    offOk p.core.lcdc p.core.wx = true := by
-  unfold ppu.display.glue.scan.line_ready ppu.display.glue.scan.ended_ready at h
-  dsimp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift] at h
-  obtain ⟨m, -, h⟩ := bind_eq_ok h
-  simp only [bind_ok] at h
-  obtain ⟨b, hb, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨s, -, hb⟩ := bind_eq_ok hb
-  obtain ⟨f, -, hb⟩ := bind_eq_ok hb
-  replace hb := Result.ok_injective hb
-  replace h := Result.ok_injective h
-  subst hb
-  simp only [offOk, Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true, beq_iff_eq,
-    decide_eq_true_eq, ppu.LCDC_WIN_EN_B, ppu.display.background.relation.LAST_WX] at h ⊢
-  tauto
-
 /-- With the LCD off, WX is as its state takes it. -/
 theorem rm_offOk {l : NetLcdLine} {c : CerFull} (h : RM l c) (hl : l.on = false) :
     offOk l.blocks.regs.lcdc l.blocks.regs.wx = true := by
@@ -41,6 +23,26 @@ theorem rm_offOk {l : NetLcdLine} {c : CerFull} (h : RM l c) (hl : l.on = false)
   rw [← Result.ok_injective hg]
   simp only [cerRegs, offOk_masked]
   exact line_ready_offOk (off_at_parts hat).2.1
+
+/-- The LCD's switch over an M-cycle. -/
+theorem netM_on {l l' : NetLcdLine} {x : McIn} {os} (hn : netM l x = ok (os, l')) :
+    l'.on = x.lcd.getD l.on := by
+  unfold netM mDotsN at hn
+  simp only [iterate] at hn
+  obtain ⟨⟨o0, l0⟩, -, hn⟩ := bind_eq_ok hn
+  obtain ⟨⟨os1, l1'⟩, hn1, hn⟩ := bind_eq_ok hn
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
+  obtain ⟨⟨o1, l1⟩, -, hn1⟩ := bind_eq_ok hn1
+  obtain ⟨⟨os2, l2'⟩, hn2, hn1⟩ := bind_eq_ok hn1
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn1)
+  obtain ⟨⟨o2, l2⟩, -, hn2⟩ := bind_eq_ok hn2
+  obtain ⟨⟨os3, l3'⟩, hn3, hn2⟩ := bind_eq_ok hn2
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn2)
+  obtain ⟨⟨o3, l3⟩, h3, hn3⟩ := bind_eq_ok hn3
+  obtain ⟨⟨os4, l4'⟩, hn4, hn3⟩ := bind_eq_ok hn3
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn3)
+  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn4)
+  exact (netDDotR_h h3).1
 
 /-- A write of WY or WX that is not one of `KReg`'s is the register's byte after
 the M-cycle. -/
@@ -103,37 +105,35 @@ theorem netSVF_takes {q : RegLatch} (hq : q ≠ .scx) {l l' : NetLcdLine × U8} 
     | scx => exact absurd rfl hq
     | wy => simp [regN, r3, netRegs, regsW]
     | wx => simp [regN, r3, netRegs, regsW]
-  · -- On, the byte the register had.
-    have hl0 : l0.on = true := by rw [n0, hl]
+  · have hl0 : l0.on = true := by rw [n0, hl]
     have hne : c.1.ppu.core.lcdc &&& 128#u8 ≠ 0#u8 := by
       rw [hl] at hon
       simpa [lcdOn] using hon
-    have hv : v = regN l q := by
-      cases q with
-      | scx => exact absurd rfl hq
-      | wy =>
-        by_contra hf
-        refine hK ?_
-        have : v ≠ c.1.ppu.core.wy := by simpa [regN, ← hg, cerRegs] using hf
-        simp [KReg, hne, this]
-      | wx =>
-        by_contra hf
-        refine hK ?_
-        have : v ≠ c.1.ppu.core.wx := by simpa [regN, ← hg, cerRegs] using hf
-        simp [KReg, hne, this]
+    have hl3 : l3.on = true := by
+      rw [netM_on h3]
+      cases q <;> first | exact absurd rfl hq | simp [netPre, hl0, mcN, aheadOf, RegLatch.addr]
     simp only [netPre, hl0, ↓reduceIte] at r3
-    have hr3 : regN (l3, l.2) q = v := by
-      rw [hv]
-      cases q <;> simp [regN, r3, r0]
-    simp only [netPost, hl0, ↓reduceIte, netRegW, netRegOn, netWith, netRegs]
     cases q with
     | scx => exact absurd rfl hq
     | wy =>
-      simp only [regN] at hr3 ⊢
-      split_ifs <;> simp_all [regsW]
+      -- On, the byte the register had.
+      have hv : v = l.1.blocks.regs.wy := by
+        by_contra hf
+        refine hK ?_
+        have : v ≠ c.1.ppu.core.wy := by simpa [← hg, cerRegs] using hf
+        simp [KReg, hne, this]
+      have hr3 : l3.blocks.regs.wy = v := by rw [hv, r3, r0]
+      simp [netPost, hl0, hl3, netRegW, netRegOn, netWith, regN, RegLatch.addr, hr3]
     | wx =>
-      simp only [regN] at hr3 ⊢
-      split_ifs <;> simp_all [regsW]
+      -- On, taken after the dots.
+      have hx : offOk l3.blocks.regs.lcdc v = true := by
+        by_contra hf
+        refine hK ?_
+        have : offOk c.1.ppu.core.lcdc v = false := by
+          rw [← offOk_masked]
+          simpa [r3, r0, ← hg, cerRegs] using hf
+        simp [KReg, hne, this]
+      simp [netPost, hl0, hl3, netRegW, netWx, netHeld, regN, RegLatch.addr, hx]
 
 /-- At an M-cycle's start, the CPU's access `o`, the latches hold the registers. -/
 def HeldRegs (o : Option sm83.relation.Access) (l : NetLcdLine × U8) : Prop :=

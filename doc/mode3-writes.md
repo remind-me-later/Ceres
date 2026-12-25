@@ -429,4 +429,5 @@ pattern.
    1, `KObj` names a set near an object and `KLand` a fetch that ends too
    late, which steps 3 and 4 are to retire.
 5. The probe run again: the figures should gain the 44.
-6. The window's three, the size and WX parked, each designed here first.
+6. The window's three, the size and WX parked, each designed here first. **WX
+   outside mode 3: done** (2026-12-25), in Lean alone.

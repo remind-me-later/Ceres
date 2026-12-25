@@ -540,6 +540,17 @@ theorem netRegOn_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
       rw [e', e v, c2, ← e]
     · simp only [c1, ↓reduceIte]; exact ⟨rfl, rfl⟩
 
+theorem netRegW_wy_on {l : NetLcdLine} (h : l.on = true) (w : Option (U16 × U8)) :
+    (netRegW l w).blocks.regs.wy = l.blocks.regs.wy ∧
+      winOn (netRegW l w).blocks.regs.lcdc = winOn l.blocks.regs.lcdc := by
+  rcases w with _ | ⟨a, v⟩
+  · exact ⟨rfl, rfl⟩
+  · simp only [netRegW, h, ↓reduceIte]
+    split_ifs
+    · unfold netWx netHeld
+      split_ifs <;> exact ⟨rfl, rfl⟩
+    · exact netRegOn_wy _ _
+
 /-- A write leaves the pipeline's match, and the line's place. -/
 theorem netRegW_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
     (netRegW l w).on = l.on ∧ (netRegW l w).blocks.h = l.blocks.h ∧
@@ -549,7 +560,7 @@ theorem netRegW_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
       (netRegW l w).blocks.pipe.inputs = l.blocks.pipe.inputs := by
   rcases w with _ | ⟨a, v⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · simp only [netRegW, netRegOn]
+  · simp only [netRegW, netWx, netHeld, netRegOn]
     split_ifs <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem WyL.regW {en wy l} (w) (h : WyL en wy l) : WyL en wy (netRegW l w) := by
@@ -621,12 +632,8 @@ theorem netSVF_wy (k : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine × U8} 
     · have q : (netRegW l3 (aheadOf o').regWrite).blocks.regs.wy = l.1.blocks.regs.wy ∧
           winOn (netRegW l3 (aheadOf o').regWrite).blocks.regs.lcdc =
             winOn l.1.blocks.regs.lcdc := by
-        have : netRegW l3 (aheadOf o').regWrite = netRegOn l3 (aheadOf o').regWrite := by
-          cases (aheadOf o').regWrite with
-          | none => rfl
-          | some w => simp [netRegW, c3]
-        rw [this, ← r0, ← r3]
-        exact netRegOn_wy _ _
+        rw [← r0, ← r3]
+        exact netRegW_wy_on c3 _
       unfold WyRegs
       rw [q.1, q.2]
       exact hm.regW _

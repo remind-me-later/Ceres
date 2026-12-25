@@ -21,8 +21,8 @@ netlist's (`netRegs`) sets render's registers, the line's object size and the
 pipeline's WY and WX latches, which the reset's shape (`reset_rest`) leaves
 alone.
 
-`netRegW` and `cerRegW` take the write with the LCD on as `DmgRegs.lean` does
-(`netRegOn`), and with it off as here; the line's M-cycle applies it before
+`netRegW` and `cerRegW` (`DmgRegsRest.lean`) take the write with the LCD on as
+`DmgRegs.lean` does (`netRegOn`), and with it off as here; the line's M-cycle applies it before
 its dots with the LCD off, so the write turning the LCD on carries its other
 bits into the first dot (`netPre`, `DmgOamRead.lean`).
 -/
@@ -424,57 +424,5 @@ theorem rm_off_phase {l : NetLcdLine} {c : CerFull} (h : RM l c) (hl : l.on = fa
     case off => exact hr
     all_goals exact absurd hr.1 (by simp [hl])
   · exact absurd ho (by simp [hl])
-
-/-! ### The CPU's write of the line's registers -/
-
-/-- The netlist's line after the CPU's write of LCDC (but bit 7, which the
-line's M-cycle takes), SCY, a palette, WY or WX: with the LCD on, the
-pixels' (`netRegOn`); with it off, any, where WX is as `ended_ready` takes it
-(`netRegs`), the others a known difference (`KReg`) of which nothing is
-taken. -/
-def netRegW (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
-  | none => l
-  | some (a, v) =>
-    if l.on then netRegOn l (some (a, v))
-    else
-      let g := regsW l.blocks.regs a v
-      if offOk g.lcdc g.wx then netRegs l g else l
-
-/-- Ceres's: with the LCD on, `cerRegOn`; off, `cerOffW`. -/
-noncomputable def cerRegW (c : CerFull) : Option (U16 × U8) → Result CerFull
-  | none => ok c
-  | some (a, v) =>
-    if lcdOn c.ppu then cerRegOn c (some (a, v))
-    else
-      let g := regsW (cerRegs c.ppu) a v
-      if offOk g.lcdc g.wx then cerOffW c a v else ok c
-
-/-- A write on both sides keeps the line's relation, but the objects' bit
-changed in mode 3 with an object at hand and the LCD on. -/
-theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
-    (h : RM l c) (w : Option (U16 × U8))
-    (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ObjW c.ppu.core w → Clear l c) :
-    ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
-  cases w with
-  | none => exact ⟨c, rfl, h⟩
-  | some w =>
-    obtain ⟨a, v⟩ := w
-    have hon := rm_on h
-    cases hl : l.on
-    · have hr := rm_off_phase h hl
-      have hg : l.blocks.regs = cerRegs c.ppu := by
-        have := hr.2.2.2.2.2.2.1
-        rw [cpu_registers_of_eq] at this
-        exact (Result.ok_injective this).symm
-      rw [hl] at hon
-      simp only [netRegW, cerRegW, hl, hon, Bool.false_eq_true, ↓reduceIte, ← hg]
-      split_ifs with hx
-      · obtain ⟨c', hc, hr'⟩ := rlcd_off_regW hr a v hx
-        refine ⟨c', hc, Or.inl ⟨.off, hr'⟩, fun h' => absurd h' ?_⟩
-        simp [netRegs, hl]
-      · exact ⟨c, rfl, h⟩
-    · rw [hl] at hon
-      simp only [netRegW, cerRegW, hl, hon, ↓reduceIte]
-      exact rm_regOn kT h (some (a, v)) (hw hon)
 
 end ceres_core.sketch.dmg.line

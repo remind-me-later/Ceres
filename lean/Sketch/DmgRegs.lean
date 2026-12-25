@@ -559,10 +559,10 @@ def loopAfter (c : CerFull) (v : U8) : ppu.display.background.relation.Mode3Loop
 /-- The write with the LCD on: LCDC's bits that choose pixels and tiles only
 (0, 3, 4 and 6) and the objects' (1), a write whose others but bit 7 are as
 held is taken; one that changes them is a known difference (`KReg`), and
-nothing is taken of it, nor of WY and WX. In mode 3 the objects' bit is the
-loop's (`loopAfter`), and the line's M-cycle names its change with an object
+nothing is taken of it, nor of WY. WX is `netWx`'s (`DmgRegsRest.lean`). In
+mode 3 the objects' bit is the loop's (`loopAfter`), and the line's M-cycle names its change with an object
 at hand a known difference (`KObj`, `DmgOamRead.lean`). With the LCD off, `netRegW`
-(`DmgRegsOff.lean`) takes the rest. -/
+(`DmgRegsRest.lean`) takes the rest. -/
 def netRegOn (l : NetLcdLine) : Option (U16 × U8) → NetLcdLine
   | none => l
   | some (a, v) =>

@@ -40,42 +40,24 @@ def regsAfter (on : Bool) (g : CpuRegisters) : Option (U16 × U8) → CpuRegiste
         if v &&& 36#u8 = g.lcdc &&& 36#u8 then { g with lcdc := v &&& 127#u8 } else g
       else { g with
         scy := if a = 65346#u16 then v else g.scy, bgp := if a = 65351#u16 then v else g.bgp
-        obp0 := if a = 65352#u16 then v else g.obp0, obp1 := if a = 65353#u16 then v else g.obp1 }
+        obp0 := if a = 65352#u16 then v else g.obp0, obp1 := if a = 65353#u16 then v else g.obp1
+        wx := if a = 65355#u16 ∧ offOk g.lcdc v = true then v else g.wx }
     else if offOk (regsW g a v).lcdc (regsW g a v).wx then regsW g a v else g
 
 theorem netRegW_regs (l : NetLcdLine) (w : Option (U16 × U8)) :
     (netRegW l w).blocks.regs = regsAfter l.on l.blocks.regs w := by
   rcases w with _ | ⟨a, v⟩
   · rfl
-  · unfold netRegW netRegOn regsAfter
+  · unfold netRegW netWx netHeld netRegOn regsAfter
     simp only
-    split_ifs <;> rfl
+    split_ifs <;> simp_all [netWith, netRegs]
 
 theorem netRegW_on (l : NetLcdLine) (w : Option (U16 × U8)) : (netRegW l w).on = l.on := by
   rcases w with _ | ⟨a, v⟩
   · rfl
-  · unfold netRegW netRegOn
+  · unfold netRegW netWx netHeld netRegOn
     simp only
     split_ifs <;> rfl
-
-theorem netM_on {l l' : NetLcdLine} {x : McIn} {os} (hn : netM l x = ok (os, l')) :
-    l'.on = x.lcd.getD l.on := by
-  unfold netM mDotsN at hn
-  simp only [iterate] at hn
-  obtain ⟨⟨o0, l0⟩, -, hn⟩ := bind_eq_ok hn
-  obtain ⟨⟨os1, l1'⟩, hn1, hn⟩ := bind_eq_ok hn
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
-  obtain ⟨⟨o1, l1⟩, -, hn1⟩ := bind_eq_ok hn1
-  obtain ⟨⟨os2, l2'⟩, hn2, hn1⟩ := bind_eq_ok hn1
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn1)
-  obtain ⟨⟨o2, l2⟩, -, hn2⟩ := bind_eq_ok hn2
-  obtain ⟨⟨os3, l3'⟩, hn3, hn2⟩ := bind_eq_ok hn2
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn2)
-  obtain ⟨⟨o3, l3⟩, h3, hn3⟩ := bind_eq_ok hn3
-  obtain ⟨⟨os4, l4'⟩, hn4, hn3⟩ := bind_eq_ok hn3
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn3)
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn4)
-  exact (netDDotR_h h3).1
 
 /-- The line's LCD and registers after the M-cycle. -/
 theorem netSVF_regs {l l' : NetLcdLine × U8} {x : AccF} {a : Ahead} {p}
@@ -124,7 +106,7 @@ def DropsWrite (on : Bool) (g : CpuRegisters) (o : CpuOut) : Prop :=
   | some (.Write a v) =>
     let off := on = false ∨ (a = 65344#u16 ∧ v &&& 128#u8 = 0#u8)
     (¬ off ∧ ((a = 65344#u16 ∧ v &&& 36#u8 ≠ g.lcdc &&& 36#u8) ∨ (a = 65354#u16 ∧ v ≠ g.wy) ∨
-      (a = 65355#u16 ∧ v ≠ g.wx))) ∨
+      (a = 65355#u16 ∧ offOk g.lcdc v = false))) ∨
     (off ∧ (a = 65344#u16 ∨ a = 65355#u16) ∧
       offOk (if a = 65344#u16 then v else g.lcdc) (if a = 65355#u16 then v else g.wx) = false)
   | _ => False
@@ -146,7 +128,7 @@ theorem kreg_line {l : NetLcdLine} {c : CerFull} (h : RM l c) (o : CpuOut) :
   rcases o1 with _ | (_ | _ | ⟨a, v⟩) <;> try exact Iff.rfl
   simp only
   by_cases ha : a = 65344#u16
-  · simp only [ha, ↓reduceIte]
+  · simp only [ha, ↓reduceIte, offOk_masked]
   · simp only [ha, ↓reduceIte, offOk_masked]
 
 theorem win_of_36 {x y : U8} (h : x &&& 36#u8 = y &&& 36#u8) : x &&& 32#u8 = y &&& 32#u8 := by
@@ -179,7 +161,10 @@ theorem regsAfter_offOk {on : Bool} {g : CpuRegisters} (h : offOk g.lcdc g.wx = 
         exact (offOk_win ((mask_127 v).trans (win_of_36 h3))).trans h
       · exact h
     · simp only [ha, ↓reduceIte]
-      exact h
+      split
+      · rename_i h3
+        exact h3.2
+      · exact h
 
 /-- A write the line drops, it drops from the state after the M-cycle too: the
 registers it would change are as they were. -/
@@ -236,7 +221,7 @@ theorem dropsWrite_next {on : Bool} {g : CpuRegisters} {o : CpuOut} (hg : offOk 
     cases on
     · have hk : offOk g.lcdc v = false := by simpa using h
       simp [DropsWrite, regsAfter, regsW, hk]
-    · have hk : v ≠ g.wx := by simpa using h
+    · have hk : offOk g.lcdc v = false := by simpa using h
       simp [DropsWrite, regsAfter, hk]
   · simp [h1, h2, h3] at h
 

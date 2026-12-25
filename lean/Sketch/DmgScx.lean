@@ -803,7 +803,7 @@ theorem netRegW_pipe (q : RegLatch) (l : NetLcdLine) (w : Option (U16 × U8)) :
   cases w with
   | none => exact ⟨Or.inl rfl, rfl⟩
   | some w =>
-    simp only [netRegW, netRegOn, netWith, netRegs]
+    simp only [netRegW, netWx, netHeld, netRegOn, netWith, netRegs]
     split_ifs <;> refine ⟨?_, rfl⟩ <;> cases q <;>
       first | exact Or.inl rfl | exact Or.inr fun _ => rfl
 
@@ -816,7 +816,7 @@ theorem regN_regW (q : RegLatch) (l : NetLcdLine) (o : CpuOut) (s : U8)
   have hr : r ≠ q.addr := fun e => hw ⟨v, by rw [e]⟩
   simp only [aheadOf]
   split_ifs
-  · cases q <;> simp only [regN, netRegW, netRegOn, netWith, netRegs, regsW] <;>
+  · cases q <;> simp only [regN, netRegW, netWx, netHeld, netRegOn, netWith, netRegs, regsW] <;>
       split_ifs <;> first | rfl | (exfalso; simp_all [RegLatch.addr])
   · rfl
 

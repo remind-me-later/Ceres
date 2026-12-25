@@ -267,7 +267,7 @@ theorem cerM_vram {c c' : CerFull} {y os} (h : cerM c y = ok (os, c')) : c'.vram
 
 /-- So does a register's write. -/
 theorem cerRegW_vram {c c' : CerFull} {w} (h : cerRegW c w = ok c') : c'.vram = c.vram := by
-  unfold cerRegW cerRegOn cerOffW at h
+  unfold cerRegW cerWx cerRegOn cerOffW at h
   keeps_vram h
 
 /-- And an OAM read. -/
