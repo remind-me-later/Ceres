@@ -1,8 +1,9 @@
 //! The state both machines start in. `NetChip` runs from the power-on and a
 //! new ceres DMG from its own, both through the boot ROM's first
 //! instructions, to where both have fetched the same opcode. There every
-//! relation the top theorem starts from holds (`dmg_agrees_cpu_map` in
-//! `lean/Sketch/DmgCpu.lean`), the APU's aside: the CPU's, of the core as
+//! relation of the blocks the top theorem starts from holds
+//! (`dmg_agrees_cpu_map` in `lean/Sketch/DmgTop.lean`), the APU's aside, and
+//! what the line holds beside them (`LineHeld`): the CPU's, of the core as
 //! the fetch's H ends, beside the blocks', as D ends after it. That is the
 //! composition's instant, where an M-cycle's CPU and blocks meet. OAM's and
 //! VRAM's bytes are compared whole.
@@ -30,11 +31,12 @@ mod tests {
             dma_starts_related,
             relation::{CeresBus, related as bus_related},
         },
+        ppu::Ppu,
         serial::relation::related_port,
         sm83::cosim::{begins_on_chip, fetch},
         timing::relation as timing,
     };
-    use ceres_netlist::{Phase, run::Run};
+    use ceres_netlist::{Phase, chip::NetChip, render_edge::NetPipeline, run::Run};
     use core::mem;
     use std::{boxed::Box, vec::Vec};
 
@@ -42,6 +44,23 @@ mod tests {
 
     impl AudioCallback for Silent {
         fn audio_sample(&self, _l: Sample, _r: Sample) {}
+    }
+
+    /// What the line holds between M-cycles, the LCD off (`LineHeld.lcd_off` in
+    /// `lean/Sketch/DmgHeld.lean`): the netlist's latches of SCX, WY and WX at
+    /// ceres's registers, the bus on none of them, no line's WY matched, and WX
+    /// where the LCD off takes it.
+    fn registers_held(chip: &NetChip, ppu: &Ppu) -> bool {
+        let pipe = NetPipeline::of(&chip.render);
+        !pipe.inputs.hard_reset
+            && !pipe.inputs.cpu_wr_sync
+            && ![0xFF43, 0xFF4A, 0xFF4B].contains(&pipe.inputs.addr)
+            && pipe.scx == ppu.read_scx()
+            && pipe.wy == ppu.read_wy()
+            && pipe.wx == ppu.read_wx()
+            && !pipe.sary
+            && !pipe.wy_latch
+            && pipe.wx <= 165
     }
 
     /// Each relation, by name, where both machines have run `steps` of the
@@ -134,6 +153,7 @@ mod tests {
                 gb.ppu.lcd_off_related(at_d.lcd, at_d.control),
             ),
             ("PPU", gb.ppu.off_at_start()),
+            ("the line's registers", registers_held(&at_d, &gb.ppu)),
             ("OAM's bytes", oam_alike),
             ("VRAM's bytes", vram_alike),
             (

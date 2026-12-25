@@ -32,6 +32,9 @@ import Sketch.DmgScx
 import Sketch.DmgLatchRegs
 import Sketch.DmgWy
 import Sketch.DmgProbe
+import Sketch.DmgStart
+import Sketch.DmgHeld
+import Sketch.DmgTop
 import Sketch.DmgVramAcc
 import Sketch.DmgBlocks
 import Sketch.DmgDmaWired

@@ -20,7 +20,8 @@
 #let feedback = name-in.with("/lean/Ceres/Bisim/Feedback.lean")
 #let close = name-in.with("/lean/Ceres/Bisim/Close.lean")
 #let timer-if = name-in.with("/lean/Ceres/Bisim/TimerIf.lean")
-#let dmgcpu = name-in.with("/lean/Sketch/DmgCpu.lean")
+#let dmgtop = name-in.with("/lean/Sketch/DmgTop.lean")
+#let dmgheld = name-in.with("/lean/Sketch/DmgHeld.lean")
 #let timer = name-in.with("/ceres-core/src/timing/relation.rs")
 #let ghost = name-in.with(
   "/ceres-core/src/ppu/display/background/relation/ghost.rs",
@@ -1371,14 +1372,15 @@ Put together, the blocks are the CPU, the timer, the interrupt flags, the serial
 port, the joypad, the OAM DMA, the PPU with its two memories, and the bus side:
 high memory, the boot ROM and the external bus, with any cartridge on it.
 
-#theorem(name: [the DMG at the CPU], lean: dmgcpu("dmg_agrees_cpu_map"))[
+#theorem(name: [the DMG at the CPU], lean: dmgtop("dmg_agrees_cpu_map"))[
   Assume
   + what the Kani harnesses prove, as statements about the translated functions;
   + that there is a bisimulation, outside some known differences, between the
     two sound units, and that related outputs give the CPU the same byte.
 
   Then for any cartridge and board, any boot ROM, and any two machines whose
-  blocks are pairwise related, the netlist's DMG and Ceres's agree (@def-agree),
+  blocks are pairwise related and whose video registers are held as an M-cycle
+  leaves them, the netlist's DMG and Ceres's agree (@def-agree),
   with related outputs those in which the CPU sees the same of the bus, outside
   the known differences.
 ] <thm-top>
@@ -1400,12 +1402,17 @@ check that runs with every change confirms this for each of the project's
 #figure-of("kb.lean.decls") Lean declarations. The theorem's proof uses
 #figure-of("kb.lean.top_uses") of them.
 
+Held means that the netlist's own copies of the PPU's registers, which it takes
+only while the CPU writes them, have the registers' values as an M-cycle starts
+(#dmgheld("LineHeld")). The relation between the blocks does not say this, and a
+line of the picture needs it: the copies are what the line starts from.
+
 The theorem takes matching states and does not say that any exist. We check this
 by running: both machines start from power-on and run the boot ROM, and every
 relation the theorem asks for, the sound's aside, holds at the boot ROM's third
-instruction. The run gives the netlist five values that Ceres has at power-on
-and that the chip leaves open or the simulator chooses. This is a test in Rust,
-not a theorem.
+instruction, and the registers are held. The run gives the netlist five values
+that Ceres has at power-on and that the chip leaves open or the simulator
+chooses. This is a test in Rust, not a theorem.
 
 @status draws the same console as @console-loop, by what the theorem says of
 each part.

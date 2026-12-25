@@ -5,7 +5,7 @@ top theorem.*
 
 A design note, written before the work and updated as it went: how the
 CPU's accesses reach the
-blocks of `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) and how the byte
+blocks of `dmg_agrees_cpu_map` (`lean/Sketch/DmgTop.lean`) and how the byte
 it reads comes back, on both sides, and what would hold each to its machine.
 DMG only.
 

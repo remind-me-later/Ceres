@@ -4,6 +4,9 @@ import Sketch.DmgScx
 import Sketch.DmgLatchRegs
 import Sketch.DmgWy
 import Sketch.DmgProbe
+import Sketch.DmgStart
+import Sketch.DmgHeld
+import Sketch.DmgTop
 import Sketch.Dmg
 import Sketch.DmgReal
 import Sketch.DmgMode3
@@ -435,10 +438,10 @@ info: 'ceres_core.sketch.dmg.dmgK_none' depends on axioms: [propext, Classical.c
 #print axioms ceres_core.sketch.dmg.dmgK_none
 
 /--
-info: 'ceres_core.sketch.dmg.line.dmg_agrees_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.sketch.dmg.line.dmg_blocks_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.dmg_agrees_blocks
+#print axioms ceres_core.sketch.dmg.line.dmg_blocks_steps
 
 /--
 info: 'ceres_core.sketch.dmg.line.m_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -483,22 +486,16 @@ info: 'ceres_core.sketch.dmg.line.dma_dot' depends on axioms: [propext, Classica
 #print axioms ceres_core.sketch.dmg.line.dma_dot
 
 /--
-info: 'ceres_core.sketch.dmg.line.dmg_agrees_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.sketch.dmg.line.dmg_parts_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.dmg_agrees_parts
+#print axioms ceres_core.sketch.dmg.line.dmg_parts_steps
 
 /--
 info: 'ceres_core.sketch.dmg.line.dmaDots_rel' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.dmaDots_rel
-
-/--
-info: 'ceres_core.sketch.dmg.line.dmg_agrees_cpu' depends on axioms: [propext, Classical.choice, Quot.sound]
--/
-#guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.dmg_agrees_cpu
 
 /--
 info: 'ceres_core.sketch.dmg.line.cpu_driver' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -787,6 +784,30 @@ info: 'ceres_core.sketch.dmg.line.bus_ahead' depends on axioms: [propext, Classi
 -/
 #guard_msgs in
 #print axioms ceres_core.sketch.dmg.line.bus_ahead
+
+/--
+info: 'ceres_core.sketch.dmg.line.start_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.start_left
+
+/--
+info: 'ceres_core.sketch.dmg.line.dot_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.dot_left
+
+/--
+info: 'ceres_core.sketch.dmg.line.ksvf_smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.ksvf_smaller
+
+/--
+info: 'ceres_core.sketch.dmg.line.LineHeld.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms ceres_core.sketch.dmg.line.LineHeld.step
 
 /--
 info: 'ceres_core.sketch.dmg.line.probe_is_next' depends on axioms: [propext, Classical.choice, Quot.sound]

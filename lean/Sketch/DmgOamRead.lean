@@ -441,13 +441,15 @@ theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
     · exact Or.inr ⟨e1, e2, by rw [eh]; exact e⟩
 
 /-- Where the read is no known difference, ceres's read runs and leaves the
-line related: OAM's latches take the word where it gets through. -/
+line related and the mixer's SCX as it was: OAM's latches take the word where it
+gets through. -/
 -- @assumes mapping-oam-read
 -- @assumes glue-memories-through-hooks
 theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16}
     (hr : RMk l c) (hxy : RMc x y) (hlo : 65024 ≤ a.val) (hR : ¬ ReadK c x a) :
-    ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 := by
+    ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧
+      c0.ppu.core.mixer_scx = c.ppu.core.mixer_scx := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   obtain ⟨-, -, -, -, hdma⟩ := hxy
   have hwm : ¬ WriteM c := fun h => hR (Or.inl h)
@@ -479,7 +481,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       simp only [bind_ok]
       rfl
   by_cases hd0 : (y.dma 0).isSome = true
-  · exact ⟨_, c, hff (Or.inr hd0), ⟨k, hrk⟩, hal⟩
+  · exact ⟨_, c, hff (Or.inr hd0), ⟨⟨k, hrk⟩, hal⟩, rfl⟩
   have hy0 : y.dma 0 = none := by simpa using hd0
   have hd0' : x.dma 0 = none := by
     have h := (hdma 0).1.zero
@@ -489,7 +491,8 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
   have hopen : (locksOf c.ppu).oam_read_blocked = false →
       (locksOf c.ppu).oam_write_blocked = false →
       (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
-      ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 := by
+      ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧
+      c0.ppu.core.mixer_scx = c.ppu.core.mixer_scx := by
     intro hrb hwb hk
     have hun : a.val < 65184 := by
       by_contra h
@@ -502,7 +505,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       exact ceres_core.oam_read.oam_read_ok _ _
         (by rw [ceres_core.oam_read.low_byte hlo hun]; omega)
     refine ⟨b, { c with ppu := latched c.ppu y' x' }, ?_,
-      ⟨k, rlcd_read hk hrk⟩, hal⟩
+      ⟨⟨k, rlcd_read hk hrk⟩, hal⟩, rfl⟩
     unfold cerRead
     rw [hy0]
     simp only [Option.isSome_none]
@@ -533,7 +536,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
   case start => exact absurd (hal hrk.1) (start_not_E hrk.2)
   case mode3 =>
     have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
-    exact ⟨_, c, hff (Or.inl (mode3_locked hrk.2.2.2 hb1)), ⟨.mode3, hrk⟩, hal⟩
+    exact ⟨_, c, hff (Or.inl (mode3_locked hrk.2.2.2 hb1)), ⟨⟨.mode3, hrk⟩, hal⟩, rfl⟩
   case hblank =>
     obtain ⟨hon, hp, hi, hg⟩ := hrk
     obtain ⟨hrb, hwb⟩ := hblank_open ⟨hp, hi, hg⟩ (hal hon)
@@ -841,7 +844,7 @@ theorem mr_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) 
     obtain ⟨hlo, -, hw⟩ := hadr a hx
     by_cases hK : ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1
     · exact Or.inl (Or.inr ⟨a, hx, Or.inr (Or.inr hK)⟩)
-    obtain ⟨b, c0, hcb, hr0⟩ := cer_read_rel kc.firstExcl kc.firstEdge hrk hm hlo hR
+    obtain ⟨b, c0, hcb, hr0, -⟩ := cer_read_rel kc.firstExcl kc.firstEdge hrk hm hlo hR
     rcases m_steps kc.scanEnded kc.fetchAborted kc.clearLands hP hD hDS l c0 hr0.rm x.1 y.1 hm with hk | ⟨os, l', ps, c', hn, hc,
         ho, hr'⟩
     · exact absurd ⟨b, c0, hcb, hk⟩ hK

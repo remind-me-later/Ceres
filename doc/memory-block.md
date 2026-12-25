@@ -3,7 +3,7 @@
 *Explanation: a design note on the memory in the top theorem.*
 
 A design note: what replaces `hMem`, the memory's hypothesis in
-`dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`). DMG only. Steps 1 to 4
+`dmg_agrees_cpu_map` (`lean/Sketch/DmgTop.lean`). DMG only. Steps 1 to 4
 are done but for the parts named under each (2026-12-15): `hMem` is gone,
 the bus side in its place. The rest of this section is what it was.
 

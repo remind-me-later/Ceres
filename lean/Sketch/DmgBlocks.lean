@@ -11,9 +11,10 @@ The real PPU line over whole M-cycles (`DmgMcycle.lean`'s `netS`, `cerS`,
 with the CPU's OAM writes and the registers its next access writes, the
 LCD's switch and the mixer's SCX) with any M-cycle blocks (`hPer`), any
 memory before the line (`hMem`) and any block after it (`hSide`):
-`dmg_agrees_parts`, which `DmgDmaWired.lean` instantiates with the real
-M-cycle blocks and the OAM DMA (`dmg_agrees_blocks`), and `DmgCpu.lean` with
-the real bus side in the memory's place (`dmg_agrees_cpu_map`). The line's
+`dmg_parts_steps`, which `DmgDmaWired.lean` instantiates with the real
+M-cycle blocks and the OAM DMA (`dmg_blocks_steps`), and `DmgTop.lean` with
+the real bus side in the memory's place, closed around the CPU
+(`dmg_agrees_cpu_map`). The line's
 M-cycle gives whether mode 3 ended in each dot, which is what the M-cycle
 blocks take of it. The known differences are the blocks' own: `KS` and the
 M-cycle blocks', and those the open blocks bring.
@@ -95,50 +96,35 @@ def busAheadK {Ln Lc Mn Mc Pn Pc Bn Bc Jn Jc An Ac Lk AccN AccC MON MOC DIn DIc 
     (fun s t x y => KP s t (x.1.1, x.2) (y.1.1, y.2)) (fun s t x y => KBus s t x.1 y.1)
     (fun s t x y => KJoy s t (x.1.1, x.2) (y.1.1, y.2)) (fun s t x y => KApu s t x.1 y.1)
 
-/-- `dmg_agrees` with the real line over whole M-cycles (`netS`, `cerS`,
-`s_steps` on `oam_phases` and `lcd_phases`), the next access's register
-writes found by a probe (`closeAhead`), any M-cycle blocks and any block
+/-- The line's dots each step alike or are a known difference. -/
+theorem line_dots (kc : LineKani) (kDS : KaniDmaScan) : LineDot :=
+  line_dot kc.scanEnded (oam_phases (lcd_phases_latched kc (lcd_phases_first kc)) (lcd_phases kc) kc)
+    (fun _ _ _ _ _ _ hr hi hx hK => ⟨dma_dot kc (lcd_phases kc) hr hi hx hK,
+      dma_dot_run kc (lcd_phases kc) hr hi hx hK⟩) (dscan_step kDS kc)
+
+/-- The bus steps with the real line over whole M-cycles (`netS`, `cerS`,
+`s_steps` on `oam_phases` and `lcd_phases`), any M-cycle blocks and any block
 in the bus side's slot, after the line (`hSide`). -/
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_parts (kc : LineKani)
+theorem dmg_parts_steps (kc : LineKani)
     (kDS : KaniDmaScan) (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
     (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem)
     (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → RAccF (lineN a) (lineC b))
-    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j)
     (hPer : Steps perN perC (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       RSeen KP RP)
     (hSide : Steps sideN sideC RAcc RBO KBus RB)
     (hJoySerial : Steps joyN joyC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RJO KJoy RJ)
-    (hApu : Steps apuN apuC RAcc RAO KApu RA)
-    {nextN : Cn → X →
-      ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × BON) × JON) × AON → Result Cn}
-    {nextC : Cc → X →
-      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × BOC) × JOC) × AOC → Result Cc}
-    {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × MON × List (List Bool × Option U8)) × SeenN) × BON) × JON) × AON →
-      ((((Lk × MOC × List (List Bool × Option U8)) × SeenC) × BOC) × JOC) × AOC → Prop}
-    (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
-    (hNext : ∀ dn dc (x : X) o p, RC dn dc →
-      BusOut RMO RSeen RBO RJO RAO o p → KN dn dc x o p ∨
-      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
-    ∀ n c, RC n.1 c.1 →
-      (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧ RMem n.2.1.1.1.1.2 c.2.1.1.1.1.2) ∧
-        RP n.2.1.1.1.2 c.2.1.1.1.2) ∧ RB n.2.1.1.2 c.2.1.1.2) ∧
-        RJ n.2.1.2 c.2.1.2) ∧ RA n.2.2 c.2.2) →
-      Agree
-        (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netSVF lineN memN perN sideN joyN apuN))
-        (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerSVD lineC memC perC sideC joyC apuC))
-        (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO)
-        (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netSVF lineN memN perN sideN joyN apuN)
-          (busAhead locksC cerSVD lineC memC perC sideC joyC apuC)
-          (busAheadK locksN locksC netSVF cerSVD lineN lineC memN memC
-            perN perC sideN sideC joyN joyC
-            (KSVF · · · ·) KMem KP KBus KJoy KApu) KD KN) n c := by
+    (hApu : Steps apuN apuC RAcc RAO KApu RA) :
+    Steps (busAhead (X := X) locksN netSVF lineN memN perN sideN joyN apuN)
+      (busAhead locksC cerSVD lineC memC perC sideC joyC apuC)
+      (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ i.2 = j.2)
+      (BusOut RMO RSeen RBO RJO RAO)
+      (busAheadK locksN locksC netSVF cerSVD lineN lineC memN memC
+        perN perC sideN sideC joyN joyC (KSVF · · · ·) KMem KP KBus KJoy KApu)
+      (fun n c => ((((RSV n.1.1.1.1.1 c.1.1.1.1.1 ∧ RMem n.1.1.1.1.2 c.1.1.1.1.2) ∧
+        RP n.1.1.1.2 c.1.1.1.2) ∧ RB n.1.1.2 c.1.1.2) ∧ RJ n.1.2 c.1.2) ∧ RA n.2 c.2) := by
   have hL := lcd_phases kc
   have hLL := lcd_phases_latched kc
     (lcd_phases_first kc)
@@ -170,15 +156,17 @@ theorem dmg_agrees_parts (kc : LineKani)
       (fun y : (AccC × Ahead) × X => (y.1.1, y.2)) (fun _ _ h => ⟨h.1.1, h.2⟩))
     (hApu.comap (Prod.fst : AccN × Ahead → AccN) (Prod.fst : AccC × Ahead → AccC)
       (fun _ _ h => h.1))
-  intro n c hc hb
-  refine Steps.agree (Steps.closeAheadD hB hOut rfl hAhead hNext)
-    ⟨hc, ⟨⟨⟨⟨⟨.scan, hb.1.1.1.1.1⟩, hb.1.1.1.1.2⟩, hb.1.1.1.2⟩, hb.1.1.2⟩, hb.1.2⟩, hb.2⟩
+  intro n c hr i j hij
+  refine (hB n c ⟨⟨⟨⟨⟨⟨.scan, hr.1.1.1.1.1⟩, hr.1.1.1.1.2⟩, hr.1.1.1.2⟩, hr.1.1.2⟩, hr.1.2⟩, hr.2⟩
+    i j hij).imp_right ?_
+  rintro ⟨o, n', p, c', hn, hc, ho, ⟨⟨⟨⟨⟨_, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
+  exact ⟨o, n', p, c', hn, hc, ho, ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩
 
 end
 
 /-! ## What the parts leave between them
 
-`dmg_agrees_parts` takes the parts' claims together as they are. The
+`dmg_parts_steps` takes the parts' claims together as they are. The
 M-cycle fits: the line's dots, the M-cycle blocks and the OAM write all
 count it from E, where the line's relation holds it (`Aligned`), and mode
 3's end, the line's at a dot's second edge, is at an even half dot, where
@@ -191,7 +179,8 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   (`Ahead`: LCDC's bit 7, the mixer's SCX) are found by a probe
   (`closeAhead`), which is the machine meant if the CPU decides its next
   access by what it has read before the M-cycle's last dot
-  (`next-access-from-reads`). The probe's known differences are excused
+  (`next-access-from-reads`), as it does (`probe_is_next`,
+  `DmgProbe.lean`). The probe's known differences are excused
   too (`closeAheadKD`): a difference of the M-cycle as it would be with
   nothing written, where the real one writes. So are the driver's own
   (`KD` on the access it gives, `KN` on what it takes back), which a CPU

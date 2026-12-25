@@ -7,15 +7,15 @@ open ceres_core ceres_core.bisim ceres_core.timer_if ceres_core.dma ceres_core.l
 /-!
 # The OAM DMA wired in front of the memory and the line
 
-`dmg_agrees_parts` takes the DMA beside the line's dots as an input of the
+`dmg_parts_steps` takes the DMA beside the line's dots as an input of the
 access. The DMA's M-cycle takes nothing
 but its register's access, so it can step first: what it writes to OAM (its
 source and where) reaches the memory, which reads the source's byte, and the
 line gets the write and the run from there (`dmaDotsN`, `dmaDotsC`), alike on
 both sides by the DMA's own claim (`DmaOut`). Where the source is VRAM's the
 line takes the byte from its own VRAM instead (`vramSrc`, `DmgDmaVram.lean`),
-so the memory's bytes need be alike for the other sources only (`hByte`). `dmg_agrees_blocks` is
-`dmg_agrees_parts` so wired, with the real M-cycle blocks.
+so the memory's bytes need be alike for the other sources only (`hByte`).
+`dmg_blocks_steps` is `dmg_parts_steps` so wired, with the real M-cycle blocks.
 
 The M-cycle's dots have the DMA on as the netlist's run is: before its A edge
 (dots 0 and 1) and after it (2 and 3). The byte is written in the first,
@@ -332,13 +332,99 @@ structure BlocksKani : Prop extends LineKani where
   serial : serial_block.KaniSerial
   joypad : joy_block.KaniJoypad
 
-/-- The whole DMG with the real line over whole M-cycles, the real M-cycle
+/-- The line's inputs are alike where the accesses and what the memory gives
+are. -/
+theorem lineDma_alike
+    (hLine : ∀ a b, RAcc a.1 b.1 ∧ RMO a.2 b.2 → writeN a = writeC b ∧
+      (∀ w, writeN a = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧
+      vwriteN a = vwriteC b ∧
+      (∀ ad v, vwriteN a = some (ad, v) →
+        32768 ≤ ad.val ∧ ad.val < 40960 ∧ writeN a = none))
+    (hByte : ∀ o p m q, DmaOut o p → vramSrc o.2.1 = none → RMO m q →
+      byteN (o, m) = byteC (p, q))
+    (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
+      ∀ r, readN i = some r → isReg r = false →
+        (65024 ≤ r.val ∧ r.val < 65280) ∨ (32768 ≤ r.val ∧ r.val < 40960)) :
+    ∀ a b, RAcc a.1 b.1 ∧ DmaOut a.2.1 b.2.1 ∧ RMO a.2.2 b.2.2 →
+      RAccF (lineDmaF readN writeN vwriteN freeN byteN a)
+        (lineDmaC readC writeC vwriteC byteC bytesC b) := by
+  intro a b h l ah
+  obtain ⟨h1, h2, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
+  obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
+  have hvr : ∀ r, readN a.1 = some r → isVramA r = true → 32768 ≤ r.val ∧ r.val < 40960 := by
+    intro r _ hv; simpa [isVramA] using hv
+  have hAt : ∀ v, RAccV (lineAtN readN writeN vwriteN (fun m => freeN m l ah) a v)
+      (lineAtC readC writeC vwriteC bytesC b v) := by
+    intro v
+    refine ⟨⟨?_, ?_, by simp only [lineAtN, lineAtC, hr1],
+      by simp only [lineAtN, lineAtC, hr1], ?_, fun d => ?_⟩, ?_, ?_, ?_⟩
+    · simp only [lineAtN, lineAtC, hr1, h1]
+    · intro w hw
+      simp only [lineAtN] at hw
+      cases hra : readN a.1 with
+      | none => rw [hra] at hw; exact h2 w hw
+      | some r => rw [hra] at hw; cases hw
+    · intro r hra
+      obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
+      have hb := hr2 r hra' (by simpa using (by simpa using hnr : isReg r = false ∧ _).1)
+      have hnv : isVramA r = false := by simpa using (by simpa using hnr : isReg r = false ∧ _).2
+      have hb' : 65024 ≤ r.val ∧ r.val < 65280 := by
+        rcases hb with hb | hb
+        · exact hb
+        · exfalso; simp [isVramA, hb.1, hb.2] at hnv
+      refine ⟨hb'.1, hb'.2, ?_⟩
+      simp [lineAtN, hra']
+    · simp only [lineAtN, lineAtC]
+      exact dmaDots_rel h.2.1 d
+    · simp only [lineAtN, lineAtC, hr1, h4]
+    · intro r hra
+      obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
+      refine ⟨(hvr r hra' hnr).1, (hvr r hra' hnr).2, ?_, ?_, ?_⟩
+      · simp [lineAtN, hra', hnr]
+      · simp [lineAtN, hra']
+      · simp [lineAtN, hra']
+    · intro ad v hw
+      simp only [lineAtN] at hw
+      cases hra : readN a.1 with
+      | none =>
+        rw [hra] at hw
+        refine ⟨(h5 ad v hw).1, (h5 ad v hw).2.1, ?_, ?_, ?_⟩ <;>
+          simp [lineAtN, hra, (h5 ad v hw).2.2]
+      | some r => rw [hra] at hw; cases hw
+  have hsrc : vramSrc a.2.1.2.1 = vramSrc b.2.1.written := by rw [h.2.1.2.1]
+  refine ⟨hsrc, fun _ ha => vramSrc_bound ha, fun hn => ?_, fun _ v _ => ?_⟩
+  · simp only [lineDmaF, lineDmaN, lineDmaC]
+    rw [hByte _ _ _ _ h.2.1 hn h.2.2]
+    exact hAt _
+  · simp only [lineDmaF, lineDmaN, lineDmaC]
+    rw [withByteN_lineAt, withByteC_lineAt]
+    exact hAt v
+
+/-- The OAM DMA's M-cycle steps, and the memory's on what it gives. -/
+theorem dmaMem_steps (kd : KaniDma) (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
+    (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
+    (hMem : Steps memN memC (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ DmaOut i.2 j.2)
+      RMO KMem RMem) :
+    Steps (dmaMemN perAccN memN) (dmaMemC perAccC memC) (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2)
+      (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) (dmaMemK perAccN perAccC KMem)
+      (fun n c => memory.dma.relation.related n.1 c.1 = ok true ∧ RMem n.2 c.2) := by
+  have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1).1)
+      (fun s (y : AccC × Lk) => dmaC s (perAccC y.1).1)
+      (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) DmaOut (fun _ _ _ _ => False)
+      (fun n c => memory.dma.relation.related n c = ok true) :=
+    (dma_steps kd).comap (fun x : AccN × Lk => ((perAccN x.1).1, ((none, false), (none, 0#u8,
+        0#u8))))
+      (fun y : AccC × Lk => ((perAccC y.1).1, (none, none, 0#u8, 0#u8)))
+      (fun _ _ h => (hPart _ _ h.1).1.2.2.1)
+  exact hD.wire hMem
+
+/-- The bus steps with the real line over whole M-cycles, the real M-cycle
 blocks, and the OAM DMA's M-cycle before the memory and the line; nothing
 after the line but the M-cycle blocks and the APU (`noSide`). -/
 -- @assumes mapping-lcd-switch-dot
 -- @assumes mapping-oam-write
 -- @assumes mapping-oam-read
-theorem dmg_agrees_blocks (kc : BlocksKani)
+theorem dmg_blocks_steps (kc : BlocksKani)
     (perAccN : AccN → periph.PInN) (perAccC : AccC → periph.PInC)
     (hPart : ∀ i j, RAcc i j → RAccP (perAccN i) (perAccC j))
     (hLocks : ∀ n c, RSV n c → locksN n = locksC c)
@@ -354,55 +440,27 @@ theorem dmg_agrees_blocks (kc : BlocksKani)
     (hRead : ∀ i j, RAcc i j → readN i = readC j ∧
       ∀ r, readN i = some r → isReg r = false →
         (65024 ≤ r.val ∧ r.val < 65280) ∨ (32768 ≤ r.val ∧ r.val < 40960))
-    (hAhead : ∀ i j, RAcc i j → aheadN i = aheadC j) (hApu : Steps apuN apuC RAcc RAO KApu RA)
-    {nextN : Cn → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
-      periph.PerOutN) × Unit) × Unit) × AON → Result Cn}
-    {nextC : Cc → X → ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
-      periph.PerOutC) × Unit) × Unit) × AOC → Result Cc}
-    {KD : Cn → Cc → X → Prop}
-    {KN : Cn → Cc → X → ((((Lk × (DmaNOut × MON) × List (List Bool × Option U8)) ×
-      periph.PerOutN) × Unit) × Unit) × AON →
-      ((((Lk × (DmaCOut × MOC) × List (List Bool × Option U8)) ×
-      periph.PerOutC) × Unit) × Unit) × AOC → Prop}
-    (hOut : ∀ dn dc x, RC dn dc → KD dn dc x ∨ RAcc (outN dn x) (outC dc x))
-    (hNext : ∀ dn dc (x : X) o p, RC dn dc →
-      BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO o p →
-      KN dn dc x o p ∨ ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RC dn' dc') :
-    ∀ n c, RC n.1 c.1 →
-      (((((RSV n.2.1.1.1.1.1 c.2.1.1.1.1.1 ∧
-        (memory.dma.relation.related n.2.1.1.1.1.2.1 c.2.1.1.1.1.2.1 = ok true ∧
-          RMem n.2.1.1.1.1.2.2 c.2.1.1.1.1.2.2)) ∧
-        periph.PR n.2.1.1.1.2 c.2.1.1.1.2) ∧ True) ∧
-        True) ∧ RA n.2.2 c.2.2) →
-      Agree
-        (closeAhead outN aheadN Ahead.hold nextN
-          (busAhead locksN netSVF (lineDmaF readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN))
-        (closeAhead outC aheadC Ahead.hold nextC
-          (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (noSide (A := AccC)) (noJoy (A := AccC) (X := X)) apuC))
-        (fun x y => x = y)
-        (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True) (fun _ _ => True) RAO)
-        (closeAheadKD outN outC aheadN aheadC Ahead.hold Ahead.hold nextN nextC
-          (busAhead locksN netSVF (lineDmaF readN writeN vwriteN freeN byteN) (dmaMemN perAccN memN)
-            (per3N perAccN) (noSide (A := AccN)) (noJoy (A := AccN) (X := X)) apuN)
-          (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemC perAccC memC)
-            (per3C perAccC) (noSide (A := AccC)) (noJoy (A := AccC) (X := X)) apuC)
-          (busAheadK locksN locksC netSVF cerSVD (lineDmaF readN writeN vwriteN freeN byteN)
-            (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemN perAccN memN) (dmaMemC perAccC memC)
-            (per3N perAccN) (per3C perAccC)
-            (noSide (A := AccN))
-            (noSide (A := AccC)) (noJoy (A := AccN) (X := X)) (noJoy (A := AccC) (X := X))
-            KSVF (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC) (fun _ _ _ _ => False)
-            (fun _ _ _ _ => False) KApu) KD KN) n c := by
-  have hD : Steps (fun s (x : AccN × Lk) => dmaN s (perAccN x.1).1)
-      (fun s (y : AccC × Lk) => dmaC s (perAccC y.1).1)
-      (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) DmaOut (fun _ _ _ _ => False)
-      (fun n c => memory.dma.relation.related n c = ok true) :=
-    (dma_steps kc.dma).comap (fun x : AccN × Lk => ((perAccN x.1).1, ((none, false), (none, 0#u8,
-        0#u8))))
-      (fun y : AccC × Lk => ((perAccC y.1).1, (none, none, 0#u8, 0#u8)))
-      (fun _ _ h => (hPart _ _ h.1).1.2.2.1)
+    (hApu : Steps apuN apuC RAcc RAO KApu RA) :
+    Steps
+      (busAhead (X := X) locksN netSVF (lineDmaF readN writeN vwriteN freeN byteN)
+        (dmaMemN perAccN memN) (per3N perAccN) (noSide (A := AccN))
+        (noJoy (A := AccN) (X := X)) apuN)
+      (busAhead locksC cerSVD (lineDmaC readC writeC vwriteC byteC bytesC)
+        (dmaMemC perAccC memC) (per3C perAccC) (noSide (A := AccC))
+        (noJoy (A := AccC) (X := X)) apuC)
+      (fun i j => (RAcc i.1.1 j.1.1 ∧ i.1.2 = j.1.2) ∧ i.2 = j.2)
+      (BusOut (fun o p => DmaOut o.1 p.1 ∧ RMO o.2 p.2) periph.PerOut (fun _ _ => True)
+        (fun _ _ => True) RAO)
+      (busAheadK locksN locksC netSVF cerSVD (lineDmaF readN writeN vwriteN freeN byteN)
+        (lineDmaC readC writeC vwriteC byteC bytesC) (dmaMemN perAccN memN)
+        (dmaMemC perAccC memC) (per3N perAccN) (per3C perAccC) (noSide (A := AccN))
+        (noSide (A := AccC)) (noJoy (A := AccN) (X := X)) (noJoy (A := AccC) (X := X))
+        (KSVF · · · ·) (dmaMemK perAccN perAccC KMem) (per3K perAccN perAccC)
+        (fun _ _ _ _ => False) (fun _ _ _ _ => False) KApu)
+      (fun n c => ((((RSV n.1.1.1.1.1 c.1.1.1.1.1 ∧
+        (memory.dma.relation.related n.1.1.1.1.2.1 c.1.1.1.1.2.1 = ok true ∧
+          RMem n.1.1.1.1.2.2 c.1.1.1.1.2.2)) ∧
+        periph.PR n.1.1.1.2 c.1.1.1.2) ∧ True) ∧ True) ∧ RA n.2 c.2) := by
   have hP : Steps (per3N perAccN) (per3C perAccC)
       (fun i j => RAcc i.1 j.1 ∧ List.Forall₂ (fun o p => o = p) i.2 j.2)
       periph.PerOut (per3K perAccN perAccC) periph.PR :=
@@ -415,60 +473,9 @@ theorem dmg_agrees_blocks (kc : BlocksKani)
         have hfe : fx = fy := forall2_eq_list hf
         subst hfe
         exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, ⟨rfl, h8⟩⟩, h9, h10, h11⟩)
-  exact dmg_agrees_parts kc.toLineKani kc.dmaScan
-    hLocks (hD.wire hMem)
-    (fun a b h l ah => by
-      obtain ⟨h1, h2, h4, h5⟩ := hLine (a.1, a.2.2) (b.1, b.2.2) ⟨h.1, h.2.2⟩
-      obtain ⟨hr1, hr2⟩ := hRead a.1 b.1 h.1
-      have hvr : ∀ r, readN a.1 = some r → isVramA r = true → 32768 ≤ r.val ∧ r.val < 40960 := by
-        intro r _ hv; simpa [isVramA] using hv
-      have hAt : ∀ v, RAccV (lineAtN readN writeN vwriteN (fun m => freeN m l ah) a v)
-          (lineAtC readC writeC vwriteC bytesC b v) := by
-        intro v
-        refine ⟨⟨?_, ?_, by simp only [lineAtN, lineAtC, hr1],
-          by simp only [lineAtN, lineAtC, hr1], ?_, fun d => ?_⟩, ?_, ?_, ?_⟩
-        · simp only [lineAtN, lineAtC, hr1, h1]
-        · intro w hw
-          simp only [lineAtN] at hw
-          cases hra : readN a.1 with
-          | none => rw [hra] at hw; exact h2 w hw
-          | some r => rw [hra] at hw; cases hw
-        · intro r hra
-          obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
-          have hb := hr2 r hra' (by simpa using (by simpa using hnr : isReg r = false ∧ _).1)
-          have hnv : isVramA r = false := by simpa using (by simpa using hnr : isReg r = false ∧ _).2
-          have hb' : 65024 ≤ r.val ∧ r.val < 65280 := by
-            rcases hb with hb | hb
-            · exact hb
-            · exfalso; simp [isVramA, hb.1, hb.2] at hnv
-          refine ⟨hb'.1, hb'.2, ?_⟩
-          simp [lineAtN, hra']
-        · simp only [lineAtN, lineAtC]
-          exact dmaDots_rel h.2.1 d
-        · simp only [lineAtN, lineAtC, hr1, h4]
-        · intro r hra
-          obtain ⟨hra', hnr⟩ := Option.filter_eq_some_iff.1 hra
-          refine ⟨(hvr r hra' hnr).1, (hvr r hra' hnr).2, ?_, ?_, ?_⟩
-          · simp [lineAtN, hra', hnr]
-          · simp [lineAtN, hra']
-          · simp [lineAtN, hra']
-        · intro ad v hw
-          simp only [lineAtN] at hw
-          cases hra : readN a.1 with
-          | none =>
-            rw [hra] at hw
-            refine ⟨(h5 ad v hw).1, (h5 ad v hw).2.1, ?_, ?_, ?_⟩ <;>
-              simp [lineAtN, hra, (h5 ad v hw).2.2]
-          | some r => rw [hra] at hw; cases hw
-      have hsrc : vramSrc a.2.1.2.1 = vramSrc b.2.1.written := by rw [h.2.1.2.1]
-      refine ⟨hsrc, fun _ ha => vramSrc_bound ha, fun hn => ?_, fun _ v _ => ?_⟩
-      · simp only [lineDmaF, lineDmaN, lineDmaC]
-        rw [hByte _ _ _ _ h.2.1 hn h.2.2]
-        exact hAt _
-      · simp only [lineDmaF, lineDmaN, lineDmaC]
-        rw [withByteN_lineAt, withByteC_lineAt]
-        exact hAt v)
-    hAhead hP noSide_steps noJoy_steps hApu hOut hNext
+  exact dmg_parts_steps kc.toLineKani kc.dmaScan
+    hLocks (dmaMem_steps kc.dma perAccN perAccC hPart hMem) (lineDma_alike hLine hByte hRead)
+    hP noSide_steps noJoy_steps hApu
 
 end
 

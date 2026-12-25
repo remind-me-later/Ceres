@@ -386,6 +386,25 @@ theorem endOf_last {f g : List Bool} (h : f.take 3 = g.take 3) : EndToLast (endO
   have h7 : ¬ (7#u8 = k) := by intro e; subst e; simp at hk7
   split_ifs <;> simp [h7]
 
+open ceres_core.cpu in
+/-- All the Kani claims the whole DMG takes: the blocks' (`BlocksKani`), the
+bus side's, the SM83's (an instruction, the reads ahead, an entry, HALT and
+its wake, the bus locks, the write's instruction and its last line), and the WY
+match's edges. -/
+structure KaniClaims : Prop extends BlocksKani where
+  busSide : bus_side.KaniBusSide
+  instruction : KaniInstruction
+  ahead : KaniAhead
+  entry : KaniEntry
+  halted : KaniHalted
+  wake : KaniWake
+  lockBegins : KaniLockBegins
+  locked : KaniLocked
+  writesLines : KaniWritesLines
+  lastLine : KaniLastLine
+  wyEdge : KaniWyEdge
+  wyReset : KaniWyReset
+
 section
 variable {Ls Mn Js An Lk AccN MON JON AON X : Type}
 
@@ -477,7 +496,7 @@ open cpu in
 /-- The netlist's CPU makes the access the probe found, as far as the line's
 M-cycle takes it (`aheadOf`), but where a known difference of the CPU's excuses
 the M-cycle, on either step's bytes, or the next one, from either's state. -/
-theorem ahead_next (kc : KaniClaims) (kW : KaniWritesLines) (kL : KaniLastLine)
+theorem ahead_next (kc : KaniClaims)
     {n n0 n1 : Net} {c : CerCpu} (hr : RCpu n c)
     {regs : Lk → U16 → U8} {apuRead : AON → U8} {o p : BusOutN Lk bus_side.SideOut Unit AON}
     (h : SameSeen o p) (x : X) (h0 : cpuNextN (readOfN regs apuRead) n x o = ok n0)
@@ -493,7 +512,7 @@ theorem ahead_next (kc : KaniClaims) (kW : KaniWritesLines) (kL : KaniLastLine)
   obtain ⟨⟨_, _⟩, a1, h1⟩ := bind_eq_ok h1
   cases Result.ok_injective h0; cases Result.ok_injective h1
   rcases probe_ahead_cpu kc.instruction kc.ahead kc.entry kc.halted kc.wake kc.lockBegins
-    kc.locked kW kL hr hb hm x with
+    kc.locked kc.writesLines kc.lastLine hr hb hm x with
       k | k | ⟨m0, m1, d, e, ⟨_, b0⟩, hd, ⟨_, b1⟩, he, k⟩
   · exact Or.inl k
   · exact Or.inr (Or.inl k)
@@ -509,7 +528,7 @@ bus's outputs in the probe's step (`o0`, `p0`) and in the real one (`o`, `p`),
 which are alike on the two sides and on the netlist's do not depend on the next
 access (`bus_ahead`). But where a known difference of the CPU's excuses the
 M-cycle, or the next. -/
-theorem probe_is_next (kc : KaniClaims) (kW : KaniWritesLines) (kL : KaniLastLine)
+theorem probe_is_next (kc : KaniClaims)
     {Lk MOC JOC AON AOC X : Type} {RMO : bus_side.SideOut → MOC → Prop} {RAO : AON → AOC → Prop}
     {regs : Lk → U16 → U8} {apuRead : AON → U8}
     {readC : CpuOut → BusOutC Lk MOC JOC AOC → U8}
@@ -551,7 +570,7 @@ theorem probe_is_next (kc : KaniClaims) (kW : KaniWritesLines) (kL : KaniLastLin
   unfold KCpuIn
   rw [i0, i1]
   rcases probe_ahead_cpu kc.instruction kc.ahead kc.entry kc.halted kc.wake kc.lockBegins
-    kc.locked kW kL hr hb hm x with
+    kc.locked kc.writesLines kc.lastLine hr hb hm x with
       k | k | ⟨m0, m1, d, e, ⟨_, e0⟩, ⟨_, e1⟩, ⟨_, e2⟩, ⟨_, e3⟩, k⟩
   · exact Or.inl (Or.inr k)
   · exact Or.inr (Or.inl (Or.inr k))

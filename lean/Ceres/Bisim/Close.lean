@@ -219,4 +219,88 @@ theorem Steps.closeAheadD {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
   · unfold ceres_core.bisim.closeAhead
     simp [hc0, he1, hc, hnc]
 
+/-! ### What the closure holds between two steps
+
+The relation of a closed block may leave out what only its steps give it: that
+what its state holds fits the access its driver gives next. `Inv` is that, held
+beside the relation; with it the block's known differences `K` are `K'`'s, and
+`E` names the states the claim leaves out at once. -/
+
+/-- `Steps.closeAheadD` with `Inv` held beside the relation, and the smaller
+known differences it leaves. -/
+-- @assumes next-access-from-reads
+theorem Steps.closeAheadD_held {Sdn Sdc Sbn Sbc X In Ic Wn Wc On Oc : Type}
+    {outN : Sdn → X → In} {outC : Sdc → X → Ic}
+    {aheadN : In → Wn} {aheadC : Ic → Wc} {holdN : Wn} {holdC : Wc}
+    {nextN : Sdn → X → On → Result Sdn} {nextC : Sdc → X → Oc → Result Sdc}
+    {nb : Sbn → (In × Wn) × X → Result (On × Sbn)} {cb : Sbc → (Ic × Wc) × X → Result (Oc × Sbc)}
+    {RI : In → Ic → Prop} {RW : Wn → Wc → Prop} {RO : On → Oc → Prop}
+    {K K' : Sbn → Sbc → (In × Wn) × X → (Ic × Wc) × X → Prop}
+    {KD : Sdn → Sdc → X → Prop} {KN : Sdn → Sdc → X → On → Oc → Prop}
+    {RD : Sdn → Sdc → Prop} {RB : Sbn → Sbc → Prop}
+    {E Inv : Sdn × Sbn → Sdc × Sbc → Prop}
+    (hB : Steps nb cb (fun i j => (RI i.1.1 j.1.1 ∧ RW i.1.2 j.1.2) ∧ i.2 = j.2) RO K RB)
+    (hOut : ∀ dn dc x, RD dn dc → KD dn dc x ∨ RI (outN dn x) (outC dc x))
+    (hHold : RW holdN holdC) (hAhead : ∀ i j, RI i j → RW (aheadN i) (aheadC j))
+    (hNext : ∀ dn dc (x : X) o p, RD dn dc → RO o p → KN dn dc x o p ∨
+      ∃ dn' dc', nextN dn x o = ok dn' ∧ nextC dc x p = ok dc' ∧ RD dn' dc')
+    (hK : ∀ s t w v x, RD s.1 t.1 → RB s.2 t.2 → Inv s t → ¬ E s t → ¬ KD s.1 t.1 x →
+      RI (outN s.1 x) (outC t.1 x) → RW w v →
+      K s.2 t.2 ((outN s.1 x, w), x) ((outC t.1 x, v), x) →
+      K' s.2 t.2 ((outN s.1 x, w), x) ((outC t.1 x, v), x))
+    (hI : ∀ s t x o0 b0 p0 c0 d e o b p c d' e', RD s.1 t.1 → RB s.2 t.2 → Inv s t → ¬ E s t →
+      ¬ KD s.1 t.1 x →
+      -- The probe.
+      nb s.2 ((outN s.1 x, holdN), x) = ok (o0, b0) →
+      cb t.2 ((outC t.1 x, holdC), x) = ok (p0, c0) → RO o0 p0 → ¬ KN s.1 t.1 x o0 p0 →
+      nextN s.1 x o0 = ok d → nextC t.1 x p0 = ok e → ¬ KD d e x → RI (outN d x) (outC e x) →
+      -- The step.
+      nb s.2 ((outN s.1 x, aheadN (outN d x)), x) = ok (o, b) →
+      cb t.2 ((outC t.1 x, aheadC (outC e x)), x) = ok (p, c) → RO o p → ¬ KN s.1 t.1 x o p →
+      nextN s.1 x o = ok d' → nextC t.1 x p = ok e' → RD d' e' → RB b c → Inv (d', b) (e', c)) :
+    Steps (ceres_core.bisim.closeAhead outN aheadN holdN nextN nb)
+      (ceres_core.bisim.closeAhead outC aheadC holdC nextC cb)
+      (fun x y => x = y) RO
+      (fun s t x y => E s t ∨
+        closeAheadKD outN outC aheadN aheadC holdN holdC nextN nextC nb cb K' KD KN s t x y)
+      (fun n c => (RD n.1 c.1 ∧ RB n.2 c.2) ∧ Inv n c) := by
+  rintro ⟨dn, bn⟩ ⟨dc, bc⟩ ⟨⟨hd, hb⟩, hi0⟩ x y rfl
+  by_cases hE : E (dn, bn) (dc, bc)
+  · exact Or.inl (Or.inl hE)
+  by_cases hKD : KD dn dc x
+  · exact Or.inl (Or.inr (Or.inl hKD))
+  have hi := (hOut dn dc x hd).resolve_left hKD
+  have mono := fun w v hw k => hK (dn, bn) (dc, bc) w v x hd hb hi0 hE hKD hi hw k
+  suffices h : closeAheadKD outN outC aheadN aheadC holdN holdC nextN nextC nb cb K' KD KN
+      (dn, bn) (dc, bc) x x ∨ ∃ o s' p t', ceres_core.bisim.closeAhead outN aheadN holdN nextN nb
+        (dn, bn) x = ok (o, s') ∧ ceres_core.bisim.closeAhead outC aheadC holdC nextC cb
+        (dc, bc) x = ok (p, t') ∧ RO o p ∧ (RD s'.1 t'.1 ∧ RB s'.2 t'.2) ∧ Inv s' t' from
+    h.imp_left Or.inr
+  rcases hB bn bc hb ((outN dn x, holdN), x) ((outC dc x, holdC), x) ⟨⟨hi, hHold⟩, rfl⟩ with
+    k | ⟨o0, b0, p0, c0, hn0, hc0, ho0, -⟩
+  · exact Or.inl (Or.inr (Or.inl (mono _ _ hHold k)))
+  by_cases kn0 : KN dn dc x o0 p0
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0, Or.inl kn0⟩))
+  obtain ⟨d, e, hd1, he1, hde⟩ := (hNext dn dc x o0 p0 hd ho0).resolve_left kn0
+  by_cases kd' : KD d e x
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inl kd'⟩⟩))
+  have hi' := (hOut d e x hde).resolve_left kd'
+  rcases hB bn bc hb ((outN dn x, aheadN (outN d x)), x) ((outC dc x, aheadC (outC e x)), x)
+      ⟨⟨hi, hAhead _ _ hi'⟩, rfl⟩ with
+    k | ⟨o, bn', p, bc', hn, hc, ho, hb'⟩
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inr (Or.inl (mono _ _ (hAhead _ _ hi') k))⟩⟩))
+  by_cases kn : KN dn dc x o p
+  · exact Or.inl (Or.inr (Or.inr ⟨o0, b0, p0, c0, hn0, hc0,
+      Or.inr ⟨d, e, hd1, he1, Or.inr (Or.inr ⟨o, bn', p, bc', hn, hc, kn⟩)⟩⟩))
+  obtain ⟨dn', dc', hnn, hnc, hd'⟩ := (hNext dn dc x o p hd ho).resolve_left kn
+  refine Or.inr ⟨o, (dn', bn'), p, (dc', bc'), ?_, ?_, ho, ⟨hd', hb'⟩,
+    hI (dn, bn) (dc, bc) x o0 b0 p0 c0 d e o bn' p bc' dn' dc' hd hb hi0 hE hKD hn0 hc0 ho0 kn0
+      hd1 he1 kd' hi' hn hc ho kn hnn hnc hd' hb'⟩
+  · unfold ceres_core.bisim.closeAhead
+    simp [hn0, hd1, hn, hnn]
+  · unfold ceres_core.bisim.closeAhead
+    simp [hc0, he1, hc, hnc]
+
 end ceres_core.bisim

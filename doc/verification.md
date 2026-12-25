@@ -31,10 +31,10 @@ says what stands for each. The PPU's line is proved on the real lines
 (ceres's PPU against the netlist's transcriptions, a dot at a time) for the
 whole frame, with the LCD turned off and on and the CPU's writes to OAM
 (`dmg_agrees_oam`, `lean/Sketch/DmgOam.lean`), but for the known
-differences each step names; `dmg_agrees_blocks`
+differences each step names; `dmg_blocks_steps`
 (`lean/Sketch/DmgDmaWired.lean`) takes the M-cycle blocks, the OAM DMA and the
 bus side with it, and `DmgBlocks.lean` says what they still leave between
-them. The top theorem, `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`),
+them. The top theorem, `dmg_agrees_cpu_map` (`lean/Sketch/DmgTop.lean`),
 closes these with the SM83, VRAM and the CPU's other memories, but for its
 known differences. The pixels' colours and the APU are open;
 [what-remains.md](what-remains.md) lists what else is.

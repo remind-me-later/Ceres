@@ -38,7 +38,7 @@
 #let name-in(path, name) = {
   let own = name.split("::").last().replace(".", "\\.")
   let defined = regex(
-    "(?m)(\\b(def|theorem|coinductive|fn|struct|enum|const) "
+    "(?m)(\\b(def|theorem|structure|coinductive|fn|struct|enum|const) "
       + own
       + "(\\s|[({<:]|$))|(^\\s*(pub(\\([a-z]+\\))? )?"
       + own

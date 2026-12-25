@@ -2,7 +2,7 @@
 
 *Explanation: the design of the rest of the whole-DMG proof, part by part.*
 
-How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgCpu.lean`) to a claim
+How to get from `dmg_agrees_cpu_map` (`lean/Sketch/DmgTop.lean`) to a claim
 about the whole DMG. `what-remains.md` lists what is missing; this orders it
 and says how each part would be done. Each part says what is done.
 
@@ -176,7 +176,7 @@ shown in Lean: that the blocks' other known differences (timer, LCD timing, bus
 side, CPU) are false
 where nothing happens (read, not proved); `knowledge.sh differences` lists
 every known difference no theorem shows false yet
-(26<!-- @figure kb.differences.unshown_top --> that the top theorem uses).
+(27<!-- @figure kb.differences.unshown_top --> that the top theorem uses).
 
 *Mode 3's guards (2026-12-17).* Whether they let an ordinary dot through was
 not shown either, and showing it found a fourth hole: ceres's line took the
@@ -195,8 +195,8 @@ Still hypotheses there, not shown: that ceres's loop holds the register's SCX
 as an M-cycle starts in mode 3 (each dot sets it, `loopStep_mixer`, but the
 step across the M-cycle's dots is not written out), that no CPU write's
 strobe rises with the dot clock's start at 167 (`strobe_misses_start`,
-measured 0 by the probe), the CPU writing no WX in mode 3 with the window on,
-and the top theorem's `Agree` carrying `Ready` from power-on.
+measured 0 by the probe), the CPU writing no WX in mode 3 with the window on.
+The top theorem's `Agree` carries `Ready` since 2026-12-25 (below).
 
 *The registers from line to line (2026-12-24).* A ready start asks that the
 netlist's latches of the registers are ceres's (`start_fits`). The argument on
@@ -206,8 +206,20 @@ M-cycle: a write of WY or WX that the line does not take is `KReg`'s, which the
 top theorem leaves out already. The window's WY match too, on both sides: the
 netlist's from one edge of any pipeline (`wy_edge_agrees`) on the line's timing
 (`netSVF_wy`, `Sketch/DmgWy.lean`), ceres's in each claim of the glue
-(`glue::wy::wy_follows`), which the line's relation carries. Next: LCDC's window
-bit at the edge before a start, then the top theorem's relation carrying them.
+(`glue::wy::wy_follows`), which the line's relation carries.
+
+*The top theorem carries them (2026-12-25).* `LineHeld` (`Sketch/DmgHeld.lean`)
+is what the line holds between M-cycles: the three latches, the WY match, WX
+where the LCD off takes it, and ceres's mixer at the line's SCX where mode 3
+may start. An M-cycle keeps it but where its access is `KReg`'s
+(`LineHeld.step`), and the access the latches are ready for is the one the
+probe finds, so `probe_is_next` enters the proof. The M-cycle in which mode 3
+starts begins before it, at `161`, so what holds there gives the start's guard
+(`ksvf_smaller`, `Sketch/DmgStart.lean`). The top theorem's known difference at
+a start is then `StartLeft`, two cases: the window at WX 0 beside an object at
+X 0 to 7, and a write of WX or WY in the start's very dot. It takes one premise
+more, that the first state holds `LineHeld`, which 1c checks: at power-on the
+LCD is off, and `LineHeld.lcd_off` says what is left to ask.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run
@@ -228,12 +240,13 @@ What this does not say:
 No theorem exhibits two related states, so nothing in Lean shows the premises
 `RCpu`, `RS`, the blocks' relations and `SideRelated` hold together anywhere.
 
-**Done in Rust** (2026-12-15): `ceres-core/src/power_on.rs` runs `NetChip`
-from the power-on and a new ceres DMG from its own, both through the boot
-ROM, and asks every relation of `dmg_agrees_cpu_map`'s premise (the APU's
-aside), OAM's and VRAM's bytes whole, at the composition's instant: the CPU's of the core as a fetch's H ends, the
-blocks' as D ends after it. They all hold at the fetch of the boot ROM's
-third instruction (0004). Before it they do not:
+**Done in Rust** (2026-12-15): `ceres-core/src/power_on.rs` runs `NetChip` from
+the power-on and a new ceres DMG from its own, both through the boot ROM, and
+asks every relation of `dmg_agrees_cpu_map`'s premise (the APU's aside), what
+the line holds (`LineHeld`), OAM's and VRAM's bytes whole, at the composition's
+instant: the CPU's of the core as a fetch's H ends, the blocks' as D ends after
+it. They all hold at the fetch of the boot ROM's third instruction (0004).
+Before it they do not:
 
 - `LD SP,FFFE` and `XOR A` set SP, A and F, which the two power on with
   apart (the netlist's core FFFF and F0, ceres's 0). The boot ROM writes
@@ -672,7 +685,7 @@ differences are the line's, the timer's, and the buttons (`Differs`).
 **Done in the top theorem:** `per3N`/`per3C` (`Sketch/DmgDmaWired.lean`) are
 `periph_steps`, projected (`per_steps`: the old blocks' output shape and the
 two reads, P1's and SB's or SC's), so `hJoySerial` is gone from
-`dmg_agrees_blocks` and `dmg_agrees_cpu`. The `joyN` slot is empty (`noJoy`,
+`dmg_blocks_steps`. The `joyN` slot is empty (`noJoy`,
 unit state and output), and the CPU's read of P1, SB and SC comes from the
 chain's output (`readOfN`). The access's input is the blocks' with the serial
 port's access, P1's and the buttons (`decodeN`, `decodeC`; `serialOf`,
@@ -732,10 +745,10 @@ driver's buttons in the access is the next step if wanted.
   three dots (`netSVF_ahead`); the M-cycle blocks' reads and IF as H ends do
   not depend on the last (`perN_last`, `Ceres/Bisim/LastEdge.lean`). So the bus
   gives the CPU the same whatever it does next (`bus_ahead`), and the probe
-  finds the access both CPUs make (`probe_is_next`). Left is carrying it in
-  the top theorem's relation, which mode 3's start needs too: the netlist's
+  finds the access both CPUs make (`probe_is_next`). The top theorem's proof
+  uses it since 2026-12-25: the netlist's
   latches are held from one M-cycle to the next only if the address the bus
-  ends on is the next access's.
+  ends on is the next access's. Left is saying it in the theorem's statement.
 
 ## 6b. The theorem's parameters
 
@@ -915,7 +928,7 @@ entry. What is left, in order:
 | 3 | the design note for mode 3's relation (2.5 with 7) | no | small | written: `mode3-writes.md` |
 | 4 | the timing register writes (2.5) | yes, and a rerun | large | 64 ROMs |
 | 5 | STOP (6) | yes | medium, after its design | 27 ROMs |
-| 6 | the rest of the CPU's driver: `next-access-from-reads` in the top theorem's relation, a halted CPU that stays (6) | perhaps | medium | |
+| 6 | the rest of the CPU's driver: `next-access-from-reads` in the top theorem's statement, a halted CPU that stays (6) | perhaps | medium | |
 | 7 | the CPU on OAM in the scan, line 0 and beside the DMA; the DMA in the scan (`what-remains.md`, 2 and 3) | not known | medium | 15 ROMs |
 | 8 | the pixels (7) | yes | large | M2 |
 | 9 | the APU (8) | yes | the largest | M3 |

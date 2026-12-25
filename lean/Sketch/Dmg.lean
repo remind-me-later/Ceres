@@ -374,8 +374,9 @@ end
 
 `dmg_agrees` is proved from its hypotheses; `dmg_agrees_real`
 (`DmgReal.lean`) puts the real M-cycle blocks in for `hPer`, and
-`dmg_agrees_blocks` (`DmgDmaWired.lean`) those, the bus side and the real line
-together (its closing section says what they leave between them). The
+`dmg_agrees_cpu_map` (`DmgTop.lean`) those, the bus side, the real line and the
+CPU together (`DmgBlocks.lean`'s closing section says what they leave between
+them). The
 M-cycle blocks leave Kani's five claims (`KaniLcd`, `KaniTimer`, `KaniIf`,
 `KaniSeq`, `KaniDma`) and these, each with what stands for it today:
 

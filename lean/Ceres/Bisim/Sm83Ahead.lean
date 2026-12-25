@@ -26,12 +26,14 @@ open ceres_core.bisim
 /-! ### The claims -/
 
 /-- What `ceres_sm83_writes_lines_free` proves. -/
+-- @kani sm83::bisim::instructions::ceres_sm83_writes_lines_free
 def KaniWritesLines : Prop :=
   ∀ run (cpu : Cpu) op bytes lines mids before ie peeked mem lines' before' m,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →
     sm83.claim.writes_lines_free run cpu op mem lines' before' m = ok true
 
 /-- What `ceres_sm83_last_line_free` proves. -/
+-- @kani sm83::bisim::instructions::ceres_sm83_last_line_free
 def KaniLastLine : Prop :=
   ∀ run (cpu : Cpu) op bytes lines mids before ie peeked mem line m,
     sm83.claim.Recorder.new bytes lines mids before ie peeked = ok mem →

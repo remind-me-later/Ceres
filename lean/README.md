@@ -377,7 +377,7 @@ is the timer's step and then IF's. Aeneas translates the same functions to Lean
   running `exec` on those (`cerCpu`); `cpu_steps`, through every
   instruction but STOP and the opcodes that are none, HALT, the wake from it
   and interrupts' entries. The whole DMG's
-  theorem takes it as its driver (`Sketch/DmgCpu.lean`,
+  theorem takes it as its driver (`Sketch/DmgTop.lean`,
   `dmg_agrees_cpu_map`).
 - `Ceres/Bisim/LcdGlue.lean`: the LCD turned off, both sides' halves.
   Ceres's (`ceres-core/src/ppu/display/glue/lcd.rs`, Kani's
@@ -524,13 +524,14 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   `vblankInLine`). `line_phases` puts them together: the line's `hPhase`
   for the whole frame, from the Kani claims; a mode 3 that starts with the
   registers and the netlist's latches of them not alike (`startInputs`) is a
-  known difference of its first dot (`FedStartK`, in `KDot`), any other start
+  known difference of its first dot (`FedStartK`, in `KDot`, which takes
+  another in its place: `DmgStart.lean`), any other start
   a ready one (`Ready`); `dmg_agrees_line` is `dmg_agrees` on those two
   lines, `hPhase` discharged.
 - `Sketch/DmgClaims.lean`: the line's Kani claims together (`LineKani`),
   one field a claim; the blocks' extend them (`BlocksKani`, in
   `DmgDmaWired.lean`) and so do the CPU's and the bus side's (`KaniClaims`, in
-  `DmgCpu.lean`), so the top theorem takes its 55 claims as `kc : KaniClaims`.
+  `DmgProbe.lean`), so the top theorem takes its 59 claims as `kc : KaniClaims`.
   A theorem from here up that takes five or more of the line's claims takes
   `LineKani` (`kc`) and names each claim it uses (`kc.mode3Start`); one taking
   fewer takes them one by one. The claims outside the bundles stay apart: the
@@ -773,42 +774,50 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   (`mode3_not_kdot`, `start_not_kdot`).
 - `Sketch/DmgLatchRegs.lean`: the three latches at the registers' bytes as each
   M-cycle starts (`HeldRegs`), kept from one to the next (`HeldRegs.step`)
-  but for a write that no block takes (`KReg`). The top theorem's relation
-  does not carry it yet.
+  but for a write that no block takes (`KReg`).
 - `Sketch/DmgWy.lean`: the window's WY match in the netlist. SARY and REJO follow
   from the line and its half dot (`WyAt`), by one claim of Kani's on an edge of
   any pipeline (`KaniWyEdge`) and the line's timing of LY, hclk and mode 1; the
   line's M-cycle keeps them so (`netSVF_wy`). Ceres's match follows the line as
   each claim of the glue has it (`glue::wy::wy_follows`), which the line's
-  relation carries (`OamCopy`). The top theorem's relation does not carry the
-  netlist's yet.
+  relation carries (`OamCopy`).
+- `Sketch/DmgStart.lean`: of the starts of mode 3 its guard turns away
+  (`FedStartK`), those left where the line holds what it should as the M-cycle
+  starts (`StartHeld`): the window at WX 0 beside an object at X 0 to 7, and a
+  write of WX or WY in the start's very dot (`StartLeft`). `start_left` is the
+  start's dot; `km_smaller` to `ksvf_smaller` take it up through the layers of
+  the line's M-cycle, whose known differences take the start's as a parameter.
+- `Sketch/DmgHeld.lean`: what the line holds between M-cycles (`LineHeld`): the
+  three latches and the WY match as above, WX where the LCD off takes it, and
+  ceres's mixer at the line's SCX where mode 3 may start. An M-cycle keeps it
+  (`LineHeld.step`) but where its access writes a register the line drops
+  (`KReg`), and `busAheadK_mono` takes the line's smaller differences to the
+  bus's.
 - `Sketch/DmgProbe.lean`: the closed machine's probe finds the access each CPU
   makes next (`probe_is_next`). The netlist's line gives the CPU the same
   whatever it does next (`netSVF_ahead`), its strobe being low while the next
   address is on the bus (`edge_quiet`, `lineDotDL_quiet_end`,
   `Ceres/Bisim/EdgeQuiet.lean`); so do the M-cycle blocks (`perN_last`,
   `Ceres/Bisim/LastEdge.lean`), and so the bus (`bus_ahead`).
-- `Sketch/DmgBlocks.lean`: `dmg_agrees_parts`, the whole DMG on the line's
-  M-cycle, with any memory before the line, any M-cycle blocks and any
+- `Sketch/DmgBlocks.lean`: `dmg_parts_steps`, the bus's M-cycle on the line's,
+  with any memory before the line, any M-cycle blocks and any
   block after it, the CPU's access any type that names each block's part
-  alike on both sides. The CPU is closed around them by `Steps.closeAhead`
-  (`Ceres/Bisim/Close.lean`): what its next access writes of LCDC's bit 7
-  and SCX is found by a probe, the M-cycle stepped with nothing to come. Its
-  closing section says what the parts leave between them: the line's inputs
+  alike on both sides. Its closing section says what the parts leave between
+  them: the line's inputs
   from the access, the line timing held twice, and the DMA as the PPU sees
   it.
-- `Sketch/DmgDmaWired.lean`: `dmg_agrees_blocks`, `dmg_agrees_parts` with the
+- `Sketch/DmgDmaWired.lean`: `dmg_blocks_steps`, `dmg_parts_steps` with the
   real M-cycle blocks, the OAM DMA's M-cycle first: its write reaches the
   memory, which reads the source's byte, and the line has the DMA's run and
   write from there (`dmaDots_rel`); the slot after the line is empty
   (`noSide`).
-- `Sketch/DmgCpu.lean`: `dmg_agrees_cpu`, `dmg_agrees_blocks` with the SM83 as
-  the CPU (`cpu_driver`): its access the M-cycle on an input of zeros, its
+- `Sketch/DmgCpu.lean`: the SM83 as the CPU (`cpu_driver`): its access the
+  M-cycle on an input of zeros, its
   input the byte the block of its access answers (`hRead`) and IF as H ends
   and as the M-cycle ends, which the IF block gives out; its known
-  differences `KCpu`, on either M-cycle (`KCpuIn`). `dmg_agrees_cpu_map` splits
-  the CPU's access among the blocks by the address map (`memory.region.region`,
-  held to both machines: `doc/address-map.md`) and takes the byte read from
+  differences `KCpu`, on either M-cycle (`KCpuIn`). And how its access is split
+  among the blocks by the address map (`memory.region.region`,
+  held to both machines: `doc/address-map.md`) and the byte read taken from
   the block the map names, by the boot ROM's mapping the bus side gives out
   (`readOfN`, `readOfC`, alike by `read_alike`): OAM's page from the
   line (`lineReadOf`, `lineRead`), VRAM's page too; LCDC, SCX,
@@ -821,6 +830,13 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
   (`boardByte`); from VRAM the line takes it. Its known difference is a CPU
   access of the board beside the DMA's read (`busMemK`). `doc/memory-block.md`
   tells how.
+- `Sketch/DmgTop.lean`: `dmg_agrees_cpu_map`, the top theorem: the bus's M-cycle
+  closed around the CPU by `Steps.closeAheadD_held` (`Ceres/Bisim/Close.lean`):
+  what its next access writes of the line's registers
+  is found by a probe, the M-cycle stepped with nothing to come. Its relation
+  carries `LineHeld`, so the known difference where mode 3 starts is
+  `StartLeft`; it takes that the first state holds it. A write that no block takes
+  is a known difference (`KReg`).
 - `Sketch/Axioms.lean`: the outline rests on its hypotheses and Lean's own
   axioms, with no `sorry` (the pins from before 2026-12-17; the knowledge
   check now covers every declaration).

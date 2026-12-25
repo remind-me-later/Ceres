@@ -459,6 +459,87 @@ theorem landIn_byte {v : Option U8} {b e : Bool} {w : U8} (h : v.map (b, ·) = s
     simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
     rw [h.2]
 
+/-- What a dot of the line does, wherever it is in the line: a known difference, or
+a step on both sides to related states. An OAM write is at the M-cycle's first
+dot. -/
+def LineDot : Prop := ∀ (n : NetLcdLine) (d : CerFull) (i : DIn) (i' : CerDIn), LineRel n d →
+  RDID i i' → (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧ i.2.2.1 = n.on ∧
+    (n.on = true → n.blocks.h.val % 8 = 1)) →
+  KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
+    o = p ∧ LineRel n' d'
+
+/-- It does, from the dots' phases. -/
+theorem line_dot (kE : ceres_core.rest.KaniScanEnded)
+    (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
+      (fun n c => ∃ k', RLcd k' n c)) (hD : DmaStep) (hDS : DScanStep) : LineDot := by
+  intro n d i i' hrel hi hw
+  by_cases hsc : DScanL n d ∧ ¬ KScanDot n d i i'
+  · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS n d i i' hsc.1 hi hsc.2
+    exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2.symm.imp (fun h => ⟨.start, h⟩) id⟩
+  have hsc' : DScanL n d → KScanDot n d i i' :=
+    fun h1 => Classical.byContradiction fun h2 => hsc ⟨h1, h2⟩
+  by_cases hph : ∃ k, RLcd k n d
+  case neg => exact Or.inl ⟨fun h => absurd h hph, hsc'⟩
+  obtain ⟨k', hr'⟩ := hph
+  suffices h : KPhaseDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧
+      cerDDot d i' = ok (p, d') ∧ o = p ∧ ∃ k2, RLcd k2 n' d' by
+    rcases h with h | ⟨o, n', p, d', hn, hc, ho, hr2⟩
+    · exact Or.inl ⟨fun _ => h, hsc'⟩
+    · exact Or.inr ⟨o, n', p, d', hn, hc, ho, Or.inl hr2⟩
+  cases hx : i.1 with
+  | some w =>
+    by_cases hK : KDma n d i i'
+    · exact Or.inl (Or.inl ⟨Or.inl (by simp [hx]), hK⟩)
+    · obtain ⟨o, n', d', hn, hc, hr2⟩ := (hD k' n d i i' w hr' hi hx hK).2
+      exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2⟩
+  | none =>
+    -- Ceres's PPU may see the DMA running where the netlist's is off:
+    -- its dot is then the one with the DMA on, writing nothing.
+    by_cases hseen : i'.1 = none
+    case neg =>
+      by_cases hK : KDma n d i i'
+      · exact Or.inl (Or.inl ⟨Or.inr hseen, hK⟩)
+      obtain ⟨e, he⟩ : ∃ e, i'.1 = some (e, none) := by
+        rcases hi.1 with h | ⟨-, h⟩
+        · rw [hx] at h
+          cases h' : i'.1 with
+          | none => exact absurd h' hseen
+          | some _ => rw [h'] at h; cases h
+        · exact h
+      have hw0 : i.2.1 = none := by
+        by_contra h
+        exact hK (Or.inl h)
+      have hi' : RDID (some none, i.2) i' := ⟨Or.inl (by simp [he]), by simp, hi.2.2⟩
+      obtain ⟨o, n', d', hn, hc, k2, hr2⟩ := (hD k' n d (some none, i.2) i' none hr' hi' rfl hK).1
+      have hnp : netLcdDotP n i.2.2 = ok (o, n') := by simpa [netDDot, netPut] using hn
+      have hk' : k' = .off ∨ k' = .hblank ∨ k' = .vblank ∨ k' = .mode3 ∨ k' = .start := by
+        cases k' with
+        | scan => exact absurd (Or.inr (Or.inr (Or.inr (Or.inl hr')))) hK
+        | first => exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hr'))))) hK
+        | _ => simp
+      obtain ⟨nl, hnl, hrl⟩ := latched_of_plain kE hk' hr' hnp hr2
+      have hnet : netDDotR n i = netLcdDot n i.2.2 := by
+        simp [netDDotR, hx, netWDot, hw0]
+      exact Or.inr ⟨o, nl, o, d', hnet ▸ hnl, hc, rfl, k2, hrl⟩
+    have hy : i'.1 = none := hseen
+    rcases hP k' n d hr' i.2 i'.2 hi.2.2 with hK | ⟨o, n', p, d', hn, hc, ho, hr2⟩
+    · refine Or.inl (Or.inr ⟨hx, ?_⟩)
+      rcases hK with hK | ⟨w, hiw, hK | hK⟩
+      · exact Or.inl hK
+      · refine Or.inr ⟨w, hiw, Or.inl ?_⟩
+        obtain ⟨hlo, hhi, hbn, hh⟩ := hw w hiw
+        have hE : n.blocks.h.val % 8 = 1 := by
+          cases hb : n.on
+          · rw [rlcd_off_h hr' hb]; rfl
+          · exact hh (by simpa using hb)
+        rcases hK with h1 | h2 | h3 | hrest
+        · exact absurd ⟨hlo, hhi⟩ h1
+        · exact absurd hE h2
+        · exact absurd hbn h3
+        · exact hrest
+      · exact Or.inr ⟨w, hiw, Or.inr hK⟩
+    · exact Or.inr ⟨o, n', p, d', by simp [netDDotR, hx, hn], by simp [cerDDot, hy, hc], ho, hr2⟩
+
 /-- The line's M-cycle steps, aligned: from the dots' phases (`oam_phases`),
 with the M-cycle's known differences, and the next access's write of LCDC
 landed on ceres's line where it aborts an object's fetch. -/
@@ -484,94 +565,20 @@ theorem m_steps (kE : ceres_core.rest.KaniScanEnded)
     RDID i i'.2 ∧ (j ≠ 0 → i.2.1 = none) ∧ (j < 3 → i.2.2.1 = l.on) ∧
       (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) ∧ j ≤ 3 ∧
       ∀ early w, i'.1 = some (early, w) → clearIn l.on y = some w
-  -- The dot on either side, a known difference or not.
-  have hdot : ∀ (j : Nat) (n : NetLcdLine) (d : CerFull) (i : DIn) (i' : CerDIn), LineRel n d →
-      (j ≤ 3 → n.on = l.on) →
-      (n.on = true → n.blocks.h.val % 8 = (1 + 2 * (j : Int)) % 8) → RDID i i' →
-      (j ≠ 0 → i.2.1 = none) → (j < 3 → i.2.2.1 = l.on) →
-      (∀ w, i.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184) → j ≤ 3 →
-      KDDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧ cerDDot d i' = ok (p, d') ∧
-        o = p ∧ LineRel n' d' := by
-    intro j n d i i' hrel hon' hh hi hnone hbit hadr' hj3
-    · by_cases hsc : DScanL n d ∧ ¬ KScanDot n d i i'
-      · obtain ⟨o, n', d', hn, hc, hr2⟩ := hDS n d i i' hsc.1 hi hsc.2
-        exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2.symm.imp (fun h => ⟨.start, h⟩) id⟩
-      have hsc' : DScanL n d → KScanDot n d i i' :=
-        fun h1 => Classical.byContradiction fun h2 => hsc ⟨h1, h2⟩
-      by_cases hph : ∃ k, RLcd k n d
-      case neg => exact Or.inl ⟨fun h => absurd h hph, hsc'⟩
-      obtain ⟨k', hr'⟩ := hph
-      suffices h : KPhaseDot n d i i' ∨ ∃ o n' p d', netDDotR n i = ok (o, n') ∧
-          cerDDot d i' = ok (p, d') ∧ o = p ∧ ∃ k2, RLcd k2 n' d' by
-        rcases h with h | ⟨o, n', p, d', hn, hc, ho, hr2⟩
-        · exact Or.inl ⟨fun _ => h, hsc'⟩
-        · exact Or.inr ⟨o, n', p, d', hn, hc, ho, Or.inl hr2⟩
-      cases hx : i.1 with
-      | some w =>
-        by_cases hK : KDma n d i i'
-        · exact Or.inl (Or.inl ⟨Or.inl (by simp [hx]), hK⟩)
-        · obtain ⟨o, n', d', hn, hc, hr2⟩ := (hD k' n d i i' w hr' hi hx hK).2
-          exact Or.inr ⟨o, n', o, d', hn, hc, rfl, hr2⟩
-      | none =>
-        -- Ceres's PPU may see the DMA running where the netlist's is off:
-        -- its dot is then the one with the DMA on, writing nothing.
-        by_cases hseen : i'.1 = none
-        case neg =>
-          by_cases hK : KDma n d i i'
-          · exact Or.inl (Or.inl ⟨Or.inr hseen, hK⟩)
-          obtain ⟨e, he⟩ : ∃ e, i'.1 = some (e, none) := by
-            rcases hi.1 with h | ⟨-, h⟩
-            · rw [hx] at h
-              cases h' : i'.1 with
-              | none => exact absurd h' hseen
-              | some _ => rw [h'] at h; cases h
-            · exact h
-          have hw0 : i.2.1 = none := by
-            by_contra h
-            exact hK (Or.inl h)
-          have hi' : RDID (some none, i.2) i' := ⟨Or.inl (by simp [he]), by simp, hi.2.2⟩
-          obtain ⟨o, n', d', hn, hc, k2, hr2⟩ := (hD k' n d (some none, i.2) i' none hr' hi' rfl hK).1
-          have hnp : netLcdDotP n i.2.2 = ok (o, n') := by simpa [netDDot, netPut] using hn
-          have hk' : k' = .off ∨ k' = .hblank ∨ k' = .vblank ∨ k' = .mode3 ∨ k' = .start := by
-            cases k' with
-            | scan => exact absurd (Or.inr (Or.inr (Or.inr (Or.inl hr')))) hK
-            | first => exact absurd (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hr'))))) hK
-            | _ => simp
-          obtain ⟨nl, hnl, hrl⟩ := latched_of_plain kE hk' hr' hnp hr2
-          have hnet : netDDotR n i = netLcdDot n i.2.2 := by
-            simp [netDDotR, hx, netWDot, hw0]
-          exact Or.inr ⟨o, nl, o, d', hnet ▸ hnl, hc, rfl, k2, hrl⟩
-        have hy : i'.1 = none := hseen
-        rcases hP k' n d hr' i.2 i'.2 hi.2.2 with hK | ⟨o, n', p, d', hn, hc, ho, hr2⟩
-        · refine Or.inl (Or.inr ⟨hx, ?_⟩)
-          rcases hK with hK | ⟨w, hiw, hK | hK⟩
-          · exact Or.inl hK
-          · refine Or.inr ⟨w, hiw, Or.inl ?_⟩
-            have hj0 : j = 0 := by
-              by_contra h0
-              rw [hnone h0] at hiw
-              cases hiw
-            subst hj0
-            have hE : n.blocks.h.val % 8 = 1 := by
-              cases hb : n.on
-              · rw [rlcd_off_h hr' hb]; rfl
-              · simpa using hh hb
-            have hbn : i.2.2.1 = n.on := by rw [hbit (by omega), hon' (by omega)]
-            rcases hK with h1 | h2 | h3 | hrest
-            · exact absurd (hadr' w hiw) h1
-            · exact absurd hE h2
-            · exact absurd hbn h3
-            · exact hrest
-          · exact Or.inr ⟨w, hiw, Or.inr hK⟩
-        · exact Or.inr ⟨o, n', p, d', by simp [netDDotR, hx, hn], by simp [cerDDot, hy, hc], ho, hr2⟩
   have hstep : ∀ j, StepsInto netDDotR cerLDot (RI j) (fun o p => o = p) KLDot (R j)
       (R (j + 1)) := by
     rintro j n d ⟨hrel, hon', hh⟩ i i' ⟨hi, hnone, hbit, hadr', hj3, hland⟩
     by_cases hKL : KLand n d i'.1
     · exact Or.inl (Or.inl hKL)
     obtain ⟨d1, hd1, hr1⟩ := land_in kC kL hrel hland hKL
-    rcases hdot j (seenBy n d1) d1 i i'.2 hr1.1 (by rw [seenBy_on]; exact hon')
-        (by rw [seenBy_on, seenBy_h]; exact hh) hi hnone hbit hadr' hj3 with
+    rcases line_dot kE hP hD hDS (seenBy n d1) d1 i i'.2 hr1.1 hi (fun w hw => by
+        obtain rfl : j = 0 := by
+          by_contra h0
+          rw [hnone h0] at hw
+          cases hw
+        rw [seenBy_on, seenBy_h]
+        exact ⟨(hadr' w hw).1, (hadr' w hw).2, by rw [hbit (by omega), hon' (by omega)],
+          fun hb => by simpa using hh hb⟩) with
       hK | ⟨o, m, p, d', hm, hc, ho, hr2⟩
     · exact Or.inl (Or.inr ⟨d1, hd1, hK⟩)
     obtain ⟨n', hn, hr3⟩ := seenBy_dot hr1.2 hm hr2

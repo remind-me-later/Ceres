@@ -14,7 +14,7 @@ scope here.
 ## Where it stands
 
 The top theorem is `dmg_agrees_cpu_map`
-([`lean/Sketch/DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)). It covers the
+([`lean/Sketch/DmgTop.lean`](../lean/Sketch/DmgTop.lean)). It covers the
 netlist's DMG and ceres's, an M-cycle at a time, each made of:
 
 - the SM83;
@@ -106,7 +106,8 @@ others:
   [`lean/Sketch/DmgProbe.lean`](../lean/Sketch/DmgProbe.lean)): the netlist's
   bus gives the CPU that byte and that IF whatever it does next, and ceres's
   gives what the netlist's does, so the probe finds the access both CPUs make
-  (`probe_is_next`). Left is carrying it in the top theorem's relation.
+  (`probe_is_next`), and the top theorem's proof uses it at each M-cycle. Left
+  is saying it in the theorem's statement.
 
 Under way: retiring `scan-latches-equal-at-start` and its X twin by proving
 the netlist's OAM latches and ceres's the same as each scan starts. The
@@ -178,24 +179,24 @@ says in a tag whether a theorem shows it false somewhere
 (`verify/knowledge/knowledge.sh differences`, checked by `knowledge.sh check`;
 the figures here are the knowledge base's, which `knowledge.sh figures` writes
 in). 5<!-- @figure kb.differences.shown --> are shown (`KDot`, `KDDot`,
-`CerKV`), 28<!-- @figure kb.differences.unshown --> not yet
-(`@difference-unshown`; 26<!-- @figure kb.differences.unshown_top --> of them
+`CerKV`), 29<!-- @figure kb.differences.unshown --> not yet
+(`@difference-unshown`; 27<!-- @figure kb.differences.unshown_top --> of them
 in the top theorem, as Lean says what it uses: on 2026-12-17 all but
-`ScanDotK` and `ScanK`), 28<!-- @figure kb.differences.composes --> only join
+`ScanDotK` and `ScanK`), 29<!-- @figure kb.differences.composes --> only join
 others. What the top theorem rests on, through the declarations it uses and
 the Kani harnesses of its claims, is `knowledge.sh top-assumptions`:
-102<!-- @figure kb.top.assumptions --> assumptions,
+103<!-- @figure kb.top.assumptions --> assumptions,
 16<!-- @figure kb.top.open --> of the 18<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but `locks-with-wx-166-glitch`).
 
 - **The line** (`KDot`, `KLcd`):
-  - mode 3's guards, the first dot's among them (`StartK`), which asks that
-    the registers and the netlist's latches of them are alike as mode 3
-    starts: LCDC's bits, SCX's latch, WX and the window's match in the frame.
-    The rest of a start, the objects, the store and the pipeline, follows from
-    the scan's end. The line's relation does not say yet that the registers
-    are; carrying them from line to line is the next step. The reach probe
-    counts ceres's side of such starts;
+  - mode 3's guards. The first dot's (`StartK`) asks that the registers and
+    the netlist's latches of them are alike as mode 3 starts: LCDC's bits,
+    SCX's latch, WX and the window's match in the frame. The line holds them
+    so from M-cycle to M-cycle (`LineHeld`), so of its cases two are left
+    (`StartLeft`): the window at WX 0 beside an object at X 0 to 7, and a
+    write of WX or WY in the start's very dot. The rest of a start, the
+    objects, the store and the pipeline, follows from the scan's end;
   - the lead-in not matching the mixer's SCX;
   - ceres's own `CerK` cases;
   - the LCD turned off in mode 3 (`lcd-off-in-mode3`, until `NetPipeline`
@@ -278,8 +279,8 @@ harnesses put in its place, panics included (`glue-stubs-cover-hooks`).
   - `joypad-phase-at-m-cycle-start`.
 
   `next-access-from-reads` is proved in both its halves, the CPU's
-  (`sm83-writes-lines-free`) and the blocks', and not yet carried in the top
-  theorem's relation.
+  (`sm83-writes-lines-free`) and the blocks', and used in the top theorem's
+  proof, not yet said in its statement.
 
 - **Transcriptions not yet replayed:** `transcription-net-line-off`,
   `transcription-joypad`.
@@ -342,8 +343,8 @@ The order follows what each step frees, measured over the test ROMs
    dot from ceres's end (306 of the cosim's 256,218 lines); next, the relation
    with the write.
 2. **The CPU's driver:** STOP (27 ROMs), which does not depend on step 1 and
-   can come first, and `next-access-from-reads` in the top theorem's relation
-   (its two halves are done).
+   can come first, and `next-access-from-reads` in the top theorem's statement
+   (its proof uses it).
 3. **The CPU on OAM** in the scan and line 0, and beside the DMA: 14 ROMs.
 4. *Under way.* **The OAM DMA in a visible line's scan** ([`memory-block.md`
    step 2](memory-block.md#2-oam-the-rest-of-the-lines-slice-3)), the latch

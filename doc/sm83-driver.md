@@ -9,7 +9,7 @@ that holds.
 
 ## What is missing
 
-`dmg_agrees_blocks` (`lean/Sketch/DmgDmaWired.lean`) closes any CPU around
+`Steps.closeAheadD` (`lean/Ceres/Bisim/Close.lean`) closes any CPU around
 the bus: it takes a machine that gives its access each M-cycle (`outN`,
 `outC`), takes back what the bus gave (`nextN`, `nextC`), and whose related
 states stay related (`hOut`, `hNext`). Nothing says that ceres's CPU is such
@@ -94,10 +94,11 @@ IF does, and `entry_agrees` has no mask for it.
 
 ## The plug into the top theorem
 
-Done (`dmg_agrees_cpu` in `lean/Sketch/DmgCpu.lean`, 2026-12-03, 15e6d0c8);
+Done (2026-12-03, 15e6d0c8; now `cpu_driver` in `lean/Sketch/DmgCpu.lean` and
+`dmg_agrees_cpu_map` in `lean/Sketch/DmgTop.lean`);
 below is the design it followed, its order and what it found. What is open is
 under [What is open in the design](#what-is-open-in-the-design).
-`dmg_agrees_blocks` has a CPU as two machines with `outN`/`outC` (the access,
+The closed theorem had a CPU as two machines with `outN`/`outC` (the access,
 from the state alone) and `nextN`/`nextC`, and the hypotheses `hOut` and
 `hNext`. `netCpu`, `cerCpu` and `RCpu` are those.
 
@@ -169,7 +170,7 @@ a write to IF is a change of the lines to them, like any other.
 3. `KD` in `closeAhead` (`Steps.closeAheadD`, done), the acknowledge in
    `cpu_steps` (`netCpuA`, `cerCpuA`, done), and the request before the byte
    (the M-cycle on zeros, done).
-4. The theorem, with `RC` as `RCpu` (`dmg_agrees_cpu`, done; the read
+4. The theorem, with `RC` as `RCpu` (done; the read
    multiplexer is a hypothesis, `cpu-reads-the-bus`), and what
    `next-access-from-reads` is then.
 

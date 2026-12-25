@@ -36,7 +36,7 @@ title = "Where it stands"
 
 [[section.part]]
 text = '''
-The top theorem is {lean:dmg_agrees_cpu_map} ({file:lean/Sketch/DmgCpu.lean}). It
+The top theorem is {lean:dmg_agrees_cpu_map} ({file:lean/Sketch/DmgTop.lean}). It
 covers the netlist's DMG and ceres's, an M-cycle at a time, each made of:
 '''
 
@@ -185,8 +185,9 @@ and in IF from E to H, both CPUs' next accesses write the same, IF as the
 M-cycle ends aside. So is the blocks' ({lean:bus_ahead},
 {file:lean/Sketch/DmgProbe.lean}): the netlist's bus gives the CPU that byte and
 that IF whatever it does next, and ceres's gives what the netlist's does, so
-the probe finds the access both CPUs make ({lean:probe_is_next}). Left is
-carrying it in the top theorem's relation.
+the probe finds the access both CPUs make ({lean:probe_is_next}), and the top
+theorem's proof uses it at each M-cycle. Left is saying it in the theorem's
+statement.
 '''
 
 [[section.part]]
@@ -318,16 +319,16 @@ check`; the figures here are the knowledge base's, which `knowledge.sh
 figures` writes in).
 5<!-- @figure kb.differences.shown --> are shown
 ({lean:KDot}, {lean:KDDot}, {lean:CerKV}),
-28<!-- @figure kb.differences.unshown --> not
+29<!-- @figure kb.differences.unshown --> not
 yet (`@difference-unshown`;
-26<!-- @figure kb.differences.unshown_top -->
+27<!-- @figure kb.differences.unshown_top -->
 of them in the top theorem, as Lean says what it uses: on 2026-12-17 all but
 {lean:ScanDotK} and {lean:ScanK}),
-28<!-- @figure kb.differences.composes --> only
+29<!-- @figure kb.differences.composes --> only
 join others. What the top theorem rests on, through the declarations it
 uses and the Kani harnesses of its claims, is `knowledge.sh
 top-assumptions`:
-102<!-- @figure kb.top.assumptions --> assumptions,
+103<!-- @figure kb.top.assumptions --> assumptions,
 16<!-- @figure kb.top.open --> of the
 18<!-- @figure kb.assumptions.open -->
 open ones (on 2026-12-17 all but {assumption:locks-with-wx-166-glitch}).
@@ -341,13 +342,13 @@ text = "({lean:KDot}, {lean:KLcd}):"
 
 [[section.part.item.item]]
 text = '''
-mode 3's guards, the first dot's among them ({lean:StartK}), which asks that the
+mode 3's guards. The first dot's ({lean:StartK}) asks that the
 registers and the netlist's latches of them are alike as mode 3 starts: LCDC's
-bits, SCX's latch, WX and the window's match in the frame. The rest of a start,
-the objects, the store and the pipeline, follows from the scan's end. The
-line's relation does not say yet that the registers are; carrying them from
-line to line is the next step. The reach probe counts ceres's side of such
-starts;
+bits, SCX's latch, WX and the window's match in the frame. The line holds them
+so from M-cycle to M-cycle ({lean:LineHeld}), so of its cases two are left
+({lean:StartLeft}): the window at WX 0 beside an object at X 0 to 7, and a write
+of WX or WY in the start's very dot. The rest of a start,
+the objects, the store and the pipeline, follows from the scan's end;
 '''
 
 [[section.part.item.item]]
@@ -507,8 +508,8 @@ text = "{assumption:dmg-cut-line-fetch-ends} (a DMG line cut off, which the proo
 lead = "The composition:"
 after = '''
 {assumption:next-access-from-reads} is proved in both its halves, the CPU's
-({assumption:sm83-writes-lines-free}) and the blocks', and not yet carried in the
-top theorem's relation.
+({assumption:sm83-writes-lines-free}) and the blocks', and used in the top
+theorem's proof, not yet said in its statement.
 '''
 
 [[section.part.item.item]]
@@ -644,7 +645,7 @@ lead = "The CPU's driver:"
 text = '''
 STOP (27 ROMs), which does not depend on step 1
 and can come first, and {assumption:next-access-from-reads} in the top theorem's
-relation (its two halves are done).
+statement (its proof uses it).
 '''
 
 [[section.part.item]]
