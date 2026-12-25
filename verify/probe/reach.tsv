@@ -1,7 +1,7 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	59acdc52f45d204f
-# patch	f6c3c2573db0d170
+# sources	7a6ec6648df3df44
+# patch	2612b3bd9d30da65
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652
 # lean	ceres_core.bisim.feedbackK	5723439203950786206
@@ -15,8 +15,8 @@
 # lean	ceres_core.lcd.LcdK	17438504011541038598
 # lean	ceres_core.mode3.DotK	11410355188305933935
 # lean	ceres_core.mode3.FedK	12487069977160722723
-# lean	ceres_core.mode3.FedStartK	7350064484591843780
-# lean	ceres_core.mode3.StartK	14197650389882360026
+# lean	ceres_core.mode3.FedStartK	12177952864598030021
+# lean	ceres_core.mode3.StartK	578794696178994651
 # lean	ceres_core.periph.PK	16952752435602324374
 # lean	ceres_core.rest.KG	11411531414977352159
 # lean	ceres_core.rest.KGX	3784358842819410222
@@ -26,38 +26,38 @@
 # lean	ceres_core.sketch.dmg.line.AccK0	16053240933534878165
 # lean	ceres_core.sketch.dmg.line.CerKV	17506786278366196277
 # lean	ceres_core.sketch.dmg.line.KCpuIn	2780255213326348102
-# lean	ceres_core.sketch.dmg.line.KDDot	14187894399079947811
-# lean	ceres_core.sketch.dmg.line.KDma	8705722360545547380
-# lean	ceres_core.sketch.dmg.line.KDot	8108399576194006362
-# lean	ceres_core.sketch.dmg.line.KDotD	10637832622170951679
-# lean	ceres_core.sketch.dmg.line.KLDot	2895167107321395966
-# lean	ceres_core.sketch.dmg.line.KLand	1803179612289885635
-# lean	ceres_core.sketch.dmg.line.KLcd	2326760566102503812
-# lean	ceres_core.sketch.dmg.line.KLcdP	1582198582113793441
-# lean	ceres_core.sketch.dmg.line.KM	6629796568002125139
-# lean	ceres_core.sketch.dmg.line.KMDot	4705326715096850679
-# lean	ceres_core.sketch.dmg.line.KMR	2655617005158938645
+# lean	ceres_core.sketch.dmg.line.KDDot	569038705376582436
+# lean	ceres_core.sketch.dmg.line.KDma	13533610740551733621
+# lean	ceres_core.sketch.dmg.line.KDot	12936287956200192603
+# lean	ceres_core.sketch.dmg.line.KDotD	15465721002177137920
+# lean	ceres_core.sketch.dmg.line.KLDot	16460675177027398110
+# lean	ceres_core.sketch.dmg.line.KLand	10540799301989701538
+# lean	ceres_core.sketch.dmg.line.KLcd	7154648946108690053
+# lean	ceres_core.sketch.dmg.line.KLcdP	6410086962119979682
+# lean	ceres_core.sketch.dmg.line.KM	1748560563998575667
+# lean	ceres_core.sketch.dmg.line.KMDot	9533215095103036920
+# lean	ceres_core.sketch.dmg.line.KMR	16221125074864940789
 # lean	ceres_core.sketch.dmg.line.KObj	17783244775585299363
-# lean	ceres_core.sketch.dmg.line.KPhaseDot	14962124978484563801
+# lean	ceres_core.sketch.dmg.line.KPhaseDot	1343269284781198426
 # lean	ceres_core.sketch.dmg.line.KReg	3028466478716808618
-# lean	ceres_core.sketch.dmg.line.KS	4941207566235072025
-# lean	ceres_core.sketch.dmg.line.KSV	2513195279629539708
-# lean	ceres_core.sketch.dmg.line.KSVD	14197438589246749271
-# lean	ceres_core.sketch.dmg.line.KSVF	8125516380968941300
+# lean	ceres_core.sketch.dmg.line.KS	192767767127516485
+# lean	ceres_core.sketch.dmg.line.KSV	16211499554231535784
+# lean	ceres_core.sketch.dmg.line.KSVD	9448998790139193731
+# lean	ceres_core.sketch.dmg.line.KSVF	3377076581861385760
 # lean	ceres_core.sketch.dmg.line.KScan	9719682072185021073
 # lean	ceres_core.sketch.dmg.line.KScanDot	10188416961849815837
-# lean	ceres_core.sketch.dmg.line.KW	3199128450836724501
-# lean	ceres_core.sketch.dmg.line.KWin	17769575710006195540
+# lean	ceres_core.sketch.dmg.line.KW	8027016830842910742
+# lean	ceres_core.sketch.dmg.line.KWin	312464378453059093
 # lean	ceres_core.sketch.dmg.line.ReadK	17710024177291320760
 # lean	ceres_core.sketch.dmg.line.ReadKV	1647513506523202628
-# lean	ceres_core.sketch.dmg.line.StartLeft	17997009156393074752
+# lean	ceres_core.sketch.dmg.line.StartLeft	4378153462689709377
 # lean	ceres_core.sketch.dmg.line.WriteK	16573602840141985233
 # lean	ceres_core.sketch.dmg.line.WriteKV	1659198547037745315
 # lean	ceres_core.sketch.dmg.line.busAheadK	1977568458920963612
 # lean	ceres_core.sketch.dmg.line.busMemK	11265213241889469383
 # lean	ceres_core.sketch.dmg.line.dmaMemK	3108178568480801015
 # lean	ceres_core.sketch.dmg.line.per3K	4082136564742801348
-# lean	ceres_core.sketch.dmg.line.topBusK	1137653796484005162
+# lean	ceres_core.sketch.dmg.line.topBusK	14835958071086001238
 # lean	ceres_core.sketch.dmg.ppuK	1468321718504933866
 # lean	ceres_core.sketch.dmg.videoK	3660351363608606485
 rom	kreg	kreg_mode3	lcd_off_mode3	oam_in_scan	oam_line0	unusable_free_read	dma_line0_scan	dma_in_scan	dma_vram_mode3	vram_scan_early	vram_beside_dma	board_beside_dma	oam_write_in_dma	stop	apu_write	booted	vram_scan_late	obj_m3#	obj_out#	size_m3#	size_out#	win_m3#	win_out#	wy_m3#	wy_out#	wx_m3_winon#	wx_m3_winoff#	wx_out#	parked#	g_wx_same#	g_wy_match#	g_wy_match_nokreg#	g_lead_in#	g_restarts#	near_wx0_lead_in#	near_restart#	g_strobe_start#	vram_edge#	vram_line0#	scx_m3#	lines_m3#	vram_stale#	oam_stale#	vram_any#	oam_any#	start_on_wy#	start_off_matched#	start_wx#	start_wx0_object#	start_window_write#	win_near_m3#	obj_m3@	obj_out@	size_m3@	size_out@	win_m3@	win_out@	wy_m3@	wy_out@	wx_m3_winon@	wx_m3_winoff@	wx_out@	parked@	g_wx_same@	g_wy_match@	g_wy_match_nokreg@	g_lead_in@	g_restarts@	near_wx0_lead_in@	near_restart@	g_strobe_start@	vram_edge@	vram_line0@	scx_m3@	lines_m3@	vram_stale@	oam_stale@	vram_any@	oam_any@	start_on_wy@	start_off_matched@	start_wx@	start_wx0_object@	start_window_write@	win_near_m3@
@@ -101,10 +101,10 @@ age-test-roms/stat-mode/stat-mode-dmgC-cgbBC.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	
 age-test-roms/stat-mode/stat-mode-ds-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42721	4715	0	4715	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 age-test-roms/stat-mode/stat-mode-ncmBC.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42717	4733	0	4733	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 age-test-roms/stat-mode/stat-mode-ncmE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42717	4733	0	4733	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
-age-test-roms/stat-mode-window/stat-mode-window-cgbBCE.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	13	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
-age-test-roms/stat-mode-window/stat-mode-window-dmgC.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	13	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
+age-test-roms/stat-mode-window/stat-mode-window-cgbBCE.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	10	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
+age-test-roms/stat-mode-window/stat-mode-window-dmgC.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	10	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
 age-test-roms/stat-mode-window/stat-mode-window-ds-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42721	4715	0	4715	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
-age-test-roms/stat-mode-window/stat-mode-window-ncmBCE.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	13	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
+age-test-roms/stat-mode-window/stat-mode-window-ncmBCE.gb	14	14	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	15	0	0	1	0	0	0	0	0	4	0	0	0	0	0	42615	5004	0	5004	0	0	0	391	0	0	10	-	-	-	-	-	-	-	-	1	-	-	16	-	-	-	-	-	1	-	-	-	-	-	0	16	-	16	-	-	-	14	-	-	1
 age-test-roms/vram/vram-read-cgbBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	10	8	0	43014	5011	1	5325	1	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	14	4	-	0	0	0	0	0	-	-	-	-	-	-
 age-test-roms/vram/vram-read-dmgC.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	10	8	0	43017	5011	1	5325	1	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	14	4	-	0	0	0	0	0	-	-	-	-	-	-
 age-test-roms/vram/vram-read-ncmBCE.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42717	4733	0	4733	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
@@ -804,8 +804,8 @@ mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43076	2080	236	2080	236	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_win_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42751	6592	224	6592	224	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_lcdc_tile_sel_win_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43076	2080	236	2080	236	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
-mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	85520	592	0	0	85520	0	592	0	0	0	0	0	0	0	0	0	0	0	0	42905	4096	160	4096	160	0	0	0	0	42760	171040	-	-	-	-	3	4	-	-	3	-	4	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	3	3
-mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple_wx.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	171752	1192	0	0	42938	0	298	0	0	0	0	0	0	0	0	0	0	0	0	43083	2080	160	2080	160	0	0	0	0	42938	214690	-	-	-	-	1	2	-	-	1	-	2	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	1	1
+mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	85520	592	0	0	85520	0	592	0	0	0	0	0	0	0	0	0	0	0	0	42905	4096	160	4096	160	0	0	0	0	42760	128280	-	-	-	-	3	4	-	-	3	-	4	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	3	3
+mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple_wx.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	171752	1192	0	0	42938	0	298	0	0	0	0	0	0	0	0	0	0	0	0	43083	2080	160	2080	160	0	0	0	0	42938	172348	-	-	-	-	1	2	-	-	1	-	2	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	1	1
 mealybug-tearoom-tests/ppu/m3_lcdc_win_map_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42733	6656	224	6656	224	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_lcdc_win_map_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43076	2080	236	2080	236	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_obp0_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	0	236	0	236	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	-	0	-	-	-	-	-	-
@@ -814,12 +814,12 @@ mealybug-tearoom-tests/ppu/m3_scx_high_5_bits.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0
 mealybug-tearoom-tests/ppu/m3_scx_low_3_bits.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	21527	43147	1042	160	1042	160	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	1	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_scy_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42755	6528	224	6528	224	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_scy_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42952	3072	232	3072	232	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
-mealybug-tearoom-tests/ppu/m3_window_timing.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	42939	0	299	0	0	0	0	0	0	0	0	0	0	0	0	43084	2080	160	2080	160	0	0	0	0	42939	42939	-	-	-	-	-	-	-	1	1	-	1	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	1	1
+mealybug-tearoom-tests/ppu/m3_window_timing.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	42939	0	299	0	0	0	0	0	0	0	0	0	0	0	0	43084	2080	160	2080	160	0	0	0	0	42939	596	-	-	-	-	-	-	-	1	1	-	1	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	1	2
 mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	5367	0	0	0	0	0	43084	2080	160	2080	160	0	0	0	0	0	0	-	-	-	-	-	-	-	1	-	-	-	-	-	-	-	-	-	1	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_wx_4_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84926	0	43649	0	594	0	0	0	0	0	0	0	0	0	0	42905	4096	160	4096	160	0	0	0	0	0	84926	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
 mealybug-tearoom-tests/ppu/m3_wx_4_change_sprites.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84350	0	43353	0	590	0	0	0	0	0	0	0	0	0	0	42615	10240	240	10240	240	0	0	0	0	0	84350	-	-	-	-	-	-	-	5	5	-	5	-	5	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	5
 mealybug-tearoom-tests/ppu/m3_wx_5_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	84930	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
-mealybug-tearoom-tests/ppu/m3_wx_6_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	84930	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
+mealybug-tearoom-tests/ppu/m3_wx_6_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	72164	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
 mealybug-tearoom-tests/ppu/win_without_bg.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42906	4112	160	4112	160	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mooneye-test-suite/acceptance/add_sp_e_timing.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42126	10379	28	10379	28	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	1	0	1	-	-	-	-	-	-
 mooneye-test-suite/acceptance/bits/mem_oam.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42118	10231	640	10231	640	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	1	0	1	0	-	-	-	-	-	-
