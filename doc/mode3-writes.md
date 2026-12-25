@@ -368,7 +368,52 @@ with the write as a tile ends and another object 2 or 6 past the first: these
 need a clause that leaves them out, unless ceres is changed to follow the
 netlist there.
 
-The window's three (bit 5, WY, WX) and the objects' size come after, each
+## The window's three: where the two part
+
+Measured first, as the objects' enable was (2026-12-25): the cosim
+`window_written_in_mode3` writes each of the three at the dots of mode 3 where
+a CPU can, on lines of 14 WX, each SCX, with no object, one at X 20 or two at 60
+and 61, and compares how the line ends on ceres's loop and on the netlist's
+pipeline.
+
+**The CPU reaches one dot of four.** Lines start on an M-cycle, so an access in
+mode 3 always falls before a dot of the loop that is a multiple of four from
+its first. Walked at every dot, three in four of the partings away from WX 0
+are of writes no program makes.
+
+**They part on 377 of 259,879 lines:**
+
+| Where | Lines | With no object |
+|---|---|---|
+| WX 0, before the write or after it | 283 | 100 |
+| WY's match made as WX's pixel comes, or the dot after | 52 | 0 |
+| WX moved once the window has started, to a pixel still to come or from 8 | 34 | 0 |
+| The bit set again as the line ends, WX 165 | 8 | 2 |
+
+The ends are one dot apart on 125 of them, and up to eight on the others. On 18
+more, with WX 166 and WY's match made at the line's last pixel, the ends are
+alike and the netlist alone starts the window: only the pixels can tell.
+
+**The whole machines part there too.** Two ROMs make such writes from the CPU
+(`hdl/probes/win_mode3.asm`, 18 bands of lines, and `win_match_mode3.asm`, a
+line a frame), run in lockstep: on the bands, the 83 lines the cosim has apart
+are the 83 the machines have apart, by as many half dots, and none else; of the
+19 frames, the 17 it has apart are, and its two controls are not. So the cosim's
+landings are the machines', and what it finds alike is.
+
+**Ceres stays as it is.** No console test tells which side is right
+(`window-written-in-mode3`), and the netlist's answer hangs on when a register's
+latch opens against the pixel clock, where the one case with screenshots has
+ceres right (`window-start-wx-written-every-line`): what
+`netlist_over_sameboy_untested` leaves to a console.
+
+**So the relation takes the rest**, and `KWin` names what is left, narrower than
+today, where it names every one of these writes in mode 3: a write with WX 0 on
+either side of it, a match made within two dots of WX's pixel, WX moved with an
+object still to come and the window started, and the bit set again at the
+line's end.
+
+The window's three and the objects' size come after, each
 with an addendum here, from what the objects' enable teaches: the window
 has state of its own (WY's match, `sary` against ceres's `WyMatched`, where
 `window-armed-in-mode3` is open), and the size is read by the scan as well.

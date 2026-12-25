@@ -1631,3 +1631,233 @@ fn aborted_fetches_stay_related() {
     ];
     assert_eq!(counts, expected);
 }
+
+/// A write of one of the window's registers in mode 3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum WindowWrite {
+    /// LCDC's window bit cleared, or set where WY matched already.
+    Off,
+    On,
+    /// The window bit set where WY is the line's: the match follows.
+    OnMatches,
+    /// WY written the line's, the window on.
+    WyMatches,
+    /// WX written, the window on.
+    Wx(u8),
+}
+
+/// How a line with the window written ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct WindowEnd {
+    end: LineEnd,
+    /// The window's starts on each side.
+    starts: (u32, u32),
+    /// Ceres's position (WX's scale) less WX, as the access lands.
+    from_wx: i16,
+    /// The window had started in ceres then.
+    started: bool,
+}
+
+/// The line with `write`, whose access is before ceres's dot `at` (3 or more):
+/// LCDC lands a dot before it, with a landing of its early bits before that,
+/// and WX at it, landing for a dot (`cpu_bus::write`); the netlist's latches
+/// take all three as that dot's first edge comes (`mapping-render-registers`).
+/// WY's match, on both, is made in the M-cycle's middle: seen two dots on.
+fn window_written(line: &Line<'_>, write: WindowWrite, at: u32) -> WindowEnd {
+    use WindowWrite::{Off, On, OnMatches, Wx, WyMatches};
+    let mut w = Walk::start(line);
+    w.l.window_enabled = !matches!(write, On | OnMatches);
+    w.l.wy_triggered = !matches!(write, OnMatches | WyMatches);
+    w.net.wy_latch = w.l.wy_triggered;
+    w.net.inputs.lcdc = inputs(&w.l, false).lcdc;
+    let unstarted = w.l.mode3.run.window.line;
+    w.first_dot();
+    let (mut drawn, mut stopped) = (None, None);
+    // At WX 0 ceres's window starts in the first dot.
+    let mut starts = (u32::from(w.l.mode3.run.window.line != unstarted), 0);
+    let (mut from_wx, mut started) = (0, false);
+    let mut net_on = w.l.window_enabled;
+    while drawn.is_none() || stopped.is_none() {
+        assert!(w.dot < 1000, "the line does not end");
+        let next = w.dot + 1;
+        let lcdc = matches!(write, Off | On | OnMatches);
+        if lcdc && next + 2 == at {
+            w.l.mode3.run.lcdc_landed_early();
+        }
+        if lcdc && next + 1 == at {
+            w.l.window_enabled = write != Off;
+            if write == Off {
+                w.l.mode3.run.note_window_disable();
+            }
+        }
+        if next == at {
+            from_wx = signed(w.l.mode3.run.bg.position) + 7 - i16::from(w.l.wx);
+            started = w.l.mode3.run.window.wx_triggered;
+            net_on = w.l.window_enabled;
+            if let Wx(wx) = write {
+                w.l.wx = wx;
+            }
+        }
+        w.l.writes.wx_just_changed = next == at && matches!(write, Wx(_));
+        if next == at + 2 && matches!(write, OnMatches | WyMatches) {
+            w.l.wy_triggered = true;
+            w.net.sary = true;
+            w.net.wy_latch = true;
+        }
+        let before = Before::of(&w.l);
+        let window = w.l.mode3.run.window.line;
+        if drawn.is_none() {
+            let reads = keeping(&w.l);
+            ceres_dot(&mut w.l, reads);
+        }
+        starts.0 += u32::from(w.l.mode3.run.window.line != window);
+        for clk in [true, false] {
+            let mut i = inputs(&w.l, clk);
+            i.lcdc = if net_on {
+                i.lcdc | LCDC_WIN_EN
+            } else {
+                i.lcdc & !LCDC_WIN_EN
+            };
+            if next == at
+                && let Wx(wx) = write
+            {
+                (i.addr, i.data, i.cpu_wr_sync) = (0xFF4B, wx, clk);
+            }
+            let inside = w.net.in_window;
+            w.net.edge(i);
+            starts.1 += u32::from(!inside && w.net.in_window);
+            if stopped.is_none() && w.net.stop_mode3() {
+                stopped = Some(2 * next + u32::from(!clk));
+            }
+        }
+        w.g = w.g.after(before, &w.l.sleep(), &w.l.mode3.run);
+        w.dot += 1;
+        if drawn.is_none() && matches!(w.l.sleep().state, State::HBlankStart) {
+            drawn = Some(w.dot);
+        }
+    }
+    let end = LineEnd {
+        drawn: drawn.unwrap_or(0),
+        stopped: stopped.unwrap_or(0),
+    };
+    WindowEnd {
+        end,
+        starts,
+        from_wx,
+        started,
+    }
+}
+
+/// Where the two sides part on a line with the window written: the write, the
+/// window started, where from WX, the netlist's lateness, and the starts ceres
+/// has more.
+type Parting = (&'static str, bool, i16, i64, i64);
+
+/// The lines written, those whose ends part, those whose starts alone do, and
+/// the kinds of parting with an example of each.
+#[derive(Default)]
+struct Partings {
+    lines: std::collections::BTreeMap<&'static str, (u32, u32, u32)>,
+    kinds: std::collections::BTreeMap<Parting, (u32, String)>,
+}
+
+impl Partings {
+    /// Each write of `line`, at each dot.
+    fn of(&mut self, line: &Line<'_>, wxs: &[u8]) {
+        let writes = [
+            WindowWrite::Off,
+            WindowWrite::On,
+            WindowWrite::OnMatches,
+            WindowWrite::WyMatches,
+        ];
+        let moved = wxs.iter().filter(|&&to| Some(to) != line.wx);
+        for write in writes
+            .into_iter()
+            .chain(moved.map(|&to| WindowWrite::Wx(to)))
+        {
+            let name = match write {
+                WindowWrite::Off => "off",
+                WindowWrite::On => "on",
+                WindowWrite::OnMatches => "on+match",
+                WindowWrite::WyMatches => "wy",
+                WindowWrite::Wx(_) => "wx",
+            };
+            // The CPU's accesses fall before one dot of four.
+            for at in (4..).step_by(4) {
+                let e = window_written(line, write, at);
+                if at > e.end.drawn {
+                    break;
+                }
+                let late = e.end.late();
+                let more = i64::from(e.starts.0) - i64::from(e.starts.1);
+                let n = self.lines.entry(name).or_default();
+                n.0 += 1;
+                n.1 += u32::from(late != 0);
+                n.2 += u32::from(late == 0 && more != 0);
+                if late != 0 || more != 0 {
+                    let key = (name, e.started, e.from_wx.clamp(-9, 12), late, more);
+                    let kind = self.kinds.entry(key).or_insert_with(|| {
+                        (
+                            0,
+                            format!(
+                                "SCX {} WX {:?} {:?} {write:?} at {at}",
+                                line.scx, line.wx, line.objects
+                            ),
+                        )
+                    });
+                    kind.0 += 1;
+                }
+            }
+        }
+    }
+
+    fn add(&mut self, other: Self) {
+        for (name, (all, ends, starts)) in other.lines {
+            let n = self.lines.entry(name).or_default();
+            *n = (n.0 + all, n.1 + ends, n.2 + starts);
+        }
+        for (key, (n, example)) in other.kinds {
+            self.kinds.entry(key).or_insert((0, example)).0 += n;
+        }
+    }
+}
+
+/// The window's registers written at each dot of mode 3: where the line's end
+/// or the window's starts part, by where the write fell from WX
+/// (`mode3-writes.md`, the window's part). A thread for each SCX and objects.
+#[test]
+#[ignore = "a measurement for mode3-writes.md: prints where the two part"]
+#[expect(
+    clippy::print_stdout,
+    reason = "a measurement: its table is its output"
+)]
+fn window_written_in_mode3() {
+    let wxs = [0_u8, 1, 3, 6, 7, 8, 12, 15, 40, 100, 159, 164, 165, 166];
+    let mut all = Partings::default();
+    std::thread::scope(|threads| {
+        let mut parts = Vec::new();
+        for scx in 0..8 {
+            for objects in [&[][..], &[20], &[60, 61]] {
+                parts.push(threads.spawn(move || {
+                    let mut part = Partings::default();
+                    for wx in wxs.map(Some) {
+                        part.of(&Line { scx, wx, objects }, &wxs);
+                    }
+                    part
+                }));
+            }
+        }
+        for part in parts {
+            all.add(part.join().expect("a part"));
+        }
+    });
+    std::println!(
+        "write (lines, ends apart, starts alone apart): {:?}",
+        all.lines
+    );
+    for ((name, started, far, late, more), (n, example)) in &all.kinds {
+        std::println!(
+            "{name:9} {started:5} from {far:3} late {late:4} starts {more:2} {n:6}  {example}"
+        );
+    }
+}

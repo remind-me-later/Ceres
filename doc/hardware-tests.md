@@ -226,6 +226,22 @@ CGB is left to check, since there is no netlist for it.
   against the pixel clock; likely the same cause.
 - **Needs:** a logic analyser on the LCD connector.
 
+### The window's registers written in mode 3 near its start
+
+- **Measure:** the length of mode 3, by polling STAT or by the mode 0
+  interrupt, on the lines of `hdl/probes/win_mode3.asm` and
+  `hdl/probes/win_match_mode3.asm`.
+- **The evidence:** none; no test ROM reads the length of such a line.
+- **The netlist:** ends mode 3 at another dot than ceres on 377 of the 259,879
+  lines measured, by one dot (125 of them) to eight
+  ([mode3-writes.md](mode3-writes.md)).
+- **Ceres today:** as it was. With WX moved from 7 to 15 once the window has
+  started and an object at X 20, it ends the line a dot before the netlist.
+- **Outcomes:** where the console is the netlist's, ceres follows; where it is
+  ceres's, the latch opens against the pixel clock as the netlist does not have
+  it.
+- **Needs:** a flash cartridge.
+
 ### The window at WX 0 when SCX's discard does not match
 
 - **Measure:** with the window at WX 0 and SCX's low bits not 0, write SCX

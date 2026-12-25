@@ -176,6 +176,15 @@ open = ["doc/hardware-tests.md#where-the-window-starts-when-wx-is-written-every-
 needs = ["flash-cart", "logic-analyser-lcd", "dmg-b", "dmg-c"]
 note = "The netlist starts the window a pixel later."
 
+[window-written-in-mode3]
+title = "The window's enable, WX or WY's match changed in mode 3 near the window's start: mode 3 ends at another dot"
+models = ["dmg"]
+netlist = "differs"
+hardware = "none"
+open = ["doc/hardware-tests.md#the-windows-registers-written-in-mode-3-near-its-start"]
+needs = ["flash-cart"]
+note = "377 of the 259,879 lines of the cosim window_written_in_mode3 (cosim.rs), 283 of them at WX 0; on the whole machines too (hdl/probes/win_mode3.asm, win_match_mode3.asm, in lockstep). Measured in doc/mode3-writes.md."
+
 [window-wx-0-lead-in-unmatched]
 title = "At WX 0, a lead-in in the window whose SCX never matches: ceres's starts again, the netlist's fine scroll waits at 7"
 models = ["dmg"]

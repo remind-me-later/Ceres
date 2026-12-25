@@ -162,7 +162,7 @@ the readable model, which keeps its own names.
 - `sprite`, `sprites` for *object*: 567<!-- @figure kb.retire.object -->;
 - `CGB-C's unit`, `WY unit` for *block*: 6<!-- @figure kb.retire.block -->;
 - `parted`, `parting`, `diverge`, `diverges`, `diverged` for *agree,
-  disagree*: 28<!-- @figure kb.retire.agree -->.
+  disagree*: 31<!-- @figure kb.retire.agree -->.
 
 A change that touches one of these names may rename it in the code it touches.
 A change made only to rename, across the whole repository, needs the A/V hash
