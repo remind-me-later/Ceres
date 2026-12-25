@@ -12,7 +12,7 @@ and says how each part would be done. Each part says what is done.
 | Part | State |
 |---|---|
 | [1a](#1a-register-writes-are-dropped-not-excused) `KReg` | done ([`DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)); now names LCDC's bit 2 with the LCD on, and WX parked past 165 |
-| [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 978<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
+| [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 979<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
 | [1c](#1c-the-starting-states-checked-in-rust-not-stated-in-lean) starting states | done in Rust ([`power_on.rs`](../ceres-core/src/power_on.rs)): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | [2.2](#22-lcdcs-bits-0-3-4-and-6-lean-only-expected) LCDC's bits 0, 3, 4, 6; SCY; palettes | done ([`DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)) |
 | [2.3](#23-anything-with-the-lcd-off-lean-and-a-small-rust-change) LCD-off writes | done ([`DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean)) |
@@ -128,7 +128,7 @@ the same in all 1,085 ROMs.
 
 *The guard.* 55 ROMs meet it, all of them ROMs that `KReg` takes out already,
 so it costs no ROM of its own. Since 2026-12-24 the object bit's row is
-`KObj`'s, and the guard has 14<!-- @figure reach.case.guard --> ROMs. A ROM can
+`KObj`'s, and the guard has 16<!-- @figure reach.case.guard --> ROMs. A ROM can
 be in several rows:
 
 | Condition | ROMs | Events |
@@ -171,7 +171,7 @@ no DMA is no known difference (`rest_not_kddot`), nor is ceres's state one for
 a VRAM access (`rest_not_cerKV`); both fail with the old clauses.
 
 So the counts of the runs before held only of what was meant. With the fix,
-942 ROMs by the probe (978<!-- @figure reach.free --> on 2026-12-24, 2.5). Not
+942 ROMs by the probe (979<!-- @figure reach.free --> on 2026-12-24, 2.5). Not
 shown in Lean: that the blocks' other known differences (timer, LCD timing, bus
 side, CPU) are false
 where nothing happens (read, not proved); `knowledge.sh differences` lists
@@ -477,7 +477,7 @@ where they agree, so Lean checks what is left out, where `KReg` only names a
 write both sides drop. `KObj` looks at mode 3 where the M-cycle before the
 write starts and where it ends, for ceres lands the write up to two dots
 before that end. `rest_not_kObj` shows it false in HBlank and VBlank.
-By the probe, `KReg` now takes out 21<!-- @figure reach.case.kreg --> ROMs (70
+By the probe, `KReg` now takes out 8<!-- @figure reach.case.kreg --> ROMs (70
 before) and `KObj` 41 as it then was, all of the latter as
 their only case; three ROMs come free, those of the 44 that write the bit
 only outside mode 3.
@@ -509,7 +509,7 @@ window off and the match held as mode 3 starts, and the start's guard takes the
 window off only with no match (`start_fits`). That is a third case of
 `StartLeft`, narrower than before, when `KReg` took out the write itself.
 Widening the guard belongs with the window's three in mode 3. By the probe
-12<!-- @figure reach.case.win_near_m3 --> ROMs meet `KWin`.
+16<!-- @figure reach.case.win_near_m3 --> ROMs meet `KWin`.
 
 **In mode 3 with no object at hand: done** (2026-12-24). The two pipelines
 read the bit only where one side is fetching an object, or holds one from
