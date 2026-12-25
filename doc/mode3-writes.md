@@ -413,11 +413,39 @@ either side of it, a match made within two dots of WX's pixel, WX moved with an
 object still to come and the window started, and the bit set again at the
 line's end.
 
-The window's three and the objects' size come after, each
-with an addendum here, from what the objects' enable teaches: the window
-has state of its own (WY's match, `sary` against ceres's `WyMatched`, where
-`window-armed-in-mode3` is open), and the size is read by the scan as well.
-WX parked past 165 is the glue's `LAST_WX`: taking WX 167 to 255 as a window
+### The relation, in three steps
+
+What today's relation makes of the lines that agree, walked with the cosim's
+writes on them (2026-12-25, a temporary change, not kept): at each dot from the
+write to the line's end, whether the pair is `related` as it now stands.
+
+| The write | Lines |
+|---|---|
+| Related at every dot after it | 113,699 |
+| Leaves the window on with WX behind the pixels | 71,654 |
+| Turns the bit off, the window not started | 6,811 |
+| Moves WX inside the window | 42,857 |
+| Turns the bit off, the window started | 8,481 |
+| Moves WX in the dots of the window's start | 7,992 |
+| Any other, most of them at WX 0 | 7,990 |
+
+1. **The window away from the pixels** (the first three rows, 74 % of the lines
+   written). A phase more, the window on and its WX passed: it does not start
+   on the line, the netlist's match being an equality, and both draw the
+   background as with the bit off. And with the bit off WY's match may be held:
+   today's `net_window_off` asks that there be none. The claim is the objects'
+   (`turning_objects_agrees`): a related pair with the window clear of the
+   write stays related, with no input of the dot's.
+2. **Inside the window** (the next two): WX moved, where it matches again as a
+   tile starts or never, and the bit cleared, which the netlist takes at once
+   and ceres as the next tile's fetch starts.
+3. **The start's own dots, and WX 0**, as far as they pay: what is left stays
+   in `KWin`.
+
+Each step narrows `KWin` by itself, and the probe counts the ROMs it frees.
+
+**The objects' size** comes after, with an addendum here: the scan reads it as
+well. WX parked past 165 is the glue's `LAST_WX`: taking WX 167 to 255 as a window
 that never starts widens its predicate and reruns its claims.
 
 ## With the pixels (part 7)
@@ -477,4 +505,5 @@ pattern.
 6. The window's three, the size and WX parked, each designed here first. **The
    window's three outside mode 3: done** (2026-12-25): WX in Lean alone, WY and
    bit 5 with WY's match followed through each M-cycle
-   (`glue::wy::wy_follows`).
+   (`glue::wy::wy_follows`). In mode 3: measured and designed the same
+   day, the relation next.
