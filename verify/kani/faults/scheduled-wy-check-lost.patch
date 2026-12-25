@@ -1,0 +1,12 @@
+# The WY check a write scheduled is dropped where it is due.
+# harness: glue_hblank_lead
+--- a/ceres-core/src/ppu/display/wy.rs
++++ b/ceres-core/src/ppu/display/wy.rs
+@@ -64,7 +64,6 @@
+             let offset = self.state_timing().wy_check_offset;
+             if (self.d.wy_match.phase + offset) & 7 == 0 {
+                 self.d.wy_match.scheduled = false;
+-                self.wy_check();
+                 if self.pace.state == State::Mode3
+                     && self.mode3.after_pixel()
+                     && self.is_cgb_hardware()

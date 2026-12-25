@@ -154,7 +154,7 @@ theorem cerFullDot_pin (kHB : KaniHBlank) (kSG : KaniScanGlue)
     intro ht
     obtain ⟨-, p', ints', -, -, -, hd, hs, -⟩ :=
       ceres_core.glue.tail_dot_at_dma (vram := c.vram)
-        kST ht noInts 0#u8 (Std.Array.repeat 40#usize 0#u8)
+        kST ht noInts (anyOf 0#u8) (Std.Array.repeat 40#usize 0#u8)
         (seenDma c.ppu) hio
     rw [putDma_seen] at hd
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hd))
@@ -164,7 +164,7 @@ theorem cerFullDot_pin (kHB : KaniHBlank) (kSG : KaniScanGlue)
   · exact lead (Or.inr h) hb
   · obtain ⟨-, -, -, -, p', ints', -, -, -, -, -, hd, -, hs, -⟩ :=
       ceres_core.glue.scan_dot_at_dma (vram := c.vram) kSG (ceres_core.glue.scan_next hsa h151)
-        noInts 0#u8
+        noInts (anyOf 0#u8)
         (Std.Array.repeat 40#usize 0#u8) (seenDma c.ppu) hio
     rw [putDma_seen] at hd
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hd))

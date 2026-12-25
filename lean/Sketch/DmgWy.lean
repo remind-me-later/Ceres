@@ -4,12 +4,13 @@ open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # The window's WY match, the netlist's
 
-SARY takes the match of WY and LY as hclk rises, and REJO holds it for the
-frame, reset by VBlank's mode 1. With WY and LCDC's window bit held, both follow
-from the line and its half dot (`WyAt`): on a visible line, from its `-4`, SARY
-is whether the line is WY's and REJO whether WY is not past it, with the window
-on. One claim of Kani's on an edge of any pipeline (`KaniWyEdge`) and the line's
-timing (`lyAt`, `hclkAt`, `mode1At`) give it in mode 3 and out of it alike.
+SARY takes the match of WY and LY as hclk rises, once an M-cycle, and REJO holds
+it for the frame, reset by VBlank's mode 1. WY and LCDC's window bit may change
+between M-cycles, so neither follows from the registers: an M-cycle ends with the
+match it began with, or the line's (`latchedN`), which is what ceres's PPU does
+with its own (`glue::wy::latched`). One claim of Kani's on an edge of any
+pipeline (`KaniWyEdge`) and the line's timing (`lyAt`, `hclkAt`, `mode1At`) give
+it in mode 3 and out of it alike.
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -18,123 +19,65 @@ open ceres_netlist.render_edge (NetPipeline EdgeInputs)
 open ppu.display.background.relation.rest (Free)
 set_option autoImplicit false
 
-/-- SARY and REJO after the edge `e` (`-8` to `904`) of the line `ly`, with the
-window's bit `en` and WY `wy`. On line 0 before its 4, as after the LCD is
-turned on, they may not have it yet. -/
-def WyAt (en : Bool) (wy ly : Nat) (e : Int) (sary rejo : Bool) : Prop :=
-  (ly = 0 → (sary = true → en = true ∧ wy = 0) ∧ (rejo = true → en = true ∧ wy = 0) ∧
-    (4 ≤ e → sary = (en && decide (wy = 0)) ∧ rejo = (en && decide (wy = 0)))) ∧
-  (1 ≤ ly → ly ≤ 143 → e < -4 →
-    sary = (en && decide (wy = ly - 1)) ∧ rejo = (en && decide (wy ≤ ly - 1))) ∧
-  (1 ≤ ly → ly ≤ 143 → -4 ≤ e →
-    sary = (en && decide (wy = ly)) ∧ rejo = (en && decide (wy ≤ ly))) ∧
-  (144 ≤ ly → (145 ≤ ly ∨ -4 ≤ e) → rejo = false) ∧
-  (ly = 153 → 12 ≤ e → sary = (en && decide (wy = 0)))
+/-- What every edge leaves, mode 1 as `m`: under it no match, and else SARY's
+among the frame's. -/
+def Latch (m sary rejo : Bool) : Prop :=
+  (m = true → rejo = false) ∧ (m = false → sary = true → rejo = true)
 
-/-- What the edge `e + 1` makes of them (`wy_edge_agrees`), LY and mode 1 as the
-line's timing has them. -/
-theorem WyAt.edge {en : Bool} {wy ly : Nat} {e : Int} {s r : Bool} (h : WyAt en wy ly e s r)
-    (hlo : -8 ≤ e) (hly : ly ≤ 153) {s' r' : Bool} {l : Nat}
-    (hl : l = if ly = 153 ∧ 4 ≤ e then 0 else ly)
-    (hs : s' = if e % 8 = 3 then (en && decide (wy = l)) else s)
-    (hr : r' = (!(if e + 1 < -4 then decide (145 ≤ ly ∨ ly = 0) else decide (144 ≤ ly)) &&
-      ((!(if e < -4 then decide (145 ≤ ly ∨ ly = 0) else decide (144 ≤ ly)) && (r || s)) || s'))) :
-    WyAt en wy ly (e + 1) s' r' := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := h
-  refine ⟨fun hz => ?_, fun a b c => ?_, fun a b c => ?_, fun a c => ?_, fun a c => ?_⟩
-  · obtain ⟨g1, g2, g3⟩ := h0 hz
-    subst hz
-    have hl0 : l = 0 := by rw [hl]; split_ifs <;> rfl
-    subst hl0
-    refine ⟨?_, ?_, fun h4e => ?_⟩
-    · rw [hs]; split_ifs
-      · simp
-      · exact g1
-    · intro hrt
-      rw [hr] at hrt
-      simp only [Bool.and_eq_true, Bool.or_eq_true] at hrt
-      rcases hrt.2 with ⟨-, k | k⟩ | k
-      · exact g2 k
-      · exact g1 k
-      · rw [hs] at k
-        split_ifs at k
-        · simpa using k
-        · exact g1 k
-    · have hs2 : s' = (en && decide (wy = 0)) := by
-        rw [hs]; split_ifs with k
-        · rfl
-        · exact (g3 (by omega)).1
-      refine ⟨hs2, ?_⟩
-      rw [hr, hs2]
-      cases hq : (en && decide (wy = 0))
-      · have hn : ¬ (en = true ∧ wy = 0) := by simpa using hq
-        have e1 : r = false := by simpa using fun k => hn (g2 k)
-        have e2 : s = false := by simpa using fun k => hn (g1 k)
-        simp [e1, e2]
-      · have : ¬ (e + 1 < -4) := by omega
-        simp [this]
-  · obtain ⟨g1, g2⟩ := h1 a b (by omega)
-    have hs2 : s' = s := by rw [hs, ite_eq_right (by omega)]
-    refine ⟨hs2.trans g1, ?_⟩
-    rw [hr, hs2, g1, g2, ite_eq_left c, ite_eq_left (by omega)]
-    have : ¬ (145 ≤ ly ∨ ly = 0) := by omega
-    cases en <;> simp [this]
+/-- The edge `e` (`-8` to `904`) of the line `ly` in an M-cycle that began at `e0`
+with the frame's match `b`: `b` up to hclk's rise at `e0 + 4`, then that or the
+line's, `hit`. -/
+def InCycle (b hit : Bool) (ly : U8) (e0 e : Int) (rejo : Bool) : Prop :=
+  mode1At ly e = false → rejo = if e0 + 4 ≤ e then b || hit else b
+
+/-- Mode 1: from a line's `-4` in lines 144 to 153, held over the first half dots of
+the next. -/
+theorem mode1_iff (ly : U8) (e : Int) : mode1At ly e = true ↔
+    e < -4 ∧ (145 ≤ ly.val ∨ ly.val = 0) ∨ -4 ≤ e ∧ 144 ≤ ly.val := by
+  unfold mode1At
+  split_ifs <;> simp only [decide_eq_true_eq] <;> omega
+
+/-- What the edge `e + 1` makes of them (`wy_edge_agrees`), mode 1 as the line has
+it. -/
+theorem latch_edge {b hit : Bool} {ly : U8} {e0 e : Int} {s r s' r' : Bool}
+    (h : Latch (mode1At ly e) s r) (hc : InCycle b hit ly e0 e r)
+    (hb : mode1At ly e0 = true → b = false)
+    (h8 : e0 % 8 = 0) (hlo : -8 ≤ e0) (h1 : e0 ≤ e) (h2 : e < e0 + 8)
+    (hs : s' = if e % 8 = 3 then hit else s)
+    (hr : r' = (!mode1At ly (e + 1) && ((!mode1At ly e && (r || s)) || s'))) :
+    Latch (mode1At ly (e + 1)) s' r' ∧ InCycle b hit ly e0 (e + 1) r' := by
+  have rise : e % 8 = 3 ↔ e = e0 + 3 := by omega
+  -- Mode 1 falls at line 0's `-4` alone, where hclk rises.
+  have fall : mode1At ly e = true → mode1At ly (e + 1) = false →
+      e = e0 + 3 ∧ mode1At ly e0 = true := by
+    rw [← Bool.not_eq_true, mode1_iff, mode1_iff, mode1_iff]
     omega
-  · have hl2 : l = ly := by rw [hl, ite_eq_right (by omega)]
-    subst hl2
-    have hm : ¬ (e + 1 < -4) := by omega
-    have hn : ¬ (144 ≤ l) := by omega
-    by_cases k : e < -4
-    · obtain ⟨g1, g2⟩ := h1 a b k
-      have hs2 : s' = (en && decide (wy = l)) := by rw [hs, ite_eq_left (by omega)]
-      refine ⟨hs2, ?_⟩
-      have ho : ¬ (145 ≤ l ∨ l = 0) := by omega
-      rw [hr, hs2, g1, g2, ite_eq_right hm, ite_eq_left k]
-      cases en
-      · simp
-      · simp only [hn, ho, decide_false, Bool.not_false, Bool.true_and, ← Bool.decide_or]
-        exact decide_eq_decide.mpr (by omega)
-    · obtain ⟨g1, g2⟩ := h2 a b (by omega)
-      have hs2 : s' = (en && decide (wy = l)) := by
-        rw [hs]; split_ifs
-        · rfl
-        · exact g1
-      refine ⟨hs2, ?_⟩
-      rw [hr, hs2, g1, g2, ite_eq_right hm, ite_eq_right k]
-      cases en <;> simp [hn]
-      omega
-  · rw [hr]
-    by_cases k : e + 1 < -4
-    · have : 145 ≤ ly ∨ ly = 0 := by omega
-      rw [ite_eq_left k]; simp [this]
-    · rw [ite_eq_right k]; simp [a]
-  · rw [hs]
-    split_ifs with k
-    · rw [hl, ite_eq_left ⟨a, by omega⟩]
-    · exact h4 a (by omega)
-
-/-- Past a line's last edge, the next line's `-8`. -/
-theorem WyAt.wrap {en : Bool} {wy ly : Nat} {s r : Bool} (h : WyAt en wy ly 904 s r)
-    (hly : ly ≤ 153) : WyAt en wy (if ly < 153 then ly + 1 else 0) (-8) s r := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := h
-  by_cases a : ly < 153
-  · rw [ite_eq_left a]
-    refine ⟨by omega, fun _ b _ => ?_, by omega, fun b c => ?_, by omega⟩
-    · rcases Nat.eq_zero_or_pos ly with z | z
-      · subst z
-        simpa using (h0 rfl).2.2 (by omega)
-      · simpa using h2 z (by omega) (by omega)
-    · exact h3 (by omega) (Or.inr (by omega))
-  · have z : ly = 153 := by omega
-    rw [ite_eq_right a]
-    have g := h4 z (by omega)
-    have g' := h3 (by omega) (Or.inr (by omega))
-    exact ⟨fun _ => ⟨by rw [g]; simp, by rw [g']; simp, by omega⟩, by omega, by omega, by omega,
-      by omega⟩
-
-/-- As the PPU's reset leaves them, line 0 at its `0`. -/
-theorem WyAt.reset (en : Bool) (wy : Nat) : WyAt en wy 0 0 false false :=
-  ⟨fun _ => ⟨by simp, by simp, by omega⟩, by omega, by omega, by omega, by omega⟩
+  refine ⟨⟨fun m => by rw [hr, m]; rfl, fun m hs' => by rw [hr, m, hs']; simp⟩, fun m => ?_⟩
+  rw [hr, m]
+  cases m0 : mode1At ly e
+  · have g := hc m0
+    have g' := h.2 m0
+    simp only [Bool.not_false, Bool.true_and]
+    by_cases c : e = e0 + 3
+    · rw [ite_eq_left (rise.2 c)] at hs
+      rw [ite_eq_left (by omega), hs]
+      rw [ite_eq_right (by omega)] at g
+      cases s <;> cases r <;> simp_all
+    · rw [ite_eq_right (fun q => c (rise.1 q))] at hs
+      subst hs
+      by_cases c' : e0 + 4 ≤ e
+      · rw [ite_eq_left (by omega)]
+        rw [ite_eq_left c'] at g
+        rw [← g]
+        cases s' <;> cases r <;> simp_all
+      · rw [ite_eq_right (by omega)]
+        rw [ite_eq_right c'] at g
+        rw [← g]
+        cases s' <;> cases r <;> simp_all
+  · obtain ⟨c, m1⟩ := fall m0 m
+    rw [ite_eq_left (rise.2 c)] at hs
+    rw [ite_eq_left (by omega), hs, hb m1]
+    simp
 
 /-! ### The pipeline's -/
 
@@ -172,14 +115,14 @@ theorem wy_reset_of (k : KaniWyReset) {p p' : NetPipeline} {i : EdgeInputs}
   simpa [hr, h] using hk
 
 /-- The pipeline after the edge `e` of the line `ly`: its inputs the line's, SARY
-and REJO as `WyAt` has them. -/
-structure WyPipe (en : Bool) (wy ly : U8) (e : Int) (p : NetPipeline) : Prop where
+and REJO as an edge leaves them. -/
+structure WyPipe (ly : U8) (e : Int) (p : NetPipeline) : Prop where
   hard : p.inputs.hard_reset = false
   reset : p.inputs.ppu_reset = true → p.sary = false ∧ p.wy_latch = false
   hclk : p.inputs.hclk = hclkAt e
   mode1 : p.inputs.mode1 = mode1At ly e
   lyIn : p.inputs.ly = lyAt ly e
-  wyAt : WyAt en wy.val ly.val e p.sary p.wy_latch
+  latch : Latch (mode1At ly e) p.sary p.wy_latch
 
 /-- The free inputs of the line's edge `h`. -/
 structure Timed (ly : U8) (h : Int) (f : Free) : Prop where
@@ -187,12 +130,18 @@ structure Timed (ly : U8) (h : Int) (f : Free) : Prop where
   mode1 : f.mode1 = mode1At ly h
   ly : f.ly = lyAt ly h
 
-theorem WyPipe.edge (k : KaniWyEdge) {en wy ly e p p' i} {f : Free}
-    (h : WyPipe en wy ly e p) (hlo : -8 ≤ e) (hhi : e < 904) (hly : ly.val ≤ 153)
+/-- Whether the line's LY is WY, with the window on. -/
+def lineHit (en : Bool) (wy ly : U8) : Bool := en && decide (wy = ly)
+
+theorem WyPipe.edge (k : KaniWyEdge) {en b wy ly e0 e p p' i} {f : Free}
+    (h : WyPipe ly e p) (hc : InCycle b (lineHit en wy ly) ly e0 e p.wy_latch)
+    (hb : mode1At ly e0 = true → b = false) (h8 : e0 % 8 = 0) (hlo : -8 ≤ e0) (h1 : e0 ≤ e)
+    (h2 : e < e0 + 8) (hhi : e < 904) (hly : ly.val ≤ 153)
     (hf : Fed false f i) (ht : Timed ly (e + 1) f)
     (hw : e % 8 = 3 → p.wy = wy ∧ (p.inputs.lcdc &&& 32#u8 != 0#u8) = en ∧
       f.cpu_wr_sync = false)
-    (he : NetPipeline.edge p i = ok p') : WyPipe en wy ly (e + 1) p' := by
+    (he : NetPipeline.edge p i = ok p') :
+    WyPipe ly (e + 1) p' ∧ InCycle b (lineHit en wy ly) ly e0 (e + 1) p'.wy_latch := by
   have hi := edge_inputs he
   have rise : (p.inputs.hclk = false ∧ i.hclk = true) ↔ e % 8 = 3 := by
     rw [h.hclk, hf.hclk, ht.hclk]
@@ -200,48 +149,68 @@ theorem WyPipe.edge (k : KaniWyEdge) {en wy ly e p p' i} {f : Free}
     omega
   obtain ⟨s1, s2⟩ := wy_edge_of k he hf.reset hf.hard h.hard h.reset
     (fun a b => by rw [hf.strobe]; exact (hw (rise.1 ⟨a, b⟩)).2.2)
-  refine ⟨by rw [hi]; exact hf.hard, fun hc => ?_, by rw [hi, hf.hclk, ht.hclk],
-    by rw [hi, hf.mode1, ht.mode1], by rw [hi, hf.ly, ht.ly], ?_⟩
-  · rw [hi, hf.reset] at hc; cases hc
-  · refine h.wyAt.edge hlo hly rfl ?_ ?_
-    · rw [s1]
-      by_cases c : e % 8 = 3
-      · obtain ⟨w1, w2, -⟩ := hw c
-        rw [ite_eq_left (rise.2 c), ite_eq_left c, w1, w2, h.lyIn]
-        congr 1
-        apply decide_eq_decide.mpr
-        rw [UScalar.eq_equiv]
+  -- On line 153 LY reads 0 by the rise, where mode 1 holds no match.
+  let hit : Bool := en && decide (wy = lyAt ly e)
+  have hs : p'.sary = if e % 8 = 3 then hit else p.sary := by
+    rw [s1]
+    by_cases c : e % 8 = 3
+    · obtain ⟨w1, w2, -⟩ := hw c
+      rw [ite_eq_left (rise.2 c), ite_eq_left c, w1, w2, h.lyIn]
+    · rw [ite_eq_right (fun x => c (rise.1 x)), ite_eq_right c]
+  have hr := s2
+  rw [hf.mode1, ht.mode1, h.mode1] at hr
+  have hc' : InCycle b hit ly e0 e p.wy_latch ∧
+      (InCycle b hit ly e0 (e + 1) p'.wy_latch →
+        InCycle b (lineHit en wy ly) ly e0 (e + 1) p'.wy_latch) := by
+    by_cases c : ly.val = 153
+    · refine ⟨fun m => ?_, fun _ m => ?_⟩ <;>
+      · exfalso
+        rw [← Bool.not_eq_true, mode1_iff] at m
+        omega
+    · have : hit = lineHit en wy ly := by
+        simp only [hit, lineHit]
+        congr 2
         unfold lyAt
-        rw [ite_eq_right (by omega)]
-        split_ifs <;> simp_all
-      · rw [ite_eq_right (fun x => c (rise.1 x)), ite_eq_right c]
-    · rw [s2, hf.mode1, ht.mode1, h.mode1]
-      have z : (ly = 0#u8) ↔ ly.val = 0 := by rw [UScalar.eq_equiv]; rfl
-      simp only [mode1At]
+        rw [ite_eq_right (by omega), ite_eq_right (fun q => c q.1)]
+      rw [this]
+      exact ⟨hc, id⟩
+  obtain ⟨g1, g2⟩ := latch_edge h.latch hc'.1 hb h8 hlo h1 h2 hs hr
+  exact ⟨⟨by rw [hi]; exact hf.hard, fun hc => (by rw [hi, hf.reset] at hc; cases hc),
+    by rw [hi, hf.hclk, ht.hclk], by rw [hi, hf.mode1, ht.mode1], by rw [hi, hf.ly, ht.ly], g1⟩,
+    hc'.2 g2⟩
 
-theorem WyPipe.xs {en wy ly e p} (h : WyPipe en wy ly e p) (xs) :
-    WyPipe en wy ly e { p with xs := xs } := ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩
+theorem WyPipe.xs {ly e p} (h : WyPipe ly e p) (xs) :
+    WyPipe ly e { p with xs := xs } := ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩
 
 /-- A dot's two edges, from `h`: WY's latch is the register as it is over, the
 strobe down in its second edge, where hclk may rise. -/
-theorem WyPipe.dot (k : KaniWyEdge) {en wy ly} {h : Int} {p p'} {f : Free × Free}
-    (hp : WyPipe en wy ly (h - 1) p) (hlo : -7 ≤ h) (hhi : h < 904) (hodd : h % 2 = 1)
+theorem WyPipe.dot (k : KaniWyEdge) {en b wy ly} {e0 h : Int} {p p'} {f : Free × Free}
+    (hp : WyPipe ly (h - 1) p) (hc : InCycle b (lineHit en wy ly) ly e0 (h - 1) p.wy_latch)
+    (hb : mode1At ly e0 = true → b = false) (h8 : e0 % 8 = 0) (hlo : -8 ≤ e0) (hge : e0 < h)
+    (hlt : h < e0 + 8) (hhi : h < 904) (hodd : h % 2 = 1)
     (hly : ly.val ≤ 153) (hs : PipeStepR false p f p') (h1 : Timed ly h f.1)
     (h2 : Timed ly (h + 1) f.2)
     (hw : h % 8 = 3 → p'.wy = wy ∧ (f.1.lcdc &&& 32#u8 != 0#u8) = en ∧
-      f.2.cpu_wr_sync = false) : WyPipe en wy ly (h + 1) p' := by
+      f.2.cpu_wr_sync = false) :
+    WyPipe ly (h + 1) p' ∧ InCycle b (lineHit en wy ly) ly e0 (h + 1) p'.wy_latch := by
   obtain ⟨e1, e2, p1, p2, xs, xs', a1, a2, rfl, b1, b2⟩ := hs
-  have g1 := hp.edge k (by omega) (by omega) hly b1 (by simpa using h1) (fun c => by omega) a1
-  rw [show h - 1 + 1 = h by omega] at g1
+  obtain ⟨g1, c1⟩ := hp.edge k hc hb h8 hlo (by omega) (by omega) (by omega) hly b1
+    (by simpa using h1) (fun c => by omega) a1
+  rw [show h - 1 + 1 = h by omega] at g1 c1
   have i1 := edge_inputs a1
-  refine ((g1.xs xs).edge k (by omega) hhi hly b2 h2 (fun c => ?_) a2).xs xs'
-  obtain ⟨w1, w2, w3⟩ := hw c
-  refine ⟨?_, by simp only [i1, b1.lcdc]; exact w2, w3⟩
-  have := edge_latch .wy (by simp only [i1]; exact b1.hard) b2.hard
-    (fun hc => by rw [b2.strobe, w3] at hc; cases hc) a2
-  rw [b2.strobe, w3] at this
-  simp only [Bool.false_eq_true, false_and, ↓reduceIte, RegLatch.get] at this
-  exact this.symm.trans w1
+  have hw2 : h % 8 = 3 → p1.wy = wy ∧ (p1.inputs.lcdc &&& 32#u8 != 0#u8) = en ∧
+      f.2.cpu_wr_sync = false := by
+    intro c
+    obtain ⟨w1, w2, w3⟩ := hw c
+    refine ⟨?_, by simp only [i1, b1.lcdc]; exact w2, w3⟩
+    have := edge_latch .wy (by simp only [i1]; exact b1.hard) b2.hard
+      (fun hc => by rw [b2.strobe, w3] at hc; cases hc) a2
+    rw [b2.strobe, w3] at this
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte, RegLatch.get] at this
+    exact this.symm.trans w1
+  obtain ⟨g2, c2⟩ := (g1.xs xs).edge k c1 hb h8 hlo (by omega) (by omega) hhi hly b2 h2
+    hw2 a2
+  exact ⟨g2.xs xs', c2⟩
 
 /-- Under the reset, a dot leaves neither. -/
 theorem wy_reset_dot (k : KaniWyReset) {p p'} {f : Free × Free} (hs : PipeStepR true p f p') :
@@ -250,22 +219,26 @@ theorem wy_reset_dot (k : KaniWyReset) {p p'} {f : Free × Free} (hs : PipeStepR
   obtain ⟨c1, c2⟩ := wy_reset_of k a2 b2.reset
   exact ⟨c1, c2, by simpa only [edge_inputs a2] using b2⟩
 
-/-- Past the line's last edge, the next line's pipeline. -/
-theorem WyPipe.wrap {en wy ly p} (h : WyPipe en wy ly 904 p) (hly : ly.val ≤ 153) :
-    WyPipe en wy (nextLy ly) (-8) p := by
+/-- Mode 1 at a line's last edge and at the next one's first. -/
+theorem mode1_wrap {ly : U8} (hly : ly.val ≤ 153) :
+    mode1At (nextLy ly) (-8) = mode1At ly 904 := by
   have hn : (nextLy ly).val = if ly.val < 153 then ly.val + 1 else 0 := by
     split_ifs with c
     · exact nextLy_val c
     · simp [nextLy, c]
+  have z : ∀ x : U8, (x = 0#u8) ↔ x.val = 0 := fun x => by rw [UScalar.eq_equiv]; rfl
+  simp only [mode1At]
+  rw [ite_eq_left (by omega), ite_eq_right (by omega)]
+  apply decide_eq_decide.mpr
+  split_ifs at hn <;> omega
+
+/-- Past the line's last edge, the next line's pipeline. -/
+theorem WyPipe.wrap {ly p} (h : WyPipe ly 904 p) (hly : ly.val ≤ 153) :
+    WyPipe (nextLy ly) (-8) p := by
   refine ⟨h.hard, h.reset, h.hclk, ?_, ?_, ?_⟩
-  · rw [h.mode1]
-    have z : ∀ x : U8, (x = 0#u8) ↔ x.val = 0 := fun x => by rw [UScalar.eq_equiv]; rfl
-    simp only [mode1At]
-    rw [ite_eq_right (by omega), ite_eq_left (by omega)]
-    apply decide_eq_decide.mpr
-    split_ifs at hn <;> omega
+  · rw [h.mode1, mode1_wrap hly]
   · rw [h.lyIn]; simp [lyAt]
-  · rw [hn]; exact h.wyAt.wrap hly
+  · rw [mode1_wrap hly]; exact h.latch
 
 /-! ### The line's -/
 
@@ -338,51 +311,144 @@ theorem netDDotR_moves {l l' : NetLcdLine} {x : DIn} {o} (h : netDDotR l x = ok 
 /-- LCDC's window bit. -/
 def winOn (lcdc : U8) : Bool := lcdc &&& 32#u8 != 0#u8
 
-/-- At a dot's start: with the LCD on, the pipeline's WY match as the line's place
-has it (`WyPipe`); off, none. -/
-def WyL (en : Bool) (wy : U8) (l : NetLcdLine) : Prop :=
+/-- At a dot's start: with the LCD on, the pipeline's WY match as an edge at the
+line's place leaves it (`WyPipe`); off, none. -/
+def WyL (l : NetLcdLine) : Prop :=
   if l.on = true then
     -7 ≤ l.blocks.h.val ∧ l.blocks.h.val < 904 ∧ l.blocks.h.val % 2 = 1 ∧
       l.blocks.line.ly.val ≤ 153 ∧
-      WyPipe en wy l.blocks.line.ly (l.blocks.h.val - 1) l.blocks.pipe
+      WyPipe l.blocks.line.ly (l.blocks.h.val - 1) l.blocks.pipe
   else l.blocks.pipe.sary = false ∧ l.blocks.pipe.wy_latch = false
 
-/-- A dot with the LCD on, on the line's timing. -/
-theorem WyL.dot (k : KaniWyEdge) {en wy} {l l' : NetLcdLine} {i : LcdIn} (h : WyL en wy l)
-    (hon : l.on = true) (hi : i.1 = true) (hm : LineMoves l i l')
+/-- The same in an M-cycle that began at the edge `e0` with the frame's match `b`,
+WY at `wy` and LCDC's window bit at `en` over it, the LCD on. -/
+structure WyIn (en : Bool) (wy : U8) (b : Bool) (e0 : Int) (l : NetLcdLine) : Prop where
+  lo : -7 ≤ l.blocks.h.val
+  hi : l.blocks.h.val < 904
+  odd : l.blocks.h.val % 2 = 1
+  ly : l.blocks.line.ly.val ≤ 153
+  pipe : WyPipe l.blocks.line.ly (l.blocks.h.val - 1) l.blocks.pipe
+  cycle : InCycle b (lineHit en wy l.blocks.line.ly) l.blocks.line.ly e0 (l.blocks.h.val - 1)
+    l.blocks.pipe.wy_latch
+  none : mode1At l.blocks.line.ly e0 = true → b = false
+  began : e0 % 8 = 0 ∧ -8 ≤ e0 ∧ e0 < l.blocks.h.val ∧ l.blocks.h.val < e0 + 8
+
+/-- An M-cycle starts with the match its first dot finds. -/
+theorem WyL.cycle {l : NetLcdLine} (h : WyL l) (hon : l.on = true) (hal : l.blocks.h.val % 8 = 1)
+    (en wy) : WyIn en wy l.blocks.pipe.wy_latch (l.blocks.h.val - 1) l := by
+  simp only [WyL, hon, ↓reduceIte] at h
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, fun _ => (ite_eq_right (by omega)).symm, h5.latch.1, by omega⟩
+
+/-- The match the M-cycle that ends on the line `l` leaves, `b` as it began: on
+a visible line, that or the line's. At the line's first half dot (`-7`) that is
+the line before's. -/
+def latchedN (en : Bool) (wy : U8) (l : NetLcdLine) (b : Bool) : Bool :=
+  if l.blocks.h.val = -7 then
+    decide (1 ≤ l.blocks.line.ly.val ∧ l.blocks.line.ly.val ≤ 144) &&
+      (b || (en && decide (wy.val + 1 = l.blocks.line.ly.val)))
+  else decide (l.blocks.line.ly.val < 144) && (b || lineHit en wy l.blocks.line.ly)
+
+/-- A dot's edges with the LCD on, on the line's timing. -/
+theorem WyIn.edges (k : KaniWyEdge) {en wy b e0} {l l' : NetLcdLine} {i : LcdIn}
+    (h : WyIn en wy b e0 l) (hon : l.on = true) (hi : i.1 = true) (hm : LineMoves l i l')
     (h1 : Timed l.blocks.line.ly l.blocks.h.val i.2.2.1.1)
     (h2 : Timed l.blocks.line.ly (l.blocks.h.val + 1) i.2.2.1.2)
     (hw : l.blocks.h.val % 8 = 3 → l'.blocks.pipe.wy = wy ∧ winOn i.2.2.1.1.lcdc = en ∧
-      i.2.2.1.2.cpu_wr_sync = false) : WyL en wy l' := by
-  obtain ⟨m1, m2, m3⟩ := hm
-  simp only [WyL, hon, ↓reduceIte] at h
-  obtain ⟨a1, a2, a3, a4, a5⟩ := h
-  simp only [hon, hi, Bool.and_self, Bool.not_true, ↓reduceIte] at m1 m2 m3
-  have hp := a5.dot k a1 a2 a3 a4 m1 h1 h2 hw
-  simp only [WyL, m2, ↓reduceIte]
+      i.2.2.1.2.cpu_wr_sync = false) :
+    WyPipe l.blocks.line.ly (l.blocks.h.val + 1) l'.blocks.pipe ∧
+      InCycle b (lineHit en wy l.blocks.line.ly) l.blocks.line.ly e0 (l.blocks.h.val + 1)
+        l'.blocks.pipe.wy_latch := by
+  obtain ⟨m1, -, -⟩ := hm
+  simp only [hon, hi, Bool.and_self, Bool.not_true] at m1
+  obtain ⟨b1, b2, b3, b4⟩ := h.began
+  exact h.pipe.dot k h.cycle h.none b1 b2 b3 b4 h.hi h.odd h.ly m1 h1 h2 hw
+
+/-- A dot within the M-cycle. -/
+theorem WyIn.dot (k : KaniWyEdge) {en wy b e0} {l l' : NetLcdLine} {i : LcdIn}
+    (h : WyIn en wy b e0 l) (hon : l.on = true) (hi : i.1 = true) (hm : LineMoves l i l')
+    (hlt : l.blocks.h.val + 2 < e0 + 8)
+    (h1 : Timed l.blocks.line.ly l.blocks.h.val i.2.2.1.1)
+    (h2 : Timed l.blocks.line.ly (l.blocks.h.val + 1) i.2.2.1.2)
+    (hw : l.blocks.h.val % 8 = 3 → l'.blocks.pipe.wy = wy ∧ winOn i.2.2.1.1.lcdc = en ∧
+      i.2.2.1.2.cpu_wr_sync = false) : WyIn en wy b e0 l' := by
+  obtain ⟨g1, g2⟩ := h.edges k hon hi hm h1 h2 hw
+  obtain ⟨-, -, m3⟩ := hm
+  obtain ⟨b1, b2, b3, b4⟩ := h.began
+  have hhi := h.hi
+  have hlo := h.lo
+  have hodd := h.odd
+  simp only [hon, hi, Bool.and_self, ↓reduceIte] at m3
+  rw [ite_eq_right (by omega)] at m3
+  obtain ⟨c1, c2⟩ := m3
+  have e : l'.blocks.h.val - 1 = l.blocks.h.val + 1 := by omega
+  exact ⟨by omega, by omega, by omega, by rw [c2]; exact h.ly, by rw [c2, e]; exact g1,
+    by rw [c2, e]; exact g2, by rw [c2]; exact h.none, by omega⟩
+
+/-- The M-cycle's last dot, the LCD on after it. -/
+theorem WyIn.last (k : KaniWyEdge) {en wy b e0} {l l' : NetLcdLine} {i : LcdIn}
+    (h : WyIn en wy b e0 l) (hon : l.on = true) (hi : i.1 = true) (hm : LineMoves l i l')
+    (hlt : l.blocks.h.val = e0 + 7)
+    (h1 : Timed l.blocks.line.ly l.blocks.h.val i.2.2.1.1)
+    (h2 : Timed l.blocks.line.ly (l.blocks.h.val + 1) i.2.2.1.2) :
+    WyL l' ∧ l'.blocks.pipe.wy_latch = latchedN en wy l' b := by
+  obtain ⟨b1, b2, b3, b4⟩ := h.began
+  obtain ⟨g1, g2⟩ := h.edges k hon hi hm h1 h2 (fun c => by omega)
+  obtain ⟨-, m2, m3⟩ := hm
+  have hlo := h.lo
+  have hhi := h.hi
+  have hodd := h.odd
+  have hly := h.ly
+  simp only [hon, hi, Bool.and_self, ↓reduceIte] at m3
+  have hr : l'.blocks.pipe.wy_latch = (decide (l.blocks.line.ly.val < 144) &&
+      (b || lineHit en wy l.blocks.line.ly)) := by
+    have hm1 : mode1At l.blocks.line.ly (l.blocks.h.val + 1) =
+        decide (144 ≤ l.blocks.line.ly.val) := by
+      simp only [mode1At]; rw [ite_eq_right (by omega)]
+    by_cases c : l.blocks.line.ly.val < 144
+    · have := g2 (by rw [hm1]; simpa using c)
+      rw [this, ite_eq_left (by omega)]; simp [c]
+    · rw [g1.latch.1 (by rw [hm1]; simpa using c)]; simp [c]
+  simp only [WyL, m2.trans hi, ↓reduceIte, latchedN]
   split_ifs at m3 with c
-  · obtain ⟨b1, b2⟩ := m3
-    rw [b1, b2]
-    rw [c] at hp
-    refine ⟨by omega, by omega, by omega, ?_, by simpa using hp.wrap a4⟩
-    unfold nextLy
-    split_ifs
-    · show (BitVec.ofNat 8 _).toNat ≤ 153
-      rw [BitVec.toNat_ofNat]; omega
-    · simp
-  · obtain ⟨b1, b2⟩ := m3
-    rw [b1, b2]
-    exact ⟨by omega, by omega, by omega, a4, by
-      rwa [show l.blocks.h.val + 2 - 1 = l.blocks.h.val + 1 by omega]⟩
+  · obtain ⟨c1, c2⟩ := m3
+    rw [c] at g1
+    have hn : (nextLy l.blocks.line.ly).val =
+        if l.blocks.line.ly.val < 153 then l.blocks.line.ly.val + 1 else 0 := by
+      split_ifs with q
+      · exact nextLy_val q
+      · simp [nextLy, q]
+    refine ⟨?_, ?_⟩
+    · rw [c1, c2]
+      refine ⟨by omega, by omega, by omega, ?_, by simpa using g1.wrap hly⟩
+      rw [hn]; split_ifs <;> omega
+    · rw [ite_eq_left c1, hr, c2, hn]
+      by_cases q : l.blocks.line.ly.val < 144
+      · have q' : l.blocks.line.ly.val < 153 := by omega
+        have q2 : l.blocks.line.ly.val + 1 ≤ 144 := by omega
+        have q3 : (wy = l.blocks.line.ly) ↔ wy.val = l.blocks.line.ly.val := UScalar.eq_equiv _ _
+        simp [q, q', q2, lineHit, q3]
+      · have : ¬ (1 ≤ (if l.blocks.line.ly.val < 153 then l.blocks.line.ly.val + 1 else 0) ∧
+            (if l.blocks.line.ly.val < 153 then l.blocks.line.ly.val + 1 else 0) ≤ 144) := by
+          split_ifs <;> omega
+        simp [q, this]
+  · obtain ⟨c1, c2⟩ := m3
+    refine ⟨?_, ?_⟩
+    · rw [c1, c2]
+      exact ⟨by omega, by omega, by omega, hly, by
+        rwa [show l.blocks.h.val + 2 - 1 = l.blocks.h.val + 1 by omega]⟩
+    · rw [ite_eq_right (by omega), hr, c2]
 
 /-- A dot under the reset: none matched, and the line at its start if the LCD is
 on after it. -/
-theorem WyL.off_dot (k : KaniWyReset) (en wy) {l l' : NetLcdLine} {i : LcdIn}
+theorem WyL.off_dot (k : KaniWyReset) {l l' : NetLcdLine} {i : LcdIn}
     (hoff : (i.1 && l.on) = false) (hm : LineMoves l i l')
-    (h2 : i.1 = true → Timed 0#u8 0 i.2.2.1.2) : WyL en wy l' := by
+    (h2 : i.1 = true → Timed 0#u8 0 i.2.2.1.2) :
+    WyL l' ∧ l'.blocks.pipe.wy_latch = false := by
   obtain ⟨m1, m2, m3⟩ := hm
   simp only [hoff, Bool.not_false, Bool.false_eq_true, ↓reduceIte] at m1 m3
   obtain ⟨c1, c2, c3⟩ := wy_reset_dot k m1
+  refine ⟨?_, c2⟩
   unfold WyL
   split_ifs with c
   · obtain ⟨b1, b2⟩ := m3
@@ -392,7 +458,7 @@ theorem WyL.off_dot (k : KaniWyReset) (en wy) {l l' : NetLcdLine} {i : LcdIn}
     · rw [c3.hclk, ht.hclk]; rfl
     · rw [c3.mode1, ht.mode1]; rfl
     · rw [c3.ly, ht.ly]; rfl
-    · rw [c1, c2]; exact WyAt.reset en _
+    · rw [c1, c2]; exact ⟨fun _ => rfl, fun _ h => by cases h⟩
   · exact ⟨c1, c2⟩
 
 /-! ### An M-cycle's -/
@@ -430,15 +496,18 @@ theorem netVW_place {l l' : NetLcdLine} {x : McIn} {w} (h : netVW l x w = ok l')
     cases Result.ok_injective h
     cases b <;> exact ⟨rfl, rfl⟩
 
-/-- The M-cycle's four dots keep the match, the inputs those of a line `m` at the
-same place: `l`, or `l` before a write with the LCD off. -/
+/-- The M-cycle's four dots follow the match, the inputs those of a line `m` at
+the same place, whose registers hold WY and LCDC's window bit over them: `l`, or
+`l` before a write with the LCD off. -/
 theorem netM_wy (k : KaniWyEdge) (kr : KaniWyReset) {en wy} {l m l' : NetLcdLine} {x : McIn} {os}
-    {o : Option sm83.relation.Access} {a : Ahead} (h : WyL en wy l) (hal : Aligned l)
+    {o : Option sm83.relation.Access} {a : Ahead} (h : WyL l) (hal : Aligned l)
     (hr : l.on = true → Ready .wy o wy l.blocks.pipe)
     (hf : ∀ d : Fin 4, (x.dots d).2.1 = freeAt o m a d) (hon : m.on = l.on)
     (hh : m.blocks.h = l.blocks.h) (hly : m.blocks.line.ly = l.blocks.line.ly)
     (hw : l.on = true → winOn m.blocks.regs.lcdc = en)
-    (hn : netM l x = ok (os, l')) : WyL en wy l' := by
+    (hn : netM l x = ok (os, l')) :
+    WyL l' ∧ (l'.on = true → l'.blocks.pipe.wy_latch =
+      if l.on = true then latchedN en wy l' l.blocks.pipe.wy_latch else false) := by
   unfold netM mDotsN at hn
   simp only [iterate] at hn
   obtain ⟨⟨o0, l0⟩, h0, hn⟩ := bind_eq_ok hn
@@ -459,10 +528,10 @@ theorem netM_wy (k : KaniWyEdge) (kr : KaniWyReset) {en wy} {l m l' : NetLcdLine
   have m3 := netDDotR_moves h3
   cases c : l.on
   · -- Off, so the three dots before the write lands, and the last under the reset.
-    refine WyL.off_dot kr en wy (l := l2) ?_ m3 fun _ => ?_
-    · rw [m2.2.1, c]; simp
-    · simp only [hf]
+    obtain ⟨g1, g2⟩ := WyL.off_dot kr (l := l2) (by rw [m2.2.1, c]; simp) m3 fun _ => by
+      simp only [hf]
       exact freeEdge_timed_off _ _ _ _ (hon.trans c)
+    exact ⟨g1, fun _ => by simp [g2]⟩
   · have h8 := hal c
     have hr := hr c
     rw [c] at hon
@@ -478,8 +547,8 @@ theorem netM_wy (k : KaniWyEdge) (kr : KaniWyReset) {en wy} {l m l' : NetLcdLine
       have z1 : l.blocks.h.val + ((2 * d.val + 1 : Nat) : Int) =
           l.blocks.h.val + 2 * (d.val : Int) + 1 := by push_cast; ring
       exact ⟨z0 ▸ t0, z1 ▸ t1⟩
-    have hrange : l.blocks.h.val < 904 := by
-      simp only [WyL, c, ↓reduceIte] at h; exact h.2.1
+    have h' := h.cycle c h8 en wy
+    have hrange := h'.hi
     simp only [LineMoves, c, Bool.and_self, ↓reduceIte] at m0
     have m0' : LineMoves l (l.on, x.dots 0) l0 := netDDotR_moves h0
     obtain ⟨-, n0, m0⟩ := m0
@@ -505,51 +574,20 @@ theorem netM_wy (k : KaniWyEdge) (kr : KaniWyReset) {en wy} {l m l' : NetLcdLine
     obtain ⟨t1, t1'⟩ := T 1 l0.blocks.h.val a0
     obtain ⟨t2, t2'⟩ := T 2 l1.blocks.h.val a1
     obtain ⟨t3, t3'⟩ := T 3 l2.blocks.h.val a2
-    have w0 := h.dot k c c m0' t0 t0' (fun q => by omega)
-    have w1 := w0.dot k n0 c m1' (b0 ▸ t1) (b0 ▸ t1')
+    have w0 := h'.dot k c c m0' (by omega) t0 t0' (fun q => by omega)
+    have w1 := w0.dot k n0 c m1' (by omega) (b0 ▸ t1) (b0 ▸ t1')
       (fun _ => ⟨g1.latch, by simp only [hf]; exact (freeEdge_win _ _ _ _ hon).trans (hw c), by
         simp only [hf]
         exact Bool.eq_false_iff.mpr fun hc => by
           have := ((busAt_strobe o (aheadAddr a) _).1 hc).1
           omega⟩)
-    have w2 := w1.dot k n1 c m2' (b1 ▸ t2) (b1 ▸ t2') (fun q => by omega)
+    have w2 := w1.dot k n1 c m2' (by omega) (b1 ▸ t2) (b1 ▸ t2') (fun q => by omega)
     cases b : x.lcd.getD l.on
-    · exact WyL.off_dot kr en wy (l := l2) (by simp [b]) m3 fun hc => by
+    · obtain ⟨u1, u2⟩ := WyL.off_dot kr (l := l2) (by simp [b]) m3 fun hc => by
         simp only [b] at hc; cases hc
-    · exact w2.dot k n2 b m3 (b2 ▸ t3) (b2 ▸ t3') (fun q => by omega)
-
-/-- The CPU's writes with the LCD on change neither WY nor LCDC's window bit: the
-others are known differences, of which nothing is taken (`netRegOn`). -/
-theorem netRegOn_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
-    (netRegOn l w).blocks.regs.wy = l.blocks.regs.wy ∧
-      winOn (netRegOn l w).blocks.regs.lcdc = winOn l.blocks.regs.lcdc := by
-  rcases w with _ | ⟨a, v⟩
-  · exact ⟨rfl, rfl⟩
-  · unfold netRegOn
-    by_cases c1 : a = 65344#u16
-    · by_cases c2 : v &&& 36#u8 = l.blocks.regs.lcdc &&& 36#u8
-      swap
-      · simp [c1, c2]
-      simp only [c1, c2, ↓reduceIte]
-      refine ⟨rfl, ?_⟩
-      have e : ∀ x : U8, x &&& 32#u8 = (x &&& 36#u8) &&& 32#u8 := fun x => by
-        apply U8.bv_eq_imp_eq; simp [BitVec.and_assoc]
-      have e' : (v &&& 127#u8) &&& 32#u8 = v &&& 32#u8 := by
-        apply U8.bv_eq_imp_eq; simp [BitVec.and_assoc]
-      simp only [winOn, netWith]
-      rw [e', e v, c2, ← e]
-    · simp only [c1, ↓reduceIte]; exact ⟨rfl, rfl⟩
-
-theorem netRegW_wy_on {l : NetLcdLine} (h : l.on = true) (w : Option (U16 × U8)) :
-    (netRegW l w).blocks.regs.wy = l.blocks.regs.wy ∧
-      winOn (netRegW l w).blocks.regs.lcdc = winOn l.blocks.regs.lcdc := by
-  rcases w with _ | ⟨a, v⟩
-  · exact ⟨rfl, rfl⟩
-  · simp only [netRegW, h, ↓reduceIte]
-    split_ifs
-    · unfold netWx netHeld
-      split_ifs <;> exact ⟨rfl, rfl⟩
-    · exact netRegOn_wy _ _
+      exact ⟨u1, fun hc => by rw [m3.2.1, b] at hc; cases hc⟩
+    · obtain ⟨u1, u2⟩ := w2.last k n2 b m3 (by omega) (b2 ▸ t3) (b2 ▸ t3')
+      exact ⟨u1, fun _ => by simpa using u2⟩
 
 /-- A write leaves the pipeline's match, and the line's place. -/
 theorem netRegW_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
@@ -560,10 +598,10 @@ theorem netRegW_wy (l : NetLcdLine) (w : Option (U16 × U8)) :
       (netRegW l w).blocks.pipe.inputs = l.blocks.pipe.inputs := by
   rcases w with _ | ⟨a, v⟩
   · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · simp only [netRegW, netWx, netHeld, netRegOn]
+  · simp only [netRegW, netHeld]
     split_ifs <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem WyL.regW {en wy l} (w) (h : WyL en wy l) : WyL en wy (netRegW l w) := by
+theorem WyL.regW {l} (w) (h : WyL l) : WyL (netRegW l w) := by
   obtain ⟨a, b, c, d, e, f⟩ := netRegW_wy l w
   unfold WyL at h ⊢
   rw [a, b, c, d, e]
@@ -571,19 +609,20 @@ theorem WyL.regW {en wy l} (w) (h : WyL en wy l) : WyL en wy (netRegW l w) := by
   · obtain ⟨h1, h2, h3, h4, h5⟩ := h
     exact ⟨h1, h2, h3, h4, ⟨by rw [f]; exact h5.hard, by rw [f, d, e]; exact h5.reset,
       by rw [f]; exact h5.hclk, by rw [f]; exact h5.mode1, by rw [f]; exact h5.lyIn,
-      by rw [d, e]; exact h5.wyAt⟩⟩
+      by rw [d, e]; exact h5.latch⟩⟩
   · exact h
 
-/-- The match as the line's own registers have it. -/
-def WyRegs (l : NetLcdLine) : Prop := WyL (winOn l.blocks.regs.lcdc) l.blocks.regs.wy l
-
-/-- The line's M-cycle on the access `o`'s bus keeps the WY match the registers'
-and the line's: nothing is asked of ceres's side, nor of the writes. -/
+/-- The line's M-cycle on the access `o`'s bus follows the WY match: nothing is
+asked of ceres's side, nor of the writes. The match it ends with is the one it
+began with, or the line's, by the registers the M-cycle ran on. -/
 theorem netSVF_wy (k : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine × U8} {x : AccF}
-    {o : Option sm83.relation.Access} {o' : CpuOut} {p} (h : WyRegs l.1) (hal : Aligned l.1)
+    {o : Option sm83.relation.Access} {o' : CpuOut} {p} (h : WyL l.1) (hal : Aligned l.1)
     (hr : Ready .wy o l.1.blocks.regs.wy l.1.blocks.pipe)
     (hx : (x l.1 (aheadOf o')).1.1.free = freeAt o l.1 (aheadOf o'))
-    (hn : netSVF l (x, aheadOf o') = ok (p, l')) : WyRegs l'.1 := by
+    (hn : netSVF l (x, aheadOf o') = ok (p, l')) :
+    WyL l'.1 ∧ (l'.1.on = true → l'.1.blocks.pipe.wy_latch =
+      if l.1.on = true then latchedN (winOn l.1.blocks.regs.lcdc) l.1.blocks.regs.wy l'.1
+        l.1.blocks.pipe.wy_latch else false) := by
   have hx' : (dmaVramN l.1 (x l.1 (aheadOf o'))).1.free = freeAt o l.1 (aheadOf o') := by
     rw [← hx]; unfold dmaVramN; split <;> rfl
   unfold netSVF netSVD netSV at hn
@@ -607,40 +646,29 @@ theorem netSVF_wy (k : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine × U8} 
   subst hl3
   obtain ⟨e0, r0, n0⟩ := netVW_pipe h0
   obtain ⟨e1, e2⟩ := netVW_place h0
-  have hm0 : WyL (winOn l.1.blocks.regs.lcdc) l.1.blocks.regs.wy l0 := by
-    unfold WyRegs WyL at h; unfold WyL
+  have hm0 : WyL l0 := by
+    unfold WyL at h ⊢
     rw [e0, n0, e1, e2]; exact h
   cases c : l.1.on
   · -- Off: no match before or after, whatever the registers.
     have c0 : l0.on = false := n0.trans c
     simp only [netPre, netPost, c0, Bool.false_eq_true, ↓reduceIte] at h3 ⊢
     obtain ⟨f1, f2, f3, f4, f5, -⟩ := netRegW_wy l0 (aheadOf o').regWrite
-    have hs : ∀ en wy, WyL en wy (netRegW l0 (aheadOf o').regWrite) := fun en wy => by
-      simp only [WyL, c0, Bool.false_eq_true, ↓reduceIte] at hm0
-      simp only [WyL, f1, f4, f5, c0, Bool.false_eq_true, ↓reduceIte]
-      exact hm0
-    exact netM_wy (m := l.1) (o := o) (a := aheadOf o') k kr (hs _ _) (fun e => by rw [f1, c0] at e; cases e)
+    obtain ⟨g1, g2⟩ := netM_wy (en := false) (wy := 0#u8) (m := l.1) (o := o) (a := aheadOf o')
+      k kr (hm0.regW _) (fun e => by rw [f1, c0] at e; cases e)
       (fun e => by rw [f1, c0] at e; cases e) (fun d => by simp only [mcN, hx'])
       (by rw [f1, n0]) (by rw [f2, e1]) (by rw [f3, e2])
       (fun e => by rw [f1, c0] at e; cases e) h3
+    refine ⟨g1, fun hc => ?_⟩
+    simpa [f1, c0] using g2 hc
   · have c0 : l0.on = true := n0.trans c
     simp only [netPre, netPost, c0, ↓reduceIte] at h3 ⊢
-    have hm := netM_wy (m := l.1) (o := o) (a := aheadOf o') k kr hm0 (fun _ => by rw [e1]; exact hal c) (fun _ => by rw [e0]; exact hr)
+    obtain ⟨g1, g2⟩ := netM_wy (m := l.1) (o := o) (a := aheadOf o') k kr hm0
+      (fun _ => by rw [e1]; exact hal c) (fun _ => by rw [e0]; exact hr)
       (fun d => by simp only [mcN, hx']) n0.symm e1.symm (by rw [e2]) (fun _ => rfl) h3
-    have r3 := netM_regs h3
-    by_cases c3 : l3.on = true
-    · have q : (netRegW l3 (aheadOf o').regWrite).blocks.regs.wy = l.1.blocks.regs.wy ∧
-          winOn (netRegW l3 (aheadOf o').regWrite).blocks.regs.lcdc =
-            winOn l.1.blocks.regs.lcdc := by
-        rw [← r0, ← r3]
-        exact netRegW_wy_on c3 _
-      unfold WyRegs
-      rw [q.1, q.2]
-      exact hm.regW _
-    · -- Turned off in the M-cycle's last dot.
-      obtain ⟨f1, -, -, f4, f5, -⟩ := netRegW_wy l3 (aheadOf o').regWrite
-      simp only [WyL, c3, Bool.false_eq_true, ↓reduceIte] at hm
-      simp only [WyRegs, WyL, f1, f4, f5, c3, Bool.false_eq_true, ↓reduceIte]
-      exact hm
+    obtain ⟨f1, f2, f3, -, f5, -⟩ := netRegW_wy l3 (aheadOf o').regWrite
+    refine ⟨g1.regW _, fun hc => ?_⟩
+    rw [f5, g2 (f1 ▸ hc), ite_eq_left c0, e0]
+    simp only [latchedN, f2, f3]
 
 end ceres_core.sketch.dmg.line

@@ -63,7 +63,9 @@ use {
         },
         glue::dma::{DmaSeen, in_oam, put_dma, same_dma, seen_dma},
         glue::hblank::model_start,
-        glue::{dot_done, first_dot, keeps, kept_of, mode3_of, oam_byte, oam_locks_at},
+        glue::{
+            Any, after_dot, dot_done, first_dot, keeps, kept_of, mode3_of, oam_byte, oam_locks_at,
+        },
         objects::ObjectSearch,
         objects::relation::{
             CeresSide, Line, NetSide, ceres_read_dma, slots_are, store_at, store_at_dma, x_of,
@@ -461,7 +463,7 @@ pub(crate) fn scan_start_agrees(
     c: &CeresSide,
     h: i32,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
     gx: &[u8; 40],
 ) -> (bool, Ppu) {
@@ -504,7 +506,7 @@ pub(crate) fn scan_machine_agrees(
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
     gx: [u8; 40],
 ) -> (bool, Ppu, CeresSide, [u8; 40]) {
@@ -559,7 +561,7 @@ pub(crate) fn scan_rest_agrees(
     c: &CeresSide,
     h2: i32,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
     gx: &[u8; 40],
 ) -> (bool, Ppu) {
@@ -574,7 +576,7 @@ pub(crate) fn scan_rest_agrees(
     put_dma(&mut dmg, held);
     let ok = !runs
         & scan_at(&dmg, c, h2)
-        & keeps(&dmg, was, k)
+        & keeps(&dmg, was, after_dot(k))
         & left
         & (!ghost | ghost_at(&dmg, c, gx));
     (ok, dmg)
@@ -661,7 +663,7 @@ pub(crate) fn tail_agrees(
     c: CeresSide,
     h: i32,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
     gx: [u8; 40],
 ) -> (bool, Ppu, CeresSide, [u8; 40]) {
@@ -684,7 +686,7 @@ pub(crate) fn tail_agrees(
     } else {
         tail_at(&dmg, &c, h + 2)
     };
-    let kept = keeps(&dmg, was, k) & left & (!ghost | ghost_at(&dmg, &c, &gx));
+    let kept = keeps(&dmg, was, after_dot(k)) & left & (!ghost | ghost_at(&dmg, &c, &gx));
     (ok & kept, dmg, c, gx)
 }
 

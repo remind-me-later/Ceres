@@ -1,7 +1,5 @@
 import Sketch.DmgProbe
-import Sketch.DmgLatchRegs
-import Sketch.DmgWy
-import Sketch.DmgStart
+import Sketch.DmgWyCeres
 open Aeneas Aeneas.Std Result ControlFlow
 /-!
 # What the line holds between two M-cycles
@@ -34,28 +32,20 @@ set_option autoImplicit false
 (`netRegW`). -/
 def regsAfter (on : Bool) (g : CpuRegisters) : Option (U16 × U8) → CpuRegisters
   | none => g
-  | some (a, v) =>
-    if on then
-      if a = 65344#u16 then
-        if v &&& 36#u8 = g.lcdc &&& 36#u8 then { g with lcdc := v &&& 127#u8 } else g
-      else { g with
-        scy := if a = 65346#u16 then v else g.scy, bgp := if a = 65351#u16 then v else g.bgp
-        obp0 := if a = 65352#u16 then v else g.obp0, obp1 := if a = 65353#u16 then v else g.obp1
-        wx := if a = 65355#u16 ∧ offOk g.lcdc v = true then v else g.wx }
-    else if offOk (regsW g a v).lcdc (regsW g a v).wx then regsW g a v else g
+  | some (a, v) => if takes on g.lcdc g.wx a v then regsW g a v else g
 
 theorem netRegW_regs (l : NetLcdLine) (w : Option (U16 × U8)) :
     (netRegW l w).blocks.regs = regsAfter l.on l.blocks.regs w := by
   rcases w with _ | ⟨a, v⟩
   · rfl
-  · unfold netRegW netWx netHeld netRegOn regsAfter
+  · unfold netRegW netHeld netRegs regsAfter
     simp only
-    split_ifs <;> simp_all [netWith, netRegs]
+    split_ifs <;> rfl
 
 theorem netRegW_on (l : NetLcdLine) (w : Option (U16 × U8)) : (netRegW l w).on = l.on := by
   rcases w with _ | ⟨a, v⟩
   · rfl
-  · unfold netRegW netWx netHeld netRegOn
+  · unfold netRegW netHeld netRegs
     simp only
     split_ifs <;> rfl
 
@@ -104,37 +94,19 @@ theorem netSVF_regs {l l' : NetLcdLine × U8} {x : AccF} {a : Ahead} {p}
 def DropsWrite (on : Bool) (g : CpuRegisters) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
-    let off := on = false ∨ (a = 65344#u16 ∧ v &&& 128#u8 = 0#u8)
-    (¬ off ∧ ((a = 65344#u16 ∧ v &&& 36#u8 ≠ g.lcdc &&& 36#u8) ∨ (a = 65354#u16 ∧ v ≠ g.wy) ∨
-      (a = 65355#u16 ∧ offOk g.lcdc v = false))) ∨
-    (off ∧ (a = 65344#u16 ∨ a = 65355#u16) ∧
-      offOk (if a = 65344#u16 then v else g.lcdc) (if a = 65355#u16 then v else g.wx) = false)
+    takes (on && !(a == 65344#u16 && v &&& 128#u8 == 0#u8)) g.lcdc g.wx a v = false
   | _ => False
-
-theorem mask_off_36 (z : U8) : (z &&& ~~~ ppu.LCDC_ON_B) &&& 36#u8 = z &&& 36#u8 := by
-  have h : ~~~ ppu.LCDC_ON_B = 127#u8 := by unfold ppu.LCDC_ON_B; decide
-  rw [h]
-  exact of_byte (f := fun z => (z &&& 127#8) &&& 36#8) (g := fun z => z &&& 36#8) (by decide) z
 
 theorem kreg_line {l : NetLcdLine} {c : CerFull} (h : RM l c) (o : CpuOut) :
     KReg c.ppu.core o ↔ DropsWrite l.on l.blocks.regs o := by
   have hg := rm_regs h
   rw [cpu_registers_of_eq] at hg
   rw [← Result.ok_injective hg, ← rm_on h]
-  have hon : (c.ppu.core.lcdc &&& 128#u8 = 0#u8) ↔ lcdOn c.ppu = false := by simp [lcdOn]
   obtain ⟨o1, b⟩ := o
   unfold KReg DropsWrite
-  simp only [hon, cerRegs, mask_off_36]
   rcases o1 with _ | (_ | _ | ⟨a, v⟩) <;> try exact Iff.rfl
-  simp only
-  by_cases ha : a = 65344#u16
-  · simp only [ha, ↓reduceIte, offOk_masked]
-  · simp only [ha, ↓reduceIte, offOk_masked]
-
-theorem win_of_36 {x y : U8} (h : x &&& 36#u8 = y &&& 36#u8) : x &&& 32#u8 = y &&& 32#u8 := by
-  have k : ∀ z : U8, z &&& 32#u8 = (z &&& 36#u8) &&& 32#u8 := fun z =>
-    of_byte (f := fun z => z &&& 32#8) (g := fun z => (z &&& 36#8) &&& 32#8) (by decide) z
-  rw [k x, h, ← k y]
+  simp only [cerRegs, takes_masked]
+  rfl
 
 theorem offOk_win {x y w : U8} (h : x &&& 32#u8 = y &&& 32#u8) : offOk x w = offOk y w := by
   unfold offOk; rw [h]
@@ -142,88 +114,62 @@ theorem offOk_win {x y w : U8} (h : x &&& 32#u8 = y &&& 32#u8) : offOk x w = off
 theorem mask_127 (z : U8) : (z &&& 127#u8) &&& 32#u8 = z &&& 32#u8 :=
   of_byte (f := fun z => (z &&& 127#8) &&& 32#8) (g := fun z => z &&& 32#8) (by decide) z
 
-/-- The M-cycle keeps WX where the LCD off takes it. -/
+/-- The M-cycle keeps WX where the line held ready for mode 3 takes it. -/
 theorem regsAfter_offOk {on : Bool} {g : CpuRegisters} (h : offOk g.lcdc g.wx = true) (w) :
     offOk (regsAfter on g w).lcdc (regsAfter on g w).wx = true := by
   rcases w with _ | ⟨a, v⟩
   · exact h
   unfold regsAfter
+  dsimp only
+  split_ifs with ht
+  · unfold takes at ht
+    unfold regsW
+    split_ifs at ht ⊢ with h1 h2 h3 h4 h5 h6 h7 <;> first
+      | exact h
+      | exact ht
+      | (simp only [Bool.and_eq_true] at ht; rw [offOk_win (mask_127 v)]; exact ht.1)
+      | (exfalso; simp_all)
+  · exact h
+
+/-- What the line drops with the LCD off it drops with it on. -/
+theorem takes_on {on : Bool} {x y : U8} {a : U16} {v : U8} (h : takes on x y a v = false) :
+    takes true x y a v = false := by
   cases on
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    split
-    · assumption
-    · exact h
-  · simp only [↓reduceIte]
-    by_cases ha : a = 65344#u16
-    · simp only [ha, ↓reduceIte]
-      split
-      · rename_i h3
-        exact (offOk_win ((mask_127 v).trans (win_of_36 h3))).trans h
-      · exact h
-    · simp only [ha, ↓reduceIte]
-      split
-      · rename_i h3
-        exact h3.2
-      · exact h
+  · unfold takes at h ⊢
+    split_ifs at h ⊢ <;> simp_all
+  · exact h
 
 /-- A write the line drops, it drops from the state after the M-cycle too: the
 registers it would change are as they were. -/
-theorem dropsWrite_next {on : Bool} {g : CpuRegisters} {o : CpuOut} (hg : offOk g.lcdc g.wx = true)
-    (h : DropsWrite on g o) :
+theorem dropsWrite_next {on : Bool} {g : CpuRegisters} {o : CpuOut} (h : DropsWrite on g o) :
     DropsWrite ((aheadOf o).lcd.getD on)
       (regsAfter (on && (aheadOf o).lcd.getD true) g (aheadOf o).regWrite) o := by
   obtain ⟨o1, b⟩ := o
   rcases o1 with _ | (_ | _ | ⟨a, v⟩) <;> try exact h
-  unfold DropsWrite at h
-  simp only at h
+  unfold DropsWrite at h ⊢
+  simp only at h ⊢
   by_cases h1 : a = 65344#u16
   · subst h1
     have ha : (aheadOf (some (.Write 65344#u16 v), b)) =
         ⟨some (v &&& 128#u8 != 0#u8), none, some (65344#u16, v)⟩ := by simp [aheadOf]
     rw [ha]
-    simp only [↓reduceIte, true_and,
-      show ((65344#u16 : U16) = 65354#u16) = False from by simp,
-      show ((65344#u16 : U16) = 65355#u16) = False from by simp, false_and, or_false] at h
-    by_cases hb : v &&& 128#u8 = 0#u8
-    · -- Turned off, or off and left off.
-      have hk : offOk v g.wx = false := by
-        rcases h with ⟨h, -⟩ | ⟨-, h⟩
-        · exact absurd (Or.inr hb) h
-        · exact h
-      have hr : regsAfter false g (some (65344#u16, v)) = g := by
-        simp [regsAfter, regsW, offOk_win (mask_127 v), hk]
-      simp [DropsWrite, hb, hr, hk]
-    · have hr : (v &&& 36#u8 ≠ g.lcdc &&& 36#u8) ∧
-          regsAfter on g (some (65344#u16, v)) = g := by
-        cases on
-        · have hk : offOk v g.wx = false := by simpa [hb] using h
-          refine ⟨fun e => ?_, by simp [regsAfter, regsW, offOk_win (mask_127 v), hk]⟩
-          rw [offOk_win (win_of_36 e), hg] at hk; cases hk
-        · have hk : v &&& 36#u8 ≠ g.lcdc &&& 36#u8 := by simpa [hb] using h
-          exact ⟨hk, by simp [regsAfter, hk]⟩
-      have hb' : (v &&& 128#u8 != 0#u8) = true := by simpa using hb
-      simp only [hb', Option.getD_some, Bool.and_true, hr.2]
-      exact Or.inl ⟨by simp [hb], Or.inl ⟨rfl, hr.1⟩⟩
-  by_cases h2 : a = 65354#u16
-  · subst h2
-    have ha : (aheadOf (some (.Write 65354#u16 v), b)) = ⟨none, none, some (65354#u16, v)⟩ := by
-      simp [aheadOf]
-    rw [ha]
-    cases on
-    · simp at h
-    · have hk : v ≠ g.wy := by simpa using h
-      simp [DropsWrite, regsAfter, hk]
+    have e : (v &&& 128#u8 != 0#u8) = !(v &&& 128#u8 == 0#u8) := rfl
+    simp only [Option.getD_some, beq_self_eq_true, Bool.true_and, e] at h ⊢
+    simp only [regsAfter, h, Bool.false_eq_true, ↓reduceIte]
+    cases hb : v &&& 128#u8 == 0#u8
+    · rw [hb] at h
+      simpa using takes_on h
+    · rw [hb] at h
+      simpa using h
   by_cases h3 : a = 65355#u16
   · subst h3
     have ha : (aheadOf (some (.Write 65355#u16 v), b)) = ⟨none, none, some (65355#u16, v)⟩ := by
       simp [aheadOf]
     rw [ha]
-    cases on
-    · have hk : offOk g.lcdc v = false := by simpa using h
-      simp [DropsWrite, regsAfter, regsW, hk]
-    · have hk : offOk g.lcdc v = false := by simpa using h
-      simp [DropsWrite, regsAfter, hk]
-  · simp [h1, h2, h3] at h
+    have e : ((65355#u16 : U16) == 65344#u16) = false := by decide
+    simp only [e, Bool.false_and, Bool.not_false, Bool.and_true, Option.getD_none] at h ⊢
+    simp only [regsAfter, h, Bool.false_eq_true, ↓reduceIte]
+  · simp [takes, h1, h3] at h
 
 /-! ### What the line holds between two M-cycles -/
 
@@ -253,13 +199,13 @@ theorem kreg_congr {o o' : CpuOut} (h : aheadOf o = aheadOf o') {p : ppu.PpuCore
   obtain ⟨o1, b⟩ := o
   obtain ⟨o1', b'⟩ := o'
   rcases o1 with _ | (_ | _ | ⟨a, v⟩) <;> try exact hk.elim
-  have ha : a = 65344#u16 ∨ a = 65354#u16 ∨ a = 65355#u16 := by
-    unfold KReg at hk
-    simp only at hk
-    tauto
+  have ha : a = 65344#u16 ∨ a = 65355#u16 := by
+    by_contra hc
+    push_neg at hc
+    simp [KReg, takes, hc.1, hc.2] at hk
   have h2 := congrArg Ahead.regWrite h
   have hw : (aheadOf (some (.Write a v), b)).regWrite = some (a, v) := by
-    rcases ha with rfl | rfl | rfl <;> simp [aheadOf]
+    rcases ha with rfl | rfl <;> simp [aheadOf]
   rw [hw] at h2
   have he : o1' = some (.Write a v) := by
     rcases o1' with _ | (_ | _ | ⟨c, w⟩) <;> simp [aheadOf, Ahead.hold] at h2 ⊢
@@ -269,18 +215,21 @@ theorem kreg_congr {o o' : CpuOut} (h : aheadOf o = aheadOf o') {p : ppu.PpuCore
 
 /-- What the line holds between two M-cycles, the CPU's access `o` the next one's:
 the registers' latches at their bytes, or ready to take the access's; WX where the
-LCD off takes it; the WY match the line's; and where mode 3 may start, ceres's
-mixer at the line's SCX. -/
+line held ready for mode 3 takes it; the netlist's match of WY as the line's timing
+has it, ceres's following it (`wy_follows`), and in mode 3 none left out; and where
+mode 3 may start, ceres's mixer at the line's SCX. -/
 structure LineHeld (o : Option sm83.relation.Access) (l : NetLcdLine × U8) (c : CerFull × U8) :
     Prop where
   bus : HeldRegs o l
   off : offOk l.1.blocks.regs.lcdc l.1.blocks.regs.wx = true
-  wy : WyRegs l.1
+  wy : WyL l.1
+  follow : ppu.display.glue.wy.wy_follows c.1.ppu ⟨l.1.blocks.pipe.wy_latch, 0#u8⟩ = ok true
+  hit : HitHeld l.1 c.1
   mixer : MayStart l.1 → c.1.ppu.core.mixer_scx = l.2
 
 theorem LineHeld.start {o : Option sm83.relation.Access} {l : NetLcdLine × U8} {c : CerFull × U8}
     (h : LineHeld o l c) (hm : MayStart l.1) : StartHeld o l c.1 :=
-  ⟨h.bus, h.off, h.wy, h.mixer hm⟩
+  ⟨h.bus, h.off, h.wy, h.follow, h.hit, h.mixer hm⟩
 
 /-- Where mode 3 may start in the M-cycle ceres's PPU is not in it yet. -/
 theorem may_start_not_m3 {l : NetLcdLine} {c : CerFull} (hr : RM l c) (h : MayStart l) :
@@ -302,18 +251,22 @@ theorem may_start_not_m3 {l : NetLcdLine} {c : CerFull} (hr : RM l c) (h : MaySt
 
 /-- An M-cycle that writes no register the line drops keeps it, for the access
 found. -/
-theorem LineHeld.step (kW : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine × U8}
+theorem LineHeld.step
+    (hL : LineDot) (kc : LineKani) (kW : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine × U8}
     {c c' : CerFull × U8} {x : AccF} {y : (CerLineAcc × VAcc) × Option U16}
     {o : Option sm83.relation.Access} {o' : CpuOut} {p q} (h : LineHeld o l c) (hr : RSV l c)
     (hx : (x l.1 (aheadOf o')).1.1.free = freeAt o l.1 (aheadOf o'))
     (hn : netSVF l (x, aheadOf o') = ok (p, l')) (hc : cerSVD c (y, aheadOf o') = ok (q, c'))
-    (hr' : RSV l' c') (hK : ¬ KReg c'.1.ppu.core o') : LineHeld o'.1 l' c' := by
+    (hr' : RSV l' c') (hK : ¬ KReg c'.1.ppu.core o') (hxy : RAccF x y)
+    (hKL : ¬ KSVF l c (x, aheadOf o') (y, aheadOf o')) : LineHeld o'.1 l' c' := by
   obtain ⟨n1, -, n3⟩ := netSVF_regs hn
   have hK' : ¬ KReg c.1.ppu.core o' := fun hk => hK <| (kreg_line hr'.1.1 o').2 <| by
     rw [n1, n3]
-    exact dropsWrite_next h.off ((kreg_line hr.1.1 o').1 hk)
+    exact dropsWrite_next ((kreg_line hr.1.1 o').1 hk)
+  obtain ⟨hw, hlt⟩ := netSVF_wy kW kr h.wy hr.1.1.2 (h.bus .wy) hx hn
+  obtain ⟨hf, hh⟩ := follow_svf hL kc hr ⟨hxy, rfl⟩ hKL hn hc h.wy hw h.follow hlt hr'
   refine ⟨h.bus.step hr hx hn hK', by rw [n3]; exact regsAfter_offOk h.off _,
-    netSVF_wy kW kr h.wy hr.1.1.2 (h.bus .wy) hx hn, fun hs => ?_⟩
+    hw, hf, hh, fun hs => ?_⟩
   unfold cerSVD at hc
   obtain ⟨y1, -, hc⟩ := bind_eq_ok hc
   unfold cerSV at hc
@@ -336,8 +289,8 @@ theorem LineHeld.step (kW : KaniWyEdge) (kr : KaniWyReset) {l l' : NetLcdLine ×
   · rfl
 
 /-- With the LCD off, what the line holds is that the latches are at the
-registers, the bus is on none of them, no line has matched WY, and WX is one the
-LCD off takes: what the run from power-on checks (`power_on.rs`). -/
+registers, the bus is on none of them, no line has matched WY on either side, and WX
+is one the LCD off takes: what the run from power-on checks (`power_on.rs`). -/
 theorem LineHeld.lcd_off {o : Option sm83.relation.Access} {l : NetLcdLine × U8} {c : CerFull × U8}
     (hoff : l.1.on = false) (hr : l.1.blocks.pipe.inputs.hard_reset = false)
     (hs : l.1.blocks.pipe.inputs.cpu_wr_sync = false)
@@ -345,10 +298,14 @@ theorem LineHeld.lcd_off {o : Option sm83.relation.Access} {l : NetLcdLine × U8
     (hq : ∀ q : RegLatch, q.get l.1.blocks.pipe = regN l q)
     (ho : ∀ (q : RegLatch) v, o ≠ some (.Write q.addr v))
     (hsary : l.1.blocks.pipe.sary = false) (hwy : l.1.blocks.pipe.wy_latch = false)
-    (hwx : offOk l.1.blocks.regs.lcdc l.1.blocks.regs.wx = true) : LineHeld o l c where
+    (hwx : offOk l.1.blocks.regs.lcdc l.1.blocks.regs.wx = true)
+    (hst : c.1.ppu.pace.state = .LcdOn)
+    (hf : ppu.display.glue.wy.wy_follows c.1.ppu unmatchedB = ok true) : LineHeld o l c where
   bus q := ⟨hr, hs, fun r h => absurd h (ha r), Or.inr (hq q), fun v h => absurd h (ho q v)⟩
   off := hwx
-  wy := by simp [WyRegs, WyL, hoff, hsary, hwy]
+  wy := by simp [WyL, hoff, hsary, hwy]
+  follow := by rw [hwy]; exact hf
+  hit h := by rw [hst] at h; cases h
   mixer h := absurd h.1 (by simp [hoff])
 
 /-! ### The line in the bus's M-cycle -/
@@ -356,8 +313,8 @@ theorem LineHeld.lcd_off {o : Option sm83.relation.Access} {l : NetLcdLine × U8
 section
 variable {Ls Ms Ps Bs Js As Lk Acc MO DI Seen BO JO AO X : Type}
 
-/-- The line's M-cycle in the bus's: on the access, the memory's answer and the
-next access's registers. -/
+/-- The line's M-cycle in the bus's: on the access, the memory's answer (`mo`) and
+the next access's registers. -/
 theorem busAhead_line {locks : Ls → Lk}
     {line : Ls → DI × Ahead → Result ((List Bool × Option U8) × Ls)}
     {lineAcc : Acc × MO → DI} {mem : Ms → Acc × Lk → Result (MO × Ms)}
@@ -365,7 +322,8 @@ theorem busAhead_line {locks : Ls → Lk}
     {side : Bs → Acc → Result (BO × Bs)} {joy : Js → Acc × X → Result (JO × Js)}
     {apu : As → Acc → Result (AO × As)} {s s'} {i : Acc} {a : Ahead} {x : X} {o}
     (h : busAhead locks line lineAcc mem per side joy apu s ((i, a), x) = ok (o, s')) :
-    ∃ mo p, line s.1.1.1.1.1 (lineAcc (i, mo), a) = ok (p, s'.1.1.1.1.1) := by
+    ∃ mo m' p, mem s.1.1.1.1.2 (i, locks s.1.1.1.1.1) = ok (mo, m') ∧
+      line s.1.1.1.1.1 (lineAcc (i, mo), a) = ok (p, s'.1.1.1.1.1) := by
   unfold busAhead bus ppu video at h
   obtain ⟨⟨_, _⟩, h1, h⟩ := bind_eq_ok h
   obtain ⟨⟨_, _⟩, -, h⟩ := bind_eq_ok h
@@ -380,7 +338,7 @@ theorem busAhead_line {locks : Ls → Lk}
   obtain ⟨⟨_, _⟩, -, h3⟩ := bind_eq_ok h3
   cases Result.ok_injective h3
   unfold feedback at h4
-  obtain ⟨⟨mo, _⟩, -, h4⟩ := bind_eq_ok h4
+  obtain ⟨⟨mo, _⟩, hm, h4⟩ := bind_eq_ok h4
   obtain ⟨⟨_, _⟩, h5, h4⟩ := bind_eq_ok h4
   cases Result.ok_injective h4
   simp only [iterate] at h5
@@ -388,7 +346,7 @@ theorem busAhead_line {locks : Ls → Lk}
   obtain ⟨⟨_, _⟩, h7, h5⟩ := bind_eq_ok h5
   cases Result.ok_injective h7
   cases Result.ok_injective h5
-  exact ⟨mo, p, h6⟩
+  exact ⟨mo, _, p, hm, h6⟩
 end
 
 section
@@ -435,6 +393,42 @@ theorem busAheadK_mono {locksN : Ln → Lk} {locksC : Lc → Lk}
   rcases h with h | ⟨_, _, _, _, -, -, h⟩
   · exact Or.inl (hK _ _ hR h)
   · exact h.elim
+
+/-- Where the bus's M-cycle is no known difference, the memory's answers are alike
+and the line's M-cycle on them is none either. -/
+theorem busAhead_not {locksN : Ln → Lk} {locksC : Lc → Lk}
+    {lineN : Ln → DIn × Ahead → Result ((List Bool × Option U8) × Ln)}
+    {lineC : Lc → DIc × Ahead → Result ((List Bool × Option U8) × Lc)}
+    {accN : AccN × MON → DIn} {accC : AccC × MOC → DIc}
+    {memN : Mn → AccN × Lk → Result (MON × Mn)} {memC : Mc → AccC × Lk → Result (MOC × Mc)}
+    {perN : Pn → AccN × List (List Bool) → Result (SeenN × Pn)}
+    {perC : Pc → AccC × List (List Bool) → Result (SeenC × Pc)}
+    {sideN : Bn → AccN → Result (BON × Bn)} {sideC : Bc → AccC → Result (BOC × Bc)}
+    {joyN : Jn → AccN × X → Result (JON × Jn)} {joyC : Jc → AccC × X → Result (JOC × Jc)}
+    {KLine : Ln → Lc → DIn × Ahead → DIc × Ahead → Prop}
+    {KMem : Mn → Mc → AccN × Lk → AccC × Lk → Prop}
+    {KP : Pn → Pc → AccN × List (List Bool) → AccC × List (List Bool) → Prop}
+    {KBus : Bn → Bc → AccN → AccC → Prop} {KJoy : Jn → Jc → AccN × X → AccC × X → Prop}
+    {KApu : An → Ac → AccN → AccC → Prop}
+    {RAcc : AccN → AccC → Prop} {RMO : MON → MOC → Prop} {RMem : Mn → Mc → Prop}
+    (hMem : Steps memN memC (fun i j => RAcc i.1 j.1 ∧ i.2 = j.2) RMO KMem RMem) {s t}
+    {i : AccN} {j : AccC} {a b : Ahead} {x y : X}
+    (hm : RMem s.1.1.1.1.2 t.1.1.1.1.2) (hi : RAcc i j)
+    (hl : locksN s.1.1.1.1.1 = locksC t.1.1.1.1.1)
+    (h : ¬ busAheadK locksN locksC lineN lineC accN accC memN memC perN perC sideN sideC joyN joyC
+      KLine KMem KP KBus KJoy KApu s t ((i, a), x) ((j, b), y)) {mo m' mo' m1}
+    (h1 : memN s.1.1.1.1.2 (i, locksN s.1.1.1.1.1) = ok (mo, m'))
+    (h2 : memC t.1.1.1.1.2 (j, locksC t.1.1.1.1.1) = ok (mo', m1)) :
+    RMO mo mo' ∧
+      ¬ KLine s.1.1.1.1.1 t.1.1.1.1.1 (accN (i, mo), a) (accC (j, mo'), b) := by
+  refine ⟨?_, fun hk => h (Or.inl (Or.inl (Or.inl (Or.inl
+    (Or.inr ⟨_, _, _, _, h1, h2, Or.inl hk⟩)))))⟩
+  rcases hMem _ _ hm (i, locksN s.1.1.1.1.1) (j, locksC t.1.1.1.1.1) ⟨hi, hl⟩ with
+    k | ⟨o, n1, p, c1, e1, e2, hR, -⟩
+  · exact absurd (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl k))))) h
+  cases Result.ok_injective (h1.symm.trans e1)
+  cases Result.ok_injective (h2.symm.trans e2)
+  exact hR
 end
 
 end ceres_core.sketch.dmg.line

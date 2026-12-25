@@ -186,11 +186,12 @@ count it from E, where the line's relation holds it (`Aligned`), and mode
   (`KD` on the access it gives, `KN` on what it takes back), which a CPU
   with cases its claims leave out has.
 - Render's registers. With the LCD on, no block takes a write of LCDC's
-  bits 2 or 5 or WY; the top theorem names them (`KReg`, `DmgCpu.lean`). The
-  line takes one of LCDC's bit 1 (the objects), a clear in an object's fetch
-  too (`DmgLand.lean`), but for a set near an object and a fetch that ends too
-  late, and one of WX (`DmgRegsRest.lean`), but in mode 3, which its known
-  differences name (`KObj` and `KWx`, `DmgOamRead.lean`; `KLand`).
+  bit 2; the top theorem names it (`KReg`, `DmgCpu.lean`). The line takes one
+  of LCDC's bit 1 (the objects), a clear in an object's fetch too
+  (`DmgLand.lean`), but for a set near an object and a fetch that ends too
+  late, and one of the window's (LCDC's bit 5, WY and WX, `DmgRegsRest.lean`)
+  but in mode 3, which its known differences name (`KObj` and `KWin`,
+  `DmgOamRead.lean`; `KLand`).
 - The line timing, twice. The M-cycle blocks hold the line timing
   (`NetLcd`, `CeresLcd`) and the line holds it again (`NetLine`'s `h` and
   `ly`, the timing in ceres's PPU). Each pair is related, but nothing says

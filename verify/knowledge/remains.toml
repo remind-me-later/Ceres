@@ -81,10 +81,10 @@ What it rests on:
 
 [[section.part.item]]
 text = '''
-314<!-- @figure kb.kani.harnesses --> Kani harnesses,
-314<!-- @figure kb.kani.verified --> of them verified on the current sources, and
+315<!-- @figure kb.kani.harnesses --> Kani harnesses,
+315<!-- @figure kb.kani.verified --> of them verified on the current sources, and
 the Lean proofs on the translation of the same sources. Of
-87<!-- @figure kb.kani.faults --> planted faults, 87<!-- @figure kb.kani.caught --> are caught;
+89<!-- @figure kb.kani.faults --> planted faults, 89<!-- @figure kb.kani.caught --> are caught;
 '''
 
 [[section.part.item]]
@@ -137,15 +137,15 @@ status = "open"
 lead = "Some PPU register writes are dropped."
 text = '''
 With the LCD on and left on, a
-write to LCDC's bits 2 or 5 or WY reaches no block on either side:
+write to LCDC's bit 2 (the objects' size) reaches no block on either side:
 the two sides agree, but on a machine that is not the DMG. The top theorem
 names such a write a known difference ({lean:KReg}) until the line takes it
 ({section:doc/proof-plan.md#2.5}). SCY, the palettes and LCDC's bits 0, 3, 4 and 6
 are taken ({file:lean/Sketch/DmgRegs.lean}), and so is bit 1 (the objects) but
 in mode 3 for a set near an object ({lean:KObj}) and a clear in a fetch that the netlist
-ends too late ({lean:KLand}), and WX but in mode 3 ({lean:KWx},
+ends too late ({lean:KLand}), and the window's (bit 5, WY and WX) but in mode 3 ({lean:KWin},
 {file:lean/Sketch/DmgRegsRest.lean}), known differences of the line's own step; and with the LCD off, or turned off or
-on by the write, the rest too ({file:lean/Sketch/DmgRegsOff.lean}, {section:doc/proof-plan.md#2.3|2.3}). WX
+on by the write, bit 2 too ({file:lean/Sketch/DmgRegsOff.lean}, {section:doc/proof-plan.md#2.3|2.3}). WX
 parked at 166, or above 165 with the window on, is taken nowhere.
 '''
 

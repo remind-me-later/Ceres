@@ -296,17 +296,18 @@ theorem clear_lands_parts (kL : KaniClearLands) {p : ppu.Ppu} {l l' : Mode3Loop}
       (∀ k, oam_byte p' k = oam_byte p k) ∧
       (∀ regs, cpu_registers_of p = ok regs →
         cpu_registers_of p' = ok { regs with lcdc := regs.lcdc &&& ~~~2#u8 }) ∧
-      ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧ WyKept p p' := by
+      ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧
+      ∀ k, WyKept p p' k k := by
   have hr := rests_of_mode3 hd hs
-  have key : ∀ k, ∃ p' i, clear_objects p early noInts = ok (p', i) ∧ loop_of p' = ok l' ∧
+  have key : ∀ k : ppu.display.glue.Any, ∃ p' i, clear_objects p early noInts = ok (p', i) ∧ loop_of p' = ok l' ∧
       length.within_budget l' r = ok true ∧
       (slept l').cfl.val - (slept l').wait.val = (slept l).cfl.val - (slept l).wait.val ∧
       dot_done p' = ok true ∧ rests_in_loop p' = ok true ∧
       ppu.display.glue.scan.line_of p' = ppu.display.glue.scan.line_of p ∧
-      oam_byte p' k = oam_byte p k ∧
+      oam_byte p' k.byte = oam_byte p k.byte ∧
       (∀ regs, cpu_registers_of p = ok regs →
         cpu_registers_of p' = ok { regs with lcdc := regs.lcdc &&& ~~~2#u8 }) ∧
-      ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧ WyKept p p' := by
+      ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧ WyKept p p' k k := by
     intro k
     obtain ⟨p2, h⟩ := kL p noInts r k early
     unfold clear_lands at h
@@ -356,11 +357,14 @@ theorem clear_lands_parts (kL : KaniClearLands) {p : ppu.Ppu} {l l' : Mode3Loop}
       rw [w3] at hg
       obtain rfl := Result.ok_injective hg
       simpa only [ppu.LCDC_OBJ_EN_B] using u3
-  obtain ⟨p', i, hc, h1, h2, h3, h4, h5, h6, -, h8, h9⟩ := key 0#u8
-  refine ⟨p', i, hc, h1, h2, h3, h4, h5, h6, fun k => ?_, h8, h9⟩
-  obtain ⟨p2, i2, hc2, -, -, -, -, -, -, h7, -⟩ := key k
-  obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hc.symm.trans hc2))
-  exact h7
+  obtain ⟨p', i, hc, h1, h2, h3, h4, h5, h6, -, h8, h9, -⟩ := key (anyOf 0#u8)
+  refine ⟨p', i, hc, h1, h2, h3, h4, h5, h6, fun k => ?_, h8, h9, fun k => ?_⟩
+  · obtain ⟨p2, i2, hc2, -, -, -, -, -, -, h7, -⟩ := key (anyOf k)
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hc.symm.trans hc2))
+    exact h7
+  · obtain ⟨p2, i2, hc2, -, -, -, -, -, -, -, -, -, h10⟩ := key k
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hc.symm.trans hc2))
+    exact h10
 
 /-- Where the landing is not left out, it leaves the line related, the netlist's
 with the register's bit clear. -/
@@ -368,7 +372,9 @@ with the register's bit clear. -/
 theorem land_steps (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands)
     {n : NetLcdLine} {c : CerFull} {early v} (hv : Lands c v) (h : LandOk n c early) :
     ∃ c', cerLand c early v = ok c' ∧ RLcd .mode3 (netClr n) c' ∧
-      c'.ppu.core.lcdc &&& 2#u8 = 0#u8 := by
+      c'.ppu.core.lcdc &&& 2#u8 = 0#u8 ∧
+      ∀ b, b.run.val < 8 → ppu.display.glue.wy.wy_follows c.ppu b = ok true →
+        ppu.display.glue.wy.wy_follows c'.ppu b = ok true := by
   obtain ⟨⟨hon, hrel, hidle, hf⟩, -, g, g', l', hr, ht, hl, ha⟩ := h
   have hr' := land_related kC hr ht hl ha
   obtain ⟨ho, hfe, hla, hlag⟩ := landed_of ht hl
@@ -388,14 +394,15 @@ theorem land_steps (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands
     unfold finish ppu.display.background.relation.drawn
     rw [(loop_of_pace k1).1, hs']
     simp
-  have hx := k8 _ hoam.2.2.1
+  have hx := k8 _ hoam.2.2
   have hrg : registers p' = ok ⟨p'.core.lcdc, p'.core.wy, p'.core.d.current_line,
       p'.core.d.ly_for_comparison⟩ := by
     simp [registers, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
   refine ⟨{ c with ppu := p', loop := l', lag := if early then 2 else 1 }, ?_,
     ⟨hon, ⟨g', hr', hlag⟩, hidle, hmh, ?_, k6.trans hline, hly, ?_,
       fun h => absurd h (between_not_at (related_between hr')),
-      fun _ => ⟨k4, ⟨_, hrg, hfin.trans k1.symm⟩, k2, h7⟩, ?_, hrest⟩, ?_⟩
+      fun _ => ⟨k4, ⟨_, hrg, hfin.trans k1.symm⟩, k2, h7⟩, ?_, hrest⟩, ?_,
+      fun b h8 hb => (k9 ⟨0#u8, b⟩).1 h8 hb⟩
   · unfold cerLand
     rw [if_pos hv, hc, Aeneas.Std.bind_ok]
     simp only [Aeneas.Std.uncurry_apply_pair, hla, Aeneas.Std.bind_ok]
@@ -404,7 +411,7 @@ theorem land_steps (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands
   · show _ = 2 * ((slept l').cfl.val - (slept l').wait.val) - 13
     rw [k3]; exact hh
   · exact ⟨⟨fun k hk => (k7 _).trans (hoam.1.1 k hk), fun k hk => (k7 _).trans (hoam.1.2 k hk)⟩,
-      fun k hk => ⟨(k7 _).trans (hoam.2.1 k hk).1, (k7 _).trans (hoam.2.1 k hk).2⟩, hx, k9.1 hoam.2.2.2⟩
+      fun k hk => ⟨(k7 _).trans (hoam.2.1 k hk).1, (k7 _).trans (hoam.2.1 k hk).2⟩, hx⟩
   · exact clear_bit hx
 
 /-! ### Between the M-cycle's dots -/
@@ -429,28 +436,14 @@ theorem line_regs {l : NetLcdLine} {c : CerFull} (h : LineRel l c) :
     cpu_registers_of c.ppu = ok l.blocks.regs := by
   rcases h with ⟨k, hk⟩ | ⟨-, ⟨hg, -⟩⟩
   · cases k
-    case off => exact hk.2.2.2.2.2.2.1
-    case first => exact hk.2.2.2.2.2.2.2.2.1
-    case scan => exact hk.2.2.2.2.2.2.2.2.2.2.1
-    case start => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2.1
-    case mode3 => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2.1
-    case hblank => exact hk.2.2.2.2.2.2.2.2.1.2.2.1
-    case vblank => exact hk.2.2.2.2.2.2.2.1.2.2.1
-  · exact hg.2.2.2.2.2.2.2.2.2.1
-
-/-- And ceres's WY match in the frame follows the line. -/
-theorem line_wy_follows {l : NetLcdLine} {c : CerFull} (h : LineRel l c) :
-    ppu.display.glue.wy.wy_follows c.ppu = ok true := by
-  rcases h with ⟨k, hk⟩ | ⟨-, ⟨hg, -⟩⟩
-  · cases k
-    case off => exact hk.2.2.2.2.2.2.2
-    case first => exact hk.2.2.2.2.2.2.2.2.2
-    case scan => exact hk.2.2.2.2.2.2.2.2.2.2.2
-    case start => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2.2
-    case mode3 => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2.2
-    case hblank => exact hk.2.2.2.2.2.2.2.2.1.2.2.2
-    case vblank => exact hk.2.2.2.2.2.2.2.1.2.2.2
-  · exact hg.2.2.2.2.2.2.2.2.2.2
+    case off => exact hk.2.2.2.2.2.2
+    case first => exact hk.2.2.2.2.2.2.2.2
+    case scan => exact hk.2.2.2.2.2.2.2.2.2.2
+    case start => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2
+    case mode3 => exact hk.2.2.2.2.2.2.2.2.2.2.1.2.2
+    case hblank => exact hk.2.2.2.2.2.2.2.2.1.2.2
+    case vblank => exact hk.2.2.2.2.2.2.2.1.2.2
+  · exact hg.2.2.2.2.2.2.2.2.2
 
 /-- A mask of LCDC's bits but bit 7 is the register's on both sides. -/
 theorem line_bits {l : NetLcdLine} {c : CerFull} (h : LineRel l c) (m : U8)
@@ -548,7 +541,7 @@ theorem land_in (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands) {
     · have hok : LandOk n c early := by
         by_contra hn
         exact hK ⟨early, w, hyc, hL, hn⟩
-      obtain ⟨c', hc, hr, hb⟩ := land_steps kC kL hL hok
+      obtain ⟨c', hc, hr, hb, -⟩ := land_steps kC kL hL hok
       have es : seenBy n c' = netClr n := by unfold seenBy; rw [if_pos hb]
       refine ⟨c', hc, by rw [es]; exact Or.inl ⟨_, hr⟩, Or.inr ⟨w, hy _ _ hyc, hL.2.2.2.2.1, ?_, ?_⟩⟩
       · rw [hL.2.2.2.2.2, line_bits (Or.inl ⟨_, hok.1⟩) 36#u8 (by decide)]

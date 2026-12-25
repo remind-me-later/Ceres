@@ -240,7 +240,7 @@ new file mode 100644
 index 00000000..08f0a935
 --- /dev/null
 +++ b/ceres-core/src/reach.rs
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,120 @@
 +//! The reach probe (verify/probe): the first frame each case the top
 +//! theorem leaves out is met.
 +
@@ -273,6 +273,15 @@ index 00000000..08f0a935
 +    wx != 166 && (lcdc & 32 == 0 || wx <= 165)
 +}
 +
++/// Lean's `takes`: the line takes the write, the LCD `on` after it or not.
++pub(crate) const fn takes(on: bool, lcdc: u8, wx: u8, addr: u16, v: u8) -> bool {
++    match addr {
++        0xFF40 => off_ok(v, wx) && (!on || v & 4 == lcdc & 4),
++        0xFF4B => off_ok(lcdc, v),
++        _ => true,
++    }
++}
++
 +impl<A: crate::AudioCallback> crate::Gb<A> {
 +    pub(crate) fn reach(&mut self, addr: u16, write: Option<u8>) {
 +        use crate::ppu::Mode;
@@ -290,17 +299,7 @@ index 00000000..08f0a935
 +        }
 +        if let Some(v) = write {
 +            let off = !lcd || (addr == 0xFF40 && v & 0x80 == 0);
-+            let kreg = if off {
-+                (addr == 0xFF40 || addr == 0xFF4B)
-+                    && !off_ok(
-+                        if addr == 0xFF40 { v } else { lcdc },
-+                        if addr == 0xFF4B { v } else { self.ppu.read_wx() },
-+                    )
-+            } else {
-+                (addr == 0xFF40 && v & 36 != lcdc & 36)
-+                    || (addr == 0xFF4A && v != self.ppu.read_wy())
-+                    || (addr == 0xFF4B && !off_ok(lcdc, v))
-+            };
++            let kreg = !takes(!off, lcdc, self.ppu.read_wx(), addr, v);
 +            if kreg {
 +                hit(0);
 +                if off {
@@ -381,7 +380,7 @@ index 00000000..6fb3aeb3
 +    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
 +    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
 +    "start_on_wy", "start_off_matched", "start_wx", "start_wx0_object", "start_window_write",
-+    "wx_near_m3",
++    "win_near_m3",
 +];
 +pub const N: usize = 34;
 +pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
@@ -410,7 +409,7 @@ index 00000000..6fb3aeb3
 +static SETTLED: AtomicU32 = AtomicU32::new(0);
 +
 +// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write,
-+// 11 WY or WX, its value the same or not
++// 11 WY or WX, its value the same or not, 12 the window's bit, WY or WX changed
 +fn slot(kind: u32, lo: u32) {
 +    let i = NEXT.fetch_add(1, Relaxed) as usize % SLOTS;
 +    assert!(KIND[i].load(Relaxed) == 0, "ring full");
@@ -459,32 +458,32 @@ index 00000000..6fb3aeb3
 +    if matches!(addr, 0xFF4A | 0xFF4B) {
 +        slot(11, base + 1);
 +    }
-+    let mut kreg = false;
++    let taken = crate::reach::takes(true, lcdc, wx, addr, v);
 +    match addr {
 +        0xFF40 => {
 +            for (bit, kind) in [(2, 1), (4, 2), (32, 3)] {
 +                if (v ^ lcdc) & bit != 0 {
 +                    slot(kind, base);
-+                    kreg |= kind != 1;
 +                }
++            }
++            if (v ^ lcdc) & 32 != 0 && taken {
++                slot(12, base);
 +            }
 +        }
 +        0xFF43 => slot(9, base),
 +        0xFF4A if v != wy => {
 +            slot(4, base);
-+            kreg = true;
++            slot(12, base);
 +        }
 +        0xFF4B => {
 +            slot(if v == wx { 6 } else { 5 }, base + 1);
-+            let taken = crate::reach::off_ok(lcdc, v);
 +            if v != wx && taken {
 +                slot(12, base);
 +            }
-+            kreg = !taken;
 +        }
 +        _ => {}
 +    }
-+    if kreg {
++    if !taken {
 +        KREG_FRAME_DOT.fetch_min(base, Relaxed);
 +    }
 +}
@@ -618,8 +617,8 @@ index 00000000..6fb3aeb3
 +        if now == lo + 1 && k == 11 && n == 1 {
 +            hit(32);
 +        }
-+        // WX changed (Lean's `KWx`): the M-cycle before the access ends in mode
-+        // 3, this dot, or started in it.
++        // A window's register changed (Lean's `KWin`): the M-cycle before the
++        // access ends in mode 3, this dot, or started in it.
 +        if now == lo && k == 12 && (b.m3_state || states & 8 != 0) {
 +            hit(33);
 +        }

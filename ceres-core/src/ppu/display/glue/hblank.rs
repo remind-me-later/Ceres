@@ -36,7 +36,8 @@
 use {
     super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
-        Kept, LONGEST_LINE, keeps, kept_of, latches_are, latches_of, line_clock, mode3_of,
+        Any, Kept, LONGEST_LINE, after_dot, keeps, kept_of, latches_are, latches_of, line_clock,
+        mode3_of,
         scan::{scan_at, scan_frame},
         ticked,
     },
@@ -54,7 +55,7 @@ use {
 };
 
 /// The half dots of a line.
-const LINE_H: i32 = 2 * LINE_LENGTH;
+pub(crate) const LINE_H: i32 = 2 * LINE_LENGTH;
 
 /// The half dot (of the line, 0 to 911) at which the state machine next
 /// runs, from HBlank's states to the search's first wait; another state's
@@ -184,7 +185,7 @@ pub(crate) fn hblank_agrees(
     mut dmg: Ppu,
     vram: &Vram,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let lead = matches!(dmg.pace.state, State::OamScanObject);
@@ -213,6 +214,7 @@ pub(crate) fn hblank_agrees(
         wy: was.wy,
         mixer_scx: was.mixer_scx,
     };
-    let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
+    let kept =
+        ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, after_dot(k));
     (ok & kept & left, dmg)
 }

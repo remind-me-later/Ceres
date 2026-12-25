@@ -34,6 +34,7 @@ open ceres_core.ppu.display.glue.scan (line_of)
 open ceres_core.ppu.display.glue.hblank (hblank_at)
 open ceres_core.ppu.display.glue.vblank (vblank_at)
 open ceres_core.ppu.display.glue.dma (DmaSeen)
+open ceres_core.ppu.display.glue.wy (wy_follows)
 set_option autoImplicit false
 
 
@@ -76,78 +77,150 @@ theorem loop_of_window {p : ppu.Ppu} {l} (h : ppu.display.glue.loop_of p = ok l)
   exact ⟨rfl, rfl⟩
 
 /-- A start's registers and their latches alike, from what the line carries: the
-window's match on both sides the line's, the latches the registers'. Left is an
-object at X 0 to 7 with the window at WX 0. -/
-theorem start_fits_of {l : Mode3Loop} {p : NetPipeline} {en : Bool} {wy ly : U8} {e : Int}
-    {b : Bool} (h : WyPipe en wy ly e p) (he : 4 ≤ e) (he' : e < 904) (hly : ly.val < 144)
-    (hen : l.window_enabled = en) (htr : l.wy_triggered = (en && decide (wy.val ≤ ly.val)))
-    (hlc : (p.inputs.lcdc &&& 32#u8 != 0#u8) = en)
+window's match the same on both sides, and the line's own in it (`hhit`), the
+latches the registers'. Left are an object at X 0 to 7 with the window at WX 0, and
+the window off in a frame WY has matched in (`hop`). -/
+theorem start_fits_of {l : Mode3Loop} {p : NetPipeline} {ly : U8} {e : Int} {b : Bool}
+    (h : WyPipe ly e p) (he : -4 ≤ e) (he' : e < 904) (hly : ly.val < 144)
+    (htr : l.wy_triggered = p.wy_latch)
+    (hhit : l.window_enabled = true → p.wy = ly → p.wy_latch = true)
+    (hop : l.window_enabled = false → l.wy_triggered = false)
+    (hlc : (p.inputs.lcdc &&& 32#u8 != 0#u8) = l.window_enabled)
     (hob : (p.inputs.lcdc &&& 2#u8 != 0#u8) = l.objects_enabled)
-    (hsx : writes.latch_holds p = ok true) (hwy : p.wy = wy) (hwx : p.wx = l.wx)
-    (h165 : en = true → l.wx.val ≤ 165)
+    (hsx : writes.latch_holds p = ok true) (hwx : p.wx = l.wx)
+    (h165 : l.window_enabled = true → l.wx.val ≤ 165)
     (hst : p.inputs.cpu_wr_sync = true → p.inputs.addr ≠ 65355#u16)
     (hb : objects.lead_in_objects l = ok b)
-    (h0 : (en && decide (wy.val ≤ ly.val)) = true → l.wx = 0#u8 → b = false) :
+    (h0 : (l.window_enabled && l.wy_triggered) = true → l.wx = 0#u8 → b = false) :
     start_fits l p = ok true := by
-  obtain ⟨w1, -, w3, -⟩ := h.wyAt
-  have hs : p.sary = (en && decide (wy.val = ly.val)) ∧
-      p.wy_latch = (en && decide (wy.val ≤ ly.val)) := by
-    by_cases h0 : ly.val = 0
-    · obtain ⟨a, b⟩ := (w1 h0).2.2 he
-      rw [a, b, h0]; simp
-    · exact w3 (by omega) (by omega) (by omega)
   have hm : p.inputs.mode1 = false := by
     rw [h.mode1]; simp [mode1At, show ¬ e < -4 by omega, hly]
   have hl : p.inputs.ly = ly := by
     rw [h.lyIn]; simp [lyAt, show ¬ 904 ≤ e by omega, show ¬ ly.val = 153 by omega]
+  have hs : p.wy_latch = false → p.sary = false := by
+    intro hr
+    have h2 := h.latch.2 (by rw [← h.mode1]; exact hm)
+    rw [hr] at h2
+    exact Bool.eq_false_iff.mpr fun c => by cases h2 c
   have hx : (p.inputs.cpu_wr_sync && decide (p.inputs.addr = 65355#u16)) = false := by
     cases hc : p.inputs.cpu_wr_sync
     · rfl
     · simp [hst hc]
   unfold start_fits
   simp only [window.window_live, writes.objects_as, lift, bind_ok, hb, hsx, LCDC_WIN_EN,
-    LCDC_OBJ_EN, WX, LAST_WX, hlc, hob, hen, htr, hs.1, hs.2, hm, hl, hx, hwy, hwx]
-  cases en
-  · simp
-  · by_cases c : wy.val ≤ ly.val
-    · have h1 : l.wx ≤ 165#u8 := h165 rfl
+    LCDC_OBJ_EN, WX, LAST_WX, hlc, hob, htr, hm, hl, hx, hwx]
+  rw [htr] at hop h0
+  cases hen : l.window_enabled
+  · have hr := hop hen
+    simp [hr, hs hr]
+  · cases hr : p.wy_latch
+    · have h1 : ly ≠ p.wy := fun q => by
+        have := hhit hen q.symm
+        rw [hr] at this; cases this
+      simp [h1, hs hr]
+    · have h1 : l.wx ≤ 165#u8 := h165 hen
       by_cases c0 : l.wx = 0#u8
-      · simp [c, c0, h0 (by simp [c]) c0]
-      · simp [c, c0, h1]
-    · have h1 : ly ≠ wy := fun q => c (by rw [q])
-      have h2 : ¬ wy.val = ly.val := by omega
-      simp [c, h1, h2]
+      · simp [c0, h0 (by simp [hen, hr]) c0]
+      · simp [c0, h1]
 
-/-- Ceres's match as mode 3 starts: whether WY is not past the line, with the
-window on. -/
-theorem wy_match_at_start {p : ppu.Ppu} (h : ppu.display.glue.wy.wy_follows p = ok true)
+/-- Ceres's match as mode 3 starts is the netlist's: the M-cycle's, `b`, or the
+line's own (`hit`). Two half dots into it (`Mode3Start`) the line's is still to come,
+and `b` has it. -/
+theorem wy_match_at_start {p : ppu.Ppu} {b : Bool} {r : U8}
+    (h : ppu.display.glue.wy.wy_follows p { matched := b, run := r } = ok true)
     (hon : p.core.lcdc &&& 128#u8 ≠ 0#u8) (hL : p.core.d.current_line.val < 144)
-    (hs : p.pace.state = .Mode3Start ∨ p.pace.state = .FirstLineVramLock) :
+    (hs : p.pace.state = .Mode3Start ∨ p.pace.state = .FirstLineVramLock)
+    (hr : r = 2#u8 ∨ r = 4#u8 ∨ r = 6#u8)
+    (h2 : r = 2#u8 → lineHit (winOn p.core.lcdc) p.core.wy p.core.d.current_line = true →
+      b = true) :
     p.core.d.wy_match.triggered =
-      (winOn p.core.lcdc && decide (p.core.wy.val ≤ p.core.d.current_line.val)) := by
+      (b || lineHit (winOn p.core.lcdc) p.core.wy p.core.d.current_line) := by
+  unfold wy_follows at h
+  simp only [lift, bind_ok, ppu.LCDC_ON_B, if_neg hon] at h
+  obtain ⟨sd, -, h⟩ := bind_eq_ok h
+  split at h
+  · simp at h
+  obtain ⟨g, -, h⟩ := bind_eq_ok h
+  cases g
+  · simp at h
+  simp only [↓reduceIte] at h
   have hL' : ¬ p.core.d.current_line ≥ ppu.display.LINES := by
     simp only [ppu.display.LINES, ppu.PX_HEIGHT]; scalar_tac
-  unfold ppu.display.glue.wy.wy_follows at h
-  simp only [lift, bind_ok, ppu.LCDC_ON_B, hon, hL', ↓reduceIte] at h
-  rcases hs with hs | hs <;>
-  · simp only [hs] at h
-    obtain ⟨i, hi, h⟩ := bind_eq_ok h
-    obtain ⟨b, hb, h⟩ := bind_eq_ok h
-    simp only [Result.ok.injEq, Bool.and_eq_true] at h
-    rw [h.2] at hb
-    simp only [ppu.display.glue.wy.matched, ppu.display.glue.wy.reached, lift, bind_ok,
-      ppu.LCDC_WIN_EN_B, Result.ok.injEq, decide_eq_true_eq] at hb
-    rw [hb]; rfl
+  rw [if_neg hL'] at h
+  split at h
+  · obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    obtain ⟨_, -, h⟩ := bind_eq_ok h
+    have : b2 = false := by
+      rcases hs with hs | hs <;> simpa [ppu.display.glue.wy.frame_starts, hs] using hb2.symm
+    simp [this] at h
+  obtain ⟨⟨st, b2⟩, hst, h⟩ := bind_eq_ok h
+  have hst' : st = p.pace.state ∧ b2 = false := by
+    rcases hs with hs | hs <;> rw [hs] at hst ⊢ <;>
+      exact ⟨(congrArg Prod.fst (Result.ok_injective hst)).symm,
+        (congrArg Prod.snd (Result.ok_injective hst)).symm⟩
+  obtain ⟨rfl, rfl⟩ := hst'
+  simp only [Aeneas.Std.uncurry_apply_pair, Bool.false_eq_true, ↓reduceIte] at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b6, h6, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true] at h
+  rw [h.2] at h6
+  clear h
+  have hit : ppu.display.glue.wy.hits p r =
+      ok (lineHit (winOn p.core.lcdc) p.core.wy p.core.d.current_line) := by
+    unfold ppu.display.glue.wy.hits lineHit winOn
+    rcases hs with hs | hs <;> simp [hs, ppu.LCDC_WIN_EN_B, lift]
+  unfold ppu.display.glue.wy.checked at h6
+  obtain ⟨x, hx, h6⟩ := bind_eq_ok h6
+  obtain rfl := Result.ok_injective (hit.symm.trans hx)
+  obtain ⟨s2, hs2, h6⟩ := bind_eq_ok h6
+  have : s2 = false := by
+    rcases hs with hs | hs <;> rw [hs] at hs2 <;> exact (Result.ok_injective hs2).symm
+  subst this
+  rcases hr with rfl | rfl | rfl
+  · have h2 := h2 rfl
+    revert h2 h6
+    generalize lineHit _ _ _ = x
+    generalize p.core.d.wy_match.triggered = y
+    cases b <;> cases x <;> cases y <;> simp
+  all_goals simpa using h6
+
+/-- How far into its line mode 3 starts: a line's, two half dots into the M-cycle;
+line 0's after the LCD is turned on, six. -/
+theorem start_place {n : NetLine} {c : CerFull} (hf : M3F n c)
+    (ha : AtStart (slept c.loop).state) :
+    (c.ppu.pace.state = .Mode3Start ∧ n.h.val = 163) ∨
+      (c.ppu.pace.state = .FirstLineVramLock ∧ n.h.val = 167) := by
+  obtain ⟨-, -, -, -, hh, hS, -⟩ := hf
+  obtain ⟨-, hloop, hfd, hst⟩ := hS ha
+  simp only [toLine] at hloop hfd hst
+  have hw := first_dot_wait hfd
+  obtain ⟨hp, -⟩ := loop_of_parts hloop
+  have hne : c.loop.pace.state ≠ .Mode3 := by
+    rw [hp]; rcases hst with h | h <;> rw [h.2.2] <;> simp
+  rw [slept_pace hne] at hh
+  rcases hst with ⟨h1, -, h2⟩ | ⟨h1, -, h2⟩
+  · refine Or.inl ⟨h2, ?_⟩
+    rw [h1, show c.loop.pace.wait = 1#i32 by rw [hp]; exact hw] at hh
+    simpa using hh
+  · refine Or.inr ⟨h2, ?_⟩
+    rw [h1, show c.loop.pace.wait = 1#i32 by rw [hp]; exact hw] at hh
+    simpa using hh
 
 /-- What the line does not rule out as mode 3 starts: the window at WX 0 with an
-object at X 0 to 7, or a write of WX or WY landing in that very dot. -/
+object at X 0 to 7; a write of WX or WY landing in that very dot; or the window off
+in a frame WY has matched in, which the netlist's line may still draw a pixel of
+(`start_fits`). -/
 def StartOpen (l : Mode3Loop) (i : FedIn) : Prop :=
+  (l.window_enabled = false ∧ l.wy_triggered = true) ∨
   ((l.window_enabled && l.wy_triggered) = true ∧ l.wx = 0#u8 ∧
       objects.lead_in_objects l = ok true) ∨
     (i.2.1.1.cpu_wr_sync = true ∧ (i.2.1.1.addr = 65355#u16 ∨ i.2.1.1.addr = 65354#u16))
 
 /-- What is left out where mode 3 starts: a start the guard turns away
-(`FedStartK`), in one of the two cases the line does not rule out. -/
+(`FedStartK`), in one of the three cases the line does not rule out. -/
 -- @difference-unshown
 def StartLeft : StartDiff := fun x l i j => FedStartK x l i j ∧ StartOpen l i
 
@@ -178,9 +251,9 @@ theorem bits_34 {x y : U8} (h : x &&& 34#u8 = y &&& 34#u8) :
 takes every edge but `StartOpen`'s. -/
 -- @assumes scan-outputs
 theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn} {j : CerIn}
-    (hr : RL .start n c) (hy : ppu.display.glue.wy.wy_follows c.ppu = ok true)
-    (hon : c.ppu.core.lcdc &&& 128#u8 ≠ 0#u8)
-    (hw : WyPipe (winOn c.ppu.core.lcdc) c.ppu.core.wy n.line.ly (n.h.val - 1) n.pipe)
+    (hr : RL .start n c) (htr : c.ppu.core.d.wy_match.triggered = n.pipe.wy_latch)
+    (hw : WyPipe n.line.ly (n.h.val - 1) n.pipe)
+    (hhit : winOn c.ppu.core.lcdc = true → c.ppu.core.wy = n.line.ly → n.pipe.wy_latch = true)
     (hlc : n.pipe.inputs.lcdc &&& 34#u8 = c.ppu.core.lcdc &&& 34#u8)
     (hf1 : i.2.1.1.lcdc &&& 34#u8 = c.ppu.core.lcdc &&& 34#u8)
     (hf2 : i.2.1.2.lcdc &&& 34#u8 = c.ppu.core.lcdc &&& 34#u8)
@@ -194,35 +267,29 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
   obtain ⟨hat, ⟨hid, h167⟩, hm3⟩ := hr
   obtain ⟨bo, bw, -⟩ := m3f_bits hm3
   obtain ⟨-, -, hln, hl144, -, hS, -, -, -, h163, -⟩ := hm3
-  obtain ⟨-, hloop, -, hst⟩ := hS hat.1
-  simp only [toLine] at hloop hst
+  obtain ⟨-, hloop, -, -⟩ := hS hat.1
+  simp only [toLine] at hloop
   simp only [fedOf] at h167
   obtain ⟨lx, lt⟩ := loop_of_window hloop
-  have hLy := line_of_ly hln
   have hly' : n.line.ly.val < 144 := by scalar_tac
-  have htr := wy_match_at_start hy hon (by rw [← hLy]; exact hly') (hst.imp (·.2.2) (·.2.2))
-  rw [← hLy, ← lt] at htr
+  rw [← lt] at htr
   obtain ⟨bi, hbi⟩ := lead_in_total c.loop
   simp only [StartOpen, fedIn, not_or, not_and] at hk
-  obtain ⟨k1, k2⟩ := hk
+  obtain ⟨k0, k1, k2⟩ := hk
   have hwin : c.loop.window_enabled = winOn c.ppu.core.lcdc := bw
   have strobe : i.2.1.1.cpu_wr_sync = true → i.2.1.1.addr ≠ 65355#u16 ∧
       i.2.1.1.addr ≠ 65354#u16 := fun h => ⟨(k2 h).1, (k2 h).2⟩
-  have hlt : (c.ppu.core.wy.val ≤ n.line.ly.val) ∨ n.line.ly ≠ c.ppu.core.wy := by
-    by_cases h : c.ppu.core.wy.val ≤ n.line.ly.val
-    · exact Or.inl h
-    · exact Or.inr fun e => h (by rw [e])
   have hfit : start_fits c.loop n.pipe = ok true := by
-    refine start_fits_of hw (by omega) (by omega) hly' hwin htr ?_ ?_ hb.latch hwy
-      (hwx.trans lx.symm) (by rw [lx]; exact h165)
+    refine start_fits_of hw (by omega) (by omega) hly' htr (fun a e => hhit (hwin ▸ a) (hwy ▸ e))
+      (fun a => Bool.eq_false_iff.mpr (k0 a)) ?_ ?_ hb.latch
+      (hwx.trans lx.symm) (by rw [lx, hwin]; exact h165)
       (fun h => by rw [hb.held (hb.before h)]; exact (strobe (hb.before h)).1) hbi ?_
-    · unfold winOn; rw [(bits_34 hlc).1]
+    · rw [hwin]; unfold winOn; rw [(bits_34 hlc).1]
     · rw [bo, (bits_34 hlc).2]
     · intro h1 h2
-      rw [← htr] at h1
       cases bi
       · rfl
-      · exact absurd hbi (k1 (by rw [hwin, htr] at *; simp_all) h2)
+      · exact absurd hbi (k1 (by simpa using h1) h2)
   have q : ∀ {clk : Bool} {f : Free}, f.lcdc &&& 34#u8 = c.ppu.core.lcdc &&& 34#u8 →
       f.mode1 = false → (f.cpu_wr_sync = true → f.addr ≠ 65355#u16) →
       writes.quiet (edgeOf clk f) c.loop = ok true := fun {clk f} h1 h2 h3 =>
@@ -233,11 +300,11 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
       window.holds_wx, window.keeps_unmatched, edgeOf, WX, WY, hb.over, hly.1, hly.2, hwy]
     have h1 : (c.loop.window_enabled && !c.loop.wy_triggered) = true →
         n.line.ly ≠ c.ppu.core.wy := by
-      intro h
-      rcases hlt with h' | h'
-      · rw [hwin, htr] at h
-        cases hz : winOn c.ppu.core.lcdc <;> simp [hz, h'] at h
-      · exact h'
+      intro h e
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+      have := hhit (hwin ▸ h.1) e.symm
+      rw [← htr, h.2] at this
+      cases this
     cases hs : i.2.1.1.cpu_wr_sync
     · cases hz : (c.loop.window_enabled && !c.loop.wy_triggered)
       · revert hz
@@ -262,6 +329,38 @@ theorem start_left (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : LineIn}
 /-- Ceres's line where mode 3 starts, in the state machine's words. -/
 def OnStart (c : CerFull) : Prop := cerMode3.M3 c ∧ AtStart (slept c.loop).state
 
+/-- Ceres's match of WY in the frame (`wy_follows`) follows the M-cycle through a
+dot, however it began. -/
+def Follows (c c' : CerFull) : Prop :=
+  ∀ b b' : ppu.display.glue.wy.Began, b.run.val < 8 → ppu.display.glue.wy.dot_on b = ok b' →
+    ppu.display.glue.wy.wy_follows c.ppu b = ok true →
+      ppu.display.glue.wy.wy_follows c'.ppu b' = ok true
+
+theorem Follows.of_held {c c' : CerFull} (h : OamHeld c.ppu c'.ppu) : Follows c c' :=
+  fun _ _ h8 hb hw => h.follows h8 hb hw
+
+open ceres_core.oam_write (setOam) in
+/-- An OAM write is none of the match's. -/
+theorem setOam_follows (p : ppu.Ppu) (k) (v : U8) (b : ppu.display.glue.wy.Began) :
+    wy_follows (setOam p k v) b = wy_follows p b :=
+  wy_follows_congr (p := p) (q := setOam p k v) rfl rfl rfl rfl rfl rfl rfl rfl rfl b
+
+theorem cerPut_follows (c : CerFull) (w) (b : ppu.display.glue.wy.Began) :
+    wy_follows (cerPut c w).ppu b = wy_follows c.ppu b := by
+  cases w
+  · rfl
+  · exact setOam_follows _ _ _ b
+
+theorem Follows.of_put {c c' : CerFull} {w : Option OamWr} (h : Follows (cerPut c w) c') :
+    Follows c c' :=
+  fun b b' h8 hb hw => h b b' h8 hb ((cerPut_follows c w b).trans hw)
+
+theorem after_follows {c c' : CerFull} {p t} (h : afterM c p t c') : Follows c c' := by
+  obtain ⟨l, rfl, -, -, -, h, -⟩ := h
+  refine Follows.of_held ?_
+  rw [cerMode3.hGet] at h
+  exact h
+
 /-- What a dot of mode 3 leaves is no start of it. -/
 theorem after_no_start {c c' : CerFull} {p t} (h : afterM c p t c')
     (ht : p = false → ¬ AtStart (slept t).state) : ¬ OnStart c' := by
@@ -278,7 +377,7 @@ theorem after_no_start {c c' : CerFull} {p t} (h : afterM c p t c')
 after it. -/
 theorem m3_dot_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {p}
     (hr : RL .mode3 n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
-    (hcf : cerFullDot c j = ok (p, c')) : c'.ppu.core.mixer_scx = j ∧ ¬ OnStart c' := by
+    (hcf : cerFullDot c j = ok (p, c')) : (c'.ppu.core.mixer_scx = j ∧ Follows c c') ∧ ¬ OnStart c' := by
   have hr0 := hr
   obtain ⟨⟨g, hg, hlg⟩, hsi, hf⟩ := hr
   have h1 := (rl_m3_phase (Or.inr rfl) hr0)
@@ -290,7 +389,7 @@ theorem m3_dot_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn} 
       haft, hmx⟩
   · exact absurd (h i) hk
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
-  refine ⟨hmx, after_no_start haft ?_⟩
+  refine ⟨⟨hmx, after_follows haft⟩, after_no_start haft ?_⟩
   rintro rfl
   rcases hout.2.1 with h | h
   · exact related_not_start h
@@ -301,7 +400,7 @@ theorem m3_dot_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn} 
 /-- Mode 3's first dot, not left out, keeps the same, and is no start again. -/
 theorem start_dot_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn} {j : U8} {p}
     (hr : RL .start n c) (hij : RDI i j) (hk : ¬ KDot n c i j)
-    (hcf : cerFullDot c j = ok (p, c')) : c'.ppu.core.mixer_scx = j := by
+    (hcf : cerFullDot c j = ok (p, c')) : c'.ppu.core.mixer_scx = j ∧ Follows c c' := by
   have hr0 := hr
   obtain ⟨hst, hsi, hf⟩ := hr
   have hst := starting_of_not_fedStartK kc.scanEnded hsi.1 hsi.2 hst.2
@@ -312,12 +411,13 @@ theorem start_dot_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineI
   rcases m3_hCs kc.glue kc.length kc.firstLength j hr0 hst hc with h | ⟨c2, hc2, haft, hmx⟩
   · exact absurd (h i) hk
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
-  exact hmx
+  exact ⟨hmx, after_follows haft⟩
 
 /-- The same beside an OAM DMA. -/
 theorem m3_beside_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn}
     {jd : U8 × DmaSeen} {p} (hr : RL .mode3 n c) (hij : RDIDm i jd) (hk : ¬ KDotD n c i jd)
-    (hcf : cerM3Beside c jd = ok (p, c')) : c'.ppu.core.mixer_scx = jd.1 ∧ ¬ OnStart c' := by
+    (hcf : cerM3Beside c jd = ok (p, c')) : (c'.ppu.core.mixer_scx = jd.1 ∧ Follows c c') ∧
+      ¬ OnStart c' := by
   have hr0 := hr
   obtain ⟨⟨g, hg, hlg⟩, hsi, hf⟩ := hr
   have h1 := (rl_m3_phase (Or.inr rfl) hr0)
@@ -329,7 +429,7 @@ theorem m3_beside_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineI
     h | ⟨c2, hc2, haft, hmx⟩
   · exact absurd (h i) hk
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
-  refine ⟨hmx, after_no_start haft ?_⟩
+  refine ⟨⟨hmx, after_follows haft⟩, after_no_start haft ?_⟩
   rintro rfl
   rcases hout.2.1 with h | h
   · exact related_not_start h
@@ -339,7 +439,7 @@ theorem m3_beside_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineI
 
 theorem start_beside_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : LineIn}
     {jd : U8 × DmaSeen} {p} (hr : RL .start n c) (hij : RDIDm i jd) (hk : ¬ KDotD n c i jd)
-    (hcf : cerM3Beside c jd = ok (p, c')) : c'.ppu.core.mixer_scx = jd.1 := by
+    (hcf : cerM3Beside c jd = ok (p, c')) : c'.ppu.core.mixer_scx = jd.1 ∧ Follows c c' := by
   have hr0 := hr
   obtain ⟨hst, hsi, hf⟩ := hr
   have hks : ∀ {i}, FedStartK (fedOf n) c.loop (fedIn n i) (inCD c jd) → KDotD n c i jd :=
@@ -351,7 +451,7 @@ theorem start_beside_left (kc : LineKani) {n : NetLine} {c c' : CerFull} {i : Li
   rcases m3_hCsD kc.glue kc.length kc.firstLength jd hr0 hst hc with h | ⟨c2, hc2, haft, hmx⟩
   · exact absurd (h i) hk
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
-  exact hmx
+  exact ⟨hmx, after_follows haft⟩
 
 /-- A dot of HBlank or VBlank keeps the same. -/
 theorem rest_dot_left (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .vblank) {n : NetLine}
@@ -401,56 +501,78 @@ theorem rest_beside_left (kc : LineKani) {k : Phase} (hk : k = .hblank ∨ k = .
       exact hok
     · exact hblank hb
 
-/-- The scan's last dot keeps the same. -/
-theorem tail_dot_left (kc : LineKani) {c c' : CerFull} {j : U8} {p}
-    (hp : ScanPpu c) (h161 : c.mh.val = 161) (hcf : cerFullDot c j = ok (p, c')) :
+/-- A dot of the scan keeps the same. -/
+theorem scan_dot_left (kc : LineKani) {c c' : CerFull} {j : U8} {p}
+    (hp : ScanPpu c) (h161 : c.mh.val ≤ 161) (hcf : cerFullDot c j = ok (p, c')) :
     OamKept c.ppu c'.ppu := by
-  have ht : ppu.display.glue.scan.tail_from c.ppu c.model c.mh = ok true := by
-    rcases hp with h | h | h | h | h
-    · have := h.1; omega
-    · have := h.1; omega
-    · have := h.2.1; omega
-    · exact h.2.2
-    · have := h.1; omega
-  obtain ⟨m, p', ints', -, -, -, hdot, -, -, hok, -⟩ := cer_scan_tail kc.glueScanTail j
-    (by omega) ht
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hdot))
-  exact hok
+  have lead : (c.mh.val = -7 ∨ c.mh.val = -5) → hblank_at c.ppu = ok true →
+      OamKept c.ppu c'.ppu := by
+    intro hh hb
+    obtain ⟨p', ints', -, -, hdot, -, -, -, hok, -⟩ := cer_scan_lead kc.hblank j hh hb
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hdot))
+    exact hok
+  rcases hp with h | h | h | h | h
+  · exact lead (Or.inl h.1) h.2.1
+  · exact lead (Or.inr h.1) h.2.1
+  · obtain ⟨m, p', ints', -, -, hdot, -, -, hok, -⟩ := cer_scan_mid kc.scanGlue j ⟨h.1, h.2.1⟩ h.2.2
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hdot))
+    exact hok
+  · obtain ⟨m, p', ints', -, -, -, hdot, -, -, hok, -⟩ := cer_scan_tail kc.glueScanTail j
+      ⟨h.1, h.2.1⟩ h.2.2
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hcf.symm.trans hdot))
+    exact hok
+  · have := h.1; omega
 
 /-- Beside an OAM DMA too. -/
-theorem tail_beside_left (kc : LineKani) {c c' : CerFull} {d : DmaSeen} {p}
-    (hp : ScanPpu c) (h161 : c.mh.val = 161)
+theorem scan_beside_left (kc : LineKani) {c c' : CerFull} {d : DmaSeen} {p}
+    (hp : ScanPpu c) (h161 : c.mh.val ≤ 161)
     (hio : ppu.display.glue.dma.in_oam d = ok true)
     (hcf : cerScanBeside c d = ok (p, c')) : OamKept c.ppu c'.ppu := by
-  have ht : ppu.display.glue.scan.tail_from c.ppu c.model c.mh = ok true := by
-    rcases hp with h | h | h | h | h
-    · have := h.1; omega
-    · have := h.1; omega
-    · have := h.2.1; omega
-    · exact h.2.2
-    · have := h.1; omega
   unfold cerScanBeside at hcf
   obtain ⟨m, -, hcf⟩ := bind_eq_ok hcf
   obtain ⟨⟨q, i⟩, hq, hcf⟩ := bind_eq_ok hcf
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hcf)
-  intro n
-  obtain ⟨-, p2, i2, -, -, -, hd2, -, -, -, hk, -⟩ :=
-    tail_dot_at_dma (vram := c.vram) kc.glueScanTail ht noInts n
-      (Std.Array.repeat 40#usize 0#u8) d hio
-  obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hd2))
-  exact hk
+  have lead : hblank_at c.ppu = ok true → OamKept c.ppu (putDma q (seenDma c.ppu)) := by
+    intro hb
+    obtain ⟨q', i', hq', -, p', rfl, -, -, -, hok, -⟩ := hblank_beside (vram := c.vram) kc.hblank
+      hb noInts d
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hq'))
+    exact hok
+  rcases hp with h | h | h | h | h
+  · exact lead h.2.1
+  · exact lead h.2.1
+  · intro n
+    obtain ⟨-, -, -, -, p2, i2, -, -, -, -, -, hd2, -, -, -, -, hk, -⟩ :=
+      scan_dot_at_dma (vram := c.vram) kc.scanGlue (scan_next h.2.2 h.2.1) noInts n
+        (Std.Array.repeat 40#usize 0#u8) d hio
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hd2))
+    exact hk
+  · intro n
+    obtain ⟨-, p2, i2, -, -, -, hd2, -, -, -, hk, -⟩ :=
+      tail_dot_at_dma (vram := c.vram) kc.glueScanTail h.2.2 noInts n
+        (Std.Array.repeat 40#usize 0#u8) d hio
+    obtain ⟨rfl, -⟩ := Prod.mk.inj (Result.ok_injective (hq.symm.trans hd2))
+    exact hk
+  · have := h.1; omega
 
 /-- The mixer's SCX after a dot: what it was, or the dot's. -/
 def MixerFrom (c c' : CerFull) (j : U8) : Prop :=
   c'.ppu.core.mixer_scx = c.ppu.core.mixer_scx ∨ c'.ppu.core.mixer_scx = j
 
-/-- A dot with the LCD on, from the scan's last on, leaves the mixer's SCX the
-dot's, and past mode 3's first dot no start. -/
+/-- What a dot leaves of both: the mixer's SCX, and WY's match, followed. -/
+def Left (c c' : CerFull) (j : U8) : Prop := MixerFrom c c' j ∧ Follows c c'
+
+theorem _root_.ceres_core.glue.OamKept.left {c c' : CerFull} {j : U8} (h : OamKept c.ppu c'.ppu) : Left c c' j :=
+  ⟨Or.inl h.mixer, Follows.of_held h.held⟩
+
+/-- A dot with the LCD on leaves the mixer's SCX the dot's, WY's match followed,
+and past mode 3's first dot no start. -/
 theorem lcd_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerFull}
     {i : LcdIn} {j : CerLcdIn} {p} (hr : RLcd k n c) (hij : RDILcd i j) (hon : n.on = true)
-    (hi : i.1 = true) (h161 : 161 ≤ n.blocks.h.val) (hk : ¬ KLcd n c i j)
+    (hi : i.1 = true) (hk : ¬ KLcd n c i j)
     (hc : cerLcdDot c j = ok (p, c')) :
-    MixerFrom c c' j.2 ∧ (k = .mode3 → ¬ OnStart c') := by
+    Left c c' j.2 ∧ (k = .mode3 → ¬ OnStart c') ∧
+      (k = .first → c'.ppu.pace.state ≠ .Mode3Start) := by
   have hK : ¬ KDot n.blocks c i.2 j.2 := fun h => hk (Or.inl (Or.inl ⟨hi, hon, h⟩))
   have hlc : lcdOn c.ppu = true := (rlcd_on hr).trans hon
   have hj : j.1 = true := hij.1.symm.trans hi
@@ -458,12 +580,18 @@ theorem lcd_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerFul
   simp only [hlc, hj, ↓reduceIte] at hc
   by_cases hf : ppu.display.glue.lcd.first_from c.ppu = ok true
   · rw [ite_eq_left hf] at hc
-    obtain ⟨p', i', hd, -, -, hok, -⟩ := first_dot_step (vram := c.vram) kc.first hf
+    obtain ⟨p', i', hd, -, hdo, hok, -⟩ := first_dot_step (vram := c.vram) kc.first hf
     rw [hd, bind_ok] at hc
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hc)
-    refine ⟨Or.inl hok.mixer, ?_⟩
-    rintro rfl
-    exact absurd hf (rl_not_first kc.firstExcl hr.2)
+    refine ⟨hok.left, ?_, ?_⟩
+    · rintro rfl
+      exact absurd hf (rl_not_first kc.firstExcl hr.2)
+    · rintro rfl
+      obtain ⟨hlo, -⟩ := hr.2.1
+      obtain ⟨-, -, ⟨d, hd1, hd2, -⟩, -⟩ := hr.2.2
+      obtain ⟨d', hd3, hd4⟩ := hdo d hd1
+      intro e
+      rcases first_dot_state hd4 (by omega) with h | h | h | h | h <;> rw [h] at e <;> cases e
   · rw [ite_eq_right hf] at hc
     cases k with
     | off => exact absurd hr.1 (by simp [hon])
@@ -473,23 +601,24 @@ theorem lcd_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerFul
     | scan =>
       obtain ⟨-, hhi, -⟩ := rl_scan_h hr.2
       obtain ⟨-, hsc, -, -, -, -, -, ⟨hp, -⟩, -⟩ := hr
-      exact ⟨Or.inl (tail_dot_left kc hp
-        (by rw [← show n.blocks.h = c.mh from hsc.1]; omega) hc).mixer, by simp⟩
-    | start => exact ⟨Or.inr (start_dot_left kc hr.2 hij.2 hK hc), by simp⟩
+      exact ⟨(scan_dot_left kc hp
+        (by rw [← show n.blocks.h = c.mh from hsc.1]; omega) hc).left, by simp, by simp⟩
+    | start => exact ⟨(start_dot_left kc hr.2 hij.2 hK hc).imp_left Or.inr, by simp, by simp⟩
     | mode3 =>
       obtain ⟨a, b⟩ := m3_dot_left kc hr.2 hij.2 hK hc
-      exact ⟨Or.inr a, fun _ => b⟩
-    | hblank => exact ⟨Or.inl (rest_dot_left kc (Or.inl rfl) hr.2 hc).mixer, by simp⟩
-    | vblank => exact ⟨Or.inl (rest_dot_left kc (Or.inr rfl) hr.2 hc).mixer, by simp⟩
+      exact ⟨a.imp_left Or.inr, fun _ => b, by simp⟩
+    | hblank => exact ⟨(rest_dot_left kc (Or.inl rfl) hr.2 hc).left, by simp, by simp⟩
+    | vblank => exact ⟨(rest_dot_left kc (Or.inr rfl) hr.2 hc).left, by simp, by simp⟩
 
 open ceres_core.oam_write (setOam) in
 /-- The same with a CPU's OAM write. -/
 theorem write_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerFull}
     {i : WIn} {j : CerWIn} {p} (hr : RLcd k n c) (hij : RDIW i j)
-    (hw : ∀ w, i.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧ n.blocks.h.val = 161)
-    (hon : n.on = true) (hi : i.2.1 = true) (h161 : 161 ≤ n.blocks.h.val)
+    (hw : ∀ w, i.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧ n.blocks.h.val % 8 = 1)
+    (hon : n.on = true) (hi : i.2.1 = true)
     (hk : ¬ KMDot n c i j) (hc : cerWDot c j = ok (p, c')) :
-    MixerFrom c c' j.2.2 ∧ (k = .mode3 → ¬ OnStart c') := by
+    Left c c' j.2.2 ∧ (k = .mode3 → ¬ OnStart c') ∧
+      (k = .first → c'.ppu.pace.state ≠ .Mode3Start) := by
   obtain ⟨w, i⟩ := i
   obtain ⟨w', j⟩ := j
   obtain ⟨hww, hij⟩ := hij
@@ -497,7 +626,7 @@ theorem write_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerF
   subst hww
   cases w with
   | none =>
-    exact lcd_dot_left kc hr hij hon hi h161 (fun h => hk (Or.inl h))
+    exact lcd_dot_left kc hr hij hon hi (fun h => hk (Or.inl h))
       (by simpa [cerWDot] using hc)
   | some x =>
     obtain ⟨hlo, hhi, h1⟩ := hw x rfl
@@ -508,22 +637,34 @@ theorem write_dot_left (kc : LineKani) {k : Phase} {n : NetLcdLine} {c c' : CerF
     obtain ⟨hodd, hscan, hb1, hf1, hf2, hf3⟩ := hWK
     have plain : (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
         c.ppu.core.model = .DmgB → (locksOf c.ppu).oam_write_blocked = false →
-        MixerFrom c c' j.2 ∧ (k = .mode3 → ¬ OnStart c') := by
+        Left c c' j.2 ∧ (k = .mode3 → ¬ OnStart c') ∧
+          (k = .first → c'.ppu.pace.state ≠ .Mode3Start) := by
       intro hk' hm hunl
       have hr0 : (rowOf c.ppu) ≠ 0#u8 ∧ (rowOf c.ppu) ≠ 160#u8 :=
         ⟨fun e => hodd (Or.inl ⟨hunl, Or.inl e⟩), fun e => hodd (Or.inl ⟨hunl, Or.inr e⟩)⟩
       have hwr := ceres_core.oam_write.write_plain (v := x.2) hlo hhi hm hunl hr0.1 hr0.2
       have hr1 := rlcd_write hk' hr hlo hhi hwr
-      obtain ⟨-, hh, -⟩ := netWriteB_fields n.blocks x
-      have h := lcd_dot_left kc hr1 hij (by rw [netWrite_on]; exact hon) hi
-        (by show 161 ≤ (netWriteB n.blocks x).h.val; rw [hh]; exact h161) hK2
+      have h := lcd_dot_left kc hr1 hij (by rw [netWrite_on]; exact hon) hi hK2
         (by simpa [cerWDot, hwr] using hc)
-      exact h
+      exact ⟨⟨h.1.1, Follows.of_put (w := some x) h.1.2⟩, h.2⟩
     cases k with
     | scan => exact absurd (scan_write_state hr.2 (by omega)) hscan
     | off => exact absurd hr.1 (by simp [hon])
     | start => exact absurd (by omega) (start_not_E hr.2)
-    | mode3 => have := (rl_m3_phase (Or.inr rfl) hr.2).2.1; omega
+    | mode3 =>
+      -- Ceres's lock is on: the write does nothing.
+      have hm3 := hr.2.2.2
+      have hlock := mode3_locked hm3 hb1
+      have hrow : (rowOf c.ppu) = 255#u8 ∨ (rowOf c.ppu).val < 8 := by
+        by_cases e : (rowOf c.ppu) = 255#u8
+        · exact Or.inl e
+        · right
+          by_contra hc8
+          exact hodd (Or.inr ⟨hlock, e, by omega⟩)
+      have hwr := ceres_core.oam_write.write_blocked (addr := x.1) (v := x.2)
+        (in_frame_model (m3_in_frame hm3)) hlock hrow
+      exact lcd_dot_left kc hr hij hon hi (fun h => hk (Or.inl h))
+        (by simpa [cerWDot, hwr] using hc)
     | hblank =>
       exact plain (by simp) (frame_model (hblank_at_frame hr.2.2.2.2.1)) (hblank_unlocked hr.2)
     | vblank =>
@@ -539,15 +680,20 @@ theorem cerPut_mixer (c : CerFull) (w) :
     (cerPut c w).ppu.core.mixer_scx = c.ppu.core.mixer_scx := by
   cases w <;> rfl
 
-/-- A dot of the line's, whatever is beside it: the mixer's SCX is the dot's,
-and past mode 3's first dot no start comes. -/
+theorem _root_.ceres_core.glue.OamKept.left_put {c c' : CerFull} {w : Option OamWr} {j : U8}
+    (h : OamKept (cerPut c w).ppu c'.ppu) : Left c c' j :=
+  ⟨Or.inl (h.mixer.trans (cerPut_mixer c w)), (Follows.of_held h.held).of_put⟩
+
+/-- A dot of the line's, whatever is beside it: the mixer's SCX is the dot's, WY's
+match is followed, and past mode 3's first dot no start comes. -/
 theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y : CerDIn} {p}
     (hi : RDID x y)
-    (hw : ∀ w, x.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧ n.blocks.h.val = 161)
-    (hon : n.on = true) (hx : x.2.2.1 = true) (h161 : 161 ≤ n.blocks.h.val)
+    (hw : ∀ w, x.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧ n.blocks.h.val % 8 = 1)
+    (hon : n.on = true) (hx : x.2.2.1 = true)
     (hK : ¬ KDDot n c x y)
     (hc : cerDDot c y = ok (p, c')) :
-    MixerFrom c c' y.2.2.2 ∧ (RLcd .mode3 n c → ¬ OnStart c') := by
+    Left c c' y.2.2.2 ∧ (RLcd .mode3 n c → ¬ OnStart c') ∧
+      (RLcd .first n c → c'.ppu.pace.state ≠ .Mode3Start) := by
   obtain ⟨hdma, hadr, hij⟩ := hi
   have hxy : y.1 = none → x.1 = none := by
     intro h
@@ -556,11 +702,12 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
     · exact h'
   -- In one of the line's phases.
   have phase : ∀ k, RLcd k n c → ¬ KPhaseDot n c x y →
-      MixerFrom c c' y.2.2.2 ∧ (k = .mode3 → ¬ OnStart c') := by
+      Left c c' y.2.2.2 ∧ (k = .mode3 → ¬ OnStart c') ∧
+        (k = .first → c'.ppu.pace.state ≠ .Mode3Start) := by
     intro k hr hK
     cases hy : y.1 with
     | none =>
-      exact write_dot_left kc hr hij hw hon hx h161 (fun h => hK (Or.inr ⟨hxy hy, h⟩))
+      exact write_dot_left kc hr hij hw hon hx (fun h => hK (Or.inr ⟨hxy hy, h⟩))
         (by simpa [cerDDot, hy] using hc)
     | some e =>
       obtain ⟨d, w⟩ := e
@@ -588,7 +735,7 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
         rw [rl_noscan (Or.inr (Or.inr (Or.inl rfl))) hr.2, hm3] at hc
         obtain ⟨a, b⟩ := m3_beside_left kc hr'.2 hjd (fun h => hD (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr ⟨Or.inl hr, d, w, hy, h⟩)))))) (by simpa using hc)
-        exact ⟨Or.inr a, fun _ => b⟩
+        exact ⟨⟨Or.inr a.1, a.2.of_put⟩, fun _ => b, by simp⟩
       | start =>
         have hr' : RLcd .start (netPut n w) (cerPut c w) := by
           cases w with
@@ -600,7 +747,7 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
         rw [rl_noscan (Or.inr (Or.inr (Or.inr rfl))) hr.2, hm3] at hc
         have a := start_beside_left kc hr'.2 hjd (fun h => hD (Or.inr (Or.inr (Or.inr
           (Or.inr (Or.inr ⟨Or.inr hr, d, w, hy, h⟩)))))) (by simpa using hc)
-        exact ⟨Or.inr a, by simp⟩
+        exact ⟨⟨Or.inr a.1, a.2.of_put⟩, by simp, by simp⟩
       | hblank =>
         have hm3 : m3State c.ppu.pace.state = false := hblank_not_m3 hr.2.2.2.2.1
         have hr' : RLcd .hblank (netPut n w) (cerPut c w) := by
@@ -608,8 +755,8 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
           | none => exact hr
           | some v => exact rl_hblank_set hr (hwa v rfl).1 (hwa v rfl).2
         rw [rl_noscan (Or.inl rfl) hr.2, hm3] at hc
-        have a := rest_beside_left kc (Or.inl rfl) hr'.2 (by simpa using hc)
-        exact ⟨Or.inl (a.mixer.trans (cerPut_mixer c w)), by simp⟩
+        exact ⟨(rest_beside_left kc (Or.inl rfl) hr'.2 (by simpa using hc)).left_put, by simp,
+          by simp⟩
       | vblank =>
         have hm3 : m3State c.ppu.pace.state = false := rl_rest_phase (Or.inr rfl) hr.2
         have hr' : RLcd .vblank (netPut n w) (cerPut c w) := by
@@ -621,8 +768,8 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
             · exact h
             · exact absurd (Or.inr (Or.inr (Or.inl ⟨hon, a, b⟩))) hD
         rw [rl_noscan (Or.inr (Or.inl rfl)) hr.2, hm3] at hc
-        have a := rest_beside_left kc (Or.inr rfl) hr'.2 (by simpa using hc)
-        exact ⟨Or.inl (a.mixer.trans (cerPut_mixer c w)), by simp⟩
+        exact ⟨(rest_beside_left kc (Or.inr rfl) hr'.2 (by simpa using hc)).left_put, by simp,
+          by simp⟩
   by_cases hA : (∃ k, RLcd k n c) → KPhaseDot n c x y
   · -- In a scan a DMA has run in.
     obtain ⟨hds, hS⟩ : DScanL n c ∧ ¬ KScanDot n c x y := by
@@ -630,8 +777,12 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
       exact hK ⟨hA, fun h1 => by_contra fun h2 => h ⟨h1, h2⟩⟩
     have hds0 := hds
     obtain ⟨-, ⟨-, hp, hmh, -, hhi, -⟩, hrd⟩ := hds0
-    have hmh' : c.mh.val = 161 := by omega
-    refine ⟨?_, fun h => by have := (rl_m3_phase (Or.inr rfl) h.2).2.1; omega⟩
+    have hmh' : c.mh.val ≤ 161 := by omega
+    have hlo : -7 ≤ c.mh.val := by
+      rcases hp with h | h | h | h | h <;> have := h.1 <;> omega
+    refine ⟨?_, fun h => by have := (rl_m3_phase (Or.inr rfl) h.2).2.1; omega, fun h => by
+      obtain ⟨-, hfa, ⟨d, hdo, -, hd83⟩, -⟩ := h.2.2
+      exact absurd (first_from_of hfa hdo (by omega)) (scanPpu_first hp hmh')⟩
     have hx0 : x.2.1 = none := by
       by_contra h; exact hS (Or.inr (Or.inl h))
     have hlc : lcdOn c.ppu = true := scanPpu_lcdOn hp (by omega)
@@ -641,7 +792,7 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
       have hyb : y.2.2.1 = true := hij.2.1.symm.trans hx
       have hc' : cerFullDot c y.2.2.2 = ok (p, c') := by
         simpa [cerDDot, hy, cerWDot, hy0, cerLcdDot, hlc, hyb, scanPpu_first hp (by omega)] using hc
-      exact Or.inl (tail_dot_left kc hp hmh' hc').mixer
+      exact (scan_dot_left kc hp hmh' hc').left
     | some e =>
       obtain ⟨d, w⟩ := e
       have hio : ppu.display.glue.dma.in_oam d = ok true := by
@@ -654,12 +805,14 @@ theorem dot_left (kc : LineKani) {n : NetLcdLine} {c c' : CerFull} {x : DIn} {y 
         · rw [hy] at h; cases h; cases hv
       obtain ⟨⟨-, hp', -⟩, -⟩ := dscan_write (n := n.blocks) hds.2 n.on w hwa
       have hmp : (cerPut c w).mh = c.mh := by cases w <;> rfl
-      have hin : inScan c.mh = true := by simp [inScan, hmh']
-      have a := tail_beside_left kc (d := d) (c' := c') (p := p) hp' (by rw [hmp]; exact hmh') hio
+      have hin : inScan c.mh = true := by
+        simp only [inScan, decide_eq_true_eq]; omega
+      have a := scan_beside_left kc (d := d) (c' := c') (p := p) hp' (by rw [hmp]; exact hmh') hio
         (by simpa [cerDDot, hy, hlc, hin, scanPpu_line hp (by omega)] using hc)
-      exact Or.inl (a.mixer.trans (cerPut_mixer c w))
+      exact a.left_put
   · obtain ⟨⟨k, hrk⟩, hP⟩ := Classical.not_imp.1 hA
-    exact ⟨(phase k hrk hP).1, fun h => (phase .mode3 h hP).2 rfl⟩
+    exact ⟨(phase k hrk hP).1, fun h => (phase .mode3 h hP).2.1 rfl,
+      fun h => (phase .first h hP).2.2 rfl⟩
 
 /-! ### A dot whose start is one the line follows -/
 
@@ -738,7 +891,7 @@ theorem landed_mode3 (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLan
     · have hok : LandOk n c early := by
         by_contra hn
         exact hK ⟨early, w, rfl, hL, hn⟩
-      obtain ⟨c', hc, hr, hb⟩ := land_steps kC kL hL hok
+      obtain ⟨c', hc, hr, hb, -⟩ := land_steps kC kL hL hok
       obtain rfl := Result.ok_injective (hc.symm.trans h)
       refine Or.inr ⟨by simp, ?_⟩
       unfold seenBy; rw [ite_eq_left hb]; exact hr
@@ -752,20 +905,30 @@ abbrev heldAt (m : NetLcdLine) (s : U8) (q : RegLatch) : U8 := regN (m, s) q
 
 /-- The dot `d` of an M-cycle from the scan's last half dot (`161`), the only one
 mode 3 starts in: the netlist's line at its place, its registers the M-cycle's
-(`m`), their latches holding them, the bus the access's; and ceres's related,
-the mixer's SCX held, or, after a write landed, past the start. -/
-structure StartInv (m : NetLcdLine) (o : Option sm83.relation.Access) (nx : U16) (s : U8) (d : Nat)
+(`m`), their latches holding them, the bus the access's, WY's match the one the
+M-cycle began with (`b`) or the line's; and ceres's related, the mixer's SCX held and
+the match followed, or, after a write landed, past the start. In mode 3's states as
+the M-cycle begins the line's match is in `b`, and so it is where mode 3 starts a dot
+on. -/
+structure StartInv (m : NetLcdLine) (o : Option sm83.relation.Access) (nx : U16) (s : U8)
+    (b : Bool) (d : Nat)
     (n : NetLcdLine) (c : CerFull) : Prop where
   h : n.blocks.h.val = 161 + 2 * (d : Int)
   ly : n.blocks.line.ly = m.blocks.line.ly
   on : n.on = true
   regs : n.blocks.regs = m.blocks.regs
-  wy : WyL (winOn m.blocks.regs.lcdc) m.blocks.regs.wy n
+  wy : WyIn (winOn m.blocks.regs.lcdc) m.blocks.regs.wy b 160 n
+  hit0 : d = 0 → m3State c.ppu.pace.state = true →
+    lineHit (winOn m.blocks.regs.lcdc) m.blocks.regs.wy m.blocks.line.ly = true → b = true
+  hit1 : d = 1 → m.blocks.line.ly.val < 144 → c.ppu.pace.state = .Mode3Start →
+    lineHit (winOn m.blocks.regs.lcdc) m.blocks.regs.wy m.blocks.line.ly = true → b = true
   first : d = 0 → ∀ q, Ready q o (heldAt m s q) n.blocks.pipe
   going : 1 ≤ d → ∀ q, Going q o nx (heldAt m s q) (2 * d - 1) n.blocks.pipe
   data : 1 ≤ d → n.blocks.pipe.inputs.data = (busAt o nx (2 * d - 1)).2.2 ∧
     n.blocks.pipe.inputs.lcdc &&& 34#u8 = m.blocks.regs.lcdc &&& 34#u8
-  kept : (LineRel n c ∧ c.ppu.core.mixer_scx = s) ∨ (d = 3 ∧ ¬ OnStart c)
+  kept : (LineRel n c ∧ c.ppu.core.mixer_scx = s ∧
+      ∀ r : U8, r.val = 2 * d → wy_follows c.ppu { matched := b, run := r } = ok true) ∨
+    (d = 3 ∧ ¬ OnStart c)
 
 /-- What the dot `d` is given in it. -/
 structure StartIn (m : NetLcdLine) (o : Option sm83.relation.Access) (a : Ahead) (s : U8)
@@ -852,8 +1015,8 @@ theorem cerPut_m3 {c : CerFull} {w : Option OamWr} (h : OnStart (cerPut c w)) : 
 -- @assumes scan-outputs
 theorem StartInv.smaller (kE : KaniScanEnded) (kC : ceres_core.mode3.KaniFetchAborted)
     (kL : KaniClearLands) {m n : NetLcdLine} {o : Option sm83.relation.Access} {a : Ahead} {s : U8}
-    {d : Nat} {c c1 : CerFull} {x : DIn} {y : LandIn × CerDIn}
-    (hI : StartInv m o (aheadAddr a) s d n c) (hG : StartIn m o a s d x y) (hm : m.on = true)
+    {b : Bool} {d : Nat} {c c1 : CerFull} {x : DIn} {y : LandIn × CerDIn}
+    (hI : StartInv m o (aheadAddr a) s b d n c) (hG : StartIn m o a s d x y) (hm : m.on = true)
     (hmh : m.blocks.h.val = 161)
     (hwv : ∀ (q : RegLatch) v, o = some (.Write q.addr v) → v = heldAt m s q)
     (hoff : offOk m.blocks.regs.lcdc m.blocks.regs.wx = true) (hK : ¬ KLand n c y.1)
@@ -866,15 +1029,16 @@ theorem StartInv.smaller (kE : KaniScanEnded) (kC : ceres_core.mode3.KaniFetchAb
   rcases landed_mode3 kC kL hK h1 with rfl | ⟨-, h3⟩
   swap
   · exact related_not_start h3.2.1 hst1.2
-  rcases hI.kept with ⟨hrel, hmx⟩ | ⟨-, h⟩
+  rcases hI.kept with ⟨hrel, hmx, hfo⟩ | ⟨-, h⟩
   swap
   · exact h hst1
   rw [seenBy_rel hrel] at hr hs hk
   obtain ⟨p1, p2, p3, p4, p5⟩ := netPut_fields n w
   have hphase := hr.2.2.2
+  have hplace := start_place hphase hr.2.1.1
   obtain ⟨-, -, hln, hl144, -, -, -, -, -, h163, -⟩ := hphase
   have hh := hI.h
-  rw [p1] at h163
+  rw [p1] at h163 hplace
   have hd : 1 ≤ d := by omega
   have hly : m.blocks.line.ly.val < 144 := by
     rw [p2, hI.ly] at hl144; scalar_tac
@@ -915,12 +1079,49 @@ theorem StartInv.smaller (kE : KaniScanEnded) (kC : ceres_core.mode3.KaniFetchAb
   obtain ⟨u1, u2, u3⟩ := T (2 * d + 1) (by omega)
   have g := hI.going hd
   have hwy := hI.wy
-  simp only [WyL, hI.on, ↓reduceIte] at hwy
+  have hfo' : ∀ r : U8, r.val = 2 * d →
+      wy_follows (cerPut c1 w).ppu { matched := b, run := r } = ok true := by
+    intro r hr
+    have := hfo r hr
+    cases w with
+    | none => exact this
+    | some w => exact (wy_follows_congr (p := c1.ppu) (q := (cerPut c1 (some w)).ppu) rfl rfl rfl
+        rfl rfl rfl rfl rfl rfl _).trans this
+  have hly2 : (cerPut c1 w).ppu.core.d.current_line = m.blocks.line.ly := by
+    rw [← line_of_ly hln, p2, hI.ly]
+  -- The match both sides have there: the M-cycle's, or the line's.
+  have hmatch : n.blocks.pipe.wy_latch = (b || lineHit (winOn m.blocks.regs.lcdc)
+        m.blocks.regs.wy m.blocks.line.ly) ∧
+      (cerPut c1 w).ppu.core.d.wy_match.triggered = (b || lineHit (winOn m.blocks.regs.lcdc)
+        m.blocks.regs.wy m.blocks.line.ly) := by
+    have hcy := hwy.cycle (by simp only [mode1At]; rw [ite_eq_right (by omega), hI.ly]; simp; omega)
+    rw [hI.ly] at hcy
+    have hlt := hG.le
+    rw [← ewin, ← e1, ← hly2]
+    have hL : (cerPut c1 w).ppu.core.d.current_line.val < 144 := by rw [hly2]; exact hly
+    rcases hplace with ⟨hs3, h3⟩ | ⟨hs3, h3⟩
+    · obtain rfl : d = 1 := by omega
+      have hb := hI.hit1 rfl hly (by cases w <;> exact hs3)
+      rw [← ewin, ← e1, ← hly2] at hb hcy
+      refine ⟨?_, wy_match_at_start (hfo' 2#u8 (by simp)) hon hL (Or.inl hs3) (Or.inl rfl)
+        fun _ => hb⟩
+      rw [hcy, ite_eq_right (by omega)]
+      cases b
+      · exact (Bool.eq_false_iff.mpr fun h => by cases hb h).symm
+      · rfl
+    · obtain rfl : d = 3 := by omega
+      rw [← ewin, ← e1, ← hly2] at hcy
+      refine ⟨?_, wy_match_at_start (hfo' 6#u8 (by simp)) hon hL (Or.inr hs3)
+        (Or.inr (Or.inr rfl)) fun h => by simp at h⟩
+      rw [hcy, ite_eq_left (by omega)]
   have hbus := going_writes hd (g .scx) (hwv .scx) (f := freeAt o m a f) (freeAt_bus o m a f)
     (hI.data hd).1
-  refine start_left kE (n := (netPut n w).blocks) hr.2 (line_wy_follows (Or.inl ⟨_, hr⟩)) hon
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hk hs
-  · rw [ewin, e1, p1, p2, p3]; exact hwy.2.2.2.2
+  refine start_left kE (n := (netPut n w).blocks) hr.2 (by rw [p3, hmatch.1, hmatch.2])
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hk hs
+  · rw [p1, p2, p3]; exact hwy.pipe
+  · intro h1 h2
+    rw [p3, hmatch.1, ← ewin, h1, ← e1, h2, p2, hI.ly]
+    simp [lineHit]
   · rw [p3, (hI.data hd).2]; exact e34
   · rw [hf]; exact t1
   · rw [hf]; exact u1
@@ -938,15 +1139,28 @@ theorem StartInv.smaller (kE : KaniScanEnded) (kC : ceres_core.mode3.KaniFetchAb
     scalar_tac
   · rw [p3, hf, hmix]; exact hbus
 
+/-- Where a dot on mode 3 starts, ceres is in mode 3's states already: the scan's
+last dot sleeps in `Mode3Start`. -/
+theorem scan_last_state {c : CerFull} (hp : ScanPpu c) (h161 : c.mh.val = 161) :
+    c.ppu.pace.state = .Mode3Start := by
+  rcases hp with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, -, h⟩ | ⟨h, -⟩
+  any_goals omega
+  unfold ppu.display.glue.scan.tail_from at h
+  split at h
+  · rename_i hc; rw [hc] at h161; simp at h161
+  · split at h
+    · exact (tail_at_start h).mpr (by omega)
+    · simp at h
+
 /-- And a dot of the M-cycle that is not one keeps the place. -/
 theorem StartInv.step (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot)
     {m n n' : NetLcdLine} {o : Option sm83.relation.Access} {a : Ahead} {s : U8}
-    {d : Nat} {c c' : CerFull} {x : DIn} {y : LandIn × CerDIn} {b p}
-    (hI : StartInv m o (aheadAddr a) s d n c) (hG : StartIn m o a s d x y) (hm : m.on = true)
+    {b : Bool} {d : Nat} {c c' : CerFull} {x : DIn} {y : LandIn × CerDIn} {b1 p}
+    (hI : StartInv m o (aheadAddr a) s b d n c) (hG : StartIn m o a s d x y) (hm : m.on = true)
     (hmh : m.blocks.h.val = 161)
     (hwv : ∀ (q : RegLatch) v, o = some (.Write q.addr v) → v = heldAt m s q) (hd2 : d ≤ 2)
-    (hK : ¬ KLDot n c x y) (hn : netDDotR n x = ok (b, n')) (hc : cerLDot c y = ok (p, c')) :
-    StartInv m o (aheadAddr a) s (d + 1) n' c' := by
+    (hK : ¬ KLDot n c x y) (hn : netDDotR n x = ok (b1, n')) (hc : cerLDot c y = ok (p, c')) :
+    StartInv m o (aheadAddr a) s b (d + 1) n' c' := by
   let f : Fin 4 := ⟨d, by omega⟩
   have hf : x.2.2.2.2.1 = freeAt o m a f := hG.free f rfl
   have hx1 : x.2.2.1 = true := (hG.lcd (by omega)).trans hm
@@ -966,11 +1180,51 @@ theorem StartInv.step (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot)
     · exact Going.step (by omega) (hI.going (by omega) q) (hwv q) hp.step hbus
   have T := fun e : Nat => freeEdge_timed o m a e hm
   refine ⟨by push_cast; omega, hpl.2.trans hI.ly, hon'.trans hx1, (netDDotR_regs hn).trans hI.regs,
-    ?_, by omega, fun _ => hgo, fun _ => ?_, ?_⟩
+    ?_, fun h => absurd h (by omega), ?hit1, by omega, fun _ => hgo, fun _ => ?_, ?_⟩
+  case hit1 =>
+    intro hd0 hly hs3 hht
+    obtain rfl : d = 0 := by omega
+    refine hI.hit0 rfl ?_ hht
+    have hrel := (hI.kept.resolve_right (by omega)).1
+    have hc1 : cerDDot c y.2 = ok (p, c') := by
+      have hy : y.1 = none := by
+        by_contra h; have := hG.land h; omega
+      simpa [cerLDot, cerLandIn, hy] using hc
+    have hKD : ¬ KDDot n c x y.2 := fun h => hK (by
+      refine Or.inr ⟨c, ?_, by rw [seenBy_rel hrel]; exact h⟩
+      have hy : y.1 = none := by
+        by_contra h; have := hG.land h; omega
+      rw [hy]; rfl)
+    have scan : ScanPpu c → c.mh = n.blocks.h → m3State c.ppu.pace.state = true := by
+      intro hp hmh
+      rw [scan_last_state hp (by rw [hmh, hh]; rfl)]; rfl
+    rcases hrel with ⟨k, hr⟩ | ⟨-, ⟨-, hp, hmh, -⟩, -⟩
+    · cases k with
+      | off => exact absurd hr.1 (by simp [hI.on])
+      | first =>
+        refine absurd hs3 ((dot_left kc hG.rel (fun w hw => ?_) hI.on hx1 hKD hc1).2.2 hr)
+        have := hG.write w hw
+        exact ⟨this.2.1, this.2.2, by omega⟩
+      | scan => exact scan hr.2.2.2.2.2.2.2.1.1 (scan_mh hr.2).symm
+      | start => have := (rl_m3_phase (Or.inl rfl) hr.2).2.1; omega
+      | mode3 => have := (rl_m3_phase (Or.inr rfl) hr.2).2.1; omega
+      | hblank =>
+        obtain ⟨-, ⟨-, -, hlo, -⟩, -⟩ := hr.2
+        simp only [idleOf] at hlo
+        omega
+      | vblank =>
+        obtain ⟨-, hs, hmh, -, -, ⟨L, hL, -, hLy⟩, -⟩ := hr.2
+        have hg := vb_guard hs hmh hL hLy
+        have hin : inScan c.mh = true := by
+          simp only [inScan, decide_eq_true_eq, hmh]; omega
+        rw [hin, Bool.true_and, decide_eq_false_iff_not, ← line_of_ly hL] at hg
+        have := hI.ly
+        split_ifs at hLy <;> scalar_tac
+    · exact scan hp (IScalar.eq_of_val_eq hmh)
   · have t0 := T (2 * d)
     have t1 := T (2 * d + 1)
     rw [hmh] at t0 t1
-    refine hI.wy.dot kW hI.on hx1 hmv ?_ ?_ fun h3 => ⟨(hgo .wy).latch, ?_, ?_⟩
+    refine hI.wy.dot kW hI.on hx1 hmv (by omega) ?_ ?_ fun h3 => ⟨(hgo .wy).latch, ?_, ?_⟩
     · rw [hf, hI.ly, hh]; exact_mod_cast t0
     · rw [hf, hI.ly, hh, show (161 + 2 * (d : Int) + 1) = 161 + ((2 * d + 1 : Nat) : Int) by
         push_cast; ring]
@@ -993,7 +1247,7 @@ theorem StartInv.step (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot)
       rw [i2, b2.lcdc, hf]
       simp only [freeAt, freeEdge, hm, ↓reduceIte]
       exact or_on_34 _
-  · obtain ⟨hrel, hmx⟩ := hI.kept.resolve_right (by omega)
+  · obtain ⟨hrel, hmx, hfo⟩ := hI.kept.resolve_right (by omega)
     unfold cerLDot at hc
     obtain ⟨c1, h1, hc1⟩ := bind_eq_ok hc
     have hKL : ¬ KLand n c y.1 := fun h => hK (Or.inl h)
@@ -1005,22 +1259,30 @@ theorem StartInv.step (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot)
         have h7 := hG.write w hw
         exact ⟨h7.2.1, h7.2.2, hx1.trans hI.on.symm, fun _ => by omega⟩
       have hw2 : ∀ w, x.2.1 = some w → 65024 ≤ w.1.val ∧ w.1.val < 65184 ∧
-          n.blocks.h.val = 161 := fun w hw => by
+          n.blocks.h.val % 8 = 1 := fun w hw => by
         have h7 := hG.write w hw
         exact ⟨h7.2.1, h7.2.2, by omega⟩
-      refine Or.inl ⟨?_, ?_⟩
+      have hdl := (dot_left kc hG.rel hw2 hI.on hx1 hKD hc1).1
+      refine Or.inl ⟨?_, ?_, fun r hr2 => ?_⟩
       · rcases hL n c1 x y.2 hrel hG.rel hw1 with h | ⟨o2, n2, p2, c2, h4, h5, -, h6⟩
         · exact absurd h hKD
         · obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (h4.symm.trans hn))
           obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (h5.symm.trans hc1))
           exact h6
-      · rcases (dot_left kc hG.rel hw2 hI.on hx1 (by omega) hKD hc1).1 with h | h
+      · rcases hdl.1 with h | h
         · exact h.trans hmx
         · exact h.trans (hG.scx (by omega))
+      · have hd3 : d < 3 := by omega
+        let r0 : U8 := ⟨BitVec.ofNat 8 (2 * d)⟩
+        have hr0 : r0.val = 2 * d := by
+          show (BitVec.ofNat 8 (2 * d)).toNat = _
+          rw [BitVec.toNat_ofNat]; omega
+        exact hdl.2 { matched := b, run := r0 } _ (by show r0.val < 8; omega)
+          (dot_on_eq (by show r.val = r0.val + 2; omega)) (hfo r0 hr0)
     · have := hG.land hy
       refine Or.inr ⟨by omega, ?_⟩
       refine (dot_left kc hG.rel (fun w hw => ?_) (by rw [seenBy_on]; exact hI.on) hx1
-        (by rw [seenBy_h]; omega) hKD hc1).2 h3
+        hKD hc1).2.1 h3
       have := (hG.write w hw).1
       omega
 
@@ -1044,15 +1306,25 @@ theorem NoStart.smaller {n : NetLcdLine} {c c1 : CerFull} {x : DIn} {d : Nat} (h
   · omega
   · omega
 
+/-- Where ceres is in mode 3, a line that WY matches has matched in the frame: its
+start reads the match (`StartOpen`). -/
+def HitHeld (l : NetLcdLine) (c : CerFull) : Prop :=
+  m3State c.ppu.pace.state = true →
+    lineHit (winOn l.blocks.regs.lcdc) l.blocks.regs.wy l.blocks.line.ly = true →
+      l.blocks.pipe.wy_latch = true
+
 /-- What the line holds where mode 3 may start in the M-cycle (its scan's last
 half dot, `161`, the LCD on): the registers' latches at their bytes `s`'s and the
-line's, WX where a window can be, the WY match the line's, and ceres's mixer at the
+line's, WX where a window can be, the WY match on both sides (`wy`, `follow`), the
+line's own in it once ceres is in mode 3's states (`hit`), and ceres's mixer at the
 line's SCX. -/
 structure StartHeld (o : Option sm83.relation.Access) (l : NetLcdLine × U8) (c : CerFull) :
     Prop where
   bus : ∀ q, Ready q o (regN l q) l.1.blocks.pipe
   off : offOk l.1.blocks.regs.lcdc l.1.blocks.regs.wx = true
-  wy : WyL (winOn l.1.blocks.regs.lcdc) l.1.blocks.regs.wy l.1
+  wy : WyL l.1
+  follow : wy_follows c.ppu { matched := l.1.blocks.pipe.wy_latch, run := 0#u8 } = ok true
+  hit : HitHeld l.1 c
   mixer : c.ppu.core.mixer_scx = l.2
 
 /-- The M-cycle may start mode 3. -/
@@ -1109,7 +1381,7 @@ theorem km_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {m : NetLcdL
     | (k + 4), hi, hj => simp [mDotsN] at hi
   refine iterateK_mono_inv
     (fun d n e => d ≤ 3 → (m.on = true ∧ m.blocks.h.val = 161 ∧
-      StartInv m o (aheadAddr a) s d n e) ∨ ((m.on = true → n.on = true) ∧ NoStart d n))
+      StartInv m o (aheadAddr a) s m.blocks.pipe.wy_latch d n e) ∨ ((m.on = true → n.on = true) ∧ NoStart d n))
     (fun d i j => (d ≤ 3 ∧ (d < 3 → i.2.2.1 = m.on)) ∧ (MayStart m → StartIn m o a s d i j))
     ?_ ?_ _ _ 0 m c ?_ (fun d i j h1 h2 => by
       rw [Nat.zero_add]; exact hin d i j h1 h2) hK
@@ -1145,8 +1417,13 @@ theorem km_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {m : NetLcdL
     · exact Or.inr ⟨fun h => by (cases h), Or.inl hmon⟩
     by_cases h1 : m.blocks.h.val = 161
     · have H := hH ⟨hmon, h1⟩
-      exact Or.inl ⟨rfl, h1, ⟨by simpa using h1, rfl, hmon, rfl, H.wy, fun _ => H.bus,
-        fun h => by omega, fun h => by omega, Or.inl ⟨hrel, H.mixer⟩⟩⟩
+      have hw := H.wy.cycle hmon (show m.blocks.h.val % 8 = 1 by omega) (winOn m.blocks.regs.lcdc) m.blocks.regs.wy
+      rw [h1] at hw
+      exact Or.inl ⟨rfl, h1, ⟨by simpa using h1, rfl, hmon, rfl, hw, fun _ => H.hit,
+        fun h => by omega, fun _ => H.bus, fun h => by omega, fun h => by omega,
+        Or.inl ⟨hrel, H.mixer, fun r hr => by
+          obtain rfl : r = 0#u8 := UScalar.eq_of_val_eq (by simpa using hr)
+          exact H.follow⟩⟩⟩
     · have := hal hmon
       exact Or.inr ⟨fun _ => rfl, Or.inr (by push_cast; omega)⟩
 
@@ -1174,7 +1451,10 @@ theorem kmr_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {m : NetLcd
   obtain ⟨b', c1, hb', hr1, hmx⟩ := cer_read_rel kc.firstExcl kc.firstEdge hrk hm hlo hR
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective (hb'.symm.trans hb))
   exact Or.inr (Or.inr ⟨b, c1, hb, km_smaller kW kc hL hr1.rm hm hfree hsc
-    (fun h => { hH h with mixer := hmx.trans (hH h).mixer }) hK⟩)
+    (fun h => { hH h with
+      follow := (hmx.2.1 _).trans (hH h).follow
+      hit := fun h3 => (hH h).hit (by rwa [hmx.2.2] at h3)
+      mixer := hmx.1.trans (hH h).mixer }) hK⟩)
 
 /-- With the next access. -/
 theorem ks_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {l : NetLcdLine × U8}
@@ -1249,7 +1529,7 @@ theorem ksv_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {l : NetLcd
   · refine (hfree (hms h) d).trans ?_
     simp only [freeAt, freeEdge, p2, p3, p4, p5]
   · have H := hH (hms h)
-    refine ⟨fun q => ?_, ?_, ?_, H.mixer⟩
+    refine ⟨fun q => ?_, ?_, ?_, ?_, ?_, H.mixer⟩
     · have := H.bus q
       show Ready q o (regN (l0, l.2) q) l0.blocks.pipe
       rw [p1, show regN (l0, l.2) q = regN l q by cases q <;> simp [regN, p2]]
@@ -1258,6 +1538,11 @@ theorem ksv_smaller (kW : KaniWyEdge) (kc : LineKani) (hL : LineDot) {l : NetLcd
       rw [p2]; exact H.off
     · have := H.wy
       simpa only [WyL, p1, p2, p3, p4, p5] using this
+    · show wy_follows c.1.ppu { matched := l0.blocks.pipe.wy_latch, run := 0#u8 } = ok true
+      rw [p1]; exact H.follow
+    · show m3State c.1.ppu.pace.state = true → lineHit (winOn l0.blocks.regs.lcdc)
+        l0.blocks.regs.wy l0.blocks.line.ly = true → l0.blocks.pipe.wy_latch = true
+      rw [p1, p2, p5]; exact H.hit
 
 /-- And with the DMA's byte from VRAM, the free inputs the line's: the closed
 line's. -/

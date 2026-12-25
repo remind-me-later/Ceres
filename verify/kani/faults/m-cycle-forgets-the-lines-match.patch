@@ -1,0 +1,13 @@
+# An M-cycle leaves the line's own match out, but as a line starts.
+# harness: glue_wy_next_begins
+--- a/ceres-core/src/ppu/display/glue/wy.rs
++++ b/ceres-core/src/ppu/display/glue/wy.rs
+@@ -192,7 +192,7 @@
+     // Aeneas as a proposition.
+     let visible = (starts & (line != 0) & (line <= LINES)) | (!starts & (line < LINES));
+     let checked = if starts { line.wrapping_sub(1) } else { line };
+-    visible & (before | ((dmg.core.lcdc & LCDC_WIN_EN_B != 0) & (dmg.core.wy == checked)))
++    visible & (before | ((dmg.core.lcdc & LCDC_WIN_EN_B != 0) & (dmg.core.wy == checked) & starts))
+ }
+ 
+ /// Mode 3's states, line 0's last lock among them, where its loop starts.

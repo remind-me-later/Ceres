@@ -42,10 +42,11 @@ theorem line_of_mixer (p : ppu.Ppu) (m : U8) :
   simp [ppu.display.glue.scan.line_of, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
 
 /-- Nor OAM. -/
-theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamHeld p (withMixer p m) := by
+theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamPart p (withMixer p m) := by
   intro k
   refine ⟨by simp [oam_byte, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-    ppu.oam.PpuCore.oam], ?_, fun h => h⟩
+    ppu.oam.PpuCore.oam], ?_, fun _ h =>
+    (wy_follows_congr (p := p) (q := withMixer p m) rfl rfl rfl rfl rfl rfl rfl rfl rfl _).trans h⟩
   simp only [cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
   rfl
 
@@ -613,15 +614,6 @@ theorem loop_dot_first (l : Mode3Loop) (reads : Reads) (line : U8) :
   funext l1
   obtain ⟨⟨st, wait, cfl, si, sc⟩, m3, f, m, oe, we, wx⟩ := l1
   cases st <;> simp [drawn]
-
-/-- At `first_dot` the PPU's sleep ends in the dot. -/
-theorem first_dot_wait {p : ppu.Ppu} (h : first_dot p = ok true) : p.pace.wait = 1#i32 := by
-  unfold first_dot at h
-  obtain ⟨_, -, h⟩ := bind_eq_ok h
-  obtain ⟨b, -, h⟩ := bind_eq_ok h
-  obtain ⟨i, -, h⟩ := bind_eq_ok h
-  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact h.1.1.1.1.1.1.1.2
 
 /-- The loop's first dot's start, from what the scan left: at `first_dot`,
 the line short of mode 3's longest. -/

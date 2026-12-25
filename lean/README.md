@@ -776,24 +776,28 @@ one, ceres's PPU and the netlist's transcriptions, on Kani's claims.
 - `Sketch/DmgLatchRegs.lean`: the three latches at the registers' bytes as each
   M-cycle starts (`HeldRegs`), kept from one to the next (`HeldRegs.step`)
   but for a write that no block takes (`KReg`).
-- `Sketch/DmgWy.lean`: the window's WY match in the netlist. SARY and REJO follow
-  from the line and its half dot (`WyAt`), by one claim of Kani's on an edge of
-  any pipeline (`KaniWyEdge`) and the line's timing of LY, hclk and mode 1; the
-  line's M-cycle keeps them so (`netSVF_wy`). Ceres's match follows the line as
-  each claim of the glue has it (`glue::wy::wy_follows`), which the line's
-  relation carries (`OamCopy`).
+- `Sketch/DmgWy.lean`: the window's WY match in the netlist. An M-cycle leaves
+  the match it began with, or the line's own where WY is its LY and the window
+  is on (`latchedN`), by one claim of Kani's on an edge of any pipeline
+  (`KaniWyEdge`) and the line's timing of LY, hclk and mode 1 (`netSVF_wy`).
+- `Sketch/DmgWyCeres.lean`: ceres's match ends each M-cycle with the netlist's
+  (`follow_svf`). Each claim of the glue follows the match the M-cycle began
+  with through a dot (`glue::wy::wy_follows`), and one more starts the next
+  M-cycle (`KaniWyNext`, `Ceres/Bisim/GlueWy.lean`), the write between them
+  taken.
 - `Sketch/DmgStart.lean`: of the starts of mode 3 its guard turns away
   (`FedStartK`), those left where the line holds what it should as the M-cycle
-  starts (`StartHeld`): the window at WX 0 beside an object at X 0 to 7, and a
-  write of WX or WY in the start's very dot (`StartLeft`). `start_left` is the
+  starts (`StartHeld`): the window at WX 0 beside an object at X 0 to 7, the
+  window off in a frame that has matched WY, and a write of WX or WY in the
+  start's very dot (`StartLeft`). `start_left` is the
   start's dot; `km_smaller` to `ksvf_smaller` take it up through the layers of
   the line's M-cycle, whose known differences take the start's as a parameter.
 - `Sketch/DmgHeld.lean`: what the line holds between M-cycles (`LineHeld`): the
-  three latches and the WY match as above, WX where the LCD off takes it, and
-  ceres's mixer at the line's SCX where mode 3 may start. An M-cycle keeps it
-  (`LineHeld.step`) but where its access writes a register the line drops
-  (`KReg`), and `busAheadK_mono` takes the line's smaller differences to the
-  bus's.
+  three latches and the WY match as above, on both sides, WX where the LCD off
+  takes it, and ceres's mixer at the line's SCX where mode 3 may start. An
+  M-cycle keeps it (`LineHeld.step`) but where its access writes a register the
+  line drops (`KReg`), and `busAheadK_mono` takes the line's smaller differences
+  to the bus's.
 - `Sketch/DmgProbe.lean`: the closed machine's probe finds the access each CPU
   makes next (`probe_is_next`). The netlist's line gives the CPU the same
   whatever it does next (`netSVF_ahead`), its strobe being low while the next

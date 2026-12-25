@@ -15,7 +15,7 @@ OAM and no OAM DMA, no dot of HBlank, of VBlank or of the LCD off is a known
 difference (`rest_not_kddot`), nor is what ceres does there one for the CPU's
 accesses of VRAM (`rest_not_cerKV`), nor a write turning the objects on or
 off (`rest_not_kObj`), nor its landing where it aborts no fetch
-(`idle_not_kLand`), nor a write of WX (`rest_not_kWx`). Mode 3's own dots are in
+(`idle_not_kLand`), nor a write of WX (`rest_not_kWin`). Mode 3's own dots are in
 `Sketch/DmgScx.lean` (`mode3_not_kdot`). Each theorem here says which known
 differences it shows false (`@not-here`), and `verify/knowledge/knowledge.sh
 differences` lists those no theorem does yet.
@@ -131,11 +131,12 @@ theorem same_not_kObj {n' : NetLcdLine} {c c' : CerFull} {v : U8}
   cases hv
   exact hne h
 
-/-- An M-cycle that starts and ends at rest takes any write of WX. -/
--- @not-here KWx
-theorem rest_not_kWx {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k ≠ .off)
+/-- An M-cycle that starts and ends at rest takes any write of the
+window's registers. -/
+-- @not-here KWin
+theorem rest_not_kWin {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k ≠ .off)
     {n n' : NetLcdLine} {c c' : CerFull} (hr : RLcd k n c) (hr' : RLcd k' n' c')
-    (w : Option (U16 × U8)) : ¬ KWx c c' w := by
+    (w : Option (U16 × U8)) : ¬ KWin c c' w := by
   rintro ⟨-, -, h | h⟩
   · rcases rest_states hk hr with h' | ⟨hm, -, -⟩
     · exact hoff h'
@@ -144,12 +145,10 @@ theorem rest_not_kWx {k k' : Phase} (hk : AtRest k) (hk' : AtRest k') (hoff : k 
     · rw [(off_at_parts hr'.2.2.1).1] at h; cases h
     · rw [hm] at h; cases h
 
-/-- And one that leaves WX as it is is taken anywhere. -/
--- @not-here KWx
-theorem same_not_kWx {c c' : CerFull} : ¬ KWx c c' (some (65355#u16, c'.ppu.core.wx)) := by
-  rintro ⟨-, ⟨v, hv, hne⟩, -⟩
-  cases hv
-  exact hne rfl
+/-- And one that leaves them as they are is taken anywhere. -/
+-- @not-here KWin
+theorem same_not_kWin {c c' : CerFull} {w : Option (U16 × U8)} (h : ¬ WinW c'.ppu.core w) :
+    ¬ KWin c c' w := fun hk => h hk.2.1
 
 /-- With no object's fetch under way in ceres's loop nothing lands before the
 M-cycle's end. -/

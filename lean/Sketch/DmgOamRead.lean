@@ -418,12 +418,12 @@ theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
     {y x : U8} (hk : k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) (hr : RLcd k l c) :
     RLcd k l { c with ppu := latched c.ppu y x } := by
   have hcopy : ∀ n, OamCopy c.ppu n → OamCopy (latched c.ppu y x) n :=
-    fun n h => h.kept (fun _ => ⟨by
+    fun n h => h.held ⟨fun _ => by
       simp only [ppu.display.glue.oam_byte, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
         ppu.oam.PpuCore.oam, latched, bind_ok], by
       simp only [ppu.display.glue.cpu_registers_of,
         ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-      rfl, fun h => h, rfl⟩)
+      rfl⟩
   obtain ⟨eh, ev, eo, ef, ed, el⟩ := read_keeps_of c.ppu y x
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr
@@ -440,16 +440,22 @@ theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
     · exact Or.inl (by rw [ev]; exact e)
     · exact Or.inr ⟨e1, e2, by rw [eh]; exact e⟩
 
+/-- What a read of OAM keeps of ceres's PPU beside the line's relation: the mixer's
+SCX, WY's match in the frame and the state machine. -/
+def ReadKeeps (c c0 : CerFull) : Prop :=
+  c0.ppu.core.mixer_scx = c.ppu.core.mixer_scx ∧
+    (∀ b, ppu.display.glue.wy.wy_follows c0.ppu b = ppu.display.glue.wy.wy_follows c.ppu b) ∧
+    c0.ppu.pace = c.ppu.pace
+
 /-- Where the read is no known difference, ceres's read runs and leaves the
-line related and the mixer's SCX as it was: OAM's latches take the word where it
-gets through. -/
+line related and the mixer's SCX, WY's match in the frame and the state machine as
+they were: OAM's latches take the word where it gets through. -/
 -- @assumes mapping-oam-read
 -- @assumes glue-memories-through-hooks
 theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge)
     {l : NetLcdLine} {c : CerFull} {x : McIn} {y : CerMcIn} {a : U16}
     (hr : RMk l c) (hxy : RMc x y) (hlo : 65024 ≤ a.val) (hR : ¬ ReadK c x a) :
-    ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧
-      c0.ppu.core.mixer_scx = c.ppu.core.mixer_scx := by
+    ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧ ReadKeeps c c0 := by
   obtain ⟨⟨k, hrk⟩, hal⟩ := hr
   obtain ⟨-, -, -, -, hdma⟩ := hxy
   have hwm : ¬ WriteM c := fun h => hR (Or.inl h)
@@ -481,7 +487,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       simp only [bind_ok]
       rfl
   by_cases hd0 : (y.dma 0).isSome = true
-  · exact ⟨_, c, hff (Or.inr hd0), ⟨⟨k, hrk⟩, hal⟩, rfl⟩
+  · exact ⟨_, c, hff (Or.inr hd0), ⟨⟨k, hrk⟩, hal⟩, rfl, fun _ => rfl, rfl⟩
   have hy0 : y.dma 0 = none := by simpa using hd0
   have hd0' : x.dma 0 = none := by
     have h := (hdma 0).1.zero
@@ -491,8 +497,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
   have hopen : (locksOf c.ppu).oam_read_blocked = false →
       (locksOf c.ppu).oam_write_blocked = false →
       (k = .off ∨ k = .first ∨ k = .hblank ∨ k = .vblank) →
-      ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧
-      c0.ppu.core.mixer_scx = c.ppu.core.mixer_scx := by
+      ∃ b c0, cerRead c y a = ok (b, c0) ∧ RMk l c0 ∧ ReadKeeps c c0 := by
     intro hrb hwb hk
     have hun : a.val < 65184 := by
       by_contra h
@@ -505,7 +510,9 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
       exact ceres_core.oam_read.oam_read_ok _ _
         (by rw [ceres_core.oam_read.low_byte hlo hun]; omega)
     refine ⟨b, { c with ppu := latched c.ppu y' x' }, ?_,
-      ⟨⟨k, rlcd_read hk hrk⟩, hal⟩, rfl⟩
+      ⟨⟨k, rlcd_read hk hrk⟩, hal⟩, rfl, wy_follows_congr (p := c.ppu)
+        (q := latched c.ppu y' x') rfl rfl
+        rfl rfl rfl rfl rfl rfl rfl, rfl⟩
     unfold cerRead
     rw [hy0]
     simp only [Option.isSome_none]
@@ -536,7 +543,7 @@ theorem cer_read_rel (kX : KaniFirstExcl) (kEdge : ceres_core.rest.KaniFirstEdge
   case start => exact absurd (hal hrk.1) (start_not_E hrk.2)
   case mode3 =>
     have hb1 : c.ppu.pace.state ≠ .HBlankStart := fun e => hwm (Or.inr (Or.inr (Or.inl e)))
-    exact ⟨_, c, hff (Or.inl (mode3_locked hrk.2.2.2 hb1)), ⟨⟨.mode3, hrk⟩, hal⟩, rfl⟩
+    exact ⟨_, c, hff (Or.inl (mode3_locked hrk.2.2.2 hb1)), ⟨⟨.mode3, hrk⟩, hal⟩, rfl, fun _ => rfl, rfl⟩
   case hblank =>
     obtain ⟨hon, hp, hi, hg⟩ := hrk
     obtain ⟨hrb, hwb⟩ := hblank_open ⟨hp, hi, hg⟩ (hal hon)
@@ -1001,18 +1008,19 @@ def KObj (l' : NetLcdLine) (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
     ((m3State c'.ppu.pace.state = true ∧ ¬ Clear l' c') ∨
       (m3State c.ppu.pace.state = true ∧ m3State c'.ppu.pace.state = false))
 
-/-- The next access changes WX in mode 3, the LCD on: ceres's PPU in one of its
-states where the M-cycle starts (`c`) or ends (`c'`). The window's start compares
-WX in each of its dots, and the two sides land the write at different ones.
-Outside mode 3 nothing but the line held ready for it reads WX (`rm_rest`). -/
+/-- The next access changes one of the window's registers (LCDC's bit 5, WY or WX)
+in mode 3, the LCD on: ceres's PPU in one of its states where the M-cycle starts
+(`c`) or ends (`c'`). The window's start reads them in each of its dots, and the
+two sides land the write at different ones. Outside mode 3 nothing but the line
+held ready for it reads them (`rm_rest`), and WY's match in the frame. -/
 -- @difference
-def KWx (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
-  lcdOn c.ppu = true ∧ WxW c'.ppu.core w ∧
+def KWin (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
+  lcdOn c.ppu = true ∧ WinW c'.ppu.core w ∧
     (m3State c.ppu.pace.state = true ∨ m3State c'.ppu.pace.state = true)
 
 /-- Its known differences: the line's M-cycle's, with the read, from the
 states the write before it leaves; and, in mode 3, the objects turned on or off
-with one at hand (`KObj`) and WX changed (`KWx`). -/
+with one at hand (`KObj`) and the window's registers changed (`KWin`). -/
 -- @composes
 def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) (S : StartDiff := FedStartK) :
     Prop :=
@@ -1020,7 +1028,7 @@ def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : Ce
     (KMR (netPre l.1 x.2.regWrite) c0 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read) S ∨
       ∃ o l' p c', netMR (netPre l.1 x.2.regWrite) (mcN x.1 x.2 l.2, x.1.read) = ok (o, l') ∧
         cerMR c0 (mcC y.1 y.2 c.2, y.1.read) = ok (p, c') ∧
-        (KObj (seenBy l' c') c.1 c' y.2.regWrite ∨ KWx c.1 c' y.2.regWrite))
+        (KObj (seenBy l' c') c.1 c' y.2.regWrite ∨ KWin c.1 c' y.2.regWrite))
 
 /-- The write before the M-cycle, with the LCD off, keeps the line's relation. -/
 theorem rm_pre (kT : ceres_core.mode3.KaniObjectsTurned) {l : NetLcdLine} {c : CerFull}
@@ -1041,7 +1049,7 @@ theorem netPre_on (l : NetLcdLine) (w : Option (U16 × U8)) : (netPre l w).on = 
   unfold netPre
   split
   · rfl
-  · unfold netRegW netWx netHeld netRegOn netWith netRegs
+  · unfold netRegW netHeld netRegs
     rcases w with _ | ⟨a, v⟩
     · rfl
     · simp only
@@ -1065,40 +1073,35 @@ theorem netRegW_seen {l : NetLcdLine} {c : CerFull} {w : Option (U16 × U8)}
   rename_i hr
   obtain rfl := Option.some.inj hv
   subst hr
-  have e36 : (l.blocks.regs.lcdc &&& ~~~2#u8) &&& 36#u8 = l.blocks.regs.lcdc &&& 36#u8 := by
+  have e4 : x &&& 4#u8 = l.blocks.regs.lcdc &&& 4#u8 := by
+    have := congrArg (· &&& 4#u8) h36
+    simpa only [u8_and_assoc, show (36#u8 : U8) &&& 4#u8 = 4#u8 by decide] using this
+  have e4' : (l.blocks.regs.lcdc &&& ~~~2#u8) &&& 4#u8 = l.blocks.regs.lcdc &&& 4#u8 := by
     rw [u8_and_assoc]; rfl
+  have hx : offOk x l.blocks.regs.wx = true := by
+    unfold offOk at hok ⊢
+    have e32 : x &&& 32#u8 = l.blocks.regs.lcdc &&& 32#u8 := by
+      have := congrArg (· &&& 32#u8) h36
+      simpa only [u8_and_assoc, show (36#u8 : U8) &&& 32#u8 = 32#u8 by decide] using this
+    rw [e32]
+    exact hok
+  have t : ∀ on, takes on l.blocks.regs.lcdc l.blocks.regs.wx 65344#u16 x = true := fun on => by
+    simp [takes, hx, e4]
+  have t' : ∀ on, takes on (l.blocks.regs.lcdc &&& ~~~2#u8) l.blocks.regs.wx 65344#u16 x =
+      true := fun on => by
+    simp only [takes, ↓reduceIte, hx, e4', e4, beq_self_eq_true, Bool.or_true, Bool.and_self]
   unfold netRegW
-  show (if l.on then _ else _) = _
-  split
-  · simp only [netRegOn, ↓reduceIte, show ¬ (65344#u16 = 65355#u16) by decide]
-    rw [if_pos h36, if_pos (by show _ = (_ &&& ~~~2#u8) &&& 36#u8; rw [e36]; exact h36)]
-    rfl
-  · have hg : offOk (regsW l.blocks.regs 65344#u16 x).lcdc
-        (regsW l.blocks.regs 65344#u16 x).wx = true := by
-      simp only [regsW, ↓reduceIte]
-      unfold offOk at hok ⊢
-      rw [show (x &&& 127#u8) &&& 32#u8 = l.blocks.regs.lcdc &&& 32#u8 by
-        rw [u8_and_assoc, show (127#u8 : U8) &&& 32#u8 = 36#u8 &&& 32#u8 by decide,
-          ← u8_and_assoc, h36, u8_and_assoc]; rfl]
-      exact hok
-    have e : regsW (netClr l).blocks.regs 65344#u16 x = regsW l.blocks.regs 65344#u16 x := by
-      simp only [regsW, ↓reduceIte]
-      rfl
-    have k : ∀ m : NetLcdLine, m.blocks.regs = l.blocks.regs ∨ m = netClr l →
-        (if offOk (regsW m.blocks.regs 65344#u16 x).lcdc (regsW m.blocks.regs 65344#u16 x).wx then
-          netRegs m (regsW m.blocks.regs 65344#u16 x) else m) =
-          netRegs m (regsW l.blocks.regs 65344#u16 x) := by
-      rintro m (h | rfl)
-      · rw [h, if_pos hg]
-      · rw [e, if_pos hg]
-    exact (k (netClr l) (Or.inr rfl)).trans (k l (Or.inl rfl)).symm
+  show (if takes l.on (l.blocks.regs.lcdc &&& ~~~2#u8) l.blocks.regs.wx 65344#u16 x then _
+    else _) = _
+  simp only [t, t', ↓reduceIte]
+  rfl
 
 /-- And the write after it, from related lines it started from, but `KObj` and
-`KWx`. -/
+`KWin`. -/
 theorem rm_post (kT : ceres_core.mode3.KaniObjectsTurned) {l l' : NetLcdLine} {c c' : CerFull}
     (h : RM l c) {w : Option (U16 × U8)}
     (h' : RML (if l.on then lcdcNext w else none) l' c')
-    (hK : ¬ KObj (seenBy l' c') c c' w) (hX : ¬ KWx c c' w) :
+    (hK : ¬ KObj (seenBy l' c') c c' w) (hX : ¬ KWin c c' w) :
     ∃ c'', cerPost c c' w = ok c'' ∧ RM (netPost l l' w) c'' := by
   have hon := rm_on h
   obtain ⟨⟨hr, hs⟩, hal⟩ := h'
@@ -1138,7 +1141,7 @@ theorem s_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) K
   · exact Or.inl ⟨c0, hc0, Or.inl hk⟩
   · have hos : o = p := ho
     subst hos
-    by_cases hKX : KWx c c' a.regWrite
+    by_cases hKX : KWin c c' a.regWrite
     · exact Or.inl ⟨c0, hc0, Or.inr ⟨o, l', o, c', hn, hc, Or.inr hKX⟩⟩
     by_cases hKO : KObj (seenBy l' c') c c' a.regWrite
     · exact Or.inl ⟨c0, hc0, Or.inr ⟨o, l', o, c', hn, hc, Or.inl hKO⟩⟩

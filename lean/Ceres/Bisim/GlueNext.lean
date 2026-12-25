@@ -175,6 +175,15 @@ theorem first_dot_start {p : ppu.Ppu} (h : first_dot p = ok true) :
   generalize p.pace.state = st
   cases st <;> simp [Result.ok.injEq]
 
+/-- And its sleep is of one dot. -/
+theorem first_dot_wait {p : ppu.Ppu} (h : first_dot p = ok true) : p.pace.wait = 1#i32 := by
+  unfold first_dot at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨b, -, h⟩ := bind_eq_ok h
+  obtain ⟨i, -, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1.1.1.1.1.1.1.2
+
 /-- What a dot leaves has drawn its line by the loop's sleep where it has by
 the PPU's pace: then the two are the same. -/
 theorem done_drawn {c : ppu.Ppu} {l} (h : dot_done c = ok true) (hl : loop_of c = ok l)
@@ -375,7 +384,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
-      ByteKept c c' k ∧
+      DotKept c c' k ∧
       ppu.display.glue.latches_of c' = ppu.display.glue.latches_of c ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨c1, h1⟩ := kD.1 c ints k d h
@@ -469,6 +478,7 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
   obtain ⟨b6, hb6, h3⟩ := bind_eq_ok h3
   obtain ⟨t3, ht3, h3⟩ := bind_eq_ok h3
   obtain ⟨b7, hb7, h3⟩ := bind_eq_ok h3
+  obtain ⟨k8, hk8, h3⟩ := bind_eq_ok h3
   obtain ⟨b8, hb8, h3⟩ := bind_eq_ok h3
   obtain ⟨bl3, hbl3, h3⟩ := bind_eq_ok h3
   have k3 := (show bl3 = true by
@@ -500,8 +510,8 @@ theorem drawn_dot_beside_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = o
       exact Or.inl ⟨hc.trans hi143, hb6⟩
     · simp only [hc, ↓reduceIte] at hb6
       exact Or.inr ⟨fun e => hc (e.trans hi143.symm), hb6⟩
-  · exact (keeps_of hwas3 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
-  · exact ((keeps_of hwas hb1).2.trans (keeps_of hwas2 hb5).2).trans (keeps_of hwas3 hb8).2
+  · exact (keeps_dot hwas3 hk8 hb8).1.trans ((keeps_of hwas2 hb5).1.trans (keeps_of hwas hb1).1)
+  · exact ((keeps_of hwas hb1).2.trans (keeps_of hwas2 hb5).2).dot (keeps_dot hwas3 hk8 hb8).2
   · exact (latches_kept hlt3 k3).trans ((latches_kept hlt2 k2).trans (latches_kept hlt1 k1))
   · intro h0 h909
     have v0 := line_clock_val hclk
@@ -527,7 +537,7 @@ theorem drawn_dot_at (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true)
       ((c'.core.d.current_line = 143#u8 ∧ vblank.vblank_at c' = ok true) ∨
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧
-      ByteKept c c' k ∧
+      DotKept c c' k ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
   obtain ⟨q, c', ints', hd, hs, rfl, rest⟩ := drawn_dot_beside_at kD h ints k (seenDma c)
   rw [putDma_seen] at hd
@@ -544,7 +554,7 @@ theorem drawn_dot (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok true) (i
         (c'.core.d.current_line ≠ 143#u8 ∧ hblank.hblank_at c' = ok true)) ∧
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
-  obtain ⟨c', ints', hd, hn, hl, -, ht⟩ := drawn_dot_at kD h ints 0#u8
+  obtain ⟨c', ints', hd, hn, hl, -, ht⟩ := drawn_dot_at kD h ints (anyOf 0#u8)
   refine ⟨c', ints', hd, hn, hl, oam_kept_each Prod.fst hd fun k => ?_, ht⟩
   obtain ⟨c'', ints'', hd', -, -, hk, -⟩ := drawn_dot_at kD h ints k
   exact ⟨(c'', ints''), hd', hk⟩
@@ -561,7 +571,7 @@ theorem drawn_dot_beside (kD : KaniDrawn) {c : ppu.Ppu} (h : drawn_from c = ok t
       scan.line_of c' = scan.line_of c ∧ OamKept c c' ∧
       ppu.display.glue.latches_of c' = ppu.display.glue.latches_of c ∧
       (0 ≤ lineClock c → lineClock c ≤ 909 → lineClock c' = lineClock c + 2) := by
-  obtain ⟨q, c', ints', hd, hs, hc', hn, hl, -, hlat, ht⟩ := drawn_dot_beside_at kD h ints 0#u8 d
+  obtain ⟨q, c', ints', hd, hs, hc', hn, hl, -, hlat, ht⟩ := drawn_dot_beside_at kD h ints (anyOf 0#u8) d
   refine ⟨q, c', ints', hd, hs, hc', hn, hl, ?_, hlat, ht⟩
   rw [hc']
   refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma c)) hd

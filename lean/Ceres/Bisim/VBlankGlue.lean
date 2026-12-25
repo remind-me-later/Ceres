@@ -237,7 +237,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      ByteKept p p' n ∧
+      DotKept p p' n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
@@ -281,6 +281,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
   obtain ⟨t2, ht2, hk⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, hk⟩ := bind_eq_ok hk
   obtain ⟨bl, hbl, hk⟩ := bind_eq_ok hk
+  obtain ⟨n', hn', hk⟩ := bind_eq_ok hk
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hk
   obtain ⟨⟨⟨rfl, ⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := hk
@@ -300,7 +301,7 @@ theorem vblank_beside_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok tr
     have v2 := ceres_core.mode3.i32_add_val ht2
     simp only [show ((2#i32 : I32)).val = 2 from rfl] at v2
     rw [ticked_mod hb1 (by omega), v2, v0]
-  · exact ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
+  · exact ⟨n', hn', byteKept_of hn' hwas hb2,
       (keeps_eq hb2).2.2.1.trans (kept_of_eq hwas).2.2.1.symm, wyKept_of hwas hb2⟩
   · obtain ⟨hl0, -⟩ := kept_of_eq hwas
     obtain ⟨hl1, -⟩ := keeps_eq hb2
@@ -343,7 +344,7 @@ theorem vblank_dot_at (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
       (0 ≤ lineClock p → lineClock p' = (lineClock p + 2) % 912) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      ByteKept p p' n ∧
+      DotKept p p' n ∧
       ∃ L L', line_of p = ok L ∧ line_of p' = ok L' ∧ L'.tall = L.tall ∧
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
@@ -369,7 +370,7 @@ theorem vblank_dot (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true) (i
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   have hf := vblank_facts h
-  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := vblank_dot_at k h ints 0#u8
+  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := vblank_dot_at k h ints (anyOf 0#u8)
   refine ⟨p', ints', hd, hcase, htk hf.1, hlat, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
   obtain ⟨q', j', hd', -, -, -, hn, -⟩ := vblank_dot_at k h ints n
   exact ⟨(q', j'), hd', hn⟩
@@ -395,7 +396,7 @@ theorem vblank_beside (k : KaniVBlank) {p : ppu.Ppu} (h : vblank_at p = ok true)
         L'.ly.val = (if lineClock p = 896 then
           (if L.ly.val < 153 then L.ly.val + 1 else 0) else L.ly.val) := by
   have hf := vblank_facts h
-  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, -, hline⟩ := vblank_beside_at k h ints 0#u8 dma
+  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, -, hline⟩ := vblank_beside_at k h ints (anyOf 0#u8) dma
   refine ⟨q, i', hd, hs, p', hp', hcase, htk hf.1, hlat, ?_, hline⟩
   rw [hp']
   refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma p)) hd

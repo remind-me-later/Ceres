@@ -11,13 +11,13 @@ and says how each part would be done. Each part says what is done.
 <!-- @generated plan.status: from verify/knowledge/plan.toml, by cargo run -p ceres-knowledge -- plan -->
 | Part | State |
 |---|---|
-| [1a](#1a-register-writes-are-dropped-not-excused) `KReg` | done ([`DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)); now names LCDC's bits 2 and 5 and WY with the LCD on, and WX parked past 165 |
+| [1a](#1a-register-writes-are-dropped-not-excused) `KReg` | done ([`DmgCpu.lean`](../lean/Sketch/DmgCpu.lean)); now names LCDC's bit 2 with the LCD on, and WX parked past 165 |
 | [1b](#1b-how-far-real-programs-get-measured) reach test | done ([`verify/probe`](../verify/probe), kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 978<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed |
 | [1c](#1c-the-starting-states-checked-in-rust-not-stated-in-lean) starting states | done in Rust ([`power_on.rs`](../ceres-core/src/power_on.rs)): every relation holds at the boot ROM's third instruction; not stated in Lean |
 | [2.2](#22-lcdcs-bits-0-3-4-and-6-lean-only-expected) LCDC's bits 0, 3, 4, 6; SCY; palettes | done ([`DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)) |
 | [2.3](#23-anything-with-the-lcd-off-lean-and-a-small-rust-change) LCD-off writes | done ([`DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean)) |
 | [2.4](#24-measure-the-netlists-side) netlist's latches | done ([`render_regs.rs`](../ceres-netlist/tests/render_regs.rs)) |
-| [2.5](#25-the-rest-by-phase-new-claims) registers, timing | under way (designed in [`mode3-writes.md`](mode3-writes.md), 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object (`KObj`) and a clear in a fetch the netlist ends too late (`KLand`); WX taken outside mode 3 (`KWx`); the lockstep run of both machines done, the 64 ROMs agree |
+| [2.5](#25-the-rest-by-phase-new-claims) registers, timing | under way (designed in [`mode3-writes.md`](mode3-writes.md), 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object (`KObj`) and a clear in a fetch the netlist ends too late (`KLand`); the window's three taken outside mode 3 (`KWin`); the lockstep run of both machines done, the 64 ROMs agree |
 | [3](#3-vram-into-the-line-and-the-memory-block-gone) VRAM, the memory block | done |
 | [4](#4-the-line-timing-once) timing once | not started: assessed, little gain |
 | [5](#5-the-joypad-and-the-serial-port) joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
@@ -28,9 +28,9 @@ and says how each part would be done. Each part says what is done.
 | [10](#10-cheaper-proofs) cheaper proofs | under way (designed 2026-12-19): mode 3 owns its state, done (steps 1 to 8, 2026-12-19 to 2026-12-22: [`cheaper-proofs.md`](cheaper-proofs.md)); left: the glue and the bus side, measured first, and a witness for Kani's verdicts ([10.1](proof-plan.md#101-a-witness-for-each-verdict)) |
 <!-- @end plan.status -->
 
-The Kani claims behind this: 314<!-- @figure kb.kani.verified --> of
-314<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-87<!-- @figure kb.kani.caught --> of 87<!-- @figure kb.kani.faults --> caught.
+The Kani claims behind this: 315<!-- @figure kb.kani.verified --> of
+315<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
+89<!-- @figure kb.kani.caught --> of 89<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 
@@ -216,8 +216,9 @@ may start. An M-cycle keeps it but where its access is `KReg`'s
 probe finds, so `probe_is_next` enters the proof. The M-cycle in which mode 3
 starts begins before it, at `161`, so what holds there gives the start's guard
 (`ksvf_smaller`, `Sketch/DmgStart.lean`). The top theorem's known difference at
-a start is then `StartLeft`, two cases: the window at WX 0 beside an object at
-X 0 to 7, and a write of WX or WY in the start's very dot. It takes one premise
+a start is then `StartLeft`, two cases then: the window at WX 0 beside an object
+at X 0 to 7, and a write of WX or WY in the start's very dot (2.5 adds a third,
+the window off in a frame that has matched WY). It takes one premise
 more, that the first state holds `LineHeld`, which 1c checks: at power-on the
 LCD is off, and `LineHeld.lcd_off` says what is left to ask.
 
@@ -321,9 +322,9 @@ and one Lean lemma (`rm_with`, `Sketch/DmgRegs.lean`) keeps the relation in
 every phase, with no new claim. Reads of the four come from the line. The glue
 claims' `Kept` holds the CPU's registers, so each dot is shown to leave them.
 
-What is left is LCDC's bits 2 and 5 and WY with the LCD on (`KReg`), WX in mode
-3 (`KWx`), and bit 1 in mode 3 near an object (`KObj`, `KLand`): 2.3 took them
-with the LCD off, and 2.5 the rest of WX and of bit 1.
+What is left is LCDC's bit 2 with the LCD on (`KReg`), bit 5, WY and WX in mode
+3 (`KWin`), and bit 1 in mode 3 near an object (`KObj`, `KLand`): 2.3 took them
+with the LCD off, and 2.5 the rest of the window's and of bit 1.
 
 ### 2.1 What those writes are (measured)
 
@@ -414,7 +415,7 @@ half (2026-12-15) is `Sketch/DmgRegsOff.lean`: with the LCD off, `netRegW`
 takes LCDC's bits 1, 2 and 5, WY and WX too (render's registers,
 `line.tall`, `pipe.wy` and `pipe.wx`), `cerRegW` through the translated writes
 (`Ppu::write_lcdc`, `Ppu::write_wy`, `PpuCore::write_wx`), and the off
-phase's relation survives them (`rlcd_off_regW`) where WX stays as
+phase's relation survives them (`rlcd_off_with`) where WX stays as
 `ended_ready` takes it (`offOk`). The line's M-cycle applies the write before
 its dots with the LCD off (`netPre`, `cerPre`), after them with it on, so
 the write turning the LCD on carries its bits into its first dot, and one
@@ -485,21 +486,37 @@ only outside mode 3.
 line's relation reads WX and LCDC's window bit of ceres's PPU in one place, the
 line held ready for mode 3 (`ended_ready`: WX not 166, and at most 165 with the
 window on, `offOk`), so a write that leaves it so keeps the relation in every
-other phase (`rm_rest`, `Sketch/DmgRegsRest.lean`), and both machines take it
-(`netWx`, `cerWx`). The lemma is for WY and the window's bit as well, given that
-WY's match still follows the line (`wy_follows`), which is what is left of them
-there. `KReg` keeps the writes `offOk` refuses, and a change in mode 3 is a known
-difference of the line's step (`KWx`), which `KReg` named before.
-`rest_not_kWx` shows it false in HBlank and VBlank. By the probe
-12<!-- @figure reach.case.wx_near_m3 --> ROMs meet `KWx`, each of which `KReg`
-takes out by another write, so none comes free of this step alone.
+other phase (`rm_rest`, `Sketch/DmgRegsRest.lean`), and both machines take it.
+`KReg` keeps the writes `offOk` refuses, and a change in mode 3 is a known
+difference of the line's step (`KWin`), which `KReg` named before.
+`rest_not_kWin` shows it false in HBlank and VBlank.
+
+**WY and the window's bit outside mode 3: done** (2026-12-25). The two sides
+check WY against the line at different dots, so a write between them parts the
+matches for up to an M-cycle, and the line's relation no longer reads them.
+What agrees is each M-cycle's end, measured first: on a visible line the match
+is then the one it began with, or the line's own with the registers as the
+M-cycle held them. The netlist's half is `netSVF_wy` (`latchedN`,
+`Sketch/DmgWy.lean`). Ceres's is `glue::wy::wy_follows`, the match an M-cycle
+began with followed through its four dots, which each claim of the glue keeps,
+and one more claim (`glue_wy_next_begins`) starts the next M-cycle
+(`follow_svf`, `Sketch/DmgWyCeres.lean`). `LineHeld` holds both between
+M-cycles, and that a line in mode 3 with the window on, WY its line, has
+matched.
+
+A write that clears bit 5 after WY has matched leaves both sides with the
+window off and the match held as mode 3 starts, and the start's guard takes the
+window off only with no match (`start_fits`). That is a third case of
+`StartLeft`, narrower than before, when `KReg` took out the write itself.
+Widening the guard belongs with the window's three in mode 3. By the probe
+12<!-- @figure reach.case.win_near_m3 --> ROMs meet `KWin`.
 
 **In mode 3 with no object at hand: done** (2026-12-24). The two pipelines
 read the bit only where one side is fetching an object, or holds one from
 the netlist's pixel counter to ceres's position (`clear_of_objects`).
 Elsewhere a related pair stays related with the bit turned, which one new
 Kani claim shows (`netlist_mode3_objects_turned`), and the line takes the
-write (`loopAfter`, `rm_regOn`). `KObj` now names a write whose M-cycle ends
+write (`loopAfter`, `rm_regW`). `KObj` now names a write whose M-cycle ends
 with an object at hand; `clear_not_kObj` shows it false at any other end in
 mode 3. Fourteen ROMs come free by the probe, and `KObj` took out 27 as it
 then was, each by it alone: they write the bit at an object, mostly to clear

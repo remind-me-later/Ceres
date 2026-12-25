@@ -10,17 +10,18 @@
 use {
     super::{
         super::{State, objects::relation::CeresSide, wy::WyMatch},
+        Any,
         dma::seen_dma,
-        hblank::{hblank_agrees, hblank_from},
+        hblank::{LINE_H, hblank_agrees, hblank_from},
         lcd::{first_agrees, first_from, lcd_off_agrees, lcd_off_from, lcd_on_agrees, lcd_on_from},
-        machine_agrees, machine_from, mode3_of,
+        line_clock, machine_agrees, machine_from, mode3_of,
         scan::{
             scan_machine_agrees, scan_machine_from, scan_rest_agrees, scan_rest_from,
             scan_start_agrees, scan_start_from,
         },
         unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
         vblank::{vblank_agrees, vblank_from},
-        wy::wy_follows,
+        wy::{Began, Place, next_begins, wy_follows},
     },
     crate::{
         Model,
@@ -160,12 +161,26 @@ fn state(ppu: &Ppu) -> String {
         m.phase,
         m.line0_countdown,
         ppu.d.ly_for_comparison,
-        catch_unwind(AssertUnwindSafe(|| wy_follows(ppu))).ok(),
+        [false, true]
+            .map(|matched| { [0, 2, 4, 6, 8].map(|run| wy_follows(ppu, Began { matched, run })) }),
     )
 }
 
 /// Every claim that starts from `ppu`, at a dot's start.
-fn at_start(ppu: &Ppu, vram: &Vram, k: u8, t: &mut Tally) {
+fn at_start(ppu: &Ppu, vram: &Vram, k: Any, t: &mut Tally) {
+    for place in [
+        Place::Scan,
+        Place::Mode3,
+        Place::HBlank,
+        Place::VBlank,
+        Place::First,
+    ] {
+        t.hold("next_begins", ppu, |p| {
+            let clock = line_clock(&p);
+            let h = if clock == LINE_H - 8 { -7 } else { clock + 1 };
+            next_begins(&p, h, place, k.began.matched)
+        });
+    }
     let ints = Interrupts::default;
     let dma = seen_dma(ppu);
     if lcd_off_from(ppu) {
@@ -197,7 +212,7 @@ fn at_start(ppu: &Ppu, vram: &Vram, k: u8, t: &mut Tally) {
 }
 
 /// Between the dot's first unit and the state machine's step.
-fn at_machine(ppu: &Ppu, vram: &Vram, k: u8, t: &mut Tally) {
+fn at_machine(ppu: &Ppu, vram: &Vram, k: Any, t: &mut Tally) {
     let ints = Interrupts::default;
     let dma = seen_dma(ppu);
     if machine_from(ppu) {
@@ -214,7 +229,7 @@ fn at_machine(ppu: &Ppu, vram: &Vram, k: u8, t: &mut Tally) {
 }
 
 /// After the state machine's step.
-fn at_rest(ppu: &Ppu, k: u8, t: &mut Tally) {
+fn at_rest(ppu: &Ppu, k: Any, t: &mut Tally) {
     let ints = Interrupts::default;
     let dma = seen_dma(ppu);
     if unit_rest_from(ppu) {
@@ -247,11 +262,24 @@ fn run(ppu: &mut Ppu, vram: &Vram, ints: &mut Interrupts, dots: u32) {
     }
 }
 
+/// Any byte, and an M-cycle's begin the PPU's WY grid allows.
+fn any_of(ppu: &Ppu, r: &mut Random) -> Any {
+    let run = ppu.d.wy_match.phase.wrapping_sub(2) & 7;
+    Any {
+        byte: r.byte(),
+        began: Began {
+            matched: r.bit(),
+            run: if run == 0 && r.bit() { 8 } else { run },
+        },
+    }
+}
+
 /// Runs `claims` on `ppu`, and on it with up to four of its fields changed,
 /// where the match still follows the line: a claim that keeps `wy_follows` asks
 /// nothing of the others.
-fn changed(ppu: &mut Ppu, r: &mut Random, mut claims: impl FnMut(&Ppu)) {
-    claims(ppu);
+fn changed(ppu: &mut Ppu, r: &mut Random, mut claims: impl FnMut(&Ppu, Any)) {
+    let k = any_of(ppu, r);
+    claims(ppu, k);
     let kept = (
         ppu.pace,
         ppu.d.wy_match.clone(),
@@ -263,12 +291,13 @@ fn changed(ppu: &mut Ppu, r: &mut Random, mut claims: impl FnMut(&Ppu)) {
         for _ in 0..=r.below(4) {
             change(ppu, r);
         }
+        let k = any_of(ppu, r);
         // A panic is the claims' to meet, if one starts from here.
         if !matches!(
-            catch_unwind(AssertUnwindSafe(|| wy_follows(ppu))),
+            catch_unwind(AssertUnwindSafe(|| wy_follows(ppu, k.began))),
             Ok(false)
         ) {
-            claims(ppu);
+            claims(ppu, k);
         }
         ppu.pace = kept.0;
         ppu.d.wy_match = kept.1.clone();
@@ -295,19 +324,19 @@ fn the_claims_hold_on_sampled_states() {
         };
         run(&mut ppu, &vram, &mut ints, to);
         for _ in 0..DOTS {
-            let k = r.byte();
-            changed(&mut ppu, &mut r, |p| at_start(p, &vram, k, &mut tally));
+            changed(&mut ppu, &mut r, |p, k| at_start(p, &vram, k, &mut tally));
             if r.below(20) == 0 {
                 let mut off = ppu.clone();
                 off.write_lcdc(ppu.lcdc & 0x7F, &mut ints);
+                let k = any_of(&off, &mut r);
                 at_start(&off, &vram, k, &mut tally);
             }
             // The dot, taken apart at the state machine's step.
             if ppu.unit_start(&mut ints) {
-                changed(&mut ppu, &mut r, |p| at_machine(p, &vram, k, &mut tally));
+                changed(&mut ppu, &mut r, |p, k| at_machine(p, &vram, k, &mut tally));
                 ppu.step_state_machine(&vram, &mut ints);
             }
-            changed(&mut ppu, &mut r, |p| at_rest(p, k, &mut tally));
+            changed(&mut ppu, &mut r, |p, k| at_rest(p, k, &mut tally));
             ppu.unit_end();
             ppu.run_display(&vram, &mut ints);
             run(&mut ppu, &vram, &mut ints, r.below(apart));

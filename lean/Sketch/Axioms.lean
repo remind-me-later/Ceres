@@ -702,10 +702,10 @@ info: 'ceres_core.sketch.dmg.line.rest_not_kObj' depends on axioms: [propext, Cl
 #print axioms ceres_core.sketch.dmg.line.rest_not_kObj
 
 /--
-info: 'ceres_core.sketch.dmg.line.rest_not_kWx' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'ceres_core.sketch.dmg.line.rest_not_kWin' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms ceres_core.sketch.dmg.line.rest_not_kWx
+#print axioms ceres_core.sketch.dmg.line.rest_not_kWin
 
 /--
 info: 'ceres_core.sketch.dmg.line.land_in' depends on axioms: [propext, Classical.choice, Quot.sound]

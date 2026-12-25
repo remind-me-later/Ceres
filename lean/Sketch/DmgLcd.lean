@@ -479,7 +479,7 @@ theorem lcd_phases_first (kc : LineKani) :
         rw [hline2, hll']
         exact hline
       · show OamCopy p2 l
-        exact (hxs.kept hkept).of_eq hx hy ht ha
+        exact (hxs.held hkept.1.1).of_eq hx hy ht ha
   by_cases hk' : k = .first
   · subst hk'
     obtain ⟨hon, hfn, hfc⟩ := hr
@@ -498,7 +498,7 @@ theorem lcd_phases_first (kc : LineKani) :
           [lcd_off_from, hframe])
       refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' },
         by simp [netLcdDotP, hi, hd], by simp [cerLcdDot, hlcd, hj, hw], rfl, .off, ⟨rfl, hl,
-        hoff, ?_, (hxs.kept hkept).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
+        hoff, ?_, (hxs.held hkept.1.1).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
       rw [hll, line_ly0 hly]
       have := hline' _ hline
       rwa [line_ly0 hly] at this
@@ -592,7 +592,7 @@ theorem lcd_phases_first (kc : LineKani) :
       lcd_off_write kc.lcdOff (p := c.ppu) (by simp [lcd_off_from, rl_frame hrl hk3])
     obtain ⟨L, hL, hLt⟩ := rl_line hrl hk3
     refine Or.inr ⟨false, ⟨l, false⟩, false, { c with ppu := p' }, ?_, ?_, rfl, .off, ⟨rfl, hl,
-      hoff, ?_, ((rl_xs hrl hk3).kept hkept).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
+      hoff, ?_, ((rl_xs hrl hk3).held hkept.1.1).of_eq hx hy ht ha⟩, by simp, by simp [*]⟩
     · simp [netLcdDotP, hi, hd]
     · simp [cerLcdDot, hlcd, hj, hw]
     · rw [hline' L hL, hll]

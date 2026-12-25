@@ -90,11 +90,11 @@ the PPU's OAM. -/
 def OamXs (p : ppu.Ppu) (xs : Std.Array U8 40#usize) : Prop :=
   ∀ k : Nat, k < 40 → oam_byte p ⟨BitVec.ofNat 8 (4 * k + 1)⟩ = ok xs.val[k]!
 
-theorem OamXs.held {p p' : ppu.Ppu} {xs} (h : OamXs p xs) (hk : OamHeld p p') : OamXs p' xs :=
-  fun k hk' => (hk _).1.trans (h k hk')
+theorem OamXs.held {p p' : ppu.Ppu} {xs} (h : OamXs p xs) (hk : OamSame p p') : OamXs p' xs :=
+  fun k hk' => (hk.1 _).trans (h k hk')
 
 theorem OamXs.kept {p p' : ppu.Ppu} {xs} (h : OamXs p xs) (hk : OamKept p p') : OamXs p' xs :=
-  fun k hk' => (hk _).1.trans (h k hk')
+  h.held hk.same
 
 /-- OAM's Ys as the netlist's line holds them: each sprite's byte 0. -/
 def OamYs (p : ppu.Ppu) (ys : Std.Array U8 40#usize) : Prop :=
@@ -103,13 +103,13 @@ def OamYs (p : ppu.Ppu) (ys : Std.Array U8 40#usize) : Prop :=
 /-- OAM as the netlist's line holds it: each sprite's X and Y. -/
 def OamXY (p : ppu.Ppu) (xs ys : Std.Array U8 40#usize) : Prop := OamXs p xs ∧ OamYs p ys
 
-theorem OamXY.held {p p' : ppu.Ppu} {xs ys} (h : OamXY p xs ys) (hk : OamHeld p p') :
+theorem OamXY.held {p p' : ppu.Ppu} {xs ys} (h : OamXY p xs ys) (hk : OamSame p p') :
     OamXY p' xs ys :=
-  ⟨h.1.held hk, fun k hk' => (hk _).1.trans (h.2 k hk')⟩
+  ⟨h.1.held hk, fun k hk' => (hk.1 _).trans (h.2 k hk')⟩
 
 theorem OamXY.kept {p p' : ppu.Ppu} {xs ys} (h : OamXY p xs ys) (hk : OamKept p p') :
     OamXY p' xs ys :=
-  ⟨h.1.kept hk, fun k hk' => (hk _).1.trans (h.2 k hk')⟩
+  h.held hk.same
 
 /-- OAM's tiles and attributes as the netlist's line holds them: each
 sprite's bytes 2 and 3. -/
@@ -117,20 +117,18 @@ def OamTA (p : ppu.Ppu) (ts ats : Std.Array U8 40#usize) : Prop :=
   ∀ k : Nat, k < 40 → oam_byte p ⟨BitVec.ofNat 8 (4 * k + 2)⟩ = ok ts.val[k]! ∧
     oam_byte p ⟨BitVec.ofNat 8 (4 * k + 3)⟩ = ok ats.val[k]!
 
-/-- The whole of OAM as the netlist's line holds it, the CPU's registers too;
-and ceres's WY match in the frame follows the line (`wy_follows`). -/
+/-- The whole of OAM as the netlist's line holds it, the CPU's registers too. -/
 def OamCopy (p : ppu.Ppu) (n : NetLine) : Prop :=
   OamXY p n.oamX n.oamY ∧ OamTA p n.oamT n.oamA ∧
-    ppu.display.glue.cpu_registers_of p = ok n.regs ∧
-    ppu.display.glue.wy.wy_follows p = ok true
+    ppu.display.glue.cpu_registers_of p = ok n.regs
 
-theorem OamCopy.held {p p' : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (hk : OamHeld p p') :
+theorem OamCopy.held {p p' : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (hk : OamSame p p') :
     OamCopy p' n :=
-  ⟨h.1.held hk, fun k hk' => ⟨(hk _).1.trans (h.2.1 k hk').1, (hk _).1.trans (h.2.1 k hk').2⟩,
-    (hk 0#u8).2.1.trans h.2.2.1, (hk 0#u8).2.2 h.2.2.2⟩
+  ⟨h.1.held hk, fun k hk' => ⟨(hk.1 _).trans (h.2.1 k hk').1, (hk.1 _).trans (h.2.1 k hk').2⟩,
+    hk.2.trans h.2.2⟩
 
 theorem OamCopy.kept {p p' : ppu.Ppu} {n : NetLine} (h : OamCopy p n) (hk : OamKept p p') :
-    OamCopy p' n := h.held hk.held
+    OamCopy p' n := h.held hk.same
 
 /-- Lines that hold the same copy of OAM. -/
 theorem OamCopy.of_eq {p : ppu.Ppu} {n m : NetLine} (h : OamCopy p n) (hx : m.oamX = n.oamX)
@@ -886,7 +884,7 @@ theorem ghost_step (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m 
     obtain rfl := Result.ok_injective hd
     obtain rfl := model_dot_no_read hr' hrd hmd
     intro k hk h40
-    rw [(hok _).1]
+    rw [hok.same.1 _]
     exact hgo k hk h40
   · obtain ⟨y, x, L, q', hy, hx, hL, hcr, hq', hsx, hid, hrv⟩ :=
       cer_model_reads kMR kSG (hsa hrd) hrd hm
@@ -901,7 +899,7 @@ theorem ghost_step (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFull} {m 
     have hmr := ceres_read_read hcr
     have hlen : gx.val.length = 40 := by simp
     intro k hk hk40
-    rw [(hok _).1, hg2]
+    rw [hok.same.1 _, hg2]
     by_cases hke : k = c.model.read.val
     · subst hke
       have e : ((c.mh.val + 3) / 4).toNat = c.model.read.val := by omega
@@ -994,7 +992,7 @@ theorem scan_hC (kMR : KaniModelReads) (kH : KaniHBlank) (kSG : KaniScanGlue)
         exact hsa
       · exact absurd hst hs'
   · -- The scan's reads.
-    obtain ⟨m, p', ints', hmodel, -, hdot, hsa', hl', hok', p1, i1, hu, hmd1, -, -, hgst⟩ :=
+    obtain ⟨m, p', ints', hmodel, -, hdot, hsa', hl', hok', p1, i1, hu, hmd1, -, hgst⟩ :=
       cer_scan_mid kSG j ⟨hlo, hhi⟩ hsa
     obtain rfl := scan_model_eq kMR kSG hr0 hmodel hc
     have hn := nextHOr_val (h := c.mh) (by omega) (by omega)
@@ -1353,7 +1351,7 @@ theorem m3_frame (kE : ceres_core.rest.KaniScanEnded) (kL : ceres_core.mode3.Kan
     rw [hlt]
     exact hI
   · simp only [cerMode3, setFed]
-    exact (hox.held hok).of_eq hox' hoy' hot' hoa'
+    exact (hox.held hok.same).of_eq hox' hoy' hot' hoa'
   · simp only [setFed]
     omega
   · simp only [setFed]
@@ -1401,7 +1399,7 @@ theorem m3_end (kE : ceres_core.rest.KaniScanEnded) {n : NetLine} {c : CerFull} 
     rw [hn2, hh2, hmh]
   have hox'' : OamCopy (cerMode3.put c l).ppu (setFed (lineRest n i) s) := by
     simp only [cerMode3]
-    exact (hox.held hok).of_eq hox' hoy' hot' hoa'
+    exact (hox.held hok.same).of_eq hox' hoy' hot' hoa'
   rcases hcase with ⟨h143, hv⟩ | ⟨h143, hb⟩
   · have hly143 : (setFed (lineRest n i) s).line.ly.val = 143 := by
       simp only [setFed]
@@ -1872,7 +1870,7 @@ theorem start_rel (kS : ceres_core.rest.KaniStoreStart) {side' : NetSide}
     (hb : hblank_at p' = ok true) (ht : ceres_core.glue.lineClock p' = 904)
     (hL : line_of p' = ok line)
     (hox : OamXY p' oamX oamY ∧ OamTA p' oamT oamA ∧
-      ppu.display.glue.cpu_registers_of p' = ok rg ∧ ppu.display.glue.wy.wy_follows p' = ok true) :
+      ppu.display.glue.cpu_registers_of p' = ok rg) :
     RL .scan ⟨{ side' with scan := r.1.1, slots := ppu.display.objects.relation.NO_SPRITES },
         (-7)#i32, r.2, odd', line, oamX, oamY, oamT, oamA, vr, ix, rdg, rg⟩
       { c with ppu := p', model := modelStart p', mh := (-7)#i32 } := by

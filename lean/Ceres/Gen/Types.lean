@@ -1964,6 +1964,12 @@ def ppu.display.objects.Ppu.add_object_from_index.closure := ppu.Ppu × Std.U16
     Source: 'ceres-core/src/ppu/display/objects/mod.rs', lines 92:21-92:76 -/
 def ppu.display.objects.SizeChange.large.closure := Std.I64 × Bool
 
+/-- [ceres_core::ppu::display::glue::wy::Began]
+    Source: 'ceres-core/src/ppu/display/glue/wy.rs', lines 34:0-37:1 -/
+structure ppu.display.glue.wy.Began where
+  matched : Bool
+  run : Std.U8
+
 /-- [ceres_core::ppu::display::glue::CpuRegisters]
     Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 143:0-152:1 -/
 structure ppu.display.glue.CpuRegisters where
@@ -1977,7 +1983,7 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 186:0-192:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 203:0-209:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
@@ -1985,8 +1991,14 @@ structure ppu.display.glue.Kept where
   wy : Bool
   mixer_scx : Std.U8
 
+/-- [ceres_core::ppu::display::glue::Any]
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 184:0-187:1 -/
+structure ppu.display.glue.Any where
+  byte : Std.U8
+  began : ppu.display.glue.wy.Began
+
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 422:0-427:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 439:0-444:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8
@@ -2000,6 +2012,16 @@ structure ppu.display.objects.relation.NetSide where
   latches : ceres_netlist.oam.NetOamLatches
   scanned : Std.U8
   slots : Array (Option Std.U8) 10#usize
+
+/-- [ceres_core::ppu::display::glue::wy::Place]
+    Source: 'ceres-core/src/ppu/display/glue/wy.rs', lines 227:0-235:1 -/
+@[discriminant isize]
+inductive ppu.display.glue.wy.Place where
+| Scan : ppu.display.glue.wy.Place
+| Mode3 : ppu.display.glue.wy.Place
+| HBlank : ppu.display.glue.wy.Place
+| VBlank : ppu.display.glue.wy.Place
+| First : ppu.display.glue.wy.Place
 
 /-- [ceres_core::ppu::display::objects::relation::LeadYs]
     Source: 'ceres-core/src/ppu/display/objects/relation.rs', lines 479:0-484:1 -/

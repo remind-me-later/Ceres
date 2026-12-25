@@ -76,7 +76,7 @@ theorem mx_lineClock : ceres_core.glue.lineClock (withMixer p m) = ceres_core.gl
 theorem mx_modelStart : modelStart (withMixer p m) = modelStart p := rfl
 
 theorem mx_oamCopy {n : NetLine} (h : OamCopy p n) : OamCopy (withMixer p m) n :=
-  h.held (ceres_core.glue.oam_mixer p m)
+  h.held (ceres_core.glue.oam_mixer p m).same
 
 end
 
@@ -85,7 +85,7 @@ theorem ghostS_mx {c : CerFull} {m : U8} {l} (h : GhostS c) :
   intro h3
   obtain ⟨gx, h1, h2⟩ := h h3
   exact ⟨gx, by rw [mx_ghost_at]; exact h1, fun k hk hk' =>
-    ((ceres_core.glue.oam_mixer c.ppu m _).1).trans (h2 k hk hk')⟩
+    ((ceres_core.glue.oam_mixer c.ppu m).same.1 _).trans (h2 k hk hk')⟩
 
 /-- Short of mode 3's start the scan's part holds with any mixer's SCX. -/
 theorem scanPpu_mx {c : CerFull} {m : U8} {l} (hs : c.mh.val ≤ 161) (h : ScanPpu c) :

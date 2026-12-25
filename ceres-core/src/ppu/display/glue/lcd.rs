@@ -18,12 +18,13 @@
 )]
 use {
     super::{
-        Kept, dot_done, first_dot,
+        Any, Kept, after_dot, dot_done, first_dot,
         hblank::hblank_at,
         keeps, kept_of, latches_are, latches_of, mode3_of, oam_locks_at,
         scan::{frame_ok, line_ready},
         unit_start_from,
         vblank::vblank_at,
+        wy::Began,
     },
     crate::{
         CgbMode, Model,
@@ -74,10 +75,23 @@ pub(crate) fn off_at(dmg: &Ppu) -> bool {
         & oam_locks_at(dmg)
 }
 
+/// `k`, no match in the frame, an M-cycle at its start: with the LCD off all
+/// are alike, and the write that turns it on or off lands as one ends.
+const fn unmatched(k: Any) -> Any {
+    Any {
+        byte: k.byte,
+        began: Began {
+            matched: false,
+            run: 0,
+        },
+    }
+}
+
 /// The LCD turned off: the CPU's LCDC write clearing bit 7 alone leaves the
 /// PPU off (`off_at`), drawing line 0 (LCDC's object size as it was), OAM's
 /// byte `k` and its latches as they were.
-pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: Any) -> (bool, Ppu) {
+    let k = unmatched(k);
     let was = kept_of(&dmg, k);
     let latches = latches_of(&dmg);
     dmg.write_lcdc(dmg.lcdc & !LCDC_ON_B, &mut ints);
@@ -88,7 +102,8 @@ pub(crate) fn lcd_off_agrees(mut dmg: Ppu, mut ints: Interrupts, k: u8) -> (bool
         },
         byte: was.byte,
         registers: was.registers,
-        wy: was.wy,
+        // No match either, whatever there was.
+        wy: true,
         mixer_scx: was.mixer_scx,
     };
     (
@@ -176,7 +191,7 @@ pub(crate) fn first_from(dmg: &Ppu) -> bool {
 /// A dot of line 0 before mode 3's loop, the PPU's two units
 /// (`run_display`): it leaves the next dot's start, the line drawn, OAM and
 /// its latches as they were.
-pub(crate) fn first_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn first_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: Any) -> (bool, Ppu) {
     let dot = first_dot_of(&dmg);
     let was = kept_of(&dmg, k);
     let latches = latches_of(&dmg);
@@ -184,7 +199,7 @@ pub(crate) fn first_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: u
     dmg.run_display(vram, &mut ints);
     let ok = first_at(&dmg)
         & (first_dot_of(&dmg) == dot + 1)
-        & keeps(&dmg, was, k)
+        & keeps(&dmg, was, after_dot(k))
         & latches_are(&dmg, latches);
     (ok, dmg)
 }
@@ -214,7 +229,13 @@ pub(crate) fn lcd_on_from(dmg: &Ppu) -> bool {
 /// dot, leaves line 0's first dot's start after the write's (`first_at`,
 /// dot 1), the line drawn (line 0, LCDC's object size), OAM and its latches
 /// as they were.
-pub(crate) fn lcd_on_agrees(mut dmg: Ppu, vram: &Vram, mut ints: Interrupts, k: u8) -> (bool, Ppu) {
+pub(crate) fn lcd_on_agrees(
+    mut dmg: Ppu,
+    vram: &Vram,
+    mut ints: Interrupts,
+    k: Any,
+) -> (bool, Ppu) {
+    let k = unmatched(k);
     let was = kept_of(&dmg, k);
     let latches = latches_of(&dmg);
     dmg.write_lcdc(dmg.lcdc | LCDC_ON_B, &mut ints);

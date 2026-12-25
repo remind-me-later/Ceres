@@ -176,7 +176,7 @@ its model is a DMG-B's (`scan_dot_at_dma`'s first part, the frame). -/
 -- @assumes glue-memories-through-hooks
 theorem dma_unit_frame (k : KaniScanGlue) {p : ppu.Ppu}
     {c : ppu.display.objects.relation.CeresSide} {h : Std.I32}
-    (hs : ppu.display.glue.scan.scan_start_from p c h = ok true) (ints) (n : Std.U8)
+    (hs : ppu.display.glue.scan.scan_start_from p c h = ok true) (ints) (n : ppu.display.glue.Any)
     (gx : Std.Array Std.U8 40#usize)
     (d : ppu.display.glue.dma.DmaSeen) :
     ∃ p1 i1, ppu.display.Ppu.unit_start (putDma p d) ints = ok (true, p1, i1) ∧
@@ -203,7 +203,7 @@ theorem dma_facts (kSG : KaniScanGlue) {c : CerFull} {d : ppu.display.glue.dma.D
       cerModelD c d = ppu.display.glue.scan.model_dot q c.model c.mh := by
   by_cases h151 : c.mh.val ≤ 151
   · have h151' : c.mh ≤ 151#i32 := by scalar_tac
-    obtain ⟨p1, i1, hu, hseen, hm⟩ := dma_unit_frame kSG (scan_next hs h151) noInts 0#u8
+    obtain ⟨p1, i1, hu, hseen, hm⟩ := dma_unit_frame kSG (scan_next hs h151) noInts (anyOf 0#u8)
       (Std.Array.repeat 40#usize 0#u8) d
     have hcgb : ppu.display.PpuCore.is_cgb_hardware p1.core = ok false := by
       simp [ppu.display.PpuCore.is_cgb_hardware, hm, Model.is_cgb_hardware]
@@ -429,7 +429,7 @@ theorem cer_scan_mid_dma (kMR : KaniModelReads) (kSG : KaniScanGlue) {c : CerFul
   have hr7 : -7 ≤ c.mh.val ∧ c.mh.val ≤ 161 := ⟨by omega, by omega⟩
   have hs' := scan_next hsa hh.2
   obtain ⟨p1, i1, cc, h2, p', ints', gx', hu, hcc, hgx, hh2, hq, -, -, hsa2, hl, -, hgh⟩ :=
-    scan_dot_at_dma (vram := c.vram) kSG hs' noInts 0#u8 gc d hio
+    scan_dot_at_dma (vram := c.vram) kSG hs' noInts (anyOf 0#u8) gc d hio
   have hv := ceres_core.mode3.i32_add_val hh2
   have hn : nextHOr c.mh = h2 := nextHOr_of hh2 (by simp at hv; omega)
   have hcm : cerModelD c d = ok cc := by
@@ -657,7 +657,7 @@ theorem cer_scan_tail_dma (kMR : KaniModelReads) (kST : KaniScanTail) {c : CerFu
       OamKept c.ppu c'.ppu := by
   have hmh : ¬ c.mh.val ≤ 151 := by omega
   obtain ⟨c1, p2, i2, gx1, hc1, hgx1, hd2, -, hph, hl, -, hgh⟩ :=
-    tail_dot_at_dma (vram := c.vram) kST ht noInts (0#u8) gc d hio
+    tail_dot_at_dma (vram := c.vram) kST ht noInts (anyOf 0#u8) gc d hio
   have hkept : OamKept c.ppu (putDma p2 (seenDma c.ppu)) := by
     intro n
     obtain ⟨-, p2', i2', -, -, -, hd2', -, -, -, hob', -⟩ :=

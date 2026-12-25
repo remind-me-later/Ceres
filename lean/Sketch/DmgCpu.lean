@@ -534,32 +534,24 @@ theorem decode_alike (i j : CpuOut) (h : i = j) :
 
 /-! ### Register writes the line does not take
 
-The line takes LCDC's bit 7, the mixer's SCX, SCY, BGP, OBP0, OBP1 and LCDC's
-bits 0, 1, 3, 4 and 6 of the next access (`Ahead`; bit 1, the objects, but in
-mode 3 near one, `KObj` and `KLand`), and the line timing takes STAT, LY and LYC. With the
-LCD off, or turned off by the write, the line takes LCDC's bits 2 and 5 (the objects'
-size, the window) and WY too (`netRegW`). It takes WX with the LCD on or off,
-but in mode 3 (`KWx`), and but WX left at 166, or above 165 with the window on,
-which ceres's line held ready for mode 3 does not take (`ended_ready`). No block
-takes the others: both machines drop such a write and read back the old
+The line takes LCDC, the mixer's SCX, SCY, BGP, OBP0, OBP1, WY and WX of the next
+access (`Ahead`), and the line timing STAT, LY and LYC. In mode 3 its known
+differences name the objects' bit near one (`KObj`, `KLand`) and the window's
+registers (`KWin`). With the LCD on it takes no change of the objects' size, and on
+or off none that leaves WX at 166, or above 165 with the window on, which ceres's
+line held ready for mode 3 does not take (`ended_ready`): `takes` says which. No
+block takes the others: both machines drop such a write and read back the old
 value, so they agree, but on a machine that is not the DMG. `KReg` names
-the writes dropped, where they would change what ceres's PPU holds. A write
-of WY's own value with the LCD on has ceres check WY again, which the line
-does not do either; `KReg` takes it as nothing. -/
+the writes dropped. -/
 
-/-- A write to a PPU register that no block takes: with the LCD on and left on,
-of another value than ceres's PPU holds for LCDC's bits 2 or 5 or WY; with it on
-or off, LCDC or WX leaving WX where the line held ready for mode 3 does not
-take it (`offOk`). -/
+/-- A write to a PPU register that no block takes (`takes`), the LCD on if it is
+and the write does not turn it off. -/
 -- @difference-unshown
 def KReg (p : ppu.PpuCore) (o : CpuOut) : Prop :=
   match o.1 with
   | some (.Write a v) =>
-    let off := p.lcdc &&& 128#u8 = 0#u8 ∨ (a = 65344#u16 ∧ v &&& 128#u8 = 0#u8)
-    (¬ off ∧ ((a = 65344#u16 ∧ v &&& 36#u8 ≠ p.lcdc &&& 36#u8) ∨ (a = 65354#u16 ∧ v ≠ p.wy) ∨
-      (a = 65355#u16 ∧ offOk p.lcdc v = false))) ∨
-    (off ∧ (a = 65344#u16 ∨ a = 65355#u16) ∧
-      offOk (if a = 65344#u16 then v else p.lcdc) (if a = 65355#u16 then v else p.wx) = false)
+    takes (p.lcdc &&& 128#u8 != 0#u8 && !(a == 65344#u16 && v &&& 128#u8 == 0#u8)) p.lcdc p.wx
+      a v = false
   | _ => False
 
 /-- Two accesses of the CPU alike: the same. -/

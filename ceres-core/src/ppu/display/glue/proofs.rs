@@ -38,6 +38,7 @@ use {
         },
         start_loop_ready, unit_rest_agrees, unit_rest_from, unit_start_agrees, unit_start_from,
         vblank::{vblank_agrees, vblank_from},
+        wy::next_begins,
     },
     crate::{
         CgbMode, Model,
@@ -1219,6 +1220,19 @@ fn glue_lcd_off() {
     kani::cover!(true, "the LCD turned off");
     let (ok, _) = lcd_off_agrees(ppu, kani::any(), kani::any());
     assert!(ok, "the write leaves the PPU on");
+}
+
+/// WY's match between M-cycles (`wy::next_begins`): what one leaves, the next
+/// starts from, on any line.
+#[kani::proof]
+#[kani::unwind(12)]
+fn glue_wy_next_begins() {
+    let ppu = any_dmg();
+    kani::cover!(ppu.d.wy_match.triggered, "a match in the frame");
+    assert!(
+        next_begins(&ppu, kani::any(), kani::any(), kani::any()),
+        "the next M-cycle begins with another match"
+    );
 }
 
 /// What line 0's dots after the LCD is turned on must not reach, short of

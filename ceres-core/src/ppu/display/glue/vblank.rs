@@ -26,7 +26,7 @@
 use {
     super::dma::{DmaSeen, put_dma, same_dma, seen_dma},
     super::{
-        Kept,
+        Any, Kept, after_dot,
         hblank::{ends_line, hblank_at, hblank_line_at},
         keeps, kept_of, latches_are, latches_of, line_clock,
         scan::frame_ok,
@@ -128,7 +128,7 @@ pub(crate) fn vblank_agrees(
     mut dmg: Ppu,
     vram: &Vram,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let starts = matches!(dmg.pace.state, State::FrameEnd) & (dmg.pace.wait == 1);
@@ -162,6 +162,7 @@ pub(crate) fn vblank_agrees(
         wy: was.wy,
         mixer_scx: was.mixer_scx,
     };
-    let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
+    let kept =
+        ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, after_dot(k));
     (ok & kept & left, dmg)
 }

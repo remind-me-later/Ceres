@@ -434,7 +434,7 @@ the sprite. -/
 theorem bytes_held {n : NetLine} {c q : ppu.Ppu} {l : Mode3Loop} {v : U8 × U8} {e0 o0 r : U8}
     (h : ObjectBytes q l v) (hcopy : OamCopy c n) (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
-    (hkept : OamHeld c q) (hfb : ∀ f, fetched_index l = ok (some f) → f.val < 40)
+    (hkept : OamSame c q) (hfb : ∀ f, fetched_index l = ok (some f) → f.val < 40)
     (hr : ∀ f, fetched_index l = ok (some f) → r = f) :
     v = (spriteByte n.oamT e0 r, spriteByte n.oamA o0 r) := by
   obtain ⟨y, x⟩ := v
@@ -449,7 +449,7 @@ theorem bytes_held {n : NetLine} {c q : ppu.Ppu} {l : Mode3Loop} {v : U8 × U8} 
       change (BitVec.ofNat 8 (4 * r.val + off)).toNat = _
       rw [BitVec.toNat_ofNat]
       omega
-    rw [← (hkept _).1]
+    rw [← hkept.1 _]
     exact fetch_byte hpc hv' hopen hdma.1 hdma.2 (by rw [e]; omega) (by rw [e]; exact ha)
   have hy' := byte a y 2 (by omega) ha hy
   have hx' := byte b x 3 (by omega) hb hx
@@ -478,7 +478,7 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
     (hp : ppu.display.glue.latches_of p = ppu.display.glue.latches_of c.ppu)
     (hpl : ppu.display.glue.loop_of p = ok l0) (hpo : p.core.d.bus.oam_ppu_blocked = false)
     (hpd : p.core.d.bus.dma_runs_next = false ∧ p.core.d.bus.dma_phase = .Idle)
-    (hpk : OamHeld c.ppu p)
+    (hpk : OamSame c.ppu p)
     (hb : ppu.display.mode3.latches_aborted_object l0.mode3.run (slept l0).state = ok b)
     (hra : b = true → ∀ f, fetched_index l0 = ok (some f) → ra = f)
     (hra' : b = false ∨ fetched_index l0 = ok none → ra = s.read)
@@ -494,7 +494,7 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
       m.mode3.run.objs = t.mode3.run.objs)
     (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
-    (hkept : OamHeld c.ppu q) : CerHeld n' c' sb e0 o0 := by
+    (hkept : OamSame c.ppu q) : CerHeld n' c' sb e0 o0 := by
   unfold CerHeld at hCer ⊢
   have hlt0 : lt = (spriteByte n.oamT e0 ra, spriteByte n.oamA o0 ra) := by
     rcases before_cases hpl hb hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -727,9 +727,9 @@ theorem latched3_step (kani : ceres_core.mode3.Mode3Dot)
   have hT : n'.oamT = n.oamT := congrArg (·.tile) harr
   have hA : n'.oamA = n.oamA := congrArg (·.attr) harr
   have hCer' : CerHeld n' c' sb e0 o0 :=
-    cerHeld_after (t := t) hCer hT hA hcopy hp hpl hpo (seen_idle hcinv.1 hpd hdma) hpk hab
+    cerHeld_after (t := t) hCer hT hA hcopy hp hpl hpo (seen_idle hcinv.1 hpd hdma) hpk.same hab
       hra hra' (fun _ => hfb0) hr hfb hrb hlt hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma
-      hkept
+      hkept.same
   refine ⟨sb, g', e0, o0, hold, ?_, ?_, ?_, hslots, hidx hm2, kh, hheld, hCer'⟩
   · rw [hc'.2.1, hpipe]; exact hrel'
   · rw [hc'.2.2]; exact hlag.after (ceres_core.mode3.after_lag haft)
@@ -909,8 +909,8 @@ theorem latched3_start (kani : ceres_core.mode3.KaniMode3Start)
     exact hlt
   have hCer' : CerHeld n' c' sb y x :=
     cerHeld_after (b := false) (ra := s.read) (t := t) hCer hT hA hcopy hp hpl hpo
-      (seen_idle hcinv.1 hpd hdma) hpk (not_aborted_start hat) (by simp) (fun _ => rfl) (by simp)
-      hr hfb hrb hlt0 hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept
+      (seen_idle hcinv.1 hpd hdma) hpk.same (not_aborted_start hat) (by simp) (fun _ => rfl) (by simp)
+      hr hfb hrb hlt0 hfo (by rw [hc'.1]; exact hlt') hq hopen hqdma hkept.same
   refine ⟨sb, g', y, x, hold, ?_, ?_, ?_, hslots, hidx hm2, kh, hheld', hCer'⟩
   · rw [hc'.2.1, hpipe]; exact hrel'
   · rw [hc'.2.2]

@@ -51,7 +51,6 @@ theorem netSVF_takes {q : RegLatch} (hq : q ≠ .scx) {l l' : NetLcdLine × U8} 
     (hn : netSVF l (x, aheadOf o') = ok (p, l')) (hK : ¬ KReg c.1.ppu.core o') {v : U8}
     (hv : o'.1 = some (.Write q.addr v)) : v = regN l' q := by
   have hm : RM l.1 c.1 := hr.1.1
-  have hon := rm_on hm
   have hg := rm_regs hm
   rw [cpu_registers_of_eq] at hg
   have hg := Result.ok_injective hg
@@ -80,60 +79,30 @@ theorem netSVF_takes {q : RegLatch} (hq : q ≠ .scx) {l l' : NetLcdLine × U8} 
   have hw : (aheadOf (some (.Write q.addr v), b)).regWrite = some (q.addr, v) := by
     cases q <;> first | exact absurd rfl hq | rfl
   simp only [hw] at r3 ⊢
-  cases hl : l.1.on
-  · -- Off, before the dots: taken, WX as the LCD off takes it.
-    have hl0 : l0.on = false := by rw [n0, hl]
-    have hok := rm_offOk hm hl
-    have hoff : c.1.ppu.core.lcdc &&& 128#u8 = 0#u8 := by
-      rw [hl] at hon
-      simpa [lcdOn] using hon
-    have hK' : offOk (regsW l0.blocks.regs q.addr v).lcdc (regsW l0.blocks.regs q.addr v).wx =
-        true := by
-      rw [r0]
+  have key : ∀ (m : NetLcdLine) (s : U8), m.blocks.regs = l.1.blocks.regs →
+      v = regN (netRegW m (some (q.addr, v)), s) q := by
+    intro m s e
+    have ht : takes m.on m.blocks.regs.lcdc m.blocks.regs.wx q.addr v = true := by
+      rw [e, ← hg]
+      refine (takes_masked _ _ _ _ _).trans ?_
       cases q with
       | scx => exact absurd rfl hq
-      | wy => simpa [regsW] using hok
-      | wx =>
-        have : offOk c.1.ppu.core.lcdc v = true := by
-          by_contra hf
-          exact hK (by simp [KReg, hoff, hf])
-        rw [← offOk_masked] at this
-        rw [← hg]
-        simpa [regsW, cerRegs] using this
-    simp only [netPost, netPre, hl0, Bool.false_eq_true, ↓reduceIte, netRegW, hK'] at r3 ⊢
-    cases q with
-    | scx => exact absurd rfl hq
-    | wy => simp [regN, r3, netRegs, regsW]
-    | wx => simp [regN, r3, netRegs, regsW]
-  · have hl0 : l0.on = true := by rw [n0, hl]
-    have hne : c.1.ppu.core.lcdc &&& 128#u8 ≠ 0#u8 := by
-      rw [hl] at hon
-      simpa [lcdOn] using hon
-    have hl3 : l3.on = true := by
-      rw [netM_on h3]
-      cases q <;> first | exact absurd rfl hq | simp [netPre, hl0, mcN, aheadOf, RegLatch.addr]
-    simp only [netPre, hl0, ↓reduceIte] at r3
-    cases q with
-    | scx => exact absurd rfl hq
-    | wy =>
-      -- On, the byte the register had.
-      have hv : v = l.1.blocks.regs.wy := by
-        by_contra hf
-        refine hK ?_
-        have : v ≠ c.1.ppu.core.wy := by simpa [← hg, cerRegs] using hf
-        simp [KReg, hne, this]
-      have hr3 : l3.blocks.regs.wy = v := by rw [hv, r3, r0]
-      simp [netPost, hl0, hl3, netRegW, netRegOn, netWith, regN, RegLatch.addr, hr3]
-    | wx =>
-      -- On, taken after the dots.
-      have hx : offOk l3.blocks.regs.lcdc v = true := by
-        by_contra hf
-        refine hK ?_
-        have : offOk c.1.ppu.core.lcdc v = false := by
-          rw [← offOk_masked]
-          simpa [r3, r0, ← hg, cerRegs] using hf
-        simp [KReg, hne, this]
-      simp [netPost, hl0, hl3, netRegW, netWx, netHeld, regN, RegLatch.addr, hx]
+      | wy => simp [takes, RegLatch.addr]
+      | wx => simpa [KReg, takes, RegLatch.addr] using hK
+    simp only [netRegW, ht, ↓reduceIte]
+    cases q <;> first
+      | exact absurd rfl hq
+      | (split_ifs <;> simp [regN, netHeld, netRegs, regsW, RegLatch.addr])
+  unfold netPost
+  split_ifs with hl
+  · -- On, taken after the dots.
+    simp only [netPre, hl, ↓reduceIte] at r3
+    exact key l3 _ (r3.trans r0)
+  · -- Off, before them.
+    simp only [netPre, hl, ↓reduceIte] at r3
+    have := key l0 0#u8 r0
+    rw [this]
+    cases q <;> simp [regN, r3] at hq ⊢
 
 /-- At an M-cycle's start, the CPU's access `o`, the latches hold the registers. -/
 def HeldRegs (o : Option sm83.relation.Access) (l : NetLcdLine × U8) : Prop :=

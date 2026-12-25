@@ -122,7 +122,7 @@ pub(crate) mod wy;
 
 use dma::{DmaSeen, from_vram, put_dma, same_dma, seen_dma};
 use scan::{ended_ready, line_of, line_ready};
-use wy::wy_follows;
+use wy::{Began, dot_on, wy_follows};
 
 /// The PPU draws `line` (its LY and LCDC's object size), as a dot of the
 /// scan or of mode 3 leaves it, which the scan's model reads and the next
@@ -177,6 +177,23 @@ pub(crate) const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool
         & (a.obp1 == b.obp1)
 }
 
+/// What a claim takes any of: OAM's byte, by its number (of its 160), and how
+/// the M-cycle began for WY's match in the frame (`wy::Began`).
+#[derive(Clone, Copy)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+pub(crate) struct Any {
+    pub byte: u8,
+    pub began: Began,
+}
+
+/// `k` a dot on: the claims of a whole dot, or of its last part, end there.
+pub(crate) const fn after_dot(k: Any) -> Any {
+    Any {
+        byte: k.byte,
+        began: dot_on(k.began),
+    }
+}
+
 /// What the PPU's dots keep of it: the line it draws (`on_line`), OAM, its
 /// byte `k` (the claims take any `k`, so all of it), which only the CPU and
 /// the OAM DMA write, the registers the CPU writes, the mixer's SCX, which
@@ -192,22 +209,22 @@ pub(crate) struct Kept {
 }
 
 /// What the PPU holds of `Kept` before a part of its dot.
-pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
+pub(crate) fn kept_of(dmg: &Ppu, k: Any) -> Kept {
     Kept {
         line: line_of(dmg),
-        byte: oam_byte(dmg, k),
+        byte: oam_byte(dmg, k.byte),
         registers: cpu_registers_of(dmg),
-        wy: wy_follows(dmg),
+        wy: (k.began.run < 8) & wy_follows(dmg, k.began),
         mixer_scx: dmg.core.mixer_scx(),
     }
 }
 
 /// The PPU holds `kept`.
-pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
+pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: Any) -> bool {
     on_line(dmg, kept.line)
-        & (oam_byte(dmg, k) == kept.byte)
+        & (oam_byte(dmg, k.byte) == kept.byte)
         & same_cpu_registers(cpu_registers_of(dmg), kept.registers)
-        & (!kept.wy | wy_follows(dmg))
+        & (!kept.wy | wy_follows(dmg, k.began))
         & (dmg.core.mixer_scx() == kept.mixer_scx)
 }
 
@@ -633,7 +650,7 @@ pub(crate) fn unit_start_from(dmg: &Ppu) -> bool {
 pub(crate) fn unit_start_agrees(
     mut dmg: Ppu,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
@@ -719,7 +736,7 @@ pub(crate) fn machine_agrees(
     mut dmg: Ppu,
     vram: &Vram,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     if from_vram(dma) {
@@ -769,7 +786,7 @@ pub(crate) fn unit_rest_from(dmg: &Ppu) -> bool {
 pub(crate) fn unit_rest_agrees(
     mut dmg: Ppu,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
@@ -790,7 +807,7 @@ pub(crate) fn unit_rest_agrees(
         !runs
             & !dmg.d.half_dot
             & (matched | kept)
-            & keeps(&dmg, was, k)
+            & keeps(&dmg, was, after_dot(k))
             & latches_are(&dmg, latched)
             & left,
         dmg,
@@ -837,7 +854,7 @@ pub(crate) fn clear_lands(
     mut dmg: Ppu,
     mut ints: Interrupts,
     restarts: u8,
-    k: u8,
+    k: Any,
     early: bool,
 ) -> (bool, Ppu) {
     let mut l = loop_of(&dmg);
@@ -893,7 +910,7 @@ pub(crate) fn drawn_from(dmg: &Ppu) -> bool {
 pub(crate) fn drawn_start_agrees(
     mut dmg: Ppu,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
@@ -936,7 +953,7 @@ pub(crate) fn drawn_machine_agrees(
     mut dmg: Ppu,
     vram: &Vram,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
@@ -977,7 +994,7 @@ pub(crate) fn drawn_rest_from(dmg: &Ppu) -> bool {
 pub(crate) fn drawn_rest_agrees(
     mut dmg: Ppu,
     mut ints: Interrupts,
-    k: u8,
+    k: Any,
     dma: DmaSeen,
 ) -> (bool, Ppu) {
     let was = kept_of(&dmg, k);
@@ -999,7 +1016,7 @@ pub(crate) fn drawn_rest_agrees(
         !runs
             & next
             & ticked(&dmg, clock + 1)
-            & keeps(&dmg, was, k)
+            & keeps(&dmg, was, after_dot(k))
             & latches_are(&dmg, latched)
             & left,
         dmg,

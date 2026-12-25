@@ -138,6 +138,19 @@ theorem latches_of_are {p q : ppu.Ppu} {l} (h : ppu.display.glue.latches_of p = 
   simp only [ppu.display.glue.latches_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok,
     y, x]
 
+/-- What the LCD's switch keeps of ceres's PPU: OAM, the CPU's registers and the
+mixer's SCX. -/
+def SwitchKept (p p' : ppu.Ppu) : Prop :=
+  OamSame p p' ∧ p'.core.mixer_scx = p.core.mixer_scx
+
+/-- No match of WY's in the frame, an M-cycle at its start: the LCD off's. -/
+def unmatchedB : ppu.display.glue.wy.Began := { matched := false, run := 0#u8 }
+
+theorem unmatched_eq {k k' : ppu.display.glue.Any}
+    (h : ppu.display.glue.lcd.unmatched k = ok k') : k' = anyOf k.byte := by
+  unfold ppu.display.glue.lcd.unmatched at h
+  exact (Result.ok_injective h).symm
+
 /-- The LCD turned off: from where turning it off starts, the CPU's LCDC
 write clearing bit 7 goes through, and leaves the PPU off, drawing line 0
 (LCDC's object size as it was), OAM and its latches as they were. -/
@@ -145,11 +158,14 @@ write clearing bit 7 goes through, and leaves the PPU off, drawing line 0
 -- @assumes mapping-lcd-switch-dot
 theorem lcd_off_write (k : KaniLcdOff) {p : ppu.Ppu} (h : lcd_off_from p = ok true) :
     ∃ p' i', ppu.Ppu.write_lcdc p (p.core.lcdc &&& ~~~ ppu.LCDC_ON_B) noInts = ok (p', i') ∧
-      off_at p' = ok true ∧ OamKept p p' ∧
+      off_at p' = ok true ∧
+      (SwitchKept p p' ∧ ppu.display.glue.wy.wy_follows p' unmatchedB = ok true) ∧
       ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧
       ∀ L, line_of p = ok L → line_of p' = ok { L with ly := 0#u8 } := by
-  obtain ⟨p0, h0⟩ := k p noInts 0#u8 h
+  obtain ⟨p0, h0⟩ := k p noInts (anyOf 0#u8) h
   unfold lcd_off_agrees at h0
+  obtain ⟨_, hu, h0⟩ := bind_eq_ok h0
+  obtain rfl := unmatched_eq hu
   obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
   obtain ⟨lat, hlat, h0⟩ := bind_eq_ok h0
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at h0
@@ -159,9 +175,15 @@ theorem lcd_off_write (k : KaniLcdOff) {p : ppu.Ppu} (h : lcd_off_from p = ok tr
   obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h0
   obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩ := h0
-  refine ⟨p', i', hw, hb, fun k' => ?_, latches_of_are hlat hb2, fun L hL => ?_⟩
-  · obtain ⟨p1, h1⟩ := k p noInts k' h
+  have g0 := kept_of_eq hwas
+  have g1 := keeps_eq hb1
+  refine ⟨p', i', hw, hb, ⟨⟨⟨fun n => ?_, g1.2.2.1.trans g0.2.2.1.symm⟩,
+    (keeps_mixer hb1).trans (kept_of_mixer hwas : was.mixer_scx = _)⟩, g1.2.2.2 rfl⟩, latches_of_are hlat hb2,
+    fun L hL => ?_⟩
+  · obtain ⟨p1, h1⟩ := k p noInts (anyOf n) h
     unfold lcd_off_agrees at h1
+    obtain ⟨_, hu', h1⟩ := bind_eq_ok h1
+    obtain rfl := unmatched_eq hu'
     obtain ⟨was', hwas', h1⟩ := bind_eq_ok h1
     obtain ⟨_, -, h1⟩ := bind_eq_ok h1
     simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok, hw] at h1
@@ -170,10 +192,9 @@ theorem lcd_off_write (k : KaniLcdOff) {p : ppu.Ppu} (h : lcd_off_from p = ok tr
     obtain ⟨_, -, h1⟩ := bind_eq_ok h1
     simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at h1
     obtain ⟨⟨⟨-, rfl⟩, -⟩, -⟩ := h1
-    exact ⟨by rw [(keeps_eq hb3).2.1, (kept_of_eq hwas').2.1],
-      by rw [(keeps_eq hb3).2.2.1, (kept_of_eq hwas').2.2.1], wyKept_of hwas' hb3⟩
-  · have hl := (keeps_eq hb1).1
-    have hl' := (kept_of_eq hwas).1
+    exact (keeps_eq hb3).2.1.trans (kept_of_eq hwas').2.1.symm
+  · have hl := g1.1
+    have hl' := g0.1
     rw [hL] at hl'
     obtain rfl := Result.ok_injective hl'
     exact hl
@@ -186,10 +207,14 @@ latches as they were. -/
 theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
     ∃ p1 i1 p2 i2, ppu.Ppu.write_lcdc p (p.core.lcdc ||| ppu.LCDC_ON_B) noInts = ok (p1, i1) ∧
       ppuDot vram p1 i1 = ok (p2, i2) ∧ first_at p2 = ok true ∧ first_dot_of p2 = ok 1#i32 ∧
-      OamKept p p2 ∧ ppu.display.glue.latches_of p2 = ppu.display.glue.latches_of p ∧
+      (SwitchKept p p2 ∧ (ppu.display.glue.wy.wy_follows p unmatchedB = ok true →
+        ppu.display.glue.wy.wy_follows p2 unmatchedB = ok true)) ∧
+      ppu.display.glue.latches_of p2 = ppu.display.glue.latches_of p ∧
       line_of p2 = line_of p := by
-  obtain ⟨p0, h0⟩ := k p vram noInts 0#u8 h
+  obtain ⟨p0, h0⟩ := k p vram noInts (anyOf 0#u8) h
   unfold lcd_on_agrees at h0
+  obtain ⟨_, hu, h0⟩ := bind_eq_ok h0
+  obtain rfl := unmatched_eq hu
   obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
   obtain ⟨lat, hlat, h0⟩ := bind_eq_ok h0
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at h0
@@ -203,10 +228,13 @@ theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
   obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h0
   have hdot : ppuDot vram p1 i1 = ok (p3, i3) := by simp [ppuDot, hr1, hr2]
-  refine ⟨p1, i1, p3, i3, hw, hdot, hb, hd, fun k' => ?_, latches_of_are hlat hb2,
-    (keeps_of hwas hb1).1⟩
-  obtain ⟨q, hq⟩ := k p vram noInts k' h
+  refine ⟨p1, i1, p3, i3, hw, hdot, hb, hd, ⟨⟨⟨fun n => ?_, (keeps_of hwas hb1).2.2.1⟩,
+    (keeps_of hwas hb1).2.2.2.2⟩, (keeps_of hwas hb1).2.2.2.1 (by decide)⟩,
+    latches_of_are hlat hb2, (keeps_of hwas hb1).1⟩
+  obtain ⟨q, hq⟩ := k p vram noInts (anyOf n) h
   unfold lcd_on_agrees at hq
+  obtain ⟨_, hu', hq⟩ := bind_eq_ok hq
+  obtain rfl := unmatched_eq hu'
   obtain ⟨was', hwas', hq⟩ := bind_eq_ok hq
   obtain ⟨_, -, hq⟩ := bind_eq_ok hq
   simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift, bind_ok] at hq
@@ -225,7 +253,7 @@ theorem lcd_on_dot (k : KaniLcdOn) {p : ppu.Ppu} (h : lcd_on_from p = ok true) :
   obtain ⟨_, -, hq⟩ := bind_eq_ok hq
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hq
   obtain ⟨⟨⟨-, rfl⟩, -⟩, -⟩ := hq
-  exact (keeps_of hwas' hb3).2
+  exact (keeps_of hwas' hb3).2.1
 
 /-- A dot of line 0 before mode 3's loop: it goes through, and leaves the
 next dot's start, the line drawn, OAM and its latches as they were. -/
@@ -235,7 +263,7 @@ theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true
       (∀ d, first_dot_of p = ok d → ∃ d', d'.val = d.val + 1 ∧ first_dot_of p' = ok d') ∧
       OamKept p p' ∧ ppu.display.glue.latches_of p' = ppu.display.glue.latches_of p ∧
       line_of p' = line_of p := by
-  obtain ⟨p0, h0⟩ := k p vram noInts 0#u8 h
+  obtain ⟨p0, h0⟩ := k p vram noInts (anyOf 0#u8) h
   unfold first_agrees at h0
   obtain ⟨d0, hd0, h0⟩ := bind_eq_ok h0
   obtain ⟨was, hwas, h0⟩ := bind_eq_ok h0
@@ -245,13 +273,14 @@ theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true
   obtain ⟨b, hb, h0⟩ := bind_eq_ok h0
   obtain ⟨d, hd, h0⟩ := bind_eq_ok h0
   obtain ⟨d1, hd1, h0⟩ := bind_eq_ok h0
+  obtain ⟨_, hk1, h0⟩ := bind_eq_ok h0
   obtain ⟨b1, hb1, h0⟩ := bind_eq_ok h0
   obtain ⟨b2, hb2, h0⟩ := bind_eq_ok h0
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at h0
   obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := h0
   have hdot : ppuDot vram p noInts = ok (p2, i2) := by simp [ppuDot, hr1, hr2]
   refine ⟨p2, i2, hdot, hb, fun e he => ?_, fun k' => ?_, latches_of_are hlat hb2,
-    (keeps_of hwas hb1).1⟩
+    (keeps_dot hwas hk1 hb1).1⟩
   · rw [hd0] at he
     obtain rfl := Result.ok_injective he
     exact ⟨_, by simpa using ceres_core.mode3.i32_add_val hd1, hd⟩
@@ -269,11 +298,12 @@ theorem first_dot_step (k : KaniFirst) {p : ppu.Ppu} (h : first_from p = ok true
     obtain ⟨_, -, hq⟩ := bind_eq_ok hq
     obtain ⟨_, -, hq⟩ := bind_eq_ok hq
     obtain ⟨_, -, hq⟩ := bind_eq_ok hq
+    obtain ⟨_, hk3, hq⟩ := bind_eq_ok hq
     obtain ⟨b3, hb3, hq⟩ := bind_eq_ok hq
     obtain ⟨_, -, hq⟩ := bind_eq_ok hq
     simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true] at hq
     obtain ⟨⟨⟨-, rfl⟩, -⟩, -⟩ := hq
-    exact (keeps_of hwas' hb3).2
+    exact (keeps_dot hwas' hk3 hb3).2
 
 /-- An odd `I32`'s remainder by 2 is not 0. -/
 theorem odd_rem {h : I32} (hodd : h.val % 2 = 1) : ∃ i, h % 2#i32 = ok i ∧ i ≠ 0#i32 := by

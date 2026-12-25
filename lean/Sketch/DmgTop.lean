@@ -68,6 +68,8 @@ def topBusK {Bd : Type} (board : bus_side.Board Bd) (image : bus_side.Image)
     (KSVF · · · · StartLeft) (dmaMemK decodeN decodeC busMemK) (per3K decodeN decodeC)
     (fun _ _ _ _ => False) (fun _ _ _ _ => False) KApu
 
+-- Else the closure's unification unfolds it to the bits it reads.
+attribute [local irreducible] KReg in
 /-- The whole DMG agrees: `dmg_blocks_steps` closed around the SM83's step, its
 known differences `KCpu` on the zeros' M-cycle and on the real one. The byte the
 CPU reads is taken from the block the address map names (`readOfN`, `readOfC`):
@@ -158,7 +160,7 @@ theorem dmg_agrees_cpu_map (kc : KaniClaims)
       (fun _ => rfl) hh.start hk
   · -- The M-cycle keeps it.
     intro s t x o0 b0 p0 c0 d e o b p c' d' e' hd hb hi hE hKD hn0 hc0 ho0 hkn0 hd0 he0 hkd ho'
-      hn1 hc1 ho1 hkn1 hd1 he1 hde hb'
+      hkb hn1 hc1 ho1 hkn1 hd1 he1 hde hb'
     have hh := (hi.resolve_left hE).resolve_left hKD
     rcases probe_is_next kc hread hd x ho0 ho1
         (bus_ahead (fun a : CpuOut => a.1) hn0 hn1) hd0 hd1 he0 he1 with k | k | k | k | ⟨a1, a2⟩
@@ -169,13 +171,21 @@ theorem dmg_agrees_cpu_map (kc : KaniClaims)
     by_cases hr : KReg c'.1.1.1.1.1.1.ppu.core (cpuOutC e' ())
     · exact Or.inl hr
     refine Or.inr (Or.inr ?_)
-    obtain ⟨mo, _, hl⟩ := busAhead_line hn1
-    obtain ⟨mo', _, hl'⟩ := busAhead_line hc1
+    have hr0 : RSV s.2.1.1.1.1.1 t.2.1.1.1.1.1 := hb.1.1.1.1.1
+    obtain ⟨mo, _, _, hm, hl⟩ := busAhead_line hn1
+    obtain ⟨mo', _, _, hm', hl'⟩ := busAhead_line hc1
+    obtain ⟨hmo, hkl⟩ := busAhead_not (dmaMem_steps kc.dma decodeN decodeC
+      (fun i j h => (decode_alike i j h).1) hmem) hb.1.1.1.1.2 (hO _ _ x hd |>.resolve_left hKD)
+      (lineReg_alike hr0) hkb hm hm'
     have a3 : aheadOf (cpuOutC e x) = aheadOf (cpuOutN d x) := congrArg aheadOf ho'.symm
-    rw [a3] at hl'
-    have := hh.step kc.wyEdge kc.wyReset hb.1.1.1.1.1 rfl hl hl' hb'.1.1.1.1.1
-      (fun k => hr (kreg_congr (a3.symm.trans a2) k))
-    exact ⟨fun q => ready_congr a1 (this.bus q), this.off, this.wy, this.mixer⟩
+    rw [a3] at hl' hkl
+    have hxy := hline (cpuOutN s.1 x, mo) (cpuOutC t.1 x, mo') ⟨hO _ _ x hd |>.resolve_left hKD, hmo⟩
+    have := hh.step hLD kc.toLineKani kc.wyEdge kc.wyReset hr0 rfl hl hl'
+      hb'.1.1.1.1.1 (fun k => hr (kreg_congr (a3.symm.trans a2) k)) hxy
+      (fun k => hkl (ksvf_smaller kc.wyEdge kc.toLineKani hLD hr0 ⟨hxy, rfl⟩ (fun _ => rfl)
+        hh.start k))
+    exact ⟨fun q => ready_congr a1 (this.bus q), this.off, this.wy, this.follow, this.hit,
+      this.mixer⟩
 
 end
 

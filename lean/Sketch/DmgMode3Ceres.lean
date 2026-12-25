@@ -99,7 +99,7 @@ theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLe
     ⟨l, hl, hlt, hi, hln, hok, hck, hdr⟩
   · exact Or.inl (Or.inr hk)
   · refine Or.inr ⟨l, ?_, ⟨by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
-      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).trans hok.held, hck, by rw [m.hGet]; exact hdr⟩, by rw [m.hGet]; exact hok.mixer⟩
+      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).dot hok.held, hck, by rw [m.hGet]; exact hdr⟩, by rw [m.hGet]; exact hok.mixer⟩
     rw [hd, hl]
     simp
 
@@ -133,7 +133,7 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m :
       exact (Prod.mk.inj (Result.ok_injective hs)).1.symm
     subst hp
     refine Or.inr ⟨l, ?_, ⟨by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
-      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).trans hok.held, fun _ => by omega,
+      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).dot hok.held, fun _ => by omega,
       fun h => absurd h (by decide)⟩, by rw [m.hGet]; exact hok.mixer⟩
     rw [hd, hl]
     simp

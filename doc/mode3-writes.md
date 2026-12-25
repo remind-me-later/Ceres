@@ -58,8 +58,8 @@ The CPU's write of FF40 at an M-cycle whose access is at `h` (D, `h = 0 mod
   ceres's second step and five after its first
   (`mapping-render-registers`). Its pipeline reads the latch from its
   inputs (`EdgeInputs::lcdc`). Its scan reads bit 2, not bit 1.
-- **The line** drops it on both sides with the LCD on (`netRegW`,
-  `cerRegW`, `Sketch/DmgRegsOff.lean`): that is `KReg`.
+- **The line** dropped it on both sides with the LCD on (`netRegW`,
+  `cerRegW`, `Sketch/DmgRegsRest.lean`): that was `KReg`.
 - **Mode 3's relation** asks of each edge that the netlist's bit be the
   loop's (`quiet`), so a dot that carries the change is the guard's.
 
@@ -307,7 +307,7 @@ neither pipeline reads the bit, so the write needs no input of the dot's:
   where it matters, an object just passed: elsewhere the flag changed
   nothing, and the write now leaves the loop as it is but for the bit.
 - **Lean**: the line takes the write after its M-cycle's dots
-  (`loopAfter`, `rm_regOn`), and `KObj` names one with an object at hand
+  (`loopAfter`, `rm_regW`), and `KObj` names one with an object at hand
   at the M-cycle's end (`Clear` fails). Ceres lands it up to two dots before
   that end: `objects_turned_with_none_at_hand` runs both and finds the same
   loop and the same netlist at every dot after, on 216 lines, each way.
@@ -429,5 +429,7 @@ pattern.
    1, `KObj` names a set near an object and `KLand` a fetch that ends too
    late, which steps 3 and 4 are to retire.
 5. The probe run again: the figures should gain the 44.
-6. The window's three, the size and WX parked, each designed here first. **WX
-   outside mode 3: done** (2026-12-25), in Lean alone.
+6. The window's three, the size and WX parked, each designed here first. **The
+   window's three outside mode 3: done** (2026-12-25): WX in Lean alone, WY and
+   bit 5 with WY's match followed through each M-cycle
+   (`glue::wy::wy_follows`).

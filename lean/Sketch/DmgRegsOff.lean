@@ -13,18 +13,18 @@ With the LCD off nothing runs, so the CPU's write of LCDC's bits 1, 2 and 5
 (the objects, their size, the window), WY or WX is free but for what the LCD
 off's relation holds of ceres's PPU: WX not 166, and at most 165 with the
 window on (`ended_ready`, `offOk`). Such a write keeps the relation
-(`rlcd_off_regW`): ceres's own (`cerOffW`: `Ppu::write_lcdc` with bit 7 as
+(`rlcd_off_with`): ceres's own (`cerWrite`: `Ppu::write_lcdc` with bit 7 as
 held, `Ppu::write_wy`, `PpuCore::write_wx`) changes only the registers, their
 CGB copies, the object fetch's size and the WY check it schedules
 (`ppuOff`), none of which `off_at` reads but WX and the window's bit; the
-netlist's (`netRegs`) sets render's registers, the line's object size and the
+netlist's (`regsW`) sets render's registers, the line's object size and the
 pipeline's WY and WX latches, which the reset's shape (`reset_rest`) leaves
 alone.
 
-`netRegW` and `cerRegW` (`DmgRegsRest.lean`) take the write with the LCD on as
-`DmgRegs.lean` does (`netRegOn`), and with it off as here; the line's M-cycle applies it before
-its dots with the LCD off, so the write turning the LCD on carries its other
-bits into the first dot (`netPre`, `DmgOamRead.lean`).
+`netRegW` and `cerRegW` (`DmgRegsRest.lean`) take the write the same way with the
+LCD on or off, where the line takes it (`takes`). The line's M-cycle applies it
+before its dots with the LCD off, so the write turning the LCD on carries its
+other bits into the first dot (`netPre`, `DmgOamRead.lean`).
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -130,71 +130,20 @@ theorem off_at_off (p : ppu.Ppu) (w : Held) (wy wx : U8)
   simp only [ppu.LCDC_ON_B, h7, ppu.display.Mode3Run.impl.fetching_object]
   rfl
 
-/-- Out of mode 3, a write of LCDC turns no objects on for its loop. -/
-theorem note_idle (q : ppu.Ppu) (val : U8) (hs : q.pace.state = .LcdOn) :
-    ppu.display.objects.Ppu.note_objects_turned_on q val = ok q := by
-  obtain ⟨hw, ehw⟩ : ∃ b, ppu.display.PpuCore.is_cgb_hardware q.core = ok b := by
-    unfold ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
-    cases q.core.model <;> exact ⟨_, rfl⟩
-  unfold ppu.display.objects.Ppu.note_objects_turned_on
-  simp only [Aeneas.Std.bind_ok, lift, hs, ehw]
-  split_ifs <;> simp_all [← hs]
-
-/-- A DMG's write of LCDC with the LCD off and left off, fetching no object,
-changes only what `Held` holds. -/
-theorem write_lcdc_off (p : ppu.Ppu) (val : U8) (ints : interrupts.Interrupts)
-    (hoff : p.core.lcdc &&& 128#u8 = 0#u8) (h7 : val &&& 128#u8 = 0#u8)
-    (hs : p.pace.state = .LcdOn) (hf : p.mode3.run.fetching_object = false)
-    (hm : p.core.model = .DmgB) :
-    ∃ w : Held, w.lcdc = val ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
-      w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
-      ppu.Ppu.write_lcdc p val ints = ok (ppuWith p w, ints) := by
-  have ehw : ppu.display.PpuCore.is_cgb_hardware p.core = ok false := by
-    unfold ppu.display.PpuCore.is_cgb_hardware Model.is_cgb_hardware
-    rw [hm]
-  have em : Model.is_cgb_hardware p.core.model = ok false := by
-    simpa [ppu.display.PpuCore.is_cgb_hardware] using ehw
-  refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, val,
-    if p.core.d.cgb_c.lcdc_tracked then p.core.d.cgb_c else
-      { p.core.d.cgb_c with lcdc := ⟨val, Array.make 4#usize [none, none, none, none]⟩ },
-    { p.core.d.obj_fetch with size_16 := (val &&& 4#u8 != 0#u8) }, true⟩,
-    rfl, rfl, rfl, rfl, rfl, ?_⟩
-  have hoff' : p.core.lcdc.val &&& 128 = 0 := by
-    have := congrArg UScalar.val hoff; simpa using this
-  have h7' : val.val &&& 128 = 0 := by
-    have := congrArg UScalar.val h7; simpa using this
-  unfold ppu.Ppu.write_lcdc
-  cases ht : p.core.d.cgb_c.lcdc_tracked <;>
-    simp [lift, Aeneas.Std.bind_ok, ht, hoff', h7', em, abort_idle, note_idle, hs, hf, ppu.LCDC_ON_B,
-      ppu.LCDC_WIN_EN_B, ppu.LCDC_OBJ_SIZE_B, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
-      ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
-      ppu.display.cgb_c.PpuCore.cgb_c_lcdc_tracked, ppu.display.cgb_c.PpuCore.cgb_c_set_lcdc,
-      ppu.display.cgb_c.LateReg.set, ppu.display.PpuCore.is_cgb_hardware,
-      ppu.display.objects.PpuCore.set_obj_size_fetch, ppu.display.wy.PpuCore.schedule_wy_check, ppuWith]
-
-/-- A write of WY with the LCD timing off: WY, its CGB copy set, and WY's
-check scheduled. -/
-theorem write_wy_off (p : ppu.Ppu) (v : U8) (ht : p.core.d.timing.is_on = ok false) :
-    ∃ w : Held, w.lcdc = p.core.lcdc ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
+/-- A DMG's write of WY: WY, its CGB copy set, and WY's check scheduled. -/
+theorem write_wy_dmg (p : ppu.Ppu) (v : U8) (hd : p.core.model = .DmgB) :
+    ∃ w : Held, w.sched = true ∧ w.lcdc = p.core.lcdc ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
       w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
       ppu.Ppu.write_wy p v = ok (ppuOff p w v p.core.wx) := by
   refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, p.core.lcdc,
     { p.core.d.cgb_c with wy := ⟨v, Array.make 4#usize [none, none, none, none]⟩ },
-    p.core.d.obj_fetch, true⟩, rfl, rfl, rfl, rfl, rfl, ?_⟩
+    p.core.d.obj_fetch, true⟩, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   unfold ppu.Ppu.write_wy
-  simp [ht, ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
-    ppu.display.cgb_c.PpuCore.cgb_c_write_wy, ppu.display.PpuCore.double_speed,
+  simp [hd, ppu.Ppu.Insts.CoreOpsDerefDerefMutPpuCore.deref_mut,
+    ppu.display.cgb_c.PpuCore.cgb_c_write_wy, ppu.display.cgb_c.PpuCore.cgb_c_timing,
+    ppu.display.PpuCore.is_cgb_hardware, Model.is_cgb_hardware,
+    ppu.display.PpuCore.double_speed,
     ppu.display.cgb_c.LateReg.set, ppu.display.wy.PpuCore.schedule_wy_check, ppuOff, ppuWith]
-
-/-- A write of WX: WX. -/
-theorem write_wx_off (p : ppu.Ppu) (v : U8) :
-    ∃ w : Held, w.lcdc = p.core.lcdc ∧ w.scy = p.core.scy ∧ w.bgp = p.core.bgp ∧
-      w.obp0 = p.core.obp0 ∧ w.obp1 = p.core.obp1 ∧
-      (do let core ← ppu.PpuCore.write_wx p.core v; ok { p with core := core }) =
-        ok (ppuOff p w p.core.wy v) := by
-  refine ⟨⟨p.core.scy, p.core.bgp, p.core.obp0, p.core.obp1, p.core.lcdc, p.core.d.cgb_c,
-    p.core.d.obj_fetch, p.core.d.wy_match.scheduled⟩, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  simp [ppu.PpuCore.write_wx, ppuOff, ppuWith]
 
 /-! ### The LCD off's relation through the write -/
 
@@ -246,29 +195,14 @@ theorem tall_masked (x : U8) :
     rfl
   rw [e]
 
-/-- With the LCD off, no register written is WY's match in the frame, which is
-off: `wy_follows` reads LCDC's bit 7 alone of them. -/
-theorem wy_follows_off {p : ppu.Ppu} (w : Held) (wy wx : U8) (hoff : p.core.lcdc &&& 128#u8 = 0#u8)
-    (h7 : w.lcdc &&& 128#u8 = p.core.lcdc &&& 128#u8)
-    (h : ppu.display.glue.wy.wy_follows p = ok true) :
-    ppu.display.glue.wy.wy_follows (ppuOff p w wy wx) = ok true := by
-  have e : ppu.LCDC_ON_B = 128#u8 := by simp [ppu.LCDC_ON_B]
-  have e1 : (ppuOff p w wy wx).core.lcdc &&& ppu.LCDC_ON_B = 0#u8 := by
-    rw [e]; exact h7.trans hoff
-  unfold ppu.display.glue.wy.wy_follows at h ⊢
-  simp only [e1, lift, bind_ok, ↓reduceIte]
-  simp only [e, hoff, lift, bind_ok, ↓reduceIte] at h
-  exact h
-
 /-- With the LCD off, a write of LCDC but bit 7, SCY, a palette, WY or WX
 keeps the LCD off's relation, where WX is as `ended_ready` takes it. -/
 theorem rlcd_off_with {l : NetLcdLine} {c : CerFull} (h : RLcd .off l c) (w : Held) (wy wx : U8)
     (h7 : w.lcdc &&& 128#u8 = c.ppu.core.lcdc &&& 128#u8) (hx : offOk w.lcdc wx = true) :
     RLcd .off (netRegs l (heldRegs l.blocks.regs w wy wx)) { c with ppu := ppuOff c.ppu w wy wx } := by
-  obtain ⟨hon, ⟨hside, hr, hly, hh⟩, hat, hline, ⟨⟨hxs, hys⟩, hta, hg, hwy⟩⟩ := h
+  obtain ⟨hon, ⟨hside, hr, hly, hh⟩, hat, hline, ⟨⟨hxs, hys⟩, hta, hg⟩⟩ := h
   obtain ⟨hst, hlr, -, -, -⟩ := off_at_parts hat
-  refine ⟨hon, ⟨hside, ?_, hly, hh⟩, ?_, ?_, ⟨⟨?_, ?_⟩, ?_, ?_,
-    wy_follows_off w wy wx (by simpa [lcdOn] using off_at_lcd hat) h7 hwy⟩⟩
+  refine ⟨hon, ⟨hside, ?_, hly, hh⟩, ?_, ?_, ⟨⟨?_, ?_⟩, ?_, ?_⟩⟩
   · rw [← hr]
     rfl
   · rw [off_at_off c.ppu w wy wx hst h7 ((line_ready_off c.ppu w wy wx hlr hx).trans hlr.symm)]
@@ -308,26 +242,32 @@ def regsW (g : ppu.display.glue.CpuRegisters) (a : U16) (v : U8) :
   else if a = 65355#u16 then { g with wx := v }
   else g
 
-/-- Ceres's write of one of them with the LCD off: its own
-(`Ppu::write_lcdc` with LCDC's bit 7 as held, `Ppu::write_wy`,
-`PpuCore::write_wx`, `PpuCore::write_scy`, ..). -/
-noncomputable def cerOffW (c : CerFull) (a : U16) (v : U8) : Result CerFull :=
+/-- Whether the line takes the write, the LCD on after it or not (`on`), of LCDC
+and WX as held: WX where the line held ready for mode 3 takes it (`offOk`), and
+the objects' size as held with the LCD on. The others are known differences
+(`KReg`). -/
+def takes (on : Bool) (lcdc wx : U8) (a : U16) (v : U8) : Bool :=
+  if a = 65344#u16 then offOk v wx && (!on || v &&& 4#u8 == lcdc &&& 4#u8)
+  else if a = 65355#u16 then offOk lcdc v
+  else true
+
+/-- Ceres's write of one of them: its own (`Ppu::write_lcdc` with LCDC's bit 7
+as held, `Ppu::write_wy`, `PpuCore::write_wx`, `PpuCore::write_scy`, ..). -/
+noncomputable def cerWrite (p : ppu.Ppu) (a : U16) (v : U8) : Result ppu.Ppu :=
   if a = 65344#u16 then do
-    let (p, _) ← ppu.Ppu.write_lcdc c.ppu
-      ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) ceres_core.glue.noInts
-    ok { c with ppu := p }
-  else if a = 65354#u16 then do
-    let p ← ppu.Ppu.write_wy c.ppu v
-    ok { c with ppu := p }
+    let (p, _) ← ppu.Ppu.write_lcdc p
+      ((v &&& 127#u8) ||| (p.core.lcdc &&& 128#u8)) ceres_core.glue.noInts
+    ok p
+  else if a = 65354#u16 then ppu.Ppu.write_wy p v
   else do
     let core ←
-      if a = 65346#u16 then ppu.PpuCore.write_scy c.ppu.core v
-      else if a = 65351#u16 then ppu.PpuCore.write_bgp c.ppu.core v
-      else if a = 65352#u16 then ppu.PpuCore.write_obp0 c.ppu.core v
-      else if a = 65353#u16 then ppu.PpuCore.write_obp1 c.ppu.core v
-      else if a = 65355#u16 then ppu.PpuCore.write_wx c.ppu.core v
-      else ok c.ppu.core
-    ok { c with ppu := { c.ppu with core := core } }
+      if a = 65346#u16 then ppu.PpuCore.write_scy p.core v
+      else if a = 65351#u16 then ppu.PpuCore.write_bgp p.core v
+      else if a = 65352#u16 then ppu.PpuCore.write_obp0 p.core v
+      else if a = 65353#u16 then ppu.PpuCore.write_obp1 p.core v
+      else if a = 65355#u16 then ppu.PpuCore.write_wx p.core v
+      else ok p.core
+    ok { p with core := core }
 
 theorem offOk_masked (x y : U8) : offOk (x &&& ~~~ ppu.LCDC_ON_B) y = offOk x y := by
   have e : (x &&& ~~~ ppu.LCDC_ON_B) &&& 32#u8 = x &&& 32#u8 := by
@@ -342,71 +282,55 @@ theorem bits_on (v x : BitVec 8) : ((v &&& 127#8) ||| (x &&& 128#8)) &&& 128#8 =
     show 127#8 &&& 128#8 = 0#8 by decide, show 128#8 &&& 128#8 = 128#8 by decide,
     BitVec.and_zero, BitVec.zero_or]
 
-/-- Ceres's write with the LCD off is its PPU with `Held`, WY and WX, its
-registers the write's. -/
-theorem cer_off_write (c : CerFull) (a : U16) (v : U8)
-    (hat : ppu.display.glue.lcd.off_at c.ppu = ok true) :
-    ∃ w wy wx, cerOffW c a v = ok { c with ppu := ppuOff c.ppu w wy wx } ∧
-      w.lcdc &&& 128#u8 = c.ppu.core.lcdc &&& 128#u8 ∧
-      heldRegs (cerRegs c.ppu) w wy wx = regsW (cerRegs c.ppu) a v := by
-  obtain ⟨hs, -, hf, ht, hm⟩ := off_at_parts hat
-  have hoff : c.ppu.core.lcdc &&& 128#u8 = 0#u8 := by
-    have := off_at_lcd hat
-    simpa [ceres_core.glue.lcdOn, ppu.LCDC_ON_B] using this
+/-- Ceres's write is its PPU with `Held`, WY and WX, its registers the
+write's; one that changes WY or LCDC schedules WY's check. -/
+theorem cer_write (p : ppu.Ppu) (a : U16) (v : U8) (hd : p.core.model = .DmgB)
+    (hm : a = 65344#u16 → p.pace.state = .Mode3 →
+      v &&& 2#u8 = p.core.lcdc &&& 2#u8 ∨ Unread p) :
+    ∃ w wy wx, cerWrite p a v = ok (ppuOff p w wy wx) ∧
+      w.lcdc = (if a = 65344#u16 then (v &&& 127#u8) ||| (p.core.lcdc &&& 128#u8)
+        else p.core.lcdc) ∧
+      (w.sched = true ∨ wy = p.core.wy ∧ w.lcdc = p.core.lcdc) ∧
+      heldRegs (cerRegs p) w wy wx = regsW (cerRegs p) a v := by
   by_cases h40 : a = 65344#u16
-  · have h7 : ((v &&& 127#u8) ||| (c.ppu.core.lcdc &&& 128#u8)) &&& 128#u8 = 0#u8 := by
-      rw [← hoff]
-      apply U8.bv_eq_imp_eq
-      simp only [UScalar.bv_and, UScalar.bv_or]
-      exact bits_on _ _
-    obtain ⟨w, hw, h1, h2, h3, h4, hwr⟩ := write_lcdc_off c.ppu _ ceres_core.glue.noInts hoff h7 hs hf hm
-    refine ⟨w, c.ppu.core.wy, c.ppu.core.wx, ?_, by rw [hw, h7, hoff], ?_⟩
-    · simp only [cerOffW, h40, ↓reduceIte, hwr, bind_ok]
+  · obtain ⟨w, hs, hw, h1, h2, h3, h4, hwr⟩ := write_lcdc_dmg p
+      ((v &&& 127#u8) ||| (p.core.lcdc &&& 128#u8)) ceres_core.glue.noInts hd
+      (by
+        apply U8.bv_eq_imp_eq
+        simp only [UScalar.bv_and, UScalar.bv_or]
+        exact bits_on _ _)
+      (fun hs => by
+        rw [merged_low v p.core.lcdc 2#u8 (by decide) (by decide)]
+        exact hm h40 hs)
+    refine ⟨w, p.core.wy, p.core.wx, ?_, by rw [hw, if_pos h40], Or.inl hs, ?_⟩
+    · simp only [cerWrite, h40, ↓reduceIte, hwr, bind_ok]
       rfl
-    · have hk := bits_kept v.bv c.ppu.core.lcdc.bv
+    · have hk := bits_kept v.bv p.core.lcdc.bv
       simp only [heldRegs, regsW, cerRegs, h40, ↓reduceIte, hw, h1, h2, h3, h4]
       congr 1
       apply U8.bv_eq_imp_eq
       simp only [ppu.LCDC_ON_B, UScalar.bv_and, UScalar.bv_or, UScalar.bv_not]
       exact hk
   by_cases h4a : a = 65354#u16
-  · obtain ⟨w, hw, h1, h2, h3, h4, hwr⟩ := write_wy_off c.ppu v ht
-    refine ⟨w, v, c.ppu.core.wx, ?_, by rw [hw], ?_⟩
+  · obtain ⟨w, hs, hw, h1, h2, h3, h4, hwr⟩ := write_wy_dmg p v hd
+    refine ⟨w, v, p.core.wx, ?_, by rw [hw, if_neg h40], Or.inl hs, ?_⟩
     · subst h4a
-      simp [cerOffW, hwr]
+      simp [cerWrite, hwr]
     · subst h4a
       simp [heldRegs, regsW, cerRegs, hw, h1, h2, h3, h4]
-  · refine ⟨⟨if a = 65346#u16 then v else c.ppu.core.scy,
-      if a = 65351#u16 then v else c.ppu.core.bgp,
-      if a = 65352#u16 then v else c.ppu.core.obp0,
-      if a = 65353#u16 then v else c.ppu.core.obp1,
-      c.ppu.core.lcdc, c.ppu.core.d.cgb_c, c.ppu.core.d.obj_fetch,
-      c.ppu.core.d.wy_match.scheduled⟩, c.ppu.core.wy,
-      if a = 65355#u16 then v else c.ppu.core.wx, ?_, rfl, ?_⟩
-    · clear hf ht hm hoff hat
-      simp only [cerOffW, h40, h4a, ↓reduceIte]
+  · refine ⟨⟨if a = 65346#u16 then v else p.core.scy,
+      if a = 65351#u16 then v else p.core.bgp,
+      if a = 65352#u16 then v else p.core.obp0,
+      if a = 65353#u16 then v else p.core.obp1,
+      p.core.lcdc, p.core.d.cgb_c, p.core.d.obj_fetch,
+      p.core.d.wy_match.scheduled⟩, p.core.wy,
+      if a = 65355#u16 then v else p.core.wx, ?_, by rw [if_neg h40], Or.inr ⟨rfl, rfl⟩, ?_⟩
+    · clear hm hd
+      simp only [cerWrite, h40, h4a, ↓reduceIte]
       split_ifs <;> subst_vars <;> simp_all [ppu.PpuCore.write_scy, ppu.PpuCore.write_bgp,
         ppu.PpuCore.write_obp0, ppu.PpuCore.write_obp1, ppu.PpuCore.write_wx, ppuOff, ppuWith]
     · simp only [heldRegs, regsW, cerRegs, h40, h4a, ↓reduceIte]
       split_ifs <;> subst_vars <;> simp_all
-
-/-- With the LCD off, a write keeps the LCD off's relation, where WX is as
-`ended_ready` takes it. -/
-theorem rlcd_off_regW {l : NetLcdLine} {c : CerFull} (h : RLcd .off l c) (a : U16) (v : U8)
-    (hx : offOk (regsW l.blocks.regs a v).lcdc (regsW l.blocks.regs a v).wx = true) :
-    ∃ c', cerOffW c a v = ok c' ∧ RLcd .off (netRegs l (regsW l.blocks.regs a v)) c' := by
-  have hg : l.blocks.regs = cerRegs c.ppu := by
-    have := h.2.2.2.2.2.2.1
-    rw [cpu_registers_of_eq] at this
-    exact (Result.ok_injective this).symm
-  obtain ⟨w, wy, wx, hw, h7, he⟩ := cer_off_write c a v h.2.2.1
-  refine ⟨_, hw, ?_⟩
-  rw [hg, ← he] at hx
-  have hx' : offOk w.lcdc wx = true := by
-    simpa only [heldRegs, offOk_masked] using hx
-  have := rlcd_off_with h w wy wx h7 hx'
-  rw [hg, ← he]
-  rwa [hg] at this
 
 /-- Related lines have the LCD on alike. -/
 theorem rm_on {l : NetLcdLine} {c : CerFull} (h : RM l c) : lcdOn c.ppu = l.on := by

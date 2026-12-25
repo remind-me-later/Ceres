@@ -193,13 +193,13 @@ ppu::display::background::bisim::netlist_rest_scan_xs	99aaa7cb410dbca2	ppu::disp
 ppu::display::background::bisim::netlist_wy_edge	a5266f08fba998ca	ppu::display::background::bisim::netlist_wy_edge	hclk rises in mode 3	SATISFIED
 ppu::display::background::bisim::netlist_wy_edge	a5266f08fba998ca	ppu::display::background::bisim::netlist_wy_edge	in VBlank, WY matched	SATISFIED
 ppu::display::background::bisim::netlist_wy_reset	90415b643d2a42bf	ppu::display::background::bisim::netlist_wy_reset	WY matched as the reset comes	SATISFIED
-ppu::display::glue::proofs::glue_clear_lands	8579cd0901e4610c	ppu::display::glue::proofs::glue_clear_lands	a fetch under way aborted	SATISFIED
-ppu::display::glue::proofs::glue_drawn_machine	0fc5347e6a0b3cc4	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
-ppu::display::glue::proofs::glue_drawn_machine	0fc5347e6a0b3cc4	ppu::display::glue::proofs::glue_drawn_machine	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_drawn_rest	bc7a135ff427327f	ppu::display::glue::proofs::glue_drawn_rest	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_drawn_rest	bc7a135ff427327f	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
-ppu::display::glue::proofs::glue_drawn_start	3ba3695ac228b11d	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
-ppu::display::glue::proofs::glue_drawn_start	3ba3695ac228b11d	ppu::display::glue::proofs::glue_drawn_start	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_clear_lands	7deba1b4abd9ae21	ppu::display::glue::proofs::glue_clear_lands	a fetch under way aborted	SATISFIED
+ppu::display::glue::proofs::glue_drawn_machine	badc36a133271658	ppu::display::glue::proofs::glue_drawn_machine	HBlankStart's step	SATISFIED
+ppu::display::glue::proofs::glue_drawn_machine	badc36a133271658	ppu::display::glue::proofs::glue_drawn_machine	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_drawn_rest	5a8e255734e5fb4d	ppu::display::glue::proofs::glue_drawn_rest	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_drawn_rest	5a8e255734e5fb4d	ppu::display::glue::proofs::glue_drawn_rest	the drawn line's dot's rest	SATISFIED
+ppu::display::glue::proofs::glue_drawn_start	ac716928e3fa08d6	ppu::display::glue::proofs::glue_drawn_start	a dot from a drawn line	SATISFIED
+ppu::display::glue::proofs::glue_drawn_start	ac716928e3fa08d6	ppu::display::glue::proofs::glue_drawn_start	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_first_covers	bf4b2a58f6a061f3	ppu::display::glue::proofs::glue_first_covers	line 0's OAM lock	SATISFIED
 ppu::display::glue::proofs::glue_first_covers	bf4b2a58f6a061f3	ppu::display::glue::proofs::glue_first_covers	line 0's VRAM lock	SATISFIED
 ppu::display::glue::proofs::glue_first_covers	bf4b2a58f6a061f3	ppu::display::glue::proofs::glue_first_covers	line 0's first dot	SATISFIED
@@ -215,8 +215,8 @@ ppu::display::glue::proofs::glue_hblank_covers	cadd976fb1fc5859	ppu::display::gl
 ppu::display::glue::proofs::glue_hblank_covers	cadd976fb1fc5859	ppu::display::glue::proofs::glue_hblank_covers	the next line, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_covers	cadd976fb1fc5859	ppu::display::glue::proofs::glue_hblank_covers	the scan's first wait, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_hblank_covers	cadd976fb1fc5859	ppu::display::glue::proofs::glue_hblank_covers	the scan's start, beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_lcd_off	ba587752daf42e19	ppu::display::glue::proofs::glue_lcd_off	the LCD turned off	SATISFIED
-ppu::display::glue::proofs::glue_lcd_on	bb44d27109752bda	ppu::display::glue::proofs::glue_lcd_on	the LCD turned on	SATISFIED
+ppu::display::glue::proofs::glue_lcd_off	b38d7ec66826bd9c	ppu::display::glue::proofs::glue_lcd_off	the LCD turned off	SATISFIED
+ppu::display::glue::proofs::glue_lcd_on	ecebf4ea4a6227bd	ppu::display::glue::proofs::glue_lcd_on	the LCD turned on	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	after a pixel, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	an object waits, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	an object's attributes, beside an OAM DMA that runs	SATISFIED
@@ -225,14 +225,14 @@ ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::g
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	an object's high byte, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	an object's low byte, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_covers	efee15d76d3fc09e	ppu::display::glue::proofs::glue_machine_covers	the window's delay, beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_machine_pixel	7be0b1ca0a1dc450	ppu::display::glue::proofs::glue_machine_pixel	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_pixel	b60eda93c3140f6c	ppu::display::glue::proofs::glue_machine_pixel	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	3d8a5e90609ca184	ppu::display::glue::proofs::glue_machine_start_covers	line 0's mode 3, the window armed, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	3d8a5e90609ca184	ppu::display::glue::proofs::glue_machine_start_covers	line 0's mode 3, the window off, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	3d8a5e90609ca184	ppu::display::glue::proofs::glue_machine_start_covers	mode 3's start, the window armed, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_machine_start_covers	3d8a5e90609ca184	ppu::display::glue::proofs::glue_machine_start_covers	mode 3's start, the window off, beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_machine_start_off	2248fe07efa6c2ca	ppu::display::glue::proofs::glue_machine_start_off	an object fetched	SATISFIED
-ppu::display::glue::proofs::glue_machine_wait	f84b719e02e226b6	ppu::display::glue::proofs::glue_machine_wait	the line goes on	SATISFIED
-ppu::display::glue::proofs::glue_machine_window	f2ba184e082bfb98	ppu::display::glue::proofs::glue_machine_window	the line drawn	SATISFIED
+ppu::display::glue::proofs::glue_machine_start_off	043a3ddd4b01a5d9	ppu::display::glue::proofs::glue_machine_start_off	an object fetched	SATISFIED
+ppu::display::glue::proofs::glue_machine_wait	058d4a466c09f150	ppu::display::glue::proofs::glue_machine_wait	the line goes on	SATISFIED
+ppu::display::glue::proofs::glue_machine_window	4b80202b583e7e6d	ppu::display::glue::proofs::glue_machine_window	the line drawn	SATISFIED
 ppu::display::glue::proofs::glue_scan_ghost_starts	8840a99b9e7f7c2f	ppu::display::glue::proofs::glue_scan_ghost_starts	the scan's first dot	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	d803f27456342692	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides	SATISFIED
 ppu::display::glue::proofs::glue_scan_machine_covers	d803f27456342692	ppu::display::glue::proofs::glue_scan_machine_covers	a read an OAM DMA hides, the ghost held, room for one more	SATISFIED
@@ -240,13 +240,13 @@ ppu::display::glue::proofs::glue_scan_machine_covers	d803f27456342692	ppu::displ
 ppu::display::glue::proofs::glue_scan_model_reads	43ac0f28589e0137	ppu::display::glue::proofs::glue_scan_model_reads	a dot that reads	SATISFIED
 ppu::display::glue::proofs::glue_scan_model_reads	43ac0f28589e0137	ppu::display::glue::proofs::glue_scan_model_reads	a read beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_scan_model_reads	43ac0f28589e0137	ppu::display::glue::proofs::glue_scan_model_reads	the scan's last read	SATISFIED
-ppu::display::glue::proofs::glue_scan_rest	61ad8bca6b450e8e	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
-ppu::display::glue::proofs::glue_scan_rest	61ad8bca6b450e8e	ppu::display::glue::proofs::scan_rest_with	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_scan_rest	61ad8bca6b450e8e	ppu::display::glue::proofs::scan_rest_with	the ghost of the latched X	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	5df691af5532831c	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	5df691af5532831c	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	5df691af5532831c	ppu::display::glue::proofs::scan_start_with	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_scan_start	5df691af5532831c	ppu::display::glue::proofs::scan_start_with	the ghost of the latched X	SATISFIED
+ppu::display::glue::proofs::glue_scan_rest	175871c88eac8235	ppu::display::glue::proofs::scan_rest_with	a dot's rest	SATISFIED
+ppu::display::glue::proofs::glue_scan_rest	175871c88eac8235	ppu::display::glue::proofs::scan_rest_with	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_scan_rest	175871c88eac8235	ppu::display::glue::proofs::scan_rest_with	the ghost of the latched X	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	73f64d318367eb46	ppu::display::glue::proofs::scan_start_with	a dot that reads	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	73f64d318367eb46	ppu::display::glue::proofs::scan_start_with	a dot that waits	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	73f64d318367eb46	ppu::display::glue::proofs::scan_start_with	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_scan_start	73f64d318367eb46	ppu::display::glue::proofs::scan_start_with	the ghost of the latched X	SATISFIED
 ppu::display::glue::proofs::glue_scan_tail_covers	643fe19d86480276	ppu::display::glue::proofs::glue_scan_tail_covers	the scan's end at 155, the ghost held, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_scan_tail_covers	643fe19d86480276	ppu::display::glue::proofs::glue_scan_tail_covers	the scan's end at 157, the ghost held, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_scan_tail_covers	643fe19d86480276	ppu::display::glue::proofs::glue_scan_tail_covers	the scan's end at 159, the ghost held, beside an OAM DMA that runs	SATISFIED
@@ -254,10 +254,10 @@ ppu::display::glue::proofs::glue_scan_tail_covers	643fe19d86480276	ppu::display:
 ppu::display::glue::proofs::glue_scan_tail_covers	643fe19d86480276	ppu::display::glue::proofs::glue_scan_tail_covers	the scan's last read, the ghost held, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_start_loop_ready	d24c9fdb2e5f6ba9	ppu::display::glue::proofs::glue_start_loop_ready	after the scan, a full line	SATISFIED
 ppu::display::glue::proofs::glue_start_loop_ready	d24c9fdb2e5f6ba9	ppu::display::glue::proofs::glue_start_loop_ready	on line 0 after the LCD is turned on	SATISFIED
-ppu::display::glue::proofs::glue_unit_rest	225e3a87188c2404	ppu::display::glue::proofs::glue_unit_rest	WY matches after the state machine	SATISFIED
-ppu::display::glue::proofs::glue_unit_rest	225e3a87188c2404	ppu::display::glue::proofs::glue_unit_rest	beside an OAM DMA that runs	SATISFIED
-ppu::display::glue::proofs::glue_unit_start	9ed7489e27588cf7	ppu::display::glue::proofs::glue_unit_start	WY matches before the state machine	SATISFIED
-ppu::display::glue::proofs::glue_unit_start	9ed7489e27588cf7	ppu::display::glue::proofs::glue_unit_start	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_unit_rest	3255908be9fa4649	ppu::display::glue::proofs::glue_unit_rest	WY matches after the state machine	SATISFIED
+ppu::display::glue::proofs::glue_unit_rest	3255908be9fa4649	ppu::display::glue::proofs::glue_unit_rest	beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_unit_start	08c5bd8433cee977	ppu::display::glue::proofs::glue_unit_start	WY matches before the state machine	SATISFIED
+ppu::display::glue::proofs::glue_unit_start	08c5bd8433cee977	ppu::display::glue::proofs::glue_unit_start	beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	VBlank's start, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	a VBlank line's LY, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	a VBlank line's compare, beside an OAM DMA that runs	SATISFIED
@@ -272,6 +272,7 @@ ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::gl
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	line 153's compare, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	line 153's glitch, beside an OAM DMA that runs	SATISFIED
 ppu::display::glue::proofs::glue_vblank_covers	49da5997f3b0c163	ppu::display::glue::proofs::glue_vblank_covers	the frame's end, beside an OAM DMA that runs	SATISFIED
+ppu::display::glue::proofs::glue_wy_next_begins	6de8d8a3652ac228	ppu::display::glue::proofs::glue_wy_next_begins	a match in the frame	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	a63364e23006cdae	ppu::display::objects::bisim::netlist_scan_dma	a DMA that ends in the scan	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	a63364e23006cdae	ppu::display::objects::bisim::netlist_scan_dma	a DMA that starts in the scan, ten sprites	SATISFIED
 ppu::display::objects::bisim::netlist_scan_dma	a63364e23006cdae	ppu::display::objects::bisim::netlist_scan_dma	the CPU halts during the scan	SATISFIED

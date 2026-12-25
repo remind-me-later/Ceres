@@ -588,7 +588,16 @@ impl Display {
                 "the PPU's registers",
                 glue::same_cpu_registers(glue::cpu_registers_of(ppu), registers),
             ),
-            ("ceres's WY match", glue::wy::wy_follows(ppu)),
+            (
+                "ceres's WY match",
+                glue::wy::wy_follows(
+                    ppu,
+                    glue::wy::Began {
+                        matched: false,
+                        run: 0,
+                    },
+                ),
+            ),
         ]
     }
 

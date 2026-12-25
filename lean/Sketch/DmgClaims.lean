@@ -1,5 +1,5 @@
 import Sketch.DmgLineInst
-import Ceres.Bisim.LcdGlue
+import Ceres.Bisim.GlueWy
 import Ceres.Bisim.FirstLine
 import Ceres.Bisim.OamWrite
 import Ceres.Bisim.OamRead
@@ -61,6 +61,7 @@ structure LineKani : Prop where
   firstEdge : ceres_core.rest.KaniFirstEdge
   firstExcl : KaniFirstExcl
   firstEnter : KaniFirstEnter
+  wyNext : KaniWyNext
   firstSideEnds : ceres_core.rest.KaniFirstSideEnds
   firstDot : ceres_core.scan.KaniFirstDot
 

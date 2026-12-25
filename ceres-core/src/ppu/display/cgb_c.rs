@@ -177,10 +177,11 @@ impl PpuCore {
         pipeline || c.vram_lock_age > self.lock_delay() + 2
     }
 
-    /// A WY write: the WY checks see it 2 cycles later.
+    /// A WY write: the WY checks see it 2 cycles later. The other models have
+    /// none of these checks, and no time to count to them (`cgb_c_unit`).
     pub(in crate::ppu) fn cgb_c_write_wy(&mut self, val: u8) {
         let ds = self.double_speed();
-        let on = self.d.timing.is_on();
+        let on = self.cgb_c_timing() && self.d.timing.is_on();
         let c = &mut self.d.cgb_c;
         if on {
             c.wy.write(c.now, c.now + cc(ds, 2).cast_unsigned(), val);

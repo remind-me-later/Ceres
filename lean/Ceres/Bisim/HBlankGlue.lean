@@ -62,7 +62,7 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      ByteKept p p' n ∧
+      DotKept p p' n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
@@ -106,12 +106,13 @@ theorem hblank_beside_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok tr
   obtain ⟨t2, ht2, hk⟩ := bind_eq_ok hk
   obtain ⟨b1, hb1, hk⟩ := bind_eq_ok hk
   obtain ⟨bl, hbl, hk⟩ := bind_eq_ok hk
+  obtain ⟨n', hn', hk⟩ := bind_eq_ok hk
   obtain ⟨b2, hb2, hk⟩ := bind_eq_ok hk
   simp only [Result.ok.injEq, Prod.mk.injEq, Bool.and_eq_true, decide_eq_true_eq] at hk
   obtain ⟨⟨⟨rfl, ⟨rfl, rfl⟩, rfl⟩, rfl⟩, -⟩ := hk
   have hlat := latches_are_eq hlts hbl
   refine ⟨q, i2, by simp [ppuDot, hd1, hd2], same_dma_eq hleft, _, rfl, ?_, ?_, hlat,
-    ⟨(keeps_eq hb2).2.1.trans (kept_of_eq hwas).2.1.symm,
+    ⟨n', hn', byteKept_of hn' hwas hb2,
       (keeps_eq hb2).2.2.1.trans (kept_of_eq hwas).2.2.1.symm, wyKept_of hwas hb2⟩, ?_⟩
   · cases lead
     · simp only [Bool.false_eq_true, ↓reduceIte] at ho1
@@ -146,7 +147,7 @@ theorem hblank_dot_at (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
       (0 ≤ lineClock p → lineClock p ≤ 909 → lineClock p' = lineClock p + 2) ∧
       (p'.core.d.oam_latches.y = p.core.d.oam_latches.y ∧
         p'.core.d.oam_latches.x = p.core.d.oam_latches.x) ∧
-      ByteKept p p' n ∧
+      DotKept p p' n ∧
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
@@ -170,7 +171,7 @@ theorem hblank_dot (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true) (i
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := hblank_dot_at k h ints 0#u8
+  obtain ⟨p', ints', hd, hcase, htk, hlat, -, hline⟩ := hblank_dot_at k h ints (anyOf 0#u8)
   refine ⟨p', ints', hd, hcase, htk, hlat, oam_kept_each Prod.fst hd fun n => ?_, hline⟩
   obtain ⟨q', j', hd', -, -, -, hn, -⟩ := hblank_dot_at k h ints n
   exact ⟨(q', j'), hd', hn⟩
@@ -195,7 +196,7 @@ theorem hblank_beside (k : KaniHBlank) {p : ppu.Ppu} (h : hblank_at p = ok true)
       ∃ L L' e e', line_of p = ok L ∧ line_of p' = ok L' ∧ ends_line p.pace.state = ok e ∧
         ends_line p'.pace.state = ok e' ∧ L'.tall = L.tall ∧
         L'.ly.val = L.ly.val + (if e && !e' then 1 else 0) := by
-  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, -, hline⟩ := hblank_beside_at k h ints 0#u8 dma
+  obtain ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, -, hline⟩ := hblank_beside_at k h ints (anyOf 0#u8) dma
   refine ⟨q, i', hd, hs, p', hp', hcase, htk, hlat, ?_, hline⟩
   rw [hp']
   refine oam_kept_each (fun x : ppu.Ppu × interrupts.Interrupts => putDma x.1 (seenDma p)) hd

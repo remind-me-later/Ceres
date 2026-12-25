@@ -59,11 +59,11 @@ theorem rl_vblank_swap {n : NetLine} {c c' : CerFull} (hr : RL .vblank n c)
     (hat : vblank_at c'.ppu = ok true ∨
       (n.line.ly.val = 153 ∧ 899 ≤ n.h.val ∧ hblank_at c'.ppu = ok true))
     (hclk : lineClock c'.ppu = lineClock c.ppu) (hline : line_of c'.ppu = line_of c.ppu)
-    (hoam : OamKept c.ppu c'.ppu) :
+    (hoam : OamSame c.ppu c'.ppu) :
     RL .vblank n c' := by
   obtain ⟨hp, hv, h1, -, h3, ⟨L, hL, hLt, hLy⟩, hxy, hsc⟩ := hr
   exact ⟨hp, hv, hmh.trans h1, hat, hclk.trans h3, ⟨L, hline.trans hL, hLt, hLy⟩,
-    hxy.kept hoam, hsc⟩
+    hxy.held hoam, hsc⟩
 
 /-- From VBlank's states short of `FrameEnd`'s run, a dot leaves the line in
 VBlank: neither the scan nor mode 3 nor HBlank follows on those lines. -/
@@ -156,8 +156,8 @@ theorem vb_beside (kc : LineKani) {n : NetLine} {c : CerFull} (i : LineIn) (d : 
     vblank_beside (vram := c.vram) kc.vblank hv noInts d
   refine ⟨n', { c with ppu := p2, model := modelStart p2, mh := nextHOr c.mh }, hn,
     by simp [cerBeside, hq, hp2], rl_vblank_swap hr1 rfl ?_ (hclk2.trans hclk1.symm) ?_
-      fun k => ⟨(hok2 k).1.trans (hok1 k).1.symm, (hok2 k).2.1.trans (hok1 k).2.1.symm,
-        fun _ => (hok2 k).2.2.1 hox.2.2.2, (hok2 k).2.2.2.trans (hok1 k).2.2.2.symm⟩⟩
+      ⟨fun k => (hok2.same.1 k).trans (hok1.same.1 k).symm,
+        hok2.same.2.trans hok1.same.2.symm⟩⟩
   · rcases hcase2 with ⟨hs, hw, h2⟩ | ⟨-, h2⟩
     · -- `FrameEnd` ran: line 153, its dot from `897`.
       obtain ⟨h896, h153⟩ := (vblank_facts hv).2.2.2.2.2 hs hw
