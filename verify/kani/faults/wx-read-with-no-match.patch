@@ -1,0 +1,13 @@
+# The window check fires without WY's match, so it reads a WX that nothing should.
+# harness: netlist_mode3_wx_unread
+diff --git a/ceres-core/src/ppu/display/window.rs b/ceres-core/src/ppu/display/window.rs
+--- a/ceres-core/src/ppu/display/window.rs
++++ b/ceres-core/src/ppu/display/window.rs
+@@ -235,7 +235,6 @@
+         if self.window.wy_just_checked {
+             self.window.wy_just_checked = false;
+         } else if !self.window.wx_triggered
+-            && wy_triggered
+             && enabled
+             && !writes.window_enable_pending
+         {

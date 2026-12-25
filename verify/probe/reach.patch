@@ -60,7 +60,7 @@ index f98cea47..98b12780 100644
  mod sm83;
  #[cfg(any(kani, feature = "verify"))]
 diff --git a/ceres-core/src/ppu/display/mod.rs b/ceres-core/src/ppu/display/mod.rs
-index 32a6254f..a418e9ac 100644
+index 25a71d2e..df193973 100644
 --- a/ceres-core/src/ppu/display/mod.rs
 +++ b/ceres-core/src/ppu/display/mod.rs
 @@ -274,6 +274,14 @@ impl Pace {
@@ -124,10 +124,10 @@ index 32a6254f..a418e9ac 100644
      /// them.
      pub(super) const fn mode3_writes_mut(&mut self) -> &mut Mode3Writes {
 diff --git a/ceres-core/src/ppu/mod.rs b/ceres-core/src/ppu/mod.rs
-index c9437d61..2a383050 100644
+index b88901d9..bc63f0a4 100644
 --- a/ceres-core/src/ppu/mod.rs
 +++ b/ceres-core/src/ppu/mod.rs
-@@ -487,7 +487,9 @@ impl Ppu {
+@@ -488,7 +488,9 @@ impl Ppu {
          self.cgb_mode = cgb_mode;
          self.double_speed = double_speed;
          self.count_chunk_cycle();
@@ -137,7 +137,7 @@ index c9437d61..2a383050 100644
              return;
          }
          for _ in 0..if double_speed { 1 } else { 2 } {
-@@ -499,6 +501,7 @@ impl Ppu {
+@@ -500,6 +502,7 @@ impl Ppu {
              #[cfg(feature = "debug")]
              self.trace_unit(ints);
          }
@@ -145,7 +145,7 @@ index c9437d61..2a383050 100644
      }
  
      /// Runs the display `cycles` T-cycles ahead of the CPU, which will not
-@@ -606,3 +609,89 @@ impl Ppu {
+@@ -607,3 +610,89 @@ impl Ppu {
          self.core.d.lcd_off_related(lcd, control)
      }
  }
@@ -237,7 +237,7 @@ index c9437d61..2a383050 100644
 +}
 diff --git a/ceres-core/src/reach.rs b/ceres-core/src/reach.rs
 new file mode 100644
-index 00000000..08f0a935
+index 00000000..ec77c4df
 --- /dev/null
 +++ b/ceres-core/src/reach.rs
 @@ -0,0 +1,120 @@
@@ -363,10 +363,10 @@ index 00000000..08f0a935
 +}
 diff --git a/ceres-core/src/reach_m3.rs b/ceres-core/src/reach_m3.rs
 new file mode 100644
-index 00000000..6fb3aeb3
+index 00000000..5b552a09
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,332 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -411,8 +411,8 @@ index 00000000..6fb3aeb3
 +static SETTLED: AtomicU32 = AtomicU32::new(0);
 +
 +// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write,
-+// 11 WY or WX, its value the same or not, 12 the window's bit or WY changed, 13 WX
-+// changed (`MOVE`)
++// 11 WY or WX, its value the same or not, 12 the window's bit changed, 13 WX changed
++// (`MOVE`), 14 WY changed
 +fn slot(kind: u32, lo: u32) -> usize {
 +    let i = NEXT.fetch_add(1, Relaxed) as usize % SLOTS;
 +    assert!(KIND[i].load(Relaxed) == 0, "ring full");
@@ -422,14 +422,17 @@ index 00000000..6fb3aeb3
 +    i
 +}
 +
-+/// Ceres's side of Lean's `ClearWx`: the window on, WY matched, not started, and
-+/// the pixels away from the old WX and the new, two dots before too.
++/// Ceres's side of Lean's `ClearWx`: the window unable to start (off, or WY not
++/// matched), or not started yet and the pixels away from the old WX and the new, two
++/// dots before too.
 +fn clear_of_wx(b: Snap, from: u8, to: u8, settled: bool) -> bool {
 +    let pos = if b.pos >= 240 { i32::from(b.pos) - 256 } else { i32::from(b.pos) };
 +    let (at, old, new) = (pos + 7, i32::from(from), i32::from(to));
 +    let away = |wx: i32| at < wx && wx != 0 || at > wx + 3;
-+    settled && b.win && b.wy_trig && !b.wx_trig && to <= 165 && away(old) && away(new)
-+        && (to != 0 || !b.lead_in_object)
++    from <= 165 && to <= 165
++        && (!(b.win && b.wy_trig)
++            || settled && !b.wx_trig && away(old) && away(new)
++                && (to != 0 || !b.lead_in_object))
 +}
 +
 +pub fn reset() {
@@ -489,7 +492,7 @@ index 00000000..6fb3aeb3
 +        }
 +        0xFF4A if v != wy => {
 +            slot(4, base);
-+            slot(12, base);
++            slot(14, base);
 +        }
 +        0xFF4B => {
 +            slot(if v == wx { 6 } else { 5 }, base + 1);
@@ -635,13 +638,17 @@ index 00000000..6fb3aeb3
 +            hit(32);
 +        }
 +        // A window's register changed (Lean's `KWin`): the M-cycle before the
-+        // access ends in mode 3, this dot, or started in it; but WX, the window
-+        // clear of the move as it ends.
++        // access ends in mode 3, this dot, or started in it; but those the line takes
++        // as it ends (Lean's `WinTaken`): WX, the window clear of the move, and WY,
++        // the window off or WY matched.
 +        let moved = MOVE[i].load(Relaxed);
 +        let settled = now >= SETTLED.load(Relaxed);
-+        let clear = k == 13 && b.m3_state
-+            && clear_of_wx(b, (moved >> 8) as u8, moved as u8, settled);
-+        if now == lo && matches!(k, 12 | 13) && (b.m3_state || states & 8 != 0) && !clear {
++        let clear = b.m3_state && match k {
++            13 => clear_of_wx(b, (moved >> 8) as u8, moved as u8, settled),
++            14 => !b.win || b.wy_trig,
++            _ => false,
++        };
++        if now == lo && matches!(k, 12..=14) && (b.m3_state || states & 8 != 0) && !clear {
 +            hit(33);
 +        }
 +        // The objects on or off (Lean's `KLand`): cleared in a fetch, which

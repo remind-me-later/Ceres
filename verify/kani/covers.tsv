@@ -181,13 +181,15 @@ ppu::display::background::bisim::netlist_mode3_window_inside	bf2a55ed0cd99b47	pp
 ppu::display::background::bisim::netlist_mode3_window_reached	6d7fb6e15c5ec1cd	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_window_starting	e223d7bf44633258	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
 ppu::display::background::bisim::netlist_mode3_window_starting_wait	7d7b7cd32a4fd81e	ppu::display::background::bisim::any_dot	a related pair	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_moved	a3a4f6db3a494e7b	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved ahead, the old passed	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_moved	a3a4f6db3a494e7b	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved behind the pixels	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_moved	a3a4f6db3a494e7b	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved, both passed	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_moved	a3a4f6db3a494e7b	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved, both still to come	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_unread	c82ca9263b0698ec	ppu::display::background::bisim::netlist_mode3_wx_unread	a pixel drawn	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_unread	c82ca9263b0698ec	ppu::display::background::bisim::netlist_mode3_wx_unread	a pixel short of the new WX	SATISFIED
-ppu::display::background::bisim::netlist_mode3_wx_unread	c82ca9263b0698ec	ppu::display::background::bisim::netlist_mode3_wx_unread	past the new WX	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_moved	7cfe7a4379f4c6a1	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved ahead, the old passed	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_moved	7cfe7a4379f4c6a1	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved behind the pixels	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_moved	7cfe7a4379f4c6a1	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved, both passed	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_moved	7cfe7a4379f4c6a1	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved, both still to come	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_moved	7cfe7a4379f4c6a1	ppu::display::background::bisim::netlist_mode3_wx_moved	WX moved, unread	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_unread	79faf761975e446b	ppu::display::background::bisim::netlist_mode3_wx_unread	a pixel drawn	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_unread	79faf761975e446b	ppu::display::background::bisim::netlist_mode3_wx_unread	a pixel short of the new WX	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_unread	79faf761975e446b	ppu::display::background::bisim::netlist_mode3_wx_unread	past the new WX	SATISFIED
+ppu::display::background::bisim::netlist_mode3_wx_unread	79faf761975e446b	ppu::display::background::bisim::netlist_mode3_wx_unread	the window unable to start	SATISFIED
 ppu::display::background::bisim::netlist_rest_end	05e85ab598e2cc25	ppu::display::background::bisim::netlist_rest_end	a related pair, the line drawn	SATISFIED
 ppu::display::background::bisim::netlist_rest_end_window	301a11d1c15a4db3	ppu::display::background::bisim::netlist_rest_end_window	a related pair, the line drawn in the window	SATISFIED
 ppu::display::background::bisim::netlist_rest_hblank	bf88824620466006	ppu::display::background::bisim::netlist_rest_hblank	HBlank after mode 3	SATISFIED

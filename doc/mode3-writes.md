@@ -478,6 +478,28 @@ Each step narrows `KWin` by itself, and the probe counts the ROMs it frees.
   `rm_regW`), and `KWin` names one the window is not clear of (`ClearWx`
   fails).
 
+### The writes nothing reads
+
+What the ROMs held by WY do (2026-12-25, the probe with each write's state
+printed): none makes the match in mode 3. `window_y_trigger` and
+`window_y_trigger_wx_offscreen` write WY after it matched in the frame, and
+gbmicrotest's `temp` writes WY and WX with the window off. `KWin` named them
+because it asked only whether the register changed.
+
+- **WX, the window unable to start** (bit 5 clear, or WY not matched): both
+  sides leave it unread, so `clear_of_wx` takes any move up to WX 165, and the
+  two Kani claims of a move cover it. With bit 5 clear and WY matched the DMG
+  reads WX for its blank pixel, but such a pair is not `related` yet.
+- **WY, with bit 5 clear or its match made**: ceres's loop holds the match and
+  not WY, and the netlist's latch of the match (REJO) holds for the frame. So
+  the line stays related whatever WY is (`m3f_wy`, in Lean alone), and no
+  match is missed (`HitHeld`). `UnreadWy` is the condition.
+- **Still named**: WY written with the window on and not matched, whether or not
+  the new one matches. That is the landing of the match, with the bit's.
+
+`fairylake` is the one ROM that makes the match in mode 3: it sets bit 5 on
+WY's line with ceres at pixel 105 and WX 7, far past it.
+
 **The objects' size** comes after, with an addendum here: the scan reads it as
 well. WX parked past 165 is the glue's `LAST_WX`: taking WX 167 to 255 as a window
 that never starts widens its predicate and reruns its claims.
@@ -540,5 +562,6 @@ pattern.
    window's three outside mode 3: done** (2026-12-25): WX in Lean alone, WY and
    bit 5 with WY's match followed through each M-cycle
    (`glue::wy::wy_follows`). In mode 3, measured and designed the same day:
-   **WX moved with the window clear of it: done** (2026-12-25); LCDC's bit set
-   and WY's match made with WX behind come next.
+   **WX moved with the window clear of it: done** (2026-12-25), and so are **WX
+   and WY where nothing reads them**; LCDC's bit set and WY's match made with WX
+   behind come next.

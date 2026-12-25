@@ -3,13 +3,11 @@
 diff --git a/ceres-core/src/ppu/display/background/relation/mod.rs b/ceres-core/src/ppu/display/background/relation/mod.rs
 --- a/ceres-core/src/ppu/display/background/relation/mod.rs
 +++ b/ceres-core/src/ppu/display/background/relation/mod.rs
-@@ -588,8 +588,7 @@
-         & (g.window == 0)
-         & (net.wx == l.wx)
-         & (l.wx <= LAST_WX)
--        & (net.px != net.wx)
--        & !waits_for_discard(l)
-+        & !waits_for_discard(l)
-         & (wx <= LAST_WX)
-         & ((at < wx as i16) & (wx != 0) | (at > wx as i16 + 3))
-         & ((l.wx != 0) | past_wx(l))
+@@ -590,7 +590,6 @@
+         & (!window_live(l)
+             | (g.window == 0)
+                 & (net.wx == l.wx)
+-                & (net.px != net.wx)
+                 & !waits_for_discard(l)
+                 & ((at < wx as i16) & (wx != 0) | (at > wx as i16 + 3))
+                 & ((l.wx != 0) | past_wx(l))

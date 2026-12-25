@@ -157,7 +157,16 @@ theorem clear_not_kWin {n' : NetLcdLine} {c c' : CerFull} {v : U8} (h : ClearWx 
     ¬ KWin n' c c' (some (65355#u16, v)) := by
   have hm : m3State c'.ppu.pace.state = true := h.1.2.2.2.2.1
   rintro ⟨-, -, ⟨-, hn⟩ | ⟨-, hn⟩⟩
-  · exact hn ⟨v, rfl, h⟩
+  · exact hn ⟨v, Or.inl ⟨rfl, h⟩⟩
+  · rw [hm] at hn; cases hn
+
+/-- So is one that writes WY where nothing reads it. -/
+-- @not-here KWin
+theorem unread_not_kWin {n' : NetLcdLine} {c c' : CerFull} {v : U8} (h : UnreadWy n' c') :
+    ¬ KWin n' c c' (some (65354#u16, v)) := by
+  have hm : m3State c'.ppu.pace.state = true := h.1.2.2.2.2.1
+  rintro ⟨-, -, ⟨-, hn⟩ | ⟨-, hn⟩⟩
+  · exact hn ⟨v, Or.inr ⟨rfl, h⟩⟩
   · rw [hm] at hn; cases hn
 
 /-- With no object's fetch under way in ceres's loop nothing lands before the

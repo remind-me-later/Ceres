@@ -373,13 +373,14 @@ theorem takes_offOk {on : Bool} {lcdc wx : U8} {a : U16} {v : U8} {p : ppu.Ppu}
 
 /-- A write on both sides keeps the line's relation, but in mode 3 with the LCD
 on: the objects' bit changed with an object at hand, and the window's registers
-changed, but WX with the window clear of the move (`ClearWx`). -/
+changed, but WX with the window clear of the move, or WY where nothing reads it
+(`WinTaken`). -/
 theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3.KaniWxMoved)
     {l : NetLcdLine} {c : CerFull}
     (h : RM l c) (w : Option (U16 × U8))
     (hw : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → ObjW c.ppu.core w → Clear l c)
     (hx : lcdOn c.ppu = true → m3State c.ppu.pace.state = true → WinW c.ppu.core w →
-      ∃ v, w = some (65355#u16, v) ∧ ClearWx l c v) :
+      WinTaken l c w) :
     ∃ c', cerRegW c w = ok c' ∧ RM (netRegW l w) c' := by
   rcases w with _ | ⟨a, v⟩
   · exact ⟨c, rfl, h⟩
@@ -411,8 +412,10 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3
   · -- WX moved in mode 3, the window clear of it.
     obtain ⟨rfl, h3, hne⟩ := hW
     have hO := h3on h3
-    obtain ⟨v', hv, ⟨hLon, -, hidle, hf⟩, g, hr, hlg, hcl⟩ :=
+    obtain ⟨v', ⟨hv, ⟨hLon, -, hidle, hf⟩, g, hr, hlg, hcl⟩ | ⟨hv, -⟩⟩ :=
       hx hO h3 ⟨_, v, rfl, Or.inr (Or.inr ⟨rfl, hne⟩)⟩
+    swap
+    · cases hv
     obtain rfl : v = v' := by cases hv; rfl
     have hrel : ceres_core.mode3.Related c.lag l.blocks.pipe c.loop := ⟨g, hr, hlg⟩
     obtain ⟨h165, h0⟩ := clear_wx_parts hcl
@@ -437,6 +440,33 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3
       rw [← hg] at this
       simp only [hLon, ↓reduceIte]
       exact ⟨hLon, ⟨g, related_wx kW hr hcl, hlg⟩, hidle, this⟩
+  by_cases hY : a = 65354#u16 ∧ m3State c.ppu.pace.state = true ∧ v ≠ c.ppu.core.wy
+  · -- WY written in mode 3, where nothing reads it.
+    obtain ⟨rfl, h3, hne⟩ := hY
+    have hO := h3on h3
+    obtain ⟨v', ⟨hv, -⟩ | ⟨-, ⟨hLon, hrel, hidle, hf⟩, -⟩⟩ :=
+      hx hO h3 ⟨_, v, rfl, Or.inr (Or.inl ⟨rfl, hne⟩)⟩
+    · cases hv
+    obtain ⟨w', wy, wx, hwr, hw', -, he⟩ := cer_write c.ppu 65354#u16 v (rm_model h)
+      (fun ha => absurd ha (by decide))
+    rw [if_neg (by decide)] at hw'
+    obtain rfl : wy = v := congrArg (·.wy) he
+    obtain rfl : wx = c.ppu.core.wx := congrArg (·.wx) he
+    have hal : Alike3 (ppuWy c.ppu wy) w' := by
+      unfold Alike3 AlikeOn
+      rw [hw']; rfl
+    refine ⟨cerWith { c with ppu := ppuWy c.ppu wy } w', ?_, Or.inl ⟨.mode3, ?_⟩, by
+        have := h.2; revert this; unfold Aligned; split_ifs <;> exact id⟩
+    · have el : loopW c 65354#u16 wy = c.loop := by
+        unfold loopW
+        rw [if_neg (by decide), if_neg (by simp)]
+      simp only [hwr, bind_ok, el]
+      rfl
+    · have := m3f_with (m3f_wy hf (related_not_start hrel)) w' hal
+      rw [← hg, ← he]
+      rw [← hg] at this
+      simp only [hLon, ↓reduceIte]
+      exact ⟨hLon, hrel, hidle, this⟩
   by_cases hT : a = 65344#u16 ∧ m3State c.ppu.pace.state = true ∧
       v &&& 2#u8 ≠ c.ppu.core.lcdc &&& 2#u8
   · -- The objects' bit turned in mode 3, no object at hand.
@@ -451,8 +481,7 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3
       exact (by simpa [takes, hO] using ht : _ ∧ _).2
     have e32 : v &&& 32#u8 = c.ppu.core.lcdc &&& 32#u8 :=
       Classical.byContradiction fun hc => by
-        obtain ⟨_, hv, -⟩ := hx hO h3 ⟨_, v, rfl, Or.inl ⟨rfl, hc⟩⟩
-        cases hv
+        obtain ⟨_, ⟨hv, -⟩ | ⟨hv, -⟩⟩ := hx hO h3 ⟨_, v, rfl, Or.inl ⟨rfl, hc⟩⟩ <;> cases hv
     obtain rfl : wy = c.ppu.core.wy := congrArg (·.wy) he
     obtain rfl : wx = c.ppu.core.wx := congrArg (·.wx) he
     have hal : Alike c.ppu w' := by
@@ -514,13 +543,12 @@ theorem rm_regW (kT : ceres_core.mode3.KaniObjectsTurned) (kW : ceres_core.mode3
       have hO := h3on h3
       have hl : l.on = true := by rw [← hon]; exact hO
       have hX : ¬ WinW c.ppu.core (some (a, v)) := fun hk => by
-        obtain ⟨_, hv, -⟩ := hx hO h3 hk
-        cases hv
+        have ht := hx hO h3 hk
         obtain ⟨_, _, e, h⟩ := hk
         cases e
-        rcases h with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩
-        · exact absurd h (by decide)
-        · exact absurd h (by decide)
+        rcases h with ⟨rfl, -⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩
+        · obtain ⟨_, ⟨hv, -⟩ | ⟨hv, -⟩⟩ := ht <;> cases hv
+        · exact hY ⟨rfl, h3, h⟩
         · exact hW ⟨rfl, h3, h⟩
       have e : ∀ m, 127#8 &&& m.bv = m.bv → 128#8 &&& m.bv = 0#8 →
           (a = 65344#u16 → v &&& m = c.ppu.core.lcdc &&& m) → AlikeOn m c.ppu w' := by

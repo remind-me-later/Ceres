@@ -1012,15 +1012,16 @@ def KObj (l' : NetLcdLine) (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
 in mode 3, the LCD on: ceres's PPU in one of its states where the M-cycle ends
 (`c'`), or where it starts (`c`) and not where it ends. The window's start reads
 them in each of its dots, and the two sides land the write at different ones. But
-WX, where the window waits clear of both the old and the new (`ClearWx`): neither
-side starts it by either, in the two dots before the M-cycle's end where ceres
-lands the write (`netlist_mode3_wx_unread`) nor in the next one, where the
-netlist's latch takes it. Outside mode 3 nothing but the line held ready for it
+those both take (`WinTaken`): WX, where the window cannot start on the line, or
+waits clear of both the old and the new, as neither side starts it by either, in
+the two dots before the M-cycle's end where ceres lands the write
+(`netlist_mode3_wx_unread`) nor in the next one, where the netlist's latch takes
+it; and WY with the window off, or matched in the frame. Outside mode 3 nothing but the line held ready for it
 reads them (`rm_rest`), and WY's match in the frame. -/
 -- @difference
 def KWin (l' : NetLcdLine) (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
   lcdOn c.ppu = true ∧ WinW c'.ppu.core w ∧
-    ((m3State c'.ppu.pace.state = true ∧ ¬ ∃ v, w = some (65355#u16, v) ∧ ClearWx l' c' v) ∨
+    ((m3State c'.ppu.pace.state = true ∧ ¬ WinTaken l' c' w) ∨
       (m3State c.ppu.pace.state = true ∧ m3State c'.ppu.pace.state = false))
 
 /-- Its known differences: the line's M-cycle's, with the read, from the

@@ -1976,8 +1976,8 @@ fn netlist_mode3_objects_turned() {
     assert!(turning_objects_agrees(&mut l, &net, g));
 }
 
-/// The CPU moves WX between two dots of mode 3, the window on and clear of it
-/// before and after: a related pair stays related
+/// The CPU moves WX between two dots of mode 3, the window clear of it before
+/// and after, or unable to start on the line: a related pair stays related
 /// (`relation::moving_wx_agrees`).
 // @assumes transcription-render-edge
 // @assumes mapping-render-registers
@@ -1991,6 +1991,8 @@ fn netlist_mode3_wx_moved() {
     let wx = kani::any();
     let taken = related(&l, &net, g) && clear_of_wx(&l, &net, g, wx);
     let at = signed(l.mode3.run.bg.position) + 7;
+    kani::cover!(taken & !window_live(&l) & (wx != l.wx), "WX moved, unread");
+    let taken = taken & window_live(&l);
     let (before, after) = (at < i16::from(l.wx), at < i16::from(wx));
     kani::cover!(taken & before & after, "WX moved, both still to come");
     kani::cover!(taken & before & !after, "WX moved behind the pixels");
@@ -2005,7 +2007,7 @@ fn netlist_mode3_wx_moved() {
 /// two goes alike with the old WX and the new, where the old does not start the
 /// window, and the new one is not at ceres's position, nor a pixel behind it, as
 /// the dot starts, nor at it as the dot ends (`relation::clear_of_wx`, two dots
-/// before).
+/// before). With the window off, or WY not matched, it does so with any two.
 // @assumes transcription-render-edge
 #[kani::proof]
 #[kani::unwind(12)]
@@ -2013,7 +2015,8 @@ fn netlist_mode3_wx_unread() {
     let mut l = any_loop();
     let g = any_ghost();
     let net = expected(&l, &any_carried(&l, g), g);
-    kani::assume(related(&l, &net, g) && window_live(&l) & (g.window == 0) & !drawn(&l.sleep()));
+    kani::assume(related(&l, &net, g) && (g.window == 0) & !drawn(&l.sleep()));
+    let live = window_live(&l);
     let at = |l: &Mode3Loop| signed(l.mode3.run.bg.position) + 7;
     let wx = kani::any();
     let new = i16::from(wx);
@@ -2029,8 +2032,9 @@ fn netlist_mode3_wx_unread() {
     ceres_dot(&mut l, reads.clone());
     ceres_dot(&mut early, reads);
     let after = at(&l);
-    let clear = (wx != 0) & (before < new) & (after < new) | (before > new + 1);
+    let clear = !live | (wx != 0) & (before < new) & (after < new) | (before > new + 1);
     if clear & !l.mode3.run.window.wx_triggered {
+        kani::cover!(!live & (after + 1 == new), "the window unable to start");
         kani::cover!(before > new, "past the new WX");
         kani::cover!(after + 1 == new, "a pixel short of the new WX");
         kani::cover!(before != after, "a pixel drawn");

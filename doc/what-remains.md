@@ -37,8 +37,8 @@ What it rests on:
 - 319<!-- @figure kb.kani.harnesses --> Kani harnesses,
   319<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  94<!-- @figure kb.kani.faults --> planted faults,
-  94<!-- @figure kb.kani.caught --> are caught;
+  95<!-- @figure kb.kani.faults --> planted faults,
+  95<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 47<!-- @figure kb.assumptions.proved -->
   proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,
@@ -80,7 +80,7 @@ The order and design of the work is in [`proof-plan.md`](proof-plan.md).
   (the objects) but in mode 3 for a set near an object (`KObj`) and a clear in
   a fetch that the netlist ends too late (`KLand`), and the window's (bit 5,
   WY and WX) but in mode 3, where WX is taken with the window clear of the
-  move (`KWin`,
+  move, and WX and WY where nothing on the line reads them (`KWin`,
   [`lean/Sketch/DmgWxMoved.lean`](../lean/Sketch/DmgWxMoved.lean)), known
   differences of the line's own step; and with the LCD off, or turned off or
   on by the write, bit 2 too

@@ -2,17 +2,21 @@ import Sketch.DmgRegsOff
 open Aeneas Aeneas.Std Result
 
 /-!
-# WX moved between two of mode 3's dots
+# WX and WY written between two of mode 3's dots
 
-The CPU can move WX with the window clear of it before and after
-(`clear_of_wx`): the pair stays related, the netlist's latch at the old one
-until the next dot's first edge, which Kani proves (`KaniWxMoved`). Ceres's PPU
+The CPU can move WX with the window clear of it before and after, or unable to
+start on the line (`clear_of_wx`): the pair stays related, the netlist's latch at
+the old one until the next dot's first edge, which Kani proves (`KaniWxMoved`). Ceres's PPU
 holds the loop with the new one: nothing between two dots reads WX but the loop
 itself, where the window takes it (up to 165, `LAST_WX`).
 
 Ceres lands the write up to two dots before the M-cycle's end; those dots go
 alike with either WX, which Kani proves of the loop alone
 (`netlist_mode3_wx_unread`).
+
+WY the loop does not hold, only the frame's match with it. So a write of WY leaves
+the line related (`m3f_wy`), and with the window off, or WY matched already
+(`UnreadWy`), it makes no match on either side.
 -/
 
 namespace ceres_core.sketch.dmg.line
@@ -30,6 +34,20 @@ to it with the window clear of a move of WX to `x`, for some ghost. -/
 def ClearWx (n : NetLcdLine) (c : CerFull) (x : U8) : Prop :=
   RLcd .mode3 n c ∧ ∃ g, related c.loop n.blocks.pipe g = ok true ∧ LagAt c.lag g ∧
     clear_of_wx c.loop n.blocks.pipe g x = ok true
+
+/-- Ceres's PPU with WY `y`. -/
+def ppuWy (p : ppu.Ppu) (y : U8) : ppu.Ppu := { p with core := { p.core with wy := y } }
+
+/-- Ceres's loop between two of mode 3's dots, and the netlist's line related to
+it, where nothing on the line reads WY: LCDC's window bit is clear, or WY matched
+in the frame. -/
+def UnreadWy (n : NetLcdLine) (c : CerFull) : Prop :=
+  RLcd .mode3 n c ∧ (c.ppu.core.lcdc &&& 32#u8 = 0#u8 ∨ n.blocks.pipe.wy_latch = true)
+
+/-- A write of WX or WY in mode 3 that both sides take: WX with the window clear of
+the move, or WY where nothing reads it. -/
+def WinTaken (n : NetLcdLine) (c : CerFull) (w : Option (U16 × U8)) : Prop :=
+  ∃ v, (w = some (65355#u16, v) ∧ ClearWx n c v) ∨ (w = some (65354#u16, v) ∧ UnreadWy n c)
 
 /-- A related pair clear of the move stays related. -/
 theorem related_wx (kW : KaniWxMoved) {l : Mode3Loop} {net g x}
@@ -204,6 +222,99 @@ theorem m3f_wx {n : NetLine} {c : CerFull} {x : U8} (h : M3F n c)
     simp only [ppu.display.glue.cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
       lift, bind_ok] at a4 ⊢
     simp only [ppuWx]
+    rw [← Result.ok_injective a4]
+
+/-- The PPU's loop does not hold WY. -/
+theorem loop_of_wy (p : ppu.Ppu) (y : U8) :
+    ppu.display.glue.loop_of (ppuWy p y) = ppu.display.glue.loop_of p := by
+  unfold ppu.display.glue.loop_of
+  rw [show ppu.display.glue.mode3_of (ppuWy p y) = ppu.display.glue.mode3_of p by
+    simp only [ppu.display.glue.mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppuWy,
+      bind_ok]]
+  simp only [ppu.display.glue.copy_pace, ppuWy,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.mixer_scx,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.objects_enabled,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.window_enabled,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wx,
+    ppu.PpuCore.Insts.Ceres_corePpuDisplayMode3Mode3PpuVram.wy_triggered,
+    ppu.display.PpuCore.is_cgb_hardware, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, lift,
+    Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+
+/-- Between two dots, or at the loop's first, whatever WY. -/
+theorem dot_done_wy (p : ppu.Ppu) (y : U8) :
+    ppu.display.glue.dot_done (ppuWy p y) = ppu.display.glue.dot_done p := by
+  have inner : ∀ q : ppu.Ppu,
+      ppu.display.glue.in_frame (ppuWy q y) = ppu.display.glue.in_frame q ∧
+      ppu.display.glue.rests_in_loop (ppuWy q y) = ppu.display.glue.rests_in_loop q ∧
+      ppu.display.glue.loop_ready (ppuWy q y) = ppu.display.glue.loop_ready q ∧
+      ppu.display.glue.first_dot (ppuWy q y) = ppu.display.glue.first_dot q ∧
+      ppu.display.glue.clock_at (ppuWy q y) false = ppu.display.glue.clock_at q false ∧
+      ppu.display.glue.scan.ended_ready (ppuWy q y) = ppu.display.glue.scan.ended_ready q := by
+    intro q
+    have hl := loop_of_wy q y
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · unfold ppu.display.glue.in_frame
+      rw [hl]
+      simp only [ppuWy]
+      blind
+      try rfl
+    · unfold ppu.display.glue.rests_in_loop
+      rw [hl]
+      rfl
+    · unfold ppu.display.glue.loop_ready
+      rw [hl]
+    · unfold ppu.display.glue.first_dot
+      simp only [ppuWy]
+      blind
+      try rfl
+    · unfold ppu.display.glue.clock_at
+      simp only [ppuWy]
+      blind
+      try rfl
+    · unfold ppu.display.glue.scan.ended_ready
+      simp only [ppuWy]
+      blind
+      try rfl
+  unfold ppu.display.glue.dot_done
+  congr 1
+  funext ⟨s, d⟩
+  have h := inner { p with pace := { p.pace with state := s } }
+  rw [show ppuWy { p with pace := { p.pace with state := s } } y =
+    { ppuWy p y with pace := { (ppuWy p y).pace with state := s } } from rfl] at h
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+  rw [Aeneas.Std.uncurry_apply_pair, Aeneas.Std.uncurry_apply_pair, h1, h2, h3, h4, h5, h6]
+  simp only [ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
+  rfl
+
+/-- Between two dots nothing reads WY. -/
+theorem m3f_wy {n : NetLine} {c : CerFull} {y : U8} (h : M3F n c)
+    (hs : ¬ AtStart (ceres_core.mode3.slept c.loop).state) :
+    M3F { n with regs := { n.regs with wy := y } } { c with ppu := ppuWy c.ppu y } := by
+  obtain ⟨m1, m2, m3, m4, m5, m6, m7, m8, m9⟩ := h
+  obtain ⟨hd, ⟨r, hr, hf⟩, hbud, hre⟩ := m7 hs
+  simp only [toLine] at hd hr hf hbud hre
+  refine ⟨m1, m2, ?_, m4, m5, fun h => absurd h hs, fun _ => ?_, ?_, m9⟩
+  · rw [← m3]
+    simp only [ppu.display.glue.scan.line_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+      ppuWy, bind_ok]
+  · refine ⟨(dot_done_wy _ _).trans hd, ⟨{ r with wy := y }, ?_, ?_⟩, hbud, hre⟩
+    · simp only [toLine]
+      simp only [ppu.display.glue.registers, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+        ppuWy, bind_ok] at hr ⊢
+      rw [← Result.ok_injective hr]
+    · simp only [toLine]
+      rw [loop_of_wy]
+      exact hf
+  · obtain ⟨⟨a1, a2⟩, a3, a4⟩ := m8
+    have o : ∀ k, ppu.display.glue.oam_byte (ppuWy c.ppu y) k =
+        ppu.display.glue.oam_byte c.ppu k := fun k => by
+      simp only [ppu.display.glue.oam_byte, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+        ppu.oam.PpuCore.oam, ppuWy, bind_ok]
+    refine ⟨⟨fun k hk => (o _).trans (a1 k hk), fun k hk => (o _).trans (a2 k hk)⟩,
+      fun k hk => ⟨(o _).trans (a3 k hk).1, (o _).trans (a3 k hk).2⟩, ?_⟩
+    simp only [ppu.display.glue.cpu_registers_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
+      lift, bind_ok] at a4 ⊢
+    simp only [ppuWy]
     rw [← Result.ok_injective a4]
 
 end ceres_core.sketch.dmg.line

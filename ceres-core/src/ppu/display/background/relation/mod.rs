@@ -573,28 +573,29 @@ pub(crate) fn turning_objects_agrees(l: &mut Mode3Loop, net: &NetPipeline, g: Gh
     related(l, net, g)
 }
 
-/// The window clear of a write that moves WX to `wx`: on and not started, and
-/// ceres's position short of the new WX or two past it, two dots before too:
-/// ceres's bus lands the write up to two dots before the M-cycle's end, and
-/// those dots go alike with either WX (`netlist_mode3_wx_unread`). Nor is the
-/// netlist's pixel counter at the old WX, which an object that stops ceres
-/// short of it lets it reach. An object at X 0 to 7
-/// is left out with WX 0, as the relation has it (`objects_ok`), and so is WX 0,
-/// old or new, before the pixels are past it, where SCX's discard waits for the
-/// window.
+/// The window clear of a write that moves WX to `wx`, both up to `LAST_WX`: it
+/// cannot start on the line (`window_live`), and nothing reads WX; or it is on
+/// and not started, and ceres's position short of the new WX or two past it, two
+/// dots before too: ceres's bus lands the write up to two dots before the
+/// M-cycle's end, and those dots go alike with either WX
+/// (`netlist_mode3_wx_unread`). Nor is the netlist's pixel counter at the old WX
+/// then, which an object that stops ceres short of it lets it reach. An object at
+/// X 0 to 7 is left out with WX 0, as the relation has it (`objects_ok`), and so
+/// is WX 0, old or new, before the pixels are past it, where SCX's discard waits
+/// for the window.
 pub(crate) const fn clear_of_wx(l: &Mode3Loop, net: &NetPipeline, g: Ghost, wx: u8) -> bool {
     let at = signed(l.mode3.run.bg.position) + WX_AHEAD;
-    window_live(l)
-        & (g.window == 0)
-        & (net.wx == l.wx)
-        & (l.wx <= LAST_WX)
-        & (net.px != net.wx)
-        & !waits_for_discard(l)
+    (l.wx <= LAST_WX)
         & (wx <= LAST_WX)
-        & ((at < wx as i16) & (wx != 0) | (at > wx as i16 + 3))
-        & ((l.wx != 0) | past_wx(l))
-        & ((wx != 0) | !lead_in_objects(l) & !g.rerun)
-        & settled(g)
+        & (!window_live(l)
+            | (g.window == 0)
+                & (net.wx == l.wx)
+                & (net.px != net.wx)
+                & !waits_for_discard(l)
+                & ((at < wx as i16) & (wx != 0) | (at > wx as i16 + 3))
+                & ((l.wx != 0) | past_wx(l))
+                & ((wx != 0) | !lead_in_objects(l) & !g.rerun)
+                & settled(g))
 }
 
 /// Moving WX with the window clear of it (`clear_of_wx`), as the CPU's write

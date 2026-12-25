@@ -1954,8 +1954,8 @@ fn past_wx_written(scx: u8) -> u32 {
     taken
 }
 
-/// WX moved at each dot of a line with the window on, to each value the window
-/// is clear of (`clear_of_wx`): the pair stays related
+/// WX moved at each dot of a line, with the window on, to each value the window
+/// is clear of, and off, to any (`clear_of_wx`): the pair stays related
 /// (`relation::moving_wx_agrees`), and through the dot that brings the write to
 /// the netlist's latch.
 #[test]
@@ -1975,17 +1975,14 @@ fn wx_moved_stays_related() {
 /// `wx_moved_stays_related` at an SCX: the moves taken.
 fn wx_moved(scx: u8) -> u32 {
     let mut taken = 0;
-    for wx in [0_u8, 1, 6, 7, 8, 12, 20, 40, 165] {
+    let on = [0_u8, 1, 6, 7, 8, 12, 20, 40, 165].map(Some);
+    for wx in on.into_iter().chain([None]) {
         for objects in [&[][..], &[0], &[1, 5], &[8], &[12, 13], &[60, 61], &[160]] {
             // Left out: `objects_ok`.
-            if wx == 0 && objects.first().is_some_and(|&x| x < 8) {
+            if wx == Some(0) && objects.first().is_some_and(|&x| x < 8) {
                 continue;
             }
-            let mut w = Walk::start(&Line {
-                scx,
-                wx: Some(wx),
-                objects,
-            });
+            let mut w = Walk::start(&Line { scx, wx, objects });
             w.first_dot();
             while !matches!(w.l.sleep().state, State::HBlankStart) {
                 let related = w.related();
@@ -2011,7 +2008,7 @@ fn wx_moved(scx: u8) -> u32 {
                     let steps = step_agrees(&mut l, &mut net, w.g, scx_now, reads, rising, falling);
                     assert!(
                         moved && steps && (starts || net.wx == to),
-                        "SCX {scx}, WX {wx} to {to}, {objects:?} at dot {}, position {}: \
+                        "SCX {scx}, WX {wx:?} to {to}, {objects:?} at dot {}, position {}: \
                          moved {moved}, steps {steps}",
                         w.dot,
                         signed(w.l.mode3.run.bg.position)

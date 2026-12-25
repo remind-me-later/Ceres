@@ -17,7 +17,7 @@ and says how each part would be done. Each part says what is done.
 | [2.2](#22-lcdcs-bits-0-3-4-and-6-lean-only-expected) LCDC's bits 0, 3, 4, 6; SCY; palettes | done ([`DmgRegs.lean`](../lean/Sketch/DmgRegs.lean)) |
 | [2.3](#23-anything-with-the-lcd-off-lean-and-a-small-rust-change) LCD-off writes | done ([`DmgRegsOff.lean`](../lean/Sketch/DmgRegsOff.lean)) |
 | [2.4](#24-measure-the-netlists-side) netlist's latches | done ([`render_regs.rs`](../ceres-netlist/tests/render_regs.rs)) |
-| [2.5](#25-the-rest-by-phase-new-claims) registers, timing | under way (designed in [`mode3-writes.md`](mode3-writes.md), 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object (`KObj`) and a clear in a fetch the netlist ends too late (`KLand`); the window's three taken outside mode 3, and WX in it with the window clear of the move (`KWin`); the lockstep run of both machines done, the 64 ROMs agree |
+| [2.5](#25-the-rest-by-phase-new-claims) registers, timing | under way (designed in [`mode3-writes.md`](mode3-writes.md), 2026-12-17, approved): the objects' enable first; taken outside mode 3 and in it, but for a set near an object (`KObj`) and a clear in a fetch the netlist ends too late (`KLand`); the window's three taken outside mode 3, and in it WX with the window clear of the move, and WX and WY where nothing reads them (`KWin`); the lockstep run of both machines done, the 64 ROMs agree |
 | [3](#3-vram-into-the-line-and-the-memory-block-gone) VRAM, the memory block | done |
 | [4](#4-the-line-timing-once) timing once | not started: assessed, little gain |
 | [5](#5-the-joypad-and-the-serial-port) joypad, serial | done in the top theorem (`hJoySerial` is gone); the buttons held are a known difference |
@@ -30,7 +30,7 @@ and says how each part would be done. Each part says what is done.
 
 The Kani claims behind this: 319<!-- @figure kb.kani.verified --> of
 319<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-94<!-- @figure kb.kani.caught --> of 94<!-- @figure kb.kani.faults --> caught.
+95<!-- @figure kb.kani.caught --> of 95<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 
@@ -323,9 +323,9 @@ every phase, with no new claim. Reads of the four come from the line. The glue
 claims' `Kept` holds the CPU's registers, so each dot is shown to leave them.
 
 What is left is LCDC's bit 2 with the LCD on (`KReg`), bit 5, WY and WX in mode
-3 (`KWin`, but WX with the window clear of the move), and bit 1 in mode 3 near
-an object (`KObj`, `KLand`): 2.3 took them with the LCD off, and 2.5 the rest of
-the window's and of bit 1.
+3 (`KWin`, but WX with the window clear of the move, and WX and WY where nothing
+reads them), and bit 1 in mode 3 near an object (`KObj`, `KLand`): 2.3 took them
+with the LCD off, and 2.5 the rest of the window's and of bit 1.
 
 ### 2.1 What those writes are (measured)
 
@@ -520,6 +520,12 @@ behind ceres's WX. In Lean the PPU's WX moves with the loop's
 (`Sketch/DmgWxMoved.lean`), and `KWin` names a write of WX in mode 3 only where
 `ClearWx` fails. The design and what is left are in
 [`mode3-writes.md`](mode3-writes.md).
+
+**WX and WY in mode 3 where nothing reads them: done** (2026-12-25). No ROM held
+by a write of WY makes its match in mode 3: they write it matched already, or with
+the window off. Then neither side reads WY, nor WX with the window unable to
+start, so the line takes them (`WinTaken`): WX by the claims above, whose
+`clear_of_wx` now takes any move there, and WY in Lean alone (`m3f_wy`).
 
 **In mode 3 with no object at hand: done** (2026-12-24). The two pipelines
 read the bit only where one side is fetching an object, or holds one from

@@ -546,7 +546,7 @@ theorem write_follow {c c' : CerFull} {w : Option (U16 × U8)} {b : Bool}
 is WY. -/
 theorem lineHit_same {l : NetLcdLine} {p : ppu.Ppu} {w : Option (U16 × U8)}
     (hy : l.blocks.regs.wy = p.core.wy)
-    (hb : l.blocks.regs.lcdc &&& 32#u8 = p.core.lcdc &&& 32#u8) 
+    (hb : l.blocks.regs.lcdc &&& 32#u8 = p.core.lcdc &&& 32#u8)
     (hx : WinW p.core w → ∃ v, w = some (65355#u16, v)) (ly : U8) :
     lineHit (winOn (netRegW l w).blocks.regs.lcdc) (netRegW l w).blocks.regs.wy ly =
       lineHit (winOn l.blocks.regs.lcdc) l.blocks.regs.wy ly := by
@@ -771,9 +771,34 @@ theorem follow_s (hL : LineDot) (kc : LineKani) {l l' : NetLcdLine × U8} {c c' 
     have h3' : m3State c2.ppu.pace.state = true := by rw [← g2, ← mpace]; exact h3
     obtain ⟨-, i1, i2⟩ := m3_place hs2 h3'
     rw [seenBy_h] at i1
-    have hX : WinW c2.ppu.core a.regWrite → ∃ v, a.regWrite = some (65355#u16, v) := fun hk =>
-      Classical.byContradiction fun hc =>
-        hKW (Or.inr ⟨hon.trans h1, hk, Or.inl ⟨h3', fun ⟨v, hv, _⟩ => hc ⟨v, hv⟩⟩⟩)
+    have hT : WinW c2.ppu.core a.regWrite → WinTaken (seenBy l2 c2) c2 a.regWrite := fun hk =>
+      Classical.byContradiction fun hc => hKW (Or.inr ⟨hon.trans h1, hk, Or.inl ⟨h3', hc⟩⟩)
+    -- WY written: with the match made already it holds, and with the window off none is.
+    by_cases hU : ∃ v, a.regWrite = some (65354#u16, v) ∧ UnreadWy (seenBy l2 c2) c2
+    · obtain ⟨v, hv, -, hoff | hmade⟩ := hU
+      · exfalso
+        have hg := rm_regs hs2
+        rw [cpu_registers_of_eq] at hg
+        have hg := Result.ok_injective hg
+        have e0 : l2.blocks.regs.lcdc &&& 32#u8 = 0#u8 := by
+          rw [← hs2'.2, ← hg, ← hoff]
+          simp only [cerRegs, ppu.LCDC_ON_B]
+          exact of_byte (f := fun z => (z &&& ~~~128#8) &&& 32#8) (g := fun z => z &&& 32#8)
+            (by decide) _
+        have e1 : (netRegW l2 a.regWrite).blocks.regs.lcdc = l2.blocks.regs.lcdc := by
+          rw [hv]
+          unfold netRegW netHeld netRegs regsW
+          simp only
+          split_ifs <;> first | rfl | simp_all
+        rw [eq, e1] at hh
+        simp [lineHit, winOn, e0] at hh
+      · rw [q5]
+        rw [← hmade]
+        unfold seenBy; split_ifs <;> rfl
+    have hX : WinW c2.ppu.core a.regWrite → ∃ v, a.regWrite = some (65355#u16, v) := fun hk => by
+      obtain ⟨v, ⟨hv, -⟩ | ⟨hv, hu⟩⟩ := hT hk
+      · exact ⟨v, hv⟩
+      · exact absurd ⟨v, hv, hu⟩ hU
     have hg := rm_regs hs2
     rw [cpu_registers_of_eq] at hg
     have hg := Result.ok_injective hg
