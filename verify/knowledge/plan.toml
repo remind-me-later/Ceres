@@ -27,7 +27,7 @@ text = "({file:lean/Sketch/DmgCpu.lean|`DmgCpu.lean`}); now names LCDC's bit 2 w
 number = "1b"
 title = "reach test"
 status = "done"
-text = "({file:verify/probe|`verify/probe`}, kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 979<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed"
+text = "({file:verify/probe|`verify/probe`}, kept since 2026-12-17; `knowledge.sh check` refuses a figure its record no longer gives): 980<!-- @figure reach.free --> of 1,085<!-- @figure reach.roms --> ROMs (87%) meet no known difference, once three exclusions that held nearly everywhere were fixed"
 
 [[part]]
 number = "1c"

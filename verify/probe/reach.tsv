@@ -1,7 +1,7 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	7a6ec6648df3df44
-# patch	2612b3bd9d30da65
+# sources	e8f5ec894b4d3b74
+# patch	2d7b2d58085bc0bc
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652
 # lean	ceres_core.bisim.feedbackK	5723439203950786206
@@ -40,14 +40,14 @@
 # lean	ceres_core.sketch.dmg.line.KObj	17783244775585299363
 # lean	ceres_core.sketch.dmg.line.KPhaseDot	1343269284781198426
 # lean	ceres_core.sketch.dmg.line.KReg	3028466478716808618
-# lean	ceres_core.sketch.dmg.line.KS	192767767127516485
-# lean	ceres_core.sketch.dmg.line.KSV	16211499554231535784
-# lean	ceres_core.sketch.dmg.line.KSVD	9448998790139193731
-# lean	ceres_core.sketch.dmg.line.KSVF	3377076581861385760
+# lean	ceres_core.sketch.dmg.line.KS	17443953385175398210
+# lean	ceres_core.sketch.dmg.line.KSV	15015941098569865893
+# lean	ceres_core.sketch.dmg.line.KSVD	8253440334477523840
+# lean	ceres_core.sketch.dmg.line.KSVF	2181518126199715869
 # lean	ceres_core.sketch.dmg.line.KScan	9719682072185021073
 # lean	ceres_core.sketch.dmg.line.KScanDot	10188416961849815837
 # lean	ceres_core.sketch.dmg.line.KW	8027016830842910742
-# lean	ceres_core.sketch.dmg.line.KWin	312464378453059093
+# lean	ceres_core.sketch.dmg.line.KWin	17563649996500940818
 # lean	ceres_core.sketch.dmg.line.ReadK	17710024177291320760
 # lean	ceres_core.sketch.dmg.line.ReadKV	1647513506523202628
 # lean	ceres_core.sketch.dmg.line.StartLeft	4378153462689709377
@@ -57,7 +57,7 @@
 # lean	ceres_core.sketch.dmg.line.busMemK	11265213241889469383
 # lean	ceres_core.sketch.dmg.line.dmaMemK	3108178568480801015
 # lean	ceres_core.sketch.dmg.line.per3K	4082136564742801348
-# lean	ceres_core.sketch.dmg.line.topBusK	14835958071086001238
+# lean	ceres_core.sketch.dmg.line.topBusK	13640399615424331347
 # lean	ceres_core.sketch.dmg.ppuK	1468321718504933866
 # lean	ceres_core.sketch.dmg.videoK	3660351363608606485
 rom	kreg	kreg_mode3	lcd_off_mode3	oam_in_scan	oam_line0	unusable_free_read	dma_line0_scan	dma_in_scan	dma_vram_mode3	vram_scan_early	vram_beside_dma	board_beside_dma	oam_write_in_dma	stop	apu_write	booted	vram_scan_late	obj_m3#	obj_out#	size_m3#	size_out#	win_m3#	win_out#	wy_m3#	wy_out#	wx_m3_winon#	wx_m3_winoff#	wx_out#	parked#	g_wx_same#	g_wy_match#	g_wy_match_nokreg#	g_lead_in#	g_restarts#	near_wx0_lead_in#	near_restart#	g_strobe_start#	vram_edge#	vram_line0#	scx_m3#	lines_m3#	vram_stale#	oam_stale#	vram_any#	oam_any#	start_on_wy#	start_off_matched#	start_wx#	start_wx0_object#	start_window_write#	win_near_m3#	obj_m3@	obj_out@	size_m3@	size_out@	win_m3@	win_out@	wy_m3@	wy_out@	wx_m3_winon@	wx_m3_winoff@	wx_out@	parked@	g_wx_same@	g_wy_match@	g_wy_match_nokreg@	g_lead_in@	g_restarts@	near_wx0_lead_in@	near_restart@	g_strobe_start@	vram_edge@	vram_line0@	scx_m3@	lines_m3@	vram_stale@	oam_stale@	vram_any@	oam_any@	start_on_wy@	start_off_matched@	start_wx@	start_wx0_object@	start_window_write@	win_near_m3@
@@ -664,7 +664,7 @@ gbmicrotest/stat_write_glitch_l1_a.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	-	0	0	0	0	
 gbmicrotest/stat_write_glitch_l1_b.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	402584	0	877762	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 gbmicrotest/stat_write_glitch_l1_c.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	402580	0	877754	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 gbmicrotest/stat_write_glitch_l1_d.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	402580	0	877754	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
-gbmicrotest/temp.gb	-	-	-	-	-	-	-	-	-	3	-	171	-	-	-	0	3	0	0	0	0	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	3683	0	4715	0	0	0	0	0	0	2	-	-	-	-	-	-	167	-	-	167	-	-	-	-	-	-	-	-	-	-	-	-	-	0	3	-	1	-	-	-	-	-	-	167
+gbmicrotest/temp.gb	-	-	-	-	-	-	-	-	-	3	-	171	-	-	-	0	3	0	0	0	0	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	3683	0	4715	0	0	0	0	0	0	0	-	-	-	-	-	-	167	-	-	167	-	-	-	-	-	-	-	-	-	-	-	-	-	0	3	-	1	-	-	-	-	-	-	-
 gbmicrotest/timer_div_phase_c.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	402596	0	877785	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 gbmicrotest/timer_div_phase_d.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	445795	0	877785	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
 gbmicrotest/timer_tima_inc_256k_a.gb	-	-	-	-	-	-	-	-	-	0	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	43200	402598	0	877792	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
@@ -816,10 +816,10 @@ mealybug-tearoom-tests/ppu/m3_scy_change2.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0
 mealybug-tearoom-tests/ppu/m3_scy_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42952	3072	232	3072	232	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mealybug-tearoom-tests/ppu/m3_window_timing.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	42939	0	299	0	0	0	0	0	0	0	0	0	0	0	0	43084	2080	160	2080	160	0	0	0	0	42939	596	-	-	-	-	-	-	-	1	1	-	1	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	1	2
 mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0	5367	0	0	0	0	0	43084	2080	160	2080	160	0	0	0	0	0	0	-	-	-	-	-	-	-	1	-	-	-	-	-	-	-	-	-	1	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
-mealybug-tearoom-tests/ppu/m3_wx_4_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84926	0	43649	0	594	0	0	0	0	0	0	0	0	0	0	42905	4096	160	4096	160	0	0	0	0	0	84926	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
-mealybug-tearoom-tests/ppu/m3_wx_4_change_sprites.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84350	0	43353	0	590	0	0	0	0	0	0	0	0	0	0	42615	10240	240	10240	240	0	0	0	0	0	84350	-	-	-	-	-	-	-	5	5	-	5	-	5	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	5
-mealybug-tearoom-tests/ppu/m3_wx_5_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	84930	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
-mealybug-tearoom-tests/ppu/m3_wx_6_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	72164	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
+mealybug-tearoom-tests/ppu/m3_wx_4_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84926	0	43649	0	594	0	0	0	0	0	0	0	0	0	0	42905	4096	160	4096	160	0	0	0	0	0	82552	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
+mealybug-tearoom-tests/ppu/m3_wx_4_change_sprites.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84350	0	43353	0	590	0	0	0	0	0	0	0	0	0	0	42615	10240	240	10240	240	0	0	0	0	0	81992	-	-	-	-	-	-	-	5	5	-	5	-	5	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	5
+mealybug-tearoom-tests/ppu/m3_wx_5_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	82556	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
+mealybug-tearoom-tests/ppu/m3_wx_6_change.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	1	84930	0	43652	0	594	0	0	0	0	0	0	0	0	0	0	42907	4096	160	4096	160	0	0	0	0	0	69790	-	-	-	-	-	-	-	3	3	-	3	-	3	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	3
 mealybug-tearoom-tests/ppu/win_without_bg.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42906	4112	160	4112	160	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	0	0	0	-	-	-	-	-	-
 mooneye-test-suite/acceptance/add_sp_e_timing.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42126	10379	28	10379	28	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	1	0	1	-	-	-	-	-	-
 mooneye-test-suite/acceptance/bits/mem_oam.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42118	10231	640	10231	640	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	1	0	1	0	-	-	-	-	-	-
@@ -1144,5 +1144,5 @@ scribbltests/statcount/statcount-auto.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	4	0	-	0	0	0
 scribbltests/statcount/statcount.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	4	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42686	3285	0	3285	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	3	-	3	-	-	-	-	-	-	-
 scribbltests/winpos/winpos.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	6	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42410	4560	1356	4560	1356	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	3	6	3	6	-	-	-	-	-	-
 strikethrough/strikethrough.gb	-	-	-	-	-	-	-	3	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	42942	2995	0	2995	0	0	0	0	0	0	0	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	0	-	0	-	-	-	-	-	-	-
-turtle-tests/window_y_trigger/window_y_trigger.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	2	584	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	42270	2270	0	2270	0	0	0	0	0	0	2	-	-	-	-	-	-	7	8	-	-	7	-	-	-	-	-	-	-	-	-	-	-	-	0	5	-	5	-	-	-	-	-	-	7
-turtle-tests/window_y_trigger_wx_offscreen/window_y_trigger_wx_offscreen.gb	7	7	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	1	878	1	0	586	0	0	0	0	0	0	0	0	0	0	0	0	42259	2339	0	2339	0	0	0	16407	0	0	1	-	-	-	-	-	-	7	7	7	-	7	-	-	-	-	-	-	-	-	-	-	-	-	0	5	-	5	-	-	-	7	-	-	7
+turtle-tests/window_y_trigger/window_y_trigger.gb	-	-	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	2	584	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	42270	2270	0	2270	0	0	0	0	0	0	0	-	-	-	-	-	-	7	8	-	-	7	-	-	-	-	-	-	-	-	-	-	-	-	0	5	-	5	-	-	-	-	-	-	-
+turtle-tests/window_y_trigger_wx_offscreen/window_y_trigger_wx_offscreen.gb	7	7	-	-	-	-	-	-	-	-	-	-	-	-	-	0	-	0	0	0	0	0	0	1	878	1	0	586	0	0	0	0	0	0	0	0	0	0	0	0	42259	2339	0	2339	0	0	0	16407	0	0	0	-	-	-	-	-	-	7	7	7	-	7	-	-	-	-	-	-	-	-	-	-	-	-	0	5	-	5	-	-	-	7	-	-	-
