@@ -1,5 +1,6 @@
 import Sketch.DmgVramM3
 
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 
@@ -190,14 +191,15 @@ def RSV (l : NetLcdLine × U8) (c : CerFull × U8) : Prop := RS l c ∧ VramCopy
 leaves out (`ReadKV`, `WriteKV`, the DMA scan), or the M-cycle's after the write. -/
 -- @difference-unshown
 def KSV (l : NetLcdLine × U8) (c : CerFull × U8) (x : (LineAcc × VAcc) × Ahead)
-    (y : (CerLineAcc × VAcc) × Ahead) : Prop :=
-  KS l c (x.1.1, x.2) (y.1.1, y.2) ∨
+    (y : (CerLineAcc × VAcc) × Ahead) (S : StartDiff := FedStartK) :
+    Prop :=
+  KS l c (x.1.1, x.2) (y.1.1, y.2) S ∨
   (∃ a, x.1.2.read = some a ∧ ∃ c0, cerPre c.1 y.2.regWrite = ok c0 ∧
     (¬ (∃ k, RLcd k (netPre l.1 x.2.regWrite) c0) ∨ AccK0 c0 (mcN x.1.1 x.2 l.2))) ∨
   (∃ a v, x.1.2.write = some (a, v) ∧
     (¬ (∃ k, RLcd k l.1 c.1) ∨ AccK0 c.1 (mcN x.1.1 x.2 l.2) ∨
       ∃ l0 c0, netVramWriteS l.1 (mcN x.1.1 x.2 l.2) a v = ok l0 ∧ cerVramWriteS c.1 a v = ok c0 ∧
-        KS (l0, l.2) (c0, c.2) (x.1.1, x.2) (y.1.1, y.2)))
+        KS (l0, l.2) (c0, c.2) (x.1.1, x.2) (y.1.1, y.2) S))
 
 /-- The M-cycle of a step. -/
 theorem netS_netM {l l' : NetLcdLine × U8} {x : LineAcc × Ahead} {o}
@@ -212,9 +214,9 @@ theorem netS_netM {l l' : NetLcdLine × U8} {x : LineAcc × Ahead} {o}
 /-- The line's M-cycle with the CPU's VRAM access steps: the same byte read
 on both sides, the same byte set, but the known differences. -/
 -- @assumes mapping-oam-read
-theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) KS RS) 
+theorem sv_steps (hS : Steps netS cerS RSc (fun o p => o = p) (KS · · · ·) RS) 
     (kc : LineKani) :
-    Steps netSV cerSV RSVc (fun o p => o = p) KSV RSV := by
+    Steps netSV cerSV RSVc (fun o p => o = p) (KSV · · · ·) RSV := by
   rintro ⟨l, s⟩ ⟨c, t⟩ ⟨⟨hr, hst⟩, hv⟩ ⟨⟨x, v⟩, a⟩ ⟨⟨y, v'⟩, a'⟩ ⟨⟨hRA, hvv, hrd, hwr⟩, ha⟩
   simp only at hst ha hvv hrd hwr hRA
   subst hst ha hvv

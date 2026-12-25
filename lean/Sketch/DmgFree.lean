@@ -1,5 +1,6 @@
 import Sketch.DmgDmaVram
 import Ceres.Bisim.RenderIn
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -50,12 +51,13 @@ def RSVFc (x : AccF × Ahead) (y : ((CerLineAcc × VAcc) × Option U16) × Ahead
 /-- Its known differences: the step's, on the access the state gives. -/
 -- @composes
 def KSVF (l : NetLcdLine × U8) (c : CerFull × U8) (x : AccF × Ahead)
-    (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) : Prop :=
-  KSVD l c (x.1 l.1 x.2, x.2) y
+    (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) (S : StartDiff := FedStartK) :
+    Prop :=
+  KSVD l c (x.1 l.1 x.2, x.2) y S
 
 /-- The step holds for any access, so for the one the state gives. -/
-theorem svf_steps (h : Steps netSVD cerSVD RSVDc (fun o p => o = p) KSVD RSV) :
-    Steps netSVF cerSVD RSVFc (fun o p => o = p) KSVF RSV :=
+theorem svf_steps (h : Steps netSVD cerSVD RSVDc (fun o p => o = p) (KSVD · · · ·) RSV) :
+    Steps netSVF cerSVD RSVFc (fun o p => o = p) (KSVF · · · ·) RSV :=
   fun l c hr x y hxy => h l c hr (x.1 l.1 x.2, x.2) y ⟨hxy.1 l.1 x.2, hxy.2⟩
 
 /-! ### The inputs at an edge -/

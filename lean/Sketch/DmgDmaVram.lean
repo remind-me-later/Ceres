@@ -1,5 +1,6 @@
 import Sketch.DmgVramAcc
 
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 open ceres_core.bisim ceres_core.glue ceres_core.linedot
 
@@ -91,8 +92,9 @@ def RSVDc (x : ((LineAcc × VAcc) × Option U16) × Ahead)
 /-- Its known differences: the step's, on the access with the byte put in. -/
 -- @composes
 def KSVD (l : NetLcdLine × U8) (c : CerFull × U8) (x : ((LineAcc × VAcc) × Option U16) × Ahead)
-    (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) : Prop :=
-  ∃ y1, dmaVramC c.1 y.1 = ok y1 ∧ KSV l c (dmaVramN l.1 x.1, x.2) (y1, y.2)
+    (y : ((CerLineAcc × VAcc) × Option U16) × Ahead) (S : StartDiff := FedStartK) :
+    Prop :=
+  ∃ y1, dmaVramC c.1 y.1 = ok y1 ∧ KSV l c (dmaVramN l.1 x.1, x.2) (y1, y.2) S
 
 /-- Where the line's VRAMs are alike, ceres's DMA reads the line's byte, and
 the two accesses with it put in are related as `sv_steps` takes them. -/
@@ -114,8 +116,8 @@ theorem rsvc_dmaVram {l : NetLcdLine} {c : CerFull} (hv : VramCopy c.vram l.bloc
 /-- The line's M-cycle with the CPU's VRAM access and the DMA's byte from
 VRAM steps: `sv_steps` on the access with the byte put in. -/
 -- @assumes mapping-dma-vram-byte
-theorem svd_steps (h : Steps netSV cerSV RSVc (fun o p => o = p) KSV RSV) :
-    Steps netSVD cerSVD RSVDc (fun o p => o = p) KSVD RSV := by
+theorem svd_steps (h : Steps netSV cerSV RSVc (fun o p => o = p) (KSV · · · ·) RSV) :
+    Steps netSVD cerSVD RSVDc (fun o p => o = p) (KSVD · · · ·) RSV := by
   intro l c hr x y hxy
   obtain ⟨y1, hy1, hr1⟩ := rsvc_dmaVram hr.2 hxy
   rcases h l c hr _ _ hr1 with hk | ⟨o, l', p, c', hn, hc, ho, hr'⟩

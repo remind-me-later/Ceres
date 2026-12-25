@@ -76,6 +76,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
     (hc : cerStart c.loop (inC c j) = ok (p, t))
     (hcf : cerFullDot c j = ok (p, c')) (haft : afterM c p t c')
     (hq : Quiet c i) : Latched3 n' c' := by
+  have hr0 := hr
   obtain ⟨hst, -, hm⟩ := hr
   have hm3 := m3_of hm
   have hf3 := hm
@@ -95,7 +96,7 @@ theorem latch_start (kani : KaniMode3Start) (kL3 : KaniMode3LatchesStart) (kRuns
   have hij' : i.2.2 = j := hij
   have hg : startGuard c.loop n.pipe e.1 e.2 = ok true :=
     startGuard_of_not_startK (i := ((fedIn n i).1, e.1, e.2)) (j := inC c j) hst.2
-      fun h => hk (Or.inl ⟨hm3, hst.1, e, s', hfe, h⟩)
+      fun h => hk (Or.inl ⟨hr0, e, s', hfe, h⟩)
   have hsb := startGuard_starting hg
   have hck : ¬ CerK (toLine c) (dotIn j) := fun h =>
     hk (Or.inr (Or.inr ⟨hm3, Or.inr h⟩))
@@ -218,7 +219,7 @@ noncomputable def scanLatched (kH : KaniHBlank) (kSG : KaniScanGlue) (kMR : Kani
     (kST : ceres_core.glue.KaniScanTail) (kS : KaniStartHoldsIds)
     (kTail : ceres_core.scan.KaniScanTail) (kLR : ceres_core.mode3.KaniStartLoopReady)
     (kSR : ceres_core.mode3.KaniStartReady) :
-    ScanInLine lineDot cerFullDot RDI KDot RLStart :=
+    ScanInLine lineDot cerFullDot RDI (KDot · · · ·) RLStart :=
   let m := scanInLine kH kSG kMR kST kLR kSR kTail
   { m with
     hRS := fun n c =>
@@ -942,7 +943,7 @@ theorem latch_step (kc : LineKani) (kS : KaniStartHoldsIds)
         (fedIn n i)
         (inC c j) hij with h | ⟨os, sf, p, t, hfed, hc, -⟩
     · exact absurd (kdot_start hr0 h) hk
-    rcases m3_hCs kc.glue kc.length kc.firstLength j hr0 hst hc with h | ⟨c2, hc2, haft⟩
+    rcases m3_hCs kc.glue kc.length kc.firstLength j hr0 hst hc with h | ⟨c2, hc2, haft, -⟩
     · exact absurd (h i) hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
     have hp : p = false := by
@@ -967,7 +968,7 @@ theorem latch_step (kc : LineKani) (kS : KaniStartHoldsIds)
       h | ⟨os, sf, p, t, hfed, hc, -⟩
     · exact absurd (kdot_m3 hr0 h) hk
     rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hr0 hc with h | ⟨c2, hc2,
-        haft⟩
+        haft, -⟩
     · exact absurd (h i) hk
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective (hc2.symm.trans hcf))
     have hl3 := latch_mode3 kc kL3 hr0 hl hij hk hd hfed hc hc2 haft hq

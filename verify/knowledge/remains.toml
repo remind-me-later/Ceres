@@ -84,7 +84,7 @@ text = '''
 315<!-- @figure kb.kani.harnesses --> Kani harnesses,
 315<!-- @figure kb.kani.verified --> of them verified on the current sources, and
 the Lean proofs on the translation of the same sources. Of
-86<!-- @figure kb.kani.faults --> planted faults, 86<!-- @figure kb.kani.caught --> are caught;
+87<!-- @figure kb.kani.faults --> planted faults, 87<!-- @figure kb.kani.caught --> are caught;
 '''
 
 [[section.part.item]]

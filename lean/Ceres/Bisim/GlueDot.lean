@@ -43,18 +43,21 @@ theorem on_line_eq {c : ppu.Ppu} {L : ppu.display.objects.relation.Line}
   simp only at h
   rw [h.1, h.2]
 
-/-- WY's match in the frame still follows the line (`wy_follows`), if it did. -/
+/-- WY's match in the frame still follows the line (`wy_follows`), if it did,
+and the mixer's SCX is as it was, which the CPU's bus alone writes. -/
 def WyKept (p p' : ppu.Ppu) : Prop :=
-  wy.wy_follows p = ok true → wy.wy_follows p' = ok true
+  (wy.wy_follows p = ok true → wy.wy_follows p' = ok true) ∧
+    p'.core.mixer_scx = p.core.mixer_scx
 
 /-- OAM's byte `k` at `p'` as at `p`, the CPU's registers, and WY's match
-following the line. -/
+following the line, the mixer's SCX held. -/
 def ByteKept (p p' : ppu.Ppu) (k : U8) : Prop :=
   oam_byte p' k = oam_byte p k ∧ cpu_registers_of p' = cpu_registers_of p ∧ WyKept p p'
 
 theorem ByteKept.trans {p p1 p2 : ppu.Ppu} {k : U8} (h1 : ByteKept p p1 k)
     (h2 : ByteKept p1 p2 k) : ByteKept p p2 k :=
-  ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, fun h => h2.2.2 (h1.2.2 h)⟩
+  ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, fun h => h2.2.2.1 (h1.2.2.1 h),
+    h2.2.2.2.trans h1.2.2.2⟩
 
 theorem same_cpu_registers_eq {a b : CpuRegisters} (h : same_cpu_registers a b = ok true) : a = b := by
   unfold same_cpu_registers at h
@@ -75,8 +78,9 @@ theorem keeps_eq {c : ppu.Ppu} {K : Kept} {k : U8} (h : keeps c K k = ok true) :
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
   obtain ⟨b1, hb1, h⟩ := bind_eq_ok h
   obtain ⟨b2, hb2, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨rfl, rfl⟩, rfl⟩, hw⟩ := h
+  obtain ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, hw⟩, -⟩ := h
   exact ⟨on_line_eq hb, hi, same_cpu_registers_eq hb1 ▸ hr,
     fun hk => by rw [hb2]; simpa [hk] using hw⟩
 
@@ -90,15 +94,43 @@ theorem kept_of_eq {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
   obtain ⟨i, hi, h⟩ := bind_eq_ok h
   obtain ⟨r, hr, h⟩ := bind_eq_ok h
   obtain ⟨w, hw, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
   simp only [Result.ok.injEq] at h
   subst h
   exact ⟨hl, hi, hr, hw⟩
 
-/-- What `keeps` holds of the WY match from what `kept_of` took, the line the
+/-- And the mixer's SCX. -/
+theorem kept_of_mixer {c : ppu.Ppu} {k : U8} {K : Kept} (h : kept_of c k = ok K) :
+    K.mixer_scx = c.core.mixer_scx := by
+  unfold kept_of at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨m, hm, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq] at h
+  subst h
+  exact (Result.ok_injective hm).symm
+
+/-- Where `keeps` holds, the mixer's SCX is `K`'s. -/
+theorem keeps_mixer {c : ppu.Ppu} {k : U8} {K : Kept} (h : keeps c K k = ok true) :
+    c.core.mixer_scx = K.mixer_scx := by
+  unfold keeps at h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨_, -, h⟩ := bind_eq_ok h
+  obtain ⟨m, hm, h⟩ := bind_eq_ok h
+  simp only [Result.ok.injEq, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact (Result.ok_injective hm).trans h.2
+
+/-- What `keeps` holds of the WY match and the mixer from what `kept_of` took, the line the
 same or the next one (`K'`). -/
 theorem wyKept_of {c c' : ppu.Ppu} {k k' : U8} {K K' : Kept} (h0 : kept_of c k = ok K)
-    (h1 : keeps c' K' k' = ok true) (hw : K'.wy = K.wy := by rfl) : WyKept c c' := by
-  intro h
+    (h1 : keeps c' K' k' = ok true) (hw : K'.wy = K.wy := by rfl)
+    (hm : K'.mixer_scx = K.mixer_scx := by rfl) : WyKept c c' := by
+  refine ⟨fun h => ?_, (keeps_mixer h1).trans (hm.trans (kept_of_mixer h0))⟩
   rw [(kept_of_eq h0).2.2.2] at h
   exact (keeps_eq h1).2.2.2 (hw.trans (Result.ok_injective h))
 
@@ -142,6 +174,23 @@ theorem registers_of_putDma (p : ppu.Ppu) (d : DmaSeen) :
 theorem wy_follows_putDma (p : ppu.Ppu) (d : DmaSeen) :
     wy.wy_follows (putDma p d) = wy.wy_follows p := rfl
 
+/-- The same but for the mixer's SCX, which mode 3's dots take as an input. -/
+def OamHeld (p p' : ppu.Ppu) : Prop := ∀ k, oam_byte p' k = oam_byte p k ∧
+  cpu_registers_of p' = cpu_registers_of p ∧
+    (wy.wy_follows p = ok true → wy.wy_follows p' = ok true)
+
+theorem OamKept.held {p p' : ppu.Ppu} (h : OamKept p p') : OamHeld p p' :=
+  fun k => ⟨(h k).1, (h k).2.1, (h k).2.2.1⟩
+
+theorem OamHeld.trans {p p1 p2 : ppu.Ppu} (h1 : OamHeld p p1) (h2 : OamHeld p1 p2) :
+    OamHeld p p2 :=
+  fun k => ⟨(h2 k).1.trans (h1 k).1, (h2 k).2.1.trans (h1 k).2.1,
+    fun h => (h2 k).2.2 ((h1 k).2.2 h)⟩
+
+/-- What a run keeps, the mixer's SCX among it. -/
+theorem OamKept.mixer {p p' : ppu.Ppu} (h : OamKept p p') :
+    p'.core.mixer_scx = p.core.mixer_scx := (h 0#u8).2.2.2
+
 /-- What the PPU sees of the DMA is no part of the loop it holds. -/
 theorem loop_of_putDma (p : ppu.Ppu) (d : DmaSeen) : loop_of (putDma p d) = loop_of p := by
   simp only [loop_of, mode3_of, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
@@ -153,7 +202,7 @@ theorem byteKept_putDma {c p : ppu.Ppu} {d : DmaSeen} {k} (h : ByteKept c (putDm
   have e : oam_byte (putDma p d) k = oam_byte p k := by
     simp [oam_byte, putDma, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, ppu.oam.PpuCore.oam]
   exact ⟨e.symm.trans h.1, (registers_of_putDma _ _).symm.trans h.2.1,
-    fun hw => (wy_follows_putDma p d).symm.trans (h.2.2 hw)⟩
+    fun hw => (wy_follows_putDma p d).symm.trans (h.2.2.1 hw), h.2.2.2⟩
 
 /-- A DMA put aside or back moves no latch. -/
 theorem latches_of_putDma (p : ppu.Ppu) (d : DmaSeen) :

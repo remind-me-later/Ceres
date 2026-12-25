@@ -76,7 +76,7 @@ theorem mx_lineClock : ceres_core.glue.lineClock (withMixer p m) = ceres_core.gl
 theorem mx_modelStart : modelStart (withMixer p m) = modelStart p := rfl
 
 theorem mx_oamCopy {n : NetLine} (h : OamCopy p n) : OamCopy (withMixer p m) n :=
-  h.kept (ceres_core.glue.oam_mixer p m)
+  h.held (ceres_core.glue.oam_mixer p m)
 
 end
 

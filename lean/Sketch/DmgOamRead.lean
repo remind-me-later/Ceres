@@ -1,6 +1,7 @@
 import Sketch.DmgMixer
 import Ceres.Bisim.OamRead
 import Ceres.Bisim.Locks
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -338,7 +339,7 @@ theorem mode3_stay (kc : LineKani) {n : NetLine} {c : CerFull} {i : LineIn} {j :
       rw [← Result.ok_injective hst] at this
       cases this
   rcases m3_hC kc.mode3Dot kc.glue kc.drawn kc.length kc.drawnRests j hrl hc with hk | ⟨c', hdot,
-      ha⟩
+      ha, -⟩
   · exact absurd (hk i) hK
   have hd := mode3_dot_line kc.scanEnded kc.restEnd kc.mode3Dot hg hlg hsi.1 hsi.2.2.1 hcut hnf hn hc ho
   have hout : fedOut o = false := by
@@ -422,7 +423,7 @@ theorem rlcd_read {k : Phase} {l : NetLcdLine} {c : CerFull}
         ppu.oam.PpuCore.oam, latched, bind_ok], by
       simp only [ppu.display.glue.cpu_registers_of,
         ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref, bind_ok]
-      rfl, fun h => h⟩)
+      rfl, fun h => h, rfl⟩)
   obtain ⟨eh, ev, eo, ef, ed, el⟩ := read_keeps_of c.ppu y x
   rcases hk with rfl | rfl | rfl | rfl
   · obtain ⟨hon, hoff, hat, hline, hxy⟩ := hr
@@ -799,12 +800,12 @@ def RMcR (x : McIn × Option U16) (y : CerMcIn × Option U16) : Prop :=
 /-- The known differences: the M-cycle's (`KM`), from ceres's state as its
 read left it, and the read's (`ReadK`). -/
 -- @difference-unshown
-def KMR (l : NetLcdLine) (c : CerFull) (x : McIn × Option U16) (y : CerMcIn × Option U16) :
+def KMR (l : NetLcdLine) (c : CerFull) (x : McIn × Option U16) (y : CerMcIn × Option U16) (S : StartDiff := FedStartK) :
     Prop :=
-  (x.2 = none ∧ KM l c x.1 y.1) ∨
+  (x.2 = none ∧ KM l c x.1 y.1 S) ∨
     ∃ a, x.2 = some a ∧
       (¬ (∃ k, RLcd k l c) ∨ ReadK c x.1 a ∨
-        ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1)
+        ∃ b c0, cerRead c y.1 a = ok (b, c0) ∧ KM l c0 x.1 y.1 S)
 
 /-- The line's M-cycle steps with the CPU's OAM reads: the same byte read
 on both sides, but the known differences. -/
@@ -1001,10 +1002,10 @@ def KObj (l' : NetLcdLine) (c c' : CerFull) (w : Option (U16 × U8)) : Prop :=
 states the write before it leaves; and the objects turned on or off in mode
 3 with one at hand (`KObj`). -/
 -- @composes
-def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) :
+def KS (l : NetLcdLine × U8) (c : CerFull × U8) (x : LineAcc × Ahead) (y : CerLineAcc × Ahead) (S : StartDiff := FedStartK) :
     Prop :=
   ∃ c0, cerPre c.1 y.2.regWrite = ok c0 ∧
-    (KMR (netPre l.1 x.2.regWrite) c0 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read) ∨
+    (KMR (netPre l.1 x.2.regWrite) c0 (mcN x.1 x.2 l.2, x.1.read) (mcC y.1 y.2 c.2, y.1.read) S ∨
       ∃ o l' p c', netMR (netPre l.1 x.2.regWrite) (mcN x.1 x.2 l.2, x.1.read) = ok (o, l') ∧
         cerMR c0 (mcC y.1 y.2 c.2, y.1.read) = ok (p, c') ∧
         KObj (seenBy l' c') c.1 c' y.2.regWrite)
@@ -1111,7 +1112,7 @@ theorem rm_post (kT : ceres_core.mode3.KaniObjectsTurned) {l l' : NetLcdLine} {c
 theorem s_steps (hP : ∀ k, StepsInto netWDot cerWDot RDIW (fun o p => o = p) KW (RLcd k)
       (fun n c => ∃ k', RLcd k' n c))
     (hD : DmaStep) (hDS : DScanStep) (kc : LineKani) :
-    Steps netS cerS RSc (fun o p => o = p) KS RS := by
+    Steps netS cerS RSc (fun o p => o = p) (KS · · · ·) RS := by
   rintro ⟨l, s⟩ ⟨c, t⟩ ⟨hr, hst⟩ ⟨x, a⟩ ⟨y, a'⟩ ⟨⟨hw, hadr, hrd, hrr, hradr, hdma⟩, ha⟩
   simp only at hst ha
   subst hst ha

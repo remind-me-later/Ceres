@@ -2,6 +2,7 @@ import Sketch.DmgOam
 import Ceres.Bisim.LineDotDma
 import Ceres.Bisim.LineLatches
 import Ceres.Bisim.Locks
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -156,7 +157,7 @@ theorem vb_beside (kc : LineKani) {n : NetLine} {c : CerFull} (i : LineIn) (d : 
   refine ⟨n', { c with ppu := p2, model := modelStart p2, mh := nextHOr c.mh }, hn,
     by simp [cerBeside, hq, hp2], rl_vblank_swap hr1 rfl ?_ (hclk2.trans hclk1.symm) ?_
       fun k => ⟨(hok2 k).1.trans (hok1 k).1.symm, (hok2 k).2.1.trans (hok1 k).2.1.symm,
-        fun _ => (hok2 k).2.2 hox.2.2.2⟩⟩
+        fun _ => (hok2 k).2.2.1 hox.2.2.2, (hok2 k).2.2.2.trans (hok1 k).2.2.2.symm⟩⟩
   · rcases hcase2 with ⟨hs, hw, h2⟩ | ⟨-, h2⟩
     · -- `FrameEnd` ran: line 153, its dot from `897`.
       obtain ⟨h896, h153⟩ := (vblank_facts hv).2.2.2.2.2 hs hw
@@ -604,12 +605,13 @@ switch; at the end of line 153, where ceres's PPU is at line 0's start
 turned on; in mode 3, where its dot is a known difference of mode 3's
 beside the DMA (`KDotD`: a DMA from VRAM among them). -/
 -- @difference-unshown
-def KDma (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
+def KDma (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) (S : StartDiff := FedStartK) :
+    Prop :=
   x.2.1 ≠ none ∨ x.2.2.1 ≠ n.on ∨
     (n.on = true ∧ n.blocks.line.ly.val = 153 ∧ 899 ≤ n.blocks.h.val) ∨
     RLcd .scan n c ∨ RLcd .first n c ∨
     ((RLcd .mode3 n c ∨ RLcd .start n c) ∧ ∃ d w, y.1 = some (d, w) ∧
-      KDotD (netPut n w).blocks (cerPut c w) x.2.2.2 (y.2.2.2, d))
+      KDotD (netPut n w).blocks (cerPut c w) x.2.2.2 (y.2.2.2, d) S)
 
 /-- Outside the scan's phases (HBlank, VBlank, mode 3, its start) ceres's
 dot does not take the scan's branch. -/

@@ -30,7 +30,7 @@ and says how each part would be done. Each part says what is done.
 
 The Kani claims behind this: 315<!-- @figure kb.kani.verified --> of
 315<!-- @figure kb.kani.harnesses --> harnesses verified, planted faults
-86<!-- @figure kb.kani.caught --> of 86<!-- @figure kb.kani.faults --> caught.
+87<!-- @figure kb.kani.caught --> of 87<!-- @figure kb.kani.faults --> caught.
 
 ## 0. What "done" means
 

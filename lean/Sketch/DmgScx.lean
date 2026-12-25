@@ -457,8 +457,8 @@ theorem mode3_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
     ¬ KDot n c i j := by
   obtain ⟨hrel, hid, hm⟩ := hr
   obtain ⟨bo, bw, -⟩ := m3f_bits hm
-  rintro (⟨-, ha, -⟩ | ⟨-, -, e, s', he, hg⟩ | ⟨-, h | h⟩)
-  · exact related_not_start hrel ha
+  rintro (⟨hs, -⟩ | ⟨-, -, e, s', he, hg⟩ | ⟨-, h | h⟩)
+  · exact related_not_start hrel hs.1.1
   · have h901 : (fedOf n).2.2.2.val ≤ 901 := by
       obtain ⟨-, -, -, -, -, -, -, -, -, -, hhi, -⟩ := hm
       simp only [fedOf]; omega
@@ -494,7 +494,7 @@ theorem start_not_kdot (kE : KaniScanEnded) {n : NetLine} {c : CerFull} {i : Lin
     ¬ KDot n c i j := by
   obtain ⟨hat, ⟨hid, h167⟩, hm⟩ := hr
   obtain ⟨bo, bw, -⟩ := m3f_bits hm
-  rintro (⟨-, -, e, s', he, hg⟩ | ⟨-, ha, -⟩ | ⟨-, h | h⟩)
+  rintro (⟨-, e, s', he, hg⟩ | ⟨-, ha, -⟩ | ⟨-, h | h⟩)
   · obtain rfl := fed_edges_of kE hid (by omega) _ he
     simp only [fedIn, ceres_core.mode3.StartK, ceres_core.mode3.startInputs, fedOf, hst,
       quiet_of hf.lcdc1 h0 bo bw hf.mode1.1 (fun h => (hf.wx1 h).2),

@@ -1,6 +1,7 @@
 import Sketch.DmgDma
 import Sketch.DmgLand
 import Sketch.Instance
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -356,27 +357,31 @@ def WriteM (c : CerFull) : Prop :=
 
 /-- A dot's known differences in an M-cycle: `KW`'s, the write's `WriteM`. -/
 -- @difference-unshown
-def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) : Prop :=
-  KLcd n c i.2 j.2 ∨ ∃ w, i.1 = some w ∧ (WriteM c ∨
+def KMDot (n : NetLcdLine) (c : CerFull) (i : WIn) (j : CerWIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  KLcd n c i.2 j.2 S ∨ ∃ w, i.1 = some w ∧ (WriteM c ∨
     KLcd (netWrite n w) { c with ppu := ceres_core.oam_write.setOam c.ppu (w.1.val - 65024) w.2 }
-      i.2 j.2)
+      i.2 j.2 S)
 
 /-- The same with the DMA: a DMA the line leaves out (`KDma`), or, none on,
 the dot's. -/
 -- @composes
-def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
-  ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y) ∨ (x.1 = none ∧ KMDot n c x.2 y.2)
+def KPhaseDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  ((x.1 ≠ none ∨ y.1 ≠ none) ∧ KDma n c x y S) ∨ (x.1 = none ∧ KMDot n c x.2 y.2 S)
 
 /-- A dot's known differences: left out only where no way through it holds,
 the line's phases' (`KPhaseDot`) nor the scan's beside a DMA (`KScanDot`). -/
 -- @difference
-def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) : Prop :=
-  ((∃ k, RLcd k n c) → KPhaseDot n c x y) ∧ (DScanL n c → KScanDot n c x y)
+def KDDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : CerDIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  ((∃ k, RLcd k n c) → KPhaseDot n c x y S) ∧ (DScanL n c → KScanDot n c x y)
 
 /-- With the landing before the dot: the landing's, or the dot's past it. -/
 -- @composes
-def KLDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : LandIn × CerDIn) : Prop :=
-  KLand n c y.1 ∨ ∃ c1, cerLandIn c y.1 = ok c1 ∧ KDDot (seenBy n c1) c1 x y.2
+def KLDot (n : NetLcdLine) (c : CerFull) (x : DIn) (y : LandIn × CerDIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  KLand n c y.1 ∨ ∃ c1, cerLandIn c y.1 = ok c1 ∧ KDDot (seenBy n c1) c1 x y.2 S
 
 /-- Where nothing lands, the dot's. -/
 theorem KDDot.first {n : NetLcdLine} {c : CerFull} {x : DIn} {y : CerDIn} (h : LineRel n c)
@@ -388,8 +393,9 @@ theorem cerLDot_none (c : CerFull) (y : CerDIn) : cerLDot c (none, y) = cerDDot 
 
 /-- The M-cycle's known differences: one of its dots'. -/
 -- @composes
-def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) : Prop :=
-  iterateK netDDotR cerLDot KLDot l c (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y)
+def KM (l : NetLcdLine) (c : CerFull) (x : McIn) (y : CerMcIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  iterateK netDDotR cerLDot (KLDot · · · · S) l c (mDotsN l.on x) (mDotsC (lcdOn c.ppu) y)
 
 /-- An M-cycle starts at E: with the LCD on, at `h = 1` (mod 8). -/
 def Aligned (l : NetLcdLine) : Prop := l.on = true → l.blocks.h.val % 8 = 1

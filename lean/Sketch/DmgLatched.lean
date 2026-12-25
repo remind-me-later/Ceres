@@ -1,6 +1,7 @@
 import Sketch.DmgLcd
 import Ceres.Bisim.LineDotDma
 import Ceres.Bisim.LineLatches
+open ceres_core.mode3 (StartDiff FedStartK)
 open Aeneas Aeneas.Std Result
 
 /-!
@@ -1003,8 +1004,9 @@ def netLcdDot (n : NetLcdLine) (i : LcdIn) : Result (Bool × NetLcdLine) :=
 whose latches ceres does not follow. -/
 -- @assumes cpu-does-not-address-oam
 -- @difference-unshown
-def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
-  KLcdP n c i j ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
+def KLcd (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  KLcdP n c i j S ∨ (i.1 = true ∧ n.on = true ∧ ScanTailCpu n.blocks i.2)
 
 /-- A phase other than the scan's keeps its relation with the LCD's switch
 under other latches, index lines and CPU's read. -/

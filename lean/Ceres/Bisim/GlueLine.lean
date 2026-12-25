@@ -42,7 +42,7 @@ theorem line_of_mixer (p : ppu.Ppu) (m : U8) :
   simp [ppu.display.glue.scan.line_of, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]
 
 /-- Nor OAM. -/
-theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamKept p (withMixer p m) := by
+theorem oam_mixer (p : ppu.Ppu) (m : U8) : OamHeld p (withMixer p m) := by
   intro k
   refine ⟨by simp [oam_byte, withMixer, ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref,
     ppu.oam.PpuCore.oam], ?_, fun h => h⟩
@@ -470,7 +470,7 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     {p t} (hs : cerStep c.loop (cerInD c i dm) = ok (p, t)) :
     CerKD c i dm ∨ ∃ c', cerLineDotD c i dm = ok (p, c') ∧ c'.loop = t ∧ (p = false → CerInv c') ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
-      OamKept c.ppu c'.ppu ∧
+      OamKept (withMixer c.ppu i.1) c'.ppu ∧
       (p = false →
         (slept t).cfl.val - (slept t).wait.val =
           (slept c.loop).cfl.val - (slept c.loop).wait.val + 1) ∧
@@ -520,7 +520,7 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
       (vram := c.vram) kD hdf noInts dm
     right
     refine ⟨⟨c', { c.loop with mixer_scx := i.1 }, c.restarts, c.vram⟩, ?_, rfl, by simp,
-      hln.trans (line_of_mixer _ _), (oam_mixer _ _).trans hok, by simp, fun _ => ⟨hhb, htk⟩⟩
+      hln.trans (line_of_mixer _ _), hok, by simp, fun _ => ⟨hhb, htk⟩⟩
     unfold cerLineDotD
     rw [hstep, hs0]
     simp [hdot, hc']
@@ -568,7 +568,7 @@ theorem cer_line_dot_beside (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength)
     · right
       refine ⟨⟨c', l1, r', c.vram⟩, ?_, rfl, fun _ => ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩,
         hw', h8⟩,
-        hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, fun _ => hck,
+        hdd'.2.1.trans (line_of_mixer _ _), hdd'.2.2, fun _ => hck,
         fun h => absurd h (by decide)⟩
       unfold cerLineDotD
       rw [hstep, hs0]
@@ -592,7 +592,7 @@ theorem cer_line_dot (kani : KaniGlue) (kD : KaniDrawn) (kL : KaniLength) (kR : 
     {p t} (hs : cerStep c.loop (cerIn c i) = ok (p, t)) :
     CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ (p = false → CerInv c') ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
-      OamKept c.ppu c'.ppu ∧
+      OamKept (withMixer c.ppu i.1) c'.ppu ∧
       (p = false →
         (slept t).cfl.val - (slept t).wait.val =
           (slept c.loop).cfl.val - (slept c.loop).wait.val + 1) ∧
@@ -655,7 +655,7 @@ theorem cer_line_start_beside (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFir
     {p t} (hs : ceres_core.mode3.cerStart c.loop (cerInD c i dm) = ok (p, t)) :
     CerKD c i dm ∨ ∃ c', cerLineDotD c i dm = ok (p, c') ∧ c'.loop = t ∧ CerInv c' ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
-      OamKept c.ppu c'.ppu ∧
+      OamKept (withMixer c.ppu i.1) c'.ppu ∧
       (slept t).cfl.val - (slept t).wait.val = c.loop.pace.cfl.val := by
   obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
   have hst : c.ppu.pace.state = .Mode3Start ∨ c.ppu.pace.state = .FirstLineVramLock := by
@@ -705,7 +705,7 @@ theorem cer_line_start_beside (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFir
   right
   refine ⟨⟨c', l1, c.restarts, c.vram⟩, ?_, rfl,
     ⟨hdd'.1, ⟨regs', hr'', hfin'.trans hl'.symm⟩, hbud.1, hbud.2.1⟩,
-    hdd'.2.1.trans (line_of_mixer _ _), (oam_mixer _ _).trans hdd'.2.2, hbud.2.2⟩
+    hdd'.2.1.trans (line_of_mixer _ _), hdd'.2.2, hbud.2.2⟩
   unfold cerLineDotD
   rw [hstep, hs0]
   simp [hdot, hns, hc']
@@ -723,7 +723,7 @@ theorem cer_line_start (kani : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLengt
     {i : DotIn} {p t} (hs : ceres_core.mode3.cerStart c.loop (cerIn c i) = ok (p, t)) :
     CerK c i ∨ ∃ c', cerLineDot c i = ok (p, c') ∧ c'.loop = t ∧ CerInv c' ∧
       ppu.display.glue.scan.line_of c'.ppu = ppu.display.glue.scan.line_of c.ppu ∧
-      OamKept c.ppu c'.ppu ∧
+      OamKept (withMixer c.ppu i.1) c'.ppu ∧
       (slept t).cfl.val - (slept t).wait.val = c.loop.pace.cfl.val :=
   cer_line_start_beside kani kL kFL hinv hsb (seenDma c.ppu)
     (from_vram_idle (in_frame_idle (dot_done_parts hinv.1).1)) hs

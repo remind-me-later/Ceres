@@ -39,7 +39,7 @@ open ceres_core.ppu.display.objects.relation (off_dot first_side_at)
 open ceres_core.ppu.display.glue.lcd (off_at first_at first_from first_dot_of lcd_on_from
   lcd_off_from)
 open ceres_core.ppu.display.glue.scan (line_of)
-open ceres_core.mode3 (Stops)
+open ceres_core.mode3 (StartDiff FedStartK Stops)
 open ceres_core.ppu.display.objects.relation (Line)
 
 /-- The netlist's line with its LCD's switch: the line, and whether the LCD
@@ -161,8 +161,9 @@ the LCD on; the LCD turned off in mode 3 (`lcd-off-in-mode3`: the
 netlist's mode 3 latch set, the dot of its stop, ceres in mode 3's
 states). -/
 -- @difference-unshown
-def KLcdP (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) : Prop :=
-  (i.1 = true ∧ n.on = true ∧ KDot n.blocks c i.2 j.2) ∨
+def KLcdP (n : NetLcdLine) (c : CerFull) (i : LcdIn) (j : CerLcdIn) (S : StartDiff := FedStartK) :
+    Prop :=
+  (i.1 = true ∧ n.on = true ∧ KDot n.blocks c i.2 j.2 S) ∨
   (i.1 = false ∧ n.on = true ∧
     (n.blocks.pipe.mode3 = true ∨ Stops n.blocks.pipe ∨ cerMode3.M3 c))
 
@@ -687,7 +688,7 @@ theorem dmg_agrees_lcd (kc : LineKani)
         (fun x y => x = y) (BusOut RMO RSeen RBO RJO RAO)
         (dmgK outN outC
           (busK locksN locksC netLcdDotP cerLcdDot dotsN dotsC memN memC ended perN perC
-            busN busC joyN joyC KLcdP KMem KP KBus KJoy KApu)) n c :=
+            busN busC joyN joyC (KLcdP · · · ·) KMem KP KBus KJoy KApu)) n c :=
   dmg_agrees
     (lcd_phases kc)
     hLocks hMem hDots hPer hBusSide hJoySerial hApu hOut hNext

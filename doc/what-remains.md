@@ -37,8 +37,8 @@ What it rests on:
 - 315<!-- @figure kb.kani.harnesses --> Kani harnesses,
   315<!-- @figure kb.kani.verified --> of them verified on the current
   sources, and the Lean proofs on the translation of the same sources. Of
-  86<!-- @figure kb.kani.faults --> planted faults,
-  86<!-- @figure kb.kani.caught --> are caught;
+  87<!-- @figure kb.kani.faults --> planted faults,
+  87<!-- @figure kb.kani.caught --> are caught;
 - the knowledge base's assumptions: 47<!-- @figure kb.assumptions.proved -->
   proved, 32<!-- @figure kb.assumptions.measured --> measured,
   11<!-- @figure kb.assumptions.replayed --> replayed,

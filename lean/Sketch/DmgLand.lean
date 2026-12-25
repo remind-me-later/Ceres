@@ -404,7 +404,7 @@ theorem land_steps (kC : ceres_core.mode3.KaniFetchAborted) (kL : KaniClearLands
   · show _ = 2 * ((slept l').cfl.val - (slept l').wait.val) - 13
     rw [k3]; exact hh
   · exact ⟨⟨fun k hk => (k7 _).trans (hoam.1.1 k hk), fun k hk => (k7 _).trans (hoam.1.2 k hk)⟩,
-      fun k hk => ⟨(k7 _).trans (hoam.2.1 k hk).1, (k7 _).trans (hoam.2.1 k hk).2⟩, hx, k9 hoam.2.2.2⟩
+      fun k hk => ⟨(k7 _).trans (hoam.2.1 k hk).1, (k7 _).trans (hoam.2.1 k hk).2⟩, hx, k9.1 hoam.2.2.2⟩
   · exact clear_bit hx
 
 /-! ### Between the M-cycle's dots -/

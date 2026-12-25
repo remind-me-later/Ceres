@@ -54,7 +54,9 @@ theorem not_kdot {n : NetLine} {c : CerFull} {i : LineIn} {j : U8}
     have := hm.2
     rw [h] at this
     cases this
-  rintro (k | k | k) <;> exact hm k.1
+  rintro (k | k | k)
+  · exact hm (m3_of k.1.2.2)
+  all_goals exact hm k.1
 
 /-- At rest, the LCD's bit as it is, no CPU write to OAM and no DMA, the dot is
 no known difference. -/

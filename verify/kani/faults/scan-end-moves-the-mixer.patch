@@ -1,0 +1,13 @@
+# The scan's end lets go of the mixer's SCX, which only a write of SCX sets.
+# harness: glue_scan_tail_159
+diff --git a/ceres-core/src/ppu/display/state.rs b/ceres-core/src/ppu/display/state.rs
+--- a/ceres-core/src/ppu/display/state.rs
++++ b/ceres-core/src/ppu/display/state.rs
+@@ -305,6 +305,7 @@
+                 None
+             }
+             State::Mode3PalettesLock => {
++                self.release_mixer_scx();
+                 self.sleep_in_line(State::Mode3Start, 2);
+                 None
+             }

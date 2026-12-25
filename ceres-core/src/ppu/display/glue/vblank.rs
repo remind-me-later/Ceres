@@ -160,6 +160,7 @@ pub(crate) fn vblank_agrees(
         byte: was.byte,
         registers: was.registers,
         wy: was.wy,
+        mixer_scx: was.mixer_scx,
     };
     let kept = ticked(&dmg, clock + 2) & latches_are(&dmg, latches) & keeps(&dmg, next, k);
     (ok & kept & left, dmg)

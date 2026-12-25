@@ -138,7 +138,7 @@ theorem dmg_agrees_parts (kc : LineKani)
           (busAhead locksC cerSVD lineC memC perC sideC joyC apuC)
           (busAheadK locksN locksC netSVF cerSVD lineN lineC memN memC
             perN perC sideN sideC joyN joyC
-            KSVF KMem KP KBus KJoy KApu) KD KN) n c := by
+            (KSVF · · · ·) KMem KP KBus KJoy KApu) KD KN) n c := by
   have hL := lcd_phases kc
   have hLL := lcd_phases_latched kc
     (lcd_phases_first kc)

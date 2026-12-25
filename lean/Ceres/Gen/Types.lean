@@ -1977,15 +1977,16 @@ structure ppu.display.glue.CpuRegisters where
   obp1 : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Kept]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 185:0-190:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 186:0-192:1 -/
 structure ppu.display.glue.Kept where
   line : ppu.display.objects.relation.Line
   byte : Std.U8
   registers : ppu.display.glue.CpuRegisters
   wy : Bool
+  mixer_scx : Std.U8
 
 /-- [ceres_core::ppu::display::glue::Registers]
-    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 418:0-423:1 -/
+    Source: 'ceres-core/src/ppu/display/glue/mod.rs', lines 422:0-427:1 -/
 structure ppu.display.glue.Registers where
   lcdc : Std.U8
   wy : Std.U8

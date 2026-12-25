@@ -434,7 +434,7 @@ the sprite. -/
 theorem bytes_held {n : NetLine} {c q : ppu.Ppu} {l : Mode3Loop} {v : U8 × U8} {e0 o0 r : U8}
     (h : ObjectBytes q l v) (hcopy : OamCopy c n) (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
-    (hkept : OamKept c q) (hfb : ∀ f, fetched_index l = ok (some f) → f.val < 40)
+    (hkept : OamHeld c q) (hfb : ∀ f, fetched_index l = ok (some f) → f.val < 40)
     (hr : ∀ f, fetched_index l = ok (some f) → r = f) :
     v = (spriteByte n.oamT e0 r, spriteByte n.oamA o0 r) := by
   obtain ⟨y, x⟩ := v
@@ -478,7 +478,7 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
     (hp : ppu.display.glue.latches_of p = ppu.display.glue.latches_of c.ppu)
     (hpl : ppu.display.glue.loop_of p = ok l0) (hpo : p.core.d.bus.oam_ppu_blocked = false)
     (hpd : p.core.d.bus.dma_runs_next = false ∧ p.core.d.bus.dma_phase = .Idle)
-    (hpk : OamKept c.ppu p)
+    (hpk : OamHeld c.ppu p)
     (hb : ppu.display.mode3.latches_aborted_object l0.mode3.run (slept l0).state = ok b)
     (hra : b = true → ∀ f, fetched_index l0 = ok (some f) → ra = f)
     (hra' : b = false ∨ fetched_index l0 = ok none → ra = s.read)
@@ -494,7 +494,7 @@ theorem cerHeld_after {n n' : NetLine} {c c' : CerFull} {s sb : Latching} {e0 o0
       m.mode3.run.objs = t.mode3.run.objs)
     (hopen : q.core.d.bus.oam_ppu_blocked = false)
     (hqdma : q.core.d.bus.dma_runs_next = false ∧ q.core.d.bus.dma_phase = .Idle)
-    (hkept : OamKept c.ppu q) : CerHeld n' c' sb e0 o0 := by
+    (hkept : OamHeld c.ppu q) : CerHeld n' c' sb e0 o0 := by
   unfold CerHeld at hCer ⊢
   have hlt0 : lt = (spriteByte n.oamT e0 ra, spriteByte n.oamA o0 ra) := by
     rcases before_cases hpl hb hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩

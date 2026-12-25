@@ -179,14 +179,16 @@ const fn same_cpu_registers(a: CpuRegisters, b: CpuRegisters) -> bool {
 
 /// What the PPU's dots keep of it: the line it draws (`on_line`), OAM, its
 /// byte `k` (the claims take any `k`, so all of it), which only the CPU and
-/// the OAM DMA write, the registers the CPU writes, and WY's match in the frame
-/// where it follows from them (`wy_follows`).
+/// the OAM DMA write, the registers the CPU writes, the mixer's SCX, which
+/// only a write of SCX sets, and WY's match in the frame where it follows from
+/// them (`wy_follows`).
 #[derive(Clone, Copy)]
 pub(crate) struct Kept {
     pub line: Line,
     pub byte: u8,
     pub registers: CpuRegisters,
     pub wy: bool,
+    pub mixer_scx: u8,
 }
 
 /// What the PPU holds of `Kept` before a part of its dot.
@@ -196,6 +198,7 @@ pub(crate) fn kept_of(dmg: &Ppu, k: u8) -> Kept {
         byte: oam_byte(dmg, k),
         registers: cpu_registers_of(dmg),
         wy: wy_follows(dmg),
+        mixer_scx: dmg.core.mixer_scx(),
     }
 }
 
@@ -205,6 +208,7 @@ pub(crate) fn keeps(dmg: &Ppu, kept: Kept, k: u8) -> bool {
         & (oam_byte(dmg, k) == kept.byte)
         & same_cpu_registers(cpu_registers_of(dmg), kept.registers)
         & (!kept.wy | wy_follows(dmg))
+        & (dmg.core.mixer_scx() == kept.mixer_scx)
 }
 
 /// OAM's latches, ceres's: the Y and X the scan compares.

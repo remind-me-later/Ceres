@@ -159,7 +159,7 @@ theorem scan_last_start (kc : LineKani) {n n1 : NetLine} {c c1 : CerFull} {i : L
   rcases ceres_core.sketch.dmg.scan_phase kc.scanStep kc.scanLeadIn kc.scanTail kc.restScan
       kc.scanFlags kc.scanKeepsXs kc.storeEdge (scanOnly kc) n c ⟨hr, Or.inl rfl⟩ i j hij with
     (⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩) | ⟨o', n', p', c', hn', hc', -, k, hk, hk'⟩
-  · exact absurd h hs
+  · exact absurd (m3_of h.2.2) hs
   · exact absurd h hs
   · exact absurd h hs
   obtain ⟨n2, hn2, -, hk⟩ := latched_scan kc hr hT hn' hk
@@ -230,43 +230,6 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
       ok (false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩) := by
     rw [cerDDot_plain hy0' (by simp only; rw [← hwy, hw])]
     simp [cerLcdDot, hon, hon', hnf, hfd]
-  have hst : cerMode3.M3 ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ ∧
-      AtStart (ceres_core.mode3.slept (loopOr p' c.loop)).state := by
-    have hm3 : ppu.display.glue.scan.mode3_start_at p' m = ok true := by
-      rcases hph with ⟨-, h⟩ | ⟨h, -⟩
-      · exact h
-      · exact absurd (IScalar.eq_of_val_eq (by rw [hmh']; rfl)) h
-    obtain ⟨l0, hl0, -, -, hf, -⟩ := mode3_start_inv (vram := c.vram) hm3
-    have hs := first_dot_start hf
-    refine ⟨⟨?_, ?_⟩, ?_⟩
-    · have hv := nextHOr_val (h := c.mh) (by omega) (by omega)
-      simp only [inScan, decide_eq_false_iff_not]
-      omega
-    · show m3State p'.pace.state = true
-      rcases hs with h | h <;> rw [h] <;> rfl
-    · have hst := (loop_of_sleep hl0).1
-      have hn : l0.pace.state ≠ .Mode3 := by
-        rw [hst]
-        intro e
-        rcases hs with h | h <;> rw [h] at e <;> cases e
-      rw [loopOr_eq hl0, ceres_core.mode3.slept_pace hn, hst]
-      exact hs
-  -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
-  -- known difference.
-  have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
-      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) := fun h => hK (by
-    unfold KM; rw [hon]
-    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩, h0,
-      by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
-      -- Whatever the register's bit: the dot does not read it.
-      Or.inl (Or.inr ⟨_, rfl, by
-        unfold seenBy; split <;> exact ⟨fun _ => Or.inr ⟨hd1',
-          Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hst.1, hst.2, h⟩⟩))⟩,
-        fun hs => by
-          obtain ⟨-, hg, -⟩ := hs
-          obtain ⟨-, -, -, -, h161', -⟩ := hg
-          replace h161' : n1.h.val ≤ 161 := h161'
-          omega⟩⟩)⟩)
   -- The CPU is off OAM: the first dot is no known difference.
   have hT : ¬ ScanTailCpu l.blocks (x.dots 0) := fun hT => hK (by
     unfold KM; rw [hon]
@@ -276,9 +239,25 @@ theorem scan_last_held (kc : LineKani) {l : NetLcdLine} {c : CerFull} {x : McIn}
     · rcases hT.2.2.2 with h | h
       · exact Or.inr (Or.inr (Or.inl h))
       · exact Or.inr (Or.inr (Or.inr (Or.inl h))))
-  have hready := (scan_last_start kc hrl0 h161 (by simp only; omega) hT (hd 0) hl1b hfd).1.2
+  have hrs := (scan_last_start kc hrl0 h161 (by simp only; omega) hT (hd 0) hl1b hfd)
+  -- Mode 3's first dot: its guard lets the edges through, or the M-cycle is a
+  -- known difference.
+  have hK1 : ¬ ceres_core.mode3.FedStartK (fedOf n1) (loopOr p' c.loop) (fedIn n1 (x.dots 1))
+      (inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) := fun h => hK (by
+    unfold KM; rw [hon]
+    exact Or.inr ⟨o0, ⟨n1, true⟩, false, ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩, h0,
+      by rw [← hon]; exact (cerLDot_none _ _).trans hc0,
+      Or.inl (Or.inr ⟨_, rfl, by
+        rw [seenBy_rel (Or.inl ⟨.start, rfl, hrs⟩)]
+        exact ⟨fun _ => Or.inr ⟨hd1',
+          Or.inl (Or.inl (Or.inl ⟨by rw [hon'], rfl, Or.inl ⟨hrs, h⟩⟩))⟩,
+        fun hs => by
+          obtain ⟨-, hg, -⟩ := hs
+          obtain ⟨-, -, -, -, h161', -⟩ := hg
+          replace h161' : n1.h.val ≤ 161 := h161'
+          omega⟩⟩)⟩)
   exact ⟨o0, n1, h0, hm0, start_held_both kc.mode3Start kc.runs kc.scanEnded (i := x.dots 1)
     (j := inC ⟨p', loopOr p' c.loop, 0#u8, m, nextHOr c.mh, c.vram, 0⟩ (y.dots 1)) hidle (by omega)
-      (hd 1) hready hK1⟩
+      (hd 1) hrs.1.2 hK1⟩
 
 end ceres_core.sketch.dmg.line

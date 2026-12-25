@@ -50,7 +50,7 @@ next dot (on the last visible line, VBlank's), the line's clock
 def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : Prop :=
   (m.cl c').loop = t ∧ (p = false → CerInv (m.cl c')) ∧
   ppu.display.glue.scan.line_of (m.cl c').ppu = ppu.display.glue.scan.line_of (m.cl c).ppu ∧
-  OamKept (m.cl c).ppu (m.cl c').ppu ∧
+  OamHeld (m.cl c).ppu (m.cl c').ppu ∧
   (p = false → (slept t).cfl.val - (slept t).wait.val =
     (slept (m.cl c).loop).cfl.val - (slept (m.cl c).loop).wait.val + 1) ∧
   (p = true → (((m.cl c').ppu.core.d.current_line = 143#u8 ∧
@@ -62,8 +62,8 @@ def afterC (m : CerMode3 dotC) (c : Lc) (p : Bool) (t : Mode3Loop) (c' : Lc) : P
 
 /-- `Mode3InLine`'s `hC`, ceres's side: from the loop related to the
 netlist's pipeline and ceres's line between two dots, the line's dot is
-the loop's, or the lead-in does not match the mixer's SCX (which the guard
-turns away, `FedK`), or the line leaves the dot out. -/
+the loop's, the mixer's SCX left the dot's, or the lead-in does not match it
+(which the guard turns away, `FedK`), or the line leaves the dot out. -/
 -- @assumes glue-memories-through-hooks
 -- @assumes glue-stubs-cover-hooks
 -- @assumes lead-in-restarts-few
@@ -75,7 +75,8 @@ theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLe
     (hs : cerStep (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
     (ppu.display.background.relation.window.lead_in_matches (m.cl c).loop (m.inD j).1 = ok false ∨
       CerKD (m.cl c) (m.inD j) (m.dm c j)) ∨
-    ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
+    ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) ∧
+      (m.cl (m.put c l)).ppu.core.mixer_scx = (m.inD j).1 := by
   obtain ⟨g, hg, -⟩ := hr
   have hd := m.hDot c j hm3 (Or.inl hinv)
   generalize hi : m.inD j = i at hs hd ⊢
@@ -97,8 +98,8 @@ theorem hC_ceres (kani : Mode3Dot) (kG : KaniGlue) (kD : KaniDrawn) (kL : KaniLe
     with hk |
     ⟨l, hl, hlt, hi, hln, hok, hck, hdr⟩
   · exact Or.inl (Or.inr hk)
-  · refine Or.inr ⟨l, ?_, by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
-      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact hok, hck, by rw [m.hGet]; exact hdr⟩
+  · refine Or.inr ⟨l, ?_, ⟨by rw [m.hGet]; exact hlt, fun hp => by rw [m.hGet]; exact hi hp,
+      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).trans hok.held, hck, by rw [m.hGet]; exact hdr⟩, by rw [m.hGet]; exact hok.mixer⟩
     rw [hd, hl]
     simp
 
@@ -112,7 +113,9 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m :
     (hr : Starting net (m.cl c).loop) (hm3 : m.M3 c) (hinv : CerStartInv (m.cl c))
     (hv : ppu.display.glue.dma.from_vram (m.dm c j) = ok false)
     (hs : cerStart (m.cl c).loop (cerInD (m.cl c) (m.inD j) (m.dm c j)) = ok (p, t)) :
-    CerKD (m.cl c) (m.inD j) (m.dm c j) ∨ ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) := by
+    CerKD (m.cl c) (m.inD j) (m.dm c j) ∨
+    ∃ l, dotC c j = ok (p, m.put c l) ∧ afterC m c p t (m.put c l) ∧
+      (m.cl (m.put c l)).ppu.core.mixer_scx = (m.inD j).1 := by
   have hd := m.hDot c j hm3 (Or.inr hinv)
   have hck0 : (slept (m.cl c).loop).cfl.val - (slept (m.cl c).loop).wait.val =
       (m.cl c).loop.pace.cfl.val - 1 := by
@@ -129,9 +132,9 @@ theorem hCs_ceres (kG : KaniGlue) (kL : KaniLength) (kFL : KaniFirstLength) (m :
       obtain ⟨_, -, hs⟩ := bind_eq_ok hs
       exact (Prod.mk.inj (Result.ok_injective hs)).1.symm
     subst hp
-    refine Or.inr ⟨l, ?_, by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
-      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact hok, fun _ => by omega,
-      fun h => absurd h (by decide)⟩
+    refine Or.inr ⟨l, ?_, ⟨by rw [m.hGet]; exact hlt, fun _ => by rw [m.hGet]; exact hi,
+      by rw [m.hGet]; exact hln, by rw [m.hGet]; exact (oam_mixer _ _).trans hok.held, fun _ => by omega,
+      fun h => absurd h (by decide)⟩, by rw [m.hGet]; exact hok.mixer⟩
     rw [hd, hl]
     simp
 

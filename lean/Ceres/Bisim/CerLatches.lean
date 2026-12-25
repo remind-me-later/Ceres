@@ -28,11 +28,11 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     (hc : cerLineDotD c i dm = ok (false, c')) (hk : ¬ CerKD c i dm) :
     ∃ p q lt, (latches_of p = latches_of c.ppu ∧
         loop_of p = ok { c.loop with mixer_scx := i.1 } ∧ seenDma p = dm ∧
-        p.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu p) ∧
+        p.core.d.bus.oam_ppu_blocked = false ∧ OamHeld c.ppu p) ∧
       latches_before_step p = ok lt ∧ latches_follow q lt = ok true ∧
       latches_of c'.ppu = latches_of q ∧
       loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
-      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
+      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamHeld c.ppu q := by
   obtain ⟨hdd, ⟨regs, hregs, hfin⟩, hw, h7⟩ := hinv
   have hcut := ceres_core.mode3.budget_cfl kL hr hw h7
   have hbd := related_between hr
@@ -62,8 +62,8 @@ theorem cer_dot_latches (kani : KaniGlue) (kL : KaniLength) {c c' : CerLine} {ne
     · exact absurd (Or.inl hwy) hk
     refine ⟨p0, q, lt, ⟨hp1.trans (by
         simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]),
-      hp2.trans hLP, hp3, hp4, fun k => (oam_mixer c.ppu i.1 k).trans (hp5 k)⟩,
-      hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
+      hp2.trans hLP, hp3, hp4, (oam_mixer _ _).trans hp5.held⟩,
+      hlt, hfo, ?_, ?_, hdm, hopen, (oam_mixer _ _).trans hkept.held⟩
     all_goals
       unfold cerLineDotD at hc
       obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc
@@ -84,11 +84,11 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
     (hc : cerLineDotD c i dm = ok (p, c')) (hk : ¬ CerKD c i dm) :
     ∃ p q lt, (latches_of p = latches_of c.ppu ∧
         loop_of p = ok { c.loop with mixer_scx := i.1 } ∧ seenDma p = dm ∧
-        p.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu p) ∧
+        p.core.d.bus.oam_ppu_blocked = false ∧ OamHeld c.ppu p) ∧
       latches_before_step p = ok lt ∧ latches_follow q lt = ok true ∧
       latches_of c'.ppu = latches_of q ∧
       loop_of c'.ppu = loop_of (putDma q (seenDma c.ppu)) ∧
-      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamKept c.ppu q := by
+      seenDma q = dm ∧ q.core.d.bus.oam_ppu_blocked = false ∧ OamHeld c.ppu q := by
   obtain ⟨hdd, hL, hfd, hcase⟩ := hinv
   have hst : c.ppu.pace.state = .Mode3Start ∨ c.ppu.pace.state = .FirstLineVramLock := by
     rcases hcase with ⟨-, -, h⟩ | ⟨-, -, h⟩
@@ -109,8 +109,8 @@ theorem cer_start_latches (kani : KaniGlue) {c c' : CerLine} (hinv : CerStartInv
   · exact absurd (Or.inl hwy) hk
   refine ⟨p0, q, lt, ⟨hp1.trans (by
       simp [latches_of, withMixer, ceres_core.ppu.Ppu.Insts.CoreOpsDerefDerefPpuCore.deref]),
-    hp2.trans hLP, hp3, hp4, fun k => (oam_mixer c.ppu i.1 k).trans (hp5 k)⟩,
-    hlt, hfo, ?_, ?_, hdm, hopen, fun k => (oam_mixer c.ppu i.1 k).trans (hkept k)⟩
+    hp2.trans hLP, hp3, hp4, (oam_mixer _ _).trans hp5.held⟩,
+    hlt, hfo, ?_, ?_, hdm, hopen, (oam_mixer _ _).trans hkept.held⟩
   all_goals
     unfold cerLineDotD at hc
     obtain ⟨⟨d', l'⟩, -, hc⟩ := bind_eq_ok hc

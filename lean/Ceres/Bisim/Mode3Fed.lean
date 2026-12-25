@@ -120,6 +120,12 @@ theorem mode3_fed_held (kani : Mode3Dot) {x : NetPipeline × (Line × (NetScan �
   obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hn)
   exact h2
 
+/-- What a start leaves out: a known difference of mode 3's first dot, by the
+pipeline and the scan's blocks, ceres's loop and the dot's inputs. The line's
+known differences take one (`FedStartK`, where none is named). -/
+abbrev StartDiff : Type :=
+  NetPipeline × (Line × (NetScan × I32)) → Mode3Loop → FedIn → CerIn → Prop
+
 /-- The known differences of the first dot: the start's guard turns away
 the edges the scan feeds. -/
 -- @composes
