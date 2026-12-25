@@ -1443,11 +1443,12 @@ each part.
     [Where], [What the theorem does not cover],
     table.hline(stroke: 0.5pt),
     [Registers],
-    [With the LCD on: writes to the bits of LCDC that turn on the objects and
-      the window and set the objects' size, and to WY; and to WX in mode 3.],
+    [With the LCD on: a change of the objects' size; and in mode 3 one of the
+      window's bit, WY or WX, and of the objects' bit near an object.],
     [Mode 3],
-    [Turning the LCD off; a window whose line matches in the middle of drawing;
-      a few alignments of scrolling.],
+    [Turning the LCD off; a window whose line matches in the middle of drawing,
+      or turned off in a frame that had matched it; a few alignments of
+      scrolling.],
     [Video memory], [An access in mode 3’s last dot, or beside an OAM DMA.],
     [OAM],
     [Accesses during the scan, where the chip corrupts OAM in ways that are not
