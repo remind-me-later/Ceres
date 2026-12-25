@@ -82,6 +82,7 @@ pub struct PpuEvent {
 }
 
 #[derive(Default)]
+#[cfg_attr(any(kani, test), derive(Clone))]
 pub(super) struct Trace {
     enabled: bool,
     events: Vec<PpuEvent>,

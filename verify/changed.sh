@@ -20,8 +20,10 @@
 #                      any file of verify/knowledge/ touches
 #                      ceres-knowledge, whose tests read its data
 #   ceres-core, ceres-netlist
-#                      lean/translate.sh check (two minutes); Kani's and the
-#                      probe's records, reported if stale
+#                      lean/translate.sh check (two minutes); ceres-core's
+#                      tests build with --features verify,debug (the
+#                      lockstep run's); Kani's and the probe's records,
+#                      reported if stale
 #   ceres-core/src/lockstep.rs, verify/lockstep/, hdl/probes/sprite_x167_wake.asm
 #                      clippy on lockstep.rs with --features verify,debug
 #                      (its findings only: the other tests' there are
@@ -76,10 +78,37 @@ run() {
 	check=$1
 	shift
 	start=$(date +%s)
-	if "$@" </dev/null >"$OUT/$check.log" 2>&1; then
-		echo "ok    $check ($(($(date +%s) - start)) s)"
+	status=0
+	"$@" </dev/null >"$OUT/$check.log" 2>&1 || status=$?
+	report "$check" "$status" "$(($(date +%s) - start))"
+}
+# spawn NAME COMMAND...: starts it beside the checks that follow; await NAME
+# waits for it and says how it went. For a long check that shares no build
+# directory with them.
+spawn() {
+	check=$1
+	shift
+	(
+		start=$(date +%s)
+		status=0
+		"$@" </dev/null >"$OUT/$check.log" 2>&1 || status=$?
+		echo "$status $(($(date +%s) - start))" >"$OUT/$check.status"
+	) &
+	echo $! >"$OUT/$check.pid"
+}
+await() {
+	wait "$(cat "$OUT/$1.pid")" || true
+	read -r status secs <"$OUT/$1.status"
+	report "$1" "$status" "$secs"
+}
+# report NAME STATUS SECONDS: the check's line, and its log's end if it
+# failed.
+report() {
+	check=$1
+	if [ "$2" -eq 0 ]; then
+		echo "ok    $check ($3 s)"
 	else
-		echo "FAIL  $check ($(($(date +%s) - start)) s): $OUT/$check.log"
+		echo "FAIL  $check ($3 s): $OUT/$check.log"
 		# The last lines, and what they leave out: each check of the knowledge
 		# base's that failed, and how many lines are only in the log.
 		cut=$(($(wc -l <"$OUT/$check.log") - 15))
@@ -105,6 +134,13 @@ package_of() {
 	done
 }
 
+# The translation builds in its own directory (target/charon), so it runs
+# beside cargo's checks: two minutes less.
+proved=$(touched '^ceres-(core|netlist)/.*\.rs$')
+if [ -n "$proved" ]; then
+	spawn translation lean/translate.sh check
+fi
+
 rust=$(touched '\.rs$|(^|/)Cargo\.(toml|lock)$|^verify/knowledge/')
 if [ -n "$rust" ]; then
 	run rustfmt cargo fmt --all -- --check
@@ -122,9 +158,11 @@ if [ -n "$rust" ]; then
 	done
 fi
 
-proved=$(touched '^ceres-(core|netlist)/.*\.rs$')
 if [ -n "$proved" ]; then
-	run translation lean/translate.sh check
+	await translation
+	# The lockstep run's build, which no other check here turns on: a derive
+	# broke it unseen (2026-12-24).
+	run tests-build-debug cargo check -q -p ceres-core --features verify,debug --tests
 	stale=$(verify/kani/kani.sh status | awk '$1 != "verified"' | wc -l)
 	[ "$stale" -eq 0 ] ||
 		todo "Kani: $stale harnesses not verified on these sources (kani.sh status; kani.sh run)"
@@ -133,8 +171,8 @@ if [ -n "$proved" ]; then
 	todo "if the change should not change what ceres does: ceres-test-runner/avhash.sh ${1:-HEAD}"
 fi
 
-# The lockstep run builds only with the debug feature, which no check above
-# turns on; its lint counts only what lands in it.
+# The lockstep run builds only with the debug feature, which no lint above
+# turns on; its own counts only what lands in it.
 # shellcheck disable=SC2329 # run calls it
 lockstep_lint() {
 	cargo clippy -q -p ceres-core --features verify,debug --all-targets -- -D warnings \
