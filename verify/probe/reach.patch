@@ -269,7 +269,7 @@ index 00000000..08f0a935
 +    FIRST[i].fetch_min(FRAME.load(Relaxed), Relaxed);
 +}
 +
-+const fn off_ok(lcdc: u8, wx: u8) -> bool {
++pub(crate) const fn off_ok(lcdc: u8, wx: u8) -> bool {
 +    wx != 166 && (lcdc & 32 == 0 || wx <= 165)
 +}
 +
@@ -299,7 +299,7 @@ index 00000000..08f0a935
 +            } else {
 +                (addr == 0xFF40 && v & 36 != lcdc & 36)
 +                    || (addr == 0xFF4A && v != self.ppu.read_wy())
-+                    || (addr == 0xFF4B && v != self.ppu.read_wx())
++                    || (addr == 0xFF4B && !off_ok(lcdc, v))
 +            };
 +            if kreg {
 +                hit(0);
@@ -367,7 +367,7 @@ new file mode 100644
 index 00000000..6fb3aeb3
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,293 @@
+@@ -0,0 +1,303 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -381,8 +381,9 @@ index 00000000..6fb3aeb3
 +    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
 +    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
 +    "start_on_wy", "start_off_matched", "start_wx", "start_wx0_object", "start_window_write",
++    "wx_near_m3",
 +];
-+pub const N: usize = 33;
++pub const N: usize = 34;
 +pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
 +pub static FIRST: [AtomicU32; N] = [const { AtomicU32::new(u32::MAX) }; N];
 +
@@ -475,7 +476,11 @@ index 00000000..6fb3aeb3
 +        }
 +        0xFF4B => {
 +            slot(if v == wx { 6 } else { 5 }, base + 1);
-+            kreg = v != wx;
++            let taken = crate::reach::off_ok(lcdc, v);
++            if v != wx && taken {
++                slot(12, base);
++            }
++            kreg = !taken;
 +        }
 +        _ => {}
 +    }
@@ -612,6 +617,11 @@ index 00000000..6fb3aeb3
 +        // ends with it (`StartLeft`).
 +        if now == lo + 1 && k == 11 && n == 1 {
 +            hit(32);
++        }
++        // WX changed (Lean's `KWx`): the M-cycle before the access ends in mode
++        // 3, this dot, or started in it.
++        if now == lo && k == 12 && (b.m3_state || states & 8 != 0) {
++            hit(33);
 +        }
 +        // The objects on or off (Lean's `KLand`): cleared in a fetch, which
 +        // ceres's bus aborts in the M-cycle before the access. Elsewhere

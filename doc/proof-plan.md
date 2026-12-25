@@ -490,7 +490,9 @@ other phase (`rm_rest`, `Sketch/DmgRegsRest.lean`), and both machines take it
 WY's match still follows the line (`wy_follows`), which is what is left of them
 there. `KReg` keeps the writes `offOk` refuses, and a change in mode 3 is a known
 difference of the line's step (`KWx`), which `KReg` named before.
-`rest_not_kWx` shows it false in HBlank and VBlank.
+`rest_not_kWx` shows it false in HBlank and VBlank. By the probe
+12<!-- @figure reach.case.wx_near_m3 --> ROMs meet `KWx`, each of which `KReg`
+takes out by another write, so none comes free of this step alone.
 
 **In mode 3 with no object at hand: done** (2026-12-24). The two pipelines
 read the bit only where one side is fetching an object, or holds one from
