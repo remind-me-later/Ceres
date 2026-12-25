@@ -26,7 +26,8 @@ a time at most, the longest first, under a memory cap where systemd-run is there
 (`KANI_REACH_CHECKS=1` for them: CBMC writes a trace for each one reached,
 which took most of a short harness's time and memory) and with no concrete
 playback: playback multiplies a harness's memory, and only a failing
-harness needs it, for its counterexample. CBMC's SAT solver is Kissat tuned
+harness needs it, for its counterexample (tried on one that failed, it had
+none after six minutes and 5 GB, 2026-12-25). CBMC's SAT solver is Kissat tuned
 for unsatisfiable formulas (`kissat-unsat`, `KANI_SOLVER` for another): the
 mode 3 proofs end in one hard one, which took CBMC's own CaDiCaL up to five
 times as long. `run`, `rerun` and `faults` take Kani's solvers and

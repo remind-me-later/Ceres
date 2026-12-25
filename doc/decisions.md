@@ -6,6 +6,36 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-25: The stale checks run cheapest first, to the first failure
+
+**By:** the maintainer.
+
+**Context:** Each commit of the proofs was closed by a script of the session's
+own, with the order in its head: on 2026-12-25 the planted faults and the A/V
+hash ran for eight minutes before a misnamed lemma in a document failed. Seen
+as a Markov decision process (the state the tree and the records, an action a
+check), the order that costs least takes checks by their time over their
+chance of failing.
+
+**Options:**
+
+- A script of its own, with its own list of the checks.
+- A scheduler that learns each check's chance of failing.
+- `checks.sh go` and `commit`, on the table there is.
+
+**Decision:** The third ("Please do", 2026-12-25). The chances are guesses
+that the table's `after` holds: there are too few runs to learn them from.
+
+**Consequences:** verify/checks/README.md; AGENTS.md. verify/changed.sh stays
+for small changes.
+
+**It changes or rests on:**
+[verify/checks/README.md](../verify/checks/README.md),
+[AGENTS.md](../AGENTS.md), [The planted faults and the covers run at
+milestones](#2026-12-21-the-planted-faults-and-the-covers-run-at-milestones),
+[No orchestrator while the machine is the
+bottleneck](#2026-12-21-no-orchestrator-while-the-machine-is-the-bottleneck).
+
 ## 2026-12-24: No measured fact is a hypothesis of the top theorem
 
 **By:** the maintainer, on the agent's proposal.

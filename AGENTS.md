@@ -48,6 +48,17 @@ And in its own work:
   of its output: `if verify/changed.sh | grep -q FAIL; then ...; else git
   commit ...; fi`. A `changed.sh | grep -v '^ok' && git commit` let a
   failing check through (2026-12-21).
+- A change to ceres-core, ceres-netlist or the proofs is committed by
+  `verify/checks/checks.sh commit FILE`, which runs what is stale from the
+  cheapest check up, commits, and has the reach probe follow
+  ([verify/checks/README.md](verify/checks/README.md)). No script of one's own
+  stands in for it.
+- Lean is built by `lean/errors.sh`, which shows the errors alone, or
+  `lean/build.sh`, never by `lake build`: the two take turns with Kani for the
+  memory, and lake does not.
+- An error is looked for in the repository's guides before it is worked out:
+  what Aeneas makes of a comparison in an `if`'s arm was in
+  [lean/how-to.md](lean/how-to.md) as an agent found it again (2026-12-25).
 - No source is edited while a cargo build or test compiles: cargo reads
   each file as it compiles it, and the binary under test would mix the
   two versions.
@@ -64,7 +75,10 @@ Pitfalls met, each once at least:
 - The reach probe runs on HEAD (`verify/probe/probe.sh run`), so a change
   to ceres is committed before its record can be fresh: that commit's
   `verify/changed.sh` fails on the probe's figures alone, and its message
-  says so; the probe's record follows in a `chore(verify)` commit. Kani's
-  verdicts and the A/V hash run on the working tree, before the commit.
+  says so; the probe's record follows in a `chore(verify)` commit
+  (`checks.sh commit` does both). Kani's verdicts and the A/V hash run on the
+  working tree, before the commit.
+- A tool's output past some 8 KB may reach an agent as its first 2 KB alone: a
+  long file or log is read in parts, and a count is printed by itself.
 - A waiter that `pgrep -f`s a pattern its own command line holds matches
   itself and never ends (2026-12-15, twice): wait on the task itself.

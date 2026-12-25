@@ -563,7 +563,6 @@ As `memory-block.md` steps 3 and 4:
    lock positions. The entry is in `assumptions.toml`, assumed by ceres's
    reads and writes under its locks (`Ceres/Bisim/Vram.lean`:
    `read_vram_open`, `read_vram_locked` and the writes').
-
 2. **Done in Rust (d132f898), run in Kani:** `glue::oam_locks_at` holds
    VRAM's two locks too (`vram_locks_of`, checked at every unit by
    `oam_locks_follow_the_state`, which fails if the table is a unit off), and
@@ -749,6 +748,7 @@ driver's buttons in the access is the next step if wanted.
   that executes the opcode and a locked M-cycle (`netlist_sm83_lock_begins`,
   `netlist_sm83_locked`), Lean has a `locked` stage. The CPU is gone from the
   bus from there on: the blocks run on without it.
+
 - STOP: still a known difference, and the only one 27 ROMs meet. It stops the
   oscillator and wakes through the joypad, so it is the clock block's and the
   joypad's as much as the CPU's, and needs a short design first:
@@ -760,13 +760,16 @@ driver's buttons in the access is the next step if wanted.
     request pending, where the operand is not skipped.
 
   It retires `sm83-not-stopped` with it, and shares nothing with mode 3.
+
 - A request raised again during interrupt entry: done. The three masks of
   the acknowledged bit (the claim's, the core's `int_before`, `flags`) were
   ceres's and Lean's own; Kani proves `entry_agrees` without them, and
   `netCpu` takes the lines as they are. `KCpu .entry` is `False`.
+
 - A halted CPU that does not stay (`KCpu`): a request raised from E to H and
   gone as the M-cycle ends, which nothing makes while the CPU is halted. Left
   is proving that of IF's block (`sm83-requests-at-e`).
+
 - `next-access-from-reads`, the CPU's half: done. What the probe may get
   wrong is IF as the M-cycle ends (a source raised in its last dot), and no
   stage's write depends on IF's lines (`writes_lines_free`), nor does a
@@ -780,6 +783,7 @@ driver's buttons in the access is the next step if wanted.
   out: STOP left by the joypad halts after its operand's read and samples
   IF as that M-cycle ends, so its next access does depend on that line,
   STOP being a known difference already.
+
 - `next-access-from-reads`, the blocks' half: done, of any state of the
   netlist's and in Lean alone (`Sketch/DmgProbe.lean`). The next access's
   address is on the bus from the third dot on, the strobe low, and render's

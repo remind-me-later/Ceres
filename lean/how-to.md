@@ -17,7 +17,8 @@ lake exe cache get   # Mathlib's built files, instead of building it
 ```
 
 `build.sh` passes its arguments to `lake build` and takes turns with
-`verify/kani/kani.sh`: the two together run out of memory.
+`verify/kani/kani.sh`: the two together run out of memory. `errors.sh` builds
+through it and prints the errors alone, each cut to its goal.
 
 Lake fetches Aeneas's Lean library at the nightly that `lakefile.toml`
 names, and downloads its built files when that release has them.
@@ -161,7 +162,20 @@ What has worked on Aeneas's Lean, and what has not:
   take the record apart first (`obtain ⟨blocks, on⟩ := n`).
 - To show that a translated predicate ignores a field, unfold it with
   `simp only` over its definitions (`DmgRegs.lean`'s `blind`): `rfl` does
-  not see it, as the monadic binds do not reduce.
+  not see it, as the monadic binds do not reduce. Where several updates of
+  the state leave it alone, prove it once, over two states that agree on each
+  field it reads (`wy_follows_congr`, `Ceres/Bisim/GlueDot.lean`): each
+  update is then that lemma with `rfl`s, the two states given by name.
+- A `refine` that times out at `whnf`, whatever the limit, is mostly a
+  unification that has unfolded a definition instead of matching its
+  arguments. `set_option trace.profiler true` shows which: the innermost
+  `Meta.isDefEq` that took the time. `attribute [local irreducible] D in`
+  before the theorem keeps it folded (`KReg`, `Sketch/DmgTop.lean`).
+- Two sides that do the same thing at different dots do not agree dot by dot,
+  and a relation that asks it leaves the writes between them out. Measure
+  first where they do agree, and relate them there: WY's match at each
+  M-cycle's end, followed through its dots on each side alone
+  (`Sketch/DmgWy.lean`, `Sketch/DmgWyCeres.lean`).
 - `if_pos` and `if_neg` are deprecated in this Mathlib; `DmgOam.lean`'s
   `ite_t` and `ite_f` rewrite an `if` on a condition that holds or not.
 - A structure literal over several lines does not parse in some contexts:

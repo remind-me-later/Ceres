@@ -7,7 +7,9 @@
 #   knowledge.sh                build the tables, hdl/build/knowledge/*.tsv
 #   knowledge.sh check          build them, and run the checks: relations of
 #                               knowledge.dl, each of which must
-#                               be empty (exits 1 if one is not)
+#                               be empty (exits 1 if one is not); with
+#                               --probe-later, but for what the reach probe's
+#                               record has stale, where it follows the commit
 #   knowledge.sh NAME           build them, and print the query NAME
 #   knowledge.sh list           the queries and the checks, with what each
 #                               finds
@@ -143,6 +145,13 @@ check)
 	build
 	datalog "$PROGRAM"
 	failed=0
+	if [ "${2:-}" = --probe-later ]; then
+		for later in "doc-figures-off:${TAB}reach\." "measure-copies-changed:^reach$TAB"; do
+			rows=$out/${later%%:*}.tsv
+			{ head -n 1 "$rows"; tail -n +2 "$rows" | grep -v "${later#*:}" || true; } >"$out/kept.tmp"
+			mv "$out/kept.tmp" "$rows"
+		done
+	fi
 	while IFS="$TAB" read -r name title; do
 		# A header, then a row for each thing the check finds.
 		if [ "$(wc -l <"$out/$name.tsv")" -gt 1 ]; then

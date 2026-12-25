@@ -50,7 +50,7 @@ itself before you change what this page says it draws from.
   ISO/IEC/IEEE 42010 on decisions and their rationale. They are kept in
   `verify/knowledge/decisions.toml`, from which ceres-knowledge writes
   [decisions.md](decisions.md); a check holds each reference to what it
-  names. There are 43<!-- @figure kb.decisions --> so far.
+  names. There are 44<!-- @figure kb.decisions --> so far.
 - **Documents** (terms are exact; everything is auditable).
   - Each document is one Diátaxis type and says which in its first line:
     tutorial, how-to guide, reference or explanation.

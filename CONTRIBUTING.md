@@ -212,6 +212,7 @@ change to the code Aeneas translates makes the Lean translation stale:
 
 ```sh
 verify/checks/checks.sh              # which checks these files have not passed
+verify/checks/checks.sh go           # run those, cheapest first, until one fails
 cargo test -p ceres-core --features verify sampled   # the glue's claims on random states (seconds)
 verify/kani/kani.sh status        # which verdicts the change made stale
 verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)

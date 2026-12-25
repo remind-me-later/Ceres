@@ -13,7 +13,7 @@ use {
     anyhow::{Context as _, Result, bail, ensure},
     serde::Deserialize,
     std::{
-        collections::BTreeSet,
+        collections::{BTreeMap, BTreeSet},
         env, fs,
         io::Write as _,
         path::{Path, PathBuf},
@@ -28,7 +28,18 @@ const HELP: &str = "\
 usage: checks.sh [COMMAND]
   (none)     the stale checks, cheapest first; exits 1 if there is one
   all        every check, fresh or stale
-  run ID...  runs checks and records how they went, each after what it needs";
+  run ID...  runs checks and records how they went, each after what it needs
+  go [OPTION...]
+             runs the stale checks, cheapest first, until one fails; one that
+             measures HEAD waits while the files it reads are uncommitted
+  commit FILE [OPTION...]
+             go, then commits the tracked files with the message FILE (a path
+             from the root); then runs what waited for HEAD, and commits its
+             record
+options:
+  --with ID  runs a milestone's check too
+  --later ID leaves a check until after the commit
+  --but ID   leaves it out; the message names it, and one left for later";
 
 /// The table.
 #[derive(Deserialize)]
@@ -36,6 +47,10 @@ usage: checks.sh [COMMAND]
 struct Table {
     /// Files no check reads, as git's pathspecs.
     unread: Vec<String>,
+    /// What checks a commit's message, by `sh`: `$COMMIT` is one that holds it
+    /// alone.
+    #[serde(default)]
+    message: Option<String>,
     check: Vec<Check>,
 }
 
@@ -61,8 +76,48 @@ struct Check {
     /// The checks worth running before it, though it does not need them.
     #[serde(default)]
     after: Vec<String>,
+    /// It measures HEAD and not the working tree, so it follows the commit:
+    /// the subject of the commit of its record.
+    #[serde(default)]
+    on_head: Option<String>,
+    /// It runs at milestones of the work, not at every change: `go` leaves it
+    /// out unless asked.
+    #[serde(default)]
+    milestone: bool,
+    /// It writes some of the files it reads: a pass is of what it leaves.
+    #[serde(default)]
+    writes: bool,
     /// About how long it takes, in seconds.
     seconds: u32,
+}
+
+/// The checks a run leaves out or adds, by their ids.
+#[derive(Default)]
+struct Aside {
+    /// Those of a milestone to run.
+    with: BTreeSet<String>,
+    /// Those that follow the commit.
+    later: BTreeSet<String>,
+    /// Those not run at all.
+    but: BTreeSet<String>,
+}
+
+impl Aside {
+    fn has(&self, id: &str) -> bool {
+        self.later.contains(id) || self.but.contains(id)
+    }
+
+    /// The checks that measure HEAD wait for the commit while what they read is
+    /// not in it.
+    fn wait_for_head(&mut self, table: &Table, root: &Path) -> Result<()> {
+        for c in table.check.iter().filter(|c| c.on_head.is_some()) {
+            if !self.has(&c.id) && c.standing(root)? != Standing::Passed && c.uncommitted(root)? {
+                println!("{}: after the commit", c.id);
+                self.later.insert(c.id.clone());
+            }
+        }
+        Ok(())
+    }
 }
 
 /// How a check stands.
@@ -132,6 +187,22 @@ fn hash(root: &Path, args: &[&str], text: &str) -> Result<String> {
 }
 
 impl Check {
+    /// The checks that come before it.
+    fn before(&self) -> impl Iterator<Item = &String> {
+        self.needs.iter().chain(&self.after)
+    }
+
+    /// Whether a file it reads is not as HEAD has it.
+    fn uncommitted(&self, root: &Path) -> Result<bool> {
+        let changed = output(
+            Command::new("git")
+                .args(["status", "--porcelain", "--"])
+                .args(&self.reads)
+                .current_dir(root),
+        )?;
+        Ok(!changed.is_empty())
+    }
+
     /// What its result is of: the files it reads, its command, and `with`'s
     /// output.
     fn key(&self, root: &Path) -> Result<String> {
@@ -175,24 +246,34 @@ impl Check {
         })
     }
 
-    /// Runs it, and records how it went if its files are still the same.
-    fn run(&self, root: &Path) -> Result<bool> {
+    /// Runs it, and records how it went if its files are still the same and
+    /// none of the checks before it is `aside`. Its command has `ID_LATER` set
+    /// for each check that follows the commit.
+    fn run(&self, root: &Path, aside: &Aside) -> Result<bool> {
         let before = self.key(root)?;
         let start = Instant::now();
         println!("{}: {}", self.id, self.run);
-        let passed = shell(root, &self.run).status()?.success();
+        let later = aside
+            .later
+            .iter()
+            .map(|id| (id.to_uppercase().replace('-', "_") + "_LATER", "1"));
+        let passed = shell(root, &self.run).envs(later).status()?.success();
         let took = start.elapsed().as_secs();
         let word = if passed { "pass" } else { "fail" };
         println!("{}: {word} ({took} s)", self.id);
         if self.fresh.is_some() {
             return Ok(passed);
         }
-        if self.key(root)? != before {
+        let key = self.key(root)?;
+        if key != before && !(self.writes && passed) {
             println!("{}: its files changed as it ran: not recorded", self.id);
             return Ok(false);
         }
+        if self.before().any(|id| aside.has(id)) {
+            return Ok(passed);
+        }
         fs::create_dir_all(root.join(RECORDS))?;
-        fs::write(self.record(root), format!("{before} {word}\n"))?;
+        fs::write(self.record(root), format!("{key} {word}\n"))?;
         Ok(passed)
     }
 }
@@ -204,7 +285,7 @@ impl Table {
         let mut seen = BTreeSet::new();
         for c in &table.check {
             // The table's order is one the checks can run in.
-            for n in c.needs.iter().chain(&c.after) {
+            for n in c.before() {
                 ensure!(seen.contains(n), "{}: {n} is not a check above it", c.id);
             }
             ensure!(seen.insert(c.id.clone()), "{}: twice", c.id);
@@ -278,7 +359,9 @@ fn list(table: &Table, root: &Path, all: bool) -> Result<bool> {
                 .filter(|n| !passed.contains(n.as_str()))
                 .cloned()
                 .collect();
-            if !first.is_empty() {
+            if c.milestone {
+                "  at a milestone".clone_into(&mut note);
+            } else if !first.is_empty() {
                 note = format!("  better after {}", first.join(", "));
             }
         }
@@ -308,9 +391,133 @@ fn run(table: &Table, root: &Path, ids: &[String]) -> Result<bool> {
                 bail!("{} needs {n}, which has not passed on these files", c.id);
             }
         }
-        ok &= c.run(root)?;
+        ok &= c.run(root, &Aside::default())?;
     }
     Ok(ok)
+}
+
+/// Runs the checks that have not passed, each after those it names, the
+/// cheapest of them first: a failure stops it, and costs what ran before.
+fn go(table: &Table, root: &Path, aside: &mut Aside) -> Result<bool> {
+    let unclaimed = table.unclaimed(root)?;
+    ensure!(unclaimed.is_empty(), "no check reads {unclaimed:?}");
+    aside.wait_for_head(table, root)?;
+    // What passed here and is not recorded, a check before it aside.
+    let mut passed: BTreeMap<&str, String> = BTreeMap::new();
+    loop {
+        let mut open = Vec::new();
+        for (c, standing) in table.standings(root)? {
+            if standing == Standing::Passed
+                || aside.has(&c.id)
+                || c.milestone && !aside.with.contains(&c.id)
+            {
+                continue;
+            }
+            if passed.get(c.id.as_str()) == Some(&c.key(root)?) {
+                continue;
+            }
+            if standing == Standing::Failed {
+                println!("{}: failed on these very files (run it to see)", c.id);
+                return Ok(false);
+            }
+            open.push(c);
+        }
+        let blocked = |c: &Check| -> bool { c.before().any(|id| open.iter().any(|o| o.id == *id)) };
+        // The table has no cycle, so one is free if any is open.
+        let Some(next) = open
+            .iter()
+            .filter(|c| !blocked(c))
+            .min_by_key(|c| c.seconds)
+        else {
+            return Ok(true);
+        };
+        if let Some(n) = next.needs.iter().find(|n| aside.has(n)) {
+            bail!("{} needs {n}, which is left out", next.id);
+        }
+        if !next.run(root, aside)? {
+            return Ok(false);
+        }
+        if next.fresh.is_some() && next.standing(root)? != Standing::Passed {
+            println!("{}: ran, and is still stale", next.id);
+            return Ok(false);
+        }
+        passed.insert(&next.id, next.key(root)?);
+    }
+}
+
+fn git(root: &Path, args: &[&str]) -> Result<String> {
+    output(Command::new("git").args(args).current_dir(root))
+}
+
+/// `go`, the commit, then what measures it and the commit of that record.
+fn commit(table: &Table, root: &Path, file: &Path, aside: &mut Aside) -> Result<bool> {
+    let text = fs::read_to_string(file).with_context(|| file.display().to_string())?;
+    let path = file.to_str().context("the message's path")?;
+    let new = git(root, &["ls-files", "--others", "--exclude-standard"])?;
+    ensure!(new.is_empty(), "new files, to add or remove first:\n{new}");
+    let changed = git(root, &["status", "--porcelain", "--untracked-files=no"])?;
+    ensure!(!changed.is_empty(), "nothing to commit");
+    if let Some(check) = &table.message {
+        let held = git(
+            root,
+            &["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-F", path],
+        )?;
+        let ok = shell(root, check).env("COMMIT", held.trim()).status()?;
+        ensure!(ok.success(), "{path}: not a message to commit with");
+    }
+    aside.wait_for_head(table, root)?;
+    for id in aside.later.iter().chain(&aside.but) {
+        // Who runs the checks on this commit finds that one failing.
+        ensure!(
+            text.contains(id.as_str()),
+            "{id} is left out, and {path} does not say so"
+        );
+    }
+    if !go(table, root, aside)? {
+        return Ok(false);
+    }
+    git(root, &["commit", "-q", "-a", "-F", path])?;
+    print!("{}", git(root, &["log", "--oneline", "-1"])?);
+    let mut records = Vec::new();
+    for c in table.check.iter().filter(|c| aside.later.contains(&c.id)) {
+        if !c.run(root, &Aside::default())? {
+            return Ok(false);
+        }
+        records.extend(c.on_head.as_deref());
+    }
+    aside.later.clear();
+    if !go(table, root, aside)? {
+        return Ok(false);
+    }
+    let changed = git(root, &["status", "--porcelain"])?;
+    if let Some(subject) = records.first()
+        && !changed.is_empty()
+    {
+        let of = git(root, &["log", "-1", "--format=%h (%s)"])?;
+        let trailers = git(root, &["interpret-trailers", "--parse", path])?;
+        let body = format!("{subject}\n\nMeasured on {}.\n\n{trailers}", of.trim());
+        git(root, &["commit", "-q", "-a", "-m", &body])?;
+        print!("{}", git(root, &["log", "--oneline", "-1"])?);
+    }
+    Ok(true)
+}
+
+/// The options, `--but ID` and the like, as many as there are.
+fn aside(table: &Table, args: &[String]) -> Result<Aside> {
+    let mut aside = Aside::default();
+    for pair in args.chunks(2) {
+        let [option, id] = pair else {
+            bail!("{HELP}");
+        };
+        ensure!(table.check.iter().any(|c| c.id == *id), "no check {id}");
+        match option.as_str() {
+            "--with" => aside.with.insert(id.clone()),
+            "--later" => aside.later.insert(id.clone()),
+            "--but" => aside.but.insert(id.clone()),
+            _ => bail!("{HELP}"),
+        };
+    }
+    Ok(aside)
 }
 
 fn main() -> Result<ExitCode> {
@@ -322,6 +529,11 @@ fn main() -> Result<ExitCode> {
         None => list(&table, &root, false)?,
         Some(("all", [])) => list(&table, &root, true)?,
         Some(("run", ids)) => run(&table, &root, ids)?,
+        Some(("go", options)) => go(&table, &root, &mut aside(&table, options)?)?,
+        Some(("commit", [file, options @ ..])) => {
+            let file = root.join(file);
+            commit(&table, &root, &file, &mut aside(&table, options)?)?
+        }
         Some(("help" | "--help", _)) => {
             println!("{HELP}");
             true

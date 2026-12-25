@@ -29,6 +29,8 @@ unread = [
   "vhdl_ls.toml",
 ]
 
+message = "cargo run -q -p ceres-knowledge -- commits HEAD \"$COMMIT\""
+
 [[check]]
 id = "format"
 run = "cargo fmt --all -- --check && tombi lint -q && tombi format -q --check"
@@ -44,13 +46,44 @@ shellcheck -x $(listed '*.sh') && verify/pure-shell.sh &&
 reads = ["*.sh", "*.py", "flake.nix", "flake.lock", "ruff.toml", "ty.toml"]
 seconds = 10
 
+# The names, links and form of the documents: seconds, and an edit's likeliest
+# failure. What they take from the records is `documents`', at the end.
+[[check]]
+id = "prose"
+run = "rumdl check -q . && cargo test -q -p ceres-knowledge --test links --test documents --test names --test lean_roots"
+reads = [
+  "*.md",
+  "doc/",
+  "hdl/",
+  "verify/",
+  "lean/Ceres/",
+  "lean/Sketch/",
+  "lean/scripts/",
+  "ceres-core/",
+  "ceres-netlist/",
+  ".rumdl.toml",
+]
+seconds = 10
+
+# A planted fault's patch drifts when what it patches changes.
+[[check]]
+id = "fault-patches"
+run = "for p in verify/kani/faults/*.patch; do git apply --check $p || exit 1; done"
+reads = ["ceres-core/", "ceres-netlist/", "verify/kani/faults/"]
+seconds = 2
+
+# The last two are the lockstep run's, which builds with `debug` alone: its
+# tests compile, and nothing of its own in the lints (the others' are older).
 [[check]]
 id = "lints"
 run = """
 for p in ceres-core ceres-netlist ceres-std ceres-test-runner ceres-kani ceres-knowledge ceres-checks; do
   cargo clippy -q -p $p --all-targets -- -D warnings || exit 1
 done
-cargo clippy -q -p ceres-core --features verify -- -D warnings"""
+cargo clippy -q -p ceres-core --features verify -- -D warnings &&
+  cargo check -q -p ceres-core --features verify,debug --tests &&
+  ! cargo clippy -q -p ceres-core --features verify,debug --all-targets -- -D warnings 2>&1 |
+    grep -B 3 -A 12 -e '--> ceres-core/src/lockstep\\.rs'"""
 reads = [
   "ceres-core/",
   "ceres-netlist/",
@@ -106,9 +139,10 @@ reads = [
 after = ["sampled"]
 seconds = 180
 
+# Against HEAD, so nothing once the change is committed.
 [[check]]
 id = "av-hash"
-run = "ceres-test-runner/avhash.sh"
+run = "git diff --quiet HEAD -- ceres-core ceres-std ceres-test-runner Cargo.toml Cargo.lock || ceres-test-runner/avhash.sh"
 reads = [
   "ceres-core/",
   "ceres-std/",
@@ -161,6 +195,7 @@ id = "faults"
 run = "verify/kani/kani.sh faults"
 reads = ["ceres-core/", "ceres-netlist/", "verify/kani/faults/"]
 needs = ["kani"]
+milestone = true
 seconds = 300
 
 [[check]]
@@ -168,14 +203,33 @@ id = "probe"
 run = "verify/probe/probe.sh run"
 reads = ["ceres-core/", "ceres-test-runner/", "verify/probe/", "lean/Sketch/"]
 fresh = "verify/probe/probe.sh status"
+on_head = "chore(verify): record the reach probe"
 after = ["av-hash"]
 seconds = 360
+
+# The documents' counts, written as the records have them now.
+[[check]]
+id = "figures"
+run = "verify/knowledge/knowledge.sh figures"
+reads = [
+  "*.md",
+  "verify/",
+  "lean/Ceres/",
+  "lean/Sketch/",
+  "lean/scripts/",
+  "ceres-core/",
+  "ceres-netlist/",
+]
+writes = true
+needs = ["lean"]
+after = ["kani", "probe"]
+seconds = 30
 
 # The documents, their names, links and figures, and the paper, which reads
 # the sources and the records.
 [[check]]
 id = "documents"
-run = "cargo test -q -p ceres-knowledge && verify/knowledge/knowledge.sh check && typst compile --root . --ignore-system-fonts doc/paper/ceres.typ target/checks-paper.pdf"
+run = "cargo test -q -p ceres-knowledge && verify/knowledge/knowledge.sh check ${PROBE_LATER:+--probe-later} && typst compile --root . --ignore-system-fonts doc/paper/ceres.typ target/checks-paper.pdf"
 reads = [
   "*.md",
   "doc/",
@@ -189,5 +243,5 @@ reads = [
   "tombi.toml",
 ]
 needs = ["lean"]
-after = ["kani", "faults", "probe"]
+after = ["prose", "kani", "probe", "figures"]
 seconds = 60
