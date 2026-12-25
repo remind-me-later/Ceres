@@ -128,7 +128,7 @@ the same in all 1,085 ROMs.
 
 *The guard.* 55 ROMs meet it, all of them ROMs that `KReg` takes out already,
 so it costs no ROM of its own. Since 2026-12-24 the object bit's row is
-`KObj`'s, and the guard has 16<!-- @figure reach.case.guard --> ROMs. A ROM can
+`KObj`'s, and the guard has 14<!-- @figure reach.case.guard --> ROMs. A ROM can
 be in several rows:
 
 | Condition | ROMs | Events |
@@ -220,6 +220,11 @@ a start is then `StartLeft`, two cases: the window at WX 0 beside an object at
 X 0 to 7, and a write of WX or WY in the start's very dot. It takes one premise
 more, that the first state holds `LineHeld`, which 1c checks: at power-on the
 LCD is off, and `LineHeld.lcd_off` says what is left to ask.
+
+The probe counts a start as `StartLeft` has it since then. A write of WX or WY in
+the start's dot: 3 ROMs, each one that `KReg` takes out too; the window at WX 0
+beside such an object: none. The starts with the registers not alike that it
+counted before come in no ROM without a write `KReg` drops, as `LineHeld` has it.
 
 From power-on the counts are the same: the boot ROM meets no known
 difference before the cartridge's entry. It writes the APU in every run

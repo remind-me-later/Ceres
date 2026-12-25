@@ -367,7 +367,7 @@ new file mode 100644
 index 00000000..6fb3aeb3
 --- /dev/null
 +++ b/ceres-core/src/reach_m3.rs
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,293 @@
 +//! The reach probe (verify/probe): mode 3's guard, dot by dot.
 +//! A write's strobe is up in the first two dots after the M-cycles pending
 +//! when it is made (edges E to G: d0, d1); ceres's LCDC lands in the dot
@@ -380,9 +380,9 @@ index 00000000..6fb3aeb3
 +    "g_wx_same", "g_wy_match", "g_wy_match_nokreg", "g_lead_in", "g_restarts",
 +    "near_wx0_lead_in", "near_restart", "g_strobe_start", "vram_edge", "vram_line0",
 +    "scx_m3", "lines_m3", "vram_stale", "oam_stale", "vram_any", "oam_any",
-+    "start_on_wy", "start_off_matched", "start_wx", "start_wx0_object",
++    "start_on_wy", "start_off_matched", "start_wx", "start_wx0_object", "start_window_write",
 +];
-+pub const N: usize = 32;
++pub const N: usize = 33;
 +pub static COUNT: [AtomicU32; N] = [const { AtomicU32::new(0) }; N];
 +pub static FIRST: [AtomicU32; N] = [const { AtomicU32::new(u32::MAX) }; N];
 +
@@ -408,7 +408,8 @@ index 00000000..6fb3aeb3
 +/// The dot by which the netlist is done with the last fetch aborted.
 +static SETTLED: AtomicU32 = AtomicU32::new(0);
 +
-+// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write
++// Kinds: 1 obj, 2 size, 3 win, 4 wy, 5 wx changed, 6 wx same, 7 vram, 8 any write,
++// 11 WY or WX, its value the same or not
 +fn slot(kind: u32, lo: u32) {
 +    let i = NEXT.fetch_add(1, Relaxed) as usize % SLOTS;
 +    assert!(KIND[i].load(Relaxed) == 0, "ring full");
@@ -453,6 +454,9 @@ index 00000000..6fb3aeb3
 +    let off = lcdc & 0x80 == 0 || (addr == 0xFF40 && v & 0x80 == 0);
 +    if off {
 +        return;
++    }
++    if matches!(addr, 0xFF4A | 0xFF4B) {
++        slot(11, base + 1);
 +    }
 +    let mut kreg = false;
 +    match addr {
@@ -603,6 +607,11 @@ index 00000000..6fb3aeb3
 +        }
 +        if now == lo && k == 8 && n == 3 {
 +            hit(19);
++        }
++        // The strobe's second dot, the start's: the M-cycle before mode 3's
++        // ends with it (`StartLeft`).
++        if now == lo + 1 && k == 11 && n == 1 {
++            hit(32);
 +        }
 +        // The objects on or off (Lean's `KLand`): cleared in a fetch, which
 +        // ceres's bus aborts in the M-cycle before the access. Elsewhere
