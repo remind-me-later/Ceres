@@ -14,8 +14,8 @@ verify/checks/checks.sh go       # run the stale ones, until one fails
 verify/checks/checks.sh commit FILE   # go, then commit with FILE's message
 ```
 
-`verify/changed.sh` stays for a small change: it picks its checks from the
-files touched, runs them all and does not read these records.
+A commit is made by the last. It and the table are the only list of the checks
+there is.
 
 ## Running what is stale
 
@@ -31,7 +31,8 @@ of planted faults and A/V hash.
 What it leaves out it says:
 
 - a check of a milestone (`milestone`: the planted faults, whose patches it
-  only applies, `fault-patches`), but with `--with ID`;
+  only applies, `fault-patches`, and the lockstep run's calibration), but with
+  `--with ID`;
 - one that measures HEAD (`on_head`: the reach probe) while the files it reads
   are uncommitted;
 - `--but ID` and `--later ID`. A change meant to change what ceres does takes

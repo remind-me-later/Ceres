@@ -1,5 +1,5 @@
-# ruff's settings for the repository's Python scripts (verify/changed.sh
-# runs `ruff check` and `ruff format --check` on those a change touches).
+# ruff's settings for the repository's Python scripts (verify/checks/
+# runs `ruff check` and `ruff format --check` on them).
 line-length = 100
 
 [lint]

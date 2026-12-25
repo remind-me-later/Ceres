@@ -126,7 +126,7 @@ jobs:
 
   # The documents' links: every relative link names a file git tracks, and
   # every anchor a heading of it (ceres-knowledge's `links`). Only on a
-  # push to main, that is, a merge: verify/changed.sh runs it before then.
+  # push to main, that is, a merge: verify/checks/checks.sh runs it before then.
   links:
     name: Documents' links
     if: github.event_name == 'push'

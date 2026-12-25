@@ -936,8 +936,9 @@ generalizes the faults and covers at milestones of
   and `_agrees` functions, its stubs, its assumptions, its unwinding (the
   verification code: `glue/`, the `relation` and `bisim` modules, the
   `proofs` modules, the hook stubs). That is how a harness gets weaker,
-  which is what the faults catch. `changed.sh` runs those, and reports
-  the rest as due at the next milestone. The covers the same
+  which is what the faults catch. `kani.sh faults NAME` runs one, `checks.sh
+  go --with faults` those due, and `go` alone says that some are, for the
+  next milestone. The covers the same
   way, once they can be left out of a run (cheaper-proofs.md, section 3).
 - **A milestone** is a commit from which the harnesses' strength is
   relied on: one that marks a step or a part done in this plan (its
@@ -949,10 +950,10 @@ generalizes the faults and covers at milestones of
   push). `knowledge.sh check` refuses the first two while faults are
   due; the third is run by hand.
 - **Between two milestones**, any number of commits, each passing the
-  checks of each change (`changed.sh`, the test runner, the A/V hash),
+  checks of each change (`verify/checks/checks.sh`),
   but no more than one night's run due: the stale harnesses' and the
   due faults' times, as `kani.sh` estimates them from their last runs,
-  past 8 hours call for a milestone next, which `changed.sh` says. The
+  past 8 hours call for a milestone next. The
   glue's harnesses waiting for step 8 do not count. A change
   of what ceres does ends the stretch, so that its effect is checked
   alone. The 8 hours are the maintainer's choice (2026-12-21), not

@@ -402,6 +402,11 @@ fn go(table: &Table, root: &Path, aside: &mut Aside) -> Result<bool> {
     let unclaimed = table.unclaimed(root)?;
     ensure!(unclaimed.is_empty(), "no check reads {unclaimed:?}");
     aside.wait_for_head(table, root)?;
+    for c in table.check.iter().filter(|c| c.milestone) {
+        if !aside.with.contains(&c.id) && c.standing(root)? != Standing::Passed {
+            println!("{}: due at the next milestone", c.id);
+        }
+    }
     // What passed here and is not recorded, a check before it aside.
     let mut passed: BTreeMap<&str, String> = BTreeMap::new();
     loop {

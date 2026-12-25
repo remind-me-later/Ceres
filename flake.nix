@@ -110,7 +110,7 @@
           cargo-llvm-cov
           cargo-deny
           # The Python scripts' lint, format and types (verify/agents/,
-          # verify/probe/; verify/changed.sh runs them).
+          # verify/probe/; verify/checks/ runs them).
           ruff
           ty
           # Where ceres spends its time (ceres-test-runner/bench.sh): the
@@ -163,7 +163,7 @@
           rumdl
           tombi
           shellcheck
-          # The paper on the proof (doc/paper/; verify/changed.sh compiles it),
+          # The paper on the proof (doc/paper/; verify/checks/ compiles it),
           # with the Typst package it draws its diagrams with, so that no
           # compile downloads it. Its font is TYPST_FONT_PATHS below.
           (typst.withPackages (p: [ p.fletcher ]))

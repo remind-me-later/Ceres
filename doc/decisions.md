@@ -6,6 +6,34 @@ first.*
 Written from `verify/knowledge/decisions.toml` by `cargo run -p
 ceres-knowledge -- decisions`: edit that file, not this one.
 
+## 2026-12-25: One table lists the checks, and a commit waits on it
+
+**By:** the maintainer.
+
+**Context:** verify/changed.sh, 251 lines of shell, had a list of its own
+beside checks.toml, and the two had parted: two of its checks were missing
+from the table. It kept no record, so each run took ten minutes for tests and
+a translation that had passed. Shell does for a script that runs its steps in
+turn; one that decides or keeps state is Rust's, where it is tested.
+
+**Options:**
+
+- Keep it for small changes, beside checks.sh.
+- Rewrite it in Rust.
+- Delete it: checks.sh is the only gate for commits.
+
+**Decision:** The third ("Please do", 2026-12-25).
+
+**Consequences:** verify/checks/README.md; AGENTS.md; CONTRIBUTING.md. The
+lockstep run's calibration, of which it reminded, is a check of the table, at
+milestones. The older decisions name verify/changed.sh as it was.
+
+**It changes or rests on:**
+[verify/checks/README.md](../verify/checks/README.md),
+[AGENTS.md](../AGENTS.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [The stale
+checks run cheapest first, to the first
+failure](#2026-12-25-the-stale-checks-run-cheapest-first-to-the-first-failure).
+
 ## 2026-12-25: The stale checks run cheapest first, to the first failure
 
 **By:** the maintainer.
@@ -26,8 +54,7 @@ chance of failing.
 **Decision:** The third ("Please do", 2026-12-25). The chances are guesses
 that the table's `after` holds: there are too few runs to learn them from.
 
-**Consequences:** verify/checks/README.md; AGENTS.md. verify/changed.sh stays
-for small changes.
+**Consequences:** verify/checks/README.md; AGENTS.md.
 
 **It changes or rests on:**
 [verify/checks/README.md](../verify/checks/README.md),
@@ -546,8 +573,9 @@ scratch directory, lost with it.
 **Decision:** In the repository ("I want them in the repo"; "can you use ruff
 and ty for the python scripts", 2026-12-21).
 
-**Consequences:** verify/agents/; ruff.toml, ty.toml, and verify/changed.sh
-running both. An experiment's scripts come into the tree with its results.
+**Consequences:** verify/agents/; ruff.toml, ty.toml, and
+verify/checks/checks.sh running both. An experiment's scripts come into the
+tree with its results.
 
 **It changes or rests on:**
 [verify/agents/README.md](../verify/agents/README.md),
@@ -811,7 +839,7 @@ not touch; ceres-knowledge's test `links` finds them.
 **Decision:** The model's name: `Assisted-by: Claude Code (Claude Opus 5.5)`.
 
 **Consequences:** `ceres-knowledge commits` checks the commits of a change for
-it, and verify/changed.sh runs it.
+it, and verify/checks/checks.sh runs it.
 
 **It changes or rests on:** [CONTRIBUTING.md](../CONTRIBUTING.md).
 
@@ -954,8 +982,8 @@ completely on the proofs"; after a review of a session's mistakes, "Please
 make all the tooling changes", 2026-12-17).
 
 **Consequences:** `lean/scripts/check.sh`, the `unbind` tactic's use, the
-knowledge base's checks and figures, verify/changed.sh; lean/how-to.md says
-how each is used.
+knowledge base's checks and figures, verify/checks/checks.sh; lean/how-to.md
+says how each is used.
 
 **It changes or rests on:** [lean/how-to.md](../lean/how-to.md),
 [verify/knowledge/README.md](../verify/knowledge/README.md), [Any language or
@@ -997,8 +1025,8 @@ experiment with the other later is allowed if fan noise and heat stay low
 **Decision:** The second ("Please do all, imcluding adding clippy as policy",
 2026-12-14).
 
-**Consequences:** verify/changed.sh runs it, with ceres-core's `verify` build
-too. One finding is kept since 2026-12-18 (`keep_sacu_at`).
+**Consequences:** verify/checks/checks.sh runs it, with ceres-core's `verify`
+build too. One finding is kept since 2026-12-18 (`keep_sacu_at`).
 
 **It changes or rests on:** [CONTRIBUTING.md](../CONTRIBUTING.md).
 

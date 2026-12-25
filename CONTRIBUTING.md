@@ -123,11 +123,17 @@ script downloads the test ROM collection from
 
 #### The checks a change needs
 
-`verify/changed.sh [BASE]` picks the checks below from the files a change
-touches (since `BASE`, `HEAD` by default: the uncommitted work), runs them,
-and says what is left by hand because it is long (Kani, the reach probe,
-the A/V hash). A Markdown file counts only the issues it did not have at
-`BASE`. Its header lists what each kind of file asks.
+```bash
+verify/checks/checks.sh                # which checks these files have not passed
+verify/checks/checks.sh go             # run those, cheapest first, until one fails
+verify/checks/checks.sh commit FILE    # that, then commit with FILE's message
+```
+
+Each check is recorded with the files it read, so a change runs only those
+that read what it touches: a document's edit, a minute; one of ceres-core's
+proofs, half an hour, Kani's part in it. What each runs and reads is in
+`verify/checks/checks.toml`, and how they are ordered and left out in
+[verify/checks/README.md](verify/checks/README.md).
 
 #### Run All Tests
 
@@ -211,8 +217,6 @@ ceres-netlist that reaches a proof's program makes its verdict stale; a
 change to the code Aeneas translates makes the Lean translation stale:
 
 ```sh
-verify/checks/checks.sh              # which checks these files have not passed
-verify/checks/checks.sh go           # run those, cheapest first, until one fails
 cargo test -p ceres-core --features verify sampled   # the glue's claims on random states (seconds)
 verify/kani/kani.sh status        # which verdicts the change made stale
 verify/kani/kani.sh run           # rerun those (kani.sh budget: what it takes)

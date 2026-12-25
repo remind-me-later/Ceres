@@ -156,8 +156,7 @@ proof the CGB gets: there is no CGB netlist.
    (2026-12-21): `Mode3` counts its sleep, and the state machine sleeps in
    mode 3 a dot at a time; the glue and Lean's translation waited for step 8.
 8. *Done.* **The glue again:** rewrite it, run Kani, translate again (Aeneas)
-   and put [`verify/changed.sh`](../verify/changed.sh)'s check of the
-   translation back, and redo
+   and put the commits' check of the translation back, and redo
    [`GlueDot.lean`](../lean/Ceres/Bisim/GlueDot.lean) and
    [`GlueNext.lean`](../lean/Ceres/Bisim/GlueNext.lean): the largest piece of
    work in this part. Done (2026-12-22): all 277 harnesses are verified, the
@@ -331,7 +330,7 @@ do not compile.
 **The glue set aside, 2026-12-21 to 2026-12-22.** From step 7's commit
 until step 8 the glue's harnesses (`ppu::display::glue`) were not run, as
 they held the PPU's step to the loop with the pace the loop no longer
-sleeps. Lean's translation waited too, `verify/changed.sh` running
+sleeps. Lean's translation waited too, the commits' checks running
 `lean/translate.sh translates` in place of `check`. Both are back.
 
 What the frame claims cost, measured before the change (2026-12-21): the

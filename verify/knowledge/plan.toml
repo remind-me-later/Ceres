@@ -237,7 +237,7 @@ status = "done"
 lead = "The glue again:"
 text = '''
 rewrite it, run Kani, translate again (Aeneas) and put
-{file:verify/changed.sh}'s check of the translation back, and
+the commits' check of the translation back, and
 redo {file:lean/Ceres/Bisim/GlueDot.lean|`GlueDot.lean`} and {file:lean/Ceres/Bisim/GlueNext.lean|`GlueNext.lean`}: the largest piece of work in
 this part. Done (2026-12-22): all 277 harnesses are verified, the
 translation is the sources', the top theorem builds on it, and all 77

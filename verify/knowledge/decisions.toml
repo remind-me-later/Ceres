@@ -196,7 +196,7 @@ options = [
 ]
 decision = "The second (\"Please do all, imcluding adding clippy as policy\", 2026-12-14)."
 consequences = """
-verify/changed.sh runs it, with ceres-core's `verify` build too. One
+verify/checks/checks.sh runs it, with ceres-core's `verify` build too. One
 finding is kept since 2026-12-18 (`keep_sacu_at`)."""
 refs = ["document:CONTRIBUTING.md"]
 
@@ -234,7 +234,7 @@ the proofs"; after a review of a session's mistakes, "Please make all the
 tooling changes", 2026-12-17)."""
 consequences = """
 `lean/scripts/check.sh`, the `unbind` tactic's use, the knowledge base's
-checks and figures, verify/changed.sh; lean/how-to.md says how each is
+checks and figures, verify/checks/checks.sh; lean/how-to.md says how each is
 used."""
 refs = ["document:lean/how-to.md", "document:verify/knowledge/README.md", "decision:tools_from_the_flake"]
 
@@ -365,7 +365,7 @@ options = [
 decision = "The model's name: `Assisted-by: Claude Code (Claude Opus 5.5)`."
 consequences = """
 `ceres-knowledge commits` checks the commits of a change for it, and
-verify/changed.sh runs it."""
+verify/checks/checks.sh runs it."""
 refs = ["document:CONTRIBUTING.md"]
 
 [[decision]]
@@ -574,7 +574,7 @@ decision = """
 In the repository ("I want them in the repo"; "can you use ruff and ty for
 the python scripts", 2026-12-21)."""
 consequences = """
-verify/agents/; ruff.toml, ty.toml, and verify/changed.sh running both.
+verify/agents/; ruff.toml, ty.toml, and verify/checks/checks.sh running both.
 An experiment's scripts come into the tree with its results."""
 refs = ["document:verify/agents/README.md", "document:CONTRIBUTING.md", "decision:tools_from_the_flake", "decision:checks_faster_than_reading"]
 
@@ -1016,11 +1016,38 @@ decision = """
 The third (\"Please do\", 2026-12-25). The chances are guesses that the table's
 `after` holds: there are too few runs to learn them from."""
 consequences = """
-verify/checks/README.md; AGENTS.md. verify/changed.sh stays for small
-changes."""
+verify/checks/README.md; AGENTS.md."""
 refs = [
   "document:verify/checks/README.md",
   "document:AGENTS.md",
   "decision:faults_and_covers_at_milestones",
   "decision:no_orchestrator",
+]
+
+[[decision]]
+id = "one_list_of_checks"
+date = "2026-12-25"
+title = "One table lists the checks, and a commit waits on it"
+by = "the maintainer"
+context = """
+verify/changed.sh, 251 lines of shell, had a list of its own beside
+checks.toml, and the two had parted: two of its checks were missing from the
+table. It kept no record, so each run took ten minutes for tests and a
+translation that had passed. Shell does for a script that runs its steps in
+turn; one that decides or keeps state is Rust's, where it is tested."""
+options = [
+  "Keep it for small changes, beside checks.sh.",
+  "Rewrite it in Rust.",
+  "Delete it: checks.sh is the only gate for commits.",
+]
+decision = "The third (\"Please do\", 2026-12-25)."
+consequences = """
+verify/checks/README.md; AGENTS.md; CONTRIBUTING.md. The lockstep run's
+calibration, of which it reminded, is a check of the table, at milestones. The
+older decisions name verify/changed.sh as it was."""
+refs = [
+  "document:verify/checks/README.md",
+  "document:AGENTS.md",
+  "document:CONTRIBUTING.md",
+  "decision:checks_cheapest_first",
 ]

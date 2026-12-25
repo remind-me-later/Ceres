@@ -79,8 +79,8 @@
 //!   run it in parts, resuming.
 //! - Memory is small (the two machines, some megabytes a job).
 //!
-//! It needs the `debug` feature for ceres's clock: `verify/changed.sh` lints
-//! it with `cargo clippy -p ceres-core --features verify,debug --all-targets`,
+//! It needs the `debug` feature for ceres's clock: `checks.sh` (verify/checks/)
+//! lints it with `cargo clippy -p ceres-core --features verify,debug --all-targets`,
 //! counting only its own findings (the other tests' there are older).
 
 #[cfg(test)]

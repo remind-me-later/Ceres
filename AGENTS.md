@@ -44,15 +44,12 @@ proofs, `doc/proof-plan.md`):
 
 And in its own work:
 
-- A commit waits for `verify/changed.sh`'s exit status, not for a reading
-  of its output: `if verify/changed.sh | grep -q FAIL; then ...; else git
-  commit ...; fi`. A `changed.sh | grep -v '^ok' && git commit` let a
-  failing check through (2026-12-21).
-- A change to ceres-core, ceres-netlist or the proofs is committed by
-  `verify/checks/checks.sh commit FILE`, which runs what is stale from the
-  cheapest check up, commits, and has the reach probe follow
-  ([verify/checks/README.md](verify/checks/README.md)). No script of one's own
-  stands in for it.
+- A commit is made by `verify/checks/checks.sh commit FILE`, which runs what is
+  stale from the cheapest check up, commits if all of it passes, and has the
+  reach probe follow ([verify/checks/README.md](verify/checks/README.md)). No
+  script of one's own stands in for it, nor a reading of its output for its
+  exit status: a `| grep -v '^ok' && git commit` let a failing check through
+  (2026-12-21).
 - Lean is built by `lean/errors.sh`, which shows the errors alone, or
   `lean/build.sh`, never by `lake build`: the two take turns with Kani for the
   memory, and lake does not.
@@ -74,10 +71,9 @@ Pitfalls met, each once at least:
 
 - The reach probe runs on HEAD (`verify/probe/probe.sh run`), so a change
   to ceres is committed before its record can be fresh: that commit's
-  `verify/changed.sh` fails on the probe's figures alone, and its message
-  says so; the probe's record follows in a `chore(verify)` commit
-  (`checks.sh commit` does both). Kani's verdicts and the A/V hash run on the
-  working tree, before the commit.
+  message says that the probe follows, and its record does, in a
+  `chore(verify)` commit (`checks.sh commit` makes both). Kani's verdicts and
+  the A/V hash run on the working tree, before the commit.
 - A tool's output past some 8 KB may reach an agent as its first 2 KB alone: a
   long file or log is read in parts, and a count is printed by itself.
 - A waiter that `pgrep -f`s a pattern its own command line holds matches

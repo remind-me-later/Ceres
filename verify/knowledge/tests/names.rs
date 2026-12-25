@@ -2,7 +2,7 @@
 //! has, or are listed in `verify/knowledge/names.toml` with why (see
 //! `ceres_knowledge::spans`, whose own tests plant each kind of break).
 //! It reads the submodules, so it runs where they are checked out
-//! (`verify/changed.sh`), not in CI.
+//! (`verify/checks/checks.sh`), not in CI.
 
 use std::collections::BTreeMap;
 use std::fs;

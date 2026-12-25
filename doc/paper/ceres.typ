@@ -9,7 +9,7 @@
 // from the repository's root, in `nix develop`, which has the package and the
 // fonts it uses; `typst watch` for a preview. style.typ is its look. lib.typ
 // reads the numbers, names and code from the sources: a name or an excerpt that
-// is gone stops the compile (verify/changed.sh runs it).
+// is gone stops the compile (verify/checks/checks.sh runs it).
 
 #import "@preview/fletcher:0.5.8": diagram, edge, node
 #import "lib.typ": *

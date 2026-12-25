@@ -50,7 +50,7 @@ itself before you change what this page says it draws from.
   ISO/IEC/IEEE 42010 on decisions and their rationale. They are kept in
   `verify/knowledge/decisions.toml`, from which ceres-knowledge writes
   [decisions.md](decisions.md); a check holds each reference to what it
-  names. There are 44<!-- @figure kb.decisions --> so far.
+  names. There are 45<!-- @figure kb.decisions --> so far.
 - **Documents** (terms are exact; everything is auditable).
   - Each document is one Diátaxis type and says which in its first line:
     tutorial, how-to guide, reference or explanation.
@@ -64,7 +64,7 @@ itself before you change what this page says it draws from.
     they need, can find it, can understand it and can use it.
   - Every relative link and anchor resolves, and a check computes it
     (`cargo test --package ceres-knowledge --test links`, which
-    `verify/changed.sh` runs on every change and CI on every merge to
+    `verify/checks/checks.sh` runs on every change and CI on every merge to
     main).
   - Where plain language and exact terms pull apart, exact terms win. A
     term is repeated, never varied. A term that is also an everyday word is
@@ -73,7 +73,8 @@ itself before you change what this page says it draws from.
   ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-message-convention)), with
   an `Assisted-by:` footer on every commit an AI agent helped with.
   `cargo run --package ceres-knowledge -- commits BASE` checks the commits
-  since BASE, and `verify/changed.sh` runs it on the branch's.
+  since BASE, and `verify/checks/checks.sh commit` its message before it
+  commits.
 
 Not taken:
 

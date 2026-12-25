@@ -1,5 +1,5 @@
-# ty's settings for the repository's Python scripts (verify/changed.sh runs
-# `ty check` on those a change touches). They take the standard library
+# ty's settings for the repository's Python scripts (verify/checks/ runs
+# `ty check` on them). They take the standard library
 # alone, as the dev shell's Python runs them.
 [environment]
 python-version = "3.14"

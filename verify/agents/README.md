@@ -138,5 +138,5 @@ read.
   formulas cannot record a pass (`verify/kani/README.md`).
 - A change that keeps what ceres does: the A/V hash (`CONTRIBUTING.md`).
 - The documents, links, commit messages and the knowledge base's checks:
-  `verify/changed.sh`.
+  `verify/checks/checks.sh`.
 - The Lean translation: `lean/translate.sh check`.

@@ -198,6 +198,14 @@ needs = ["kani"]
 milestone = true
 seconds = 300
 
+# The comparer of both machines, on ROMs where how they part is known.
+[[check]]
+id = "lockstep"
+run = "verify/lockstep/calibrate.sh"
+reads = ["ceres-core/src/lockstep.rs", "verify/lockstep/", "hdl/probes/sprite_x167_wake.asm"]
+milestone = true
+seconds = 780
+
 [[check]]
 id = "probe"
 run = "verify/probe/probe.sh run"
