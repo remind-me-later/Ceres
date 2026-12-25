@@ -1,6 +1,6 @@
 # The reach probe's record (verify/probe/probe.sh run): per ROM, the
 # first frame each case is met in, "-" for none, then counts.
-# sources	2cb83c537fd7640f
+# sources	2a585719d6f3ac87
 # patch	413524a311b9b257
 # frames	300
 # lean	ceres_core.bisim.closeAheadKD	10385190480964213652
@@ -26,27 +26,27 @@
 # lean	ceres_core.sketch.dmg.line.AccK0	16053240933534878165
 # lean	ceres_core.sketch.dmg.line.CerKV	17506786278366196277
 # lean	ceres_core.sketch.dmg.line.KCpuIn	2780255213326348102
-# lean	ceres_core.sketch.dmg.line.KDDot	16162697496292723500
-# lean	ceres_core.sketch.dmg.line.KDma	9365616302099232580
-# lean	ceres_core.sketch.dmg.line.KDot	4217239556439221222
-# lean	ceres_core.sketch.dmg.line.KDotD	9951801761144168021
-# lean	ceres_core.sketch.dmg.line.KLDot	2179469298613036013
+# lean	ceres_core.sketch.dmg.line.KDDot	5085822121984178082
+# lean	ceres_core.sketch.dmg.line.KDma	18050394157159329267
+# lean	ceres_core.sketch.dmg.line.KDot	17453071372807788249
+# lean	ceres_core.sketch.dmg.line.KDotD	1535760345075181950
+# lean	ceres_core.sketch.dmg.line.KLDot	12239838903935177853
 # lean	ceres_core.sketch.dmg.line.KLand	11147851408903667522
-# lean	ceres_core.sketch.dmg.line.KLcd	16626958521250771151
-# lean	ceres_core.sketch.dmg.line.KLcdP	5083890142023342174
-# lean	ceres_core.sketch.dmg.line.KM	17517486407937653629
-# lean	ceres_core.sketch.dmg.line.KMDot	911367093450927886
-# lean	ceres_core.sketch.dmg.line.KMR	4670045631894981842
+# lean	ceres_core.sketch.dmg.line.KLcd	11671432362716285699
+# lean	ceres_core.sketch.dmg.line.KLcdP	10926870378727575328
+# lean	ceres_core.sketch.dmg.line.KM	15974468364615907026
+# lean	ceres_core.sketch.dmg.line.KMDot	14049998511710632566
+# lean	ceres_core.sketch.dmg.line.KMR	12000288801772720532
 # lean	ceres_core.sketch.dmg.line.KObj	10310392278581016467
-# lean	ceres_core.sketch.dmg.line.KPhaseDot	13118852642323909674
+# lean	ceres_core.sketch.dmg.line.KPhaseDot	5860052701388794072
 # lean	ceres_core.sketch.dmg.line.KReg	11576933955164196475
-# lean	ceres_core.sketch.dmg.line.KS	14755131672826014536
-# lean	ceres_core.sketch.dmg.line.KSV	2454965761273389307
-# lean	ceres_core.sketch.dmg.line.KSVD	4898686807326098770
-# lean	ceres_core.sketch.dmg.line.KSVF	14410148221821224116
+# lean	ceres_core.sketch.dmg.line.KS	15372857156952142631
+# lean	ceres_core.sketch.dmg.line.KSV	12944844870346610314
+# lean	ceres_core.sketch.dmg.line.KSVD	6182344106254268261
+# lean	ceres_core.sketch.dmg.line.KSVF	110421897976460290
 # lean	ceres_core.sketch.dmg.line.KScan	9719682072185021073
 # lean	ceres_core.sketch.dmg.line.KScanDot	10188416961849815837
-# lean	ceres_core.sketch.dmg.line.KW	14895106165795623018
+# lean	ceres_core.sketch.dmg.line.KW	12543800247450506388
 # lean	ceres_core.sketch.dmg.line.ReadK	17710024177291320760
 # lean	ceres_core.sketch.dmg.line.ReadKV	10992185303136984515
 # lean	ceres_core.sketch.dmg.line.WriteK	16573602840141985233
